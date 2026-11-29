@@ -1,3 +1,4 @@
+import { pieceWall, selectedPiece } from '../../domain/pieces/pieces';
 import * as THREE from 'three';
 import { twoViewGeometry } from './two-view-geometry';
 import { cornerDegree, isInsideCorner, studioBounds, wallExtent, wallFace, wallLine } from '../../domain/studio/studio';
@@ -117,7 +118,7 @@ export function createStudioRenderer(scene: THREE.Scene) {
   function frame(camera: THREE.Camera, dt: number) {
     const k = 1 - Math.exp(-dt * 12), to = new THREE.Vector3(), stub = stubFor(-camera.getWorldDirection(new THREE.Vector3()).y);
     const activeWall = selection?.kind === 'wall' ? selection.id : selection?.kind === 'opening' ? room?.openings.find(o => o.id === selection!.id)?.wall
-      : selection?.kind === 'fixture' ? room?.fixtures?.find(f => f.id === selection!.id)?.wall : undefined;
+      : pieceWall(selectedPiece(room, selection), room) ?? undefined;
     for (const view of walls) {
       to.copy(camera.position).sub(view.mid);
       const target = view.id !== activeWall && !view.free && to.dot(view.normal) < -1 ? Math.min(1, stub / view.height) : 1;

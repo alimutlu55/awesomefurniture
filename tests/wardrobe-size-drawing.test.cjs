@@ -88,7 +88,7 @@ test('corner shrinking beside a touching wardrobe succeeds; expansion into it re
  const s=f.read(),before=f.model.snapshot();
  const expanded=applyShapeField(s,s.points,null,'width',220);
  assert.equal(f.backend.write(f.ref,expanded,'front',false,true),false);
- assert.match(f.backend.problem(),/overlap.*wardrobe/i);assert.equal(f.model.snapshot(),before);
+ assert.match(f.backend.problem(),/run into the wardrobe/i);assert.equal(f.model.snapshot(),before);
  const corner=s.points.map((p,i)=>i===3?{x:p.x+5,y:p.y-20}:p);
  assert.equal(f.backend.write(f.ref,f.backend.project(s,corner),'front'),true);
  assert.equal(f.backend.problem(),null);assert.equal(f.state().w,195);

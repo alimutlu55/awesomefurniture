@@ -12,12 +12,14 @@ import { Fixture } from './fixture-piece';
 import { Cabinet, KitchenUnit, WallUnit, WorktopPiece, type CabinetData } from './cabinet-piece';
 import { isKitchen } from '../furniture/furniture';
 import { bodyBox } from './piece';
-import type { Body, PieceKey, Room } from './piece-model';
+import type { Body, PieceFamily, PieceKey, Room } from './piece-model';
 
 export { Furnishing, Rug, Fixture, Cabinet, KitchenUnit, WallUnit };
 export type { CabinetData };
 
 export { PIECE_KINDS } from './piece-kinds';
+import { PIECE_KINDS as PIECE_KINDS_ } from './piece-kinds';
+import { WallPiece } from './wall-piece';
 export type RoomPiece = Cabinet | WallUnit | Fixture | Furnishing;
 
 export function pieceOf(data: CabinetData): Cabinet | WallUnit;
@@ -67,6 +69,19 @@ export function studioPiece(studio: Studio | undefined, key: PieceKey) {
   if (key.family === 'furnishing') { const f = studio?.furnishings?.find(x => x.id === key.id); return f && furnishingPiece(f); }
   return undefined;
 }
+
+/** The room's own piece families (toilets and basins, beds and rugs): the selections that are pieces. */
+export const ROOM_PIECE_FAMILIES = (Object.keys(PIECE_KINDS_) as PieceFamily[]).filter(family => family !== 'cabinet');
+/** The piece key of a selection, when the selection is one of the room's own pieces. */
+export const roomPieceKey = (s: { readonly kind: string; readonly id: string } | null | undefined): PieceKey | null =>
+  s && (ROOM_PIECE_FAMILIES as readonly string[]).includes(s.kind) ? { family: s.kind as PieceFamily, id: s.id } : null;
+/** The selected piece of the room, if a piece is selected. */
+export function selectedPiece(studio: Studio | undefined, s: { readonly kind: string; readonly id: string } | null | undefined) {
+  const key = roomPieceKey(s);
+  return key ? studioPiece(studio, key) : undefined;
+}
+/** The wall a piece stands against or hangs on; null for a piece standing free on the floor. */
+export const pieceWall = (piece: RoomPiece | undefined, studio: Studio | undefined) => piece instanceof WallPiece ? piece.wallId(studio) : null;
 
 export function roomPiece(room: Room, key: PieceKey): RoomPiece | undefined {
   if (key.family !== 'cabinet') return studioPiece(room.studio, key);

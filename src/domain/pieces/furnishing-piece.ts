@@ -6,7 +6,7 @@ import { newFurnishingPose } from '../studio/furnishings/furnishing-place';
 import { furnishingPieceKind } from './piece-kinds';
 import { changePieceLook, roundPiece } from './piece';
 import { FloorPiece } from './floor-piece';
-import type { Body, Needs, PieceKey, PlaceHint, Placement, ResizeAnchor, Room, Size, SizeLimits } from './piece-model';
+import type { Body, Needs, PieceKey, PlaceHint, Placement, Pose, ResizeAnchor, Room, Size, SizeLimits } from './piece-model';
 
 export class Furnishing extends FloorPiece<StudioFurnishing> {
   get key(): PieceKey { return { family: 'furnishing', id: this.data.id }; }
@@ -15,6 +15,9 @@ export class Furnishing extends FloorPiece<StudioFurnishing> {
   body(_studio: Studio | undefined): Body {
     const f = this.data;
     return { key: this.key, noun: this.noun, blocks: this.blocks, x: f.x, y: 0, z: f.z, angle: f.angle, width: f.width, depth: f.depth, height: f.height };
+  }
+  withPose(pose: Pose, size?: Size): StudioFurnishing {
+    return { ...this.data, x: pose.x, z: pose.z, angle: pose.angle, ...size };
   }
   limits(): SizeLimits {
     const t = furnishingType(this.data.kind, this.data.type);
@@ -55,6 +58,6 @@ export class Furnishing extends FloorPiece<StudioFurnishing> {
 /** A rug lies flat: furniture stands on it, so it is in nobody's way, and it goes where it is put rather than against a wall. */
 export class Rug extends Furnishing {
   override get blocks() { return false; }
-  protected override get snapsToWalls() { return false; }
+  protected override get linesUp() { return false; }
   protected override get keepsDoorwaysClear() { return false; }
 }

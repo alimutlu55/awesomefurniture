@@ -31,5 +31,5 @@ export function furnishingProblems(f: StudioFurnishing): string[] {
 export function furnishingClashes(studio: Studio): string[] {
   const furnishings = (studio.furnishings ?? []).map(furnishingPiece);
   const room = { studio, bodies: furnishings.map(piece => piece.body(studio)) };
-  return [...furnishings, ...(studio.fixtures ?? []).map(fixturePiece)].flatMap(piece => piece.clashes(room));
+  return [...furnishings.flatMap(piece => piece.clashes(room)), ...(studio.fixtures ?? []).flatMap(f => fixturePiece(f).meets(room))];
 }

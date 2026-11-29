@@ -51,7 +51,7 @@ its span at its height, and its back stands on that shape's face. Nothing links 
 | Commands (one undo step each, refusals with reasons) | `src/application/commands/fixture-commands.ts` |
 | Saving | `studio.fixtures` (absent when none), `src/infrastructure/serialization/fixture-schema.ts` |
 | 3D models | `src/presentation/viewport/fixture-toilet.ts`, `fixture-basin.ts` (lofted ceramic, `fixture-geometry.ts`), `fixture-views.ts` |
-| Dragging, alignment and rulers | `src/presentation/editor/fixture-editor.ts`, `fixture-drag.ts` (alignment through `resolveAlignment`) |
+| Dragging, alignment and rulers | `src/presentation/editor/room-piece-editor.ts` and `studio-2d-pieces.ts` (every room piece), the rules in `domain/pieces/wall-piece.ts` (alignment through `resolveAlignment`), the rulers in `fixture-measures.ts` |
 | Type and Finish panel, drawings | `fixture-panel.ts`, `fixture-art.ts`, `fixtures.css` |
 | Plan drawing | `src/domain/drawings/fixture-plan.ts` (footprints, centre lines, boxings cut and hatched) |
 

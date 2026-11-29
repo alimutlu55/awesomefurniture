@@ -10,27 +10,29 @@ import { slideFixture, standingAgainst, standsOnFloor } from '../studio/fixtures
 import { fixturePieceKind } from './piece-kinds';
 import { changePieceLook, roundPiece } from './piece';
 import { WallPiece } from './wall-piece';
-import type { Body, Capabilities, Needs, PieceKey, PieceTarget, Pose, Room, Size, SizeLimits, SizedPose } from './piece-model';
+import type { Body, Capabilities, Needs, Obstruction, PieceKey, PieceTarget, Pose, Room, Size, SizeLimits, SizedPose } from './piece-model';
 
 export class Fixture extends WallPiece<StudioFixture> {
   get key(): PieceKey { return { family: 'fixture', id: this.data.id }; }
   get noun() { return fixturePieceKind(this.data.kind)?.source.name.toLowerCase() ?? 'fixture'; }
   get needs(): Needs { return fixturePieceKind(this.data.kind)?.needs ?? { front: 0, sides: 0 }; }
   get side() { return fixtureKind(this.data.kind)?.side ?? 0; }
-  /** The fixture's wall, doors, windows and boxing are validated by fixture-validation. */
-  override clashes(room: Room, body = this.body(room.studio)) { return this.pieceClashes(room, this.collisionBox(body)); }
-  protected override positionProblem(room: Room, pose: Pose, size?: Size) {
-    const studio = room.studio;
+  /** Its data on wall `wallId` at `offset` when the pose names them (a pose along a wall does), at `size` when given. */
+  withPose(pose: Pose, size?: Size): StudioFixture {
     const wall = 'wallId' in pose && typeof pose.wallId === 'string' ? pose.wallId
       : 'wall' in pose && typeof pose.wall === 'string' ? pose.wall : this.data.wall;
     const offset = 'offset' in pose && typeof pose.offset === 'number' ? pose.offset : this.data.offset;
-    const candidate = new Fixture({ ...this.data, ...size, wall, offset });
-    if (!studio) return 'Choose a wall first.';
-    const own = fixtureProblems(studio, candidate.data)[0];
-    if (own) return own;
-    const fixtures = [...(studio.fixtures ?? []).filter(f => f.id !== candidate.data.id), candidate.data];
+    return { ...this.data, ...size, wall, offset };
+  }
+  /** Its wall, doors, windows, boxing and the other fixtures are its own rules (fixture-validation); then the rest of the room. */
+  override obstruction(room: Room): Obstruction | null {
+    const studio = room.studio;
+    if (!studio) return { what: 'rule', reason: 'Choose a wall first.' };
+    const own = fixtureProblems(studio, this.data)[0];
+    if (own) return { what: 'rule', reason: own };
+    const fixtures = [...(studio.fixtures ?? []).filter(f => f.id !== this.data.id), this.data];
     const collision = fixtureClashes({ ...studio, fixtures }, wallObstacles(studio), groundedShapes(studio))[0];
-    return collision ?? candidate.clashes(room)[0] ?? null;
+    return collision ? { what: 'rule', reason: collision } : this.pieceHit(room);
   }
   /** Walls, shapes and other fixtures are its own rules; here it meets the rest of the room: beds, desks, other furniture. */
   protected override collidesWith(other: Body) { return other.blocks && other.key.family === 'furnishing'; }

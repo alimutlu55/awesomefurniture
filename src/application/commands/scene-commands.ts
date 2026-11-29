@@ -22,6 +22,7 @@ import { createDesignCommands } from './design-commands.js';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from '../../domain/furniture/furniture';
+import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 export interface ShapeFrame { w: number; x: number; z: number }
 interface SceneCommandOptions {
     initialDesign?: () => EditorState;
@@ -50,12 +51,11 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
         return placed;
     };
     const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone });
+    /** Why an edit of a cabinet was refused: the piece names what it would run into. */
     const blockedMessage = (change: string, candidate: EditorCabinet) => {
-        const hit = collision.cabinetObstruction(candidate);
-        if (hit === 'furnishing') return change + ' would run into room furniture. Move it first.';
-        if (hit === 'wall' || hit === 'fixture') return change + (hit === 'wall' ? ' would go through a wall of the room.' : ' would run into a toilet or basin. Move it first.');
-        const other = getScene().wardrobes.find(c => c.id !== candidate.id && collision.cabinetOverlaps(candidate, c));
-        return change + ' would overlap another ' + (other ? furnitureModule(other.state).noun : 'wardrobe') + '. Move it first.';
+        const scene = getScene(), piece = pieceOf(candidate);
+        const hit = piece.obstruction(roomOf(scene.studio, scene.wardrobes.map(c => c.id === candidate.id ? candidate : c)));
+        return piece.sayRefused(change, hit ?? { what: 'piece', other: null });
     };
     const shapeEditProblem = (shape: WardrobeShape, frame?: ShapeFrame): string | null => {
         const cabinet = active(), w = frame?.w ?? cabinet.state.w;

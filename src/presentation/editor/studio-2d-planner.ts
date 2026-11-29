@@ -2,8 +2,9 @@ import { renderUtilities } from './studio-2d-utilities';
 import { overlayInsets } from './studio-2d-overlays';
 import { renderFixtures } from './studio-2d-fixtures';
 import { createPlanRotation, rotationHandle } from './studio-2d-rotate';
-import { createPlanFurnishings, renderFurnishings } from './studio-2d-furnishings';
-import { moveFurnishing } from '../../domain/studio/furnishings/furnishing-edit';
+import { renderFurnishings } from './studio-2d-furnishings';
+import { createPlanPieces } from './studio-2d-pieces';
+import { selectedPiece } from '../../domain/pieces/pieces';
 import { STUDIO_LIMITS, studioBounds, wallLine } from '../../domain/studio/studio';
 import { splitWall } from '../../domain/studio/studio-edit';
 import { detectRooms, stepStudioWall } from '../../domain/studio/studio-plan';
@@ -17,7 +18,7 @@ export interface Studio2DPlannerPorts {
   readonly model: { scene: EditorScene; snapshot(): string; restore(s: string): void };
   readonly sceneCommands: Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>,
     'editStudio' | 'standingAgainst' | 'carryWardrobes' | 'previewTranslation' | 'previewRotation' | 'restorePose' | 'settleCabinet' | 'studioProblem' | 'followCeilings'
-    | 'furnishingProblem' | 'editFurnishing' | 'turnStudioFurnishing'>;
+    | 'dragPiece' | 'restorePiece' | 'previewPiece'>;
   readonly history: { checkpoint(snapshot: string): void };
   readonly selectionState: {
     viewMode?: 'studio' | 'furniture';
@@ -113,17 +114,16 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     refresh: () => { callbacks.selectionChanged(); render(); },
   });
   // Beds and other furnishings: dragged by their footprint, turned by the same handle as a wardrobe.
-  const planFurnishings = createPlanFurnishings({ model, sceneCommands, history, transform: () => transform, selection: () => selectionState.room ?? null,
+  const planPieces = createPlanPieces({ model, sceneCommands, history, transform: () => transform, selection: () => selectionState.room ?? null,
     select: s => { callbacks.clearFurnitureFocus(); selectionState.room = s; callbacks.selectionChanged(); }, refresh: () => { callbacks.selectionChanged(); render(); } });
-  const furnishingOf = () => { const s = selectionState.room; return s?.kind === 'furnishing' ? model.scene.studio?.furnishings?.find(f => f.id === s.id) : undefined; };
-  const turningFurnishing = () => { const f = furnishingOf(); return f && { id: -1, x: f.x, z: f.z, angle: f.angle, state: { d: f.depth } }; };
-  const pose = (fn: (id: string) => void) => { const f = furnishingOf(); if (f) fn(f.id); };
-  const furnishingRotation = createPlanRotation({ cabinet: turningFurnishing, transform: () => transform, snapshot: () => model.snapshot(), checkpoint: s => history.checkpoint(s),
+  const turnable = () => { const p = selectedPiece(model.scene.studio, selectionState.room); return p?.capabilities.turnable ? p : undefined; };
+  const turningPiece = () => { const p = turnable(), b = p?.body(model.scene.studio); return b && { id: -1, x: b.x, z: b.z, angle: b.angle, state: { d: b.depth } }; };
+  const pieceRotation = createPlanRotation({ cabinet: turningPiece, transform: () => transform, snapshot: () => model.snapshot(), checkpoint: s => history.checkpoint(s),
     // The turn every piece shares: snapped by the handle, slid out of a wall it would turn into.
-    previewRotation: (_id, angle) => { let ok = false; pose(id => { ok = sceneCommands.turnStudioFurnishing(id, angle, true, false); }); return ok; },
-    restorePose: (_id, at) => pose(id => sceneCommands.editFurnishing(id, r => moveFurnishing(r, id, at), false, true)), settleCabinet: () => null,
+    previewRotation: (_id, angle) => { const p = turnable(); return !!p && sceneCommands.previewPiece(p.key, { action: 'turn', angle, free: true }); },
+    restorePose: (_id, at) => { const p = turnable(); if (p) sceneCommands.restorePiece(p.key, at); }, settleCabinet: () => null,
     refresh: () => { callbacks.selectionChanged(); render(); } });
-  const turners = [rotation, furnishingRotation];
+  const turners = [rotation, pieceRotation];
   function updateSize() {
     const rect = svg.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
@@ -205,10 +205,10 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     }
     utilitiesGroup.innerHTML = renderUtilities(studio ?? null, sel, transform.zoom);
     const piece = activePiece();
-    const turningBed = turningFurnishing();
-    rotationGroup.innerHTML = piece ? rotationHandle(piece, transform, rotation.active()) : turningBed ? rotationHandle(turningBed, transform, furnishingRotation.active()) : '';
+    const turningBed = turningPiece();
+    rotationGroup.innerHTML = piece ? rotationHandle(piece, transform, rotation.active()) : turningBed ? rotationHandle(turningBed, transform, pieceRotation.active()) : '';
     // Dynamic guides during drag
-    const guides = planFurnishings.active() ? planFurnishings.guides() : gestures.getGuides();
+    const guides = planPieces.active() ? planPieces.guides() : gestures.getGuides();
     if (guides.length) {
       guidesGroup.innerHTML = guides.map(g => `
         <line x1="${g.a.x}" y1="${g.a.z}" x2="${g.b.x}" y2="${g.b.z}" class="sp2d-guide-line" vector-effect="non-scaling-stroke"/>
@@ -272,14 +272,14 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   }
   listen(svg, 'pointerdown', (e: Event) => {
     const pointer = e as PointerEvent;
-    if (turners.some(r => r.down(pointer, svg)) || planFurnishings.down(pointer, svg) || gestures.onPointerDown(pointer, svg)) svg.setPointerCapture(pointer.pointerId);
+    if (turners.some(r => r.down(pointer, svg)) || planPieces.down(pointer, svg) || gestures.onPointerDown(pointer, svg)) svg.setPointerCapture(pointer.pointerId);
   });
   const turner = () => turners.find(r => r.active());
-  const cancelAll = () => { for (const r of turners) r.finish(true); planFurnishings.finish(true); };
+  const cancelAll = () => { for (const r of turners) r.finish(true); planPieces.finish(true); };
   listen(svg, 'pointermove', (e: Event) => turner() ? turner()!.move(e as PointerEvent, svg)
-    : planFurnishings.active() ? planFurnishings.move(e as PointerEvent, svg) : gestures.onPointerMove(e as PointerEvent, svg));
+    : planPieces.active() ? planPieces.move(e as PointerEvent, svg) : gestures.onPointerMove(e as PointerEvent, svg));
   listen(svg, 'pointerup', (e: Event) => {
-    if (turner()) turner()!.finish(); else if (!planFurnishings.finish()) gestures.onPointerUp(e as PointerEvent);
+    if (turner()) turner()!.finish(); else if (!planPieces.finish()) gestures.onPointerUp(e as PointerEvent);
   });
   listen(svg, 'pointercancel', (e: Event) => {
     cancelAll(); gestures.onPointerUp(e as PointerEvent, true);
@@ -340,7 +340,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       ke.preventDefault(); ke.stopImmediatePropagation(); rotation.quarterTurn();
     }
     else if (ke.key === 'Escape') {
-      if (turner() || planFurnishings.active()) { ke.preventDefault(); ke.stopImmediatePropagation(); cancelAll(); return; }
+      if (turner() || planPieces.active()) { ke.preventDefault(); ke.stopImmediatePropagation(); cancelAll(); return; }
       const editing = gestures.isEditing();
       gestures.onPointerUp(undefined, true); gestures.cancelDrawing(); svg.classList.remove('drawing-wall');
       if (editing) { ke.preventDefault(); ke.stopImmediatePropagation(); }

@@ -116,7 +116,7 @@ export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movabl
       return !range || t < range[0] - .01 || t > range[1] + .01 ? 'Keep it on its wall.' : this.positionProblem(room, pose);
     });
     const from = options.from ? offset(options.from) : this.offset(studio);
-    const moved = this.moveAlong(room, offset(to), from, options.lock ?? null, options.free ?? false, t => problem(at(t)!));
+    const moved = this.moveAlong(room, offset(to), from, options.lock ?? null, options.free ?? false, t => problem(at(t)!), options.format);
     return { value: moved.value === null || (options.exact && moved.reason) ? null : at(moved.value), lock: moved.lock, guides: moved.guides,
       ...(moved.reason ? { reason: moved.reason } : {}) };
   }
@@ -144,7 +144,7 @@ export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movabl
 
   aimAlong(room: Room, offset: number, lock: PieceTarget | null, free: boolean, format?: (cm: number) => string) {
     const studio = room.studio, id = this.wallId(studio), within = studio && this.range(studio);
-    const hit = !free && id && within
+    const hit = !free && this.linesUp && id && within
       ? resolveAlignment(offset, this.targets(room, id, format), { tolerance: AUTO_ALIGN_CM, hold: 1, lock, within }) : null;
     return { offset: hit?.v ?? offset, lock: hit, guides: hit && studio ? this.guide(studio, hit) : [] };
   }
@@ -158,7 +158,16 @@ export abstract class WallPiece<D> extends Piece<D> implements Alignable, Movabl
   }
 }
 
-/** Hangs on a wall at a height: it moves along its wall and up and down it. */
+/** Hangs on a wall at a height: it moves along its wall and up and down it, lined up along the wall as a standing piece
+ * is, and as far as the room allows. Without a wall to hang on (a kitchen drawn without a room) it moves freely. */
 export abstract class HangingPiece<D> extends WallPiece<D> {
   override readonly mobility: Mobility = 'on-wall';
+
+  override move(room: Room, to: Pose, options: MoveOptions = {}): MoveOutcome {
+    const studio = room.studio, id = this.wallId(studio), w = studio && id && wall(studio, id), line = studio && w && wallLine(studio, w);
+    if (!studio || !w || !line) return this.resolveMove(room, { pose: to, lock: null, guides: [] }, options);
+    const t = (to.x - line.a.x) * line.ux + (to.z - line.a.z) * line.uz;
+    const aim = this.aimAlong(room, t, options.lock ?? null, options.free ?? false, options.format), by = aim.offset - t;
+    return this.resolveMove(room, { pose: by ? { ...to, x: to.x + line.ux * by, z: to.z + line.uz * by } : to, lock: aim.lock, guides: aim.guides }, options);
+  }
 }

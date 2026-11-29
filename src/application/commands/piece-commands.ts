@@ -8,7 +8,9 @@ import { presetSize } from '../../domain/furniture/piece-presets';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
 import { snapTurn } from '../../domain/pieces/piece-motion';
 import { PIECE_KINDS, cabinetPiece, fixturePiece, furnishingPiece, newFixturePiece, newFurnishingPiece, roomOf, studioPiece } from '../../domain/pieces/pieces';
-import type { Duplicable, PieceKey, Placement, Pose, Size } from '../../domain/pieces/piece-model';
+import type { Duplicable, MoveOptions, PieceKey, Placement, Pose, Size } from '../../domain/pieces/piece-model';
+import { Fixture } from '../../domain/pieces/fixture-piece';
+import { FloorPiece } from '../../domain/pieces/floor-piece';
 import type { Studio, StudioFixture } from '../../domain/studio/studio';
 import { studioProblems } from '../../domain/studio/studio-validation';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
@@ -36,6 +38,11 @@ const cabinetAxis = { width: 'w', depth: 'd', height: 'h' } as const;
 type Family = Exclude<PieceKey['family'], 'cabinet'>;
 type Result = { studio: Studio; note?: string | undefined };
 type Edit = (studio: Studio) => Studio | Result | null;
+/** Where each of the room's own families keeps its pieces in the room's data, and how that data is edited. */
+const STORES = {
+  fixture: { list: (s: Studio) => s.fixtures, setType: setFixtureType, setFinish: setFixtureFinish, setSize: setFixtureSize },
+  furnishing: { list: (s: Studio) => s.furnishings, setType: setFurnishingType, setFinish: setFurnishingFinish, setSize: setFurnishingSize },
+} as const satisfies Record<Family, unknown>;
 const fixtureOf = (studio: Studio | undefined, id: string) => studio?.fixtures?.find(f => f.id === id);
 const furnishingOf = (studio: Studio | undefined, id: string) => studio?.furnishings?.find(f => f.id === id);
 const fixtureName = (kind: string) => fixtureKind(kind)?.name.toLowerCase() ?? 'fixture';
@@ -73,18 +80,17 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
     return cabinetAdded(addKitchen(preset, placement), preset, placement?.beside ? 'beside' : 'wall', previousCount);
   };
 
+  /** Why the room cannot be as `next` after an edit of piece `key`: the room's own rules first, then the cabinets, which
+   * every piece of the room is checked against through the room's solids (a toilet's boxing moves with it). */
   function problem(next: Studio, key: PieceKey, before?: Studio): string | null {
     const first = studioProblems(next)[0];
     if (first) return first;
-    const piece = studioPiece(next, key);
-    if (key.family === 'fixture') {
-      // The fixture and its boxing may both have moved. Check the cabinets against the whole room.
-      const solids = createCabinetGeometry(() => [], () => studioObstacles(next));
-      const affected = piece ?? studioPiece(before, key);
-      return getScene().wardrobes.some(c => solids.cabinetCollides(c))
-        ? `A wardrobe or cabinet stands in the way${affected ? ' of the ' + affected.noun : ''}. Move it first.` : null;
-    }
-    return piece?.clashes({ studio: next, bodies: getScene().wardrobes.map(c => cabinetPiece(c).body(next)) })[0] ?? null;
+    const piece = studioPiece(next, key) ?? studioPiece(before, key);
+    const solids = createCabinetGeometry(() => [], () => studioObstacles(next));
+    const blocked = getScene().wardrobes.find(c => solids.cabinetCollides(c));
+    if (!blocked) return null;
+    const other = cabinetPiece(blocked).body(next);
+    return piece ? piece.say({ what: 'piece', other }) : `The ${other.noun} stands in the way. Move it first.`;
   }
 
   function save(next: Studio, recordHistory: boolean) {
@@ -106,13 +112,13 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
   }
 
   function creationProblem(next: Studio, family: Family) {
-    const item = (family === 'fixture' ? next.fixtures : next.furnishings)!.at(-1)!;
+    const item = STORES[family].list(next)!.at(-1)!;
     return problem(next, { family, id: item.id });
   }
 
   /** Called only for the accepted placement, so probes, previews and failures never count. */
   function created(next: Studio, family: Family): string {
-    const item = (family === 'fixture' ? next.fixtures : next.furnishings)!.at(-1)!;
+    const item = STORES[family].list(next)!.at(-1)!;
     save(next, true);
     try { track('studio_room_edited', { action: family + '_added', detail_kind: item.kind }); } catch { /* Counting never breaks an edit. */ }
     return item.id;
@@ -206,11 +212,29 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
   /** Turns it to `angle` (snapped unless `free`), or a quarter turn, about its middle: the turn every piece shares, which
    * slides it out of a wall it would turn into. `recordHistory` false is a live preview while a handle is dragged. */
   function turnStudioFurnishing(id: string, angle?: number, free = false, recordHistory = true): boolean {
-    const studio = getScene().studio, f = furnishingOf(studio, id);
-    if (!studio || !f) return false;
-    const piece = furnishingPiece(f), pose = angle === undefined ? piece.quarterTurn(roomWith(studio)) : piece.turn(roomWith(studio), angle, free);
-    return editFurnishing(id, r => moveFurnishing(r, id, pose), recordHistory, !recordHistory);
+    return editPiece({ family: 'furnishing', id }, { action: 'turn', ...(angle === undefined ? {} : { angle }), free }, recordHistory);
   }
+
+  /** The room with one of its own pieces standing at `pose`: a furnishing anywhere on the floor, a fixture along its wall. */
+  function standing(studio: Studio, key: PieceKey, pose: Pose): Studio | null {
+    const piece = studioPiece(studio, key);
+    if (piece instanceof Fixture) return 'offset' in pose && typeof pose.offset === 'number' ? piece.slide(studio, pose.offset) : null;
+    return piece ? moveFurnishing(studio, key.id, pose) : null;
+  }
+
+  /** A live drag of one of the room's pieces from where it stood when grabbed (`original`): where the rules let it go,
+   * what it lined up with and why it stopped. It saves nothing; the gesture takes the undo step. */
+  function dragPiece(key: PieceKey, original: Studio, to: Pose, options: Pick<MoveOptions, 'lock' | 'free' | 'tolerance' | 'format'>) {
+    const piece = studioPiece(original, key), now = getScene().studio;
+    if (!piece) return null;
+    const moved = piece.move(roomWith(original), to, { ...options, from: studioPiece(now, key)?.body(now), problem: pose => {
+      const next = standing(original, key, pose);
+      return next ? problem(next, key) : `Choose a ${piece.noun} first.`;
+    } });
+    return { studio: moved.value && standing(original, key, moved.value), lock: moved.lock, guides: moved.guides, reason: moved.reason ?? null };
+  }
+  /** Puts a piece back where a cancelled gesture found it, as a preview (no undo step, no message). */
+  const restorePiece = (key: PieceKey, pose: Pose) => edit(key, studio => standing(studio, key, pose), false, true);
 
   /** A copy beside it: to its right, its left, in front, else wherever its kind goes. Its id, or null with the reason. */
   function duplicateStudioFurnishing(id: string): string | null {
@@ -238,36 +262,33 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
       }
       return change.action === 'finish' && cabinets.setCabinetFinish(c, change.group, change.id, recordHistory);
     }
-    if (change.action === 'type') {
-      const apply = family === 'fixture' ? setFixtureType : setFurnishingType;
-      return edit(key, studio => apply(studio, id, change.id), recordHistory, !recordHistory);
-    }
-    if (change.action === 'finish') {
-      const apply = family === 'fixture' ? setFixtureFinish : setFurnishingFinish;
-      return edit(key, studio => apply(studio, id, change.group, change.id), recordHistory, !recordHistory);
-    }
+    const store = STORES[family];
+    if (change.action === 'type') return edit(key, studio => store.setType(studio, id, change.id), recordHistory, !recordHistory);
+    if (change.action === 'finish') return edit(key, studio => store.setFinish(studio, id, change.group, change.id), recordHistory, !recordHistory);
     if (change.action === 'size') {
       const model = roomWith(), piece = studioPiece(model.studio, key);
       if (!piece) return false;
-      const size = { [change.axis]: change.value }, resized = piece.resize(model, size, family === 'furnishing' ? 'back' : 'middle');
+      // Grown forward from its back: a bed's headboard stays against its wall (a fixture is always set out from its wall).
+      const size = { [change.axis]: change.value }, resized = piece.resize(model, size, 'back');
       if (!resized.value) {
         if (recordHistory && resized.reason) report(resized.reason);
         return false;
       }
-      const apply = family === 'fixture' ? setFixtureSize : setFurnishingSize;
-      return edit(key, studio => apply(studio, id, { [change.axis]: resized.value![change.axis] }), recordHistory, !recordHistory);
+      return edit(key, studio => store.setSize(studio, id, { [change.axis]: resized.value![change.axis] }), recordHistory, !recordHistory);
     }
-    if (change.action === 'turn') return family === 'furnishing' && turnStudioFurnishing(id, change.angle, change.free, recordHistory);
+    if (change.action === 'turn') {
+      const model = roomWith(), piece = studioPiece(model.studio, key);
+      if (!(piece instanceof FloorPiece)) return false;
+      const pose = change.angle === undefined ? piece.quarterTurn(model) : piece.turn(model, change.angle, change.free ?? false);
+      return edit(key, studio => standing(studio, key, pose), recordHistory, !recordHistory);
+    }
     return edit(key, studio => {
       const piece = studioPiece(studio, key);
       if (!piece) return null;
-      const at = (pose: Pose) => {
-        if (family === 'furnishing') return moveFurnishing(studio, id, pose);
-        return 'slide' in piece && 'offset' in pose && typeof pose.offset === 'number' ? piece.slide(studio, pose.offset) : null;
-      };
+      const at = (pose: Pose) => standing(studio, key, pose);
       const moved = piece.move(roomWith(studio), change.to, { free: change.free ?? true, problem: pose => {
         const next = at(pose);
-        return next ? problem(next, key) : 'Choose a wall for the fixture.';
+        return next ? problem(next, key) : `Choose a wall for the ${piece.noun}.`;
       } });
       if (!moved.value && moved.reason && recordHistory) report(moved.reason);
       return moved.value ? at(moved.value) : null;
@@ -285,7 +306,7 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
     const { family, id } = kind;
     if (!PIECE_KINDS[family].some(entry => entry.id === id)) return null;
     if (family !== 'cabinet') {
-      const add = family === 'fixture' ? addStudioFixture : addStudioFurnishing, added = add(id, hint.wallId, hint.near);
+      const added = studioFamilies[family].add(id, hint.wallId, hint.near);
       return added === null ? null : { family, id: added };
     }
     const key = id === 'kitchen' ? 'base' : id;
@@ -302,19 +323,23 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
 
   function duplicatePiece(key: PieceKey): PieceKey | null {
     const { family, id } = key, source = family === 'cabinet' ? cabinetOf(id) : undefined;
-    const added = family === 'fixture' ? duplicateStudioFixture(id) : family === 'furnishing' ? duplicateStudioFurnishing(id)
-      : source ? addCabinet(true, undefined, undefined, undefined, source)?.id : undefined;
+    const added = family !== 'cabinet' ? studioFamilies[family].duplicate(id) : source ? addCabinet(true, undefined, undefined, undefined, source)?.id : undefined;
     return added == null ? null : { family, id: String(added) };
   }
 
   function removePiece(key: PieceKey) {
     const { family, id } = key;
-    return family === 'cabinet' ? !!cabinets.removeCabinet(Number(id)) : family === 'fixture' ? removeStudioFixture(id) : removeStudioFurnishing(id);
+    return family === 'cabinet' ? !!cabinets.removeCabinet(Number(id)) : studioFamilies[family].remove(id);
   }
+  /** Adding, copying and removing each of the room's own families. */
+  const studioFamilies: Record<Family, { add(kind: string, wallId?: string, near?: number): string | null; duplicate(id: string): string | null; remove(id: string): boolean }> = {
+    fixture: { add: addStudioFixture, duplicate: duplicateStudioFixture, remove: removeStudioFixture },
+    furnishing: { add: addStudioFurnishing, duplicate: duplicateStudioFurnishing, remove: removeStudioFurnishing },
+  };
 
   return { ...cabinets, addCabinet, addKitchenUnit, addPiece, duplicatePiece, removePiece, pieceProblem,
     previewPiece: (key: PieceKey, change: PieceEdit) => editPiece(key, change, false),
     commitPiece: (key: PieceKey, change: PieceEdit) => editPiece(key, change, true),
     addStudioFixture, editFixture, fixtureProblem, setFixtureSetup, duplicateStudioFixture, removeStudioFixture,
-    addStudioFurnishing, editFurnishing, furnishingProblem, turnStudioFurnishing, duplicateStudioFurnishing, removeStudioFurnishing };
+    addStudioFurnishing, editFurnishing, furnishingProblem, turnStudioFurnishing, duplicateStudioFurnishing, removeStudioFurnishing, dragPiece, restorePiece };
 }

@@ -47,14 +47,11 @@ export function createCabinetGeometry(getCabinets, getObstacles = () => []) {
         const { moving, fixed } = assembly(candidate);
         return moving.some(part => fixed.some(other => installationPair(part, other) && cabinetOverlaps(part, other)));
     }
-    /** Which kind of solid would block the cabinet in this pose. */
-    function cabinetObstruction(candidate) {
+    /** The solid that would block the cabinet in this pose: a wall, shape, fixture, furnishing, another cabinet or one of
+     * its installation parts (which carry their cabinet's `ownerId`). */
+    function cabinetHit(candidate) {
         const { moving, fixed } = assembly(candidate);
-        const hit = fixed.find(other => moving.some(part => installationPair(part, other) && cabinetOverlaps(part, other))), id = String(hit?.id);
-        if (!hit) return null;
-        if (id.startsWith('wall:')) return 'wall';
-        if (id.startsWith('fixture:')) return 'fixture';
-        return id.startsWith('furnishing:') ? 'furnishing' : 'wardrobe';
+        return fixed.find(other => moving.some(part => installationPair(part, other) && cabinetOverlaps(part, other))) ?? null;
     }
     /** Size fields normally grow around the centre. At a wall, distribute growth
      * across the available gaps. Each growing candidate contains the old footprint. */
@@ -179,6 +176,6 @@ export function createCabinetGeometry(getCabinets, getObstacles = () => []) {
         const clamp = (v, lo) => Math.max(lo, Math.min(SCENE_EXTENT, v));
         return { x: clamp(origin.x + (delta.x || 0), -SCENE_EXTENT), y: clamp((origin.y || 0) + (delta.y || 0), 0), z: clamp(origin.z + (delta.z || 0), -SCENE_EXTENT) };
     }
-    return { cabinetBounds, cabinetAxes, cabinetRadius, cabinetGap, cabinetOverlaps, cabinetCollides, cabinetObstruction,
+    return { cabinetBounds, cabinetAxes, cabinetRadius, cabinetGap, cabinetOverlaps, cabinetCollides, cabinetHit,
         cabinetResizePose, safeCabinetTranslation, safeCabinetRotation, sceneBounds, cabinetTranslation };
 }

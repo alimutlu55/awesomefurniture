@@ -90,7 +90,7 @@ test('wardrobes stop at a bed, and a bed is refused where a wardrobe stands', ()
   const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), w: 100, d: 60, h: 220 } };
   e.model.scene.wardrobes.push(cabinet);
   e.model.scene.activeWardrobe = cabinet.id;
-  assert.match(e.commands.shapeEditProblem(regularShape(100, 220), { w: 100, x: bed.x, z: bed.z }) ?? '', /run into room furniture/);
+  assert.match(e.commands.shapeEditProblem(regularShape(100, 220), { w: 100, x: bed.x, z: bed.z }) ?? '', /run into the bed/);
   const moved = moveFurnishing(e.studio(), bed.id, { x: bed.x, z: bed.z + 200, angle: bed.angle })!;
   assert.ok(studioProblems(moved).some(p => /runs into a wall/.test(p)), 'out through the front wall');
 });

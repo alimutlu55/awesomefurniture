@@ -4,12 +4,9 @@
  * (the wall's middle, a window, its ends, the piece beside it); turns snap in 5° steps, catch a quarter turn, and slide
  * out of a wall they would turn into.
  */
-import type { Studio } from '../studio/studio';
 import { wallFace, wallLine } from '../studio/studio';
-import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
 import { ROOM_SNAP_CM, resolveAlignment } from '../geometry/alignment';
-import { pushOutOfWalls, snapToWall } from '../studio/studio-placement';
-import { wallObstacles } from '../studio/studio-obstacles';
+import { snapToWall } from '../studio/studio-placement';
 import { snapTurn } from './piece-motion';
 import { Piece } from './piece';
 import { sameKey } from './piece-model';
@@ -19,9 +16,6 @@ const turned = (a: number, b: number) => Math.abs(((a - b) % 360 + 540) % 360 - 
 
 export abstract class FloorPiece<D> extends Piece<D> implements Turnable, Alignable, Movable {
   readonly mobility: Mobility = 'floor';
-  /** Squares up against a wall it comes near while dragged. A rug does not. */
-  protected get snapsToWalls() { return true; }
-
   override get capabilities(): Capabilities { return { ...super.capabilities, turnable: true }; }
 
   /** Where it lines up along wall `wallId`: its middle on the wall's or a window's, its side against a wall end, and
@@ -46,7 +40,7 @@ export abstract class FloorPiece<D> extends Piece<D> implements Turnable, Aligna
    * guide is a line on the floor out from the wall where it lines up. Whether it may stand there is the caller's to check. */
   aim(room: Room, raw: Pose, lock: PieceTarget | null, free: boolean, tolerance = ROOM_SNAP_CM): Aim {
     const studio = room.studio, none: Aim = { pose: raw, lock: null, guides: [] };
-    if (free || !studio || !this.snapsToWalls) return none;
+    if (free || !studio || !this.linesUp) return none;
     const b = this.body(studio), flush = snapToWall(studio, raw, { w: b.width, d: b.depth }, 15, 20);
     if (!flush) return none;
     const w = studio.walls.find(x => {
@@ -67,17 +61,10 @@ export abstract class FloorPiece<D> extends Piece<D> implements Turnable, Aligna
     return this.resolveMove(room, this.aim(room, to, options.lock ?? null, options.free ?? false, options.tolerance), options);
   }
 
-  /** Turned about its middle to `angle` (snapped unless `free`), slid out of any wall it would turn into. */
+  /** Turned about its middle to `angle` (snapped unless `free`): slid out of a wall it would turn into, else as far as it is free to. */
   turn(room: Room, angle: number, free: boolean): Pose {
-    const b = this.body(room.studio), pose = { x: b.x, z: b.z, angle: snapTurn(angle, free) };
-    return room.studio ? FloorPiece.outOfWalls(room.studio, pose, b) : pose;
+    const b = this.body(room.studio);
+    return this.turnTo(room, snapTurn(angle, free), b);
   }
   quarterTurn(room: Room): Pose { return this.turn(room, this.body(room.studio).angle + 90, true); }
-
-  /** A pose slid out of the walls it overlaps, the shortest way; the pose itself when it is clear or cannot be freed. */
-  static outOfWalls(studio: Studio, pose: Pose, size: { width: number; depth: number; height: number; y?: number }): Pose {
-    const walls = createCabinetGeometry(() => [], () => wallObstacles(studio));
-    const state = { w: size.width, d: size.depth, h: size.height };
-    return pushOutOfWalls(studio, pose, { w: size.width, d: size.depth }, p => walls.cabinetCollides({ ...p, y: size.y ?? 0, state })) ?? pose;
-  }
 }
