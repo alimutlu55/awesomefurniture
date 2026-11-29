@@ -41,3 +41,8 @@
 .paint-brush-all.done .done { display:inline; }
 .painting canvas { cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24'%3E%3Cpath d='M4 3h13v5H4zM17 5.5h3v6h-8.5v2.5M10.5 14h2v7h-2z' fill='%23fff' stroke='%23383c30' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 11 22, copy; }
 @media (prefers-reduced-motion: reduce) { .paint-brush-swatch.dab { animation:none; } }
+/* On touch screens a text field under 16 px makes iOS Safari zoom the whole page when it is focused. */
+@media (pointer:coarse), (max-width:900px) { .decor-search { font-size:16px; } }
+/* Hundreds of swatch cards: the panel's layout stays its own, and cards out of sight are not laid out or painted. */
+#fins.decor-picker { contain:layout style; }
+.decor-option { content-visibility:auto; contain-intrinsic-size:auto 80px; }

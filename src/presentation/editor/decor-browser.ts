@@ -14,6 +14,7 @@ export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title
   let filter: MaterialFilter = 'all';
   const render = () => {
     grid.replaceChildren();
+    if (!shown()) return;
     for (const sku of browseMaterials(zone, search.value, filter)) {
       const button = doc.createElement('button');
       button.type = 'button'; button.className = 'decor-option'; button.dataset.decorZone = zone; button.dataset.decorId = sku.id;
@@ -42,5 +43,9 @@ export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title
     pill.onclick = () => { filter = option.id; render(); }; pills.appendChild(pill);
   }
   search.oninput = render;
-  section.append(search, pills, grid, empty); render();
+  section.append(search, pills, grid, empty);
+  // A section's swatches exist only while it is open: hundreds of hidden cards made every layout of the editor slow.
+  const shown = () => !('open' in section) || (section as HTMLDetailsElement).open;
+  if (shown()) render();
+  section.addEventListener('toggle', () => { if (shown()) render(); else grid.replaceChildren(); });
 }
