@@ -1,5 +1,6 @@
 import type { ReturnCardPorts } from './return-card.ports';
 import { nextStep, type NextStep } from '../../domain/project/next-step';
+import { cardParts } from './card-parts';
 
 /** What the card says about each step, and its button. Copy is English; the editor's dictionaries translate it. */
 const STEP_COPY: Readonly<Record<NextStep, (blocking: number) => readonly [string, string]>> = {
@@ -21,23 +22,14 @@ export function mountReturnCard({ dom, lifetime, visit, scene, blocking, start, 
   let findings = 0;
   const step = nextStep(scene(), () => (findings = blocking()));
   const [lead, action] = STEP_COPY[step](findings);
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = '') => {
-    const node = page.createElement(tag); node.className = className; if (text) node.textContent = text; return node;
-  };
-  const card = el('section', 'rc-card');
-  card.setAttribute('role', 'region'); card.setAttribute('aria-label', 'Welcome back');
-  const close = el('button', 'rc-close', '×'); close.type = 'button'; close.setAttribute('aria-label', 'Close');
+  const { el, card, close, offer } = cardParts(page, 'Welcome back');
   const name = el('h2', 'rc-name', visit.designName); name.setAttribute('translate', 'no'); name.title = visit.designName;
   const go = el('button', 'rc-go', action); go.type = 'button'; go.dataset.step = step;
   card.append(close, el('p', 'rc-kicker', 'Welcome back'), name, el('p', 'rc-away', AWAY(visit.daysAway)), el('p', 'rc-lead', lead), go);
   let safe: HTMLElement | null = null;
   if (visit.keepSafe) {
-    safe = el('div', 'rc-safe');
-    const keep = el('button', 'rc-keep', 'Keep it safe'), later = el('button', 'rc-later', 'Not now');
-    keep.type = later.type = 'button';
-    const actions = el('div', 'rc-safe-actions'); actions.append(keep, later);
-    safe.append(el('p', 'rc-safe-copy', 'Saved only in this browser. A free account keeps your designs safe and opens them on any device.'), actions);
-    card.append(safe);
+    const { keep, later, ...parts } = offer('Saved only in this browser. A free account keeps your designs safe and opens them on any device.');
+    safe = parts.safe; card.append(safe);
     lifetime.listen(keep, 'click', () => { finish('keep_safe'); keepSafe(); });
     lifetime.listen(later, 'click', () => {
       visit.snoozeKeepSafe(); note('not_now'); safe?.remove(); safe = null; go.focus({ preventScroll: true });
