@@ -12,7 +12,7 @@ readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor
 
 export interface BindFinishSwatchesPorts {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
-readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/design-commands.js').createDesignCommands>, 'setDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette' | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>>;
+readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/design-commands.js').createDesignCommands>, 'setDecor' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette' | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>>;
 /** The paint brush (paint-brush.ts) is made here: it paints the piece under a tap, or every piece. */
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/scene-commands.js').createSceneCommands>, 'paintPiece' | 'paintEveryPiece'>>;
 readonly model: Pick<ReturnType<typeof import('../../../application/projects/editor-model.js').createEditorModel>, 'scene'>;

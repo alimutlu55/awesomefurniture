@@ -67,8 +67,15 @@ highlights are bounded to prevent matte black becoming grey or woodgrain becomin
 hardware lighting keep their existing photographic rendering. Carcass backs and plinths share the same
 board reflectance; artificial per-part color multipliers have been removed.
 
-The picker uses three compact cards per row. Edge-banding specifications remain in the manufacturing
-schedule and locked prompt, while the cards show only the sample, decor name and manufacturer code.
+The Finish panel (`presentation/editor/material-panel.ts`) shows the parts of the piece first: Fronts, Inside (the
+carcass; drawer interiors and back panels follow it unless set under More), Worktop for kitchens, and Handles. Each
+tile shows that part's finish and its name. Below it, large real samples (the scan, name and code) are grouped in rows
+by type (White & grey, Light wood, Dark wood, Colours, Stone, Textile...; every family of `material-browser.ts`). On
+phones a row swipes, and its count opens the whole family; on desktop a closed row shows two lines. One search filters
+every family. A choice changes that part only (`setOwnDecor` unlinks fronts from the carcass). Handles are pictures:
+finish, style and size. More holds the designer palettes, fronts matching the inside, drawer interiors, back panels, a
+kitchen's backsplash, door style and the interior fittings' finish. Edge-banding specifications remain in the
+manufacturing schedule and locked prompt.
 Textures share decoded images, have independent GPU ownership, and retain sampled fallbacks on load failure.
 
 The image preparation step attaches available curated swatches after the three geometry references.

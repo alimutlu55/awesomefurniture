@@ -66,3 +66,19 @@ test('the brush paints the piece it taps, and only that piece, in one undo step'
   assert.equal(commands.paintEveryPiece({ kind: 'handleFinish', finish: 'matte_black' }), 2);
   for (const w of model.scene.wardrobes) assert.equal(resolveMaterials(w.state).handleFinish, 'matte_black');
 });
+
+test('a finish chosen for one part changes that part only, even when the fronts followed the inside', async () => {
+  const { createDesignCommands } = await import('../../src/application/commands/design-commands');
+  const { model } = twoPieces(), state = model.activeCabinet().state;
+  state.materials = { ...resolveMaterials(state), carcassDecorId: 'egger-h1318-st10', frontDecorId: 'egger-h1318-st10', linkedDecors: true };
+  let checkpoints = 0;
+  const commands = createDesignCommands(() => state, { checkpoint: () => { checkpoints++; } });
+  assert.equal(commands.setOwnDecor('fronts', 'egger-h3734-st9'), true);
+  assert.equal(resolveMaterials(state).frontDecorId, 'egger-h3734-st9');
+  assert.equal(resolveMaterials(state).carcassDecorId, 'egger-h1318-st10', 'the inside keeps its oak');
+  assert.equal(resolveMaterials(state).linkedDecors, false);
+  assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-pm'), true);
+  assert.equal(resolveMaterials(state).frontDecorId, 'egger-h3734-st9', 'the fronts keep their walnut');
+  assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-pm'), false, 'the same choice again is no change');
+  assert.equal(checkpoints, 2, 'one undo step for each real change');
+});

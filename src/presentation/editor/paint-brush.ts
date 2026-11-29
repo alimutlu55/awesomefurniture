@@ -46,16 +46,19 @@ export function createPaintBrush(ports: PaintBrushPorts) {
     }
     return true;
   }
-  lifetime.listen(all, 'click', () => {
+  /** Paints every piece with the finish the brush carries (picking up `next` first, when given). */
+  function everyPiece(next?: BrushLoad) {
+    if (next) load = next;
     if (!load) return;
     ports.paintEveryPiece(load.change);
     allDone = true; ports.refresh(); render();
-  });
+  }
+  lifetime.listen(all, 'click', () => everyPiece());
   lifetime.listen(bar.querySelector('[data-brush-close]')!, 'click', drop);
   // Escape puts the brush away, unless it is closing a panel first.
   lifetime.listen(ports.keys, 'keydown', e => {
     if ((e as KeyboardEvent).key !== 'Escape' || !load || (e.target as Element | null)?.closest?.('.pop, .dd, .mobile-sheet')) return;
     drop();
   });
-  return { take, drop, active, paint, render, dispose: () => bar.remove() };
+  return { take, drop, active, paint, render, everyPiece, pieces: () => ports.pieces(), dispose: () => bar.remove() };
 }

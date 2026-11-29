@@ -13,16 +13,20 @@ export type PaintChange =
   | { readonly kind: 'palette'; readonly id: string }
   | { readonly kind: 'handleFinish'; readonly finish: HandleFinish }
   | { readonly kind: 'handle'; readonly handle: HandleKind; readonly size?: HandleSize | undefined }
-  | { readonly kind: 'accessory'; readonly finish: AccessoryFinish };
+  | { readonly kind: 'accessory'; readonly finish: AccessoryFinish }
+  /** A handle's finish and style together, as the Handles part shows them. */
+  | { readonly kind: 'handles'; readonly finish: HandleFinish; readonly handle: HandleKind; readonly size?: HandleSize | undefined };
 
 /** Puts the change on one piece through its own appearance command, so the piece keeps its own rules. */
 function put(piece: PieceCommands, change: PaintChange) {
   switch (change.kind) {
-    case 'decor': return piece.setDecor(change.zone, change.id);
+    // One part only: a piece whose fronts follow its carcass keeps its carcass when its fronts are painted.
+    case 'decor': return piece.setOwnDecor(change.zone, change.id);
     case 'palette': return piece.applyDesignerPalette(change.id);
     case 'handleFinish': return piece.setHandleFinish(change.finish);
     case 'handle': return piece.setHandle(change.handle, change.size);
     case 'accessory': return piece.setAccessoryFinish(change.finish);
+    case 'handles': piece.setHandleFinish(change.finish); return piece.setHandle(change.handle, change.size);
   }
 }
 
