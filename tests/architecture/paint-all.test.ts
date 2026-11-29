@@ -51,3 +51,18 @@ test('give every piece this look: the others take the active piece\'s boards and
   assert.equal(look.handleFinish, 'matte_black');
   assert.equal(look.handleKind, 'knob');
 });
+
+test('the brush paints the piece it taps, and only that piece, in one undo step', () => {
+  const { model, commands, counts } = twoPieces();
+  const [first, second] = model.scene.wardrobes;
+  assert.equal(commands.paintPiece(second!.id, { kind: 'decor', zone: 'fronts', id: 'egger-h3734-st9' }), 1);
+  assert.equal(resolveMaterials(second!.state).frontDecorId, 'egger-h3734-st9');
+  assert.notEqual(resolveMaterials(first!.state).frontDecorId, 'egger-h3734-st9');
+  assert.deepEqual(counts(), { checkpoints: 1, discarded: 0 });
+  // A second tap on the same piece changes nothing and leaves no empty undo step.
+  assert.equal(commands.paintPiece(second!.id, { kind: 'decor', zone: 'fronts', id: 'egger-h3734-st9' }), 0);
+  assert.deepEqual(counts(), { checkpoints: 2, discarded: 1 });
+  assert.equal(commands.paintPiece(9999, { kind: 'palette', id: 'warm-japandi' }), 0);
+  assert.equal(commands.paintEveryPiece({ kind: 'handleFinish', finish: 'matte_black' }), 2);
+  for (const w of model.scene.wardrobes) assert.equal(resolveMaterials(w.state).handleFinish, 'matte_black');
+});

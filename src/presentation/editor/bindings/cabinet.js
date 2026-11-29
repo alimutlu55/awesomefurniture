@@ -1,5 +1,6 @@
 import { MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../../domain/wardrobe/cabinet-limits';
 import { bindDecorPicker } from '../decor-picker';
+import { createPaintBrush } from '../paint-brush';
 import { sizeControlMarkup, bindSizeNumber, bindSizeSlider } from '../size-control';
 import { measureNumber, unitSuffix } from '../editor-format.js';
 import { createTactileEdits } from '../../../application/commands/tactile-edits';
@@ -68,8 +69,13 @@ export function bindCabinetDimensions(ports) {
     });
 }
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
-export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector }) {
-    bindDecorPicker(dom.$('#fins'), commands, { commands: sceneCommands, pieces: () => model.scene.wardrobes.length, refresh: () => inspector.update(true) });
+export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime }) {
+    const brush = createPaintBrush({ view: dom.$('#view'), keys: dom.document, lifetime, pieceAt: e => picking.pieceAt(e),
+        pieces: () => model.scene.wardrobes.length, paintPiece: sceneCommands.paintPiece, paintEveryPiece: sceneCommands.paintEveryPiece,
+        refresh: () => inspector.update(true) });
+    lifetime.cleanup(() => brush.dispose());
+    bindDecorPicker(dom.$('#fins'), commands, brush);
+    return brush;
 }
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */
 export function bindDoorChoice({ dom, commands }) {

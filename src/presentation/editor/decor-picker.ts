@@ -6,66 +6,46 @@ import { appendDecorBrowser } from './decor-browser';
 import { appendDoorStyle, syncDoorStyle } from './door-style-picker';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
-import type { createPaintCommands } from '../../application/commands/paint-commands';
+import type { BrushLoad } from './paint-brush.ports';
+import { HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
-/** Painting every piece at once (paint-commands.ts): after a finish is chosen for one piece, "Apply to all" offers it to the rest. */
-export interface PaintAllPorts {
-  readonly commands: Pick<ReturnType<typeof createPaintCommands>, 'paintAllDecor' | 'paintAllPalette' | 'setAllHandleFinish'
-    | 'setAllHandles' | 'setAllAccessoryFinish'>;
-  /** How many pieces the scene holds: the offer shows from two. */
-  pieces(): number;
-  /** Redraws the panel after a change to every piece. */
-  refresh(): void;
-}
-const offers = new WeakMap<HTMLElement, (design: EditorDesign) => void>();
-const zoneTitles: Record<TargetZone, string> = { carcass: 'Carcass', fronts: 'Fronts', drawers: 'Drawer interiors', backing: 'Back panels',
-  worktop: 'Worktop', backsplash: 'Backsplash' };
+/** The paint brush (paint-brush.ts): a finish chosen here is also picked up by the brush, to paint other pieces. */
+export interface BrushPorts { take(load: BrushLoad): void; render(): void }
+const brushes = new WeakMap<HTMLElement, BrushPorts>();
+const zoneTitles: Record<TargetZone, string> = { carcass: 'carcass', fronts: 'fronts', drawers: 'drawer interiors', backing: 'back panels',
+  worktop: 'worktop', backsplash: 'backsplash' };
+const accessoryColours: Record<string, string> = { matte_black: '#242426', brushed_steel: '#b9bdc2', anodized_champagne: '#c2b69c' };
+/** The swatch a decor shows on the brush: its scan, or its colour. */
+const decorLook = (id: string) => { const sku = getDecor(id); return { colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl }; };
 const finishLabels: Record<string, string> = { matte_black: 'Matte black', brushed_brass: 'Brushed brass',
   anodized_champagne: 'Anodized champagne', handleless_tip_on: 'Handleless · push-to-open', brushed_steel: 'Brushed steel' };
 
-export function bindDecorPicker(root: HTMLElement, piece: Commands, everything?: PaintAllPorts) {
+export function bindDecorPicker(root: HTMLElement, piece: Commands, brush?: BrushPorts) {
   const document = root.ownerDocument;
   root.classList.add('decor-picker');
   root.innerHTML = '<label class="decor-link"><input type="checkbox" data-decor-link> Match fronts to carcass</label>';
-  // A finish chosen goes on the selected piece at once; then "Apply to all" puts the same finish on every piece (one undo step).
-  let offer: { what: string; apply: () => unknown; done: boolean; design: EditorDesign | null } | null = null, shown: EditorDesign | null = null;
-  const bar = document.createElement('div');
-  bar.className = 'decor-apply-all'; bar.hidden = true;
-  bar.innerHTML = '<button type="button" data-apply-all><svg viewBox="0 0 24 24" aria-hidden="true"><path class="all" d="M4 3h13v5H4zM17 5.5h3v6h-8.5v2.5M10.5 14h2v7h-2z"/>'
-    + '<path class="done" d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>All</b><small data-apply-count></small></button>';
-  const render = () => {
-    const pieces = everything?.pieces() ?? 1;
-    bar.hidden = !offer || pieces < 2;
-    if (!offer || bar.hidden) return;
-    const button = bar.querySelector<HTMLButtonElement>('[data-apply-all]')!;
-    bar.querySelector<HTMLElement>('[data-apply-count]')!.textContent = String(pieces);
-    button.setAttribute('aria-label', offer.done ? `${offer.what}: on all ${pieces} pieces` : `Apply ${offer.what} to all ${pieces} pieces`);
-    button.title = button.getAttribute('aria-label')!;
-    button.classList.toggle('done', offer.done);
-    button.disabled = offer.done;
-  };
-  bar.querySelector<HTMLButtonElement>('[data-apply-all]')!.onclick = () => {
-    if (!offer || offer.done) return;
-    offer.apply(); offer.done = true; everything?.refresh(); render();
-  };
-  const paint = everything?.commands;
-  /** Runs the change on this piece, then offers it to every piece. */
-  const offered = <A extends unknown[]>(one: (...a: A) => unknown, every: ((...a: A) => unknown) | undefined, what: (...a: A) => string) => (...args: A) => {
+  // A finish chosen goes on the selected piece at once, and the brush picks it up to paint other pieces with a tap.
+  const loaded = <A extends unknown[]>(one: (...a: A) => unknown, load: (...a: A) => BrushLoad) => (...args: A) => {
     const result = one(...args);
-    if (every && result !== false) { offer = { what: what(...args), apply: () => every(...args), done: false, design: shown }; render(); }
+    if (brush && result !== false) brush.take(load(...args));
     return result;
   };
+  if (brush) brushes.set(root, brush);
   const commands = { ...piece,
-    setDecor: offered(piece.setDecor, paint?.paintAllDecor, (zone, id) => `${getDecor(id).name} · ${zoneTitles[zone]}`),
-    applyDesignerPalette: offered(piece.applyDesignerPalette, paint?.paintAllPalette, id => designerPalettes.find(p => p.id === id)?.name ?? 'Palette'),
-    setHandleFinish: offered(piece.setHandleFinish, paint?.setAllHandleFinish, finish => `${finishLabels[finish] ?? finish} handles`),
-    setHandle: offered(piece.setHandle, paint?.setAllHandles, kind => `${HANDLES.find(h => h.key === kind)?.name ?? kind} handles`),
-    setAccessoryFinish: offered(piece.setAccessoryFinish, paint?.setAllAccessoryFinish, finish => `${finishLabels[finish] ?? finish} fittings`),
+    setDecor: loaded(piece.setDecor, (zone, id) => ({ change: { kind: 'decor', zone, id }, ...decorLook(id), name: `${getDecor(id).name} ${zoneTitles[zone]}` })),
+    applyDesignerPalette: loaded(piece.applyDesignerPalette, id => {
+      const palette = designerPalettes.find(p => p.id === id);
+      return { change: { kind: 'palette', id }, ...decorLook(palette?.materials.frontDecorId ?? 'egger-h1318-st10'), name: palette?.name ?? 'Palette' };
+    }),
+    setHandleFinish: loaded(piece.setHandleFinish, finish => ({ change: { kind: 'handleFinish', finish },
+      colour: HANDLE_FINISH_DEFS.find(f => f.key === finish)?.colour ?? '#888', name: `${finishLabels[finish] ?? finish} handles` })),
+    setHandle: loaded(piece.setHandle, (handle, size) => ({ change: { kind: 'handle', handle, size }, colour: '#9a958c',
+      name: `${HANDLES.find(h => h.key === handle)?.name ?? handle} handles` })),
+    setAccessoryFinish: loaded(piece.setAccessoryFinish, finish => ({ change: { kind: 'accessory', finish },
+      colour: accessoryColours[finish] ?? '#888', name: `${finishLabels[finish] ?? finish} fittings` })),
   } as Commands;
-  // Another piece selected: the offer was about the previous one's change.
-  offers.set(root, design => { if (offer && offer.design && offer.design !== design) offer = null; shown = design; if (offer && !offer.design) offer.design = design; render(); });
   const palettes = document.createElement('div'); palettes.className = 'decor-palettes';
   palettes.setAttribute('role', 'group'); palettes.setAttribute('aria-label', 'Designer palettes');
   for (const palette of designerPalettes) {
@@ -105,12 +85,10 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, everything?:
       : commands.setAccessoryFinish(select.value as typeof ACCESSORY_FINISHES[number]);
     field.appendChild(select); root.appendChild(field);
   }
-  // Pinned to the bottom of the panel, so it is in reach wherever the finish was chosen.
-  root.appendChild(bar);
 }
 
 export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
-  offers.get(root)?.(design);
+  brushes.get(root)?.render();
   const materials = resolveMaterials(design);
   const ids = Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])) as Record<TargetZone, string | undefined>;
   for (const section of root.querySelectorAll<HTMLElement>('[data-decor-section]')) {
