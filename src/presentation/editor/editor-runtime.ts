@@ -304,7 +304,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const busyClasses = ['props-open', 'adding', 'make-on', 'assembly-studio-on'];
         if (keepWork && account) watchKeepWorkOffer({ dom, lifetime, offer: keepWork, track, keepSafe: () => account.open({ reason: 'keep-work', view: 'sign-up' }),
             working: () => reportedEdit && model.scene.wardrobes.length > 0, pieces: () => model.scene.wardrobes.length,
-            busy: () => busyClasses.some(name => elements.app.classList.contains(name)) || !!elements.app.querySelector('.cr-overlay:not([hidden]), .rc-card, dialog[open]') });
+            busy: () => busyClasses.some(name => elements.app.classList.contains(name)) || !!elements.app.querySelector('.pop.show, .cr-overlay:not([hidden]), .rc-card, dialog[open]') });
         shapeInspector.bind((target, type, handler) => lifetime.listen(target, type, handler));
         studioPanel.bind((target, type, handler) => lifetime.listen(target, type, handler));
         kitchenPanel.bind((target, type, handler) => lifetime.listen(target, type, handler));

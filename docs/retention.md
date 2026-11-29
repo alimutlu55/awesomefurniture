@@ -42,7 +42,7 @@ what a site keeps after a week without a visit, and with it the guest's designs 
 saving, not reminded lately, and not already asked by the return card) who has edited a design in this visit is
 offered an account once: three minutes after the design first held their work, at the first 12-second pause, so it
 never lands under a finger. Same card, same **Keep it safe** / **Not now**; × also holds it back for 14 days, and
-touching the design only puts it away. It waits while a panel, Make, Assembly Studio or a sheet is open.
+touching the design only puts it away. It waits while a panel (the welcome and its fit reveal included), Make, Assembly Studio or a sheet is open.
 
 **The installed app opens your work.** The web app manifest starts at `/editor.html` (it started at the marketing page)
 and keeps `id: "/"` so earlier installs stay the same app; a long press offers **Your designs**.
