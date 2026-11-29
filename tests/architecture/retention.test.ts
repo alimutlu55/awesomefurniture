@@ -139,7 +139,7 @@ test('editor_session_started carries the visit the retention views read', () => 
 });
 
 test('the summary has every column analytics.visits reads, and the new events are retention events', () => {
-  const sql = readFileSync('supabase/migrations/20261125120000_retention_analytics.sql', 'utf8');
+  const sql = readFileSync('supabase/migrations/20261129115149_retention_analytics.sql', 'utf8');
   const view = sql.slice(sql.indexOf('create view analytics.visits'), sql.indexOf('create view analytics.browser_return'));
   const read = new Set([...view.matchAll(/properties->>?'([a-z_]+)'/g)].map(m => m[1]!));
   const sent = new Set(Object.keys(createVisitTally(1, T0).summary(null, T0)));
@@ -147,7 +147,7 @@ test('the summary has every column analytics.visits reads, and the new events ar
   for (const event of ['editor_session_summary', 'return_card_shown', 'return_card_action', 'keep_work_offer_shown', 'keep_work_offer_action'] as const) {
     assert.equal(ANALYTICS_EVENTS[event].pillar, 'retention');
   }
-  const card = readFileSync('supabase/migrations/20261129120000_return_card_analytics.sql', 'utf8');
+  const card = readFileSync('supabase/migrations/20261129115216_return_card_analytics.sql', 'utf8');
   assert.doesNotMatch(card, /grant [^;]* to (?:anon|authenticated)/);
   assert.match(card, /security_invoker = true/);
 });

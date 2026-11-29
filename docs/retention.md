@@ -13,9 +13,8 @@ written, too few to say anything):
 2. **Coming back started from nothing.** The last design reopened silently. Nothing said where the work had stopped or
    what would move it on, so a second visit had to rediscover the editor.
 
-And one about measuring it: production's migration history lists `20261125120000_retention_analytics` (the views
-`visits`, `browser_return`, `first_visit_drivers`, `visit_depth`…), but on 2026-11-29 none of those views existed in
-production, and the app never sent the visit history or `editor_session_summary` they read. Return could not be
+And one about measuring it: the retention views (`visits`, `browser_return`, `first_visit_drivers`, `visit_depth`…) were
+written but never applied in production, and the app never sent the visit history or `editor_session_summary` they read. Return could not be
 measured beyond `retention_cohorts`.
 
 ## What a person sees
@@ -60,13 +59,15 @@ and keeps `id: "/"` so earlier installs stay the same app; a long press offers *
   `replaced`); `analytics.keep_work_offer` in the same migration.
 - `return_card_shown` and `return_card_action` (`next_step`, `keep_safe`, `not_now`, `dismissed`, `replaced` when the
   person started working instead). `account_sheet_opened` has the trigger `keep_work`.
-- `analytics.return_card` (`supabase/migrations/20261129120000_return_card_analytics.sql`): by week, step offered and
+- `analytics.return_card` (`supabase/migrations/20261129115216_return_card_analytics.sql`): by week, step offered and
   whether an account was offered: shown, the first answer, whether the visit then went deep, whether it started an
   account. It reads the events directly, so it works without the missing views.
 
-**Not applied yet.** Neither migration is applied by this change. Apply `20261129120000_return_card_analytics.sql`, and
-re-create the views of `20261125120000_retention_analytics.sql` (its history row exists, its views do not), with
-`supabase db push` or the SQL editor, then read `analytics.browser_return` and `analytics.first_visit_drivers` weekly.
+**Applied on 2026-11-29.** Production had no row for the earlier retention migration (an older note said it had), so
+both were applied then, as `20261129115149_retention_analytics` and `20261129115216_return_card_analytics` (the files carry
+those versions). All views answer and are readable by `service_role` only. They stay empty until this code is deployed;
+then read `analytics.browser_return`, `analytics.first_visit_drivers`, `analytics.return_card` and
+`analytics.keep_work_offer` weekly.
 
 ## Code
 

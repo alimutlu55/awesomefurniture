@@ -122,9 +122,8 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
 - `npm run check:mobile` is not part of `npm run check`; run it (Vite on port 4173) before a push that changes the editor.
 - Experience: the welcome builds wardrobes only; kitchen units get no night lamps; sounds are not covered by
   automated checks (docs/experience.md, Known limits).
-- Retention: no email or push reminder reaches someone who does not open the app; the visit views of
-  `20261125120000_retention_analytics.sql` and `20261129120000_return_card_analytics.sql` are not applied in production yet
-  (docs/retention.md).
+- Retention: no email or push reminder reaches someone who does not open the app; the retention views are in production
+  but stay empty until this app code is deployed (docs/retention.md).
 - Accounts: no real sign-up, email code or Google sign-in was run during development; Google stays hidden until it is
   turned on in Supabase. An account cannot change its email or delete itself in the app (docs/accounts.md).
 - Buildability: a pantry pull-out is set out as a cargo pull-out at larder height (no wider larder frame in the registry); sets mounted whole and the screws that hold hardware

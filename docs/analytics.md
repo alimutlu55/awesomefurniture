@@ -13,7 +13,7 @@ Everything is in Supabase, in the `analytics` schema (Supabase Studio → SQL ed
 | `analytics.weekly_activation_funnel` | By the week a browser first opened the editor: real edit → realized → signed in → chose a pack → paid. `meaningful_design_pct` |
 | `analytics.retention_cohorts` | Day 1, 7 and 30 return, guests and accounts apart |
 | `analytics.return_card` | The Welcome back card: shown, what people answered, whether the visit went deep or started an account ([retention.md](retention.md)) |
-| `analytics.browser_return`, `analytics.first_visit_drivers`, `analytics.visit_depth` | Return by first-visit week, which first-visit behaviour goes with coming back, how far visits get. Their migration (`20261125120000`) is in production's history but its views are not in production: re-create them (retention.md) |
+| `analytics.browser_return`, `analytics.first_visit_drivers`, `analytics.visit_depth` | Return by first-visit week, which first-visit behaviour goes with coming back, how far visits get. Applied 2026-11-29 (retention.md) |
 | `analytics.daily_events` | Every event a day, with how many browsers sent it |
 | `analytics.manufacturing_check`, `analytics.blocking_rules` | Drawing sets that pass the manufacturing check, and which rules block the rest |
 | `analytics.daily_revenue_funnel` | Checkouts, payments, refunds and disputes by day, currency and pack (from `payment_orders`) |
