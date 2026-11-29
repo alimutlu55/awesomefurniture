@@ -19,13 +19,12 @@
 .xp-mood[hidden]{display:none}
 .xp-mood h2{margin:2px 2px 8px;font:650 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .xp-mood section+section{margin-top:12px}
-.xp-looks,.xp-times{display:grid;gap:7px}
+.xp-looks{display:grid;gap:7px}
 .xp-looks{grid-template-columns:repeat(3,minmax(0,1fr))}
-.xp-times{grid-template-columns:repeat(4,minmax(0,1fr))}
-.xp-looks button,.xp-times button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:4px 4px 7px;border:0;border-radius:14px;background:linear-gradient(140deg,#e5e0d9,#f0ece6);
+.xp-looks button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:4px 4px 7px;border:0;border-radius:14px;background:linear-gradient(140deg,#e5e0d9,#f0ece6);
   color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
-.xp-looks button[aria-checked="true"],.xp-times button[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
-.xp-looks b,.xp-times b{font-size:12px;font-weight:600;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.xp-looks button[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
+.xp-looks b{font-size:12px;font-weight:600;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .xp-looks small{font-size:10.5px;color:var(--mute);padding:0 3px;line-height:1.25}
 .xp-swatch{display:block;width:100%;height:48px;border-radius:10px;position:relative;overflow:hidden}
 .xp-swatch.look-living{background:linear-gradient(180deg,#eee6d9 0 62%,#cdb38c 62%)}
@@ -34,21 +33,6 @@
 .xp-swatch.look-maquette::after{content:"";position:absolute;left:28%;top:18%;width:44%;height:60%;background:#fff;border:1px solid #6d665b;border-radius:1px}
 .xp-swatch.look-workshop{background:#143559;background-image:linear-gradient(rgba(150,195,240,.25) 1px,transparent 1px),linear-gradient(90deg,rgba(150,195,240,.25) 1px,transparent 1px);background-size:8px 8px}
 .xp-swatch.look-workshop::after{content:"";position:absolute;left:28%;top:18%;width:44%;height:60%;border:1.5px solid #dcefff;border-radius:1px}
-.xp-sky{display:block;width:100%;height:36px;border-radius:10px;position:relative;overflow:hidden}
-.xp-sky>i{position:absolute;width:10px;height:10px;margin:0 0 -5px -5px;border-radius:50%;background:#fff7dc}
-.xp-sky.moon>i{background:#e9eefc;box-shadow:inset -3px 1px 0 0 #232a45}
-.xp-times-section.muted,.xp-lamps-section.muted{opacity:.5}
-/* Room lights: a bulb in the lamp's own colour temperature, then its Kelvin. */
-.xp-lamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.xp-lamps button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px 6px;border:0;border-radius:12px;background:linear-gradient(140deg,#e5e0d9,#f0ece6);color:var(--ink);cursor:pointer;font:inherit}
-.xp-lamps button[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
-.xp-lamps b{font-size:11px;font-weight:600;white-space:nowrap}
-.xp-bulb{display:block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#fff 0 18%,var(--bulb) 60%);box-shadow:0 0 10px 1px var(--bulb),inset 0 0 0 1px rgba(0,0,0,.12)}
-[data-lamp="off"] .xp-bulb{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}
-.xp-dimmer{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;margin:10px 2px 2px}
-.xp-dimmer[hidden]{display:none}
-.xp-dimmer input{flex:1;accent-color:var(--ink)}
-.xp-lamp-hint{margin:8px 2px 0;font-size:12px;line-height:1.35;color:var(--mute)}
 .xp-workshop-tools{display:none}
 .xp-mood[data-shows="workshop"] .xp-workshop-tools{display:block}
 .xp-apart{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;margin:2px 2px 10px}
@@ -87,3 +71,27 @@
   .xp-reveal-actions{bottom:calc(-1 * var(--mobile-sheet-padding));margin:0 calc(-1 * var(--mobile-sheet-padding)) calc(-1 * var(--mobile-sheet-padding));
     padding:10px var(--mobile-sheet-padding) calc(12px + var(--safe-bottom))}
 }
+
+/* The day dial: a slim bar above the toolbar. Drag the sun through the day; the bulb is the room's lamp; the dot is now. */
+.xp-dial{position:absolute;z-index:6;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));box-sizing:border-box;display:flex;align-items:center;gap:10px;
+  padding:7px 7px 7px 14px;border-radius:30px;background:var(--glass,rgba(250,248,244,.94));box-shadow:0 8px 24px #0002;color:var(--ink)}
+.xp-dial[hidden]{display:none}
+.xp-dial-time{min-width:44px;font:700 15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.xp-dial-track{position:relative;flex:1;min-width:0;height:44px;display:flex;align-items:center}
+.xp-dial input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:none}
+.xp-dial input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;
+  background:linear-gradient(90deg,#f3b7a0 0%,#cfe0f2 14%,#bcd6ef 45%,#f6c27f 72%,#e88a55 80%,#3a4370 88%,#141c33 100%)}
+.xp-dial input[type=range]::-moz-range-track{height:10px;border-radius:5px;
+  background:linear-gradient(90deg,#f3b7a0 0%,#cfe0f2 14%,#bcd6ef 45%,#f6c27f 72%,#e88a55 80%,#3a4370 88%,#141c33 100%)}
+.xp-dial input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:36px;height:36px;margin-top:-13px;border-radius:50%;border:0;
+  background:#fff var(--knob) center/22px no-repeat;box-shadow:0 2px 8px #0004}
+.xp-dial input[type=range]::-moz-range-thumb{width:36px;height:36px;border-radius:50%;border:0;background:#fff var(--knob) center/22px no-repeat;box-shadow:0 2px 8px #0004}
+.xp-dial input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid #3569a4}
+.xp-dial .xp-dial-now{position:absolute;bottom:0;width:14px;height:14px;min-width:0;min-height:0;max-height:14px;margin:0 0 0 -7px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;cursor:pointer}
+.xp-dial-now::after{content:'';position:absolute;inset:3px;border-radius:50%;background:#2f7de1;box-shadow:0 0 0 2px #fff}
+.xp-dial-now[hidden]{display:none}
+.xp-dial-bulb{position:relative;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px #0001;display:grid;place-items:center;cursor:pointer}
+.xp-dial-bulb i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#fff 0 18%,var(--bulb) 62%);box-shadow:0 0 12px 2px var(--bulb)}
+.xp-dial-bulb.off i{background:none;box-shadow:inset 0 0 0 2px #8a857c}
+.xp-dial-bulb b{position:absolute;right:-3px;bottom:-3px;font:700 10px system-ui,sans-serif;background:#383c30;color:#fff;border-radius:8px;padding:2px 5px}
+.xp-dial-bulb b:empty{display:none}

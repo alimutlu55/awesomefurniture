@@ -19,19 +19,22 @@ saved projects and the planner are untouched.
    Whenever Auto design applies a layout to a wardrobe, its fittings fly into the carcass the same way.
 3. **Reveal**, in the same kind of panel: *Everything fits.* (or *Almost everything fits.* with what is still to place), possession by
    possession, with *See it at night*, *Workshop* and, when something is short, *More layouts*.
-4. **Moods** (the button left of AI image, a dropdown like the menu): **Living** (as it will look at home), **Maquette** (a white card
-   architect's model), **Workshop** (a blueprint of lines); and the light of **Midday**, **Morning**, **Sunset**
-   or **Night**, when the wardrobes' own LED strips light them from inside. Workshop adds **Take apart** (an
-   exploded view), **Flat front elevation** (a dolly zoom into an elevation, square to the wardrobe) and
-   **Open shop drawings**. The look, the time of day, the room lights and Sounds are remembered in the browser.
+4. **Moods** (Look in the ⋮ menu): **Living** (as it will look at home), **Maquette** (a white card architect's model),
+   **Workshop** (a blueprint of lines). Workshop adds **Take apart** (an exploded view), **Flat front elevation** (a dolly
+   zoom into an elevation, square to the wardrobe) and **Open shop drawings**. The look, the hour, the lamp and Sounds are
+   remembered in the browser.
 5. **Light through the room's windows.** In a room with a window, daylight comes in through its largest window: the sun
    shines through it for the time of day (high and nearly straight in at midday, low from the side at sunset), and the walls
    and ceiling shadow the rest through an invisible light shell (`viewport/room-light-shell.ts`) that stays whole while the
    view lowers walls or hides the ceiling. The sky seen through the window lights the room and bounces round it. Without a
    window, or without a room, the editor keeps its own studio light.
-6. **Room lights**: Off, 2700 K, 3000 K, 4000 K or 6500 K with a brightness slider. The lamp hangs under the middle of the
-   ceiling (`domain/lighting/room-light.ts` `lampPlace`), coloured from the Planckian locus (`colour-temperature.ts`), and
-   the eye partly adapts to it (`room-lighting.ts`): at night the lamp lights the room alone; by day it adds a little warmth.
+6. **The day dial** (`experience/day-dial.ts`): the sun button in the top bar opens a slim bar above the toolbar. Drag the
+   sun from 6:00 to 23:00 and the light follows live (`viewport/daylight.ts` `timeAt` blends the named times; the sun's path
+   through the window is `sunPathAt`). 12:30 with no lamp lit is the colour reference. The bulb goes round the room's lamp:
+   **A** (automatic: off by day, on through dusk from 18:30, full at 20:30, `litLamp`), 2700, 3000, 4000, 6500 K, off. The
+   lamp hangs under the middle of the ceiling (`lampPlace`), coloured from the Planckian locus (`colour-temperature.ts`) and
+   partly adapted by the eye (`room-lighting.ts`). The dot is the viewer's time now. While the sun is dragged nothing is
+   saved or counted; letting go saves the hour and sends `scene_mood_changed`.
 
 ## Files
 
@@ -43,7 +46,7 @@ saved projects and the planner are untouched.
 | Presentation | `experience/spaces.ts` | The spaces offered (`SPACES`) and ways of living (`PERSONAS`) as design specs; belongings shared between wardrobes |
 | Presentation | `experience/spec-worker.ts`, `spec-worker-client.ts` | `buildFromSpec` (Auto design included) off the page's thread, built ahead while the person counts |
 | Presentation | `experience/reveal.ts` | The fit reveal; `fitSummary(report)` |
-| Presentation | `experience/mood-control.ts`, `experience.css` | The mood button and panel; backdrops and labels for each mood |
+| Presentation | `experience/mood-control.ts`, `experience/day-dial.ts`, `experience.css` | The Look panel (from the ⋮ menu); the day dial and its top-bar button |
 | Presentation | `experience/stage-framing.ts` | Keeps the design in the free part of the view beside or above the welcome sheet |
 | Presentation | `experience/wood-sounds.ts`, `preferences.ts` | Synthesised knocks and chord; the viewer's own choices in local storage |
 | Viewport | `viewport/assembly-motion.ts` | Parts flying in (`play`) and the exploded view (`explode`); pure `assemblyPhase`, `assemblyApproach`, `explodedOffset` |
@@ -71,7 +74,7 @@ saved projects and the planner are untouched.
 - **Panels are the editor's panels.** The welcome and the reveal are `.pop.editor-panel`: the shared rules in
   `mobile-sheet.css` place and style them, and `mountMobileSheet` gives them the handle and gestures. The mood
   panel is a `.dd` dropdown mounted like the menu. None of them blurs the 3D view behind it.
-- **Midday with the lamp off is the colour reference.** Catalog boards show their measured colours there (indoors the eye's
+- **12:30 with no lamp lit is the colour reference.** Catalog boards show their measured colours there (indoors the eye's
   adaptation to the room's soft daylight is `INDOOR_ADAPTATION`, measured so Cashmere Grey matches its swatch within two
   sRGB levels). Under any other light (`boardTint` 0.8) the light's own colour reaches the boards, so a finish can be judged
   under a warm lamp, sunset or cool daylight.
@@ -85,7 +88,8 @@ saved projects and the planner are untouched.
 
 - **A space:** one entry in `SPACES` (room by template or size, ceilings, wardrobes with their `share`) and a drawing in
   `space-art.ts`. `tests/architecture/experience.test.ts` builds every space, empty and planned.
-- **A time of day:** one entry in `TIMES_OF_DAY` and a sky in `mood-control.ts`'s `SKIES`; a backdrop in `experience.css`.
+- **A time of day:** the dial blends `TIMES_OF_DAY` at the hours in `DAY_KEYS` (`daylight.ts`) and the sun's path at `SUN_KEYS`
+  (`room-light.ts`); a backdrop per named time in `experience.css`.
 - **A look:** a `SceneLook`, its surfaces in `surfaceLook`, a tile in `mood-control.ts` and a backdrop in `experience.css`.
 
 ## Known limits

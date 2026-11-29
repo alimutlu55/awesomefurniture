@@ -1,11 +1,12 @@
 import type { Studio } from '../../domain/studio/studio';
-import { lampPlace, roomDaylight, roomLamp } from '../../domain/lighting/room-light';
+import { REFERENCE_HOUR, lampPlace, litLamp, nightness, roomDaylight } from '../../domain/lighting/room-light';
 import { kelvinToSrgb } from '../../domain/lighting/colour-temperature';
 import type { LampSetting, LightSetting } from './scene-lighting';
-import type { TimeOfDay } from './daylight';
+import type { HourOfDay } from './daylight';
 
-/** What a person chose to light the room with: the time of day, the room's lamp (room-light.ts ROOM_LAMPS) and its dimmer. */
-export interface RoomLightChoice { readonly time: TimeOfDay; readonly lamp: string; readonly dimmer: number }
+/** What a person chose to light the room with: the hour on the day dial and the room's lamp (room-light.ts ROOM_LAMPS:
+ * automatic, a colour temperature, or off). */
+export interface RoomLightChoice { readonly time: HourOfDay; readonly lamp: string }
 export interface RoomLight {
   readonly light: LightSetting; readonly lamp: LampSetting | null;
   /** How the boards take the light (BoardLight): its colour, and the eye adapting. */
@@ -33,9 +34,11 @@ function mix(a: number, b: number, t: number) {
  * room. At midday with the lamp off the boards show their measured colours (the colour reference); under any other light
  * that light's colour reaches them.
  */
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export function roomLighting(choice: RoomLightChoice, studio: Studio | null | undefined,
   furniture: { x: number; z: number; w: number; d: number; h: number }): RoomLight {
-  const base = choice.time.light, night = choice.time.lamps, daylight = roomDaylight(studio, choice.time.id);
+  // Everything that differs between day and night blends with how far into the night it is, so dragging the dial is smooth.
+  const base = choice.time.light, hour = choice.time.hour, night = nightness(hour), day = 1 - night, daylight = roomDaylight(studio, hour);
   let light: LightSetting = base;
   if (daylight) {
     const { window: w, openness } = daylight;
@@ -43,35 +46,36 @@ export function roomLighting(choice: RoomLightChoice, studio: Studio | null | un
       ...base, direction: daylight.sun,
       // Clear glazing lets most of the sun through; the sky seen through the window is the room's main soft light.
       sun: [base.sun[0], base.sun[1] * .92],
-      fill: [night ? base.fill[0] : daylight.sky, base.fill[1] + (night ? .04 : .3) * openness],
+      fill: [mix(daylight.sky, base.fill[0], night), base.fill[1] + lerp(.3, .04, night) * openness],
       fillDirection: [-w.nx * .8, .45, -w.nz * .8],
       // Daylight bounced round a closed room reaches every face: walls, ceiling and floor give it back.
-      sky: [base.sky[0], base.sky[1], base.sky[2] + (night ? 0 : SKY_BOUNCE) * openness],
-      ambient: [base.ambient[0], base.ambient[1] + (night ? 0 : AMBIENT_BOUNCE) * openness],
+      sky: [base.sky[0], base.sky[1], base.sky[2] + SKY_BOUNCE * day * openness],
+      ambient: [base.ambient[0], base.ambient[1] + AMBIENT_BOUNCE * day * openness],
     };
   }
-  const chosen = roomLamp(choice.lamp), dimmer = Math.min(1, Math.max(0, choice.dimmer));
+  const lit = litLamp(choice.lamp, hour), dimmer = lit.dimmer;
   let lamp: LampSetting | null = null;
-  if (chosen.kelvin && dimmer > 0) {
+  if (lit.kelvin && dimmer > 0) {
     // The eye adapts to the light that fills the room: at night the lamp is that light and looks less orange than its
     // Kelvin; by day the eye keeps to the daylight and the lamp stays warm against it (partial chromatic adaptation).
-    const colour = mix(kelvinToSrgb(chosen.kelvin), 0xffffff, night ? NIGHT_ADAPTATION : DAY_ADAPTATION), place = lampPlace(studio, furniture);
+    const colour = mix(kelvinToSrgb(lit.kelvin), 0xffffff, lerp(DAY_ADAPTATION, NIGHT_ADAPTATION, night)), place = lampPlace(studio, furniture);
     // Stronger against the dark of night than beside daylight, as a lamp seems.
-    lamp = { ...place, colour, intensity: dimmer * (night ? 1.15 : .3) };
+    lamp = { ...place, colour, intensity: dimmer * lerp(.3, 1.15, night) };
     // The lamp's light bounces off the walls and ceiling: the room's soft light takes its colour.
-    const share = Math.min(1, dimmer * (night ? .9 : .12));
+    const share = Math.min(1, dimmer * lerp(.12, .9, night));
     light = {
       ...light,
       ambient: [mix(light.ambient[0], colour, share), light.ambient[1] + .1 * dimmer],
-      sky: [mix(light.sky[0], colour, share), mix(light.sky[1], colour, share * .5), light.sky[2] + (night ? .18 : .06) * dimmer],
+      sky: [mix(light.sky[0], colour, share), mix(light.sky[1], colour, share * .5), light.sky[2] + lerp(.06, .18, night) * dimmer],
     };
   }
-  const reference = choice.time.id === 'midday' && !lamp;
+  // 12:30 with no lamp lit is the colour reference; the light's own colour reaches the boards as the day moves from it.
+  const away = Math.min(1, Math.abs(hour - REFERENCE_HOUR) / 2.5);
   return {
-    light, lamp, boardTint: reference ? 0 : .8,
+    light, lamp, boardTint: lamp ? .8 : .8 * away,
     // The eye adapts: indoors, out of the sun, it sees the room's soft daylight as full light (measured so Cashmere Grey
     // shows its swatch colour at midday, as the editor did with the sun on it); a lamp-lit room at night a little brighter.
-    boardExposure: daylight && !night ? INDOOR_ADAPTATION : night && lamp ? 1 + .25 * dimmer : 1,
+    boardExposure: lerp(daylight ? INDOOR_ADAPTATION : 1, lamp ? 1 + .25 * dimmer : 1, night),
     window: daylight?.window.id ?? null,
   };
 }
