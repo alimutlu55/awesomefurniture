@@ -12,6 +12,8 @@ Everything is in Supabase, in the `analytics` schema (Supabase Studio → SQL ed
 | `analytics.weekly_realized_designs` | **North Star**: designs a week that reached manufacturable drawings (passing the manufacturing check), a drawings PDF, a Make export, an AI image or a share |
 | `analytics.weekly_activation_funnel` | By the week a browser first opened the editor: real edit → realized → signed in → chose a pack → paid. `meaningful_design_pct` |
 | `analytics.retention_cohorts` | Day 1, 7 and 30 return, guests and accounts apart |
+| `analytics.return_card` | The Welcome back card: shown, what people answered, whether the visit went deep or started an account ([retention.md](retention.md)) |
+| `analytics.browser_return`, `analytics.first_visit_drivers`, `analytics.visit_depth` | Return by first-visit week, which first-visit behaviour goes with coming back, how far visits get. Their migration (`20261125120000`) is in production's history but its views are not in production: re-create them (retention.md) |
 | `analytics.daily_events` | Every event a day, with how many browsers sent it |
 | `analytics.manufacturing_check`, `analytics.blocking_rules` | Drawing sets that pass the manufacturing check, and which rules block the rest |
 | `analytics.daily_revenue_funnel` | Checkouts, payments, refunds and disputes by day, currency and pack (from `payment_orders`) |
@@ -71,6 +73,12 @@ visit up and sends:
 When the page is hidden while Make is open, the visit (and any Studio visit) is summed up at once with `page_hidden`,
 so a person who leaves from Make is still counted; if they come back, the rest is a second `make_closed` with
 `resumed: true`. `tests/architecture/make-analytics.test.ts` checks the summaries.
+
+## Visits
+
+`editor_session_started` carries the browser's `visit_number`, `days_since_first_visit` and `days_since_last_visit`, and
+`editor_session_summary` sums up each visit when the page is hidden (`withVisitTally` in `src/app/analytics-platform.ts`
+sees every event on its way out). See [retention.md](retention.md).
 
 ## Adding an event
 

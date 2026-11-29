@@ -1,4 +1,5 @@
 import type { CreditCurrency } from '../credits/credit-catalog';
+import type { NextStep } from '../project/next-step';
 
 /**
  * Product analytics: what is measured, and nothing that identifies a person or reveals a design. Each event is one
@@ -48,7 +49,9 @@ export interface AssemblyVisitSummary {
 export interface AnalyticsEventMap {
   // Acquisition and start-up
   editor_session_started: { entry_type: 'new' | 'wardrobe_starter' | 'kitchen_starter' | 'restored_draft' | 'restored_cloud' | 'shared_session' | 'design_hash' | 'spec_hash' | 'library';
-    utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; cloud_available: boolean };
+    utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; cloud_available: boolean;
+    /** This browser's visits so far, this one included, and whole days since the first and the last one (src/application/retention/visits.ts). */
+    visit_number?: number; days_since_first_visit?: number; days_since_last_visit?: number | null };
   editor_startup_failed: { reason: 'webgl_unavailable' | 'storage_error' | 'unknown' };
   starter_design_loaded: { product: Product };
   shared_link_opened: { link_kind: 'session' | 'design_hash' | 'spec_hash'; status: 'opened' | 'invalid' };
@@ -97,7 +100,7 @@ export interface AnalyticsEventMap {
   // Accounts and credits
   credit_gate_triggered: { feature: string; gate_outcome: 'free_or_pass' | 'paid_confirm_prompt' | 'insufficient_credits' | 'account_required';
     balance: number; cost: number };
-  account_sheet_opened: { trigger: 'menu' | 'credits'; initial_view: string };
+  account_sheet_opened: { trigger: 'menu' | 'credits' | 'keep_work'; initial_view: string };
   account_auth_submitted: { method: string; outcome: 'success' | 'otp_sent' | 'error'; error_code: string | null };
   guest_work_handover_decided: { decision: 'adopted' | 'declined'; outcome: 'success' | 'failed' };
   wallet_opened: { trigger: 'menu' | 'insufficient_credits' | 'checkout_return'; needed_feature: string | null; balance: number };
@@ -107,6 +110,18 @@ export interface AnalyticsEventMap {
   // Your designs and sharing
   design_library_action: { action: 'opened_library' | 'created_design' | 'switched_design' | 'renamed' | 'duplicated' | 'deleted'; local_only: boolean };
   design_shared: { product_mix: 'wardrobe' | 'kitchen' | 'both' | 'empty'; piece_count: number };
+  // Coming back
+  /** One visit summed up, sent again whenever the page is hidden (the latest per tab counts): docs/retention.md. */
+  editor_session_summary: {
+    visit_number: number; duration_s: number; stage: 'opened' | 'edited' | 'explored' | 'realized'; edited: boolean; pieces_added: number;
+    used_make: boolean; used_auto_design: boolean; used_ai_image: boolean; used_drawings: boolean; used_studio: boolean;
+    used_catalog: boolean; used_library: boolean; used_share: boolean; used_account: boolean;
+    low_pieces: number; mid_pieces: number; tall_pieces: number; kitchen_units: number; shaped_pieces: number };
+  /** The return card: someone came back to a design with work in it. */
+  return_card_shown: { next_step: NextStep; keep_safe: boolean;
+    days_away: number; visit_number: number };
+  return_card_action: { action: 'next_step' | 'keep_safe' | 'not_now' | 'dismissed' | 'replaced';
+    next_step: NextStep; keep_safe: boolean; elapsed_ms: number };
 }
 export type AnalyticsEventName = keyof AnalyticsEventMap;
 export type AnalyticsProperties<K extends AnalyticsEventName = AnalyticsEventName> = AnalyticsEventMap[K];
@@ -146,6 +161,7 @@ export const ANALYTICS_EVENTS = {
   wallet_opened: { pillar: 'monetization' }, wallet_pack_selected: { pillar: 'monetization' },
   checkout_started: { pillar: 'monetization', server: true }, payment_settled: { pillar: 'monetization', server: true },
   design_library_action: { pillar: 'retention' }, design_shared: { pillar: 'realization', realizes: true },
+  editor_session_summary: { pillar: 'retention' }, return_card_shown: { pillar: 'retention' }, return_card_action: { pillar: 'retention' },
 } as const satisfies Record<AnalyticsEventName, EventDefinition>;
 
 export const isAnalyticsEvent = (name: unknown): name is AnalyticsEventName =>

@@ -664,5 +664,21 @@
   "The gap round each door": "Die Fuge um jede Tür",
   "Full overlay": "Voll aufliegend",
   "Half overlay": "Halb aufliegend",
-  "This style is not made in the chosen front decor. Choose another under Exterior Fronts; until then these doors are shown as slabs.": "Dieser Stil wird im gewählten Frontdekor nicht gefertigt. Wählen Sie unter Außenfronten ein anderes; bis dahin werden diese Türen glatt gezeigt."
+  "This style is not made in the chosen front decor. Choose another under Exterior Fronts; until then these doors are shown as slabs.": "Dieser Stil wird im gewählten Frontdekor nicht gefertigt. Wählen Sie unter Außenfronten ein anderes; bis dahin werden diese Türen glatt gezeigt.",
+  "Welcome back": "Willkommen zurück",
+  "Last here earlier today": "Zuletzt heute hier",
+  "Last here yesterday": "Zuletzt gestern hier",
+  "Last here {0:n} days ago": "Zuletzt vor {0} Tagen hier",
+  "Your room is ready for its furniture.": "Ihr Raum ist bereit für seine Möbel.",
+  "The inside is still empty. Plan it from what you own.": "Das Innere ist noch leer. Planen Sie es nach dem, was Sie besitzen.",
+  "Plan the inside": "Inneres planen",
+  "One thing stops it from being built.": "Eine Sache verhindert noch den Bau.",
+  "{0:n} things stop it from being built.": "{0} Dinge verhindern noch den Bau.",
+  "Show what to fix": "Zeigen, was zu beheben ist",
+  "It can be built. Get the drawings to have it made.": "Es ist baubar. Holen Sie sich die Zeichnungen für die Fertigung.",
+  "Get the drawings": "Zeichnungen holen",
+  "Keep it safe": "Sicher aufbewahren",
+  "Not now": "Nicht jetzt",
+  "Saved only in this browser. A free account keeps your designs safe and opens them on any device.": "Nur in diesem Browser gespeichert. Mit einem kostenlosen Konto sind Ihre Entwürfe sicher und auf jedem Gerät verfügbar.",
+  "Your designs are saved only in this browser. An account keeps them safe and opens them on any device. It is free.": "Ihre Entwürfe sind nur in diesem Browser gespeichert. Mit einem Konto sind sie sicher und auf jedem Gerät verfügbar. Es ist kostenlos."
 }

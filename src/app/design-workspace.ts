@@ -13,6 +13,7 @@ import { createLoadingState, paintLoading } from '../presentation/components/loa
 import { noopAnalytics, type AnalyticsPort } from '../application/analytics/analytics-port';
 import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
+import type { ReturnVisit } from '../presentation/retention/return-card.ports';
 
 interface WorkspaceOptions {
   root: HTMLElement;
@@ -22,10 +23,12 @@ interface WorkspaceOptions {
   /** A checkout that just sent the person back here, for the first editor to confirm. */
   checkout?: CheckoutReturn | null;
   analytics?: AnalyticsPort;
+  /** Someone coming back (src/app/return-visit.ts): greets the first design this visit opens, and no other. */
+  returnVisit?: Omit<ReturnVisit, 'designName'> | null;
 }
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
-export function createDesignWorkspace({ root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics }: WorkspaceOptions) {
+export function createDesignWorkspace({ root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics, returnVisit = null }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
   let sessions: ReturnType<typeof connectSessions> | null = null;
@@ -111,7 +114,8 @@ export function createDesignWorkspace({ root, platform, changed, initialLink, ch
     root.hidden = false;
     let connection: ReturnType<typeof connectSessions> | null = null;
     analytics.setDesign(design.draft.document.id);
-    const editor = mountEditor({
+    const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
+    const editor = mountEditor({ returnVisit: greeting,
       root, initialScene:projectToScene(design.draft.document), credits, account, analytics,
       onDesignEdit: pieceCount => {
         if (firstWork) return;

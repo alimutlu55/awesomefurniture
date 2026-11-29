@@ -7,8 +7,8 @@ import type { TrackEvent } from '../../application/analytics/analytics-port';
 
 export type AccountView = 'sign-up' | 'sign-in' | 'confirm' | 'forgot' | 'reset' | 'adopt';
 export interface AccountOpenOptions {
-  /** Why the sheet opened: buying or using credits needs an account. */
-  readonly reason?: 'credits';
+  /** Why the sheet opened: buying or using credits needs an account; a guest's work lives only in this browser. */
+  readonly reason?: 'credits' | 'keep-work';
   readonly view?: AccountView;
 }
 
@@ -25,7 +25,10 @@ interface Ports {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const CREDITS_LEAD = 'Credits belong to your account, so they are safe on every device. It is free and takes a minute.';
+const LEADS = {
+  credits: 'Credits belong to your account, so they are safe on every device. It is free and takes a minute.',
+  'keep-work': 'Your designs are saved only in this browser. An account keeps them safe and opens them on any device. It is free.',
+} as const;
 const COPY: Record<AccountView, readonly [string, string]> = {
   'sign-up': ['Sign up', ''],
   'sign-in': ['Log in', ''],
@@ -67,7 +70,7 @@ export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track =
   const adopt = $('.ac-adopt'), google = $<HTMLButtonElement>('.ac-google');
   const loading = new Map<HTMLElement, ReturnType<typeof createLoadingState>>([credentials, confirm, forgot, reset, adopt]
     .map(section => [section, createLoadingState(section)]));
-  let view: AccountView = 'sign-in', entry: AccountView = 'sign-in', address = '', reason: 'credits' | null = null;
+  let view: AccountView = 'sign-in', entry: AccountView = 'sign-in', address = '', reason: AccountOpenOptions['reason'] | null = null;
   let busy = false, previousFocus: HTMLElement | null = null;
 
   const input = (form: HTMLFormElement, name: string) => form.elements.namedItem(name) as HTMLInputElement;
@@ -82,7 +85,7 @@ export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track =
     const starting = next === 'sign-up' || next === 'sign-in';
     if (starting) entry = next;
     heading.textContent = COPY[next][0];
-    lead.textContent = message || (reason && starting ? CREDITS_LEAD : COPY[next][1]);
+    lead.textContent = message || (reason && starting ? LEADS[reason] : COPY[next][1]);
     start.hidden = !starting;
     confirm.hidden = next !== 'confirm'; forgot.hidden = next !== 'forgot'; reset.hidden = next !== 'reset';
     adopt.hidden = next !== 'adopt';
@@ -126,7 +129,7 @@ export function bindAccount({ dom, lifetime, platform, closeMenu, toast, track =
     reason = options.reason ?? null;
     if (overlay.hidden) {
       previousFocus = root.activeElement as HTMLElement | null;
-      track('account_sheet_opened', { trigger: reason ?? 'menu', initial_view: options.view ?? 'sign-in' });
+      track('account_sheet_opened', { trigger: reason === 'keep-work' ? 'keep_work' : reason ?? 'menu', initial_view: options.view ?? 'sign-in' });
     }
     overlay.hidden = false;
     show(options.view ?? 'sign-in');

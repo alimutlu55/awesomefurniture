@@ -1,0 +1,93 @@
+# Coming back: retention
+
+What brings someone back to FurniDraw, and how the owner can tell whether it works. November 2026.
+
+## Why people did not come back
+
+Two structural reasons, read from the code rather than the numbers (the analytics had five browsers when this was
+written, too few to say anything):
+
+1. **A guest's work lives in one browser.** Nobody needs an account, which is right for starting, but the library
+   said only "Saved for your next visit in this browser", and accounts were offered only at the end of the ⋮ menu and
+   when buying credits. A cleared browser, a new phone or another computer, and the person has nothing to come back to.
+2. **Coming back started from nothing.** The last design reopened silently. Nothing said where the work had stopped or
+   what would move it on, so a second visit had to rediscover the editor.
+
+And one about measuring it: production's migration history lists `20261125120000_retention_analytics` (the views
+`visits`, `browser_return`, `first_visit_drivers`, `visit_depth`…), but on 2026-11-29 none of those views existed in
+production, and the app never sent the visit history or `editor_session_summary` they read. Return could not be
+measured beyond `retention_cohorts`.
+
+## What a person sees
+
+**Welcome back.** Coming back to the editor after six hours or more, to a design of their own with work in it, a card
+over the design names it, says when they were last here, and offers **one** next step, read from the design:
+
+| The design | Next step | Opens |
+|---|---|---|
+| No furniture yet (a room only) | Add furniture | The Add sheet |
+| A piece Auto design can plan, still empty inside | Plan the inside | Auto design on that piece |
+| Planned, and the engine's check has blocking findings | Show what to fix (with how many) | Design check |
+| Planned, nothing blocks building | Get the drawings | The drawing set |
+
+For a guest it also says *Saved only in this browser* and offers **Keep it safe** (the account sheet on Sign up, with
+why) or **Not now** (asked again in 14 days). Signing up already brings the guest's designs along (docs/accounts.md).
+
+The card is top left on wide screens and above the toolbar on phones and tablets (notices take the top there). It goes
+at the first touch on the design or a tool, with ×, or Escape, and does not come back in the same visit. It is never
+shown for a shared link, a design or spec in the address, a starter, the library, while the "Add your earlier work?"
+question is open, or without cloud saving (no identity: no account can be offered).
+
+**The installed app opens your work.** The web app manifest starts at `/editor.html` (it started at the marketing page)
+and keeps `id: "/"` so earlier installs stay the same app; a long press offers **Your designs**.
+
+## How it is measured
+
+- `editor_session_started` carries `visit_number`, `days_since_first_visit` and `days_since_last_visit`. A visit is use
+  without a half-hour gap (a reload or a second tab is the same visit).
+- `editor_session_summary` sums up each visit when the page is hidden: duration, stage (`opened`, `edited`, `explored`:
+  Make, Auto design, AI image or drawings, `realized`: a North Star event), the features used, and the furniture mix of
+  the open design (low ≤ 110 cm, mid ≤ 180 cm, tall, kitchen units, shaped). It is sent again at each hide; the latest
+  per tab counts. `used_catalog` means a piece was added. It has every column `analytics.visits` reads.
+- `return_card_shown` and `return_card_action` (`next_step`, `keep_safe`, `not_now`, `dismissed`, `replaced` when the
+  person started working instead). `account_sheet_opened` has the trigger `keep_work`.
+- `analytics.return_card` (`supabase/migrations/20261129120000_return_card_analytics.sql`): by week, step offered and
+  whether an account was offered: shown, the first answer, whether the visit then went deep, whether it started an
+  account. It reads the events directly, so it works without the missing views.
+
+**Not applied yet.** Neither migration is applied by this change. Apply `20261129120000_return_card_analytics.sql`, and
+re-create the views of `20261125120000_retention_analytics.sql` (its history row exists, its views do not), with
+`supabase db push` or the SQL editor, then read `analytics.browser_return` and `analytics.first_visit_drivers` weekly.
+
+## Code
+
+| Layer | File | Owns |
+|---|---|---|
+| Domain | `src/domain/project/next-step.ts` | `nextStep`, `emptyPieceIndex`, `returnPrompt`, `RETURN_AFTER_MS`, `KEEP_SAFE_SNOOZE_MS` |
+| Application | `src/application/retention/visits.ts` | What a visit is (`openVisit`), reading a stored record |
+| Application | `src/application/analytics/visit-summary.ts` | `createVisitTally`: the visit summed up from the events the editor sends |
+| Infrastructure | `src/infrastructure/analytics/visit-history.ts` | `furnidraw.visits` in local storage; touch on hide; the 14-day snooze |
+| App | `src/app/return-visit.ts`, `editor.ts`, `analytics-platform.ts` (`withVisitTally`), `design-workspace.ts` | Whether this start is a return; the summary on hide; the card for the first design only |
+| Presentation | `src/presentation/retention/` | The card, its ports and styles; `account-sheet.ts` takes `reason: 'keep-work'` |
+| Tests | `tests/architecture/retention.test.ts` | Visits, next steps, the card's decision, the summary against `analytics.visits` |
+
+`?return=1` shows the card in an automated browser (it is off there by default, like the welcome) and treats the
+visit as a day away; `?return=0` never shows it.
+
+## Verification
+
+`npm run check`, `tests/architecture/retention.test.ts`, and the card in a browser at 1366, 820 and 375 px with a stand-in
+Supabase: [screenshots](verification/return-card/) of desktop, phone, the sign-up it opens, German, and Plan the inside
+opening Auto design.
+
+## Known limits
+
+- Visit history is per browser, like the analytics id: the same person on two devices is two browsers.
+- A tab left open for days and brought back is not a new visit and gets no card; only a new start counts.
+- No email or push reminder: nothing reaches a person who does not open the app. That needs a sender (SMTP is still to be
+  set up, docs/accounts.md) and consent, and is the next lever once accounts are real.
+- The first visit recorded after this ships is visit 1 even for older browsers, so `browser_return` starts clean.
+- In the editor the card was checked with a stand-in Supabase (no real guest was created in production). Plan the inside
+  (opens Auto design), Keep it safe (opens Sign up), Not now, ×, and a touch on the design were clicked through; Get the
+  drawings reaches the drawings' credit gate, which had no credit service in that check. Add furniture and Show what to
+  fix were not clicked; they call the editor's own Add button and Design check.

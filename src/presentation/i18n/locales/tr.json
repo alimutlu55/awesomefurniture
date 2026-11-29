@@ -664,5 +664,21 @@
   "The gap round each door": "Her kapağın çevresindeki boşluk",
   "Full overlay": "Tam bindirme",
   "Half overlay": "Yarım bindirme",
-  "This style is not made in the chosen front decor. Choose another under Exterior Fronts; until then these doors are shown as slabs.": "Bu stil seçilen ön yüz dekorunda üretilmiyor. Dış ön yüzler altından başka birini seçin; o zamana kadar bu kapaklar düz gösterilir."
+  "This style is not made in the chosen front decor. Choose another under Exterior Fronts; until then these doors are shown as slabs.": "Bu stil seçilen ön yüz dekorunda üretilmiyor. Dış ön yüzler altından başka birini seçin; o zamana kadar bu kapaklar düz gösterilir.",
+  "Welcome back": "Tekrar hoş geldiniz",
+  "Last here earlier today": "En son bugün buradaydınız",
+  "Last here yesterday": "En son dün buradaydınız",
+  "Last here {0:n} days ago": "En son {0} gün önce buradaydınız",
+  "Your room is ready for its furniture.": "Odanız mobilyaları için hazır.",
+  "The inside is still empty. Plan it from what you own.": "İçi hâlâ boş. Sahip olduklarınıza göre planlayın.",
+  "Plan the inside": "İçini planla",
+  "One thing stops it from being built.": "Yapılmasını engelleyen bir şey var.",
+  "{0:n} things stop it from being built.": "Yapılmasını engelleyen {0} şey var.",
+  "Show what to fix": "Düzeltilecekleri göster",
+  "It can be built. Get the drawings to have it made.": "Yapılabilir. Yaptırmak için çizimleri alın.",
+  "Get the drawings": "Çizimleri al",
+  "Keep it safe": "Güvende tut",
+  "Not now": "Şimdi değil",
+  "Saved only in this browser. A free account keeps your designs safe and opens them on any device.": "Yalnızca bu tarayıcıda kayıtlı. Ücretsiz bir hesap tasarımlarınızı güvende tutar ve her cihazda açar.",
+  "Your designs are saved only in this browser. An account keeps them safe and opens them on any device. It is free.": "Tasarımlarınız yalnızca bu tarayıcıda kayıtlı. Bir hesap onları güvende tutar ve her cihazda açar. Ücretsizdir."
 }
