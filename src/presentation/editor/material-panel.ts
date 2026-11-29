@@ -3,6 +3,7 @@ import { browseMaterials, materialFilters, type MaterialFilter } from '../../dom
 import { resolveMaterials, type HandleFinish } from '../../domain/materials/configured-materials';
 import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 
 /** The parts of a piece a person paints first. Inside is the carcass (drawer interiors and back panels follow it unless
  * set apart under More); a kitchen adds its worktop. */
@@ -17,8 +18,8 @@ const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
   veneer: 'Real wood veneer', gloss: 'High gloss', metal: 'Metal', glass: 'Glass & mirror',
 };
 const ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal', 'glass'];
-/** A collapsed row shows this many samples; its count opens the whole family. */
-const ROW_PREVIEW = 12;
+/** A collapsed row shows this many samples (two lines of three); its count opens the whole family. */
+const ROW_PREVIEW = 6;
 const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>';
 const ROLL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13v5H4zM17 5.5h3v6h-8.5v2.5M10.5 14h2v7h-2z"/></svg>';
 /** How each handle style is drawn on its card (width × height in px, round for a knob); others draw as a bar. */
@@ -78,7 +79,8 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     if (src) { const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.src = src; pic.append(img); }
     const name = document.createElement('b'); name.textContent = sku.name; name.setAttribute('translate', 'no');
     const code = document.createElement('small'); code.textContent = `${sku.manufacturer} ${sku.code}`;
-    b.append(pic, name, code);
+    // The maker's code first, the name under it: every name starts on the same line across a row.
+    b.append(pic, code, name);
     b.onclick = () => ports.decor(zone, sku.id);
     return b;
   }
@@ -148,7 +150,8 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
   /** Rebuilds the samples for the part shown (only when something changed what is listed), then marks what is in use. */
   function render(rebuild = false) {
     if (!design) return;
-    const kitchen = design.product === 'kitchen';
+    // Only units under a worktop (base units, fillers, end panels) show it; a tall or wall unit has none.
+    const kitchen = design.product === 'kitchen' && kitchenUnit(design.unit).worktop;
     for (const tile of parts.querySelectorAll<HTMLElement>('[data-part]')) {
       const p = PARTS.find(x => x.id === tile.dataset.part)!;
       tile.hidden = !!p.kitchen && !kitchen;
@@ -156,7 +159,8 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
       const pic = tile.querySelector('i')!, name = tile.querySelector('b')!;
       if (p.zone) {
         const id = currentDecor(p.zone), sku = id ? getDecor(id) : null;
-        name.textContent = sku?.name ?? '—';
+        // A worktop nobody chose is drawn in plain stone (kitchen-run-renderer.ts).
+        name.textContent = sku?.name ?? (p.zone === 'worktop' ? 'Plain stone' : '—');
         pic.style.backgroundColor = sku?.pbr.baseHex ?? '';
         pic.style.backgroundImage = sku && image(sku) ? `url("${image(sku)}")` : '';
       } else {
