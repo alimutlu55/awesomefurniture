@@ -30,3 +30,26 @@ export interface ReturnCardPorts {
   readonly track?: TrackEvent | undefined;
   readonly now?: (() => number) | undefined;
 }
+
+/** A guest with cloud saving, not reminded lately, who did not get the return card this visit (src/app/return-visit.ts). */
+export interface KeepWorkOffer {
+  /** "Not now" or ×: the app holds the offer back for a while (KEEP_SAFE_SNOOZE_MS). */
+  snooze(): void;
+}
+
+/** What the first-visit offer to keep a guest's work needs from the editor. */
+export interface KeepWorkOfferPorts {
+  readonly dom: Readonly<Pick<ReturnType<typeof import('../editor/editor-dom.js').createEditorDom>, '$'>>;
+  readonly lifetime: Readonly<Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>,
+    'listen' | 'cleanup' | 'timeout'>>;
+  readonly offer: KeepWorkOffer;
+  /** The design holds work the person did in this visit. */
+  readonly working: () => boolean;
+  /** The number of pieces in the design, for analytics. */
+  readonly pieces: () => number;
+  /** Another panel or sheet is open: the offer waits. */
+  readonly busy: () => boolean;
+  readonly keepSafe: () => void;
+  readonly track?: TrackEvent | undefined;
+  readonly now?: (() => number) | undefined;
+}

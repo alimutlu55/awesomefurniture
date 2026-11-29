@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { openVisit, readVisitRecord, daysAway, VISIT_GAP_MS } from '../../src/application/retention/visits';
-import { nextStep, emptyPieceIndex, returnPrompt, RETURN_AFTER_MS, KEEP_SAFE_SNOOZE_MS } from '../../src/domain/project/next-step';
+import { nextStep, emptyPieceIndex, returnPrompt, keepWorkDue, RETURN_AFTER_MS, KEEP_SAFE_SNOOZE_MS, KEEP_WORK_AFTER_MS, KEEP_WORK_PAUSE_MS } from '../../src/domain/project/next-step';
 import { createVisitTally } from '../../src/application/analytics/visit-summary';
 import { openVisitHistory } from '../../src/infrastructure/analytics/visit-history';
-import { returnVisitFor } from '../../src/app/return-visit';
+import { keepWorkFor, returnVisitFor } from '../../src/app/return-visit';
 import { sessionStart, withVisitTally } from '../../src/app/analytics-platform';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createProject } from '../../src/domain/project/project';
@@ -144,10 +144,30 @@ test('the summary has every column analytics.visits reads, and the new events ar
   const read = new Set([...view.matchAll(/properties->>?'([a-z_]+)'/g)].map(m => m[1]!));
   const sent = new Set(Object.keys(createVisitTally(1, T0).summary(null, T0)));
   for (const key of read) assert.ok(sent.has(key), `editor_session_summary is missing ${key}`);
-  for (const event of ['editor_session_summary', 'return_card_shown', 'return_card_action'] as const) {
+  for (const event of ['editor_session_summary', 'return_card_shown', 'return_card_action', 'keep_work_offer_shown', 'keep_work_offer_action'] as const) {
     assert.equal(ANALYTICS_EVENTS[event].pillar, 'retention');
   }
   const card = readFileSync('supabase/migrations/20261129120000_return_card_analytics.sql', 'utf8');
   assert.doesNotMatch(card, /grant [^;]* to (?:anon|authenticated)/);
   assert.match(card, /security_invoker = true/);
+});
+
+test('a guest is offered an account in the visit they work, after a while and only at a pause', () => {
+  assert.equal(keepWorkDue(null, T0, T0 + DAY), false, 'no work, no offer');
+  assert.equal(keepWorkDue(T0, T0, T0 + KEEP_WORK_AFTER_MS - 1), false);
+  assert.equal(keepWorkDue(T0, T0 + KEEP_WORK_AFTER_MS, T0 + KEEP_WORK_AFTER_MS + 1000), false, 'never under a finger');
+  assert.equal(keepWorkDue(T0, T0 + 10_000, T0 + KEEP_WORK_AFTER_MS + KEEP_WORK_PAUSE_MS), true);
+  const visits = openVisitHistory(memoryStorage());
+  const guest = { user: { is_anonymous: true } as never, handover: { status: 'none' } as never };
+  const url = (path = '') => new URL('https://furnidraw.test/editor.html' + path);
+  const offer = keepWorkFor(url(), guest, visits, null, false);
+  assert.ok(offer);
+  assert.equal(keepWorkFor(url(), { ...guest, user: { is_anonymous: false } as never }, visits, null, false), null, 'accounts are not asked');
+  assert.equal(keepWorkFor(url(), { ...guest, user: null }, visits, null, false), null, 'without cloud saving no account can be made');
+  assert.equal(keepWorkFor(url(), guest, visits, { keepSafe: true } as never, false), null, 'the return card already asked');
+  assert.ok(keepWorkFor(url(), guest, visits, { keepSafe: false } as never, false));
+  assert.equal(keepWorkFor(url(), guest, visits, null, true), null);
+  assert.ok(keepWorkFor(url('?keepwork=1'), guest, visits, null, true));
+  offer!.snooze();
+  assert.equal(keepWorkFor(url(), guest, visits, null, false), null, '"Not now" holds it back');
 });

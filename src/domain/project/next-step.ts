@@ -43,3 +43,13 @@ export function returnPrompt(context: ReturnContext): { readonly keepSafe: boole
   if (!context.resumable || context.awayMs === null || context.awayMs < RETURN_AFTER_MS) return null;
   return { keepSafe: context.guest && !context.keepSafeSnoozed };
 }
+
+/**
+ * A guest working on a design in a visit without the return card is offered an account once: after this much time
+ * since the design first held work, at the first pause this long (so it never lands under a finger or mid-gesture).
+ * Some browsers clear what a site keeps after a week without a visit, so waiting for a return can be too late.
+ */
+export const KEEP_WORK_AFTER_MS = 3 * 60_000, KEEP_WORK_PAUSE_MS = 12_000;
+export function keepWorkDue(workingSince: number | null, lastInput: number, now: number): boolean {
+  return workingSince !== null && now - workingSince >= KEEP_WORK_AFTER_MS && now - lastInput >= KEEP_WORK_PAUSE_MS;
+}

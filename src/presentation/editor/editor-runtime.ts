@@ -70,12 +70,13 @@ import { createPieceQuotes } from '../../application/engine/piece-quotes';
 import { withDesignAnalytics } from './piece-analytics';
 import { furnitureKind } from '../../domain/furniture/furniture';
 import { mountReturnCard } from '../retention/return-card';
-import type { ReturnVisit } from '../retention/return-card.ports';
+import { watchKeepWorkOffer } from '../retention/keep-work-offer';
+import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
 import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink?: (scene: EditorScene) => Promise<string>,
     creditsPlatform?: CreditsPlatform, accountPlatform?: AccountPlatform, cameraPerspective?: 'front' | 'scene', track: TrackEvent = () => {},
-    onDesignEdit?: (pieceCount: number) => void, returnVisit?: ReturnVisit) {
+    onDesignEdit?: (pieceCount: number) => void, returnVisit?: ReturnVisit, keepWork?: KeepWorkOffer) {
     const { $ } = dom;
     const lifetime = createEditorLifetime();
     lifetime.cleanup(() => dom.dispose());
@@ -299,6 +300,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         if (returnVisit) lifetime.frame(() => lifetime.frame(() => mountReturnCard({ dom, lifetime, scene: () => model.scene, track, start: startStep,
             visit: account ? returnVisit : { ...returnVisit, keepSafe: false }, keepSafe: () => account?.open({ reason: 'keep-work', view: 'sign-up' }),
             blocking: () => { engine.refresh(model.scene); return engine.current()?.evaluation.counts.blocking ?? 0; } })));
+        // A guest's first visit with real work: offered an account once, at a pause, before a cleared browser can lose it.
+        const busyClasses = ['props-open', 'adding', 'make-on', 'assembly-studio-on'];
+        if (keepWork && account) watchKeepWorkOffer({ dom, lifetime, offer: keepWork, track, keepSafe: () => account.open({ reason: 'keep-work', view: 'sign-up' }),
+            working: () => reportedEdit && model.scene.wardrobes.length > 0, pieces: () => model.scene.wardrobes.length,
+            busy: () => busyClasses.some(name => elements.app.classList.contains(name)) || !!elements.app.querySelector('.cr-overlay:not([hidden]), .rc-card, dialog[open]') });
         shapeInspector.bind((target, type, handler) => lifetime.listen(target, type, handler));
         studioPanel.bind((target, type, handler) => lifetime.listen(target, type, handler));
         kitchenPanel.bind((target, type, handler) => lifetime.listen(target, type, handler));

@@ -11,7 +11,7 @@ import { createLoadingPlaceholder } from '../presentation/components/loading-sta
 import { createAnalyticsPlatform, sessionStart, withVisitTally } from './analytics-platform';
 import { openVisitHistory } from '../infrastructure/analytics/visit-history';
 import { createVisitTally } from '../application/analytics/visit-summary';
-import { returnVisitFor } from './return-visit';
+import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
@@ -73,7 +73,9 @@ async function main(): Promise<void> {
  };
  analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), visits.visit));
  const returnVisit=returnVisitFor(url,session,visits,!!starter);
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
+ const keepWork=keepWorkFor(url,session,visits,returnVisit);
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,
+  changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  startup.remove();
  await workspace.start();
  if (starter && requestedStarter) {

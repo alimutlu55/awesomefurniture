@@ -34,4 +34,26 @@ from shown s
 left join answers a on a.anonymous_id = s.anonymous_id and a.client_session_id is not distinct from s.client_session_id
 group by 1, 2, 3;
 
-grant select on analytics.return_card to service_role;
+-- A guest's first offer to keep their work in an account (keep_work_offer_*): by week, how often it was shown, the answer,
+-- and whether the tab then started an account.
+create view analytics.keep_work_offer with (security_invoker = true) as
+with shown as (
+  select anonymous_id, client_session_id, occurred_at from public.analytics_events where event = 'keep_work_offer_shown'
+), answers as (
+  select distinct on (anonymous_id, client_session_id) anonymous_id, client_session_id, properties->>'action' as action
+  from public.analytics_events where event = 'keep_work_offer_action'
+  order by anonymous_id, client_session_id, occurred_at
+)
+select date_trunc('week', s.occurred_at) as week, count(*) as shown,
+  count(*) filter (where a.action = 'keep_safe') as chose_keep_safe,
+  count(*) filter (where a.action = 'not_now') as not_now,
+  count(*) filter (where a.action = 'dismissed') as closed,
+  count(*) filter (where a.action = 'replaced') as kept_working,
+  count(*) filter (where exists (select 1 from public.analytics_events e
+    where e.event = 'account_auth_submitted' and e.client_session_id = s.client_session_id
+      and e.occurred_at >= s.occurred_at and e.properties->>'outcome' in ('success', 'otp_sent'))) as started_account
+from shown s
+left join answers a on a.anonymous_id = s.anonymous_id and a.client_session_id is not distinct from s.client_session_id
+group by 1;
+
+grant select on analytics.return_card, analytics.keep_work_offer to service_role;

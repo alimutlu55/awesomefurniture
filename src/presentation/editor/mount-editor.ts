@@ -39,7 +39,7 @@ import makeStylesheet from '../make/make.css?raw';
 import insightStylesheet from '../insight/insight.css?raw';
 import backdropStylesheet from './studio-backdrop.css?raw';
 import returnCardStylesheet from '../retention/return-card.css?raw';
-import type { ReturnVisit } from '../retention/return-card.ports';
+import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
 export interface MountEditorOptions {
     root: HTMLElement;
     initialScene?: EditorScene | undefined;
@@ -55,6 +55,8 @@ export interface MountEditorOptions {
     onDesignEdit?: ((pieceCount: number) => void) | undefined;
     /** Someone coming back to this design: the editor greets them with its next step (src/presentation/retention/). */
     returnVisit?: ReturnVisit | undefined;
+    /** A guest who may be offered, once this visit, an account to keep their work in (src/app/return-visit.ts). */
+    keepWork?: KeepWorkOffer | undefined;
     cameraPerspective?: 'front' | 'scene' | undefined;
     /** Scene keeps the photographic backdrop for embedded product previews. */
     backdrop?: 'paper' | 'scene' | undefined;
@@ -62,7 +64,7 @@ export interface MountEditorOptions {
 const markup = withPossessionFields(rawMarkup);
 const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
-export function mountEditor({ root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics, onDesignEdit, returnVisit, cameraPerspective, backdrop = 'paper' }: MountEditorOptions) {
+export function mountEditor({ root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics, onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper' }: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
     mounted.add(root);
@@ -88,7 +90,7 @@ export function mountEditor({ root, initialScene, shareLink, onBack, credits, ac
     });
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
-        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit);
+        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             const back = dom.$('#designs-back');

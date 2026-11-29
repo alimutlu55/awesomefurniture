@@ -122,6 +122,9 @@ export interface AnalyticsEventMap {
     days_away: number; visit_number: number };
   return_card_action: { action: 'next_step' | 'keep_safe' | 'not_now' | 'dismissed' | 'replaced';
     next_step: NextStep; keep_safe: boolean; elapsed_ms: number };
+  /** A guest's first offer to keep their work in an account, in the visit they made it. */
+  keep_work_offer_shown: { worked_s: number; pieces: number };
+  keep_work_offer_action: { action: 'keep_safe' | 'not_now' | 'dismissed' | 'replaced'; elapsed_ms: number };
 }
 export type AnalyticsEventName = keyof AnalyticsEventMap;
 export type AnalyticsProperties<K extends AnalyticsEventName = AnalyticsEventName> = AnalyticsEventMap[K];
@@ -162,6 +165,7 @@ export const ANALYTICS_EVENTS = {
   checkout_started: { pillar: 'monetization', server: true }, payment_settled: { pillar: 'monetization', server: true },
   design_library_action: { pillar: 'retention' }, design_shared: { pillar: 'realization', realizes: true },
   editor_session_summary: { pillar: 'retention' }, return_card_shown: { pillar: 'retention' }, return_card_action: { pillar: 'retention' },
+  keep_work_offer_shown: { pillar: 'retention' }, keep_work_offer_action: { pillar: 'retention' },
 } as const satisfies Record<AnalyticsEventName, EventDefinition>;
 
 export const isAnalyticsEvent = (name: unknown): name is AnalyticsEventName =>

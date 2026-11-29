@@ -13,7 +13,7 @@ import { createLoadingState, paintLoading } from '../presentation/components/loa
 import { noopAnalytics, type AnalyticsPort } from '../application/analytics/analytics-port';
 import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
-import type { ReturnVisit } from '../presentation/retention/return-card.ports';
+import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
 
 interface WorkspaceOptions {
   root: HTMLElement;
@@ -25,10 +25,12 @@ interface WorkspaceOptions {
   analytics?: AnalyticsPort;
   /** Someone coming back (src/app/return-visit.ts): greets the first design this visit opens, and no other. */
   returnVisit?: Omit<ReturnVisit, 'designName'> | null;
+  /** A guest who may be offered an account once, in the first design this visit opens. */
+  keepWork?: KeepWorkOffer | null;
 }
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
-export function createDesignWorkspace({ root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics, returnVisit = null }: WorkspaceOptions) {
+export function createDesignWorkspace({ root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics, returnVisit = null, keepWork = null }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
   let sessions: ReturnType<typeof connectSessions> | null = null;
@@ -115,7 +117,7 @@ export function createDesignWorkspace({ root, platform, changed, initialLink, ch
     let connection: ReturnType<typeof connectSessions> | null = null;
     analytics.setDesign(design.draft.document.id);
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
-    const editor = mountEditor({ returnVisit: greeting,
+    const editor = mountEditor({ returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
       root, initialScene:projectToScene(design.draft.document), credits, account, analytics,
       onDesignEdit: pieceCount => {
         if (firstWork) return;

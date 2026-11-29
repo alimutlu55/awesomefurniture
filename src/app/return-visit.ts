@@ -2,7 +2,7 @@ import { returnPrompt, KEEP_SAFE_SNOOZE_MS } from '../domain/project/next-step';
 import { hasDesignWork } from '../application/account/guest-work';
 import { daysAway } from '../application/retention/visits';
 import type { VisitHistory } from '../infrastructure/analytics/visit-history';
-import type { ReturnVisit } from '../presentation/retention/return-card.ports';
+import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
 import type { SessionPlatform } from './session-bootstrap';
 
 /**
@@ -24,4 +24,17 @@ export function returnVisitFor(url: URL, session: Pick<SessionPlatform, 'draft' 
   if (!prompt) return null;
   return { daysAway: daysAway(awayMs), visitNumber: visits.visit.number, keepSafe: prompt.keepSafe,
     snoozeKeepSafe: () => visits.snoozeKeepSafe(Date.now() + KEEP_SAFE_SNOOZE_MS) };
+}
+
+/**
+ * A guest with cloud saving who was not reminded lately, and whose return card (if any) did not already offer an account,
+ * may be offered one once this visit, after working a while (KEEP_WORK_AFTER_MS). Off in automated browsers unless
+ * `?keepwork=1`; `?keepwork=0` never offers it.
+ */
+export function keepWorkFor(url: URL, session: Pick<SessionPlatform, 'user' | 'handover'>, visits: VisitHistory,
+  returnVisit: Omit<ReturnVisit, 'designName'> | null, automated = !!navigator.webdriver): KeepWorkOffer | null {
+  const asked = url.searchParams.get('keepwork');
+  if (asked === '0' || (automated && asked !== '1')) return null;
+  if (!session.user?.is_anonymous || session.handover.status === 'offer' || returnVisit?.keepSafe || visits.keepSafeSnoozed()) return null;
+  return { snooze: () => visits.snoozeKeepSafe(Date.now() + KEEP_SAFE_SNOOZE_MS) };
 }

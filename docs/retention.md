@@ -38,6 +38,13 @@ at the first touch on the design or a tool, with ×, or Escape, and does not com
 shown for a shared link, a design or spec in the address, a starter, the library, while the "Add your earlier work?"
 question is open, or without cloud saving (no identity: no account can be offered).
 
+**Keep your design (first visit).** Waiting for a return to offer an account can be too late: Safari, for one, clears
+what a site keeps after a week without a visit, and with it the guest's designs and identity. So a guest (with cloud
+saving, not reminded lately, and not already asked by the return card) who has edited a design in this visit is
+offered an account once: three minutes after the design first held their work, at the first 12-second pause, so it
+never lands under a finger. Same card, same **Keep it safe** / **Not now**; × also holds it back for 14 days, and
+touching the design only puts it away. It waits while a panel, Make, Assembly Studio or a sheet is open.
+
 **The installed app opens your work.** The web app manifest starts at `/editor.html` (it started at the marketing page)
 and keeps `id: "/"` so earlier installs stay the same app; a long press offers **Your designs**.
 
@@ -49,6 +56,8 @@ and keeps `id: "/"` so earlier installs stay the same app; a long press offers *
   Make, Auto design, AI image or drawings, `realized`: a North Star event), the features used, and the furniture mix of
   the open design (low ≤ 110 cm, mid ≤ 180 cm, tall, kitchen units, shaped). It is sent again at each hide; the latest
   per tab counts. `used_catalog` means a piece was added. It has every column `analytics.visits` reads.
+- `keep_work_offer_shown` (`worked_s`, `pieces`) and `keep_work_offer_action` (`keep_safe`, `not_now`, `dismissed`,
+  `replaced`); `analytics.keep_work_offer` in the same migration.
 - `return_card_shown` and `return_card_action` (`next_step`, `keep_safe`, `not_now`, `dismissed`, `replaced` when the
   person started working instead). `account_sheet_opened` has the trigger `keep_work`.
 - `analytics.return_card` (`supabase/migrations/20261129120000_return_card_analytics.sql`): by week, step offered and
@@ -63,27 +72,29 @@ re-create the views of `20261125120000_retention_analytics.sql` (its history row
 
 | Layer | File | Owns |
 |---|---|---|
-| Domain | `src/domain/project/next-step.ts` | `nextStep`, `emptyPieceIndex`, `returnPrompt`, `RETURN_AFTER_MS`, `KEEP_SAFE_SNOOZE_MS` |
+| Domain | `src/domain/project/next-step.ts` | `nextStep`, `emptyPieceIndex`, `returnPrompt`, `keepWorkDue`, `RETURN_AFTER_MS`, `KEEP_SAFE_SNOOZE_MS`, `KEEP_WORK_AFTER_MS` |
 | Application | `src/application/retention/visits.ts` | What a visit is (`openVisit`), reading a stored record |
 | Application | `src/application/analytics/visit-summary.ts` | `createVisitTally`: the visit summed up from the events the editor sends |
 | Infrastructure | `src/infrastructure/analytics/visit-history.ts` | `furnidraw.visits` in local storage; touch on hide; the 14-day snooze |
 | App | `src/app/return-visit.ts`, `editor.ts`, `analytics-platform.ts` (`withVisitTally`), `design-workspace.ts` | Whether this start is a return; the summary on hide; the card for the first design only |
-| Presentation | `src/presentation/retention/` | The card, its ports and styles; `account-sheet.ts` takes `reason: 'keep-work'` |
+| Presentation | `src/presentation/retention/` | `return-card.ts`, `keep-work-offer.ts` (the first-visit offer), `card-parts.ts`, ports and styles; `account-sheet.ts` takes `reason: 'keep-work'` |
 | Tests | `tests/architecture/retention.test.ts` | Visits, next steps, the card's decision, the summary against `analytics.visits` |
 
 `?return=1` shows the card in an automated browser (it is off there by default, like the welcome) and treats the
-visit as a day away; `?return=0` never shows it.
+visit as a day away; `?return=0` never shows it. `?keepwork=1` / `?keepwork=0` do the same for the first-visit offer.
 
 ## Verification
 
 `npm run check`, `tests/architecture/retention.test.ts`, and the card in a browser at 1366, 820 and 375 px with a stand-in
 Supabase: [screenshots](verification/return-card/) of desktop, phone, the sign-up it opens, German, and Plan the inside
-opening Auto design.
+opening Auto design; the first-visit offer at desktop and 375 px with a faked clock (not before three minutes, shown at a
+pause, Not now holds it back, Keep it safe opens Sign up, its events sent).
 
 ## Known limits
 
 - Visit history is per browser, like the analytics id: the same person on two devices is two browsers.
 - A tab left open for days and brought back is not a new visit and gets no card; only a new start counts.
+- Both offers come in the first design a visit opens; a design opened later from the library gets neither.
 - No email or push reminder: nothing reaches a person who does not open the app. That needs a sender (SMTP is still to be
   set up, docs/accounts.md) and consent, and is the next lever once accounts are real.
 - The first visit recorded after this ships is visit 1 even for older browsers, so `browser_return` starts clean.
