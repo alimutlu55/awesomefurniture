@@ -81,6 +81,7 @@ interface EditorControls {
     "#sec-plus": HTMLElementTagNameMap["button"];
     "#section-diagram": HTMLElementTagNameMap["div"];
     "#fins": HTMLElementTagNameMap["div"];
+    "#hnds": HTMLElementTagNameMap["div"];
     "#open": HTMLElementTagNameMap["button"];
     "#reset-all": HTMLElementTagNameMap["button"];
     "#remove-wardrobe": HTMLElementTagNameMap["button"];

@@ -74,16 +74,24 @@ export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspec
         pieces: () => model.scene.wardrobes.length, paintPiece: sceneCommands.paintPiece, paintEveryPiece: sceneCommands.paintEveryPiece,
         refresh: () => inspector.update(true) });
     lifetime.cleanup(() => brush.dispose());
-    bindDecorPicker(dom.$('#fins'), commands, brush);
+    // Doors & handles: its own section of the settings panel, after the doors (opened by the toolbar's `handles` tool).
+    const body = dom.$('#left-body'), heading = dom.document.createElement('h2'), handles = dom.document.createElement('div');
+    heading.dataset.wardrobeSection = 'handles'; heading.textContent = 'Doors & handles'; handles.id = 'hnds'; handles.className = 'handles-picker';
+    if (body) { const reset = body.querySelector('.reset-row'); body.insertBefore(heading, reset); body.insertBefore(handles, reset); }
+    bindDecorPicker(dom.$('#fins'), commands, brush, body ? handles : null);
     return brush;
 }
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */
 export function bindDoorChoice({ dom, commands }) {
     const { $, document } = dom;
+    // The door choice moves into Doors & handles, above the doors' style.
+    const doorGrid = document.querySelector('[data-d]')?.parentElement, doorSlot = $('#hnds')?.querySelector('.hp-doors');
+    if (doorGrid && doorSlot) doorSlot.insertBefore(doorGrid, doorSlot.querySelector('[data-door-style]'));
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => b.onclick = () => commands.setDoors(/** @type {import('../../../domain/wardrobe/editor-design').EditorDesign['doors']} */ (b.dataset.d)));
-    const fins = $('#fins');
-    if (fins?.insertAdjacentHTML && !document.querySelector('#door-hang')) {
-        fins.insertAdjacentHTML('afterend', '<div id="door-hang" class="door-hang" role="group" aria-label="Door handle and hinge side"><span>Handle side</span><div class="door-hang-seg">'
+    // Which side the doors hang: in Doors & handles (handles-panel.ts), else after the finishes.
+    const slot = $('#hnds')?.querySelector('.hp-hang'), fins = $('#fins');
+    if ((slot ?? fins)?.insertAdjacentHTML && !document.querySelector('#door-hang')) {
+        (slot ?? fins).insertAdjacentHTML(slot ? 'beforeend' : 'afterend', '<div id="door-hang" class="door-hang" role="group" aria-label="Door handle and hinge side"><span>Handle side</span><div class="door-hang-seg">'
             + '<button type="button" data-hang="" title="Automatic handle placement">Auto</button>'
             + '<button type="button" data-hang="right" title="Handle on the left · hinges on the right">Left</button>'
             + '<button type="button" data-hang="left" title="Handle on the right · hinges on the left">Right</button></div></div>'

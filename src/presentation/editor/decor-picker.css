@@ -93,3 +93,40 @@
 /* The editor paints every chosen button dark (button.on): a chosen sample keeps its picture and white label. */
 #fins .mp-card.on { background:#fff; color:#2a2722; border-color:transparent; }
 .mp-card b { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.2; }
+/* Inside: one tap gives it the fronts' decor. */
+.mp-match { display:flex; align-items:center; gap:10px; width:100%; min-height:52px; margin:0 0 14px; padding:6px; border:0; border-radius:14px; background:#fff; box-shadow:inset 0 0 0 1px #0001; text-align:left; color:#2a2722; }
+.mp-match[hidden] { display:none; }
+.mp-match > i { flex:none; width:40px; height:40px; border-radius:9px; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px #0002; }
+.mp-match b { display:block; font-size:13px; font-weight:600; }
+.mp-match small { display:block; font-size:11px; color:#8a857c; }
+#fins .mp-match.on { background:#fff; color:#2a2722; box-shadow:inset 0 0 0 2px #383c30; }
+/* Doors & handles (handles-panel.ts). */
+.hp-head { display:flex; justify-content:flex-end; margin:-38px 0 2px; min-height:36px; pointer-events:none; }
+.hp-head > * { pointer-events:auto; }
+.hp .door-style { margin:0 0 14px; }
+.hp-dots { display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:8px; }
+.hp-dot { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; min-height:0; padding:4px 2px; border:0; background:none; color:#2a2722; }
+.hp-dot > i { display:block; width:40px; height:40px; border-radius:50%; box-shadow:inset 0 0 0 1px #0002, 0 0 0 3px transparent; }
+.hp-dot span { max-width:100%; font-size:11px; font-weight:600; line-height:1.2; text-align:center; }
+.handles-picker .hp-dot.on { background:none; color:#2a2722; }
+.handles-picker .hp-dot.on > i { box-shadow:inset 0 0 0 1px #0002, 0 0 0 2px #fff, 0 0 0 4px #383c30; }
+.handles-picker .mp-card.on { background:#fff; color:#2a2722; border-color:transparent; }
+.hp-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.hp-hang .door-hang { margin:0 0 14px; }
+/* The editor's own hover and press colours stay off these white tiles. */
+#fins :is(.mp-part,.mp-match):is(:hover,:active,:focus), .handles-picker .mp-card:is(:hover,:active,:focus) { background:#fff; color:#2a2722; }
+.handles-picker .hp-dot:is(:hover,:active,:focus) { background:none; color:#2a2722; }
+.mp-match { justify-content:flex-start; }
+/* A chosen sample's ring is drawn over its picture; every label starts right under the picture. */
+.mp-card { justify-content:flex-start; }
+.mp-card.on { box-shadow:inset 0 0 0 1px #0001; outline:2px solid #383c30; outline-offset:-2px; }
+#fins .mp-part[aria-selected="true"] { background:#fff; color:#2a2722; }
+/* Desktop: the panel's own header names it, so the section's heading goes and its tools sit on the first line. */
+@media (min-width:901px) {
+  #app #left:is([data-context-section="fronts"],[data-context-section="handles"]) :is([data-wardrobe-controls="material"],[data-wardrobe-controls="handles"]) > h2 { display:none!important; }
+  .mp-tools { margin-top:0; }
+  .hp-head { margin:0 0 8px; }
+  .hp-head:has([data-hp-all][hidden]) { display:none; }
+}
+.hp-title { margin:0 0 7px; font-size:13px; font-weight:700; }
+.hp .door-style > .door-hang:first-child span { font-size:13px; font-weight:700; color:#2a2722; }

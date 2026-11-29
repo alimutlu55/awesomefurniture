@@ -182,7 +182,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     const body = $('#left-body');
     let group;
     const sectionByHeading = {
-        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors',
+        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors', 'Doors & handles': 'handles',
         Wymiary: 'resize', Sekcje: 'sections', Wykończenie: 'material', Drzwi: 'doors',
         Größe: 'resize', Abschnitte: 'sections', Oberfläche: 'material', Türen: 'doors',
         Dimensions: 'resize', Finition: 'material', Portes: 'doors',
@@ -230,7 +230,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
-    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Fronts' };
+    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish', handles: 'Doors & handles' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));

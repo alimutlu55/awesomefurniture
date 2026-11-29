@@ -245,6 +245,7 @@
  #app.props-open:has(#left[data-context-section="sections"]) #toolbar [data-action="interior"],
  #app:has(#pop4.show) #toolbar [data-action="sections"],
  #app.props-open:has(#left[data-context-section="fronts"]) #toolbar [data-action="fronts"],
+ #app.props-open:has(#left[data-context-section="handles"]) #toolbar [data-action="handles"],
  #app:has(#pop2[data-add-context="furniture"].show) #toolbar #add-furniture-btn,
  #app:has(#pop2:is([data-add-context="wall"],[data-add-context="studio"]).show) #toolbar [data-action="new"],
  #app:has(#pop2.show) #toolbar #walls-btn{

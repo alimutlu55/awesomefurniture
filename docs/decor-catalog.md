@@ -67,14 +67,19 @@ highlights are bounded to prevent matte black becoming grey or woodgrain becomin
 hardware lighting keep their existing photographic rendering. Carcass backs and plinths share the same
 board reflectance; artificial per-part color multipliers have been removed.
 
-The Finish panel (`presentation/editor/material-panel.ts`) shows the parts of the piece first: Fronts, Inside (the
-carcass; drawer interiors and back panels follow it unless set under More), Worktop for kitchens, and Handles. Each
-tile shows that part's finish and its name. Below it, large real samples (the scan, name and code) are grouped in rows
-by type (White & grey, Light wood, Dark wood, Colours, Stone, Textile...; every family of `material-browser.ts`). On
-phones a row swipes, and its count opens the whole family; on desktop a closed row shows two lines. One search filters
-every family. A choice changes that part only (`setOwnDecor` unlinks fronts from the carcass). Handles are pictures:
-finish, style and size. More holds the designer palettes, fronts matching the inside, drawer interiors, back panels, a
-kitchen's backsplash, door style and the interior fittings' finish. Edge-banding specifications remain in the
+The Finish panel (More › Finish, `presentation/editor/material-panel.ts`) holds the piece's boards only: Fronts, Inside
+(the carcass; drawer interiors and back panels follow it unless set under More), and Worktop on units that sit under one
+(base units, fillers, end panels; a tall or wall unit has none). Each tile shows that part's finish and its name. Below
+it, large real samples (the scan, code with structure, and name) are grouped by type (White & grey, Light wood, Dark
+wood, Colours, Stone, Textile...; every family of `material-browser.ts`) in a grid of three, six per type until its count
+opens the rest. One search filters every family. Inside starts with "Same as fronts" (the fronts' decor, when a carcass
+can take it); Worktop ends with the backsplash. A choice changes that part only (`setOwnDecor` unlinks fronts from the
+carcass). More holds the designer palettes, drawer interiors and back panels.
+
+Doors & handles (More › Doors & handles, `presentation/editor/handles-panel.ts`, mounted by `bindings/cabinet.js`) holds
+the rest: the door choice for pieces whose doors are whole fronts, the door style, the handle as pictures (push to open
+among them), its colour as round swatches, its size, the side the doors hang, and the metal of the fittings inside. The
+leaf toolbar's Handle opens it. Edge-banding specifications remain in the
 manufacturing schedule and locked prompt.
 Textures share decoded images, have independent GPU ownership, and retain sampled fallbacks on load failure.
 
