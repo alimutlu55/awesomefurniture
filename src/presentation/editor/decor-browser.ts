@@ -5,7 +5,7 @@ import { bindLoadingImage } from '../components/loading-image';
 /** Each role keeps its own search/filter so switching zones never changes another role's selection. */
 export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title: string, select: (zone: TargetZone, id: string) => void) {
   const doc = section.ownerDocument, search = doc.createElement('input');
-  search.type = 'search'; search.className = 'decor-search'; search.placeholder = 'Search code, brand or color';
+  search.type = 'search'; search.className = 'decor-search'; search.placeholder = 'Search brand, code or colour: Egger, ST10, H1145, walnut';
   search.setAttribute('aria-label', `Search ${title.toLowerCase()} materials`);
   const pills = doc.createElement('div'); pills.className = 'decor-filters'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', `${title} material categories`);
   const grid = doc.createElement('div'); grid.className = 'decor-grid';

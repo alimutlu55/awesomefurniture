@@ -1,20 +1,26 @@
 import { decorCatalog, type BoardDecorSKU, type TargetZone } from './decor-catalog';
 
 export const materialFilters = [
-  { id: 'all', label: 'All' }, { id: 'oak', label: 'Oak & Ash' }, { id: 'dark', label: 'Walnut & Dark Wood' },
+  { id: 'all', label: 'All' }, { id: 'oak', label: 'Light & Natural Wood' }, { id: 'dark', label: 'Walnut & Dark Wood' },
   { id: 'neutral', label: 'Warm Neutrals & Cashmere' }, { id: 'color', label: 'Colors & Greens' },
   { id: 'textile', label: 'Linen & Textile' }, { id: 'stone', label: 'Stone & Marble' },
   { id: 'glass', label: 'Glass & Mirror' }, { id: 'veneer', label: 'Real Veneer' },
   { id: 'gloss', label: 'High Gloss' }, { id: 'metal', label: 'Brushed Metals' },
 ] as const;
+/** Relative luminance of an sRGB colour, 0 (black) to 1 (white). */
+function lightness(hex: string) {
+  const channel = (i: number) => { const c = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  return .2126 * channel(0) + .7152 * channel(1) + .0722 * channel(2);
+}
 export type MaterialFilter = typeof materialFilters[number]['id'];
 export function matchesMaterialFilter(s: BoardDecorSKU, filter: MaterialFilter) {
   const wood = s.category === 'wood_melamine' || s.category === 'natural_veneer';
-  const neutral = /white|grey|gray|beige|cashmere|taupe|black|bromo|arizona/i.test(s.name);
+  const neutral = /white|grey|gray|beige|cashmere|taupe|black|bromo|arizona|sand|cr[eè]me|almond|latt|mussel|brown/i.test(s.name);
+  const dark = wood && (/walnut|wenge|anthracite|dark|tobacco|cognac|marone|thermo/i.test(s.name) || lightness(s.pbr.baseHex) < .2);
   switch (filter) {
     case 'all': return true;
-    case 'oak': return wood && /oak|ash|hickory/i.test(s.name);
-    case 'dark': return wood && /walnut|bamenda|anthracite|brown|cognac|dark/i.test(s.name);
+    case 'oak': return wood && !dark;
+    case 'dark': return dark;
     case 'neutral': return s.category === 'unicolor_matte' && neutral;
     case 'color': return s.category === 'unicolor_matte' && !neutral;
     case 'textile': return s.category === 'textile_leather';
