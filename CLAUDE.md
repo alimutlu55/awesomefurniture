@@ -62,7 +62,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Product analytics: a new event, what the owner's views show, the ingest endpoint | One entry in `src/domain/analytics/analytics-events.ts`; `track(...)` from the module's ports where the action commits; views in `supabase/migrations/*_analytics.sql`. See [docs/analytics.md](docs/analytics.md) |
 | Building designs from a description (agents, imports) | `src/application/spec/` and the spec codec. See [docs/design-spec.md](docs/design-spec.md) |
 | Room light: daylight through the room's windows, room lamps by colour temperature, how boards take the light | `src/domain/lighting/` (pure), `viewport/room-lighting.ts`, `room-light-shell.ts`, `board-color-rendering.ts`; the panel is `experience/mood-control.ts`. Midday with the lamp off stays the colour reference. See [docs/experience.md](docs/experience.md) |
-| Painting every piece at once (decors, palettes, handles) | `application/commands/paint-commands.ts` (one undo step; each piece keeps its own rules) and the Paint switch in `presentation/editor/decor-picker.ts` |
+| Painting every piece at once (decors, palettes, handles) | `application/commands/paint-commands.ts` (one undo step; each piece keeps its own rules) and the All button that appears after a finish is chosen, in `presentation/editor/decor-picker.ts` |
 | The welcome, assembly animation, moods (looks, time of day), fit reveal | `src/presentation/experience/` and `viewport/assembly-motion.ts`, `scene-looks.ts`, `daylight.ts`, `workshop-lens.ts`. Never saved in a project. See [docs/experience.md](docs/experience.md) |
 | Anything else | [docs/extending-editor.md](docs/extending-editor.md) |
 

@@ -10,16 +10,18 @@ import type { createPaintCommands } from '../../application/commands/paint-comma
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
-/** Painting every piece at once (paint-commands.ts): the panel's "All furniture" choice. */
+/** Painting every piece at once (paint-commands.ts): after a finish is chosen for one piece, "Apply to all" offers it to the rest. */
 export interface PaintAllPorts {
-  readonly commands: Pick<ReturnType<typeof createPaintCommands>, 'paintAllDecor' | 'paintAllPalette' | 'setAllLinkedDecors' | 'setAllHandleFinish'
-    | 'setAllHandles' | 'setAllAccessoryFinish' | 'matchAllToActive'>;
-  /** How many pieces the scene holds: the choice shows from two. */
+  readonly commands: Pick<ReturnType<typeof createPaintCommands>, 'paintAllDecor' | 'paintAllPalette' | 'setAllHandleFinish'
+    | 'setAllHandles' | 'setAllAccessoryFinish'>;
+  /** How many pieces the scene holds: the offer shows from two. */
   pieces(): number;
   /** Redraws the panel after a change to every piece. */
   refresh(): void;
 }
-const scopes = new WeakMap<HTMLElement, () => void>();
+const offers = new WeakMap<HTMLElement, (design: EditorDesign) => void>();
+const zoneTitles: Record<TargetZone, string> = { carcass: 'Carcass', fronts: 'Fronts', drawers: 'Drawer interiors', backing: 'Back panels',
+  worktop: 'Worktop', backsplash: 'Backsplash' };
 const finishLabels: Record<string, string> = { matte_black: 'Matte black', brushed_brass: 'Brushed brass',
   anodized_champagne: 'Anodized champagne', handleless_tip_on: 'Handleless · push-to-open', brushed_steel: 'Brushed steel' };
 
@@ -27,42 +29,43 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, everything?:
   const document = root.ownerDocument;
   root.classList.add('decor-picker');
   root.innerHTML = '<label class="decor-link"><input type="checkbox" data-decor-link> Match fronts to carcass</label>';
-  // Paint this piece, or every piece in the scene at once (one undo step). Door styles stay each piece's own.
-  let all = false, scopeControl: HTMLElement | null = null;
-  const many = () => !!everything && everything.pieces() > 1, paintAll = () => all && many();
-  const both = <A extends unknown[]>(one: (...a: A) => unknown, every: (...a: A) => unknown) => (...args: A) => {
-    if (!paintAll()) return one(...args);
-    const result = every(...args);
-    everything!.refresh();
-    return result;
+  // A finish chosen goes on the selected piece at once; then "Apply to all" puts the same finish on every piece (one undo step).
+  let offer: { what: string; apply: () => unknown; done: boolean; design: EditorDesign | null } | null = null, shown: EditorDesign | null = null;
+  const bar = document.createElement('div');
+  bar.className = 'decor-apply-all'; bar.hidden = true;
+  bar.innerHTML = '<button type="button" data-apply-all><svg viewBox="0 0 24 24" aria-hidden="true"><path class="all" d="M4 3h13v5H4zM17 5.5h3v6h-8.5v2.5M10.5 14h2v7h-2z"/>'
+    + '<path class="done" d="m5 12.5 4.5 4.5L19 7.5"/></svg><b>All</b><small data-apply-count></small></button>';
+  const render = () => {
+    const pieces = everything?.pieces() ?? 1;
+    bar.hidden = !offer || pieces < 2;
+    if (!offer || bar.hidden) return;
+    const button = bar.querySelector<HTMLButtonElement>('[data-apply-all]')!;
+    bar.querySelector<HTMLElement>('[data-apply-count]')!.textContent = String(pieces);
+    button.setAttribute('aria-label', offer.done ? `${offer.what}: on all ${pieces} pieces` : `Apply ${offer.what} to all ${pieces} pieces`);
+    button.title = button.getAttribute('aria-label')!;
+    button.classList.toggle('done', offer.done);
+    button.disabled = offer.done;
+  };
+  bar.querySelector<HTMLButtonElement>('[data-apply-all]')!.onclick = () => {
+    if (!offer || offer.done) return;
+    offer.apply(); offer.done = true; everything?.refresh(); render();
   };
   const paint = everything?.commands;
-  const commands = paint ? { ...piece,
-    setDecor: both(piece.setDecor, paint.paintAllDecor), applyDesignerPalette: both(piece.applyDesignerPalette, paint.paintAllPalette),
-    setLinkedDecors: both(piece.setLinkedDecors, paint.setAllLinkedDecors), setHandleFinish: both(piece.setHandleFinish, paint.setAllHandleFinish),
-    setHandle: both(piece.setHandle, paint.setAllHandles), setAccessoryFinish: both(piece.setAccessoryFinish, paint.setAllAccessoryFinish),
-  } as Commands : piece;
-  if (everything && paint) {
-    const scope = document.createElement('div');
-    scope.className = 'decor-scope'; scope.hidden = true;
-    scope.innerHTML = '<span class="decor-scope-label">Paint</span><div class="decor-scope-seg" role="radiogroup" aria-label="Paint">'
-      + '<button type="button" role="radio" data-paint-scope="one">This piece</button>'
-      + '<button type="button" role="radio" data-paint-scope="all">All furniture <small data-paint-count></small></button></div>'
-      + '<button type="button" class="decor-match" data-paint-match>Give every piece this look</button>';
-    const render = () => {
-      scope.hidden = !many();
-      scope.querySelector<HTMLElement>('[data-paint-count]')!.textContent = String(everything.pieces());
-      for (const b of scope.querySelectorAll<HTMLElement>('[data-paint-scope]')) b.setAttribute('aria-checked', String((b.dataset.paintScope === 'all') === all));
-      root.dataset.paintScope = paintAll() ? 'all' : 'one';
-    };
-    scope.onclick = e => {
-      const t = e.target as HTMLElement, choice = t.closest<HTMLElement>('[data-paint-scope]');
-      if (choice) { all = choice.dataset.paintScope === 'all'; render(); }
-      else if (t.closest('[data-paint-match]')) { paint.matchAllToActive(); everything.refresh(); }
-    };
-    scopes.set(root, render);
-    scopeControl = scope;
-  }
+  /** Runs the change on this piece, then offers it to every piece. */
+  const offered = <A extends unknown[]>(one: (...a: A) => unknown, every: ((...a: A) => unknown) | undefined, what: (...a: A) => string) => (...args: A) => {
+    const result = one(...args);
+    if (every && result !== false) { offer = { what: what(...args), apply: () => every(...args), done: false, design: shown }; render(); }
+    return result;
+  };
+  const commands = { ...piece,
+    setDecor: offered(piece.setDecor, paint?.paintAllDecor, (zone, id) => `${getDecor(id).name} · ${zoneTitles[zone]}`),
+    applyDesignerPalette: offered(piece.applyDesignerPalette, paint?.paintAllPalette, id => designerPalettes.find(p => p.id === id)?.name ?? 'Palette'),
+    setHandleFinish: offered(piece.setHandleFinish, paint?.setAllHandleFinish, finish => `${finishLabels[finish] ?? finish} handles`),
+    setHandle: offered(piece.setHandle, paint?.setAllHandles, kind => `${HANDLES.find(h => h.key === kind)?.name ?? kind} handles`),
+    setAccessoryFinish: offered(piece.setAccessoryFinish, paint?.setAllAccessoryFinish, finish => `${finishLabels[finish] ?? finish} fittings`),
+  } as Commands;
+  // Another piece selected: the offer was about the previous one's change.
+  offers.set(root, design => { if (offer && offer.design && offer.design !== design) offer = null; shown = design; if (offer && !offer.design) offer.design = design; render(); });
   const palettes = document.createElement('div'); palettes.className = 'decor-palettes';
   palettes.setAttribute('role', 'group'); palettes.setAttribute('aria-label', 'Designer palettes');
   for (const palette of designerPalettes) {
@@ -70,7 +73,6 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, everything?:
     button.textContent = palette.name; button.onclick = () => commands.applyDesignerPalette(palette.id); palettes.appendChild(button);
   }
   root.prepend(palettes);
-  if (scopeControl) root.prepend(scopeControl);
   for (const [zone, title] of [['carcass', 'Inside / Carcass'], ['fronts', 'Exterior Fronts'], ['drawers', 'Drawer interiors'],
     ['backing', 'Back panels'], ['worktop', 'Worktop'], ['backsplash', 'Backsplash']] as const) {
     const section = document.createElement('details');
@@ -103,10 +105,12 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, everything?:
       : commands.setAccessoryFinish(select.value as typeof ACCESSORY_FINISHES[number]);
     field.appendChild(select); root.appendChild(field);
   }
+  // Pinned to the bottom of the panel, so it is in reach wherever the finish was chosen.
+  root.appendChild(bar);
 }
 
 export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
-  scopes.get(root)?.();
+  offers.get(root)?.(design);
   const materials = resolveMaterials(design);
   const ids = Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])) as Record<TargetZone, string | undefined>;
   for (const section of root.querySelectorAll<HTMLElement>('[data-decor-section]')) {
