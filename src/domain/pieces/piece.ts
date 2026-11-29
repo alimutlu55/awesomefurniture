@@ -158,22 +158,31 @@ export abstract class Piece<D> implements Placeable, Collidable, Measurable, Res
 
   // Motion. The rules are here; the hooks say only how far its solid parts can go.
 
-  /** The boxes it may not pass through: the walls and, when it blocks, the shapes, doorways and other pieces. */
-  private fixedBoxes(room: Room): Obstacle[] {
-    const studio = room.studio, out: Obstacle[] = studio ? [...wallObstacles(studio)] : [];
+  /** The boxes it may not pass through, each with what it is: the walls and, when it blocks, the shapes, doorways and
+   * other pieces. */
+  private fixedBoxes(room: Room): (Obstacle & { hit: Obstruction })[] {
+    const studio = room.studio, tag = (hit: Obstruction) => (o: Obstacle) => ({ ...o, hit });
+    const out = studio ? wallObstacles(studio).map(tag({ what: 'wall' })) : [];
     if (!this.blocks) return out;
-    if (studio) out.push(...groundedShapes(studio), ...(this.keepsDoorwaysClear ? doorways(studio) : []));
-    out.push(...room.bodies.filter(b => !sameKey(b.key, this.key) && this.collidesWith(b)).map(b => shrink(bodyObstacle(b))));
+    if (studio) out.push(...groundedShapes(studio).map(tag({ what: 'shape' })), ...(this.keepsDoorwaysClear ? doorways(studio).map(tag({ what: 'doorway' })) : []));
+    out.push(...room.bodies.filter(b => !sameKey(b.key, this.key) && this.collidesWith(b)).map(b => ({ ...shrink(bodyObstacle(b)), hit: { what: 'piece', other: b } as Obstruction })));
     return out;
+  }
+
+  /** The first box its path from `from` to `to` touches, and how far along the path that is. */
+  protected contact(room: Room, from: Pose, to: Pose) {
+    const y = from.y ?? 0, delta = { x: to.x - from.x, y: (to.y ?? y) - y, z: to.z - from.z };
+    const moving = this.collisionBox({ ...this.body(room.studio), ...from, y, angle: to.angle });
+    const hit = firstBoxContact([moving], this.fixedBoxes(room), delta);
+    return { stop: beforeBoxContact(hit?.fraction ?? 1), hit: hit?.obstacle.hit ?? null };
   }
 
   /** How far it goes from `from` towards `to` in a straight line before it would break a rule: it stops at the first
    * box its path touches, so a long drag never jumps through a wall, then backs off while any other rule is broken. */
   protected sweep(room: Room, from: Pose, to: Pose, valid: (pose: Pose) => boolean): Pose | null {
-    const y = from.y ?? 0, delta = { x: to.x - from.x, y: (to.y ?? y) - y, z: to.z - from.z };
-    const at = (t: number): Pose => ({ x: from.x + delta.x * t, y: y + delta.y * t, z: from.z + delta.z * t, angle: to.angle });
-    const moving = this.collisionBox({ ...this.body(room.studio), ...from, y, angle: to.angle });
-    const stop = beforeBoxContact(firstBoxContact([moving], this.fixedBoxes(room), delta)?.fraction ?? 1), end = at(stop);
+    const y = from.y ?? 0, { stop } = this.contact(room, from, to);
+    const at = (t: number): Pose => ({ x: from.x + (to.x - from.x) * t, y: y + ((to.y ?? y) - y) * t, z: from.z + (to.z - from.z) * t, angle: to.angle });
+    const end = at(stop);
     return valid(end) ? end : furthestValid(t => at(t * stop), valid).room;
   }
 
@@ -206,7 +215,8 @@ export abstract class Piece<D> implements Placeable, Collidable, Measurable, Res
     const value = best && (!options.problem || !options.problem(best)) ? best : null;
     const whole = !!value && Math.hypot(value.x - goal.x, (value.y ?? 0) - (goal.y ?? 0), value.z - goal.z) < 1e-6;
     if (whole) return { value, lock: to.lock, guides: to.guides };
-    const reason = problem(goal);
+    // Where the goal itself is clear, the reason is what stood in the way.
+    const stopped = this.contact(room, from, goal).hit, reason = problem(goal) ?? (stopped ? this.say(stopped) : undefined);
     return { value, ...(reason ? { reason } : {}), lock: to.lock, guides: [] };
   }
 
