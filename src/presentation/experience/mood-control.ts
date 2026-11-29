@@ -1,9 +1,11 @@
 import type { SceneLook } from '../viewport/scene-looks';
 import { TIMES_OF_DAY } from '../viewport/daylight';
+import { ROOM_LAMPS } from '../../domain/lighting/room-light';
+import { kelvinToHex } from '../../domain/lighting/colour-temperature';
 import type { ExperienceDocument, ExperienceLifetime } from './lifetime.ports';
 import { mountMobileSheet } from '../editor/mobile-sheet.js';
 
-export interface Mood { look: SceneLook; time: string; sounds: boolean; apart: number; flat: boolean }
+export interface Mood { look: SceneLook; time: string; lamp: string; dimmer: number; sounds: boolean; apart: number; flat: boolean }
 
 export interface MoodControlPorts {
   /** Where the button goes (the top bar's right group). */
@@ -16,6 +18,8 @@ export interface MoodControlPorts {
   readonly docked: { readonly matches: boolean };
   mood(): Mood;
   change(next: Partial<Mood>): void;
+  /** Whether daylight comes in through a window of the room (it then follows the window). */
+  daylight(): boolean;
   drawings(): void;
 }
 
@@ -58,6 +62,10 @@ export function createMoodControl(ports: MoodControlPorts) {
       return `<button type="button" role="radio" data-time="${t.id}" title="${t.hint}"><i class="xp-sky${s.moon ? ' moon' : ''}" style="background:${s.sky}" aria-hidden="true">
         <i style="left:${s.sun[0] * 100}%;bottom:${s.sun[1] * 100}%"></i></i><b>${t.name}</b></button>`;
     }).join('')}</div></section>
+    <section class="xp-lamps-section"><h2>Room lights</h2><div class="xp-lamps" role="radiogroup" aria-label="Room lights">${ROOM_LAMPS.map(l =>
+      `<button type="button" role="radio" data-lamp="${l.id}" title="${l.hint}"><i class="xp-bulb" style="--bulb:${l.kelvin ? kelvinToHex(l.kelvin) : 'transparent'}" aria-hidden="true"></i><b>${l.name}</b></button>`).join('')}</div>
+      <label class="xp-dimmer"><span>Brightness</span><input type="range" min="5" max="100" value="80" aria-label="Room lights brightness"></label>
+      <p class="xp-lamp-hint" aria-live="polite"></p></section>
     <section class="xp-workshop-tools"><h2>Workshop</h2>
       <label class="xp-apart"><span>Take apart</span><input type="range" min="0" max="100" value="0" aria-label="Take the wardrobe apart"></label>
       <label class="xp-switch"><input type="checkbox" class="xp-flat"><span>Flat front elevation</span></label>
@@ -81,6 +89,13 @@ export function createMoodControl(ports: MoodControlPorts) {
     $<HTMLInputElement>('.xp-flat').checked = m.flat;
     $<HTMLInputElement>('.xp-sounds').checked = m.sounds;
     $('.xp-times-section').classList.toggle('muted', m.look === 'workshop');
+    $('.xp-lamps-section').classList.toggle('muted', m.look === 'workshop');
+    for (const b of panel.querySelectorAll<HTMLElement>('[data-lamp]')) b.setAttribute('aria-checked', String(b.dataset.lamp === m.lamp));
+    const lamp = ROOM_LAMPS.find(l => l.id === m.lamp) ?? ROOM_LAMPS[0], dimmer = $<HTMLInputElement>('.xp-dimmer input');
+    dimmer.value = String(Math.round(m.dimmer * 100));
+    $('.xp-dimmer').hidden = lamp.id === 'off';
+    const day = ports.daylight() && m.time !== 'night' ? 'Daylight comes in through the window. ' : '';
+    $('.xp-lamp-hint').textContent = day + lamp.hint + (lamp.id !== 'off' && m.time !== 'night' ? '. Choose Night to see the lamp on its own.' : '.');
   }
   function toggle(show: boolean = panel.hidden === true) {
     panel.hidden = !show;
@@ -91,7 +106,9 @@ export function createMoodControl(ports: MoodControlPorts) {
   lifetime.listen(button, 'click', () => toggle());
   lifetime.listen(panel, 'click', e => {
     const t = e.target as HTMLElement, look = t.closest<HTMLElement>('[data-look]'), time = t.closest<HTMLElement>('[data-time]');
+    const lamp = t.closest<HTMLElement>('[data-lamp]');
     if (look) ports.change({ look: look.dataset.look as SceneLook });
+    else if (lamp) ports.change({ lamp: lamp.dataset.lamp!, ...(ports.mood().look === 'workshop' ? { look: 'living' as const } : {}) });
     else if (time) ports.change({ time: time.dataset.time!, ...(ports.mood().look === 'workshop' ? { look: 'living' as const } : {}) });
     else if (t.closest('.xp-drawings')) { toggle(false); ports.drawings(); return; }
     else return;
@@ -100,6 +117,7 @@ export function createMoodControl(ports: MoodControlPorts) {
   lifetime.listen(panel, 'input', e => {
     const t = e.target as HTMLInputElement;
     if (t.matches('.xp-apart input')) ports.change({ apart: Number(t.value) / 100 });
+    if (t.matches('.xp-dimmer input')) ports.change({ dimmer: Number(t.value) / 100 });
   });
   lifetime.listen(panel, 'change', e => {
     const t = e.target as HTMLInputElement;
