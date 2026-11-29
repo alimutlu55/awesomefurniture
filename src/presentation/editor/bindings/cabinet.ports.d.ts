@@ -13,6 +13,10 @@ readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor
 export interface BindFinishSwatchesPorts {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/design-commands.js').createDesignCommands>, 'setDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette' | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>>;
+/** Paints every piece at once when the panel is set to all furniture. */
+readonly sceneCommands: import('../decor-picker').PaintAllPorts['commands'];
+readonly model: Pick<ReturnType<typeof import('../../../application/projects/editor-model.js').createEditorModel>, 'scene'>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'update'>>;
 }
 
 export interface BindDoorChoicePorts {

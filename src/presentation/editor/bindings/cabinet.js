@@ -68,8 +68,8 @@ export function bindCabinetDimensions(ports) {
     });
 }
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
-export function bindFinishSwatches({ dom, commands }) {
-    bindDecorPicker(dom.$('#fins'), commands);
+export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector }) {
+    bindDecorPicker(dom.$('#fins'), commands, { commands: sceneCommands, pieces: () => model.scene.wardrobes.length, refresh: () => inspector.update(true) });
 }
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */
 export function bindDoorChoice({ dom, commands }) {

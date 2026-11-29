@@ -72,7 +72,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindSecPlus({ dom, commands });
     bindSectionDiagram({ dom, inspector, model, lifetime });
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
-    bindFinishSwatches({ dom, commands });
+    bindFinishSwatches({ dom, commands, sceneCommands, model, inspector });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
     bindDoorChoice({ dom, commands });
