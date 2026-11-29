@@ -112,3 +112,28 @@ test('a worktop appliance keeps its elevation for a floor move and cabinet depth
   assert.equal(resized?.depth, 70);
   assert.equal(resized?.z, 5);
 });
+
+test('every piece words what stops it with its own name and the other piece’s, cabinets included', () => {
+  const studio = rectangleStudio(400, 300), base = createKitchenDesign('base'), wall = createKitchenDesign('upper');
+  const a = { id: 1, x: 0, y: 0, z: 150, angle: 0, state: base }, b = { id: 2, x: 20, y: 0, z: 150, angle: 0, state: base };
+  const bed = { id: 'b1', kind: 'bed', type: 'double', x: 0, z: 150, angle: 0, width: 140, depth: 200, height: 50 };
+  const room = roomOf({ ...studio, furnishings: [bed] }, [a, b]);
+  const noun = pieceOf(a).noun;
+  assert.match(pieceOf(a).clashes(room)[0] ?? '', new RegExp(`^The ${noun} runs into the (${noun}|bed)\\.`));
+  assert.match(pieceOf(a).sayRefused('That size', { what: 'piece', other: pieceOf(bed).body(studio) }), /^That size would run into the bed\. Move it first\.$/);
+  // A wall unit and a base unit are one kind of piece to the rules: the same hooks, the same wording.
+  const hung = pieceOf({ id: 3, x: 0, y: 150, z: 150, angle: 0, state: wall }), other = pieceOf({ id: 4, x: 10, y: 150, z: 150, angle: 0, state: wall });
+  assert.equal(hung.mobility, 'on-wall');
+  assert.match(hung.clashes(roomOf(studio, [hung.data, other.data]))[0] ?? '', new RegExp(`^The ${hung.noun} runs into the ${other.noun}\\.`));
+  assert.match(pieceOf({ ...a, x: -190 }).clashes(roomOf(studio, [{ ...a, x: -190 }]))[0] ?? '', /runs into a wall/);
+});
+
+test('a bed turned into another stops where it touches it rather than passing through', () => {
+  const studio = rectangleStudio(600, 500);
+  const bed = { id: 'b1', kind: 'bed', type: 'double', x: 0, z: 250, angle: 0, width: 140, depth: 200, height: 50 };
+  const desk = { id: 'd1', kind: 'desk', type: 'desk', x: 130, z: 250, angle: 0, width: 120, depth: 60, height: 75 };
+  const room = roomOf({ ...studio, furnishings: [bed, desk] });
+  const turned = pieceOf(bed).turn(room, 90, true);
+  assert.ok(turned.angle > 0 && turned.angle < 90, `turned part way, to ${turned.angle}°`);
+  assert.deepEqual(pieceOf({ ...bed, ...turned }).clashes(room), []);
+});

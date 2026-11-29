@@ -59,6 +59,12 @@ export interface PieceGap {
 }
 
 export interface Outcome<T> { readonly value: T | null; readonly reason?: string }
+/** What stops a piece where it is: a wall, a pillar or boxing standing on the floor, a doorway, another piece (null when
+ * it is not one of the room's: a worktop, an end panel), or a rule of its own kind (a toilet under a window sill), worded. */
+export type Obstruction =
+  | { readonly what: 'wall' | 'shape' | 'doorway' }
+  | { readonly what: 'piece'; readonly other: Body | null; readonly part?: string | undefined }
+  | { readonly what: 'rule'; readonly reason: string };
 export interface Placement extends Pose {
   readonly size: Size;
   readonly wallId?: string | undefined;
@@ -77,6 +83,8 @@ export interface MoveOptions {
   readonly problem?: ((pose: Pose) => string | null) | undefined;
   /** Numeric cabinet inputs follow the exact sweep; gestures can also slide along a blocked axis. */
   readonly exact?: boolean | undefined;
+  /** How a lined-up distance is written in a guide's label. */
+  readonly format?: ((cm: number) => string) | undefined;
 }
 export interface MoveOutcome extends Outcome<Pose> {
   readonly lock: PieceTarget | null;
@@ -91,7 +99,7 @@ export type WallChange = { readonly wall: string; readonly second: string; reado
 export interface WallPlacement extends Pose { readonly wall: string; readonly offset: number }
 
 export interface Placeable { body(studio: Studio | undefined): Body; place(room: Room, hint?: PlaceHint): Placement | null }
-export interface Collidable { readonly blocks: boolean; clashes(room: Room): string[] }
+export interface Collidable { readonly blocks: boolean; obstruction(room: Room): Obstruction | null; clashes(room: Room): string[] }
 export interface Measurable { readonly needs: Needs; gaps(room: Room): PieceGap[] }
 export interface Resizable {
   limits(): SizeLimits;

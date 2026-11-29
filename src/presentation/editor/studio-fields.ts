@@ -17,7 +17,7 @@ import { fixturePlace } from '../../domain/studio/fixtures/fixture-place';
 import { fixtureFromEnd } from '../../domain/studio/fixtures/fixture-edit';
 import { placeFromEnd } from '../../domain/studio/fixtures/fixture-setup';
 import { furnishingKind } from '../../domain/studio/furnishings/furnishing-kinds';
-import { pieceOf } from '../../domain/pieces/pieces';
+import { pieceOf, selectedPiece } from '../../domain/pieces/pieces';
 import { sizeAxes } from '../../domain/pieces/piece';
 import type { PieceKey, Size } from '../../domain/pieces/piece-model';
 import type { PieceEdit } from '../../application/commands/piece-commands';
@@ -184,12 +184,13 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         if (!s || !Number.isFinite(value)) return;
         const write = preview && resize ? resize.preview : editStudio;
         const update = (edit: (r: Studio, v: number) => Studio | null) => write(r => alignRoomField(r, s, key, value, edit, valid));
-        if (s.kind === 'furnishing' || s.kind === 'fixture') {
-            const pieceKey = { family: s.kind, id: s.id };
+        const piece = selectedPiece(getStudio(), s);
+        if (piece) {
+            // Any piece: its size; a turnable one, its angle; one along a wall, where it stands from either end.
             const axis = sizeAxes.find(axis => axis === key) as keyof Size | undefined;
-            if (axis) editPiece(pieceKey, { action: 'size', axis, value }, preview);
-            else if (s.kind === 'furnishing' && key === 'angle') editPiece(pieceKey, { action: 'turn', angle: value, free: true }, preview);
-            else if (s.kind === 'fixture' && (key === 'left' || key === 'right')) update((r, v) => placeFromEnd(r, s.id, key, v));
+            if (axis) editPiece(piece.key, { action: 'size', axis, value }, preview);
+            else if (key === 'angle' && piece.capabilities.turnable) editPiece(piece.key, { action: 'turn', angle: value, free: true }, preview);
+            else if ((key === 'left' || key === 'right') && piece.mobility === 'along-wall') update((r, v) => placeFromEnd(r, s.id, key, v));
         }
         else if (key.startsWith('b') && (s.kind === 'wall' || s.kind === 'ceiling')) {
             update((r, v) => setBoundaryControlHeight(r, s.kind === 'wall' ? 'wall' : 'ceiling', s.id, Number(key.slice(1)), v));

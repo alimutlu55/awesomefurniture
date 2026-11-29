@@ -115,7 +115,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
     previewRotation(id: number, angle: number, from?: Pick<EditorCabinet, 'x' | 'z'>) {
         const cabinet = getScene().wardrobes.find(piece => piece.id === id);
         if (!cabinet) return false;
-        const { x, z, angle: turn } = pieceOf(cabinet).turnFrom(room(), angle, from);
+        const { x, z, angle: turn } = pieceOf(cabinet).turnTo(room(), angle, from ?? null);
         Object.assign(cabinet, { x, z, angle: turn });
         return true;
     },
@@ -139,7 +139,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         value = key === 'angle' ? ((value % 360) + 360) % 360 : Math.max(key === 'y' ? 0 : -5000, Math.min(5000, value));
         if (cabinet[key] === value) return false;
         const piece = pieceOf(cabinet), scene = room();
-        const next = key === 'angle' ? piece.turnFrom(scene, value) : piece.move(scene, { ...piece.body(scene.studio), [key]: value }, { exact: true }).value;
+        const next = key === 'angle' ? piece.turnTo(scene, value) : piece.move(scene, { ...piece.body(scene.studio), [key]: value }, { exact: true }).value;
         return !!next && commitPose(cabinet, next);
     },
     commitCabinetMove(cabinet: EditorCabinet, to: Pose) {
@@ -147,7 +147,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         return !!next && commitPose(cabinet, next);
     },
     commitCabinetTurn(cabinet: EditorCabinet, angle: number, from?: Pick<Pose, 'x' | 'z'>) {
-        return commitPose(cabinet, pieceOf(cabinet).turnFrom(room(), angle, from));
+        return commitPose(cabinet, pieceOf(cabinet).turnTo(room(), angle, from ?? null));
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
         const next = pieceOf(cabinet).withFinish(group, id);

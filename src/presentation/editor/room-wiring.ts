@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { wallFace, wallLine } from '../../domain/studio/studio';
 import { openingNoun, type OpeningKind } from '../../domain/studio/wall-utilities';
 import { createStudioEditor } from './studio-editor';
-import { createFixtureEditor } from './fixture-editor';
-import { createFurnishingEditor } from './furnishing-editor';
+import { createRoomPieceEditor, hitPieceKey } from './room-piece-editor';
+import { pieceWall, roomPieceKey, selectedPiece } from '../../domain/pieces/pieces';
 import { createFurnishingPanel } from './furnishing-panel';
 import { createStudioFields } from './studio-fields';
 import { createStudioResizePanel } from './studio-resize-panel';
@@ -20,8 +20,8 @@ type Listenable = { addEventListener(event: string, handler: EventListenerOrEven
 interface RoomWiringPorts {
     readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
     readonly model: StudioEditorPorts['model'];
-    readonly sceneCommands: StudioEditorPorts['sceneCommands'] & import('./fixture-editor').FixtureEditorPorts['sceneCommands']
-        & Parameters<typeof createFixturePanel>[0]['sceneCommands'] & import('./furnishing-editor').FurnishingEditorPorts['sceneCommands']
+    readonly sceneCommands: StudioEditorPorts['sceneCommands'] & import('./room-piece-editor').RoomPieceEditorPorts['sceneCommands']
+        & Parameters<typeof createFixturePanel>[0]['sceneCommands']
         & Parameters<typeof createFurnishingPanel>[0]['sceneCommands']
         & Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>, 'resizeWallLength' | 'addPiece' | 'previewPiece' | 'commitPiece'>;
     readonly history: { checkpoint(snapshot: string): void };
@@ -94,28 +94,26 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
             refresh, histUI: () => late.inspector().histUI(), report: m => late.report(m),
         },
     });
-    const fixtures = createFixtureEditor({ model, sceneCommands, history, selection: room.selection,
-        picking: { screenPoint: p => picking.screenPoint(new THREE.Vector3(p.x, p.y, p.z)) },
+    const pieces = createRoomPieceEditor({ model, sceneCommands, history, selection: room.selection,
+        picking: { groundPoint: e => picking.groundPoint(e), screenPoint: p => picking.screenPoint(new THREE.Vector3(p.x, p.y, p.z)) },
         callbacks: { select: next => room.select(next), redraw: () => { late.rendering().redrawStudio(); fields?.render(); }, refresh, histUI: () => late.inspector().histUI() } });
-    const furnishings = createFurnishingEditor({ model, sceneCommands, history, selection: room.selection, picking: { groundPoint: e => picking.groundPoint(e) },
-        callbacks: { select: next => room.select(next), redraw: () => { late.rendering().redrawStudio(); fields?.render(); }, refresh, histUI: () => late.inspector().histUI() } });
-    const onFixture = () => room.selection()?.kind === 'fixture', onFurnishing = () => room.selection()?.kind === 'furnishing';
-    /** The room editor with the fixture and furnishing editors: a selected toilet's or bed's measures, guides, drags and commands are its own. */
+    const onPiece = () => roomPieceKey(room.selection()) !== null;
+    /** The room editor with the room-piece tool: a selected toilet's or bed's measures, guides, handles, drags and commands are its own. */
     const editor: typeof room = { ...room,
-        measures: () => onFurnishing() || furnishings.dragging() ? furnishings.measures() : onFixture() || fixtures.dragging() ? fixtures.measures() : room.measures(),
+        measures: () => onPiece() || pieces.dragging() ? pieces.measures() : room.measures(),
         // A turnable piece's turn handle is drawn and driven like every other room handle.
-        handles: () => onFurnishing() ? furnishings.handles() : room.handles(),
-        begin: (e, h, el) => { if (h.kind === 'turn') furnishings.beginTurn(e, el); else room.begin(e, h, el); },
-        nudge: (h, key, shift) => h.kind === 'turn' ? furnishings.turnBy(key, shift) : room.nudge(h, key, shift),
+        handles: () => onPiece() ? pieces.handles() : room.handles(),
+        begin: (e, h, el) => { if (h.kind === 'turn') pieces.beginTurn(e, el); else room.begin(e, h, el); },
+        nudge: (h, key, shift) => h.kind === 'turn' ? pieces.turnBy(key, shift) : room.nudge(h, key, shift),
         click: h => { if (h.kind !== 'turn') room.click(h); },
-        guides: () => furnishings.dragging() ? furnishings.guides() : fixtures.dragging() ? fixtures.guides() : room.guides(),
-        reason: () => furnishings.reason() ?? fixtures.reason() ?? room.reason(),
-        dragging: () => furnishings.dragging() || fixtures.dragging() || room.dragging(),
-        dragKey: () => furnishings.dragKey() ?? fixtures.dragKey() ?? room.dragKey(),
-        move: e => furnishings.dragging() ? furnishings.move(e) : fixtures.dragging() ? fixtures.move(e) : room.move(e),
-        end: cancel => furnishings.dragging() ? furnishings.end(cancel) : fixtures.dragging() ? fixtures.end(cancel) : room.end(cancel),
-        act: key => { if (!furnishings.act(key) && !fixtures.act(key)) room.act(key); },
-        editMeasure: m => { if (onFixture()) { if (m.edit) openFields('fixture-size', m.edit); } else if (!onFurnishing()) room.editMeasure(m); },
+        guides: () => pieces.dragging() ? pieces.guides() : room.guides(),
+        reason: () => pieces.reason() ?? room.reason(),
+        dragging: () => pieces.dragging() || room.dragging(),
+        dragKey: () => pieces.dragKey() ?? room.dragKey(),
+        move: e => pieces.dragging() ? pieces.move(e) : room.move(e),
+        end: cancel => pieces.dragging() ? pieces.end(cancel) : room.end(cancel),
+        act: key => { if (!pieces.act(key)) room.act(key); },
+        editMeasure: m => { if (onPiece()) { if (m.edit) openFields('fixture-size', m.edit); } else room.editMeasure(m); },
     };
     /** Tap to type: opens the toolbar's fields for the selection and puts one in focus. */
     function openFields(action: string, field: string) {
@@ -176,11 +174,10 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         if (k.key === 'Escape' && selectionState.viewMode === 'studio' && selectionState.studioView === '2d') return;
         if (k.key === 'Escape') editor.select(null);
         else if (k.key === 'Delete' || k.key === 'Backspace') editor.act('remove');
-        else if (onFixture() && (k.key === 'ArrowLeft' || k.key === 'ArrowRight')) fixtures.nudge((k.key === 'ArrowRight' ? 1 : -1) * (k.shiftKey ? 10 : 1));
-        else if (onFurnishing() && k.key.startsWith('Arrow')) {
+        else if (onPiece() && k.key.startsWith('Arrow')) {
             const by = k.shiftKey ? 10 : 1;
-            furnishings.nudge(k.key === 'ArrowRight' ? by : k.key === 'ArrowLeft' ? -by : 0, k.key === 'ArrowDown' ? by : k.key === 'ArrowUp' ? -by : 0);
-        } else if (onFurnishing() && (k.key === 'r' || k.key === 'R')) furnishings.act('turn');
+            pieces.nudge(k.key === 'ArrowRight' ? by : k.key === 'ArrowLeft' ? -by : 0, k.key === 'ArrowDown' ? by : k.key === 'ArrowUp' ? -by : 0);
+        } else if ((k.key === 'r' || k.key === 'R') && onPiece() && pieces.act('turn')) { /* turned a quarter */ }
         else if (!k.key.startsWith('Arrow')) return;
         k.preventDefault();
         k.stopImmediatePropagation();
@@ -269,7 +266,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
         const room = model.scene.studio, s = editor.selection(), view = late.viewed();
         if (!room?.walls.length) { late.report('Add walls first, then a toilet or a basin against one of them.'); return; }
         const own = s?.kind === 'wall' ? s.id : s?.kind === 'ceiling' ? room.ceilings?.find(c => c.id === s.id)?.wall
-            : s?.kind === 'opening' ? room.openings.find(o => o.id === s.id)?.wall : s?.kind === 'fixture' ? room.fixtures?.find(f => f.id === s.id)?.wall : undefined;
+            : s?.kind === 'opening' ? room.openings.find(o => o.id === s.id)?.wall : pieceWall(selectedPiece(room, s), room) ?? undefined;
         const wallId = own ?? view.placementWall, near = wallId && wallId === view.placementWall && !own ? view.placementAlong : undefined;
         const id = sceneCommands.addPiece({ family: 'fixture', id: kind }, { wallId, near })?.id;
         if (!id) { refresh(); return; }
@@ -319,8 +316,7 @@ export function createRoomWiring({ dom, model, sceneCommands, history, picking, 
                 const hit = picking.cast(e, late.rendering().studioPickables());
                 const ghosted = sel.kind === 'wall' || sel.kind === 'opening';
                 if (!hit || (!ghosted && wardrobe && wardrobe.distance < hit.distance)) return false;
-                if (hit.object.userData.studioFixture) return fixtures.grab(e, hit as never, e.target as HTMLElement);
-                if (hit.object.userData.studioFurnishing) return furnishings.grab(e, hit as never, e.target as HTMLElement);
+                if (hitPieceKey(hit.object.userData)) return pieces.grab(e, hit as never, e.target as HTMLElement);
                 return editor.grab(e, hit as never, e.target as HTMLElement);
             },
             move: (e: PointerEvent) => editor.move(e), end: (cancel?: boolean) => editor.end(cancel), dragging: () => editor.dragging(),

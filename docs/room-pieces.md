@@ -107,15 +107,29 @@ abstract class HangingPiece<D> extends WallPiece<D> { readonly mobility = 'on-wa
 ### Concrete classes (only what the kind is)
 
 ```ts
-class Cabinet     extends FloorPiece<EditorCabinetData>  {}   // wardrobes, chests, sideboards, TV units, shoe cabinets
-class KitchenUnit extends FloorPiece<EditorCabinetData>  {}   // base, tall; worktop pieces use 'on-worktop'
-class WallUnit    extends HangingPiece<EditorCabinetData> {}  // kitchen wall units, wall shelf
+class Cabinet     extends cabinetPiece(FloorPiece<CabinetData>)   {}  // wardrobes, chests, sideboards, TV units, shoe cabinets
+class KitchenUnit extends Cabinet {}                                  // base, tall; WorktopPiece (sink, hob) is 'on-worktop'
+class WallUnit    extends cabinetPiece(HangingPiece<CabinetData>) {}  // kitchen wall units, wall shelf
 class Fixture     extends WallPiece<StudioFixture>       {}   // toilet, basin (+ its boxing rule)
 class Furnishing  extends FloorPiece<StudioFurnishing>   {}   // bed, bedside table, desk, armchair
 class Rug         extends Furnishing { readonly blocks = false }
 ```
 
-A concrete class only overrides what really differs. The toilet's boxing, the kitchen run's worktop and plinth, and a
+A concrete class only overrides what really differs. A kind whose solid parts are more than its box answers the
+base class's hooks rather than writing its own move, turn or resize:
+
+| Hook (on `Piece`) | Default | Cabinets (`cabinetPiece` mixin, one for floor and wall cabinets) |
+|---|---|---|
+| `obstruction(room)` | walls, shapes on the floor, doorways, other bodies | the same, from its end panels, worktop and corner installation (`cabinetHit`) |
+| `sweep(room, from, to, valid)` | furthest valid point on the line | the exact sweep of its parts (`safeCabinetTranslation`) |
+| `swing(room, angle)` | furthest valid angle | `safeCabinetRotation` |
+| `fitSize(room, change, keep)` | grown about its middle or from its back, then checked | grown along a wall it stands against (`cabinetResizePose`) |
+| `meetsFabric(room, piece)` | the walls | every fixed solid of the room |
+| `linesUp` | true | false: the editor's guides line cabinets up, as they know the kitchen run |
+
+`say(hit)` and `sayRefused(change, hit)` word every obstruction once, with the piece's noun and the other piece's
+("The base cabinet runs into the bed", "That size would run into the wardrobe"). A fixture's own rules (its wall, a
+window sill, its boxing) come back as `{ what: 'rule', reason }`. The toilet's boxing, the kitchen run's worktop and plinth, and a
 cabinet's Make and drawings stay in their own modules, called from the concrete class.
 
 ### One registry
@@ -141,6 +155,8 @@ half of `scene-commands.ts`:
 |---|---|
 | `addPiece(kind, hint)` | `place()`, then validation and one undo step. Returns the key or the reason |
 | `previewPiece(key, edit)` | A live move, turn or resize while dragging. No checkpoint |
+| `dragPiece(key, original, to, options)` | A live drag of a room piece from where it was grabbed: the room as it would be, the guides, why it stopped |
+| `restorePiece(key, pose)` | Puts a piece back where a cancelled gesture found it |
 | `commitPiece(key, edit)` | The same edit as one undo step, refused with the reason |
 | `duplicatePiece(key)`, `removePiece(key)` | `copyPose()` and validation |
 | `pieceProblem(key)` | The room's rules plus every body that collides |
@@ -162,6 +178,13 @@ Analytics are counted here once, with copies counted too.
 | Framing | One three-quarter frame, used on add and on select |
 
 Each kind still has its own model, card and plan symbol, keyed by the registry, so a kind without them does not compile.
+
+As built: the room's own pieces (fixtures, furnishings and any family added to `PIECE_KINDS`) are moved, turned and
+nudged by one tool in 3D (`presentation/editor/room-piece-editor.ts`) and one on the plan (`studio-2d-pieces.ts`); the
+drag plane comes from `mobility`, the turn handle and R from `turnable`. A selection becomes a piece through
+`roomPieceKey` / `selectedPiece` / `pieceWall` (`domain/pieces/pieces.ts`), and a family's data store is one entry in
+`STORES` in `piece-commands.ts`. Wardrobes and kitchen units keep their own pointer gesture (`cabinet-drag.js`: axis
+handles, the wall-plane drag of a wall unit, gap assist and smart guides), which calls the same piece rules.
 
 ## Migration (each step its own commit, `npm run check` green, golden tests unchanged)
 
