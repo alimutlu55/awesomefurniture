@@ -23,7 +23,15 @@ saved projects and the planner are untouched.
    architect's model), **Workshop** (a blueprint of lines); and the light of **Midday**, **Morning**, **Sunset**
    or **Night**, when the wardrobes' own LED strips light them from inside. Workshop adds **Take apart** (an
    exploded view), **Flat front elevation** (a dolly zoom into an elevation, square to the wardrobe) and
-   **Open shop drawings**. The look, the time of day and Sounds are remembered in the browser.
+   **Open shop drawings**. The look, the time of day, the room lights and Sounds are remembered in the browser.
+5. **Light through the room's windows.** In a room with a window, daylight comes in through its largest window: the sun
+   shines through it for the time of day (high and nearly straight in at midday, low from the side at sunset), and the walls
+   and ceiling shadow the rest through an invisible light shell (`viewport/room-light-shell.ts`) that stays whole while the
+   view lowers walls or hides the ceiling. The sky seen through the window lights the room and bounces round it. Without a
+   window, or without a room, the editor keeps its own studio light.
+6. **Room lights**: Off, 2700 K, 3000 K, 4000 K or 6500 K with a brightness slider. The lamp hangs under the middle of the
+   ceiling (`domain/lighting/room-light.ts` `lampPlace`), coloured from the Planckian locus (`colour-temperature.ts`), and
+   the eye partly adapts to it (`room-lighting.ts`): at night the lamp lights the room alone; by day it adds a little warmth.
 
 ## Files
 
@@ -42,7 +50,9 @@ saved projects and the planner are untouched.
 | Viewport | `viewport/scene-looks.ts` | Living, maquette, workshop: materials changed in place and put back exactly; edge lines |
 | Viewport | `viewport/daylight.ts` | `TIMES_OF_DAY` (the first is the editor's own light) and the night lamps (`lampSpots`) |
 | Viewport | `viewport/workshop-lens.ts` | The blueprint grid and the dolly zoom (`dollyZoom`) |
-| Viewport | `viewport/scene-lighting.ts` | `MIDDAY_LIGHT`, and `set(setting)` for a time of day |
+| Viewport | `viewport/scene-lighting.ts` | `MIDDAY_LIGHT`, `set(setting)` for a time of day, `setLamp`, and `setBoards` (how catalog boards take the light) |
+| Domain | `lighting/colour-temperature.ts`, `lighting/room-light.ts` | Kelvin to colour; the room's windows, the sun through them, `ROOM_LAMPS` and where the lamp hangs |
+| Viewport | `viewport/room-lighting.ts`, `viewport/room-light-shell.ts` | One light from the time of day, the window and the lamp; the closed room the sun sees |
 | Viewport | `viewport/viewport-resources.js`, `frame-renderer.js` | `frameHooks`: per-frame work after the camera is placed, before the frame is drawn |
 
 ## Decisions (keep them)
@@ -61,6 +71,10 @@ saved projects and the planner are untouched.
 - **Panels are the editor's panels.** The welcome and the reveal are `.pop.editor-panel`: the shared rules in
   `mobile-sheet.css` place and style them, and `mountMobileSheet` gives them the handle and gestures. The mood
   panel is a `.dd` dropdown mounted like the menu. None of them blurs the 3D view behind it.
+- **Midday with the lamp off is the colour reference.** Catalog boards show their measured colours there (indoors the eye's
+  adaptation to the room's soft daylight is `INDOOR_ADAPTATION`, measured so Cashmere Grey matches its swatch within two
+  sRGB levels). Under any other light (`boardTint` 0.8) the light's own colour reaches the boards, so a finish can be judged
+  under a warm lamp, sunset or cool daylight.
 - **Phones first.** Nothing moves the camera on its own (no sways or sweeps: the person's gestures are never
   fought). Night lights the whole scene with at most two lights (the strips glow in every section); the looks
   walk the scene only after a rebuild; shadows are redrawn when parts have landed, not while they fly.
@@ -78,5 +92,8 @@ saved projects and the planner are untouched.
 
 - The welcome builds wardrobes only (as the design spec does); kitchens start from Add.
 - Kitchen units get no night lamps.
+- One room lamp, without shadows (a point light's shadow costs six renders); the ceiling's downlights are drawn but share it.
+- The sun's direction is relative to the window, not to a compass: the room has no north. Sloped ceilings do not shadow the
+  sun (the light shell's ceiling is flat at the lowest wall's height).
 - Sounds cannot be verified by the automated checks; they are quiet and follow the Sounds switch.
 - The workshop's flat elevation squares to the active wardrobe; an L-shaped run shows one side at a time.

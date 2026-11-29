@@ -12,6 +12,22 @@ The old `fin`/`finish` fields remain for version-1 document/pricing compatibilit
 exists it owns the appearance. Per-fitting legacy finish overrides also resolve through the catalog.
 Changing a SKU is a normal undoable command and triggers the existing render/autosave workflow.
 
+## The wider collection
+
+`src/domain/materials/decor-collection.ts` adds 118 Egger decors (woodgrains across ST9 to ST40 Feelwood, unicolors
+in ST9, ST7 and PerfectSense Matt (PM), stones, textiles and brushed metals) and 25 Kronospan Kronodesign decors
+(Standard and Contempo woodgrains, Tessea textiles, Bureau Structure colours). Each code, structure and name was checked
+on 2026-11-29 against the decor's own page on egger.com or kronospan.com; codes whose pages no longer exist were left
+out rather than guessed. Every row is `[code, structure, name, hex]`, where `hex` is the mean sRGB of the official scan.
+Structures carry the manufacturer's own name and a roughness (`STRUCTURES`). PM rows are lacquered MDF and only they say
+anti-fingerprint. Stones and metals are fronts only, as in the library; stones also become 38 mm worktops and 12 mm
+backsplashes through `decor-catalog.ts`. The scans and their source URLs are in `public/textures/decors/README.md`.
+Woods filter into light or dark by the scan's luminance (`material-browser.ts`); search finds brand, code and structure
+(`egger st10`, `H1145`, `kronospan`). `tests/architecture/decor-collection.test.ts` checks every scan exists and is listed.
+
+Not covered: Swiss Krono, Pfleiderer, Fenix and Cleaf beyond what was already in the library, Egger's TM (PerfectSense
+Matt Omnipore) variants, and physical repeat sizes of Egger scans other than the 2311 × 1300 mm full-board images.
+
 ## Sources and stock specification
 
 Manufacturer decor names and surface structures were checked on 2026-10-22:

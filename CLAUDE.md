@@ -61,6 +61,8 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Bringing people back: the Welcome back card, its next step, the offer to keep a guest's work, visit history and the visit summary | `src/domain/project/next-step.ts`, `src/application/retention/`, `src/presentation/retention/`, `src/app/return-visit.ts`; views in `supabase/migrations/*_return_card_analytics.sql`. See [docs/retention.md](docs/retention.md) |
 | Product analytics: a new event, what the owner's views show, the ingest endpoint | One entry in `src/domain/analytics/analytics-events.ts`; `track(...)` from the module's ports where the action commits; views in `supabase/migrations/*_analytics.sql`. See [docs/analytics.md](docs/analytics.md) |
 | Building designs from a description (agents, imports) | `src/application/spec/` and the spec codec. See [docs/design-spec.md](docs/design-spec.md) |
+| Room light: daylight through the room's windows, room lamps by colour temperature, how boards take the light | `src/domain/lighting/` (pure), `viewport/room-lighting.ts`, `room-light-shell.ts`, `board-color-rendering.ts`; the panel is `experience/mood-control.ts`. Midday with the lamp off stays the colour reference. See [docs/experience.md](docs/experience.md) |
+| Painting every piece at once (decors, palettes, handles) | `application/commands/paint-commands.ts` (one undo step; each piece keeps its own rules) and the Paint switch in `presentation/editor/decor-picker.ts` |
 | The welcome, assembly animation, moods (looks, time of day), fit reveal | `src/presentation/experience/` and `viewport/assembly-motion.ts`, `scene-looks.ts`, `daylight.ts`, `workshop-lens.ts`. Never saved in a project. See [docs/experience.md](docs/experience.md) |
 | Anything else | [docs/extending-editor.md](docs/extending-editor.md) |
 
@@ -110,6 +112,9 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   (`planner/bay-ceilings.ts`), so the space above that point under a slope stays empty. On narrow
   fixed bays the planner can give a whole tall bay to long garments and leave shirts out
   (under-stairs default: 0 of 24 shirts).
+- `npm run check:decors` expects the original 13 decors and fails on any decor without an image (glass, H1115, Pfleiderer);
+  it predates the material library and needs bringing up to date. The project's Playwright is newer than the browser in
+  cloud sessions: run Playwright scripts there with `/opt/node-tools/node_modules/playwright`.
 - Technical drawings: no drilling plans or drawer box parts yet; the cutting list gives finished
   sizes without deducting edge banding (docs/technical-drawings.md).
 - Alignment covers rooms, shapes, wardrobes and kitchen units (moving, quarter-turn runs, slider sizes), fittings and
