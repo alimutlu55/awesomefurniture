@@ -256,11 +256,11 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
         $('#left').scrollTop = 0;
-        // Wardrobes retain the outline editor's framing; other furniture keeps the user's view.
+        // Wardrobes retain the outline editor's framing; other furniture keeps the user's view, and so do the finishes.
         if (key === 'resize') {
             if (module.shaped) camera.frameMobileInspector(true); else camera.camRelease(true);
             inspector.update(true);
-        } else camera.frameMobileInspector(false);
+        } else if (key === 'fronts' || key === 'handles') camera.holdView(); else camera.frameMobileInspector(false);
     };
     const resize = createResizePresenter({
         getSelection: () => model.activeCabinet().state,
