@@ -74,8 +74,12 @@
 .mp-part > span { min-width:0; padding:0 2px; }
 .mp-part small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:9.5px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:#8a857c; }
 .mp-part b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; min-height:2.5em; font-size:11.5px; line-height:1.25; font-weight:600; }
-.mp-search { width:100%; box-sizing:border-box; margin:0 0 12px; padding:10px 12px; border:1px solid #d8d3ca; border-radius:12px; font-size:16px; }
-.mp-search[hidden] { display:none; }
+.mp-search { flex:1; min-width:0; box-sizing:border-box; height:36px; margin:0; padding:0 12px; border:0; border-radius:10px; background:#7676801f;
+  color:#1d1d1f; font-size:16px; outline:none; }
+.mp-search[hidden], .mp-cancel[hidden] { display:none; }
+/* While searching, the field takes the title's place, and Cancel Select's. */
+.mp-tools.searching :is(.mp-title, [data-mp-search], [data-mp-pick]) { display:none; }
+.mp-cancel { height:36px; min-height:36px; padding:0 4px; border:0; background:none; color:#0a84ff; font-size:15px; font-weight:400; }
 .mp-row { margin:0 0 14px; }
 .mp-row h4 { display:flex; justify-content:space-between; align-items:center; margin:0 0 7px; font-size:13px; font-weight:700; }
 .mp-row h4 span { font-weight:500; color:#8a857c; font-size:12px; }
@@ -146,3 +150,5 @@
 @media (min-width:901px) { .mp-tools, .hp-head { top:65px; padding-top:6px; } .mp-tools::before, .hp-head::before { display:none; }
   /* The docked panel is frosted: the row takes its header's frost, so it reads as part of the header. */
   .mp-tools::after, .hp-head::after { left:-24px; right:-24px; background:rgba(253,251,248,.96); -webkit-backdrop-filter:blur(28px) saturate(1.9); backdrop-filter:blur(28px) saturate(1.9); } .mp-title { display:none; } .mp-tools, .hp-head { justify-content:flex-end; } .hp-head:has([data-hp-pick][hidden]) { display:none; } }
+/* The search field shows it is in use by its caret, as on iOS: no ring round it. */
+#fins .mp-search:is(:focus, :focus-visible) { outline:none !important; box-shadow:none !important; }

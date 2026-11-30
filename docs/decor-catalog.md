@@ -72,7 +72,8 @@ The Finish panel (More › Finish, `presentation/editor/material-panel.ts`) hold
 (base units, fillers, end panels; a tall or wall unit has none). Each tile shows that part's finish and its name. Below
 it, large real samples (the scan, code with structure, and name) are grouped by type (White & grey, Light wood, Dark
 wood, Colours, Stone, Textile...; every family of `material-browser.ts`) in a grid of three, six per type until its count
-opens the rest. One search filters every family. Inside starts with "Same as fronts" (the fronts' decor, when a carcass
+opens the rest. The magnifier opens one search across every family in the title row, in the title's place, with Cancel to close it (a
+second tap never closes it). Inside starts with "Same as fronts" (the fronts' decor, when a carcass
 can take it); Worktop ends with the backsplash. A choice changes that part only (`setOwnDecor` unlinks fronts from the
 carcass). More holds the designer palettes, drawer interiors and back panels.
 

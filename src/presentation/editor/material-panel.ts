@@ -35,10 +35,13 @@ export interface MaterialPanelPorts {
 export function createMaterialPanel(document: Document, ports: MaterialPanelPorts) {
   const panel = document.createElement('div');
   panel.className = 'mp';
-  // Search and Select first: they stay at the top of the panel while it scrolls (decor-picker.css).
-  panel.innerHTML = `<div class="mp-tools"><b class="mp-title">Finish</b><button type="button" class="mp-tool" data-mp-search aria-label="Search finishes" title="Search">${MAG}</button>
-    <button type="button" class="mp-pick" data-mp-pick hidden>Select</button></div><div class="mp-head"><div class="mp-parts" role="tablist" aria-label="Part"></div></div>
-    <input type="search" class="mp-search" placeholder="Brand, code or colour: Egger, H1145, walnut" aria-label="Search finishes" hidden>
+  // The title row first: it stays at the top of the panel while it scrolls (decor-picker.css). Search opens in it, in the
+  // title's place, with Cancel.
+  panel.innerHTML = `<div class="mp-tools"><b class="mp-title">Finish</b>
+    <input type="search" class="mp-search" placeholder="Egger, H1145, walnut" aria-label="Search finishes" enterkeyhint="search" hidden>
+    <button type="button" class="mp-tool" data-mp-search aria-label="Search finishes" title="Search">${MAG}</button>
+    <button type="button" class="mp-pick" data-mp-pick hidden>Select</button><button type="button" class="mp-cancel" data-mp-cancel hidden>Cancel</button></div>
+    <div class="mp-head"><div class="mp-parts" role="tablist" aria-label="Part"></div></div>
     <button type="button" class="mp-match" data-mp-match hidden><i aria-hidden="true"></i><span><b>Same as fronts</b><small></small></span></button>
     <div class="mp-body"></div>`;
   const $ = <T extends Element>(s: string) => panel.querySelector<T>(s)!;
@@ -154,10 +157,15 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     pick.hidden = !ports.pick || pieces < 2;
     pick.setAttribute('aria-label', `Choose the pieces that take this ${PARTS.find(p => p.id === part)!.title.toLowerCase()} finish`);
   }
-  $<HTMLButtonElement>('[data-mp-search]').onclick = () => {
-    search.hidden = !search.hidden;
-    if (search.hidden) { search.value = ''; open.delete('results'); render(true); } else search.focus();
+  // The magnifier only opens search (a second tap, or a repeated click on a phone, never closes it); Cancel closes it.
+  const tools = $<HTMLElement>('.mp-tools');
+  const searching = (on: boolean) => {
+    tools.classList.toggle('searching', on);
+    search.hidden = !on; $<HTMLElement>('[data-mp-cancel]').hidden = !on;
+    if (!on) { search.value = ''; open.delete('results'); render(true); }
   };
+  $<HTMLButtonElement>('[data-mp-search]').onclick = () => { searching(true); search.focus({ preventScroll: true }); };
+  $<HTMLButtonElement>('[data-mp-cancel]').onclick = () => searching(false);
   search.oninput = () => render(true);
   match.onclick = () => { const id = currentDecor('fronts'); if (id) ports.decor('carcass', id); };
   $<HTMLButtonElement>('[data-mp-pick]').onclick = () => {
