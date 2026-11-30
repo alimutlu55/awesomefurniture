@@ -12,7 +12,7 @@ export function observeViewportSize({ dom, camera, lifetime }) {
 }
 /** @param {import('./canvas.ports').BindCanvasPointerdownPorts} ports */
 export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room, kitchenArray,
-    make }) {
+    make, picker }) {
     // The right button pans; it opens no menu on the model.
     lifetime.listen(resources.cv, 'contextmenu', e => e.preventDefault());
     lifetime.listen(resources.cv, 'pointerdown', e => {
@@ -59,8 +59,8 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
             interactions.finishRotation();
             return;
         }
-        // In Make nothing is dragged: a drag turns the view and a tap picks a part, as on empty space.
-        if (make?.active) return;
+        // In Make nothing is dragged: a drag turns the view and a tap picks a part, as on empty space. So while picking pieces.
+        if (make?.active || picker?.active()) return;
         // The selected room surface moves unless furniture is in front of it.
         if (room?.grab(e, picking.cast(e, renderState.allHits))) return;
         // Two selection layers: only the furniture layer may move the whole
@@ -192,7 +192,7 @@ export function bindCanvasPointermove({ dom, camera, touch, rendering, interacti
     });
 }
 /** @param {import('./canvas.ports').BindCanvasPointerupPorts} ports */
-export function bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room, kitchenArray, make }) {
+export function bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room, kitchenArray, make, picker }) {
     lifetime.listen(resources.cv, 'pointerup', e => {
         // Retire the press before any tool can return early or rebuild the scene.
         // An up from a cancelled session (or a control outside the canvas) is
@@ -257,6 +257,8 @@ export function bindCanvasPointerup({ dom, touch, interactions, shell, interacti
                 }
             }
             else if (make?.active) make.pick(e);
+            // While picking pieces for a finish, a tap picks the piece under it or lets it go.
+            else if (picker?.tap(e)) { /* picked */ }
             else {
                 interactions.pick(e);
             }

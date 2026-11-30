@@ -67,6 +67,21 @@ test('the brush paints the piece it taps, and only that piece, in one undo step'
   for (const w of model.scene.wardrobes) assert.equal(resolveMaterials(w.state).handleFinish, 'matte_black');
 });
 
+test('the picked pieces take the finish together, in one undo step; the others keep theirs', () => {
+  const { model, commands, counts } = twoPieces();
+  const third = structuredClone(model.scene.wardrobes[1]!); third.id += 1; third.x += 250; model.scene.wardrobes.push(third);
+  const [first, second] = model.scene.wardrobes;
+  assert.equal(commands.paintSomePieces([first!.id, third.id], { kind: 'decor', zone: 'fronts', id: 'egger-u999-pm' }), 2);
+  assert.equal(resolveMaterials(first!.state).frontDecorId, 'egger-u999-pm');
+  assert.equal(resolveMaterials(third.state).frontDecorId, 'egger-u999-pm');
+  assert.notEqual(resolveMaterials(second!.state).frontDecorId, 'egger-u999-pm');
+  assert.deepEqual(counts(), { checkpoints: 1, discarded: 0 });
+  // Nothing picked, or nothing to change: no undo step is left behind.
+  assert.equal(commands.paintSomePieces([], { kind: 'decor', zone: 'fronts', id: 'egger-u999-pm' }), 0);
+  assert.equal(commands.paintSomePieces([first!.id], { kind: 'decor', zone: 'fronts', id: 'egger-u999-pm' }), 0);
+  assert.deepEqual(counts(), { checkpoints: 2, discarded: 1 });
+});
+
 test('a finish chosen for one part changes that part only, even when the fronts followed the inside', async () => {
   const { createDesignCommands } = await import('../../src/application/commands/design-commands');
   const { model } = twoPieces(), state = model.activeCabinet().state;

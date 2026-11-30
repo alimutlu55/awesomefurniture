@@ -1,7 +1,7 @@
 import { resolveMaterials, ACCESSORY_FINISHES, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
 import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import { ROLL } from './material-panel';
+import { PICK } from './material-panel';
 
 /** How each handle style is drawn on its card (width × height in px, round for a knob); others draw as a bar. */
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
@@ -19,8 +19,8 @@ export interface HandlesPanelPorts {
   handleFinish(finish: HandleFinish): void;
   handle(kind: HandleKind, size?: HandleSize): void;
   accessory(finish: AccessoryFinish): void;
-  /** Gives every piece these handles; absent or 1 piece: no All. */
-  everyPiece?(handles: { finish: HandleFinish; handle: HandleKind; size?: HandleSize | undefined }): void;
+  /** Picks the pieces that take these handles (piece-picker.ts); absent or 1 piece: no Select. */
+  pick?(handles: { finish: HandleFinish; handle: HandleKind; size?: HandleSize | undefined }): void;
   pieces(): number;
 }
 
@@ -34,7 +34,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   panel.className = 'hp';
   const dot = (attr: string, key: string, colour: string, name: string) =>
     `<button type="button" class="hp-dot" data-${attr}="${key}" aria-label="${name}"><i style="background:${colour}" aria-hidden="true"></i><span>${name}</span></button>`;
-  panel.innerHTML = `<div class="hp-head"><button type="button" class="mp-all" data-hp-all hidden>${ROLL}<b>All</b><small></small></button></div>
+  panel.innerHTML = `<div class="hp-head"><button type="button" class="mp-pick" data-hp-pick hidden>${PICK}<b>Select</b></button></div>
     <div class="hp-doors"><h4 class="hp-title" data-doors-title>Doors</h4></div>
     <section class="mp-row" data-row="style"><h4>Handle</h4><div class="mp-cards">${HANDLES.map(h => `<button type="button" class="mp-card mp-handle" data-handle-kind="${h.key}">
       <i class="mp-hpic" aria-hidden="true"><span></span></i><b>${h.name}</b></button>`).join('')}
@@ -60,9 +60,9 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   $<HTMLButtonElement>('[data-handle-none]').onclick = () => ports.handleFinish(PUSH_TO_OPEN);
   for (const b of all('[data-handle-finish]')) b.onclick = () => ports.handleFinish(b.dataset.handleFinish as HandleFinish);
   for (const b of all('[data-accessory-finish]')) b.onclick = () => ports.accessory(b.dataset.accessoryFinish as AccessoryFinish);
-  $<HTMLButtonElement>('[data-hp-all]').onclick = () => {
+  $<HTMLButtonElement>('[data-hp-pick]').onclick = () => {
     const h = current();
-    if (design && ports.everyPiece) ports.everyPiece({ finish: h.finish, handle: h.kind.key as HandleKind, size: h.size });
+    if (design && ports.pick) ports.pick({ finish: h.finish, handle: h.kind.key as HandleKind, size: h.size });
   };
 
   function render() {
@@ -89,10 +89,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
       }));
     }
     for (const b of all('[data-handle-size]')) mark(b, b.dataset.handleSize === String(h.size));
-    const allButton = $<HTMLButtonElement>('[data-hp-all]'), pieces = ports.pieces();
-    allButton.hidden = !ports.everyPiece || pieces < 2;
-    allButton.querySelector('small')!.textContent = String(pieces);
-    allButton.setAttribute('aria-label', `Give all ${pieces} pieces these handles`);
+    $<HTMLButtonElement>('[data-hp-pick]').hidden = !ports.pick || ports.pieces() < 2;
   }
   return {
     element: panel,

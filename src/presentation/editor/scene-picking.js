@@ -85,5 +85,13 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         const r = getRect(), q = p.clone().project(resources.cam);
         return { x: (q.x * .5 + .5) * r.width, y: (-q.y * .5 + .5) * r.height };
     }
-    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, leafAt };
+    const pieceBox = new THREE.Box3(), pieceMiddle = new THREE.Vector3();
+    /** Where a wardrobe or cabinet's middle is on screen (canvas pixels), or null when it is not drawn. */
+    function pieceScreen(id) {
+        const g = renderState.wardrobeGroups.find(o => o.userData.wardrobe === id);
+        if (!g) return null;
+        pieceBox.setFromObject(g).getCenter(pieceMiddle);
+        return screenPoint(pieceMiddle);
+    }
+    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt };
 }

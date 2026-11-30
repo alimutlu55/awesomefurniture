@@ -7,12 +7,17 @@ import { appendDecorBrowser } from './decor-browser';
 import { appendDoorStyle, syncDoorStyle } from './door-style-picker';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
-import type { PaintChange } from '../../application/commands/paint-commands';
+import type { PickLoad } from './piece-picker.ports';
+import { HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
-/** All in the panels: the shown finish on every piece of the scene, in one undo step. */
-export interface AllPorts { everyPiece(change: PaintChange): void; pieces(): number }
+/** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
+export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
+const decorPick = (zone: TargetZone, id: string): PickLoad => {
+  const sku = getDecor(id);
+  return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl, name: sku.name };
+};
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
 const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement }>();
 
@@ -30,7 +35,7 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPor
   const panel = createMaterialPanel(document, {
     decor: (zone, id) => commands.setOwnDecor(zone, id),
     pieces: () => all?.pieces() ?? 1,
-    ...(all ? { everyPiece: part => all.everyPiece({ kind: 'decor', ...part }) } : {}),
+    ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id)) } : {}),
   });
   panels.set(root, panel);
   root.append(panel.element);
@@ -59,7 +64,8 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPor
     handle: (kind, size) => commands.setHandle(kind, size),
     accessory: finish => commands.setAccessoryFinish(finish),
     pieces: () => all?.pieces() ?? 1,
-    ...(all ? { everyPiece: h => all.everyPiece({ kind: 'handles', ...h }) } : {}),
+    ...(all ? { pick: h => all.pick({ change: { kind: 'handles', ...h },
+      colour: HANDLE_FINISH_DEFS.find(f => f.key === h.finish)?.colour ?? '#77736c', name: 'these handles' }) } : {}),
   });
   handles.replaceChildren(doors.element);
   appendDoorStyle(doors.doors, commands);

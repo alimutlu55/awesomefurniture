@@ -62,6 +62,11 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
       const piece = getScene().wardrobes.find(w => w.id === id);
       return piece ? paintPieces([piece], p => put(p, change)) : 0;
     },
+    /** The finish on the pieces a person picked, in one undo step. Returns how many changed. */
+    paintSomePieces(ids: readonly number[], change: PaintChange): number {
+      const pieces = getScene().wardrobes.filter(w => ids.includes(w.id));
+      return paintPieces(pieces, p => put(p, change));
+    },
     /** The finish on every piece. */
     paintEveryPiece: (change: PaintChange) => painted(everyPiece(p => put(p, change)), 'Painted'),
     /** One board decor on one part (carcass, fronts, drawers, back panels, worktop, backsplash) of every piece. */

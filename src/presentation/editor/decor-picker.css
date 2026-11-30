@@ -24,6 +24,30 @@
 .decor-empty { font-size:12px; color:#68645d; }
 .decor-swatch[data-family="glass_mirror"] { background-image:linear-gradient(120deg,#fff8,transparent 42%,#fff9 45%,transparent 48%); }
 .decor-swatch[data-family="high_gloss"],.decor-swatch[data-family="metallic_brushed"] { box-shadow:inset 0 8px 5px -6px #fffd; }
+/* Picking pieces for a finish (piece-picker.ts): the bar over the view, and a tick on each piece picked. */
+.piece-picker { position:absolute; z-index:9; top:calc(78px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%); display:flex; align-items:center;
+  gap:8px; padding:6px; border-radius:28px; background:var(--panel,#f7f5f0); box-shadow:0 6px 20px #0003; }
+.piece-picker[hidden], .pp-marks[hidden] { display:none; }
+.pp-swatch { flex:none; width:36px; height:36px; border-radius:50%; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px #0002; }
+.pp-hint { font:600 13px system-ui,sans-serif; color:var(--ink,#38362f); white-space:nowrap; }
+.piece-picker button { display:flex; align-items:center; justify-content:center; gap:6px; height:40px; min-height:40px; border:0; border-radius:20px; cursor:pointer; font:600 14px system-ui,sans-serif; }
+.pp-apply { padding:0 14px; background:#383c30; color:#fff; }
+.pp-apply small { min-width:20px; padding:2px 6px; border-radius:10px; background:#fff3; font-size:12px; text-align:center; }
+.pp-apply:disabled { opacity:.45; cursor:default; }
+.pp-close { width:40px; padding:0; background:transparent; color:var(--ink,#38362f); }
+.piece-picker svg, .pp-mark svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.pp-marks { position:absolute; inset:0; z-index:8; pointer-events:none; }
+.pp-mark { position:absolute; left:0; top:0; display:grid; place-items:center; width:36px; height:36px; margin:-18px 0 0 -18px; border-radius:50%;
+  background:#383c30; color:#fff; box-shadow:0 0 0 3px #fff, 0 4px 12px #0004; }
+.picking canvas { cursor:pointer !important; }
+/* While picking, the measurements and Add item give way to the ticks. */
+.picking #labels { visibility:hidden; }
+/* Select beside search in the panels. */
+.mp-pick { display:flex; align-items:center; gap:5px; height:36px; min-height:36px; padding:0 12px; border:0; border-radius:18px; background:#fff; color:#2a2722;
+  box-shadow:inset 0 0 0 1px #0002; font-weight:600; font-size:13px; }
+.mp-pick[hidden] { display:none; }
+.mp-pick svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.hp-head { gap:6px; }
 /* On touch screens a text field under 16 px makes iOS Safari zoom the whole page when it is focused. */
 @media (pointer:coarse), (max-width:900px) { .decor-search { font-size:16px; } }
 /* Hundreds of swatch cards: the panel's layout stays its own, and cards out of sight are not laid out or painted. */
@@ -34,10 +58,7 @@
 .mp-tools { order:-1; display:flex; justify-content:flex-end; gap:6px; margin-top:-38px; min-height:36px; pointer-events:none; }
 .mp-tools > * { pointer-events:auto; }
 .mp-tool { width:36px; height:36px; min-height:36px; padding:0; border-radius:50%; border:0; background:#fff; box-shadow:inset 0 0 0 1px #0001; }
-.mp-tool svg, .mp-all svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-.mp-all { display:flex; align-items:center; gap:5px; height:36px; min-height:36px; padding:0 12px; border:0; border-radius:18px; background:#383c30; color:#fff; font-weight:600; font-size:13px; }
-.mp-all[hidden] { display:none; }
-.mp-all small { background:#fff3; border-radius:9px; padding:1px 6px; font-size:11px; }
+.mp-tool svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .mp-parts { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:8px; }
 /* Each part: its finish on top, the part and the finish's name under it, so four fit side by side on a phone. */
 .mp-part { display:flex; flex-direction:column; align-items:stretch; gap:5px; min-width:0; min-height:0; padding:5px 5px 7px; border:0; border-radius:14px; background:#fff; box-shadow:inset 0 0 0 1px #0001; text-align:left; color:#2a2722; }
@@ -97,7 +118,7 @@
 .hp-chips { display:flex; flex-wrap:wrap; gap:6px; }
 .hp-hang .door-hang { margin:0 0 14px; }
 /* The editor's own hover and press colours stay off these white tiles. */
-#fins :is(.mp-part,.mp-match):is(:hover,:active,:focus), .handles-picker .mp-card:is(:hover,:active,:focus) { background:#fff; color:#2a2722; }
+#fins :is(.mp-part,.mp-match,.mp-card,.mp-pick):is(:hover,:active,:focus), .handles-picker .mp-pick:is(:hover,:active,:focus), .handles-picker .mp-card:is(:hover,:active,:focus) { background:#fff; color:#2a2722; }
 .handles-picker .hp-dot:is(:hover,:active,:focus) { background:none; color:#2a2722; }
 .mp-match { justify-content:flex-start; }
 /* A chosen sample's ring is drawn over its picture; every label starts right under the picture. */
@@ -109,7 +130,7 @@
   #app #left:is([data-context-section="fronts"],[data-context-section="handles"]) :is([data-wardrobe-controls="material"],[data-wardrobe-controls="handles"]) > h2 { display:none!important; }
   .mp-tools { margin-top:0; }
   .hp-head { margin:0 0 8px; }
-  .hp-head:has([data-hp-all][hidden]) { display:none; }
+  .hp-head:has([data-hp-pick][hidden]) { display:none; }
 }
 .hp-title { margin:0 0 7px; font-size:13px; font-weight:700; }
 .hp .door-style > .door-hang:first-child span { font-size:13px; font-weight:700; color:#2a2722; }

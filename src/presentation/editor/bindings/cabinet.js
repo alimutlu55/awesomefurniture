@@ -1,5 +1,6 @@
 import { MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../../domain/wardrobe/cabinet-limits';
 import { bindDecorPicker } from '../decor-picker';
+import { createPiecePicker } from '../piece-picker';
 import { sizeControlMarkup, bindSizeNumber, bindSizeSlider } from '../size-control';
 import { measureNumber, unitSuffix } from '../editor-format.js';
 import { createTactileEdits } from '../../../application/commands/tactile-edits';
@@ -68,14 +69,19 @@ export function bindCabinetDimensions(ports) {
     });
 }
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
-export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector }) {
-    // All in the panels: the shown finish on every piece, then the panels show it.
-    const all = { everyPiece: change => { sceneCommands.paintEveryPiece(change); inspector.update(true); }, pieces: () => model.scene.wardrobes.length };
+export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime }) {
+    // Select in the panels: the pieces a person taps take the finish together.
+    const picker = createPiecePicker({ view: dom.$('#view'), keys: dom.document, lifetime, pieceAt: e => picking.pieceAt(e), pieceScreen: id => picking.pieceScreen(id),
+        activeId: () => model.scene.wardrobes.length ? model.scene.activeWardrobe : undefined, paint: (ids, change) => sceneCommands.paintSomePieces(ids, change),
+        closePanel: () => dom.$('#left-close')?.click(), refresh: () => inspector.update(true) });
+    lifetime.cleanup(() => picker.dispose());
+    const all = { pick: load => picker.start(load), pieces: () => model.scene.wardrobes.length };
     // Doors & handles: its own section of the settings panel, after the doors (opened by the toolbar's `handles` tool).
     const body = dom.$('#left-body'), heading = dom.document.createElement('h2'), handles = dom.document.createElement('div');
     heading.dataset.wardrobeSection = 'handles'; heading.textContent = 'Doors & handles'; handles.id = 'hnds'; handles.className = 'handles-picker';
     if (body) { const reset = body.querySelector('.reset-row'); body.insertBefore(heading, reset); body.insertBefore(handles, reset); }
     bindDecorPicker(dom.$('#fins'), commands, all, body ? handles : null);
+    return picker;
 }
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */
 export function bindDoorChoice({ dom, commands }) {
