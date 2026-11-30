@@ -9,7 +9,7 @@ export interface PiecePickerPorts {
   readonly lifetime: { listen(target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, type: string, listener: (event: Event) => void, options?: boolean | AddEventListenerOptions): void };
   /** The wardrobe or cabinet under the pointer, or undefined. */
   pieceAt(event: PointerEvent): number | undefined;
-  /** Where a piece's middle is on screen, in canvas pixels, or null. */
+  /** Where a piece's top edge is on screen, at its middle, in canvas pixels, or null. */
   pieceScreen(id: number): { x: number; y: number } | null;
   /** The selected piece: it is picked from the start. */
   activeId(): number | undefined;

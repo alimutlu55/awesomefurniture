@@ -82,9 +82,10 @@ among them), its colour as round swatches, its size, the side the doors hang, an
 leaf toolbar's Handle opens it. 
 
 A finish chosen in either panel goes on the selected piece only. With two or more pieces in the scene, Select sits beside
-search (`piece-picker.ts`): it closes the panel and shows a bar over the view: the finish, "Tap pieces", Apply with how many
-are picked, and ×. The selected piece is picked from the start; a tap on another piece picks it (a tick on it, kept at the
-edge of the view when the piece is partly out of it) or lets it go, and the measurements give way meanwhile. Apply gives
+search (`piece-picker.ts`): it closes the panel, and a frosted bar takes the toolbar's place at the bottom: ×, the finish,
+how many are selected, and Apply. The selected piece is picked from the start; a tap on another piece picks it (a small
+tick on the middle of its top edge, from its visible boards, kept at the edge of the view when the piece is partly out of
+it) or lets it go, and the measurements give way meanwhile. Apply gives
 the picked pieces the finish in one undo step (`paintSomePieces`); × or Escape leaves without painting. Edge-banding specifications remain in the
 manufacturing schedule and locked prompt.
 Textures share decoded images, have independent GPU ownership, and retain sampled fallbacks on load failure.

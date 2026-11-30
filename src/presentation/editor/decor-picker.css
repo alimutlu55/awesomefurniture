@@ -24,24 +24,31 @@
 .decor-empty { font-size:12px; color:#68645d; }
 .decor-swatch[data-family="glass_mirror"] { background-image:linear-gradient(120deg,#fff8,transparent 42%,#fff9 45%,transparent 48%); }
 .decor-swatch[data-family="high_gloss"],.decor-swatch[data-family="metallic_brushed"] { box-shadow:inset 0 8px 5px -6px #fffd; }
-/* Picking pieces for a finish (piece-picker.ts): the bar over the view, and a tick on each piece picked. */
-.piece-picker { position:absolute; z-index:9; top:calc(78px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%); display:flex; align-items:center;
-  gap:8px; padding:6px; border-radius:28px; background:var(--panel,#f7f5f0); box-shadow:0 6px 20px #0003; }
+/* Picking pieces for a finish (piece-picker.ts): a frosted bar in the toolbar's place, and a small tick on the top edge
+   of each piece picked. */
+.piece-picker { position:absolute; z-index:9; bottom:calc(14px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:10px; width:min(420px, calc(100% - 24px)); box-sizing:border-box; padding:7px; border-radius:30px;
+  background:rgba(250,249,246,.82); -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6);
+  box-shadow:0 0 0 .5px #0000001f, 0 10px 30px #0000002e; animation:pp-rise .22s cubic-bezier(.2,.8,.2,1); }
+@keyframes pp-rise { from { transform:translate(-50%, 12px); opacity:0; } }
 .piece-picker[hidden], .pp-marks[hidden] { display:none; }
-.pp-swatch { flex:none; width:36px; height:36px; border-radius:50%; background-size:cover; background-position:center; box-shadow:inset 0 0 0 1px #0002; }
-.pp-hint { font:600 13px system-ui,sans-serif; color:var(--ink,#38362f); white-space:nowrap; }
-.piece-picker button { display:flex; align-items:center; justify-content:center; gap:6px; height:40px; min-height:40px; border:0; border-radius:20px; cursor:pointer; font:600 14px system-ui,sans-serif; }
-.pp-apply { padding:0 14px; background:#383c30; color:#fff; }
-.pp-apply small { min-width:20px; padding:2px 6px; border-radius:10px; background:#fff3; font-size:12px; text-align:center; }
-.pp-apply:disabled { opacity:.45; cursor:default; }
-.pp-close { width:40px; padding:0; background:transparent; color:var(--ink,#38362f); }
-.piece-picker svg, .pp-mark svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+.pp-swatch { flex:none; width:30px; height:30px; border-radius:50%; background-size:cover; background-position:center; box-shadow:inset 0 0 0 .5px #0003; }
+.pp-count { flex:1; min-width:0; font:600 15px/1.2 -apple-system,system-ui,sans-serif; letter-spacing:-.01em; color:#1d1d1f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.piece-picker button { display:flex; align-items:center; justify-content:center; height:44px; min-height:44px; border:0; cursor:pointer; font:600 15px -apple-system,system-ui,sans-serif; }
+.pp-apply { padding:0 20px; border-radius:22px; background:#1d1d1f; color:#fff; letter-spacing:-.01em; }
+.pp-apply:disabled { background:#1d1d1f33; color:#fff; cursor:default; }
+.pp-close { flex:none; width:44px; padding:0; border-radius:50%; background:#0000000d; color:#1d1d1f; }
+.piece-picker svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .pp-marks { position:absolute; inset:0; z-index:8; pointer-events:none; }
-.pp-mark { position:absolute; left:0; top:0; display:grid; place-items:center; width:36px; height:36px; margin:-18px 0 0 -18px; border-radius:50%;
-  background:#383c30; color:#fff; box-shadow:0 0 0 3px #fff, 0 4px 12px #0004; }
+.pp-mark { position:absolute; left:0; top:0; display:grid; place-items:center; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%;
+  background:#0a84ff; color:#fff; box-shadow:0 0 0 2px #fff, 0 2px 6px #0003; animation:pp-pop .18s cubic-bezier(.2,.8,.2,1); }
+.pp-mark svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+@keyframes pp-pop { from { scale:.4; opacity:0; } }
+/* While picking, the toolbar gives its place to the bar, and the measurements and Add item give way to the ticks. */
+#app:has(.picking) #toolbar { visibility:hidden; }
 .picking canvas { cursor:pointer !important; }
-/* While picking, the measurements and Add item give way to the ticks. */
 .picking #labels { visibility:hidden; }
+@media (prefers-reduced-motion: reduce) { .piece-picker, .pp-mark { animation:none; } }
 /* Select beside search in the panels. */
 .mp-pick { display:flex; align-items:center; gap:5px; height:36px; min-height:36px; padding:0 12px; border:0; border-radius:18px; background:#fff; color:#2a2722;
   box-shadow:inset 0 0 0 1px #0002; font-weight:600; font-size:13px; }
