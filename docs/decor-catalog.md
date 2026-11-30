@@ -81,10 +81,11 @@ the rest: the door choice for pieces whose doors are whole fronts, the door styl
 among them), its colour as round swatches, its size, the side the doors hang, and the metal of the fittings inside. The
 leaf toolbar's Handle opens it. 
 
-A finish chosen in either panel goes on the selected piece only. With two or more pieces in the scene, Select sits beside
+A finish chosen in either panel goes on the selected piece only. Each panel's title row (its name, search, and with two or more
+pieces Select) stays at the top while the samples scroll under it. Select sits beside
 search (`piece-picker.ts`): it closes the panel, and a frosted bar takes the toolbar's place at the bottom: ×, the finish,
 how many are selected, and Apply. The selected piece is picked from the start; a tap on another piece picks it (a small
-tick on the middle of its top edge, from its visible boards, kept at the edge of the view when the piece is partly out of
+tick on its middle, from its visible boards, kept at the edge of the view when the piece is partly out of
 it) or lets it go, and the measurements give way meanwhile. Apply gives
 the picked pieces the finish in one undo step (`paintSomePieces`); × or Escape leaves without painting. Edge-banding specifications remain in the
 manufacturing schedule and locked prompt.

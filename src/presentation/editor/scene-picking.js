@@ -85,22 +85,15 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         const r = getRect(), q = p.clone().project(resources.cam);
         return { x: (q.x * .5 + .5) * r.width, y: (-q.y * .5 + .5) * r.height };
     }
-    const pieceBox = new THREE.Box3(), partBox = new THREE.Box3(), corner = new THREE.Vector3();
-    /** Where a wardrobe or cabinet's top edge is on screen, at its middle (canvas pixels), or null when it is not drawn:
-     * a mark there stays clear of the piece above or below it. */
+    const pieceBox = new THREE.Box3(), partBox = new THREE.Box3(), middle = new THREE.Vector3();
+    /** Where a wardrobe or cabinet's middle is on screen (canvas pixels), or null when it is not drawn. */
     function pieceScreen(id) {
         const g = renderState.wardrobeGroups.find(o => o.userData.wardrobe === id);
         if (!g) return null;
         // The boards on show only: hit boxes and hidden fitting volumes stand taller than the piece.
         pieceBox.makeEmpty();
         g.traverse(o => { if (onShow(o) && !o.userData.hit && o.geometry) pieceBox.union(partBox.setFromObject(o)); });
-        if (pieceBox.isEmpty()) return null;
-        let left = Infinity, right = -Infinity, top = Infinity;
-        for (let i = 0; i < 8; i++) {
-            const p = screenPoint(corner.set(i & 1 ? pieceBox.max.x : pieceBox.min.x, i & 2 ? pieceBox.max.y : pieceBox.min.y, i & 4 ? pieceBox.max.z : pieceBox.min.z));
-            left = Math.min(left, p.x); right = Math.max(right, p.x); top = Math.min(top, p.y);
-        }
-        return { x: (left + right) / 2, y: top };
+        return pieceBox.isEmpty() ? null : screenPoint(pieceBox.getCenter(middle));
     }
     return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt };
 }

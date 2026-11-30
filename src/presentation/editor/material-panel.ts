@@ -19,8 +19,6 @@ const ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color',
 /** A collapsed row shows this many samples (two lines of three); its count opens the whole family. */
 const ROW_PREVIEW = 6;
 const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>';
-/** Select: picking which pieces take the finish. */
-export const PICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="m14 7 2 2 4-4M4 17l2 2 4-4"/></svg>';
 
 export interface MaterialPanelPorts {
   /** A decor on one part of the selected piece (that part only). */
@@ -37,9 +35,9 @@ export interface MaterialPanelPorts {
 export function createMaterialPanel(document: Document, ports: MaterialPanelPorts) {
   const panel = document.createElement('div');
   panel.className = 'mp';
-  panel.innerHTML = `<div class="mp-head"><div class="mp-parts" role="tablist" aria-label="Part"></div>
-    <div class="mp-tools"><button type="button" class="mp-tool" data-mp-search aria-label="Search finishes" title="Search">${MAG}</button>
-    <button type="button" class="mp-pick" data-mp-pick hidden>${PICK}<b>Select</b></button></div></div>
+  // Search and Select first: they stay at the top of the panel while it scrolls (decor-picker.css).
+  panel.innerHTML = `<div class="mp-tools"><b class="mp-title">Finish</b><button type="button" class="mp-tool" data-mp-search aria-label="Search finishes" title="Search">${MAG}</button>
+    <button type="button" class="mp-pick" data-mp-pick hidden>Select</button></div><div class="mp-head"><div class="mp-parts" role="tablist" aria-label="Part"></div></div>
     <input type="search" class="mp-search" placeholder="Brand, code or colour: Egger, H1145, walnut" aria-label="Search finishes" hidden>
     <button type="button" class="mp-match" data-mp-match hidden><i aria-hidden="true"></i><span><b>Same as fronts</b><small></small></span></button>
     <div class="mp-body"></div>`;
