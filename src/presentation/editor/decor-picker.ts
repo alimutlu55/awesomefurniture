@@ -18,7 +18,7 @@ export interface BrushPorts { take(load: BrushLoad): void; render(): void; every
 const brushes = new WeakMap<HTMLElement, BrushPorts>();
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
 const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement }>();
-const zoneTitles: Record<TargetZone, string> = { carcass: 'carcass', fronts: 'fronts', drawers: 'drawer interiors', backing: 'back panels',
+const zoneTitles: Record<TargetZone, string> = { carcass: 'inside', fronts: 'fronts', drawers: 'drawer interiors', backing: 'back panels',
   worktop: 'worktop', backsplash: 'backsplash' };
 /** The swatch a decor shows on the brush: its scan, or its colour. */
 const decorLook = (id: string) => { const sku = getDecor(id); return { colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl }; };

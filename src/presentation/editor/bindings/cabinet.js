@@ -72,7 +72,7 @@ export function bindCabinetDimensions(ports) {
 export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime }) {
     const brush = createPaintBrush({ view: dom.$('#view'), keys: dom.document, lifetime, pieceAt: e => picking.pieceAt(e),
         pieces: () => model.scene.wardrobes.length, paintPiece: sceneCommands.paintPiece, paintEveryPiece: sceneCommands.paintEveryPiece,
-        refresh: () => inspector.update(true) });
+        refresh: () => inspector.update(true), panel: () => dom.$('#left') });
     lifetime.cleanup(() => brush.dispose());
     // Doors & handles: its own section of the settings panel, after the doors (opened by the toolbar's `handles` tool).
     const body = dom.$('#left-body'), heading = dom.document.createElement('h2'), handles = dom.document.createElement('div');

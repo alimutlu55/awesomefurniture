@@ -13,6 +13,8 @@ export interface PaintBrushPorts {
   pieces(): number;
   paintPiece(id: number, change: PaintChange): number;
   paintEveryPiece(change: PaintChange): number;
+  /** The settings panel, where finishes are chosen: a press in it keeps the brush. */
+  panel(): HTMLElement | null;
   /** Redraws the panels after a piece changed. */
   refresh(): void;
 }
