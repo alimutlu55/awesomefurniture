@@ -38,12 +38,12 @@ export function createPaintBrush(ports: PaintBrushPorts) {
   function take(next: BrushLoad) { load = next; allDone = false; render(); }
   function drop() { load = null; render(); }
   const active = () => !!load && ports.pieces() > 1;
-  /** A tap with the brush: paints the piece under it. True when the tap was the brush's (a piece was under it). */
+  /** A tap with the brush: paints the piece under it, or on empty space puts the brush away and does nothing else (no
+   * selection, no camera move). True whenever the brush was out: the tap was the brush's. */
   function paint(event: PointerEvent): boolean {
     if (!active() || !load) return false;
     const id = ports.pieceAt(event);
-    // A tap on empty space puts the brush away, and selects as usual.
-    if (id === undefined) { drop(); return false; }
+    if (id === undefined) { drop(); return true; }
     if (ports.paintPiece(id, load.change)) {
       allDone = false; ports.refresh(); render();
       swatch.classList.remove('dab'); void swatch.offsetWidth; swatch.classList.add('dab');

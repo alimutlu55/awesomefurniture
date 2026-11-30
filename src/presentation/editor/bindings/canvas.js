@@ -257,7 +257,7 @@ export function bindCanvasPointerup({ dom, touch, interactions, shell, interacti
                 }
             }
             else if (make?.active) make.pick(e);
-            // The brush paints the piece under a tap; a tap on nothing selects as usual.
+            // The brush paints the piece under a tap; a tap on nothing only puts it away.
             else if (brush?.paint(e)) { /* painted */ }
             else {
                 interactions.pick(e);

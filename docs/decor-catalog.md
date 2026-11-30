@@ -83,7 +83,7 @@ leaf toolbar's Handle opens it.
 
 Once a finish is chosen and the scene holds two or more pieces, the paint brush (`paint-brush.ts`) floats over the view:
 the finish's swatch and name, "Tap furniture to paint", All and ×. A tap on a piece paints it, one undo step each. A tap
-on empty space, a press anywhere outside the view and the settings panel, × or Escape puts it away. Edge-banding specifications remain in the
+on empty space (which then does nothing else), a press anywhere outside the view and the settings panel, × or Escape puts it away. Edge-banding specifications remain in the
 manufacturing schedule and locked prompt.
 Textures share decoded images, have independent GPU ownership, and retain sampled fallbacks on load failure.
 
