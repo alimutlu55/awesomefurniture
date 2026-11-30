@@ -24,29 +24,6 @@
 .decor-empty { font-size:12px; color:#68645d; }
 .decor-swatch[data-family="glass_mirror"] { background-image:linear-gradient(120deg,#fff8,transparent 42%,#fff9 45%,transparent 48%); }
 .decor-swatch[data-family="high_gloss"],.decor-swatch[data-family="metallic_brushed"] { box-shadow:inset 0 8px 5px -6px #fffd; }
-/* The paint brush over the 3D view: a roller loaded with the finish. A tap on a piece paints it with a splash; a tap on
-   the roller puts it away. */
-.paint-brush { position:absolute; z-index:6; top:calc(78px + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%); display:flex;
-  flex-direction:column; align-items:center; gap:6px; pointer-events:none; }
-.paint-brush[hidden] { display:none; }
-.paint-roller { position:relative; display:grid; place-items:center; width:56px; height:56px; min-height:56px; padding:0; border:0; border-radius:50%;
-  background:var(--panel,#f7f5f0); box-shadow:0 6px 20px #0003, inset 0 0 0 2px #383c30; cursor:pointer; pointer-events:auto; }
-.paint-roller svg { position:relative; width:30px; height:30px; fill:#fff; stroke:#383c30; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; }
-.paint-roller svg .paint-roller-rim { fill:none; }
-/* The roller's head is the finish itself, under the drawn rim. */
-.paint-roller-head { position:absolute; left:calc(50% - 15px + 3px); top:calc(50% - 15px + 3px); width:19px; height:9px; border-radius:2px;
-  background-size:cover; background-position:center; }
-.paint-roller.dab { animation:paint-dab .35s ease-out; }
-@keyframes paint-dab { 35% { transform:rotate(-14deg) scale(1.08); } }
-.paint-hint { padding:4px 10px; border-radius:12px; background:#383c30; color:#fff; font:600 12px system-ui,sans-serif; white-space:nowrap;
-  opacity:0; transform:translateY(-4px); transition:opacity .2s, transform .2s; }
-.paint-hint.show { opacity:1; transform:none; }
-/* Where the roller landed: a blot of the finish that spreads and fades. */
-.paint-splash { position:absolute; z-index:7; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; pointer-events:none;
-  background-size:cover; background-position:center; box-shadow:0 0 0 2px #fff8; animation:paint-splash .6s ease-out forwards; }
-@keyframes paint-splash { from { transform:scale(.2); opacity:.95; } 60% { opacity:.8; } to { transform:scale(1.5); opacity:0; } }
-.painting canvas { cursor:var(--paint-cursor, copy) !important; }
-@media (prefers-reduced-motion: reduce) { .paint-roller.dab { animation:none; } .paint-hint { transition:none; } }
 /* On touch screens a text field under 16 px makes iOS Safari zoom the whole page when it is focused. */
 @media (pointer:coarse), (max-width:900px) { .decor-search { font-size:16px; } }
 /* Hundreds of swatch cards: the panel's layout stays its own, and cards out of sight are not laid out or painted. */

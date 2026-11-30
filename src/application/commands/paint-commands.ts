@@ -31,7 +31,7 @@ function put(piece: PieceCommands, change: PaintChange) {
 }
 
 /**
- * Paints pieces of furniture with a chosen finish: the pieces a person taps, or every piece in the scene (wardrobes,
+ * Paints pieces of furniture with a chosen finish: one piece, or every piece in the scene (wardrobes,
  * kitchen units, other storage), each in one undo step. Each piece takes the change through its own appearance command,
  * so it keeps its own rules: a wardrobe has no worktop, a decor a piece cannot take (glass for a carcass) leaves that
  * piece as it was. Returns how many pieces changed.
@@ -57,7 +57,7 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     return changed;
   }
   return {
-    /** The finish on one piece (a tap with the brush). 0 when the piece cannot take it or already has it. */
+    /** The finish on one piece. 0 when the piece cannot take it or already has it. */
     paintPiece(id: number, change: PaintChange): number {
       const piece = getScene().wardrobes.find(w => w.id === id);
       return piece ? paintPieces([piece], p => put(p, change)) : 0;

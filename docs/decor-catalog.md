@@ -81,11 +81,9 @@ the rest: the door choice for pieces whose doors are whole fronts, the door styl
 among them), its colour as round swatches, its size, the side the doors hang, and the metal of the fittings inside. The
 leaf toolbar's Handle opens it. 
 
-Once a finish is chosen and the scene holds two or more pieces, the paint brush (`paint-brush.ts`) floats over the view:
-a round button with a roller whose head is the finish, and "Tap furniture" under it until the first tap. On desktop the
-pointer becomes the same roller. A tap on a piece paints it (one undo step each) with a splash of the finish where it
-landed. A tap on the roller, on empty space (which then does nothing else), a press anywhere outside the view and the
-settings panel, or Escape puts it away. Painting every piece is the panel's All. Edge-banding specifications remain in the
+A finish chosen in either panel goes on the selected piece only. With two or more pieces in the scene, the panel's All
+(beside search) puts the shown part's finish, or these handles, on every piece in one undo step
+(`paintEveryPiece`, `application/commands/paint-commands.ts`). Nothing floats over the view. Edge-banding specifications remain in the
 manufacturing schedule and locked prompt.
 Textures share decoded images, have independent GPU ownership, and retain sampled fallbacks on load failure.
 

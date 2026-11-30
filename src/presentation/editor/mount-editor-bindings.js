@@ -52,12 +52,12 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindDividerRemove({ dom, commands });
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
-    // The Finish panel, and its paint brush: a finish chosen paints any piece it taps, or all of them.
-    const brush = bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime });
+    // The Finish and Doors & handles panels: a finish chosen goes on the selected piece, All on every piece.
+    bindFinishSwatches({ dom, commands, sceneCommands, model, inspector });
     bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room.surface,
-        kitchenArray, make, brush });
+        kitchenArray, make });
     bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room.surface, kitchenArray, make });
-    bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room.surface, kitchenArray, make, brush });
+    bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room.surface, kitchenArray, make });
     bindCanvasPointercancel({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray });
     // Escape during a pull puts the copies back.
     if (kitchenArray) lifetime.listen(dom.window, 'keydown', e => {
