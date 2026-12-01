@@ -67,8 +67,8 @@ const assert = require('node:assert/strict');
       assert.ok(await settled(shut), `${width}: one undo splits it again (the selection is not part of the design)`);
       // Handle: the handle choice, in Fronts.
       await press(toolbar.locator('[data-action="leaf-handle"]'));
-      assert.equal(await el('left').getAttribute('data-context-section'), 'fronts', `${width}: Fronts opens`);
-      assert.ok(await page.locator('[data-handle="kind"]').evaluate(e => e.getRootNode().activeElement === e), `${width}: on the handle choice`);
+      assert.equal(await el('left').getAttribute('data-context-section'), 'handles', `${width}: Doors & handles opens`);
+      assert.ok(await page.locator('[data-handle-kind]').first().evaluate(e => e.getRootNode().activeElement === e), `${width}: on the handle choice`);
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/leaf-handle-${width}x${height}.png` });
       assert.deepEqual(errors, [], `${width}: no page errors`);
       await page.close();

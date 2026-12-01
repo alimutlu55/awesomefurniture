@@ -15,7 +15,7 @@ const ART: Record<FrontStyle, string> = {
 };
 
 /**
- * The cabinet's door style in the Fronts panel: a card for each style (FRONT_STYLES, drawn), then the gap round each
+ * The cabinet's door style in the Doors & handles panel: a card for each style (FRONT_STYLES, drawn), then the gap round each
  * door and how the doors sit on the carcass (the overlays the style can hang), as the panel's own segmented controls.
  * Each choice is one undo step. A style made only in some decors says so when the fronts' decor is not one of them.
  */
@@ -53,5 +53,5 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign) {
   // A frame and panel, or a routed edge, is machined: only in the decors the style is made in.
   const decor = getDecor(resolveMaterials(design).frontDecorId), note = section.querySelector<HTMLElement>('.door-style-note')!;
   note.hidden = (style.decors as readonly string[]).includes(decor.category);
-  note.textContent = note.hidden ? '' : 'This style is not made in the chosen front decor. Choose another under Exterior Fronts; until then these doors are shown as slabs.';
+  note.textContent = note.hidden ? '' : 'This style is not made in the chosen front decor. Choose another in Finish › Fronts; until then these doors are shown as slabs.';
 }

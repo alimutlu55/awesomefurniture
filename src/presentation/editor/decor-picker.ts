@@ -1,69 +1,84 @@
 import { decorBadge, getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
-import { materialZoneFields, resolveMaterials, HANDLE_FINISHES, ACCESSORY_FINISHES } from '../../domain/materials/configured-materials';
+import { materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
 import { designerPalettes } from '../../domain/materials/designer-palettes';
-import { HANDLES, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { createMaterialPanel } from './material-panel';
+import { createHandlesPanel } from './handles-panel';
 import { appendDecorBrowser } from './decor-browser';
 import { appendDoorStyle, syncDoorStyle } from './door-style-picker';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
+import type { PickLoad } from './piece-picker.ports';
+import { HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
 
-type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
+type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
   | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
-const finishLabels: Record<string, string> = { matte_black: 'Matte black', brushed_brass: 'Brushed brass',
-  anodized_champagne: 'Anodized champagne', handleless_tip_on: 'Handleless · push-to-open', brushed_steel: 'Brushed steel' };
+/** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
+export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
+const decorPick = (zone: TargetZone, id: string): PickLoad => {
+  const sku = getDecor(id);
+  return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl, name: sku.name };
+};
+const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
+const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement }>();
 
-export function bindDecorPicker(root: HTMLElement, commands: Commands) {
+/**
+ * The Finish panel: the boards of the piece with their finishes and large real samples (material-panel.ts) first; the
+ * rarer choices under More: designer palettes, drawer interiors and back panels. Given `handles`, the Doors & handles panel
+ * (handles-panel.ts) is mounted there: the doors' style, the handle, its colour and size, the fittings' metal. A finish
+ * chosen goes on the selected piece; All puts it on every piece.
+ */
+export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPorts, handles?: HTMLElement | null) {
   const document = root.ownerDocument;
   root.classList.add('decor-picker');
-  root.innerHTML = '<label class="decor-link"><input type="checkbox" data-decor-link> Match fronts to carcass</label>';
+  root.replaceChildren();
+  const commands = piece;
+  const panel = createMaterialPanel(document, {
+    decor: (zone, id) => commands.setOwnDecor(zone, id),
+    pieces: () => all?.pieces() ?? 1,
+    ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id)) } : {}),
+  });
+  panels.set(root, panel);
+  root.append(panel.element);
+  // More: what is chosen less often.
+  const more = document.createElement('details');
+  more.className = 'mp-more-section';
+  more.innerHTML = '<summary>More</summary>';
+  root.append(more);
   const palettes = document.createElement('div'); palettes.className = 'decor-palettes';
   palettes.setAttribute('role', 'group'); palettes.setAttribute('aria-label', 'Designer palettes');
   for (const palette of designerPalettes) {
     const button = document.createElement('button'); button.type = 'button'; button.dataset.designerPalette = palette.id;
     button.textContent = palette.name; button.onclick = () => commands.applyDesignerPalette(palette.id); palettes.appendChild(button);
   }
-  root.prepend(palettes);
-  for (const [zone, title] of [['carcass', 'Inside / Carcass'], ['fronts', 'Exterior Fronts'], ['drawers', 'Drawer interiors'],
-    ['backing', 'Back panels'], ['worktop', 'Worktop'], ['backsplash', 'Backsplash']] as const) {
+  more.append(palettes);
+  for (const [zone, title] of [['drawers', 'Drawer interiors'], ['backing', 'Back panels']] as const) {
     const section = document.createElement('details');
-    section.dataset.decorSection = zone; section.open = zone === 'carcass';
+    section.dataset.decorSection = zone;
     section.innerHTML = `<summary>${title}<small data-decor-summary="${zone}"></small></summary>`;
-    appendDecorBrowser(section, zone, title, commands.setDecor);
-    root.appendChild(section);
+    appendDecorBrowser(section, zone, title, commands.setOwnDecor);
+    more.appendChild(section);
   }
-  const linked = root.querySelector<HTMLInputElement>('[data-decor-link]')!;
-  linked.onchange = () => commands.setLinkedDecors(linked.checked);
-  // The doors' style, gap and overlay, before their handle.
-  appendDoorStyle(root, commands);
-  // The handle: its kind and size (from the handle registry), then its finish, in the same fields as the finishes.
-  const handleField = (label: string, name: string) => {
-    const field = document.createElement('label'); field.className = 'decor-finish-field'; field.textContent = label;
-    const select = document.createElement('select'); select.dataset.handle = name; select.setAttribute('aria-label', label);
-    field.appendChild(select); root.appendChild(field);
-    return select;
-  };
-  const kind = handleField('Handle', 'kind'), size = handleField('Handle size', 'size');
-  for (const h of HANDLES) { const option = document.createElement('option'); option.value = h.key; option.textContent = h.name; kind.appendChild(option); }
-  const sizeOf = (value: string): HandleSize => value === 'full' ? 'full' : Number(value);
-  kind.onchange = () => commands.setHandle(kind.value as HandleKind, sizeOf(size.value));
-  size.onchange = () => commands.setHandle(kind.value as HandleKind, sizeOf(size.value));
-  for (const [key, label, values] of [['handle', 'Handle finish', HANDLE_FINISHES], ['accessory', 'Internal accessories', ACCESSORY_FINISHES]] as const) {
-    const field = document.createElement('label'); field.className = 'decor-finish-field'; field.textContent = label;
-    const select = document.createElement('select'); select.dataset.materialFinish = key; select.setAttribute('aria-label', label);
-    for (const value of values) { const option = document.createElement('option'); option.value = value; option.textContent = finishLabels[value]!; select.appendChild(option); }
-    select.onchange = () => key === 'handle' ? commands.setHandleFinish(select.value as typeof HANDLE_FINISHES[number])
-      : commands.setAccessoryFinish(select.value as typeof ACCESSORY_FINISHES[number]);
-    field.appendChild(select); root.appendChild(field);
-  }
+  if (!handles) return;
+  const doors = createHandlesPanel(document, {
+    handleFinish: finish => commands.setHandleFinish(finish),
+    handle: (kind, size) => commands.setHandle(kind, size),
+    accessory: finish => commands.setAccessoryFinish(finish),
+    pieces: () => all?.pieces() ?? 1,
+    ...(all ? { pick: h => all.pick({ change: { kind: 'handles', ...h },
+      colour: HANDLE_FINISH_DEFS.find(f => f.key === h.finish)?.colour ?? '#77736c', name: 'these handles' }) } : {}),
+  });
+  handles.replaceChildren(doors.element);
+  appendDoorStyle(doors.doors, commands);
+  handlePanels.set(root, { panel: doors, root: handles });
 }
 
 export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
+  panels.get(root)?.sync(design);
   const materials = resolveMaterials(design);
   const ids = Object.fromEntries(Object.entries(materialZoneFields).map(([zone, field]) => [zone, materials[field]])) as Record<TargetZone, string | undefined>;
   for (const section of root.querySelectorAll<HTMLElement>('[data-decor-section]')) {
     const zone = section.dataset.decorSection as TargetZone;
     section.dataset.selectedDecor = ids[zone] ?? '';
-    section.hidden = (zone === 'worktop' || zone === 'backsplash') && design.product !== 'kitchen';
   }
   for (const button of root.querySelectorAll<HTMLButtonElement>('[data-decor-id]')) {
     const selected = ids[button.dataset.decorZone as keyof typeof ids] === button.dataset.decorId;
@@ -71,23 +86,8 @@ export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
   }
   for (const summary of root.querySelectorAll<HTMLElement>('[data-decor-summary]')) {
     const id = ids[summary.dataset.decorSummary as keyof typeof ids];
-    summary.textContent = id ? decorBadge(getDecor(id)) : 'Match carcass';
+    summary.textContent = id ? decorBadge(getDecor(id)) : 'Same as the inside';
   }
-  const linked = root.querySelector<HTMLInputElement>('[data-decor-link]');
-  if (linked) linked.checked = materials.linkedDecors ?? false;
-  const handle = root.querySelector<HTMLSelectElement>('[data-material-finish="handle"]');
-  const accessory = root.querySelector<HTMLSelectElement>('[data-material-finish="accessory"]');
-  if (handle) handle.value = materials.handleFinish;
-  const current = resolveHandle(materials), kind = root.querySelector<HTMLSelectElement>('[data-handle="kind"]'), size = root.querySelector<HTMLSelectElement>('[data-handle="size"]');
-  if (kind) { kind.value = current.kind.key; kind.disabled = current.none; }
-  if (size) {
-    // Only the sizes this kind comes in; a knob has none, so the field hides.
-    size.replaceChildren(...(current.kind.sizes as readonly HandleSize[]).map(s => {
-      const option = root.ownerDocument.createElement('option'); option.value = String(s); option.textContent = s === 'full' ? 'Full height' : s + ' mm'; return option;
-    }));
-    size.value = String(current.size ?? ''); size.disabled = current.none;
-    size.closest<HTMLElement>('.decor-finish-field')!.hidden = current.kind.sizes.length === 0;
-  }
-  if (accessory) accessory.value = materials.internalAccessoryFinish;
-  syncDoorStyle(root, design);
+  const doors = handlePanels.get(root);
+  if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design); }
 }

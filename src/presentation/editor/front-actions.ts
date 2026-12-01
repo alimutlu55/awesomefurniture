@@ -26,7 +26,7 @@ export const leafContext = (selectionState: SelectionState, model: Model) => cho
 /**
  * Runs a chosen leaf's tool (contextual-actions `leaf` and its Leaves menu): hang it on its other side, split its opening
  * into that many leaves (the leaf stays chosen, or the last one left when it is gone), or open the handle choice in
- * Fronts. False when `key` is not a leaf tool or no leaf is chosen.
+ * Doors & handles. False when `key` is not a leaf tool or no leaf is chosen.
  */
 export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const key0 = chosen(ports), leaf = key0 ? parseLeafKey(key0) : undefined;
@@ -39,8 +39,8 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
         if (!ports.commands.setOpeningLeaves(key0, count)) ports.selectionState.leaf = was;
     } else if (key === 'leaf-handle') {
         const left = ports.$('#left');
-        if (!(left?.dataset.contextSection === 'fronts' && left.closest('.props-open'))) ports.openControls('fronts');
-        ports.$('#fins')?.querySelector<HTMLElement>('[data-handle="kind"]')?.focus({ preventScroll: false });
+        if (!(left?.dataset.contextSection === 'handles' && left.closest('.props-open'))) ports.openControls('handles');
+        ports.$('#hnds')?.querySelector<HTMLElement>('[data-handle-kind]')?.focus({ preventScroll: false });
     }
     return true;
 }

@@ -9,7 +9,7 @@ import { applyBoardColorRendering } from './board-color-rendering';
 import { applyMaterialRelief } from './material-relief';
 import { startLoadingShimmer } from './loading-shimmer';
 
-type Resources = Pick<ReturnType<typeof createViewportResources>, 'M'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'decorTexture'>>;
+type Resources = Pick<ReturnType<typeof createViewportResources>, 'M'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'decorTexture' | 'boardLight'>>;
 /** Plain finishes never borrow generic oak grain. A verified albedo uses white tint. */
 export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   const physical = sku.category === 'glass_mirror' || sku.category === 'high_gloss';
@@ -26,7 +26,7 @@ export function createDecorMaterial(resources: Resources, sku: BoardDecorSKU) {
   material.userData.panelThickness = sku.thicknessMm / 10;
   material.userData.grainDirection = sku.grainDirection;
   material.userData.boardMapping = { sizeCm: sku.pbr.textureSizeCm ?? [231.1, 130], grainAxis: sku.pbr.textureGrainAxis ?? 'u' };
-  if (!physical && sku.category !== 'metallic_brushed') applyBoardColorRendering(material);
+  if (!physical && sku.category !== 'metallic_brushed') applyBoardColorRendering(material, resources.boardLight);
   applyMaterialRelief(material, sku);
   if (sku.pbr.textureUrl && resources.decorTexture) {
     let disposed = false;

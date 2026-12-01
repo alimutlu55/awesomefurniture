@@ -42,6 +42,16 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         run(() => { Object.assign(getDesign(), next); });
         return true;
     }
+    /** One part's decor on its own (fronts, inside, worktop...): fronts linked to the carcass are unlinked first, so
+     * choosing for one part never changes another. One undo step; false when nothing changes. */
+    function setOwnDecor(zone: TargetZone, id: string) {
+        assertDecorZone(id, zone);
+        const design = getDesign(), materials = { ...resolveMaterials(design), linkedDecors: false };
+        const next = withBoardFinish({ ...design, materials }, zone, id);
+        if (!next || (JSON.stringify(next.materials) === JSON.stringify(design.materials) && next.doors === design.doors)) return false;
+        run(() => { Object.assign(getDesign(), next); });
+        return true;
+    }
     function applyDesignerPalette(id: string) {
         const palette = designerPalettes.find(p => p.id === id);
         if (!palette) return false;
@@ -100,5 +110,5 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         getDesign().reachLine = enabled;
         effects.changed(true);
     }
-    return { setDecor, setLinkedDecors, applyDesignerPalette, setHandleFinish, setHandle, setAccessoryFinish, setWardrobeReach, setPreferences, setFinish, setDoors, setDoorHang, setReachLine };
+    return { setDecor, setOwnDecor, setLinkedDecors, applyDesignerPalette, setHandleFinish, setHandle, setAccessoryFinish, setWardrobeReach, setPreferences, setFinish, setDoors, setDoorHang, setReachLine };
 }

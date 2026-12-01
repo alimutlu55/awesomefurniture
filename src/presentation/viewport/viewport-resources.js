@@ -85,5 +85,5 @@ export function createViewportResources(cv) {
         R.dispose();
         R.forceContextLoss();
     }
-    return { cv, R, scene, cam, contact, aoTexture, HM, M, wood, decorTexture, fabric, softArea, shade, lighting, ground: stage.mesh, stage, frameHooks, dispose };
+    return { cv, R, scene, cam, contact, aoTexture, HM, M, wood, decorTexture, boardLight: lighting.boardLight, fabric, softArea, shade, lighting, ground: stage.mesh, stage, frameHooks, dispose };
 }

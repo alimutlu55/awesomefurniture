@@ -13,6 +13,7 @@ import { createCeilingCommands } from './ceiling-commands';
 import { createAlignCommands } from './align-commands';
 import { createFillCommands } from './fill-commands';
 import { createReachCommands } from './reach-commands';
+import { createPaintCommands } from './paint-commands';
 import { createKitchenCommands } from './kitchen-commands';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createStudioRoomEdits } from './studio-room-edits';
@@ -104,6 +105,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
         ...align,
         ...fill,
         ...createReachCommands(getScene, { checkpoint, report }),
+        ...createPaintCommands(getScene, { checkpoint, discardCheckpoint, report }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
             const ok = studio.placeStudio(id);

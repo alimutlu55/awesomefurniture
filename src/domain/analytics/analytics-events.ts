@@ -63,7 +63,7 @@ export interface AnalyticsEventMap {
   welcome_skipped: { abandoned_at_step: 'space' | 'things'; space_id: string; time_spent_ms: number; manual?: boolean };
   fit_reveal_shown: { everything_fits: boolean; placed_count: number; missing_count: number };
   fit_reveal_action_clicked: { action: string };
-  scene_mood_changed: { setting: 'look' | 'time' | 'lens' | 'sound'; value: string };
+  scene_mood_changed: { setting: 'look' | 'time' | 'lamp' | 'lens' | 'sound'; value: string };
   // Designing
   design_first_work_committed: { time_to_first_work_ms: number; piece_count: number };
   furniture_piece_added: { product: Product; preset_id: string | null; placement: 'wall' | 'beside' | 'duplicate'; total_pieces_in_scene: number };

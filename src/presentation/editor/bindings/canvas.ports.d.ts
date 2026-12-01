@@ -31,6 +31,8 @@ readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;
 /** Make, while it is open: nothing is dragged, and a tap picks one of its parts. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').createMakeView>, 'active' | 'pick'>>;
+/** Picking pieces for a finish (piece-picker.ts): nothing is dragged, and a tap picks the piece under it. */
+readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
 }
 
 export interface BindCanvasPointermovePorts {
@@ -48,6 +50,8 @@ readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;
 /** Make, while it is open: nothing is dragged, and a tap picks one of its parts. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').createMakeView>, 'active' | 'pick'>>;
+/** Picking pieces for a finish (piece-picker.ts): nothing is dragged, and a tap picks the piece under it. */
+readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
 }
 
 export interface BindCanvasPointerupPorts {
@@ -62,6 +66,8 @@ readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;
 /** Make, while it is open: nothing is dragged, and a tap picks one of its parts. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').createMakeView>, 'active' | 'pick'>>;
+/** Picking pieces for a finish (piece-picker.ts): nothing is dragged, and a tap picks the piece under it. */
+readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
 }
 
 export interface BindCanvasPointercancelPorts {

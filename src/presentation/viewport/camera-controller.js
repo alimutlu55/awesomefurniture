@@ -8,7 +8,7 @@ import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, modelHalf
 /** @param {import('./camera-controller.ports').CreateCameraControllerPorts} ports */
 export function createCameraController({ dom, clock = performance, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }) {
     const { $, document } = dom;
-    let mobileInspectorFraming = false;
+    let mobileInspectorFraming = false, holdScale = false;
     /** A box being framed (the whole room): fitted again when the view changes size, as a sheet closes. */
     let boxFraming = null;
     let wardrobeFraming = false;
@@ -199,7 +199,7 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         // Panel resizing changes the destination, not the animation's origin or clock.
         if (resizing && cameraState.camGoal) Object.assign(cameraState.camGoal, goal);
         else cameraFlyTo(goal, true);
-        mobileInspectorFraming = true;
+        mobileInspectorFraming = true; holdScale = false;
         mobileSelectionFraming = selected;
     }
     function moveViewOn() {
@@ -310,8 +310,9 @@ export function createCameraController({ dom, clock = performance, inspector, pi
     }
     /** Lets go of any framing and keeps the view as it is. `clearOfPanel` slides the model once beside an open desktop
      * panel (Size): later size changes do not move the camera, so the sliders stay steady. */
+    /** Keeps the user's view while a panel takes part of it: the furniture keeps its size on screen as the view's height changes, until a framing that follows the view itself (frameMobileInspector). */ function holdView() { cameraState.initialCameraFraming = false; camRelease(true); holdScale = true; }
     function camRelease(clearOfPanel = false) {
-        mobileInspectorFraming = false;
+        mobileInspectorFraming = false; // holdScale outlives the panel: the view grows back to the size it had.
         wardrobeFraming = false;
         frontFraming = false;
         boxFraming = null;
@@ -379,7 +380,7 @@ export function createCameraController({ dom, clock = performance, inspector, pi
     }
     function resize() {
         const r = $('#view').getBoundingClientRect();
-        const changed = Math.abs(r.width - lastViewWidth) > 1 || Math.abs(r.height - lastViewHeight) > 1;
+        const changed = Math.abs(r.width - lastViewWidth) > 1 || Math.abs(r.height - lastViewHeight) > 1, before = lastViewHeight;
         lastViewWidth = r.width;
         lastViewHeight = r.height;
         viewport.resize(r.width, r.height);
@@ -392,6 +393,7 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         else if (frontFraming && changed && r.width > 0 && r.height > 0) frameFront({ resizing: true });
         else if (wardrobeFraming && changed && r.width > 0 && r.height > 0) frameWardrobe({ resizing: true });
         else if (boxFraming && changed && r.width > 0 && r.height > 0) frameBox(boxFraming.bounds, boxFraming.az, boxFraming.el, boxFraming.padding, true);
+        else if (holdScale && changed && r.height > 0 && before > 0) cameraZoomDistance(cameraState.dist * r.height / before, null);
     }
-    return { cameraAngleDelta, cameraEase, cameraDistance, cameraNearDistance, camNow, modelHalfWidthPx, baseShift, applyView, availableRoom, cameraSample, cameraApply, cameraTransition, cameraFlyTo, cameraFitDistance, fittedCamera, selectionFocusBox, cameraFocusPoint, focusSelection, camFront, frameMobileInspector, frameBox, frameScene, frameWardrobe, frameFront, frameSymmetric, panBy, moveViewOn, moveOverview, moveViewOff, camRelease, cameraAnchoredTarget, cameraZoomPoint, cameraZoomDistance, cameraZoom, zoomOutTo, cameraTick, resize, fit, sceneBox };
+    return { cameraAngleDelta, cameraEase, cameraDistance, cameraNearDistance, camNow, modelHalfWidthPx, baseShift, applyView, availableRoom, cameraSample, cameraApply, cameraTransition, cameraFlyTo, cameraFitDistance, fittedCamera, selectionFocusBox, cameraFocusPoint, focusSelection, camFront, frameMobileInspector, frameBox, frameScene, frameWardrobe, frameFront, frameSymmetric, panBy, moveViewOn, moveOverview, moveViewOff, camRelease, holdView, cameraAnchoredTarget, cameraZoomPoint, cameraZoomDistance, cameraZoom, zoomOutTo, cameraTick, resize, fit, sceneBox };
 }

@@ -81,6 +81,7 @@ interface EditorControls {
     "#sec-plus": HTMLElementTagNameMap["button"];
     "#section-diagram": HTMLElementTagNameMap["div"];
     "#fins": HTMLElementTagNameMap["div"];
+    "#hnds": HTMLElementTagNameMap["div"];
     "#open": HTMLElementTagNameMap["button"];
     "#reset-all": HTMLElementTagNameMap["button"];
     "#remove-wardrobe": HTMLElementTagNameMap["button"];
@@ -148,30 +149,59 @@ export function createEditorDom(root: HTMLElement | ShadowRoot) {
     }
     const selector = (value: string) => value.replace(/#([\w-]+)/g, '[data-editor-id="$1"]');
     const setId = (element: HTMLElement, id: string) => { element.dataset.editorId = id; element.id = prefix + id; };
-    const normalizeIds = () => {
-        for (const element of root.querySelectorAll<HTMLElement>('[id]'))
-            if (!element.dataset.editorId)
-                setId(element, element.id);
-        for (const element of root.querySelectorAll('[for],[aria-labelledby],[aria-describedby],[aria-controls]')) {
-            for (const name of ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls']) {
-                const value = element.getAttribute(name);
-                if (value) {
-                    const scoped = value.split(/\s+/).map(id => id.startsWith(prefix) ? id : prefix + id).join(' ');
-                    if (scoped !== value) element.setAttribute(name, scoped);
-                }
+    const REFERENCES = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls'], URLS = ['fill', 'stroke', 'filter', 'clip-path', 'mask'];
+    const ID_REFERENCES = '[for],[aria-labelledby],[aria-describedby],[aria-controls]';
+    const URL_REFERENCES = '[fill*="url("],[stroke*="url("],[filter*="url("],[clip-path*="url("],[mask*="url("]';
+    /** Scopes an element's id to this editor. */
+    const scopeId = (element: HTMLElement) => { if (element.id && !element.dataset?.editorId) setId(element, element.id); };
+    /** Scopes an element's references to ids (labels, ARIA) and its SVG url(#id) references to this editor. */
+    const scopeReferences = (element: Element) => {
+        for (const name of REFERENCES) {
+            const value = element.getAttribute(name);
+            if (value) {
+                const scoped = value.split(/\s+/).map(id => id.startsWith(prefix) ? id : prefix + id).join(' ');
+                if (scoped !== value) element.setAttribute(name, scoped);
             }
         }
-        for (const element of root.querySelectorAll('[fill*="url("],[stroke*="url("],[filter*="url("],[clip-path*="url("],[mask*="url("]')) {
-            for (const name of ['fill', 'stroke', 'filter', 'clip-path', 'mask']) {
-                const value = element.getAttribute(name);
-                if (value && value.includes('url(#')) {
-                    const scoped = value.replace(/url\(#([^)]+)\)/g, (_match, id) => `url(#${id.startsWith(prefix) ? id : prefix + id})`);
-                    if (scoped !== value) element.setAttribute(name, scoped);
-                }
+        for (const name of URLS) {
+            const value = element.getAttribute(name);
+            if (value && value.includes('url(#')) {
+                const scoped = value.replace(/url\(#([^)]+)\)/g, (_match, id) => `url(#${id.startsWith(prefix) ? id : prefix + id})`);
+                if (scoped !== value) element.setAttribute(name, scoped);
             }
         }
     };
-    normalizeIds();
+    /** Everything under `node` (and `node` itself when it is an element). */
+    const scopeWithin = (node: Element | ShadowRoot | HTMLElement) => {
+        if (node.nodeType === 1) { scopeId(node as HTMLElement); scopeReferences(node as Element); }
+        for (const element of node.querySelectorAll<HTMLElement>('[id]')) scopeId(element);
+        for (const element of node.querySelectorAll(ID_REFERENCES + ',' + URL_REFERENCES)) scopeReferences(element);
+    };
+    // Only what was added or changed since the last look is scoped: walking the whole editor on every lookup cost seconds
+    // a frame once its panels held hundreds of decors. Without a MutationObserver (scripted documents) every lookup walks.
+    const scopeChanges = (records: MutationRecord[]) => {
+        for (const record of records) {
+            if (record.type === 'childList') { for (const node of record.addedNodes) if (node.nodeType === 1) scopeWithin(node as Element); }
+            else if (record.target.nodeType === 1) { scopeId(record.target as HTMLElement); scopeReferences(record.target as Element); }
+        }
+    };
+    const Observer = (view as Window & typeof globalThis).MutationObserver;
+    const changes = Observer ? new Observer(records => scopeChanges(records)) : null;
+    changes?.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['id', ...REFERENCES, ...URLS] });
+    if (changes) cleanup.push(() => changes.disconnect());
+    const scopeAll = () => {
+        for (const element of root.querySelectorAll<HTMLElement>('[id]')) scopeId(element);
+        for (const element of root.querySelectorAll(ID_REFERENCES)) scopeReferences(element);
+        for (const element of root.querySelectorAll(URL_REFERENCES)) scopeReferences(element);
+    };
+    /** Scopes what changed since the last call (synchronously, before a lookup), then forgets the scoping's own changes. */
+    const normalizeIds = () => {
+        if (!changes) { scopeAll(); return; }
+        const pending = changes.takeRecords();
+        if (pending.length) { scopeChanges(pending); changes.takeRecords(); }
+    };
+    scopeAll();
+    changes?.takeRecords();
     // Window gestures continue outside the canvas; only the active editor receives them.
     const listeners = new Map<EventListenerOrEventListenerObject, Map<string, EventListener>>();
     const windowEvents = {

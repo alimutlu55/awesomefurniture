@@ -10,6 +10,7 @@ import { isWallUtility, wallUtilitySpec } from '../../domain/studio/wall-utiliti
 import { addWallUtilityView } from './wall-utility-views';
 import { createFixtureViews } from './fixture-views';
 import { createFurnishingViews } from './furnishing-views';
+import { createLightShell } from './room-light-shell';
 
 /** Colours of the room (sRGB). Plain, light finishes so the wardrobe stays the subject. */
 const LOOK = Object.freeze({
@@ -111,6 +112,8 @@ export function createStudioRenderer(scene: THREE.Scene) {
       walls.push(view);
       setLift(view, lifts.get(w.id) ?? 1);
     }
+    // Daylight comes in through the windows only: the sun sees the room closed, whatever the view lowers or hides.
+    if (studio.openings.some(o => o.kind === 'window')) root.add(createLightShell(studio, outline, (w, s, e) => wallSolid(w, s, e, studio.openings.filter(o => o.wall === w.id))));
     drawSelection();
   }
 

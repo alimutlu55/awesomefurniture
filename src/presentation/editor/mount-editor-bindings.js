@@ -52,10 +52,12 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindDividerRemove({ dom, commands });
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
+    // The Finish and Doors & handles panels: a finish goes on the selected piece, Select on the pieces picked, All on every piece.
+    const picker = bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime });
     bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room.surface,
-        kitchenArray, make });
+        kitchenArray, make, picker });
     bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room.surface, kitchenArray, make });
-    bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room.surface, kitchenArray, make });
+    bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room.surface, kitchenArray, make, picker });
     bindCanvasPointercancel({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray });
     // Escape during a pull puts the copies back.
     if (kitchenArray) lifetime.listen(dom.window, 'keydown', e => {
@@ -72,7 +74,6 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindSecPlus({ dom, commands });
     bindSectionDiagram({ dom, inspector, model, lifetime });
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
-    bindFinishSwatches({ dom, commands });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
     bindDoorChoice({ dom, commands });
@@ -181,7 +182,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     const body = $('#left-body');
     let group;
     const sectionByHeading = {
-        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors',
+        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors', 'Doors & handles': 'handles',
         Wymiary: 'resize', Sekcje: 'sections', Wykończenie: 'material', Drzwi: 'doors',
         Größe: 'resize', Abschnitte: 'sections', Oberfläche: 'material', Türen: 'doors',
         Dimensions: 'resize', Finition: 'material', Portes: 'doors',
@@ -229,7 +230,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
-    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Fronts' };
+    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish', handles: 'Doors & handles' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -255,11 +256,11 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
         $('#left').scrollTop = 0;
-        // Wardrobes retain the outline editor's framing; other furniture keeps the user's view.
+        // Wardrobes retain the outline editor's framing; other furniture keeps the user's view, and so do the finishes.
         if (key === 'resize') {
             if (module.shaped) camera.frameMobileInspector(true); else camera.camRelease(true);
             inspector.update(true);
-        } else camera.frameMobileInspector(false);
+        } else if (key === 'fronts' || key === 'handles') camera.holdView(); else camera.frameMobileInspector(false);
     };
     const resize = createResizePresenter({
         getSelection: () => model.activeCabinet().state,

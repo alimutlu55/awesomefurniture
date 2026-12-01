@@ -5,7 +5,7 @@ import { bindLoadingImage } from '../components/loading-image';
 /** Each role keeps its own search/filter so switching zones never changes another role's selection. */
 export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title: string, select: (zone: TargetZone, id: string) => void) {
   const doc = section.ownerDocument, search = doc.createElement('input');
-  search.type = 'search'; search.className = 'decor-search'; search.placeholder = 'Search code, brand or color';
+  search.type = 'search'; search.className = 'decor-search'; search.placeholder = 'Search brand, code or colour: Egger, ST10, H1145, walnut';
   search.setAttribute('aria-label', `Search ${title.toLowerCase()} materials`);
   const pills = doc.createElement('div'); pills.className = 'decor-filters'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', `${title} material categories`);
   const grid = doc.createElement('div'); grid.className = 'decor-grid';
@@ -14,6 +14,7 @@ export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title
   let filter: MaterialFilter = 'all';
   const render = () => {
     grid.replaceChildren();
+    if (!shown()) return;
     for (const sku of browseMaterials(zone, search.value, filter)) {
       const button = doc.createElement('button');
       button.type = 'button'; button.className = 'decor-option'; button.dataset.decorZone = zone; button.dataset.decorId = sku.id;
@@ -42,5 +43,9 @@ export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title
     pill.onclick = () => { filter = option.id; render(); }; pills.appendChild(pill);
   }
   search.oninput = render;
-  section.append(search, pills, grid, empty); render();
+  section.append(search, pills, grid, empty);
+  // A section's swatches exist only while it is open: hundreds of hidden cards made every layout of the editor slow.
+  const shown = () => !('open' in section) || (section as HTMLDetailsElement).open;
+  if (shown()) render();
+  section.addEventListener('toggle', () => { if (shown()) render(); else grid.replaceChildren(); });
 }
