@@ -42,10 +42,14 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
    for(let n=0;n<40;n++){const boards=await shelves();if(boards.length===count)return boards;await page.waitForTimeout(100);}
    assert.fail('Saved shelf count did not reach '+count);
   };
+  // Two fingers land together: send both before either is acknowledged, as a phone delivers them. Awaiting the first
+  // waits until the page has handled it, and a slow frame (software GL at desktop size takes ~200 ms) then stamps the
+  // second finger far later than the 450 ms the app allows between fingers that land together.
+  const land=(a,b)=>Promise.all([cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...a,id:1}]}),
+   cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...a,id:1},{...b,id:2}]})]);
   const accordion=async(spread,cancel=false)=>{
    const start=30;
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:y-start,id:1}]});
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:y-start,id:1},{x,y:y+start,id:2}]});
+   await land({x,y:y-start},{x,y:y+start});
    assert.equal(await el('app').getAttribute('data-accordion'),null,'A same-bay pinch is still the camera until the fingers rest');
    await page.waitForTimeout(400);
    assert.notEqual(await el('app').getAttribute('data-accordion'),null,'Fingers resting in one bay own the gesture');
@@ -76,8 +80,7 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   // A pinch that starts moving at once in one bay zooms: it never edits shelves.
   {
    const before=await report();
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:y-30,id:1}]});
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:y-30,id:1},{x,y:y+30,id:2}]});
+   await land({x,y:y-30},{x,y:y+30});
    // It moves at once: the first step is already past the 8 px a resting finger may drift.
    for(let n=1;n<=8;n++){
     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-30-5-5*n,id:1},{x,y:y+30+5+5*n,id:2}]});await page.waitForTimeout(20);
