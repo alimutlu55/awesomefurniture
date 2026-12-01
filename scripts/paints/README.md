@@ -7,7 +7,7 @@ left out. Read on 2026-12-01.
 | Maker | Colours | Read from |
 |---|---|---|
 | Flügger | 2343: Flügger 32 (32), Flügger 80 (80), Interior Colors 2022 (82), Arne Aksel (10), Historical (101), NCS (2050, interior mixes) | flugger.dk/farver, the listing of each colour card (`initialColors`: code, name, hex) |
-| Jotun | 1000 interior colours | jotun.com, the search behind "All interior colours" (Swedish market, Jotun Lady); 26 wood stains and panel lacquers without a hex left out |
+| Jotun | 1026 interior colours | jotun.com, the search behind "All interior colours" (Swedish market, Jotun Lady); 26 wood stains and panel lacquers without a hex left out |
 | Tikkurila | 3220 Symphony colours | tikkurila.com, each colour's own page ("RGB value 70,93,85 (#465D55)"), found through the sitemap; 210 TVT wood-stain colours left out |
 | Farrow & Ball | 301, archive colours included | farrow-ball.com/paint/all-paint-colours, then each colour's page: its number and the swatch of its own colour schemes |
 | Dulux | 117 | dulux.co.uk/en/colour-details?showAllColors=true; the full range is behind a search these scripts do not use |

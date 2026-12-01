@@ -18,7 +18,7 @@ const paints = data.flatMap(paintsFrom), byId = new Map(paints.map(p => [p.id, p
 
 test('every maker has its file, and every colour a valid id, a colour and a family', () => {
   // Counts as read from each maker's site on 2026-12-01 (scripts/paints/README.md): a smaller file means a harvest lost colours.
-  const least = { flugger: 2300, jotun: 1000, tikkurila: 3200, 'farrow-ball': 300, dulux: 100 };
+  const least = { flugger: 2300, jotun: 1020, tikkurila: 3200, 'farrow-ball': 300, dulux: 100 };
   for (const file of data) {
     assert.ok(file.rows.length >= least[file.brand], `${file.brand}: ${file.rows.length} colours`);
     for (const [, , , keys] of file.rows) for (const k of keys ? keys.split(',') : []) assert.ok(file.collections[k], `${file.brand}: card ${k} is named`);
