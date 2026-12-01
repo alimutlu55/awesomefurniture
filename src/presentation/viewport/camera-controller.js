@@ -310,9 +310,9 @@ export function createCameraController({ dom, clock = performance, inspector, pi
     }
     /** Lets go of any framing and keeps the view as it is. `clearOfPanel` slides the model once beside an open desktop
      * panel (Size): later size changes do not move the camera, so the sliders stay steady. */
-    /** Keeps the user's view while a panel takes part of it: the furniture keeps its size on screen. */ function holdView() { camRelease(true); holdScale = true; }
+    /** Keeps the user's view while a panel takes part of it: the furniture keeps its size on screen as the view's height changes, until a framing that follows the view itself (frameMobileInspector). */ function holdView() { cameraState.initialCameraFraming = false; camRelease(true); holdScale = true; }
     function camRelease(clearOfPanel = false) {
-        mobileInspectorFraming = holdScale = false;
+        mobileInspectorFraming = false; // holdScale outlives the panel: the view grows back to the size it had.
         wardrobeFraming = false;
         frontFraming = false;
         boxFraming = null;

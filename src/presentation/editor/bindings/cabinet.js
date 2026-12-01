@@ -71,7 +71,7 @@ export function bindCabinetDimensions(ports) {
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
 export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime }) {
     // Select in the panels: the pieces a person taps take the finish together.
-    const picker = createPiecePicker({ view: dom.$('#view'), keys: dom.document, lifetime, pieceAt: e => picking.pieceAt(e), pieceScreen: id => picking.pieceScreen(id),
+    const picker = createPiecePicker({ view: dom.$('#view'), keys: dom.window, lifetime, pieceAt: e => picking.pieceAt(e), pieceScreen: id => picking.pieceScreen(id),
         activeId: () => model.scene.wardrobes.length ? model.scene.activeWardrobe : undefined, paint: (ids, change) => sceneCommands.paintSomePieces(ids, change),
         closePanel: () => dom.$('#left-close')?.click(), refresh: () => inspector.update(true) });
     lifetime.cleanup(() => picker.dispose());

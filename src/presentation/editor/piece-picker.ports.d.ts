@@ -4,7 +4,7 @@ import type { PaintChange } from '../../application/commands/paint-commands';
 export interface PiecePickerPorts {
   /** The 3D view's box: the bar and the ticks float over it. */
   readonly view: HTMLElement;
-  /** Where Escape is heard: the editor's own document scope. */
+  /** Where Escape is heard: the editor's window, wherever the focus is. */
   readonly keys: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
   readonly lifetime: { listen(target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, type: string, listener: (event: Event) => void, options?: boolean | AddEventListenerOptions): void };
   /** The wardrobe or cabinet under the pointer, or undefined. */
