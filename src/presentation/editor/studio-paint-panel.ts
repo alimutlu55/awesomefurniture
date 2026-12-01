@@ -66,7 +66,9 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
     function card(p: PaintColour) {
         const b = button('mp-card', '', { paintId: p.id, paintColor: p.hex });
         const label = paintLabel(p), pic = document.createElement('i'), line = document.createElement('small'), name = document.createElement('b');
-        pic.style.backgroundColor = p.hex; line.textContent = label.line; name.textContent = label.name; name.setAttribute('translate', 'no');
+        pic.style.backgroundColor = p.hex; line.textContent = label.line; name.setAttribute('translate', 'no');
+        // A code shown as the name ("S1002-Y50R") stays on one line: its hyphen does not break.
+        name.textContent = /\s/.test(label.name) ? label.name : label.name.replace(/-/g, '\u2011');
         b.title = `${label.name} · ${label.line}`; b.append(pic, line, name);
         return b;
     }
