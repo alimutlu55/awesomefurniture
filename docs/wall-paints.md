@@ -27,12 +27,13 @@ and show the name of the plain colour it was (`WALL_PAINTS`).
 
 Paint / Finish on a wall opens `studio-paint-panel.ts`, built from the furniture Finish panel's parts (`decor-picker.css`):
 
-- The title row (Paint, search, Cancel) stays at the top while samples scroll under it.
-- Two tiles take Fronts and Inside's place: This wall and All walls, each showing its colour; the one chosen is where a
-  tap paints. A different wall starts again on This wall.
-- The makers as chips (All first) and the sheen (Matte, Eggshell, Satin).
+- The title row (Paint, search, Cancel) stays at the top while samples scroll under it. Search finds a maker by name
+  ("jotun", "farrow ball") as well as a code or a colour's name: there is no row of brand chips.
+- Two tiles take Fronts and Inside's place: This wall and All walls, each showing its colour and sheen ("This wall ·
+  Satin"); the one chosen is where a tap paints. A different wall starts again on This wall.
 - Rows of large samples, three a line: Popular, then each family. A closed row shows six; its count opens it a page of
   60 at a time (Show more). A tap paints at once, one undo step.
+- More, last as in Finish: the sheen (Matte, Eggshell, Satin).
 
 On a phone the drawer opens to the full height of the editor, as Finish does (`decor-picker.css`).
 

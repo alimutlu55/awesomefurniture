@@ -1,4 +1,4 @@
-import { PAINT_BRANDS, popularPaints, loadPaints, paintLabel, searchPaints, type PaintBrandId, type PaintColour } from '../../domain/studio/paints/paint-catalogue';
+import { popularPaints, loadPaints, paintLabel, searchPaints, type PaintColour } from '../../domain/studio/paints/paint-catalogue';
 import { PAINT_FAMILIES } from '../../domain/studio/paints/paint-family';
 import { WALL_FINISHES, WALL_PAINTS, paintWalls, wallAppearance, type WallPaint } from '../../domain/studio/studio-paint';
 import type { Studio, StudioWall, WallFinish } from '../../domain/studio/studio';
@@ -19,14 +19,15 @@ const ROW_PREVIEW = 6, PAGE = 60;
 const MAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>';
 
 /**
- * Wall paint, laid out as the furniture's Finish panel: the title row with search, the walls the paint goes on (this wall
- * or all walls, each showing its colour), the makers and the sheen, then large samples grouped by colour family with
- * Popular first. A tap paints at once, one undo step. The makers' colours load the first time the panel opens.
+ * Wall paint, laid out as the furniture's Finish panel: the title row with search (a maker, a code or a name), the walls the
+ * paint goes on (this wall or all walls, each showing its colour and sheen), then large samples grouped by colour family
+ * with Popular first, and More (the sheen) last. A tap paints at once, one undo step. The makers' colours load the first
+ * time the panel opens.
  */
 export function createStudioPaintPanel({ document, getStudio, getSelection, editStudio, refresh, listen }: PaintPanelPorts) {
     const root = document.createElement('div');
     root.className = 'wall-paint-panel paint-picker';
-    let scope: Scope = 'wall', brand: PaintBrandId | 'all' = 'all', paints: readonly PaintColour[] | null = null, built = '';
+    let scope: Scope = 'wall', paints: readonly PaintColour[] | null = null, built = '';
     const open = new Set<string>(), shown = new Map<string, number>();
     const button = (cls: string, text: string, data: Record<string, string>) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text;
@@ -37,21 +38,19 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
     /** The panel's controls, made the first time it opens (wiring them is wire(), below). */
     function build() {
         root.innerHTML = `<div class="mp"><div class="mp-tools"><b class="mp-title">Paint</b>
-            <input type="search" class="mp-search" placeholder="Flügger, S1002-Y50R, sage" aria-label="Search paints" enterkeyhint="search" hidden>
+            <input type="search" class="mp-search" placeholder="Flügger, Jotun, S1002-Y50R" aria-label="Search paints" enterkeyhint="search" hidden>
             <button type="button" class="mp-tool" data-mp-search aria-label="Search paints" title="Search">${MAG}</button>
             <button type="button" class="mp-cancel" data-mp-cancel hidden>Cancel</button></div>
-          <div class="mp-head"><div class="mp-parts" role="tablist" aria-label="Walls"></div>
-            <div class="pp-chips" role="group" aria-label="Brand" data-paint-brands></div>
-            <div class="pp-sheen"><span>Sheen</span><div class="pp-chips" role="group" aria-label="Sheen" data-paint-sheens></div></div></div>
-          <div class="mp-body" aria-live="polite"></div></div>`;
+          <div class="mp-head"><div class="mp-parts" role="tablist" aria-label="Walls"></div></div>
+          <div class="mp-body" aria-live="polite"></div></div>
+        <details class="mp-more-section"><summary>More</summary>
+          <div class="pp-sheen"><span>Sheen</span><div class="pp-chips" role="group" aria-label="Sheen" data-paint-sheens></div></div></details>`;
         parts = $<HTMLElement>('.mp-parts'); body = $<HTMLElement>('.mp-body'); search = $<HTMLInputElement>('.mp-search');
         for (const [id, title] of [['wall', 'This wall'], ['all', 'All walls']] as const) {
             const tile = button('mp-part', '', { paintScope: id }); tile.setAttribute('role', 'tab');
-            tile.innerHTML = `<i aria-hidden="true"></i><span><small>${title}</small><b></b></span>`;
+            tile.innerHTML = `<i aria-hidden="true"></i><span><small data-title="${title}"></small><b></b></span>`;
             parts.append(tile);
         }
-        $<HTMLElement>('[data-paint-brands]').append(button('mp-chip', 'All', { paintBrand: 'all' }),
-            ...PAINT_BRANDS.map(b => button('mp-chip', b.name, { paintBrand: b.id })));
         $<HTMLElement>('[data-paint-sheens]').append(...WALL_FINISHES.map(f => button('mp-chip', f.name, { wallFinish: f.id })));
         wire();
     }
@@ -86,13 +85,13 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         if (isOpen && count < items.length) r.append(button('pp-show-more', `Show ${Math.min(PAGE, items.length - count)} more`, { paintMore: key }));
         return r;
     }
-    /** The rows listed: Popular and every colour family for the brand chosen, or the search's results. */
+    /** The rows listed: Popular and every colour family, or the search's results (a maker's name finds its colours). */
     function sections(): { key: string; title: string; items: readonly PaintColour[] }[] {
         if (!paints) return [];
-        const mine = brand === 'all' ? paints : paints.filter(p => p.brand === brand), q = search.value.trim();
-        if (q) return [{ key: 'results', title: 'Results', items: searchPaints(mine, q) }];
-        return [{ key: 'popular', title: 'Popular', items: popularPaints(mine) },
-            ...PAINT_FAMILIES.map(f => ({ key: f.id, title: f.title, items: mine.filter(p => p.family === f.id) }))].filter(r => r.items.length);
+        const q = search.value.trim();
+        if (q) return [{ key: 'results', title: 'Results', items: searchPaints(paints, q) }];
+        return [{ key: 'popular', title: 'Popular', items: popularPaints(paints) },
+            ...PAINT_FAMILIES.map(f => ({ key: f.id, title: f.title, items: paints!.filter(p => p.family === f.id) }))].filter(r => r.items.length);
     }
     const note = (text: string) => Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: text });
     function rows(): HTMLElement[] {
@@ -116,16 +115,18 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         for (const tile of parts.querySelectorAll<HTMLElement>('[data-paint-scope]')) {
             const all = tile.dataset.paintScope === 'all';
             tile.setAttribute('aria-selected', String(tile.dataset.paintScope === scope));
+            // The sheen shows with the walls (it is chosen under More): "This wall · Satin".
+            const small = tile.querySelector<HTMLElement>('small')!, sheen = all && !same ? '' : WALL_FINISHES.find(f => f.id === look.finish)!.name;
+            small.textContent = sheen ? `${small.dataset.title} · ${sheen}` : small.dataset.title!;
             tile.querySelector('b')!.textContent = all && !same ? `${new Set(walls.map(w => w.paint ?? w.color)).size} colours` : nameOf(wall);
             const pic = tile.querySelector('i')!;
             pic.style.background = all && !same ? `linear-gradient(90deg,${walls.slice(0, 4).map(w => w.color).join(',')})` : look.color;
         }
-        for (const chip of root.querySelectorAll<HTMLElement>('[data-paint-brand]')) chip.classList.toggle('on', chip.dataset.paintBrand === brand);
         for (const chip of root.querySelectorAll<HTMLElement>('[data-wall-finish]')) {
             const on = chip.dataset.wallFinish === look.finish; chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', String(on));
         }
-        // Opening rows replaces them in place (replaceRow); only the brand, the search or the colours arriving list anew.
-        const key = [brand, search.value, paints ? paints.length : 0].join('|');
+        // Opening rows replaces them in place (replaceRow); only the search or the colours arriving list anew.
+        const key = [search.value, paints ? paints.length : 0].join('|');
         if (rebuild || key !== built) { built = key; body.replaceChildren(...rows()); }
         for (const b of body.querySelectorAll<HTMLElement>('.mp-card')) {
             const on = look.paint ? b.dataset.paintId === look.paint : b.dataset.paintColor === look.color;
@@ -145,7 +146,6 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
             if (d.paintId && d.paintColor) paint({ color: d.paintColor, paint: d.paintId });
             else if (d.wallFinish) paint({ finish: d.wallFinish as WallFinish });
             else if (d.paintScope) { scope = d.paintScope as Scope; render(); }
-            else if (d.paintBrand) { brand = d.paintBrand as PaintBrandId | 'all'; open.clear(); shown.clear(); render(); }
             else if (d.paintRow) { const k = d.paintRow; keepRowInPlace(body, k, () => { if (open.delete(k)) shown.delete(k); else open.add(k); replaceRow(k); }); }
             else if (d.paintMore) { const k = d.paintMore; keepRowInPlace(body, k, () => { shown.set(k, (shown.get(k) ?? PAGE) + PAGE); replaceRow(k); }); }
         });

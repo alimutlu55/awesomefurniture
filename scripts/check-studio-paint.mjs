@@ -1,5 +1,6 @@
 // Wall paint in the browser: the makers' colours in the Finish panel's layout, painting a wall or all walls behind
-// furniture that overlaps a wall, sheen, search, brands, a row opened in place, undo and redo. Run with Vite running.
+// furniture that overlaps a wall, sheen under More, search (a maker by name too), a row opened in place, undo and redo.
+// Run with Vite running.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile, unlink } from 'node:fs/promises';
@@ -42,17 +43,27 @@ try {
       // Popular first, with the colours named one by one; the makers' colours load when the panel first opens.
       await panel.locator('[data-row="popular"] [data-paint-id="flugger:S1002-Y50R"]').waitFor();
       assert.equal(await panel.locator('[data-paint-scope="wall"]').getAttribute('aria-selected'), 'true', 'a fresh wall paints only itself');
+      // Nothing runs past the panel's edge: the layout is Finish's, without a row of chips.
+      const panelBox = await page.locator('[data-editor-id="left"]').boundingBox();
+      const overflow = await panel.locator('button:visible').evaluateAll((bs, right) => bs.filter(b => b.getBoundingClientRect().right > right + 1).length, panelBox.x + panelBox.width);
+      assert.equal(overflow, 0, 'every control fits inside the panel');
       await panel.locator('[data-paint-id="flugger:S1002-Y50R"]').click();
+      await panel.locator('.mp-more-section > summary').click();
       await panel.locator('[data-wall-finish="satin"]').click();
       let painted = (await walls()).filter(w => w.paint === 'flugger:S1002-Y50R' && w.color === '#e3ded7' && w.finish === 'satin');
       assert.equal(painted.length, 1, 'one wall takes the paint and the sheen');
       assert.equal(await panel.locator('[data-paint-scope="wall"] b').textContent(), 'S1002-Y50R');
+      assert.equal(await panel.locator('[data-paint-scope="wall"] small').textContent(), 'This wall · Satin');
+      const card = panel.locator('[data-row="popular"] [data-paint-id="flugger:S1002-Y50R"] b');
+      assert.equal(await card.evaluate(b => getComputedStyle(b.parentElement).backgroundColor), 'rgb(255, 255, 255)', 'a tapped card stays white');
       assert.equal(await panel.locator('[data-paint-id="flugger:S1002-Y50R"]').first().getAttribute('aria-pressed'), 'true');
       assert.deepEqual((await read()).wardrobes, furniture, 'paint never moves or resizes furniture');
-      // A brand narrows every row; a family's count opens it in place, with more a page at a time.
-      await panel.locator('[data-paint-brand="farrow-ball"]').click();
+      // Search finds a maker by name; a family's count opens it in place, with more a page at a time.
+      await panel.locator('[data-mp-search]').click();
+      await panel.locator('.mp-search').fill('farrow ball');
+      assert.ok(await panel.locator('[data-row="results"] .mp-card').count() >= 60, 'Farrow & Ball found by name');
       assert.equal(await panel.locator('.mp-card:not([data-paint-id^="farrow-ball:"])').count(), 0, 'only Farrow & Ball');
-      await panel.locator('[data-paint-brand="all"]').click();
+      await panel.locator('[data-mp-cancel]').click();
       const more = panel.locator('[data-paint-row="green"]');
       await more.scrollIntoViewIfNeeded();
       const top = async () => (await panel.locator('[data-row="green"]').boundingBox()).y;
@@ -77,7 +88,7 @@ try {
       assert.equal(await page.getByText('A wardrobe is in the way.', { exact: false }).count(), 0);
       assert.deepEqual(errors, []);
       await page.screenshot({ path: `${output}/paint-behind-furniture-${phone ? 'phone' : 'desktop'}.png` });
-      console.log(`PASS ${width}px: makers' paints in rows, wall and all walls, sheen, brand, a row opened in place, search, undo/redo behind overlapping furniture`);
+      console.log(`PASS ${width}px: makers' paints in rows, every control inside the panel, wall and all walls, sheen under More, a maker by search, a row opened in place, undo/redo behind overlapping furniture`);
     } catch (error) {
       await page.screenshot({ path: `${output}/failure-${width}.png` }); throw error;
     } finally { await page.close(); }
