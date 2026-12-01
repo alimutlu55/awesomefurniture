@@ -7,6 +7,7 @@ import { FITTINGS } from '../../domain/wardrobe/fittings.ts';
 import { PURPOSES } from '../../domain/wardrobe/purposes.ts';
 import { FIN } from '../../domain/wardrobe/catalog.js';
 import type { Wardrobe } from '../../domain/wardrobe/wardrobe.ts';
+import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue.ts';
 
 export const MAX_REQUEST_BYTES = 12 * 1024 * 1024;
 // A flat character check avoids regular-expression stack overflow on multi-megabyte images.
@@ -35,6 +36,7 @@ const specification = z.looseObject({
     })).min(1).max(100),
   })).min(1).max(100), studio: z.looseObject({ walls: z.array(z.looseObject({
     id: z.string().max(200), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), finish: z.enum(['matte', 'eggshell', 'satin']).optional(),
+    paint: z.string().regex(PAINT_ID).optional(),
   })).max(1000) }).optional() }),
   technicalDrawings: z.array(z.json()).max(1000),
 }).refine(value => JSON.stringify(value).length <= 2 * 1024 * 1024, 'Design specification is too large');

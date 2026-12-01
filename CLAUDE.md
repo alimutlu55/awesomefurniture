@@ -63,6 +63,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Building designs from a description (agents, imports) | `src/application/spec/` and the spec codec. See [docs/design-spec.md](docs/design-spec.md) |
 | Room light: daylight through the room's windows, room lamps by colour temperature, how boards take the light | `src/domain/lighting/` (pure), `viewport/room-lighting.ts`, `room-light-shell.ts`, `board-color-rendering.ts`; the control is the day dial, `experience/day-dial.ts`. 12:30 with no lamp lit stays the colour reference. See [docs/experience.md](docs/experience.md) |
 | The Finish panel (the boards: parts with their finishes, real samples by type), Doors & handles (door style, handles as pictures, colours, fittings' metal) and Select, which picks the pieces that take the shown finish | `application/commands/paint-commands.ts` (`PaintChange`; one undo step each; each piece keeps its own rules) the panels `presentation/editor/material-panel.ts` and `handles-panel.ts` (bound in `decor-picker.ts`, Select wired in `bindings/cabinet.js`), picking pieces `piece-picker.ts`, fed taps by `bindings/canvas.js`. See [docs/decor-catalog.md](docs/decor-catalog.md) |
+| Wall paint: the makers' colours (Flügger, Jotun, Tikkurila, Farrow & Ball, Dulux), their families, search, Popular, the wall paint panel | Data from `scripts/paints/` (harvest, then `build-paint-data.cjs`) into `src/domain/studio/paints/data/`; `paints/paint-catalogue.ts`, `paint-family.ts`; `StudioWall.paint` via `paintWalls` (`studio-paint.ts`); panel `presentation/editor/studio-paint-panel.ts` in the Finish panel's layout. See [docs/wall-paints.md](docs/wall-paints.md) |
 | The welcome, assembly animation, moods (looks, time of day), fit reveal | `src/presentation/experience/` and `viewport/assembly-motion.ts`, `scene-looks.ts`, `daylight.ts`, `workshop-lens.ts`. Never saved in a project. See [docs/experience.md](docs/experience.md) |
 | Anything else | [docs/extending-editor.md](docs/extending-editor.md) |
 
@@ -142,6 +143,8 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
 - Engine: Auto design does not read the engineering pack yet; loads are one density per purpose (no racking, tip-over or
   wall fixing); prices are one dated indicative list; the change history and product events are not saved anywhere
   (docs/engine.md, Known limits).
+- Wall paints: Dulux has only the 117 colours its colour page lists; Popular holds only colours a source names (Flügger 32,
+  two NCS whites, Tikkurila's list); a wall shows the maker's screen hex under the room's light (docs/wall-paints.md).
 - `bindDividerHeight` (`bindings/divider.js`) adds listeners directly instead of through the
   lifetime, so they are not removed when an editor is disposed.
 - Five presentation factories have no parameter type: `contextual-toolbar.js`,

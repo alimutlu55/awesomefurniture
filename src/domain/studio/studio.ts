@@ -42,6 +42,8 @@ export interface StudioWall extends SurfaceBoundary {
   /** Optional for compatibility with rooms saved before wall paint controls. */
   readonly color?: string | undefined;
   readonly finish?: WallFinish | undefined;
+  /** The maker's paint the colour is (`brand:code`, paints/paint-catalogue.ts); absent for the plain colours. */
+  readonly paint?: string | undefined;
 }
 
 export interface StudioOpening {

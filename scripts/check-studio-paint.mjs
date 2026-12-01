@@ -1,9 +1,10 @@
-// Regression: painting must work even when existing furniture overlaps the wall.
+// Wall paint in the browser: the makers' colours in the Finish panel's layout, painting a wall or all walls behind
+// furniture that overlaps a wall, sheen, search, brands, a row opened in place, undo and redo. Run with Vite running.
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdir, writeFile, unlink } from 'node:fs/promises';
 
-const base = process.env.STUDIO_PAINT_TEST_URL ?? 'http://127.0.0.1:5177';
+const base = process.env.STUDIO_PAINT_TEST_URL ?? process.env.MOBILE_TEST_URL ?? 'http://127.0.0.1:4173';
 const output = process.env.STUDIO_PAINT_OUTPUT ?? '/tmp/wardrobe-wall-paint-verification';
 const fixture = '.studio-paint-review.html';
 await mkdir(output, { recursive: true });
@@ -18,7 +19,7 @@ const model = createEditorModel(); model.scene.studio = createStudio('bedroom');
 window.hasOverlap = createCabinetGeometry(() => [], () => studioObstacles(model.scene.studio)).cabinetCollides(model.activeCabinet());
 window.fixtureEditor = mountEditor({root:document.querySelector('#fixture'),initialScene:model.scene});
 </script></body></html>`);
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 try {
   for (const width of [1440, 375]) {
     const phone = width === 375;
@@ -26,6 +27,7 @@ try {
       isMobile: phone, hasTouch: phone, reducedMotion: 'reduce' });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     const read = () => page.evaluate(() => JSON.parse(window.fixtureEditor.snapshot()));
+    const walls = async () => (await read()).studio.walls;
     try {
       await page.goto(`${base}/${fixture}`);
       await page.waitForFunction(() => window.fixtureEditor);
@@ -35,29 +37,47 @@ try {
       await page.waitForTimeout(1200);
       const view = await page.locator('[data-editor-id="view"]').boundingBox();
       await page.mouse.click(view.x + view.width * (phone ? .87 : .68), view.y + view.height * (phone ? .41 : .38));
-      const paint = page.locator('[data-action="wall-paint"]');
-      await paint.click();
-      const panel = page.locator('.wall-paint-panel');
-      await panel.locator('[data-paint-color="#637380"]').click();
+      await page.locator('[data-action="wall-paint"]').click();
+      const panel = page.locator('.paint-picker');
+      // Popular first, with the colours named one by one; the makers' colours load when the panel first opens.
+      await panel.locator('[data-row="popular"] [data-paint-id="flugger:S1002-Y50R"]').waitFor();
+      assert.equal(await panel.locator('[data-paint-scope="wall"]').getAttribute('aria-selected'), 'true', 'a fresh wall paints only itself');
+      await panel.locator('[data-paint-id="flugger:S1002-Y50R"]').click();
       await panel.locator('[data-wall-finish="satin"]').click();
-      assert.equal(await panel.locator('.wall-paint-current').textContent(), 'Slate Blue');
-      assert.equal(await panel.locator('[data-wall-finish="satin"]').getAttribute('aria-pressed'), 'true');
-      let scene = await read();
-      assert.equal(scene.studio.walls.filter(w => w.color === '#637380' && w.finish === 'satin').length, 1);
-      assert.deepEqual(scene.wardrobes, furniture, 'paint never moves or resizes furniture');
-      await panel.locator('input').check();
-      await panel.locator('[data-paint-color="#9da995"]').click();
-      scene = await read();
-      assert.ok(scene.studio.walls.every(w => w.color === '#9da995'));
+      let painted = (await walls()).filter(w => w.paint === 'flugger:S1002-Y50R' && w.color === '#e3ded7' && w.finish === 'satin');
+      assert.equal(painted.length, 1, 'one wall takes the paint and the sheen');
+      assert.equal(await panel.locator('[data-paint-scope="wall"] b').textContent(), 'S1002-Y50R');
+      assert.equal(await panel.locator('[data-paint-id="flugger:S1002-Y50R"]').first().getAttribute('aria-pressed'), 'true');
+      assert.deepEqual((await read()).wardrobes, furniture, 'paint never moves or resizes furniture');
+      // A brand narrows every row; a family's count opens it in place, with more a page at a time.
+      await panel.locator('[data-paint-brand="farrow-ball"]').click();
+      assert.equal(await panel.locator('.mp-card:not([data-paint-id^="farrow-ball:"])').count(), 0, 'only Farrow & Ball');
+      await panel.locator('[data-paint-brand="all"]').click();
+      const more = panel.locator('[data-paint-row="green"]');
+      await more.scrollIntoViewIfNeeded();
+      const top = async () => (await panel.locator('[data-row="green"]').boundingBox()).y;
+      const before = await top();
+      await more.click();
+      assert.ok(Math.abs(await top() - before) < 2, 'opening a row keeps it where it was');
+      assert.equal(await panel.locator('[data-row="green"] .mp-card').count(), 60);
+      await panel.locator('[data-paint-more="green"]').click();
+      assert.equal(await panel.locator('[data-row="green"] .mp-card').count(), 120);
+      // All walls, from search.
+      await panel.locator('[data-paint-scope="all"]').click();
+      await panel.locator('[data-mp-search]').click();
+      await panel.locator('.mp-search').fill('clay 01');
+      await panel.locator('[data-row="results"] [data-paint-id="flugger:FL0801"]').click();
+      assert.ok((await walls()).every(w => w.paint === 'flugger:FL0801' && w.color === '#e9e4db'), 'every wall takes Clay 01');
       await page.keyboard.press('ControlOrMeta+z');
-      assert.equal((await read()).studio.walls.filter(w => w.color === '#637380').length, 1);
+      painted = (await walls()).filter(w => w.paint === 'flugger:S1002-Y50R');
+      assert.equal(painted.length, 1, 'one undo puts back the walls as they were');
       await page.keyboard.press('ControlOrMeta+Shift+z');
-      assert.ok((await read()).studio.walls.every(w => w.color === '#9da995'));
+      assert.ok((await walls()).every(w => w.paint === 'flugger:FL0801'));
       assert.deepEqual((await read()).wardrobes, furniture);
       assert.equal(await page.getByText('A wardrobe is in the way.', { exact: false }).count(), 0);
       assert.deepEqual(errors, []);
       await page.screenshot({ path: `${output}/paint-behind-furniture-${phone ? 'phone' : 'desktop'}.png` });
-      console.log(`PASS ${width}px: wall color, finish, all walls and undo/redo behind overlapping furniture`);
+      console.log(`PASS ${width}px: makers' paints in rows, wall and all walls, sheen, brand, a row opened in place, search, undo/redo behind overlapping furniture`);
     } catch (error) {
       await page.screenshot({ path: `${output}/failure-${width}.png` }); throw error;
     } finally { await page.close(); }

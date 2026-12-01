@@ -5,6 +5,7 @@ import type { Wardrobe } from '../../domain/wardrobe/wardrobe';
 import type { RenderPromptConfig } from './design-image';
 import type { ConfiguredMaterialsState } from '../../domain/materials/configured-materials';
 import { serializeConfiguredDecorManifest } from './decor-prompt-manifest';
+import { paintIdTitle } from '../../domain/studio/paints/paint-catalogue';
 
 type Finish = Wardrobe['finish'];
 export interface ConfigurationForImage {
@@ -28,7 +29,7 @@ export interface ConfigurationForImage {
         dividers: readonly { orientation: 'horizontal' | 'vertical'; x: number; y: number; length: number }[];
       }[];
     }[];
-    studio?: { walls: readonly { id: string; color?: string | undefined; finish?: string | undefined }[] } | undefined;
+    studio?: { walls: readonly { id: string; color?: string | undefined; finish?: string | undefined; paint?: string | undefined }[] } | undefined;
   };
 }
 
@@ -78,7 +79,7 @@ export function serializeConfigurationSummary(specification: ConfigurationForIma
       + `rotation ${cm(piece.rotation)}°; ${doors}. ${bays.join('; ')}.`);
   }
   const walls = specification.design.studio?.walls.filter(wall => wall.color || wall.finish)
-    .map(wall => `${label(wall.id)}: ${wall.color ?? 'reference color'}, ${wall.finish ?? 'reference finish'}`) ?? [];
+    .map(wall => `${label(wall.id)}: ${wall.paint ? `${paintIdTitle(wall.paint)} ` : ''}${wall.color ?? 'reference color'}, ${wall.finish ?? 'reference finish'}`) ?? [];
   return [
     '- TIER 1 Locked Finishes — Configured Finishes (Tier 1):',
     ...finishes.map(text => `  - ${text}`),
