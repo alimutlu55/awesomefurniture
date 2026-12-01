@@ -164,7 +164,28 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
    await full('A tap on the handle opens Finish fully');
    await panel.locator('.mobile-sheet-handle').tap();await page.waitForTimeout(350);
    await half('A second tap lowers Finish');
-   console.log(`PASS ${width}×${height} Finish: opens fully from the handle (drag or tap), over the top pills, scrolls, lowers to compact`);
+   // Opening a row lower down keeps it where it was. As on an iPhone: no scroll anchoring (Safari has none), and cards off
+   // screen held at a placeholder height unlike their real one (system fonts differ). What stays put must then be the
+   // panel's own doing: the rows above keep their cards and the sizes remembered for them (material-panel.ts).
+   {
+    await panel.locator('.mobile-sheet-handle').tap();await page.waitForTimeout(350);
+    await panel.evaluate(e=>{e.style.overflowAnchor='none';const s=e.ownerDocument.createElement('style');s.id='iphone-like';
+     s.textContent='.mp-card{contain-intrinsic-size:auto 60px!important}';e.getRootNode().append(s);});
+    await panel.evaluate(e=>e.scrollTop=e.scrollHeight);await page.waitForTimeout(300);await panel.evaluate(e=>e.scrollTop=0);await page.waitForTimeout(300);
+    // The last row that opens: the most rows above it, most of them far off screen.
+    const key=await panel.locator('.mp-body > .mp-row:has(.mp-more)').last().getAttribute('data-row');
+    const more=panel.locator(`.mp-body > .mp-row[data-row="${key}"] .mp-more`);
+    await more.scrollIntoViewIfNeeded();await page.waitForTimeout(300);
+    const top=()=>panel.locator(`.mp-body > .mp-row[data-row="${key}"]`).evaluate(r=>r.getBoundingClientRect().top);
+    const before=await top();
+    await more.tap();await page.waitForTimeout(600);
+    assert.ok(Math.abs(await top()-before)<2,`Opening a row keeps it in place (${before} → ${await top()})`);
+    assert.equal(await more.textContent(),'Less');
+    await more.tap();await page.waitForTimeout(600);
+    assert.ok(Math.abs(await top()-before)<2,'Closing it keeps it in place too');
+    await panel.evaluate(e=>{e.style.overflowAnchor='';e.getRootNode().getElementById('iphone-like')?.remove();e.scrollTop=0;});
+   }
+   console.log(`PASS ${width}×${height} Finish: opens fully from the handle (drag or tap), over the top pills, scrolls, lowers to compact, rows open in place`);
    await page.close();
   }
  } finally { await browser.close(); }

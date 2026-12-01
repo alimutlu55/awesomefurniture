@@ -3,6 +3,7 @@ import { browseMaterials, materialFilters, type MaterialFilter } from '../../dom
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import { keepRowInPlace } from './panel-rows';
 
 /** The boards of a piece a person paints first. Inside is the carcass (drawer interiors and back panels follow it unless
  * set apart under More); a unit under a worktop adds its worktop, with its backsplash. Handles have their own panel. */
@@ -89,13 +90,21 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     if (expandable && count > ROW_PREVIEW) {
       const more = document.createElement('button'); more.type = 'button'; more.className = 'mp-more';
       more.textContent = open.has(key) ? 'Less' : `${count} ›`;
-      more.onclick = () => { if (open.has(key)) open.delete(key); else open.add(key); render(true); };
+      more.onclick = () => keepRowInPlace(body, key, () => { if (open.has(key)) open.delete(key); else open.add(key); replaceRow(key); });
       head.append(more);
     } else { const n = document.createElement('span'); n.textContent = String(count); head.append(n); }
     const cards = document.createElement('div'); cards.className = 'mp-cards' + (open.has(key) ? ' open' : '');
     cards.append(...items);
     r.append(head, cards);
     return r;
+  }
+  /** Opening or closing a row replaces that row only: the others keep their cards, and with them the sizes the browser
+   * remembers for cards drawn off screen (content-visibility in decor-picker.css). Rebuilding them all let the rows above
+   * fall back to their placeholder height, and the panel jumped (Safari keeps no scroll anchor to hide it). */
+  function replaceRow(key: string) {
+    const old = body.querySelector<HTMLElement>(`:scope > [data-row="${key}"]`), fresh = decorRows(zoneOf()).find(r => r.dataset.row === key);
+    if (!old || !fresh) { render(true); return; }
+    old.replaceWith(fresh); built = listed(); render();
   }
   /** One row of a zone's samples, its first ROW_PREVIEW until its count is opened. */
   const zoneRow = (key: string, title: string, zone: TargetZone, items: readonly BoardDecorSKU[]) =>
@@ -128,6 +137,8 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     const on = currentDecor('carcass') === sku.id;
     match.classList.toggle('on', on); match.setAttribute('aria-pressed', String(on));
   }
+  /** What decides the rows listed: the part, the search and which rows are open. */
+  const listed = () => [part, search.value, [...open].join()].join('|');
   /** Rebuilds the samples for the part shown (only when something changed what is listed), then marks what is in use. */
   function render(rebuild = false) {
     if (!design) return;
@@ -143,7 +154,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
       paint(tile.querySelector('i')!, sku);
     }
     if (part === 'worktop' && !worktop) part = 'fronts';
-    const zone = zoneOf(), key = [part, search.value, [...open].join()].join('|');
+    const zone = zoneOf(), key = listed();
     if (rebuild || key !== built) {
       built = key;
       body.replaceChildren(...decorRows(zone));
