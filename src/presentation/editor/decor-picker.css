@@ -141,7 +141,9 @@
 /* The panel's title row (Finish or Doors & handles, search, Select) stays at the top while the samples scroll under it:
    just under the sheet's handle on phones, at the top on desktop, where the panel's own header names it. */
 #app #left:is([data-context-section="fronts"],[data-context-section="handles"]) :is([data-wardrobe-controls="material"],[data-wardrobe-controls="handles"]) > h2 { display:none!important; }
-.mp-tools, .hp-head { position:sticky; top:32px; z-index:4; display:flex; align-items:center; gap:6px; min-height:36px; margin:0 0 10px; padding:6px 0 8px;
+/* Stuck where it already sits under the sheet's handle (the sheet's padding is inside the sticky area, as for .ph in
+   mobile-sheet.css): at 32px it rested 12px lower, over the top of the tiles under it. */
+.mp-tools, .hp-head { position:sticky; top:calc(var(--mobile-sheet-handle-height) - var(--mobile-sheet-padding)); z-index:4; display:flex; align-items:center; gap:6px; min-height:36px; margin:0 0 10px; padding:6px 0 8px;
   background:#f8f6f2; }
 .mp-title { margin-right:auto; font-size:16px; font-weight:600; color:#2a2722; }
 /* Samples scrolling past go under the sheet's handle too, not between it and the row. */
