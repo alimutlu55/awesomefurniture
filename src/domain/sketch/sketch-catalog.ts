@@ -2,7 +2,7 @@ import { piecePreset, type PiecePresetId } from '../furniture/piece-presets';
 import { SKETCH_BOARD, SKETCH_VERSION, sketchInterior, mm, type Sketch, type SketchCell, type SketchNode } from './sketch';
 
 /**
- * Ready sketches to start from, as Flatma's catalogue offers them: dropped on the sheet, then redrawn by hand. Each is a
+ * Ready pieces to start from: dropped on the sheet, then redrawn by hand. Each is a
  * sketch tree, so it is built and checked like any drawing (sketch-catalog tests prove every one buildable). Storage
  * pieces take their size from the piece presets (piece-presets.ts); the layouts inside are drawn here.
  */
@@ -14,7 +14,7 @@ export interface SketchTemplate {
 }
 export type SketchCatalogGroup = 'wardrobes' | 'sections' | 'storage';
 export const SKETCH_CATALOG_GROUPS: readonly { readonly key: SketchCatalogGroup; readonly label: string }[] = [
-  { key: 'wardrobes', label: 'Wardrobes' }, { key: 'sections', label: 'Sections' }, { key: 'storage', label: 'Storage' },
+  { key: 'wardrobes', label: 'Wardrobes' }, { key: 'sections', label: 'Open sections' }, { key: 'storage', label: 'Storage' },
 ];
 
 const cell = (fill: SketchCell['fill'], front: SketchCell['front'] = 'open', more: Partial<SketchCell> = {}): SketchCell => ({ fill, front, ...more });
@@ -44,27 +44,27 @@ const topBox = (H: number, box: number, low: SketchNode, front: SketchCell['fron
 const preset = (id: PiecePresetId) => piecePreset(id)!.size;
 
 export const SKETCH_CATALOG: readonly SketchTemplate[] = [
-  { id: 'wardrobe-2', group: 'wardrobes', name: 'Wardrobe, 2 doors, 100',
+  { id: 'wardrobe-2', group: 'wardrobes', name: 'Two-door wardrobe · 100 cm',
     sketch: piece(100, 230, 60, (_W, H) => topBox(H, 40, cell('rail', 'pair'), 'pair')) },
-  { id: 'wardrobe-2-mirror', group: 'wardrobes', name: 'Wardrobe, 2 mirror doors, 100',
+  { id: 'wardrobe-2-mirror', group: 'wardrobes', name: 'Mirrored two-door · 100 cm',
     sketch: piece(100, 230, 60, (_W, H) => topBox(H, 40, cell('rail', 'pair', { glass: 'mirror' }), 'pair')) },
-  { id: 'wardrobe-3', group: 'wardrobes', name: 'Wardrobe, 3 doors, 150',
+  { id: 'wardrobe-3', group: 'wardrobes', name: 'Three-door wardrobe · 150 cm',
     sketch: piece(150, 230, 60, (W, H) => bays(W, [
       topBox(H, 40, cell('shelves', 'door', { count: 5, hinge: 'left' }), 'door'),
       topBox(H, 40, cell('rail', 'pair'), 'pair'),
     ], [1, 2])) },
-  { id: 'wardrobe-4', group: 'wardrobes', name: 'Wardrobe, 4 doors, 200',
+  { id: 'wardrobe-4', group: 'wardrobes', name: 'Four-door wardrobe · 200 cm',
     sketch: piece(200, 230, 60, (W, H) => bays(W, [
       topBox(H, 40, cell('rail', 'pair'), 'pair'),
       topBox(H, 40, across(66, cell('drawers', 'open', { count: 3 }), cell('shelves', 'pair', { count: 3 })), 'pair'),
     ])) },
-  { id: 'rail-shelf', group: 'sections', name: 'Rail and shelf, 80',
+  { id: 'rail-shelf', group: 'sections', name: 'Hanging under a top shelf · 80 cm',
     sketch: piece(80, 230, 60, (_W, H) => topBox(H, 40, cell('rail'), 'open')) },
-  { id: 'rail-drawers', group: 'sections', name: 'Rail and drawers, 80',
+  { id: 'rail-drawers', group: 'sections', name: 'Hanging over drawers · 80 cm',
     sketch: piece(80, 230, 60, () => across(66, cell('drawers', 'open', { count: 3 }), cell('rail'))) },
-  { id: 'two-rails', group: 'sections', name: 'Two rails, 100',
+  { id: 'two-rails', group: 'sections', name: 'Double hanging · 100 cm',
     sketch: piece(100, 240, 60, (_W, H) => across(mm((H - T) / 2), cell('rail'), cell('rail'))) },
-  { id: 'shelves', group: 'sections', name: 'Shelves, 60',
+  { id: 'shelves', group: 'sections', name: 'Shelf tower · 60 cm',
     sketch: piece(60, 230, 60, () => cell('shelves', 'open', { count: 6 })) },
   { id: 'chest', group: 'storage', name: piecePreset('chest')!.name,
     sketch: piece(preset('chest').w, preset('chest').h, preset('chest').d, () => cell('drawers', 'open', { count: 4 })) },

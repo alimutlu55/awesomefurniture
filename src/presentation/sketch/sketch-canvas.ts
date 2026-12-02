@@ -5,8 +5,8 @@ import type { Recognition } from '../../domain/sketch/sketch-recognize';
 import { measureNumber } from '../editor/editor-format.js';
 
 /**
- * The sketch sheet's drawing, as a technical sketch: a grid, the floor line, the boards as drawn, each space's front
- * (doors with their handles, drawer fronts), what stands inside open spaces, and the sizes. World centimetres, y up;
+ * The sketch sheet's drawing, as a joiner draws an elevation: a grid, the floor line, the boards as drawn, each space's
+ * front (doors with their swing lines and pulls, drawer fronts), what stands inside open spaces, and the sizes. World centimetres, y up;
  * the SVG's own y is flipped. `px` is centimetres per screen pixel, so lines and text keep their size on screen.
  */
 export interface SketchScene {
@@ -149,7 +149,10 @@ function fronts(cell: SketchCell, r: SketchRect, px: number): string {
   for (let i = 0; i < leaves; i++) {
     const x0 = r.x0 + i * w + g, x1 = r.x0 + (i + 1) * w - g, hinge = leaves === 2 ? (i === 0 ? 'left' : 'right') : cell.hinge ?? 'left';
     const free = hinge === 'left' ? x1 - Math.min(3, w * .08) : x0 + Math.min(3, w * .08), ph = Math.min((r.y1 - r.y0) * .14, 14), my = (r.y0 + r.y1) / 2;
+    // A joiner's elevation: the swing lines run from the free edge's corners to the middle of the hinge side.
+    const hx = hinge === 'left' ? x0 : x1, fx = hinge === 'left' ? x1 : x0;
     out.push(rectSvg({ x0, x1, y0: r.y0 + g, y1: r.y1 - g }, 'skc-front' + tint, ` stroke-width="${n(1.2 * px)}"`),
+      `<path class="skc-swing" stroke-width="${n(px)}" stroke-dasharray="${n(6 * px)} ${n(4 * px)}" d="M${n(fx)} ${n(-(r.y1 - g))}L${n(hx)} ${n(-my)}L${n(fx)} ${n(-(r.y0 + g))}"/>`,
       `<path class="skc-pull" stroke-width="${n(2.2 * px)}" d="M${n(free)} ${n(-(my + ph / 2))}v${n(ph)}"/>`);
   }
   return out.join('');

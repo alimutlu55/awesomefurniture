@@ -4,8 +4,7 @@ import { EMPTY_CELL, SKETCH_VERSION, isSplit, layoutSketch, mm, sketchInterior, 
 import { T, baseLine, panelId, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
 
 /**
- * A drawing read as a piece of furniture, as Flatma-style sketching promises ("it recognises the furniture"): the
- * outermost uprights are its sides, the highest board across them its top, a board at plinth height its base, and
+ * A drawing read as a piece of furniture: the outermost uprights are its sides, the highest board across them its top, a board at plinth height its base, and
  * every board between them splits the space it crosses. The result is the sketch tree (sketch.ts) the design is built
  * from. Boards that do not reach across a space, or stand outside the piece, are named, so the sheet can show them.
  */

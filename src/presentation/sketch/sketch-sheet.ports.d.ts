@@ -5,7 +5,7 @@ import type { SketchCheck } from '../../application/commands/sketch-commands';
 /** Explicit dependencies of the sketch sheet: a piece drawn from the front, over the editor. */
 export interface SketchSheetPorts {
   readonly dom: Pick<ReturnType<typeof import('../editor/editor-dom').createEditorDom>, '$' | 'document'>;
-  readonly lifetime: Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'frame'>;
+  readonly lifetime: Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'frame' | 'observe'>;
   /** The design a sketch makes and its problems, kept as the piece being redrawn has it (materials, front style). */
   check(sketch: Sketch): SketchCheck;
   /** Puts the sketch into the editor: a new piece, or the piece it redraws. Returns its problems; none means done. */

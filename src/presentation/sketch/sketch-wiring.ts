@@ -69,7 +69,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'new';
     built = false;
     opened = performance.now();
-    sheet.open(draft ?? emptyDrawing(START_DEPTH), 'Create 3D model');
+    sheet.open(draft ?? emptyDrawing(START_DEPTH), 'Build in 3D');
     track('sketch_opened', { mode });
   }
   function openRedraw() {

@@ -7,8 +7,8 @@ import { sketchTemplate, type SketchCatalogGroup } from '../../domain/sketch/ske
 import { FRONT_STYLES } from '../../domain/wardrobe/front-styles';
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
-import { frontMenuChoice, frontMenuMarkup } from './sketch-front-menu';
-import { catalogBarMarkup } from './sketch-catalog-bar';
+import { frontMenuChange, frontMenuChoice, frontMenuMarkup, type FrontChoice } from './sketch-front-menu';
+import { catalogMarkup } from './sketch-catalog-bar';
 import { createSketchView } from './sketch-view';
 import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
@@ -21,11 +21,11 @@ type Gesture =
   | { kind: 'pinch' };
 
 /**
- * The sketch sheet, as on paper and as Flatma Sketch works: a blank sheet above the floor line where every drag is a
- * board (up or down an upright, sideways a shelf), snapped to the boards it meets and measured as it is drawn; a slanted
- * drag over a space opens its fronts (a door, a pair, drawers, glass) and what stands inside. Select moves boards (the
- * boards on them follow); the catalogue drops a ready piece to redraw. The drawing is read as a piece as it is made
- * (sketch-recognize.ts) and checked by the editor's own rules; Create 3D model builds it in one undo step.
+ * The sketch sheet: a piece drawn from the front as on paper, above the floor line. A line up or down is an upright, a
+ * line across a shelf, each snapped to the boards it meets and measured as it is drawn; a drag corner to corner over a
+ * space (or a tap) opens its panel: how it closes, drawer fronts, what stands inside. Move shifts a board and the boards
+ * resting on it; Start from drops a ready piece to redraw. The drawing is read as a piece as it is made
+ * (sketch-recognize.ts) and checked by the editor's own rules; Build in 3D builds it in one undo step.
  */
 export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }: SketchSheetPorts) {
   const root = dom.document.createElement('div');
@@ -36,12 +36,12 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
   root.setAttribute('aria-label', 'Sketch');
   root.innerHTML = SHEET_MARKUP;
   const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
-  const svg = q<SVGSVGElement>('.sk-svg'), stage = q<HTMLElement>('.sk-stage'), menuEl = q<HTMLElement>('.sk-menu'), bar = q<HTMLElement>('.sk-catalog');
+  const svg = q<SVGSVGElement>('.sk-svg'), stage = q<HTMLElement>('.sk-stage'), menuEl = q<HTMLElement>('.sk-menu'), shelf = q<HTMLElement>('.sk-catalog');
   const view = createSketchView(svg, fn => lifetime.frame(fn));
 
-  let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], tool: Tool = 'draw', label = 'Create 3D model';
+  let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], tool: Tool = 'draw', label = 'Build in 3D';
   let seen: Recognition = recognize(drawing), problems: readonly SketchProblem[] = [], picked: { panel?: string; cell?: string } = {};
-  let menu: string | null = null, menuMarkup = '', preview: SketchScene['preview'], hideFronts = false, catalog: { group: SketchCatalogGroup; open: boolean } = { group: 'wardrobes', open: true };
+  let menu: string | null = null, menuMarkup = '', preview: SketchScene['preview'], hideFronts = false, catalog: { group: SketchCatalogGroup; open: boolean } = { group: 'wardrobes', open: false };
   let gesture: Gesture | null = null, checked: SketchDrawing | null = null;
   const pointers = new Map<number, { x: number; y: number }>();
 
@@ -69,7 +69,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     field('w', seen.sketch?.w); field('h', seen.sketch?.h); field('d', drawing.d);
     const first = seen.problems[0]?.message ?? problems[0]?.message;
     const status = q<HTMLElement>('.sk-status');
-    status.textContent = first ?? (seen.sketch ? 'Ready: create the 3D model.' : '');
+    status.textContent = first ?? (seen.sketch ? 'Ready to build.' : 'Draw the sides, then the top.');
     status.classList.toggle('is-bad', !!first && !!seen.sketch);
     const build = q<HTMLButtonElement>('[data-act="build"]');
     build.lastChild!.textContent = label;
@@ -81,7 +81,11 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     const input = q<HTMLInputElement>(`[data-frame="${key}"]`);
     if (value !== undefined && input !== (root.getRootNode() as Document | ShadowRoot).activeElement) input.value = String(value);
   }
-  function renderBar() { bar.innerHTML = catalogBarMarkup(catalog.group, catalog.open); }
+  function renderCatalog() {
+    shelf.hidden = !catalog.open;
+    q<HTMLElement>('.sk-start').setAttribute('aria-expanded', String(catalog.open));
+    if (catalog.open) shelf.innerHTML = catalogMarkup(catalog.group);
+  }
   function renderMenu() {
     const c = menu === null ? undefined : seen.cells.find(x => x.path === menu);
     menuEl.hidden = !c;
@@ -89,18 +93,13 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     // Rewritten only when it changes, so a button pressed is still there when its click lands.
     const markup = frontMenuMarkup(c.cell, c.rect, drawing.fronts ?? {}, doorFits(c.rect));
     if (markup !== menuMarkup) { menuEl.innerHTML = markup; menuMarkup = markup; }
-    // Beside the space, on whichever side has room; a sheet at the bottom on a phone (sketch.css).
-    const s = view.toScreen(c.rect.x1, c.rect.y1), l = view.toScreen(c.rect.x0, c.rect.y1), box = stage.getBoundingClientRect();
-    const width = menuEl.offsetWidth || 300, right = s.x + 12 + width < box.width;
-    menuEl.style.left = Math.max(8, right ? s.x + 12 : l.x - 12 - width) + 'px';
-    menuEl.style.top = Math.max(8, Math.min(box.height - menuEl.offsetHeight - 8, s.y)) + 'px';
   }
 
-  /** How much of the drawing the floating bars cover, above and below, so a framed piece stays clear of them. */
+  /** Room round a framed piece: for its sizes below and to the left, and clear of a side panel that is open. */
   function room() {
-    const box = stage.getBoundingClientRect(), bars = [...root.querySelectorAll<HTMLElement>('.sk-bar')].map(b => b.getBoundingClientRect().bottom - box.top);
-    const actions = q<HTMLElement>('.sk-actions').getBoundingClientRect().top - box.top;
-    return { top: Math.max(70, ...bars) + 16, bottom: Math.max(90, box.height - actions + 46) };
+    const box = stage.getBoundingClientRect(), panel = [menuEl, shelf].find(p => !p.hidden)?.getBoundingClientRect();
+    const beside = panel && panel.height > box.height * .6 ? panel.width + 12 : 0, below = panel && !beside ? panel.height : 0;
+    return { top: 24, bottom: below ? below + 12 : 64, right: beside };
   }
   /** Whether one leaf, or a pair, can close a space: tried on the drawing and asked of the rules, overlays and all. */
   function doorFits(rect: SketchRect) {
@@ -128,7 +127,13 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     commit(markSpace(drawing, c.rect, { ...patch, ...(next.count !== undefined ? { count: next.count } : {}) }));
   }
   const cellAt = (x: number, y: number) => seen.cells.find(c => x > c.rect.x0 && x < c.rect.x1 && y > c.rect.y0 && y < c.rect.y1);
-  function openMenu(path: string) { menu = path; picked = { cell: path }; render(); menuEl.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); }
+  function openMenu(path: string) {
+    menu = path; picked = { cell: path }; catalog = { ...catalog, open: false };
+    renderCatalog(); render();
+    // The panel docks over the drawing's right side: the piece moves clear of it when it would be hidden.
+    const box = seen.box, panel = menuEl.getBoundingClientRect(), stageBox = stage.getBoundingClientRect();
+    if (box && view.toScreen(box.x1, 0).x > panel.left - stageBox.left - 8) { view.fit(drawing, room()); render(); }
+  }
 
   // Drawing, moving, panning and zooming.
   lifetime.listen(svg, 'pointerdown', (e: Event) => {
@@ -185,7 +190,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     const drag = readDrag(drawing, g.start, p, tolerance(g.touch));
     if (drag.kind === 'panel') {
       const added = addPanel(drawing, drag);
-      if ('message' in added) { toast(added.message); render(); } else commit(added.drawing);
+      if ('message' in added) { toast(added.message); render(); return; }
+      // Drawing begun by hand: the pieces to start from make way.
+      if (catalog.open) { catalog = { ...catalog, open: false }; renderCatalog(); }
+      commit(added.drawing);
     } else {
       const at = drag.kind === 'tap' ? drag : { x: (drag.rect.x0 + drag.rect.x1) / 2, y: (drag.rect.y0 + drag.rect.y1) / 2 }, c = cellAt(at.x, at.y);
       if (c) openMenu(c.path);
@@ -201,33 +209,36 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     render();
   }, { passive: false });
 
+  // The drawing area changes size (the sheet opening, a phone turning, a panel docking): redrawn so what is shown and
+  // where a pointer lands stay the same place.
+  const ResizeWatch = root.ownerDocument.defaultView?.ResizeObserver;
+  if (ResizeWatch) lifetime.observe(new ResizeWatch(() => render()), stage);
   lifetime.listen(root, 'click', (e: Event) => click(e.target as HTMLElement));
   function click(target: HTMLElement) {
     const toolButton = target.closest<HTMLElement>('button[data-tool]');
     if (toolButton) { tool = toolButton.dataset.tool as Tool; render(); return; }
     const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act) return action(act);
-    if (menuEl.contains(target) && menu !== null) {
-      const c = seen.cells.find(x => x.path === menu);
-      const choice = c && frontMenuChoice(target, c.cell); 
-      if (!choice) return;
-      if (choice.kind === 'close') { menu = null; render(); return; }
-      if (choice.kind === 'fronts') {
-        const style = FRONT_STYLES.find(s => s.key === (choice.style ?? drawing.fronts?.style)) ?? FRONT_STYLES[0];
-        const overlay = choice.overlay ?? drawing.fronts?.overlay;
-        commit({ ...drawing, fronts: { style: style.key, overlay: overlay && (style.overlays as readonly string[]).includes(overlay) ? overlay : style.overlays[0] } });
-      } else {
-        setCell(c.path, choice.cell);
-        if (choice.close) menu = null;
-      }
-      render();
+    if (menuEl.contains(target) && menu !== null) { const c = seen.cells.find(x => x.path === menu); if (c) choose(frontMenuChoice(target, c.cell)); return; }
+    const group = target.closest<HTMLElement>('[data-catalog-group]')?.dataset.catalogGroup as SketchCatalogGroup | undefined;
+    if (group) { catalog = { group, open: true }; renderCatalog(); return; }
+    if (target.closest('[data-catalog-toggle]')) { catalog = { ...catalog, open: !catalog.open }; if (catalog.open) { menu = null; picked = {}; } renderCatalog(); render(); return; }
+    const template = sketchTemplate(target.closest<HTMLElement>('[data-sketch-template]')?.dataset.sketchTemplate ?? '');
+    if (template) { menu = null; picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(drawingFromSketch(template.sketch)); view.fit(drawing, room()); render(); }
+  }
+  /** A choice made in the space's panel: for the space, or for every front of the piece. */
+  function choose(choice: FrontChoice | null) {
+    if (!choice || menu === null) return;
+    if (choice.kind === 'close') { menu = null; picked = {}; render(); return; }
+    if (choice.kind === 'cell') {
+      setCell(menu, choice.cell);
+      // On a phone the panel is a sheet over the drawing: once the space is closed (or given drawers) it makes way.
+      if (stage.getBoundingClientRect().width <= 640 && choice.cell.front !== undefined) { menu = null; picked = {}; render(); view.fit(drawing, room()); render(); }
       return;
     }
-    const group = target.closest<HTMLElement>('[data-catalog-group]')?.dataset.catalogGroup as SketchCatalogGroup | undefined;
-    if (group) { catalog = { group, open: true }; renderBar(); return; }
-    if (target.closest('[data-catalog-toggle]')) { catalog = { ...catalog, open: !catalog.open }; renderBar(); view.later(render); return; }
-    const template = sketchTemplate(target.closest<HTMLElement>('[data-sketch-template]')?.dataset.sketchTemplate ?? '');
-    if (template) { menu = null; picked = {}; commit(drawingFromSketch(template.sketch)); view.fit(drawing, room()); render(); }
+    const style = FRONT_STYLES.find(s => s.key === (choice.style ?? drawing.fronts?.style)) ?? FRONT_STYLES[0];
+    const overlay = choice.overlay ?? drawing.fronts?.overlay;
+    commit({ ...drawing, fronts: { style: style.key, overlay: overlay && (style.overlays as readonly string[]).includes(overlay) ? overlay : style.overlays[0] } });
   }
   function action(act: string) {
     if (act === 'close') return close();
@@ -241,6 +252,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     render();
   }
   lifetime.listen(root, 'change', (e: Event) => {
+    if (menuEl.contains(e.target as Node) && (e.target as HTMLElement).tagName === 'SELECT') { choose(frontMenuChange(e.target as HTMLSelectElement)); return; }
     const input = e.target as HTMLInputElement, key = input.dataset.frame as 'w' | 'h' | 'd' | undefined, value = Number(input.value);
     if (!key || !Number.isFinite(value)) return;
     if (key === 'd') { commit({ ...drawing, d: value }); return; }
@@ -270,9 +282,9 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     drawing = start; past = []; future = []; picked = {}; menu = null; tool = 'draw'; label = buildLabel; hideFronts = false;
     root.hidden = false;
     shown?.(true);
-    // On a phone the catalogue starts folded, so the sheet has room to draw on.
-    catalog = { ...catalog, open: root.getBoundingClientRect().width > 640 };
-    renderBar();
+    // A blank sheet offers the pieces to start from beside it; a piece being redrawn opens on its drawing alone.
+    catalog = { ...catalog, open: !start.panels.length && root.getBoundingClientRect().width > 640 };
+    renderCatalog();
     // Framed once the sheet has its size on screen.
     view.later(() => { view.fit(drawing, room()); render(); svg.focus({ preventScroll: true }); });
   }

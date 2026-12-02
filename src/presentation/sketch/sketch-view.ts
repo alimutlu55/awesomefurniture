@@ -42,16 +42,16 @@ export function createSketchView(svg: SVGSVGElement, frame: (fn: () => void) => 
       pinch = { ...pinch, mid: now.mid };
     },
     /** The drawing framed with room round it for its sizes; blank, a 2.6 m sheet over the floor line. */
-    fit(d: SketchDrawing, room: { top: number; bottom: number } = { top: 70, bottom: 120 }) {
+    fit(d: SketchDrawing, room: { top: number; bottom: number; right?: number } = { top: 24, bottom: 64 }) {
       const b = box(), ps = d.panels;
       const r = ps.length
         ? { x0: Math.min(...ps.map(p => p.axis === 'v' ? p.at : p.from)), x1: Math.max(...ps.map(p => p.axis === 'v' ? p.at : p.to)),
           y0: 0, y1: Math.max(...ps.map(p => p.axis === 'h' ? p.at : p.to)) }
         : { x0: -20, x1: 200, y0: 0, y1: 240 };
       // Room above for the tool bars, below the floor for the sizes and the buttons, to the left for the height.
-      const { top, bottom } = room, side = 60;
-      s = clamp(Math.min((b.w - 2 * side) / (r.x1 - r.x0 + 20), (b.h - top - bottom) / (r.y1 - r.y0 + 10)));
-      x = (r.x0 + r.x1) / 2;
+      const { top, bottom } = room, right = room.right ?? 0, side = 60;
+      s = clamp(Math.min((b.w - right - 2 * side) / (r.x1 - r.x0 + 20), (b.h - top - bottom) / (r.y1 - r.y0 + 10)));
+      x = (r.x0 + r.x1) / 2 + right / 2 / s;
       y = r.y0 + (b.h / 2 - bottom) / s;
     },
     later: frame,

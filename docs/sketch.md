@@ -1,11 +1,15 @@
 # Sketch: a piece drawn from the front
 
-Drawn as on paper, the way Flatma Sketch works (studied on flatma.com/en/sketch, December 2026): a blank, dark sheet with
-a grid and a floor line. Every drag is a board: **up or down an upright, sideways a shelf**. A **slanted drag** over a
-space (or a tap on it) opens its menu: how the fronts are hung and made, a door hinged left or right, a pair, glass or
-mirror, drawers, what stands inside. Boards snap to the boards they meet and show their sizes as they are drawn. The
-drawing is read as a piece as it is made, checked by the editor's own rules, and **Create 3D model** builds it as one
-undo step. A piece in the scene opens as a sketch with its **Sketch** tool (**Update piece**).
+A piece drawn as on paper: a sheet above the floor line where every line is a board (a line up or down an upright, a line
+across a shelf), snapped to the boards it meets and measured as it is drawn. Dragging corner to corner over a space (or
+tapping it) opens **This space**: what closes it (nothing, a door hinged left or right, a pair; board, glass or mirror),
+drawer fronts, what stands inside, and the style every front shares. The drawing is read as a piece as it is made, checked
+by the editor's own rules, and **Build in 3D** builds it as one undo step. A piece in the scene opens as a sketch with its
+**Sketch** tool (**Update piece**).
+
+The drawing interaction (one tool, the direction of a stroke deciding what it is) was studied on Flatma Sketch
+(flatma.com/en/sketch, December 2026). Its look, layout and wording are this editor's own: its colours and panels, a tool
+rail, the joiner's swing lines on doors, and no text taken from it. Keep it that way.
 
 ## Where it lives
 
@@ -30,12 +34,15 @@ of the base board), as the carcass's own dividers are stored.
 
 ## Using it
 
-- **Draw your own**, the first tile of Add furniture, opens a blank sheet (a draft left unbuilt opens again).
-- Top left: Undo, Redo, Select (V: drag a board to move it, the boards on it follow; drag the sheet to pan), Draw (D),
-  Delete, Hide the fronts (see inside), Fit. Top right: the piece's width and height once it is a piece, and depth.
-- The menu offers only what the rules allow: one door only where one leaf can span the space, a pair only where two can,
+- **Draw your own**, the first tile of Add furniture, opens a blank sheet, with **Start from…** (ready pieces) beside it on
+  a desktop. A draft left unbuilt opens again.
+- Header: the piece's width and height once it is a piece, its depth, **Done**. Rail: Draw (D), Move (V: a board and the
+  boards resting on it; drag the sheet to pan), Remove, See inside, Whole piece, Undo, Redo. Footer: what to do next,
+  Start from…, Clear, Build in 3D.
+- This space offers only what the rules allow: one door only where one leaf can span the space, a pair only where two can,
   only the drawer counts that fit.
-- Wheel or two fingers zoom; on a phone the catalogue starts folded and the menu is a sheet at the bottom.
+- Wheel or two fingers zoom. On a phone the rail sits under the drawing and the panels rise from the bottom; choosing how
+  a space closes puts the panel away.
 
 ## Tests
 
