@@ -37,6 +37,8 @@ export const ICONP = { "menu": "M4 7h16M4 12h16M4 17h16", "chev": "M6 9l6 6 6-6"
 export const icon = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONP[n] + '"/></svg>';
 export const RANKS = ['Apprentice', 'Joiner', 'Carpenter', 'Cabinetmaker', 'Master Builder', 'Legend'];
 ICONP.plus = "M12 5v14M5 12h14";
+/** Sketch: a pencil over the line it draws. */
+ICONP.sketch = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4";
 /** Make: a piece taken apart into its boards. */
 ICONP.make = "M3 10h7v11H3zM13 3h8v7h-8zM13 13h8v8h-8zM10 7l3-2";
 /** Make's tools: done, take apart, sizes, parts, square views, looks and part numbers. */

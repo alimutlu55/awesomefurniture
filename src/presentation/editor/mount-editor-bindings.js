@@ -30,10 +30,10 @@ import { isFixture, installationKind } from '../../domain/kitchen/kitchen-units'
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { selectedPiece } from '../../domain/pieces/pieces';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
-export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make }) {
+export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch }) {
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
-        renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make });
+        renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch });
     bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
     mountResizeFields({ dom, lifetime, model, history, refresh: () => inspector.update(true),
@@ -357,7 +357,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 shellBindings.openSceneAdd({ dom, inspector, shell }, 'wall'); return;
             }
             if (selectionState.room) { room.editor.act(key); return; }
-            if (key === 'make') { make.open(); return; }
+            if (key === 'make' || key === 'sketch') { if (key === 'make') make.open(); else sketch.openRedraw(); return; } // Sketch: presentation/sketch
             if (make.active) { make.act(key); return; }
             const state = model.activeCabinet().state;
             if (key === 'resize') {

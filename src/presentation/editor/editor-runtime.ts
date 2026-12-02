@@ -61,6 +61,7 @@ import { createShapeInspector } from './shape-inspector';
 import { createWardrobeSizeEditor } from './wardrobe-size-editor';
 import { mountExperience } from '../experience/experience';
 import { createMakeView } from '../make/make-view';
+import { createSketchWiring } from '../sketch/sketch-wiring';
 import { createMakeCommands } from '../../application/commands/make-commands';
 import { refreshContextualToolbar } from './contextual-toolbar.js';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
@@ -249,8 +250,13 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             openCheck: () => { make.act('make-done'); insight.open(); },
             refreshToolbar: () => refreshContextualToolbar(dom.$('#toolbar')),
             closePanels: () => { shell.closeDD(); inspector.hidePop(); elements.app.classList.remove('props-open'); elements.app.classList.add('props-hidden'); } });
+        // Sketch: a piece drawn from the front (Draw your own in Add furniture), or the selected one redrawn (its Sketch tool).
+        const sketch = createSketchWiring({ dom, lifetime, active: () => model.activeCabinet(), checkpoint: historyActions.checkpoint, toast: message => shell.toast(message), track,
+            addPiece: size => inspector.addCabinet(false, 'regular', undefined, size) ? model.activeCabinet() : null,
+            refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); },
+            closePanels: () => { shell.closeDD(); inspector.hidePop(); elements.app.classList.remove('props-open'); elements.app.classList.add('props-hidden'); } });
         mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray,
-            make });
+            make, sketch });
         bindKitchenConstruction({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
         bindShareMenu({ dom, shell, model, lifetime, shareLink, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });

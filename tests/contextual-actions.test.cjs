@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const {contextualActions,wardrobeMoreActions,itemMoreActions,furnitureMoreActions,furnitureMenus,roomPieceMoreActions}=require('../src/domain/wardrobe/contextual-actions.js');
 const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
 const toilet=fixturePiece({id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
-// Auto design is available for wardrobes, but not kitchen cabinets.
+// Auto design and Sketch (redrawing from the front) are available for wardrobes, but not kitchen cabinets.
 const FURNITURE_TOOLS=['add-item','resize','make','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto',...FURNITURE_TOOLS]],['kitchen',FURNITURE_TOOLS],['item',['replace','resize','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
+for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','sketch','make','more']],['kitchen',FURNITURE_TOOLS],['item',['replace','resize','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
 test('Make holds the toolbar while it is open: Done first, then its own tools; View lists the views, looks, opening the doors and part numbers',()=>{

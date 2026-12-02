@@ -1,0 +1,73 @@
+/* The sketch sheet: a piece drawn from the front, over the whole editor (presentation/sketch/sketch-sheet.ts). */
+.sketch-sheet{position:fixed;inset:0;z-index:90;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;background:var(--panel);color:var(--ink)}
+.sk-head{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sk-title{font-size:16px;margin-right:auto}
+.sk-frame{display:flex;gap:10px;flex-wrap:wrap}
+.sk-frame label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute)}
+.sk-frame input{width:5.2em}
+.sk-close{font-size:18px;line-height:1;padding:4px 10px}
+.sk-tools{display:flex;gap:6px;padding:8px 14px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+.sk-tools button{flex:none}
+.sk-tools [aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.sk-history{display:flex;gap:6px}
+.sk-history button{padding:6px 10px}
+.sk-history button:disabled{opacity:.4}
+.sk-stage{min-height:0;display:grid;place-items:stretch;padding:8px;background:var(--scene)}
+.sk-svg{width:100%;height:100%;touch-action:none;user-select:none;cursor:crosshair;outline:none}
+.sk-svg:focus-visible{box-shadow:inset 0 0 0 2px var(--acc)}
+.sk-carcass rect{fill:#d9bf97;stroke:#8d734f;stroke-width:.25}
+.sk-carcass .sk-plinth{fill:#b89a70}
+.sk-cell{fill:#fbf6ee;stroke:none}
+.sk-cell.is-picked{fill:#fff3cf}
+.sk-cell.is-bad{fill:#fde3e3}
+.sk-board{fill:#cdb18a;stroke:#8d734f;stroke-width:.15;cursor:grab}
+.sk-board.is-picked{fill:var(--gold)}
+.sk-shelf{fill:#cdb18a;pointer-events:none}
+.sk-drawer{fill:#efe3d0;stroke:#8d734f;stroke-width:.2;pointer-events:none}
+.sk-pull,.sk-rail,.sk-hanger{fill:none;stroke:#5d6d80;stroke-linecap:round;pointer-events:none}
+.sk-hanger{stroke:#8b9bb0}
+.sk-leaf{fill:#c9d8e6;fill-opacity:.28;stroke:#3b6e9e;stroke-width:.3;pointer-events:none}
+.sk-leaf.is-bad{stroke:var(--bad);fill:#fde3e3;fill-opacity:.35}
+.sk-swing{fill:none;stroke:#3b6e9e;stroke-dasharray:3 2;pointer-events:none}
+.sk-size{fill:var(--mute);font-weight:600;pointer-events:none}
+.sk-dim path{stroke:var(--mute);stroke-width:.3;fill:none}
+.sk-dim text{fill:var(--ink);font-weight:650}
+.sk-guide{stroke:var(--acc);fill:none;pointer-events:none}
+.sk-stroke{fill:none;stroke:var(--gold);stroke-linecap:round;stroke-linejoin:round;pointer-events:none;opacity:.85}
+.sk-panel{padding:10px 14px;border-top:1px solid var(--line);display:grid;gap:8px;max-height:34cqh;overflow:auto}
+.sk-panel-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sk-panel-row label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.sk-panel-row input{width:80px}
+.sk-panel-hint{margin:0;color:var(--mute);font-size:12px}
+.sk-panel-problem{margin:0;color:var(--bad);font-size:12px}
+.sk-seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.sk-seg button{border:0;border-radius:0;background:transparent;padding:6px 10px}
+.sk-seg button+button{border-left:1px solid var(--line)}
+.sk-seg [aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.sk-stepper{display:inline-flex;align-items:center;gap:6px}
+.sk-stepper button{width:32px;padding:5px 0}
+.sk-stepper output{min-width:20px;text-align:center;font-weight:650}
+.sk-danger{color:var(--bad)}
+.sk-foot{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.sk-status{margin-right:auto;font-size:12px;color:var(--ok)}
+.sk-status.is-bad{color:var(--bad)}
+.sk-build{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}
+.sk-build:disabled{opacity:.45;cursor:not-allowed}
+.fc-sketch{border-style:dashed}
+.fc-sketch .product-art{color:var(--ink)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sk-cell{fill:#1f2835}:root:not([data-theme="light"]) .sk-cell.is-picked{fill:#3a3220}
+  :root:not([data-theme="light"]) .sk-drawer{fill:#2a3442}}
+:root[data-theme="dark"] .sk-cell{fill:#1f2835}
+:root[data-theme="dark"] .sk-cell.is-picked{fill:#3a3220}
+:root[data-theme="dark"] .sk-drawer{fill:#2a3442}
+@media (max-width:640px){
+  .sk-head{padding:8px 12px;gap:8px}
+  .sk-frame{order:1;flex-basis:100%;justify-content:space-between;gap:6px}
+  .sk-frame input{width:4.6em;padding:5px}
+  .sk-tools{padding:6px 12px;gap:4px}
+  .sk-tools button{padding:6px 7px;font-size:13px}
+  .sk-panel{padding:8px 12px}
+  .sk-foot{padding:8px 12px;flex-wrap:wrap}
+  .sk-status{flex-basis:100%;order:-1}
+  .sk-foot button{flex:1}
+}

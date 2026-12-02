@@ -4,7 +4,7 @@ import { MAX_LEAVES } from './front-styles';
 /** Furniture tools act on the selected piece. Moving needs no tool: drag the furniture, item or divider. */
 /** @param {import('../furniture/furniture').FurnitureModule} module */
 const toolsOf = module => [...(module.autoDesign ? [['auto', 'Auto design']] : []), ['add-item', 'Add'], ['resize', 'Size'],
-    ['make', 'Make', 'Make: every part, measured'], ['more', 'More']];
+    ...(module.sketch ? [['sketch', 'Sketch', 'Redraw it as a sketch']] : []), ['make', 'Make', 'Make: every part, measured'], ['more', 'More']];
 /** More: the piece's finish (its boards), its doors and handles, and its sections; Open doors swings its doors to their hinges' angle and pulls its drawers out, and
  * closes them again. */
 const menusOf = () => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ['sections', 'Sections'], ['open-doors', 'Open doors'], ['duplicate', 'Duplicate'], ['reset', 'Reset'],

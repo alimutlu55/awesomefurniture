@@ -1,0 +1,86 @@
+import { createSketchCommands } from '../../application/commands/sketch-commands';
+import type { TrackEvent } from '../../application/analytics/analytics-port';
+import type { EditorCabinet } from '../../application/projects/editor-scene';
+import { layoutSketch, newSketch, sketchBays, type Sketch } from '../../domain/sketch/sketch';
+import { sketchToDesign } from '../../domain/sketch/sketch-design';
+import type { SketchProblem } from '../../domain/sketch/sketch-rules';
+import { createSketchSheet } from './sketch-sheet';
+import type { SketchSheetPorts } from './sketch-sheet.ports';
+
+/** Where a new sketch starts: a frame a person can draw a wardrobe or a cupboard in, resized from its fields. */
+const START = { w: 120, h: 200, d: 60 } as const;
+
+export interface SketchWiringPorts {
+  readonly dom: SketchSheetPorts['dom'] & Pick<ReturnType<typeof import('../editor/editor-dom').createEditorDom>, '$'>;
+  readonly lifetime: SketchSheetPorts['lifetime'];
+  /** The selected piece. */
+  active(): EditorCabinet;
+  /** A new, empty piece of this outer size placed in view as Add furniture places one (its undo step); null when there is no room. */
+  addPiece(size: { w: number; h: number; d: number }): EditorCabinet | null;
+  /** One undo step in the editor. */
+  checkpoint(): void;
+  /** The scene changed: rebuild it, the panels and the undo buttons. */
+  refresh(): void;
+  /** Closes the editor's own panels and menus before the sheet covers them. */
+  closePanels(): void;
+  toast(message: string): void;
+  track: TrackEvent;
+}
+
+/**
+ * Sketch in the editor: "Draw your own" in Add furniture opens a blank frame for a new piece, and the Sketch tool on a
+ * selected wardrobe or storage piece opens it redrawn, ready to change. Built, the sketch is the piece, in one undo step.
+ */
+export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track }: SketchWiringPorts) {
+  const commands = createSketchCommands({ active, checkpoint });
+  let mode: 'new' | 'redraw' = 'new', opened = 0, draft: Sketch | null = null, built = false;
+  const sheet = createSketchSheet({
+    dom, lifetime, toast,
+    check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
+    finish,
+    // A new piece left unbuilt is kept as a draft: Draw your own opens on it again.
+    shown: open => { if (open) closePanels(); else if (mode === 'new' && !built && sheet.sketch) draft = sheet.sketch; },
+  });
+
+  function finish(sketch: Sketch): readonly SketchProblem[] {
+    let problems: readonly SketchProblem[];
+    if (mode === 'redraw') problems = commands.redraw(sketch);
+    else {
+      problems = commands.check(sketch).problems;
+      if (!problems.length) {
+        const piece = addPiece({ w: sketch.w, h: sketch.h, d: sketch.d });
+        if (!piece) return [{ path: 'frame', message: 'It does not fit in the room at that size. Make it smaller or move the furniture.' }];
+        problems = commands.apply(piece, sketch).problems;
+        draft = null;
+        built = true;
+      }
+    }
+    if (problems.length) return problems;
+    refresh();
+    const leaves = sketchToDesign(sketch).leaves.length;
+    track('sketch_built', { mode, bays: sketchBays(sketch).length, spaces: layoutSketch(sketch).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
+    toast(mode === 'redraw' ? 'Redrawn from the sketch' : 'Built from the sketch');
+    return [];
+  }
+
+  function openNew() {
+    mode = 'new';
+    built = false;
+    opened = performance.now();
+    sheet.open(draft ?? newSketch(START.w, START.h, START.d), 'Build it');
+    track('sketch_opened', { mode });
+  }
+  function openRedraw() {
+    const read = commands.read();
+    if ('message' in read) { toast(read.message); return; }
+    mode = 'redraw';
+    opened = performance.now();
+    sheet.open(read.sketch, 'Update piece');
+    track('sketch_opened', { mode });
+  }
+  // "Draw your own" lives in sheets drawn by other presenters (Add furniture): one delegated listener finds it.
+  lifetime.listen(dom.$('#app'), 'click', (e: Event) => {
+    if ((e.target as HTMLElement).closest('[data-sketch-new]')) openNew();
+  });
+  return { openNew, openRedraw, get active() { return sheet.active; }, close: () => sheet.close() };
+}
