@@ -1,0 +1,98 @@
+import { FITTINGS, fitting, hasTrait, type FittingDef, type FittingKind } from '../wardrobe/fittings';
+import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
+import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
+import { DOOR_LIMITS } from '../wardrobe/door-layout';
+import type { EditorDesign } from '../wardrobe/editor-design';
+import { SKETCH_BOARD, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchFill, type SketchPath, type SketchRect } from './sketch';
+
+/**
+ * What a sketch may be, from the rules the editor already keeps: the frame's sizes, the fittings' own heights and
+ * widths (fittings.ts), the door leaf limit. A sketch with problems can still be drawn; it cannot be built until each
+ * problem is put right, and each says how.
+ */
+
+/** Outer sizes a frame can be, as the editor's own size controls allow. */
+export const SKETCH_FRAME = {
+  w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [40, MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH],
+} as const;
+
+const SHELF = fitting('shelf')!, DRAWER = fitting('drawer')!;
+/** The smallest space a board may leave: one that still takes a shelf. */
+export const SKETCH_MIN_SPACE = { w: SHELF.minWidth, h: SHELF.min } as const;
+/** The most bays a carcass has (the editor's own limit). */
+export const SKETCH_MAX_BAYS = 6;
+
+/** The fitting a fill puts in a space (a rail: the tallest hanging kind that fits, see railKind). */
+export const FILL_KIND: Readonly<Record<Exclude<SketchFill, 'empty' | 'rail'>, FittingKind>> = { shelves: 'shelf', drawers: 'drawer' };
+
+/** Shelves or drawers a space of clear height `h` takes, fewest to most. Drawers share the height evenly within a
+ * drawer's limits; shelves leave every gap at least a shelf's least height. */
+export function fillRange(fill: SketchFill, h: number): [number, number] | null {
+  if (fill === 'drawers') {
+    const lo = Math.max(1, Math.ceil(h / DRAWER.max - 1e-9)), hi = Math.floor(h / DRAWER.min + 1e-9);
+    return hi >= lo ? [lo, hi] : null;
+  }
+  if (fill === 'shelves') {
+    const hi = Math.floor((h - SHELF.min + SKETCH_BOARD) / SHELF.min + 1e-9);
+    return hi >= 1 ? [1, hi] : null;
+  }
+  return null;
+}
+
+/** A sensible count for a fill when a space first takes it: drawers near their usual height, shelves about 35 cm apart. */
+export function defaultCount(fill: SketchFill, h: number): number | undefined {
+  const range = fillRange(fill, h);
+  if (!range) return undefined;
+  const wish = fill === 'drawers' ? Math.round(h / DRAWER.height) : Math.round(h / 35);
+  return Math.min(range[1], Math.max(range[0], wish));
+}
+
+/** The hanging rail a space takes: the tallest fixed-rail kind whose least height it has, wide and deep enough. */
+export function railKind(design: EditorDesign, rect: SketchRect): FittingKind | undefined {
+  const rules = sketchGeometry(design), h = rect.y1 - rect.y0, w = rect.x1 - rect.x0;
+  return (FITTINGS as readonly FittingDef[])
+    .filter(f => hasTrait(f.key, 'fixedRail') && rules.effectiveMin(f.key) <= h + 1e-9 && rules.itemFeasible(f.key, w))
+    .sort((a, b) => b.min - a.min)[0]?.key as FittingKind | undefined;
+}
+
+export interface SketchProblem { readonly path: SketchPath | 'frame'; readonly message: string }
+
+const range = (r: [number, number]) => r[0] === r[1] ? String(r[0]) : `${r[0]}–${r[1]}`;
+
+/** Every problem of a sketch, each with the space (or the frame) it is in and what to do. `design` is the sketch as
+ * built (sketch-design.ts), for the rules that read a whole design. */
+export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly SketchLeaf[] = []): SketchProblem[] {
+  const out: SketchProblem[] = [];
+  for (const key of ['w', 'h', 'd'] as const) {
+    const [lo, hi] = SKETCH_FRAME[key], name = { w: 'width', h: 'height', d: 'depth' }[key];
+    if (s[key] < lo || s[key] > hi) out.push({ path: 'frame', message: `The ${name} must be ${lo}–${hi} cm.` });
+  }
+  const bays = sketchBays(s).length;
+  if (bays > SKETCH_MAX_BAYS) out.push({ path: 'frame', message: `At most ${SKETCH_MAX_BAYS} bays side by side: take out ${bays - SKETCH_MAX_BAYS} full-height upright${bays - SKETCH_MAX_BAYS > 1 ? 's' : ''}.` });
+  const rules = sketchGeometry(design);
+  for (const { path, cell, rect } of layoutSketch(s).cells) {
+    const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
+    if (w < SKETCH_MIN_SPACE.w - 1e-6 || h < SKETCH_MIN_SPACE.h - 1e-6) {
+      out.push({ path, message: `This space is ${Math.round(w)} × ${Math.round(h)} cm; a space needs at least ${SKETCH_MIN_SPACE.w} × ${SKETCH_MIN_SPACE.h} cm. Move or take out a board.` });
+      continue;
+    }
+    if (cell.fill === 'shelves' || cell.fill === 'drawers') {
+      const kind = FILL_KIND[cell.fill], fits = fillRange(cell.fill, h), noun = cell.fill === 'drawers' ? 'drawers' : 'shelves';
+      if (!rules.itemFeasible(kind, w)) out.push({ path, message: `${fitting(kind)!.name}s need ${fitting(kind)!.minWidth} cm of width and ${fitting(kind)!.minDepth} cm of depth.` });
+      else if (!fits) out.push({ path, message: `This space is too low for ${noun}.` });
+      else if (!cell.count || cell.count < fits[0] || cell.count > fits[1]) out.push({ path, message: `${range(fits)} ${noun} fit this space, not ${cell.count ?? 0}.` });
+    }
+    if (cell.fill === 'rail' && !railKind(design, rect)) {
+      const least = Math.min(...(FITTINGS as readonly FittingDef[]).filter(f => hasTrait(f.key, 'fixedRail')).map(f => rules.effectiveMin(f.key)));
+      out.push({ path, message: h < least ? `A rail needs ${least} cm of height; this space has ${Math.round(h)} cm.` : 'This space is too narrow or the piece too shallow for a rail.' });
+    }
+  }
+  for (const leaf of leaves) {
+    const wide = leaf.x1 - leaf.x0 > DOOR_LIMITS.width + 1e-6, tall = leaf.y1 - leaf.y0 > DOOR_LIMITS.height + 1e-6;
+    if (wide || tall) out.push({ path: leaf.path, message: `A door leaf is at most ${DOOR_LIMITS.width} cm wide and ${DOOR_LIMITS.height} cm tall: ${wide ? 'use a pair or add an upright' : 'add a board across'}.` });
+  }
+  return out.filter((p, k) => out.findIndex(q => q.path === p.path && q.message === p.message) === k);
+}
+
+/** A door leaf as built, with the sketch space it closes. Centimetres, front view. */
+export interface SketchLeaf { readonly path: SketchPath; readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }

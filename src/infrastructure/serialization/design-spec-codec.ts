@@ -6,6 +6,7 @@ import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { POSSESSIONS, POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { frontsSchema } from './fronts-schema';
+import { sketchNodeSchema } from './sketch-schema';
 import { HANDLES, HANDLE_FINISH_DEFS, handleKind, handleSizeFits, type HandleKind } from '../../domain/wardrobe/handles';
 
 /**
@@ -59,6 +60,7 @@ const wardrobe = z.strictObject({
   shape: z.enum(names(SHAPE_TEMPLATES)).describe('Its top: ' + described(SHAPE_TEMPLATES) + '. Under a ceiling that comes down, it follows the ceiling').optional(),
   for: needs.optional(),
   autoDesign: z.boolean().describe('Plan its fittings with Auto design (on by default when "for" is given)').optional(),
+  layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
   doors: z.enum(['none', 'hinged', 'glass']).describe('Its doors: "none" (open, the default), "hinged", or "glass"').optional(),
   fronts: frontsSchema.optional(),
   handle: z.strictObject({

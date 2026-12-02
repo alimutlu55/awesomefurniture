@@ -84,7 +84,7 @@ export const MAX_LEAVES = 2;
 /** What a person set on one door opening (`bay.row`) or on one leaf of it (`bay.row.leaf`). Absent fields follow the
  * cabinet: leaves split automatically and hinge on the side nearer the wardrobe's end. */
 export interface LeafSettings {
-  /** How many leaves the opening is split into (only on an opening's key). */
+  /** How many leaves the opening is split into (only on an opening's key); 0 leaves it open, with no door. */
   readonly leaves?: number | undefined;
   readonly hinge?: 'left' | 'right' | undefined;
   /** The hinge it hangs on (HINGES); absent: chosen for it. */
@@ -126,7 +126,7 @@ export function frontsProblems(fronts: DesignFronts, bays?: number): string[] {
     if (bays !== undefined && at.bay >= bays) problems.push(`"${key}": the cabinet has no bay ${at.bay}; its bays are 0 to ${bays - 1}.`);
     if (leaf.leaves !== undefined) {
       if (at.leaf !== undefined) problems.push(`"${key}": set the number of leaves on the opening (${leafKey(at.bay, at.row)}), not on one leaf.`);
-      if (!Number.isInteger(leaf.leaves) || leaf.leaves < 1 || leaf.leaves > MAX_LEAVES) problems.push(`"${key}": an opening has 1 to ${MAX_LEAVES} leaves.`);
+      if (!Number.isInteger(leaf.leaves) || leaf.leaves < 0 || leaf.leaves > MAX_LEAVES) problems.push(`"${key}": an opening has 0 (left open) to ${MAX_LEAVES} leaves.`);
     }
     if (at.leaf !== undefined && at.leaf >= MAX_LEAVES) problems.push(`"${key}": an opening has at most ${MAX_LEAVES} leaves.`);
     if (leaf.hingeKind !== undefined && !HINGE_KINDS.includes(leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${list(HINGE_KINDS)}.`);

@@ -11,7 +11,7 @@ const oneOf = (what: string, keys: readonly (string | number)[]) =>
   ({ error: (issue: { input?: unknown }) => `Unknown ${what} ${JSON.stringify(issue.input)}: use ${keys.join(', ')}.` });
 
 const leaf = z.strictObject({
-  leaves: z.number().int().min(1).describe('How many leaves this opening is split into').optional(),
+  leaves: z.number().int().min(0).describe('How many leaves this opening is split into; 0 leaves it open, with no door').optional(),
   hinge: z.enum(['left', 'right']).describe('The side the leaf hinges on').optional(),
   hingeKind: z.enum(HINGES.map(h => h.key) as [string, ...string[]], oneOf('hinge', HINGES.map(h => h.key)))
     .describe('The hinge it hangs on: ' + HINGES.map(h => `"${h.key}" (${h.name}: ${h.use.toLowerCase()})`).join(', ')).optional(),
