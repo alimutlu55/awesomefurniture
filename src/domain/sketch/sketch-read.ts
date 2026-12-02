@@ -5,6 +5,7 @@ import { fitting, hasTrait } from '../wardrobe/fittings';
 import { isRegularShape, sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
 import { FILL_KIND } from './sketch-rules';
+import { glassKind } from './sketch-design';
 import { SKETCH_VERSION, sketchGeometry, layoutSketch, mm, replaceAt, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
 
 /**
@@ -92,8 +93,8 @@ function readFronts(design: EditorDesign, sketch: Sketch, widths: readonly numbe
     const cell = cells.filter(c => x > c.rect.x0 && x < c.rect.x1).sort((a, b) => overlap(b.rect, y0, y1) - overlap(a.rect, y0, y1))[0];
     if (!cell) continue;
     const set = leaves[leafKey(o.bay, o.row)], n = set?.leaves ?? autoLeafCount(o.x1 - o.x0, reveal);
-    const front = n === 0 ? 'open' : n === 1 ? 'door' : 'pair', hinge = n === 1 ? set?.hinge : undefined;
-    root = replaceAt(root, cell.path, { ...cell.cell, front, ...(hinge ? { hinge } : {}) });
+    const front = n === 0 ? 'open' : n === 1 ? 'door' : 'pair', hinge = n === 1 ? set?.hinge : undefined, glass = n ? glassKind(set?.decor) : undefined;
+    root = replaceAt(root, cell.path, { ...cell.cell, front, ...(hinge ? { hinge } : {}), ...(glass ? { glass } : {}) });
   }
   return { ...sketch, root };
 }

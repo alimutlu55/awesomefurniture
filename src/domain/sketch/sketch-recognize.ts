@@ -1,0 +1,137 @@
+import { MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
+import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
+import { EMPTY_CELL, SKETCH_VERSION, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchPath, type SketchRect } from './sketch';
+import { T, baseLine, panelId, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
+
+/**
+ * A drawing read as a piece of furniture, as Flatma-style sketching promises ("it recognises the furniture"): the
+ * outermost uprights are its sides, the highest board across them its top, a board at plinth height its base, and
+ * every board between them splits the space it crosses. The result is the sketch tree (sketch.ts) the design is built
+ * from. Boards that do not reach across a space, or stand outside the piece, are named, so the sheet can show them.
+ */
+export type PanelRole = 'side' | 'top' | 'base' | 'inner' | 'loose' | 'outside';
+
+export interface RecognizedCell { readonly path: SketchPath; readonly cell: SketchCell; readonly rect: SketchRect }
+export interface Recognition {
+  /** The piece, once there are two sides and a top. */
+  readonly sketch: Sketch | null;
+  /** Its outer box in the room's front view. */
+  readonly box: SketchRect | null;
+  readonly roles: ReadonlyMap<string, PanelRole>;
+  /** Each space in the room's front view, with what it holds and how it closes. */
+  readonly cells: readonly RecognizedCell[];
+  /** Why the drawing is not a piece yet, or a board that does not fit in it. */
+  readonly problems: readonly { readonly panel?: string; readonly message: string }[];
+}
+
+const E = .15;
+
+export function recognize(drawing: SketchDrawing): Recognition {
+  const roles = new Map<string, PanelRole>(), problems: { panel?: string; message: string }[] = [];
+  const empty = (message: string): Recognition => ({ sketch: null, box: null, roles, cells: [], problems: [{ message }] });
+  const uprights = drawing.panels.filter(p => p.axis === 'v' && p.to - p.from >= 30).sort((a, b) => a.at - b.at);
+  if (uprights.length < 2) return empty('Draw the two sides: drag up or down, from the floor.');
+  const left = uprights[0]!, right = uprights.at(-1)!;
+  if (right.at - left.at + T < MIN_WARDROBE_WIDTH) return empty(`The sides are too close: a piece is at least ${MIN_WARDROBE_WIDTH} cm wide.`);
+  // The top: the highest board across that reaches both sides (over them or between them).
+  const reaches = (p: SketchPanel) => p.from <= left.at + T / 2 + E && p.to >= right.at - T / 2 - E;
+  const top = drawing.panels.filter(p => p.axis === 'h' && reaches(p) && p.at < Math.max(left.to, right.to) + T).sort((a, b) => b.at - a.at)[0];
+  if (!top) return empty('Draw the top: drag sideways across both sides.');
+  const x0 = left.at - T / 2, x1 = right.at + T / 2, h = mm(top.at + T / 2), w = mm(x1 - x0);
+  for (const side of [left, right]) {
+    roles.set(side.id, 'side');
+    if (side.from > E) problems.push({ panel: side.id, message: 'A side stands on the floor: draw it down to the floor line.' });
+    if (side.to < top.at - T / 2 - E) problems.push({ panel: side.id, message: 'A side does not reach the top: draw it up to the top.' });
+  }
+  roles.set(top.id, 'top');
+  const base = drawing.panels.find(p => p.axis === 'h' && p !== top && reaches(p) && p.at <= baseLine() + 3);
+  if (base) roles.set(base.id, 'base');
+  // The clear interior, from the inside of the left side and the top of the base board.
+  const ox = x0 + T, oy = baseLine() + T / 2;
+  const sketch0: Sketch = { version: SKETCH_VERSION, w, h, d: drawing.d, root: EMPTY_CELL };
+  const { W, H } = sketchInterior(sketch0);
+  type Inner = { panel: SketchPanel; at: number; from: number; to: number };
+  const inner: Inner[] = [];
+  for (const p of drawing.panels) {
+    if (roles.has(p.id)) continue;
+    const inside = p.axis === 'v' ? p.at > left.at + T / 2 && p.at < right.at - T / 2 && p.to > oy && p.from < top.at
+      : p.at > oy && p.at < top.at - T / 2 && p.to > left.at && p.from < right.at;
+    if (!inside) { roles.set(p.id, 'outside'); problems.push({ panel: p.id, message: 'One piece at a time: this board is outside it.' }); continue; }
+    inner.push(p.axis === 'v' ? { panel: p, at: p.at - ox, from: p.from - oy, to: p.to - oy } : { panel: p, at: p.at - oy, from: p.from - ox, to: p.to - ox });
+  }
+  // The boards inside, split by split: a board that crosses the whole of a space splits it.
+  const used = new Set<string>();
+  const build = (rect: SketchRect, boards: readonly Inner[]): SketchNode => {
+    const spans = (b: Inner) => b.panel.axis === 'h'
+      ? b.at > rect.y0 + T / 2 && b.at < rect.y1 - T / 2 && b.from <= rect.x0 + E && b.to >= rect.x1 - E
+      : b.at > rect.x0 + T / 2 && b.at < rect.x1 - T / 2 && b.from <= rect.y0 + E && b.to >= rect.y1 - E;
+    // Uprights first, so full-height ones make the bays.
+    const split = boards.filter(b => b.panel.axis === 'v').find(spans) ?? boards.find(spans);
+    if (!split) return EMPTY_CELL;
+    used.add(split.panel.id);
+    const axis = split.panel.axis, at = mm(split.at), rest = boards.filter(b => b !== split);
+    const [a, b] = axis === 'v' ? [{ ...rect, x1: at - T / 2 }, { ...rect, x0: at + T / 2 }] : [{ ...rect, y1: at - T / 2 }, { ...rect, y0: at + T / 2 }];
+    return { axis, at, a: build(a, rest), b: build(b, rest) };
+  };
+  const tree = build({ x0: 0, x1: W, y0: 0, y1: H }, inner);
+  for (const b of inner) {
+    if (used.has(b.panel.id)) { roles.set(b.panel.id, 'inner'); continue; }
+    roles.set(b.panel.id, 'loose');
+    problems.push({ panel: b.panel.id, message: 'This board stops short: draw it from board to board.' });
+  }
+  // What each space holds and how it closes, from the marks inside it.
+  const placed = layoutSketch({ ...sketch0, root: tree }).cells;
+  const world = (r: SketchRect): SketchRect => ({ x0: mm(r.x0 + ox), x1: mm(r.x1 + ox), y0: mm(r.y0 + oy), y1: mm(r.y1 + oy) });
+  let root = tree;
+  const cells = placed.map(c => {
+    const rect = world(c.rect), cell = cellOf(drawing.marks, rect);
+    root = replace(root, c.path, cell);
+    return { path: c.path, cell, rect };
+  });
+  const { style, overlay } = drawing.fronts ?? {};
+  const fronts = style || overlay ? { fronts: { ...(style ? { style: style as FrontStyle } : {}), ...(overlay ? { overlay: overlay as FrontOverlay } : {}) } } : {};
+  return { sketch: { ...sketch0, root, ...fronts }, box: { x0: mm(x0), x1: mm(x1), y0: 0, y1: h }, roles, cells, problems };
+}
+
+function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
+  let cell: SketchCell = EMPTY_CELL;
+  for (const { x, y, ...set } of marks) {
+    if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) cell = { ...cell, ...Object.fromEntries(Object.entries(set).filter(([, v]) => v !== undefined)) };
+  }
+  // Only fields a space keeps: a count belongs to shelves and drawers, a hinge to one leaf, glass to a door.
+  const { fill, count, front, hinge, glass } = cell;
+  return { fill, front, ...((fill === 'shelves' || fill === 'drawers') && count ? { count } : {}), ...(front === 'door' && hinge ? { hinge } : {}),
+    ...(front !== 'open' && glass ? { glass } : {}) };
+}
+
+function replace(root: SketchNode, path: SketchPath, next: SketchNode): SketchNode {
+  if (!path) return next;
+  if (!isSplit(root)) return root;
+  return path[0] === 'a' ? { ...root, a: replace(root.a, path.slice(1), next) } : { ...root, b: replace(root.b, path.slice(1), next) };
+}
+
+/** A piece drawn: its sides from the floor, its top over them, its base on the plinth, each split as a board across its
+ * space, and a mark in every space that holds something or closes. Reads back as the same sketch. */
+export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }): SketchDrawing {
+  const ox = at.x + T, oy = baseLine() + T / 2, panels: SketchPanel[] = [], marks: SketchMark[] = [];
+  panels.push({ id: panelId(), axis: 'v', at: mm(at.x + T / 2), from: 0, to: mm(s.h - T) });
+  panels.push({ id: panelId(), axis: 'v', at: mm(at.x + s.w - T / 2), from: 0, to: mm(s.h - T) });
+  panels.push({ id: panelId(), axis: 'h', at: mm(s.h - T / 2), from: mm(at.x), to: mm(at.x + s.w) });
+  panels.push({ id: panelId(), axis: 'h', at: mm(baseLine()), from: mm(at.x + T), to: mm(at.x + s.w - T) });
+  const visit = (node: SketchNode, r: SketchRect) => {
+    if (!isSplit(node)) {
+      const { fill, front } = node;
+      if (fill !== 'empty' || front !== 'open') marks.push({ x: mm((r.x0 + r.x1) / 2 + ox), y: mm((r.y0 + r.y1) / 2 + oy), ...node });
+      return;
+    }
+    panels.push(node.axis === 'v'
+      ? { id: panelId(), axis: 'v', at: mm(node.at + ox), from: mm(r.y0 + oy), to: mm(r.y1 + oy) }
+      : { id: panelId(), axis: 'h', at: mm(node.at + oy), from: mm(r.x0 + ox), to: mm(r.x1 + ox) });
+    const [a, b] = node.axis === 'v' ? [{ ...r, x1: node.at - T / 2 }, { ...r, x0: node.at + T / 2 }] : [{ ...r, y1: node.at - T / 2 }, { ...r, y0: node.at + T / 2 }];
+    visit(node.a, a);
+    visit(node.b, b);
+  };
+  const { W, H } = sketchInterior(s);
+  visit(s.root, { x0: 0, x1: W, y0: 0, y1: H });
+  return { version: 1, d: s.d, panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}) };
+}

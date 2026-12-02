@@ -2,6 +2,7 @@ import { PANEL } from '../wardrobe/catalog.js';
 import { plinthOf } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
 
 /**
  * A sketch: a piece of furniture drawn from the front, as a person draws it on paper. The frame (the carcass's outer
@@ -29,7 +30,11 @@ export interface SketchCell {
   readonly front: SketchFront;
   /** The side a single leaf hinges on; absent: the side nearer the piece's end. */
   readonly hinge?: 'left' | 'right' | undefined;
+  /** A glazed or mirrored door (its leaves in the decor catalogue's glass or mirror); absent: the piece's front decor. */
+  readonly glass?: SketchGlass | undefined;
 }
+
+export type SketchGlass = 'glass' | 'mirror';
 
 /** A board across a space: upright (`v`) or flat (`h`), its centre line `at`; `a` is left of it or below, `b` right or above. */
 export interface SketchSplit {
@@ -48,6 +53,8 @@ export interface Sketch {
   readonly h: number;
   readonly d: number;
   readonly root: SketchNode;
+  /** How the fronts are made and hung (FRONT_STYLES, FRONT_OVERLAYS); absent keeps the piece's own. */
+  readonly fronts?: { readonly style?: FrontStyle | undefined; readonly overlay?: FrontOverlay | undefined } | undefined;
 }
 
 /** A clear rectangle in the interior: faces of boards, not centre lines. */
@@ -105,35 +112,12 @@ export function layoutSketch(s: Sketch): { cells: PlacedCell[]; boards: PlacedBo
   return { cells, boards };
 }
 
-export function nodeAt(root: SketchNode, path: SketchPath): SketchNode | undefined {
-  let node: SketchNode | undefined = root;
-  for (const step of path) node = node && isSplit(node) ? (step === 'a' ? node.a : node.b) : undefined;
-  return node;
-}
-
 /** The tree with the node at `path` replaced. */
 export function replaceAt(root: SketchNode, path: SketchPath, next: SketchNode): SketchNode {
   if (!path) return next;
   if (!isSplit(root)) return root;
   const [step, rest] = [path[0], path.slice(1)];
   return step === 'a' ? { ...root, a: replaceAt(root.a, rest, next) } : { ...root, b: replaceAt(root.b, rest, next) };
-}
-
-const inside = (r: SketchRect, x: number, y: number) => x >= r.x0 - 1e-6 && x <= r.x1 + 1e-6 && y >= r.y0 - 1e-6 && y <= r.y1 + 1e-6;
-
-/** The space under a point of the interior, if it is not on a board. */
-export const cellAt = (s: Sketch, x: number, y: number): PlacedCell | undefined => layoutSketch(s).cells.find(c => inside(c.rect, x, y));
-
-/** The board nearest a point, within `reach` of its centre line and along its length. */
-export function boardNear(s: Sketch, x: number, y: number, reach: number): PlacedBoard | undefined {
-  let best: PlacedBoard | undefined, bestGap = reach;
-  for (const b of layoutSketch(s).boards) {
-    const { rect: r, split } = b;
-    const along = split.axis === 'v' ? y >= r.y0 - reach && y <= r.y1 + reach : x >= r.x0 - reach && x <= r.x1 + reach;
-    const gap = Math.abs((split.axis === 'v' ? x : y) - split.at);
-    if (along && gap <= bestGap) { best = b; bestGap = gap; }
-  }
-  return best;
 }
 
 /** The uprights that run the whole height from the root down: they part the piece into its bays, left to right. */

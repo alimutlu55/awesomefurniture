@@ -1,10 +1,11 @@
 import { PANEL } from '../wardrobe/catalog.js';
+import { decorCatalog } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import { FILL_KIND, railKind, type SketchLeaf } from './sketch-rules';
-import { SKETCH_BOARD, sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, type PlacedCell, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
+import { SKETCH_BOARD, sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, type PlacedCell, type Sketch, type SketchCell, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
 
 /**
  * A sketch as a design: the bays its full-height uprights make, the boards inside each bay as the carcass's own
@@ -15,7 +16,7 @@ import { SKETCH_BOARD, sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sk
 export function sketchToDesign(s: Sketch, base: EditorDesign = createInitialDesign()): { design: EditorDesign; leaves: SketchLeaf[] } {
   const bays = sketchBays(s), widths = bays.map(b => mm(b.x1 - b.x0));
   const { H } = sketchInterior(s);
-  const { leaves: _leaves, ...keptFronts } = base.fronts ?? {};
+  const { leaves: _leaves, ...kept } = base.fronts ?? {}, keptFronts = { ...kept, ...definedOnly(s.fronts) };
   const design: EditorDesign = {
     ...base, w: s.w, h: s.h, d: s.d, n: bays.length,
     wt: [...widths.map(w => Math.round(w * 10)), ...Array(Math.max(0, 6 - bays.length)).fill(100)],
@@ -76,9 +77,9 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
   for (const opening of cabinetDoorAreas(design, widths)) {
     const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - PANEL, opening.y0 - floor, Math.min(opening.y1 - floor, top));
     if (!cell) continue;
-    const key = leafKey(opening.bay, opening.row), { front, hinge } = cell.cell;
+    const key = leafKey(opening.bay, opening.row), { front, hinge, glass } = cell.cell, decor = glass && glassDecor(glass);
     owner.set(key, cell);
-    leaves[key] = front === 'open' ? { leaves: 0 } : front === 'pair' ? { leaves: 2 } : { leaves: 1, ...(hinge ? { hinge } : {}) };
+    leaves[key] = front === 'open' ? { leaves: 0 } : { leaves: front === 'pair' ? 2 : 1, ...(front === 'door' && hinge ? { hinge } : {}), ...(decor ? { decor } : {}) };
   }
   design.fronts = savedFronts({ ...design.fronts, leaves });
   return cabinetDoorLeaves(design, widths).flatMap(l => {
@@ -86,6 +87,19 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
     return cell ? [{ path: cell.path, x0: l.x0, x1: l.x1, y0: l.y0, y1: Number.isFinite(l.y1) ? l.y1 : s.h }] : [];
   });
 }
+
+/** The decor a glazed or mirrored door takes: the catalogue's first glass (or mirror) front, found by its kind, never by name
+ * copied here. */
+export function glassDecor(kind: SketchGlass): string | undefined {
+  const fronts = decorCatalog.filter(d => d.category === 'glass_mirror' && d.allowedZones.includes('fronts'));
+  return fronts.find(d => /mirror/i.test(d.name) === (kind === 'mirror'))?.id;
+}
+/** The kind of a glass or mirror decor, the other way round. */
+export const glassKind = (decor: string | undefined): SketchGlass | undefined => {
+  const d = decor ? decorCatalog.find(x => x.id === decor) : undefined;
+  return d?.category === 'glass_mirror' ? (/mirror/i.test(d.name) ? 'mirror' : 'glass') : undefined;
+};
+const definedOnly = <T extends object>(o: T | undefined): Partial<T> => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined)) as Partial<T>;
 
 /** The space an opening covers: the one under its middle that shares most of its height. */
 function coveredCell(cells: readonly PlacedCell[], x: number, y0: number, y1: number): PlacedCell | undefined {

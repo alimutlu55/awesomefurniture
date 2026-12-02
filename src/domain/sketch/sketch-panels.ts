@@ -1,0 +1,168 @@
+import { resolveAlignment, type AlignTarget } from '../geometry/alignment';
+import { plinthOf } from '../wardrobe/carcass';
+import { SKETCH_BOARD, mm, type SketchCell, type SketchRect } from './sketch';
+
+/**
+ * A drawing as a person makes it: boards drawn one by one on a blank sheet above the floor line, as on paper. Drag up
+ * or down for an upright, sideways for a shelf; each board lands on whole millimetres, its ends on the boards it
+ * meets, and drawn inside a space it reaches across it. What closes and fills each space is a mark at a point inside
+ * it, so it stays with that space while boards come and go. sketch-recognize.ts reads the drawing as a carcass.
+ *
+ * Centimetres in the room's front view: x to the right, y up from the floor. A board's `at` is its centre line;
+ * `from` and `to` are its ends along its length. Plain data.
+ */
+export interface SketchPanel {
+  readonly id: string;
+  /** Upright (`v`) or across (`h`). */
+  readonly axis: 'v' | 'h';
+  readonly at: number;
+  readonly from: number;
+  readonly to: number;
+}
+
+/** What a space holds and how it closes, set at a point inside it. Later marks in the same space win, field by field. */
+export interface SketchMark extends Partial<SketchCell> {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface SketchDrawing {
+  readonly version: 1;
+  /** Depth of the piece. */
+  readonly d: number;
+  readonly panels: readonly SketchPanel[];
+  readonly marks: readonly SketchMark[];
+  readonly fronts?: { readonly style?: string | undefined; readonly overlay?: string | undefined } | undefined;
+}
+
+export const T = SKETCH_BOARD;
+/** The base board stands on the plinth (domain/wardrobe/carcass.ts): its centre line above the floor. */
+export const baseLine = () => plinthOf({}) + T / 2;
+export const emptyDrawing = (d = 60): SketchDrawing => ({ version: 1, d, panels: [], marks: [] });
+
+const covers = (p: SketchPanel, v: number, slack = 0) => v >= p.from - slack && v <= p.to + slack;
+let counter = 0;
+export const panelId = () => 'p' + Date.now().toString(36) + (counter++).toString(36);
+
+/** A guide drawn while a board snaps: a dashed line through `v` on an axis, between two points along it. */
+export interface SketchGuide { readonly axis: 'v' | 'h'; readonly v: number; readonly from: number; readonly to: number; readonly label: string }
+
+export type SketchDrag =
+  | { readonly kind: 'tap'; readonly x: number; readonly y: number }
+  | { readonly kind: 'panel'; readonly panel: SketchPanel; readonly guides: readonly SketchGuide[]; readonly problem?: string | undefined }
+  | { readonly kind: 'area'; readonly rect: SketchRect };
+
+/** How far a board's stroke may lean off its axis (sideways over its length): about 10°. Steeper or flatter than that a
+ * drag marks an area, so a tall, narrow space or a wide, low one can still be marked corner to corner. A tap on a space
+ * marks it too. */
+const LEAN = .18;
+
+/**
+ * What a drag from `a` to `b` draws: a tap, a board (snapped), or an area for a front. `tolerance` is how far, in
+ * centimetres at the view's zoom, a board's place and ends catch a line. `path` is the pointer's track, for the
+ * board's line (its middle is steadier than either end).
+ */
+export function readDrag(drawing: SketchDrawing, a: { x: number; y: number }, b: { x: number; y: number }, tolerance: number): SketchDrag {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  if (Math.hypot(dx, dy) <= tolerance * 1.5) return { kind: 'tap', x: b.x, y: b.y };
+  const straight = (along: number, off: number) => Math.abs(along) > Math.abs(off) && Math.abs(off) <= Math.max(tolerance * 1.5, LEAN * Math.abs(along));
+  if (straight(dy, dx)) return snapPanel(drawing, 'v', (a.x + b.x) / 2, Math.min(a.y, b.y), Math.max(a.y, b.y), tolerance);
+  if (straight(dx, dy)) return snapPanel(drawing, 'h', (a.y + b.y) / 2, Math.min(a.x, b.x), Math.max(a.x, b.x), tolerance);
+  return { kind: 'area', rect: { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) } };
+}
+
+/** A board on `axis` through `raw`, from `lo` to `hi` along it, snapped: its line to the boards' lines, the middle
+ * between two neighbours and whole millimetres; its ends to the faces of the boards it meets (and the floor), and
+ * across the whole space when drawn inside one. */
+export function snapPanel(drawing: SketchDrawing, axis: 'v' | 'h', raw: number, lo: number, hi: number, tolerance: number): SketchDrag & { kind: 'panel' } {
+  const same = drawing.panels.filter(p => p.axis === axis), across = drawing.panels.filter(p => p.axis !== axis);
+  const guides: SketchGuide[] = [];
+  // Its line: another board's line, the middle between the two boards either side, or the end of a board across
+  // (a side under the end of a top).
+  const lines: AlignTarget<string>[] = same.filter(p => p.to >= lo - tolerance && p.from <= hi + tolerance).map(p => ({ v: p.at, label: 'line', kind: 'line' }));
+  for (const p of same) lines.push({ v: p.at, label: 'line', kind: 'line', penalty: tolerance / 2 });
+  for (const p of across) lines.push({ v: p.from + T / 2, label: 'end', kind: 'end' }, { v: p.to - T / 2, label: 'end', kind: 'end' });
+  if (axis === 'h') lines.push({ v: baseLine(), label: 'base', kind: 'base' });
+  const left = neighbour(same, raw, (lo + hi) / 2, -1), right = neighbour(same, raw, (lo + hi) / 2, 1);
+  if (left && right) lines.push({ v: (left.at + right.at) / 2, label: 'middle', kind: 'middle' });
+  const caught = resolveAlignment(raw, lines, { tolerance });
+  const at = mm(caught ? caught.v : raw);
+  if (caught) guides.push({ axis, v: at, from: Math.min(lo, ...same.filter(p => Math.abs(p.at - at) < 1e-6).map(p => p.from)), to: Math.max(hi, ...same.filter(p => Math.abs(p.at - at) < 1e-6).map(p => p.to)), label: caught.label });
+  // Its ends: inside one space (between two boards across) it reaches face to face; otherwise each end catches the
+  // nearest face, board end or the floor.
+  const crossing = across.filter(p => covers(p, at, T / 2));
+  const below = crossing.filter(p => p.at < lo + T / 2 + tolerance).sort((x, y) => y.at - x.at)[0];
+  const above = crossing.filter(p => p.at > hi - T / 2 - tolerance).sort((x, y) => x.at - y.at)[0];
+  let from = lo, to = hi;
+  const inside = below && above && lo > below.at + T / 2 - tolerance && hi < above.at - T / 2 + tolerance;
+  if (inside && (hi - lo) >= .35 * (above.at - below.at - T)) { from = below.at + T / 2; to = above.at - T / 2; }
+  else {
+    from = endSnap(lo, crossing, same, axis, tolerance);
+    to = endSnap(hi, crossing, same, axis, tolerance);
+  }
+  from = mm(from); to = mm(to);
+  const panel: SketchPanel = { id: panelId(), axis, at, from, to };
+  const clash = same.find(p => Math.abs(p.at - at) < T - 1e-6 && p.from < to - 1e-6 && from < p.to - 1e-6);
+  return { kind: 'panel', panel, guides, ...(clash ? { problem: 'There is a board there already.' } : to - from < T ? { problem: 'Too short for a board.' } : {}) };
+}
+
+/** The nearest board on the same axis to one side of `v` (-1 before, 1 after) that overlaps `along`. */
+function neighbour(same: readonly SketchPanel[], v: number, along: number, side: -1 | 1) {
+  return same.filter(p => (p.at - v) * side > T && covers(p, along)).sort((a, b) => Math.abs(a.at - v) - Math.abs(b.at - v))[0];
+}
+
+/** An end of a board, caught by a face of a board across it, the end of a board along it, or the floor. */
+function endSnap(v: number, crossing: readonly SketchPanel[], same: readonly SketchPanel[], axis: 'v' | 'h', tolerance: number): number {
+  const ends: AlignTarget[] = [];
+  for (const p of crossing) ends.push({ v: p.at - T / 2, label: 'face' }, { v: p.at + T / 2, label: 'face' });
+  for (const p of same) ends.push({ v: p.from, label: 'end', penalty: tolerance / 3 }, { v: p.to, label: 'end', penalty: tolerance / 3 });
+  if (axis === 'v') ends.push({ v: 0, label: 'floor' });
+  return resolveAlignment(v, ends, { tolerance })?.v ?? v;
+}
+
+/** The drawing with a board added (an edit refused says why). */
+export function addPanel(drawing: SketchDrawing, drag: SketchDrag & { kind: 'panel' }): { ok: true; drawing: SketchDrawing } | { ok: false; message: string } {
+  if (drag.problem) return { ok: false, message: drag.problem };
+  return { ok: true, drawing: { ...drawing, panels: [...drawing.panels, drag.panel] } };
+}
+
+export const removePanel = (drawing: SketchDrawing, id: string): SketchDrawing => ({ ...drawing, panels: drawing.panels.filter(p => p.id !== id) });
+
+/** The board nearest a point, within `reach` of it (its thickness counts). */
+export function panelNear(drawing: SketchDrawing, x: number, y: number, reach: number): SketchPanel | undefined {
+  let best: SketchPanel | undefined, gap = reach + T / 2;
+  for (const p of drawing.panels) {
+    const [across, along] = p.axis === 'v' ? [x, y] : [y, x];
+    if (!covers(p, along, reach)) continue;
+    const d = Math.abs(across - p.at);
+    if (d <= gap) { best = p; gap = d; }
+  }
+  return best;
+}
+
+/**
+ * A board moved across its length to `at`: the boards whose ends rest on it follow (a side moved stretches the top and
+ * shelves on it), so the drawing stays joined. Its line catches the other boards' lines and whole millimetres.
+ */
+export function movePanel(drawing: SketchDrawing, id: string, raw: number, tolerance: number): { drawing: SketchDrawing; guide: SketchGuide | null } {
+  const moving = drawing.panels.find(p => p.id === id);
+  if (!moving) return { drawing, guide: null };
+  const lines = drawing.panels.filter(p => p.axis === moving.axis && p.id !== id).map(p => ({ v: p.at, label: 'line' }));
+  const caught = resolveAlignment(raw, lines, { tolerance }), at = mm(caught ? caught.v : raw), shift = at - moving.at;
+  const panels = drawing.panels.map(p => {
+    if (p.id === id) return { ...p, at };
+    if (p.axis === moving.axis || !covers(moving, p.at, T / 2)) return p;
+    // An end resting on a face (or reaching the far face, as a top over the sides) moves with the board.
+    const touches = (v: number) => [moving.at - T / 2, moving.at + T / 2].some(f => Math.abs(v - f) < 1e-3);
+    return { ...p, from: touches(p.from) ? mm(p.from + shift) : p.from, to: touches(p.to) ? mm(p.to + shift) : p.to };
+  });
+  return { drawing: { ...drawing, panels }, guide: caught ? { axis: moving.axis, v: at, from: moving.from, to: moving.to, label: 'line' } : null };
+}
+
+/** A space's front and contents set: the marks already in it go, one mark at its middle holds what it has now. */
+export function markSpace(drawing: SketchDrawing, rect: SketchRect, cell: Partial<SketchCell>): SketchDrawing {
+  const inside = (m: SketchMark) => m.x > rect.x0 && m.x < rect.x1 && m.y > rect.y0 && m.y < rect.y1;
+  const merged = Object.assign({}, ...drawing.marks.filter(inside).map(({ x: _x, y: _y, ...rest }) => rest), cell) as Partial<SketchCell>;
+  const clean = Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined));
+  return { ...drawing, marks: [...drawing.marks.filter(m => !inside(m)), { x: mm((rect.x0 + rect.x1) / 2), y: mm((rect.y0 + rect.y1) / 2), ...clean }] };
+}

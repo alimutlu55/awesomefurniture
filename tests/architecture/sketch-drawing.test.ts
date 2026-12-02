@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addPanel, emptyDrawing, markSpace, movePanel, panelNear, readDrag, removePanel, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
+import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
+import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
+import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
+import { layoutSketch, newSketch, type Sketch } from '../../src/domain/sketch/sketch';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
+import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { alone } from './rule-fixtures';
+
+/** Drawing on a blank sheet, as on paper: each drag is a board, snapped; the boards are read as a piece. */
+
+const TOL = 2;
+const draw = (d: SketchDrawing, a: [number, number], b: [number, number]) => {
+  const drag = readDrag(d, { x: a[0], y: a[1] }, { x: b[0], y: b[1] }, TOL);
+  assert.equal(drag.kind, 'panel', `a drag from ${a} to ${b} draws a board`);
+  const added = addPanel(d, drag as never);
+  assert.ok(added.ok, !added.ok ? added.message : '');
+  return added.drawing;
+};
+
+/** Sides, a top over them, a base, a shelf across, an upright above it: every stroke a little crooked. */
+function wardrobe(): SketchDrawing {
+  let d = emptyDrawing(60);
+  d = draw(d, [10.6, 1.2], [11.3, 199.3]);
+  d = draw(d, [109.6, .8], [110.2, 200.6]);
+  d = draw(d, [9.4, 199.4], [111.5, 200.3]);
+  d = draw(d, [14, 9.2], [104, 8.6]);
+  d = draw(d, [20, 100.4], [100, 101.3]);
+  d = draw(d, [61, 106], [60.4, 190]);
+  return d;
+}
+
+test('a stroke up or down is an upright, sideways a shelf, slanted an area; a short one is a tap', () => {
+  const d = emptyDrawing();
+  assert.equal(readDrag(d, { x: 0, y: 0 }, { x: 3, y: 80 }, TOL).kind, 'panel');
+  assert.equal((readDrag(d, { x: 0, y: 0 }, { x: 3, y: 80 }, TOL) as { panel: { axis: string } }).panel.axis, 'v');
+  assert.equal((readDrag(d, { x: 0, y: 50 }, { x: 90, y: 54 }, TOL) as { panel: { axis: string } }).panel.axis, 'h');
+  assert.equal(readDrag(d, { x: 0, y: 0 }, { x: 60, y: 80 }, TOL).kind, 'area');
+  assert.equal(readDrag(d, { x: 5, y: 5 }, { x: 6, y: 6 }, TOL).kind, 'tap');
+});
+
+test('boards snap: a side to the floor, the top to the sides\' tops and outer faces, a shelf face to face, an upright between two boards', () => {
+  const d = wardrobe(), [left, right, top, base, shelf, upright] = d.panels;
+  assert.equal(left!.from, 0, 'down to the floor');
+  const mm = (v: number) => Math.round(v * 10) / 10;
+  assert.equal(top!.from, mm(left!.at - T / 2), 'the top over the left side');
+  assert.equal(top!.to, mm(right!.at + T / 2), 'and over the right one');
+  assert.deepEqual([shelf!.from, shelf!.to], [mm(left!.at + T / 2), mm(right!.at - T / 2)], 'a shelf reaches face to face');
+  assert.deepEqual([upright!.from, upright!.to], [mm(shelf!.at + T / 2), mm(top!.at - T / 2)], 'an upright drawn inside a space crosses it');
+  assert.equal(base!.at, 8 + T / 2, 'the base snaps to the plinth');
+  assert.ok(d.panels.every(p => [p.at, p.from, p.to].every(v => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9)), 'whole millimetres');
+});
+
+test('the drawing is read as a piece: sides, top, base, and the boards between as its splits', () => {
+  const r = recognize(wardrobe());
+  assert.ok(r.sketch, JSON.stringify(r.problems));
+  assert.deepEqual(r.problems, []);
+  assert.deepEqual([...new Set(r.roles.values())].sort(), ['base', 'inner', 'side', 'top']);
+  assert.equal(r.cells.length, 3, 'below the shelf, and two spaces above it');
+  assert.equal(r.sketch!.w, Math.round((r.box!.x1 - r.box!.x0) * 10) / 10);
+});
+
+test('a slanted drag over a space sets how it closes; the mark stays with its space as boards come and go', () => {
+  let d = wardrobe();
+  const below = recognize(d).cells.find(c => c.rect.y0 < 50)!;
+  d = markSpace(d, below.rect, { front: 'open', fill: 'drawers', count: 4 });
+  const upper = recognize(d).cells.filter(c => c.rect.y0 > 50);
+  d = markSpace(d, upper[0]!.rect, { front: 'door', hinge: 'left' });
+  d = markSpace(d, upper[1]!.rect, { front: 'door', glass: 'glass' });
+  const r = recognize(d), { design, leaves } = sketchToDesign(r.sketch!);
+  assert.deepEqual(r.cells.map(c => [c.cell.fill, c.cell.front]), [['drawers', 'open'], ['empty', 'door'], ['empty', 'door']]);
+  assert.deepEqual(sketchProblems(r.sketch!, design, leaves), []);
+  const hung = cabinetDoorLeaves(design, sectionWidths(design));
+  assert.equal(hung.length, 2);
+  assert.ok(hung.some(l => l.decorId), 'the glass door hangs in a glass decor');
+  for (const mp of [makePiece(alone(design), 1)]) assert.deepEqual(mp && verifyPiece(mp).map(f => f.kind + ': ' + f.what), []);
+  // Take out the upright: the two spaces above become one, which keeps a door.
+  const upright = d.panels.at(-1)!;
+  const merged = recognize(removePanel(d, upright.id));
+  assert.equal(merged.cells.length, 2);
+  assert.equal(merged.cells[1]!.cell.front, 'door');
+});
+
+test('moving a side stretches the boards resting on it; a board that stops short is named', () => {
+  const d = wardrobe(), right = d.panels[1]!;
+  const moved = movePanel(d, right.id, right.at + 20.04, TOL).drawing;
+  const top = moved.panels[2]!, shelf = moved.panels[4]!;
+  assert.equal(top.to, Math.round((right.at + 20 + T / 2) * 10) / 10);
+  assert.equal(shelf.to, Math.round((right.at + 20 - T / 2) * 10) / 10);
+  assert.ok(recognize(moved).sketch);
+  let loose = draw(wardrobe(), [30, 40], [30, 60]);
+  const r = recognize(loose);
+  assert.ok(r.problems.some(p => /stops short/.test(p.message)));
+  loose = removePanel(loose, loose.panels.at(-1)!.id);
+  assert.deepEqual(recognize(loose).problems, []);
+  assert.equal(panelNear(d, d.panels[0]!.at + 1, 50, 2)?.id, d.panels[0]!.id);
+});
+
+test('until there are two sides and a top, the drawing says what to draw next', () => {
+  assert.match(recognize(emptyDrawing()).problems[0]!.message, /two sides/);
+  let d = draw(emptyDrawing(), [0, 0], [0, 200]);
+  d = draw(d, [100, 0], [100, 200]);
+  assert.match(recognize(d).problems[0]!.message, /top/);
+});
+
+test('a sketch drawn out reads back as the same sketch: catalog pieces and redraws keep every space', () => {
+  const s: Sketch = { ...newSketch(110, 220, 60), fronts: { style: 'shaker' }, root: { axis: 'v', at: 53.2,
+    a: { axis: 'h', at: 170, a: { fill: 'rail', front: 'door', hinge: 'left' }, b: { fill: 'empty', front: 'door', glass: 'mirror' } },
+    b: { axis: 'h', at: 60, a: { fill: 'drawers', count: 3, front: 'open' }, b: { fill: 'shelves', count: 3, front: 'door' } } } };
+  const r = recognize(drawingFromSketch(s, { x: 40 }));
+  assert.deepEqual(r.problems, []);
+  assert.deepEqual(r.sketch, s);
+  assert.equal(layoutSketch(r.sketch!).cells.length, 4);
+});
+
+test('every ready sketch in the catalog builds, passes its rules and is buildable, and reads back from its drawing', async () => {
+  const { SKETCH_CATALOG } = await import('../../src/domain/sketch/sketch-catalog');
+  assert.ok(SKETCH_CATALOG.length >= 10);
+  for (const t of SKETCH_CATALOG) {
+    const { design, leaves } = sketchToDesign(t.sketch);
+    assert.deepEqual(sketchProblems(t.sketch, design, leaves), [], t.name);
+    const mp = makePiece(alone(design), 1);
+    assert.deepEqual(mp && verifyPiece(mp).map(f => f.kind + ': ' + f.what), [], t.name);
+    assert.deepEqual(recognize(drawingFromSketch(t.sketch)).sketch, t.sketch, t.name + ' reads back');
+  }
+});

@@ -1,49 +1,53 @@
 # Sketch: a piece drawn from the front
 
-A person draws a wardrobe or storage piece face on, as on paper: a frame, lines that become boards, a tap to fill a space
-or close it. The sketch is checked against the editor's own rules as it is drawn and built as one undo step. A piece
-already in the scene opens as a sketch to be redrawn (its **Sketch** tool).
+Drawn as on paper, the way Flatma Sketch works (studied on flatma.com/en/sketch, December 2026): a blank, dark sheet with
+a grid and a floor line. Every drag is a board: **up or down an upright, sideways a shelf**. A **slanted drag** over a
+space (or a tap on it) opens its menu: how the fronts are hung and made, a door hinged left or right, a pair, glass or
+mirror, drawers, what stands inside. Boards snap to the boards they meet and show their sizes as they are drawn. The
+drawing is read as a piece as it is made, checked by the editor's own rules, and **Create 3D model** builds it as one
+undo step. A piece in the scene opens as a sketch with its **Sketch** tool (**Update piece**).
 
 ## Where it lives
 
 | Part | File | What it does |
 |---|---|---|
-| Model | `src/domain/sketch/sketch.ts` | The sketch: outer size and a tree of boards (`SketchSplit`: axis, centre line, two sides) ending in spaces (`SketchCell`: fill, count, front, hinge). Layout of spaces and boards, bays. |
-| Edits | `src/domain/sketch/sketch-edits.ts` | Add, move, take out a board; fill a space; close it; resize the frame; spread boards evenly. Each returns the new sketch or why not. |
-| Strokes | `src/domain/sketch/sketch-stroke.ts` | What a hand-drawn stroke means: a tap, a line (straightened), a box, a scribble. |
-| Rules | `src/domain/sketch/sketch-rules.ts` | Problems, each with its space and the fix: frame sizes, at most 6 bays, the least space (one that takes a shelf), drawer and shelf counts from the fittings' own limits, a rail's height, the door leaf limit. |
-| To a design | `src/domain/sketch/sketch-design.ts` | Bays from the full-height uprights, the other boards as dividers, fittings per space, doors as each opening's `fronts.leaves` (0 leaves: open). Keeps the rest of the piece it redraws. |
-| From a design | `src/domain/sketch/sketch-read.ts` | A design back as a sketch, or why it cannot be one (a shaped top, a board that stops short, mixed fittings in one space). |
+| Drawing | `src/domain/sketch/sketch-panels.ts` | Boards drawn one by one (`SketchPanel`: axis, centre line, ends) and marks (what a space holds and how it closes, at a point in it). `readDrag`: a drag as a tap, a board or an area; `snapPanel`: a board's line and ends snapped with `resolveAlignment` (other boards' lines, the middle between two, a board's end, the plinth; faces, ends, the floor; across the whole space when drawn inside one). Move (the boards resting on it follow), remove, `markSpace`. |
+| Recognition | `src/domain/sketch/sketch-recognize.ts` | The drawing as a piece: outermost uprights are the sides, the highest board across them the top, a board at plinth height the base; every board between splits the space it crosses. Names boards that stop short or stand outside. `drawingFromSketch` draws a sketch back out (redraw, catalogue). |
+| Model | `src/domain/sketch/sketch.ts` | The piece as a tree of splits ending in spaces (`SketchCell`: fill, count, front, hinge, glass), and its fronts' style and overlay. |
+| Rules | `src/domain/sketch/sketch-rules.ts` | Frame sizes, at most 6 bays, the least space, drawer and shelf counts from the fittings' limits, a rail's height, the door leaf limit. |
+| To and from a design | `sketch-design.ts`, `sketch-read.ts` | Bays, dividers, fittings, door openings (`fronts.leaves`, 0 leaves open, glass and mirror leaves in the catalogue's glass decors). A regular wardrobe reads back. |
+| Catalogue | `src/domain/sketch/sketch-catalog.ts` | Ready sketches: wardrobes (2, 2 mirror, 3, 4 doors), open sections, storage pieces sized from `PIECE_PRESETS`. |
+| Edits | `src/domain/sketch/sketch-edits.ts` | `resizeFrame`: the piece at a new outer size, boards in proportion. |
 | Commands | `src/application/commands/sketch-commands.ts` | Check, apply, read the selected piece, redraw it as one undo step. |
-| Sheet | `src/presentation/sketch/` | `sketch-sheet.ts` (gestures, tools, its own undo), `sketch-drawing.ts` (the SVG elevation), `sketch-panel.ts` (the picked space or board), `sketch-wiring.ts` (entry points), `sketch.css`. |
-| Spec | `wardrobes[].layout` in `src/domain/spec/design-spec.ts`, schema `infrastructure/serialization/sketch-schema.ts` | The same tree in a design spec, built by `buildFromSpec` with the same code. |
+| Sheet | `src/presentation/sketch/` | `sketch-sheet.ts` (gestures, tools, own undo), `sketch-canvas.ts` (the drawing as SVG), `sketch-front-menu.ts`, `sketch-catalog-bar.ts`, `sketch-view.ts` (pan, zoom, fit), `sketch-sheet-markup.ts`, `sketch-wiring.ts` (entry points), `sketch.css`. |
+| Spec | `wardrobes[].layout` in `src/domain/spec/design-spec.ts` | The tree in a design spec, built by `buildFromSpec` with the same code. |
 
 ## Coordinates
 
-Centimetres on whole millimetres. A board's `at` is its centre line in the carcass's clear interior: x from the inside face
-of the left side, y from the top of the base board. A space's rectangle is clear: board faces, not centre lines. This is how
-the carcass's own dividers are stored (bay coordinates), so the conversion is a shift, never a guess.
+Centimetres on whole millimetres. A drawing is in the room's front view: x to the right, y up from the floor; a board's
+`at` is its centre line. The tree is in the carcass's clear interior (x from the inside of the left side, y from the top
+of the base board), as the carcass's own dividers are stored.
 
 ## Using it
 
-- **Draw your own**, first tile of Add furniture, opens a 120 × 200 × 60 frame (a draft left unbuilt opens again).
-- **Sketch** in a selected wardrobe's toolbar opens it as a sketch; **Update piece** redraws it.
-- Tools: Draw (a line is a board, a tap picks), Shelves and Drawers (a tap adds, again for more), Rail, Doors (open → one leaf
-  hinged on the side tapped, when the leaf rule allows → a pair → open), Erase. A line always draws a board and a scribble
-  always rubs out, whatever the tool. Drag a board to move it; type its clear size in the panel.
-- Build it / Update piece is enabled only when nothing is left to put right.
+- **Draw your own**, the first tile of Add furniture, opens a blank sheet (a draft left unbuilt opens again).
+- Top left: Undo, Redo, Select (V: drag a board to move it, the boards on it follow; drag the sheet to pan), Draw (D),
+  Delete, Hide the fronts (see inside), Fit. Top right: the piece's width and height once it is a piece, and depth.
+- The menu offers only what the rules allow: one door only where one leaf can span the space, a pair only where two can,
+  only the drawer counts that fit.
+- Wheel or two fingers zoom; on a phone the catalogue starts folded and the menu is a sheet at the bottom.
 
 ## Tests
 
-`tests/architecture/sketch.test.ts`: the conversion (bays close on the width, dividers, fittings, fronts), the round trip,
-buildability (`verifyPiece` in every joint system and back), edits, strokes, rules, and the spec's `layout`.
+`tests/architecture/sketch-drawing.test.ts`: strokes read as boards or areas, snapping, recognition, marks staying with
+their space, moving, loose boards, the round trip, and every catalogue sketch built and buildable.
+`tests/architecture/sketch.test.ts`: the tree to a design, fronts, read back, buildability in every joint system, rules,
+resizing, the spec's `layout`.
 
 ## Known limits
 
-- Wardrobes and storage pieces only; kitchen units and shaped tops are not drawn.
-- Shelves and drawers are spread evenly over their space; a space holds one kind of fitting. A shelf drawn as a line with
-  the Shelves tool adds one to the space rather than placing it where drawn.
-- A redraw respaces shelves and drawers evenly; a piece planned by Auto design usually mixes fittings in a bay and cannot
-  be redrawn (the tool says why).
-- No 3D preview inside the sheet: the piece is seen in 3D once built.
+- One piece per sketch, standing on the floor (no wall units, no runs of units); wardrobes and storage pieces only.
+- No sliding, lift-up or flap-down doors yet, and no board thickness to choose (18 mm); fronts' style and overlay are the
+  piece's own.
+- Shelves and drawers are spread evenly over their space, one kind per space.
 - No photo of a paper sketch yet (planned as a paid feature in `credit-catalog.ts`).

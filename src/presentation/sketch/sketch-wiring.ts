@@ -1,14 +1,16 @@
 import { createSketchCommands } from '../../application/commands/sketch-commands';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
-import { layoutSketch, newSketch, sketchBays, type Sketch } from '../../domain/sketch/sketch';
+import { layoutSketch, sketchBays, type Sketch } from '../../domain/sketch/sketch';
+import { emptyDrawing, type SketchDrawing } from '../../domain/sketch/sketch-panels';
+import { drawingFromSketch } from '../../domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import type { SketchProblem } from '../../domain/sketch/sketch-rules';
 import { createSketchSheet } from './sketch-sheet';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
 
-/** Where a new sketch starts: a frame a person can draw a wardrobe or a cupboard in, resized from its fields. */
-const START = { w: 120, h: 200, d: 60 } as const;
+/** A new sketch starts blank, as a sheet of paper, at a wardrobe's depth. */
+const START_DEPTH = 60;
 
 export interface SketchWiringPorts {
   readonly dom: SketchSheetPorts['dom'] & Pick<ReturnType<typeof import('../editor/editor-dom').createEditorDom>, '$'>;
@@ -33,13 +35,13 @@ export interface SketchWiringPorts {
  */
 export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track }: SketchWiringPorts) {
   const commands = createSketchCommands({ active, checkpoint });
-  let mode: 'new' | 'redraw' = 'new', opened = 0, draft: Sketch | null = null, built = false;
+  let mode: 'new' | 'redraw' = 'new', opened = 0, draft: SketchDrawing | null = null, built = false;
   const sheet = createSketchSheet({
     dom, lifetime, toast,
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
     finish,
     // A new piece left unbuilt is kept as a draft: Draw your own opens on it again.
-    shown: open => { if (open) closePanels(); else if (mode === 'new' && !built && sheet.sketch) draft = sheet.sketch; },
+    shown: open => { if (open) closePanels(); else if (mode === 'new' && !built && sheet.drawing.panels.length) draft = sheet.drawing; },
   });
 
   function finish(sketch: Sketch): readonly SketchProblem[] {
@@ -67,7 +69,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'new';
     built = false;
     opened = performance.now();
-    sheet.open(draft ?? newSketch(START.w, START.h, START.d), 'Build it');
+    sheet.open(draft ?? emptyDrawing(START_DEPTH), 'Create 3D model');
     track('sketch_opened', { mode });
   }
   function openRedraw() {
@@ -75,7 +77,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     if ('message' in read) { toast(read.message); return; }
     mode = 'redraw';
     opened = performance.now();
-    sheet.open(read.sketch, 'Update piece');
+    sheet.open(drawingFromSketch(read.sketch), 'Update piece');
     track('sketch_opened', { mode });
   }
   // "Draw your own" lives in sheets drawn by other presenters (Add furniture): one delegated listener finds it.

@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newSketch, layoutSketch, sketchBays, sketchInterior, type Sketch } from '../../src/domain/sketch/sketch';
+import { newSketch, sketchBays, type Sketch } from '../../src/domain/sketch/sketch';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
-import { addBoard, moveBoard, moveRange, removeBoard, resizeFrame, setFill, setFront, spreadEvenly } from '../../src/domain/sketch/sketch-edits';
-import { defaultCount, fillRange, sketchProblems, SKETCH_MIN_SPACE } from '../../src/domain/sketch/sketch-rules';
-import { readStroke } from '../../src/domain/sketch/sketch-stroke';
+import { resizeFrame } from '../../src/domain/sketch/sketch-edits';
+import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { fitting } from '../../src/domain/wardrobe/fittings';
@@ -93,33 +92,6 @@ for (const [name, sketch] of FIXTURES) test(`buildable as set out: the ${name} s
   }
 });
 
-test('boards land on whole millimetres, never leave a space too small to take a shelf, and move within reach', () => {
-  const { W, H } = sketchInterior(newSketch(100, 200, 60));
-  let s = must(addBoard(newSketch(100, 200, 60), 3, 100, 'v'));
-  const first = s.root as { at: number };
-  assert.equal(first.at, SKETCH_MIN_SPACE.w + PANEL / 2, 'held a least space from the side');
-  s = must(addBoard(s, 60, 100.04, 'h'));
-  assert.equal(layoutSketch(s).boards[1]!.split.at, 100, 'whole millimetres');
-  assert.ok(!addBoard(must(addBoard(newSketch(60, 200, 60), 30, 100, 'v')), 10, 100, 'v').ok, 'a space too narrow for another upright says so');
-  const range = moveRange(s, 'b')!;
-  assert.deepEqual(range, [SKETCH_MIN_SPACE.h + PANEL / 2, H - SKETCH_MIN_SPACE.h - PANEL / 2]);
-  assert.equal((must(moveBoard(s, 'b', 9999)) .root as { b: { at: number } }).b.at, range[1]);
-  assert.ok(layoutSketch(s).cells.every(c => c.rect.x1 <= W && c.rect.y1 <= H));
-});
-
-test('taking a board out keeps the larger side, and spaces keep what they hold as boards come and go', () => {
-  let s = must(setFill(newSketch(120, 200, 60), '', 'drawers'));
-  assert.equal((s.root as { count: number }).count, defaultCount('drawers', sketchInterior(s).H), 'drawers near their usual height');
-  assert.ok(fillRange('drawers', sketchInterior(s).H)![0] > 1, 'a tall space cannot be one drawer');
-  s = must(addBoard(must(setFill(newSketch(120, 200, 60), '', 'empty')), 60, 50, 'h'));
-  s = must(setFill(s, 'a', 'drawers', 2));
-  s = must(addBoard(s, 30, 120, 'v'));
-  assert.equal(layoutSketch(s).cells.length, 3);
-  const kept = must(removeBoard(s, ''));
-  assert.equal(layoutSketch(kept).cells.length, 2, 'the board low down goes with what stood under it; the upright above stays');
-  assert.deepEqual(must(setFront(s, 'a', 'door', 'right')).root, { ...s.root, a: { fill: 'drawers', count: 2, front: 'door', hinge: 'right' } });
-});
-
 test('the frame resizes with its boards in proportion, and refuses a size that crushes a space', () => {
   const s = must(resizeFrame(WARDROBE, { w: 200 }));
   assert.equal(sketchBays(s).length, 2);
@@ -127,20 +99,6 @@ test('the frame resizes with its boards in proportion, and refuses a size that c
   assert.ok(resizeFrame(WARDROBE, { w: 60 }).ok, 'two bays of 27 cm still take a shelf');
   assert.ok(!resizeFrame(WARDROBE, { w: 50 }).ok, 'two bays of 22 cm do not');
   assert.ok(!resizeFrame(WARDROBE, { w: 5000 }).ok);
-  const even = must(spreadEvenly(SIDEBOARD, ''));
-  const widths = sketchBays(even).map(b => Math.round((b.x1 - b.x0) * 10) / 10);
-  assert.ok(Math.max(...widths) - Math.min(...widths) <= .1, widths.join(', '));
-});
-
-test('a stroke is read for what it means: a tap, a wobbly line, a box, a scribble', () => {
-  assert.equal(readStroke([{ x: 10, y: 10 }, { x: 10.3, y: 10.2 }], 1)?.kind, 'tap');
-  const line = readStroke([{ x: 50, y: 10 }, { x: 52, y: 60 }, { x: 49, y: 120 }, { x: 51, y: 180 }], 1);
-  assert.deepEqual(line && line.kind === 'line' && [line.axis, line.at], ['v', 50.5]);
-  const flat = readStroke([{ x: 5, y: 80 }, { x: 60, y: 83 }, { x: 110, y: 79 }], 1);
-  assert.deepEqual(flat && flat.kind === 'line' && [flat.axis, flat.at], ['h', 80]);
-  assert.equal(readStroke([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 200 }, { x: 0, y: 200 }, { x: 2, y: 3 }], 1)?.kind, 'box');
-  const rub = [0, 1, 2, 3, 4, 5].flatMap(k => [{ x: 10, y: 50 + k }, { x: 40, y: 51 + k }]);
-  assert.equal(readStroke(rub, 1)?.kind, 'scribble');
 });
 
 test('a sketch that cannot be built says what to put right, space by space', () => {
@@ -154,7 +112,10 @@ test('a sketch that cannot be built says what to put right, space by space', () 
   const low: Sketch = { ...newSketch(100, 100, 60), root: { fill: 'rail', front: 'open' } };
   assert.match(sketchProblems(low, sketchToDesign(low).design)[0]!.message, /rail needs/);
   let many = newSketch(600, 200, 60);
-  for (let x = 40; x < 590; x += 60) many = must(addBoard(many, x + 1, 100, 'v'));
+  // Ten full-height uprights: eleven bays.
+  let root: Sketch['root'] = { fill: 'empty', front: 'open' };
+  for (let x = 580; x >= 40; x -= 60) root = { axis: 'v', at: x, a: { fill: 'empty', front: 'open' }, b: root };
+  many = { ...many, root };
   assert.ok(sketchProblems(many, sketchToDesign(many).design).some(p => /At most 6 bays/.test(p.message)));
 });
 
