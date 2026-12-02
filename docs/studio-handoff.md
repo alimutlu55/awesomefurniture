@@ -60,7 +60,8 @@ phone), no noisy UI (no label backgrounds, no overlapping text), never claim don
 | Domain | `src/domain/studio/studio.ts` | Model, limits, defaults, `wallLine`, `wallBox`, `wallExtent`, `wallFace` (inside length), `studioBounds`, `nextId` |
 | Domain | `src/domain/studio/studio-templates.ts` | Built-in studios registry: wall, corner, alcove, bedroom, walk-in |
 | Domain | `src/domain/studio/studio-edit.ts` | Edits: move corner or wall, inside length, size, split, extend, merge corners, suggest a wall, openings, translate |
-| Domain | `src/domain/studio/studio-validation.ts` | `studioProblems` (worded as what to do), `openingRange` |
+| Domain | `src/domain/studio/studio-validation.ts` | `studioProblems` (worded as what to do) |
+| Domain | `src/domain/studio/opening-fit.ts`, `wall-face.ts` | Where an opening fits on its wall (`openingRange`, `openingPlaces`, `openingTopLimit`, `fitOpenings`); the wall's face with its doors and windows cut out |
 | Domain | `src/domain/studio/studio-obstacles.ts` | Walls as collision obstacles |
 | Domain | `src/domain/studio/studio-placement.ts` | `placeAgainstWall`, `pushOutOfWalls`, `snapToWall`, `wallSpot` (a wall's free stretch) |
 | Domain | `src/domain/studio/studio-ceiling.ts` | Ceilings: `ceilingAt`, `ceilingFrame`, `reachAt`, the `CEILING_SHAPES` registry, edits, validation |
@@ -202,9 +203,30 @@ rectangle each stands on) are compared, and walls joined at a corner need at lea
 with walls that already run into each other can still be edited, just not made worse. Suggested free-standing walls
 stay inside a closed room.
 
-Not done yet: a shape cannot be
-dragged from one wall to another; doors and windows are drawn in a wall's Shape editor but a sloped top can cut
-through them without a warning.
+Not done yet: a shape cannot be dragged from one wall to another.
+
+## Openings in a shaped wall
+
+A door, window, archway or wall item must stay inside its wall's shape (`domain/studio/opening-fit.ts`): the wall
+over its whole width, its side margin beside it included, reaches above its top by its top margin. On a plain wall
+that is the old rule (its height, 5 cm). On a shaped wall it is the drawn outline over the opening
+(`headroomAbove`, `geometry/profile-clearance.ts`), and a door, window or archway keeps at least its trim's width
+(`CASING_WIDTH`, 7 cm) above and beside it, so the trim never stands out past a slope or a step. A wall shaped from
+the side is no taller than its cross-section. A door or archway stands on the floor (`standsOnFloor`); a window is a
+hole with wall below it too.
+
+- Checked in `studioProblems`, so every edit is held to it: a slope or step drawn through a door stops there, and the
+  Shape editor's badge says why (`shape-editor-backend.ts` asks `studioProblem`); sliding a door under a slope,
+  lifting a window into it and lowering the wall are refused. Adding a door looks along a shaped wall for the nearest
+  place it fits (`openingPlaces`); with none, there is no room for it. A window's "From ceiling" is measured to the
+  outline above it.
+- Rooms saved before the rule, when a shape could be drawn through a door, are repaired as they are read
+  (`fitOpenings`, from `cleanStudio`): the opening moves along its wall to the nearest place it fits as it is; else it
+  stands where the wall is tallest for it, lowered to fit; else, with no room anywhere, it is left out. Valid rooms come
+  back unchanged.
+- The wall's face is built as data (`domain/studio/wall-face.ts`): doors and archways are notches from the floor of
+  the outline, windows are holes inside it. A hole that crossed the outline used to make three.js triangulate the face
+  wrongly: a phantom wall above the slope and lines crossing it from the corner to the door.
 
 ## Fixtures (toilets, basins)
 
