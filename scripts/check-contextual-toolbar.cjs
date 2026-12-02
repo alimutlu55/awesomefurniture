@@ -26,7 +26,14 @@ const assert=require('node:assert/strict');
     Object.defineProperty(window.visualViewport,'offsetTop',{configurable:true,get:()=>110});
     window.visualViewport.dispatchEvent(new Event('resize'));
    },keyboardHeight);
-   await page.waitForTimeout(100);
+   // Focus and sheet styling settle on animation frames; sample the visible keyboard state, not a fixed delay.
+   await page.waitForFunction(()=>{
+    const host=document.querySelector('#editor-root'),root=host?.shadowRoot;
+    const app=root?.querySelector('[data-editor-id="app"]'),sheet=root?.activeElement?.closest('.mobile-bottom-sheet');
+    return host?.hasAttribute('data-keyboard-open') && app && sheet
+     && getComputedStyle(app).backgroundImage==='none'
+     && getComputedStyle(app).backgroundColor===getComputedStyle(sheet).backgroundColor;
+   },null,{timeout:3000});
    assert.equal(await field.evaluate(e=>e.getRootNode().activeElement===e),true);
    assert.equal(await toolbar.isVisible(),false,'Keyboard preserves focused input and hides toolbar');
    const editorBox=await page.locator('#editor-root').boundingBox(),inputBox=await field.boundingBox();
