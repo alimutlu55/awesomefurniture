@@ -71,7 +71,7 @@ const assert=require('node:assert/strict');
    await checkActionSlots();
    await selected();
    assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
-   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','make','more']);
+   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','sketch','make','more']);
    assert.equal(await page.locator('.lbl.add').isVisible(),true,'First tap shows internal Add item');
    await toolbar.locator('[data-action="add-item"]').click();
    assert.equal(await el('pop2').isVisible(),true,'Add item opens the fitting catalogue');
