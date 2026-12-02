@@ -42,7 +42,7 @@ try {
       const panel = page.locator('.paint-picker');
       // Popular first, with the colours named one by one; the makers' colours load when the panel first opens.
       await panel.locator('[data-row="popular"] [data-paint-id="flugger:S1002-Y50R"]').waitFor();
-      assert.equal(await panel.locator('[data-paint-scope="wall"]').getAttribute('aria-selected'), 'true', 'a fresh wall paints only itself');
+      assert.equal(await panel.locator('.mp-part').count(), 1, 'one tile: the selected wall as it is');
       // Nothing runs past the panel's edge: the layout is Finish's, without a row of chips.
       const panelBox = await page.locator('[data-editor-id="left"]').boundingBox();
       const overflow = await panel.locator('button:visible').evaluateAll((bs, right) => bs.filter(b => b.getBoundingClientRect().right > right + 1).length, panelBox.x + panelBox.width);
@@ -52,14 +52,15 @@ try {
       await panel.locator('[data-wall-finish="satin"]').click();
       let painted = (await walls()).filter(w => w.paint === 'flugger:S1002-Y50R' && w.color === '#e3ded7' && w.finish === 'satin');
       assert.equal(painted.length, 1, 'one wall takes the paint and the sheen');
-      assert.equal(await panel.locator('[data-paint-scope="wall"] b').textContent(), 'S1002-Y50R');
-      assert.equal(await panel.locator('[data-paint-scope="wall"] small').textContent(), 'This wall · Satin');
+      assert.equal(await panel.locator('[data-paint-current] b').textContent(), 'S1002-Y50R');
+      assert.equal(await panel.locator('[data-paint-current] small').textContent(), 'This wall · Satin');
       const card = panel.locator('[data-row="popular"] [data-paint-id="flugger:S1002-Y50R"] b');
       assert.equal(await card.evaluate(b => getComputedStyle(b.parentElement).backgroundColor), 'rgb(255, 255, 255)', 'a tapped card stays white');
       assert.equal(await panel.locator('[data-paint-id="flugger:S1002-Y50R"]').first().getAttribute('aria-pressed'), 'true');
       assert.deepEqual((await read()).wardrobes, furniture, 'paint never moves or resizes furniture');
       // Search finds a maker by name; a family's count opens it in place, with more a page at a time.
       await panel.locator('[data-mp-search]').click();
+      assert.equal(await panel.locator('[data-paint-current]').isVisible(), false, 'searching, the wall\'s tile gives way to the results');
       await panel.locator('.mp-search').fill('farrow ball');
       assert.ok(await panel.locator('[data-row="results"] .mp-card').count() >= 60, 'Farrow & Ball found by name');
       assert.equal(await panel.locator('.mp-card:not([data-paint-id^="farrow-ball:"])').count(), 0, 'only Farrow & Ball');
@@ -73,22 +74,26 @@ try {
       assert.equal(await panel.locator('[data-row="green"] .mp-card').count(), 60);
       await panel.locator('[data-paint-more="green"]').click();
       assert.equal(await panel.locator('[data-row="green"] .mp-card').count(), 120);
-      // All walls, from search.
-      await panel.locator('[data-paint-scope="all"]').click();
+      // A colour from search paints the selected wall; More › All walls gives every wall its colour and sheen.
+      assert.equal(await panel.locator('[data-paint-current]').isVisible(), true, 'the tile is back once search closes');
       await panel.locator('[data-mp-search]').click();
       await panel.locator('.mp-search').fill('clay 01');
       await panel.locator('[data-row="results"] [data-paint-id="flugger:FL0801"]').click();
-      assert.ok((await walls()).every(w => w.paint === 'flugger:FL0801' && w.color === '#e9e4db'), 'every wall takes Clay 01');
+      assert.equal((await walls()).filter(w => w.paint === 'flugger:FL0801').length, 1, 'only the selected wall takes Clay 01');
+      await panel.locator('[data-mp-cancel]').click();
+      if (!await panel.locator('.mp-more-section').evaluate(d => d.open)) await panel.locator('.mp-more-section > summary').click();
+      await panel.locator('[data-paint-all]').click();
+      assert.ok((await walls()).every(w => w.paint === 'flugger:FL0801' && w.color === '#e9e4db' && w.finish === 'satin'), 'every wall takes Clay 01, satin');
+      assert.equal(await panel.locator('[data-paint-all]').isDisabled(), true, 'nothing left to copy');
       await page.keyboard.press('ControlOrMeta+z');
-      painted = (await walls()).filter(w => w.paint === 'flugger:S1002-Y50R');
-      assert.equal(painted.length, 1, 'one undo puts back the walls as they were');
+      assert.equal((await walls()).filter(w => w.paint === 'flugger:FL0801').length, 1, 'one undo puts back the walls as they were');
       await page.keyboard.press('ControlOrMeta+Shift+z');
       assert.ok((await walls()).every(w => w.paint === 'flugger:FL0801'));
       assert.deepEqual((await read()).wardrobes, furniture);
       assert.equal(await page.getByText('A wardrobe is in the way.', { exact: false }).count(), 0);
       assert.deepEqual(errors, []);
       await page.screenshot({ path: `${output}/paint-behind-furniture-${phone ? 'phone' : 'desktop'}.png` });
-      console.log(`PASS ${width}px: makers' paints in rows, every control inside the panel, wall and all walls, sheen under More, a maker by search, a row opened in place, undo/redo behind overlapping furniture`);
+      console.log(`PASS ${width}px: makers' paints in rows, every control inside the panel, the selected wall's own tile (gone while searching), sheen and all walls under More, a maker by search, a row opened in place, undo/redo behind overlapping furniture`);
     } catch (error) {
       await page.screenshot({ path: `${output}/failure-${width}.png` }); throw error;
     } finally { await page.close(); }
