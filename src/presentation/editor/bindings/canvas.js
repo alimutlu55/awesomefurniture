@@ -3,6 +3,7 @@
 import { cancelCanvasSession, releaseCanvasPointer } from './canvas-pointer-lifecycle.js';
 import { fittingAtOpening } from '../scene-picking.js';
 import { pointerTapSlop } from '../interaction-state.js';
+import { wheelZoom } from '../../viewport/wheel-zoom';
 export { bindCanvasPointercancel, bindCanvasLostpointercapture, bindCanvasGestureBlur } from './canvas-pointer-lifecycle.js';
 /** DOM event bindings call application commands through the mounted view ports. */
 /** @param {import('./canvas.ports').ObserveViewportSizePorts} ports */
@@ -276,9 +277,10 @@ export function bindCanvasWheel({ dom, camera, interactions, interactionState, r
         if (interactionState.drag?.started || interactionState.dividerGesture || interactionState.itemEdgeGesture || interactionState.wardrobeGesture || interactionState.rotationGesture) {
             return;
         }
+        const zoom = wheelZoom(e, resources.cv?.clientHeight ?? 0);
+        if (!zoom) return;
         interactions.cancelMovement();
-        const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? resources.cv.clientHeight : 1);
-        camera.cameraZoom(Math.exp(Math.max(-.35, Math.min(.35, pixels * .0015))), e);
+        camera.cameraZoom(zoom.factor, e, zoom.response);
     }, { passive: false });
 }
 /** @param {import('./canvas.ports').BindCanvasPointerleavePorts} ports */

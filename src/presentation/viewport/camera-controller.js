@@ -11,10 +11,8 @@ export function createCameraController({ dom, clock = performance, inspector, pi
     let mobileInspectorFraming = false, holdScale = false;
     /** A box being framed (the whole room): fitted again when the view changes size, as a sheet closes. */
     let boxFraming = null;
-    let wardrobeFraming = false;
-    let frontFraming = false;
-    let mobileSelectionFraming = false;
-    let lastViewWidth = 0, lastViewHeight = 0;
+    let wardrobeFraming = false, frontFraming = false, mobileSelectionFraming = false;
+    let lastViewWidth = 0, lastViewHeight = 0, zoomResponse = 18;
     /** @param {{ instant?: boolean; az?: number; el?: number; padding?: number }} options */
     const fit = (options = {}) => {
         camRelease();
@@ -335,11 +333,12 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         cameraState.tgtY = target.y;
         cameraState.dist = next;
     }
-    function cameraZoom(factor, pointer = null) {
+    function cameraZoom(factor, pointer = null, response = 18) {
         if (!Number.isFinite(factor) || factor <= 0) return;
         const base = cameraState.zoomTarget ?? cameraState.dist, from = cameraState.zoomFocus ?? cameraState.tgt.clone();
         const anchor = pointer && factor < 1 ? cameraZoomPoint(pointer) : null;
         camRelease();
+        zoomResponse = response;
         // Zooming out heads for the middle of the studio (zoom-out.ts); zooming in with a pointer anchors under the cursor.
         const all = factor > 1 && !assemblyStudio() && overview();
         cameraState.zoomAnchor = anchor;
@@ -368,7 +367,7 @@ export function createCameraController({ dom, clock = performance, inspector, pi
             if (t === 1) { cameraState.camGoal = null; cameraState.camRestore = null; }
         }
         if (cameraState.zoomTarget !== null) {
-            const k = cameraState.reducedCameraMotion.matches ? 1 : 1 - Math.exp(-dt * 18);
+            const k = cameraState.reducedCameraMotion.matches ? 1 : 1 - Math.exp(-dt * zoomResponse);
             cameraZoomDistance(Math.exp(Math.log(cameraState.dist) + (Math.log(cameraState.zoomTarget) - Math.log(cameraState.dist)) * k));
             if (cameraState.zoomFocus) { cameraState.tgt.lerp(cameraState.zoomFocus, k); cameraState.tgtY = cameraState.tgt.y; }
             if (Math.abs(cameraState.dist - cameraState.zoomTarget) < .05) {
