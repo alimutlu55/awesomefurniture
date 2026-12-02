@@ -10,7 +10,7 @@ import { isFixture, kitchenUnit, type KitchenUnitKey } from '../../domain/kitche
 import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { fitting } from '../../domain/wardrobe/fittings';
+import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { roomHeight, wallLine } from '../../domain/studio/studio';
@@ -116,7 +116,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       return keep(local ?? placeAlone(structuredClone(fresh), spot) ?? near ?? placeAlone(fresh), preset.name);
     },
 
-    /** A copy of the selected unit beside it, with its appliances turned into plain storage. */
+    /** A copy of the selected unit beside it, including its appliances and front settings. */
     duplicateKitchenUnit(idToCopy = getScene().activeWardrobe): EditorCabinet | null {
       const original = getScene().wardrobes.find(unit => unit.id === idToCopy);
       if (!original || !isKitchenUnit(original)) return null;
@@ -155,6 +155,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     /**
      * Extends the selected unit's run by one step on `side` (what clicking the `+` grip does):
      * 1. If a full-width copy fits and its front is not blocked by a perpendicular kitchen run, places that copy.
+     *    An appliance unit requires this full-width copy; it never becomes a different cabinet to fill a gap.
      * 2. If at least 30 cm is free in front of any perpendicular run, fits a narrower cabinet (`30..w cm`) into that space.
      * 3. Otherwise, if at least 5 cm is free (either a narrow end-of-run gap `< 30 cm` or a dead corner pocket behind a
      *    perpendicular kitchen run), fits a flush Corner / Filler cover (`createKitchenCover`) that carries the continuous
@@ -194,6 +195,10 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       };
       if (fitsWidth(original.state.w) && !blockedInFront(original.state.w)) {
         return this.arrayKitchenUnit(1, side, recordHistory) ? scene.wardrobes[scene.wardrobes.length - 1]! : null;
+      }
+      if (original.state.secs.some(items => items.some(item => hasTrait(item.k, 'appliance')))) {
+        report('There is no room for an identical appliance cabinet on this side.');
+        return null;
       }
       let clearW = 0, unblockedW = 0, pocketW = 0;
       const maxSearch = Math.max(original.state.w, 65);

@@ -120,3 +120,8 @@ Money is only ever recorded by the Worker (`server: true`): a browser cannot cla
 - An event sent while the page closes in its first moment may go without the access token: it is then stored as a guest.
 - Marketing pages send nothing (search-discovery.md); their visits are in Cloudflare Web Analytics, and the editor records
   the marketing page someone came from (`entry_source`, `referrer_path`).
+
+Startup failures include the browser family and major version, the browser's automation flag, and a WebGL failure
+category when context creation fails. The renderer retries without antialiasing before giving up. Raw driver messages
+and graphics-device identifiers are omitted. Older events contain only `reason`, so their exact graphics failure
+cannot be reconstructed from analytics.

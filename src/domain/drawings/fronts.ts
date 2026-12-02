@@ -6,7 +6,8 @@ import { cabinetDoorLeaves, leafGlass } from '../wardrobe/door-layout';
 import type { HingeKind } from '../wardrobe/hinges';
 import { fitting, hasTrait, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, hingedLeaves, itemHingeSide, kitchenFrontRect, kitchenHinge, shelfHeights } from '../kitchen/kitchen-fronts';
+import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, fullHeightFridgeHousing,
+  hingedLeaves, itemHingeSide, kitchenFrontRect, kitchenHinge, shelfHeights } from '../kitchen/kitchen-fronts';
 import { cargoPulloutGeometry, type CargoPullout } from '../kitchen/cargo-pullout';
 import { isKitchen } from '../furniture/furniture';
 import { type FaceWidth } from '../kitchen/corner-widths';
@@ -84,7 +85,8 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         if (hasTrait(it.k, 'hanging')) inside.push({ kind: 'rail', x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y1 - RAIL_DROP, y1: pos.y1 - RAIL_DROP });
         continue;
       }
-      const r = kitchenFrontRect(design.unit, cx, pos.y0, pos.w, it.h, { bottom: interiorFloorOf(design), top: design.h - PANEL }, { left: PANEL, right: design.w - PANEL });
+      const r = kitchenFrontRect(design.unit, cx, pos.y0, pos.w, it.h, { bottom: interiorFloorOf(design), top: design.h - PANEL },
+        { left: PANEL, right: design.w - PANEL }, fullHeightFridgeHousing(design));
       if (it.k === 'fridge' && design.fridgeSplit && design.fridgeSplit >= r.y1 - r.y0) invalidFridgeSplit = true;
       const opens = def.opens ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
       const name = (def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide(it, design), explicit = !!(it.hinge ?? design.doorHang);

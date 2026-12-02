@@ -8,7 +8,7 @@ import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { plinthOf } from '../../domain/wardrobe/carcass';
 import { cornerCabinetWidths, cornerReturnJoints } from '../../domain/kitchen/corner-widths';
-import { kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
+import { fullHeightFridgeHousing, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
 import { automaticInstallationParts } from '../../domain/kitchen/automatic-installation';
 import { installationCollisionSolids } from '../../domain/kitchen/installation-collision';
 import { automaticEndPanels, rememberEndPanels, sidePanelThickness } from '../../domain/kitchen/end-panels';
@@ -64,7 +64,8 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
         let found = false, valid = true;
         for (let i = 0; i < state.n; i++) rules.computeLayout(i).forEach((pos, j) => {
           const item = state.secs[i]![j]!; if (item.k !== 'fridge') return; found = true;
-          const front = kitchenFrontRect(state.unit, 0, pos.y0, pos.w, item.h, { bottom: interiorFloorOf(state), top: state.h - PANEL });
+          const front = kitchenFrontRect(state.unit, 0, pos.y0, pos.w, item.h, { bottom: interiorFloorOf(state), top: state.h - PANEL },
+            undefined, fullHeightFridgeHousing(state));
           if (requested >= front.y1 - front.y0) valid = false;
         });
         if (!found || !valid) return false;

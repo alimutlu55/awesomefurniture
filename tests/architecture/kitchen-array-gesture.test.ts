@@ -6,7 +6,6 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
-import { hasTrait } from '../../src/domain/wardrobe/fittings';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 
 /** A kitchen unit selected in a model, seen square on at 2 px per centimetre, with the gesture wired to fakes. */
@@ -45,10 +44,10 @@ test('pulling a grip adds copies as the pull passes most of a unit width, and le
   assert.equal(f.checkpoints.length, 1, 'one undo step for the whole pull');
   assert.equal(f.counts().added, 1, 'the view then shows the whole run');
   assert.equal((JSON.parse(f.checkpoints[0]!) as EditorScene).wardrobes.length, 1, 'undo returns to before the pull');
-  assert.match(f.toasts[0]!, /1 cabinet added, with plain storage in place of the appliances/);
+  assert.equal(f.toasts[0]!, '1 cabinet added');
   const copy = f.model.scene.wardrobes[1]!;
   assert.ok(Math.abs(copy.x - 60) < 1e-6, 'right beside it');
-  assert.ok(copy.state.secs[0]!.every(it => !hasTrait(it.k, 'appliance')), 'no hob or oven copied');
+  assert.deepEqual(copy.state.secs, f.model.scene.wardrobes[0]!.state.secs, 'the hob and oven are copied');
   assert.deepEqual(kitchenSpans(f.model.scene.wardrobes).filter(s => s.kind === 'worktop').map(s => s.length), [120], 'one worktop over both');
 });
 

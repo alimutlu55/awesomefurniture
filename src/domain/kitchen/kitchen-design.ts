@@ -79,33 +79,7 @@ export function createKitchenDesign(unitKey: KitchenUnitKey, presetKey?: string)
   return { ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey };
 }
 
-/**
- * Plain storage in place of an appliance, at the same height so the unit keeps its look: a drawer for a
- * shallow front, pan drawers for one lower than a cupboard door in a floor unit, a cupboard door otherwise.
- */
-export function plainStorageFor(item: EditorItem, unitKey: KitchenUnitKey | undefined): EditorItem[] {
-  const drawer = fitting('cutlery')!, pan = fitting('pan')!, door = fitting('cupboard')!;
-  if (item.h <= drawer.max) return [{ k: 'cutlery', h: Math.max(drawer.min, item.h), purpose: drawer.purpose }];
-  if (unitKey !== 'upper' && item.h < door.height) {
-    const n = Math.ceil(item.h / pan.max), h = Math.round(item.h / n * 100) / 100;
-    return Array.from({ length: n }, () => ({ k: 'pan' as ItemKind, h, purpose: pan.purpose }));
-  }
-  return [{ k: 'cupboard', h: Math.max(door.min, Math.min(door.max, item.h)), purpose: door.purpose }];
-}
-
-/** A duplicated unit keeps its size, sections and finish; appliances (sink, hob, oven, fridge) become plain storage. */
+/** A duplicate retains the cabinet's appliances, fittings, fronts, materials and construction. */
 export function duplicateKitchenDesign<T extends EditorDesign>(design: T): T {
-  const copy = structuredClone(design);
-  copy.secs = copy.secs.map(items => items.flatMap(item => {
-    if (!hasTrait(item.k, 'appliance')) return [item];
-    let y = item.y;
-    // Same place in the bay: its width and alignment, and a pinned height stacks the parts from there.
-    return plainStorageFor(item, copy.unit).map(plain => {
-      const placed: EditorItem = { ...plain, ...(item.w !== undefined ? { w: item.w } : {}), ...(item.x !== undefined ? { x: item.x } : {}),
-        ...(item.ax ? { ax: item.ax } : {}), ...(item.hinge ? { hinge: item.hinge } : {}), ...(y !== undefined ? { y } : {}) };
-      if (y !== undefined) y = Math.round((y + plain.h) * 100) / 100;
-      return placed;
-    });
-  }));
-  return copy;
+  return structuredClone(design);
 }
