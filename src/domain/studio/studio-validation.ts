@@ -1,6 +1,7 @@
 import { STUDIO_LIMITS as L, corner, wallLine } from './studio';
 import type { Studio, StudioOpening, StudioWall } from './studio';
 import { surfaceProblems } from './surface-profile';
+import { openingRange } from './opening-fit';
 import { ceilingProblems } from './studio-ceiling';
 import { WALL_FINISHES } from './studio-paint';
 import { PAINT_ID } from './paints/paint-catalogue';
@@ -72,12 +73,6 @@ function segmentsCross(a: P, b: P, c: P, d: P, shareCorner: boolean) {
   }
   if (((d1 > eps && d2 < -eps) || (d1 < -eps && d2 > eps)) && ((d3 > eps && d4 < -eps) || (d3 < -eps && d4 > eps))) return true;
   return (Math.abs(d1) < eps && onSegment(a, c, d)) || (Math.abs(d2) < eps && onSegment(b, c, d)) || (Math.abs(d3) < eps && onSegment(c, a, b)) || (Math.abs(d4) < eps && onSegment(d, a, b));
-}
-
-/** How far along the wall an opening may sit, given the wall's length. */
-export function openingRange(length: number, width: number, margin: number = L.openingMargin) {
-  const half = width / 2 + margin;
-  return { min: half, max: length - half };
 }
 
 function openingProblems(studio: Studio, o: StudioOpening): string[] {

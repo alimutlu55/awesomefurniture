@@ -11,6 +11,7 @@ import { addWallUtilityView } from './wall-utility-views';
 import { createFixtureViews } from './fixture-views';
 import { createFurnishingViews } from './furnishing-views';
 import { createLightShell } from './room-light-shell';
+import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
 
 /** Colours of the room (sRGB). Plain, light finishes so the wardrobe stays the subject. */
 const LOOK = Object.freeze({
@@ -343,27 +344,15 @@ function wallSolid(w: StudioWall, start: number, end: number, openings: readonly
   return twoViewGeometry([shape, ...holes], w.section.map(p => ({ x: p.t, y: p.y }))).translate(0, 0, w.thickness / 2);
 }
 
-/** A wall's face outline from `start` to `end` along it, `height` tall: doors and archways are notches
- * from the floor, windows are holes. */
+/** A wall's face (wall-face.ts) as a shape to extrude. */
 function faceOutline(start: number, end: number, height: number, openings: readonly StudioOpening[], outline?: readonly { t: number; y: number }[]) {
-  const holes = openings.filter(o => !isWallUtility(o.kind));
-  const shape = new THREE.Shape();
-  if (outline) {
-    shape.moveTo(outline[0]!.t, outline[0]!.y);
-    outline.slice(1).forEach(p => shape.lineTo(p.t, p.y)); shape.closePath();
-  } else {
-  shape.moveTo(start, 0);
-  for (const o of [...holes].filter(o => o.sill < 1).sort((p, q) => p.offset - q.offset)) {
-    const l = o.offset - o.width / 2, r = o.offset + o.width / 2, top = Math.min(height - 1, o.height);
-    shape.lineTo(l, 0); shape.lineTo(l, top); shape.lineTo(r, top); shape.lineTo(r, 0);
-  }
-  shape.lineTo(end, 0); shape.lineTo(end, height); shape.lineTo(start, height); shape.lineTo(start, 0);
-  }
-  for (const o of holes.filter(o => outline || o.sill >= 1)) {
-    const hole = new THREE.Path(), l = o.offset - o.width / 2, r = o.offset + o.width / 2;
-    hole.moveTo(l, o.sill); hole.lineTo(l, o.sill + o.height); hole.lineTo(r, o.sill + o.height); hole.lineTo(r, o.sill); hole.lineTo(l, o.sill);
-    shape.holes.push(hole);
-  }
+  const face = wallFaceShape(start, end, height, openings, outline), shape = new THREE.Shape();
+  const trace = (path: THREE.Path, points: readonly FacePoint[]) => {
+    points.forEach((p, i) => i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y));
+    path.closePath();
+  };
+  trace(shape, face.outer);
+  for (const points of face.holes) { const hole = new THREE.Path(); trace(hole, points); shape.holes.push(hole); }
   return shape;
 }
 

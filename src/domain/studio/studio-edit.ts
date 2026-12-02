@@ -5,7 +5,7 @@
  */
 import { STUDIO_DEFAULTS, STUDIO_LIMITS as L, corner, cornerDegree, nextId, wall, wallFace, wallLine } from './studio';
 import type { OpeningKind, Studio, StudioCorner, StudioOpening, StudioWall } from './studio';
-import { openingRange } from './studio-validation';
+import { openingPlaces, openingRange } from './opening-fit';
 import { keepWallBoundaries, trimWallBoundary } from './surface-outline';
 import { keepCeilings, reachAt, splitCeilings } from './studio-ceiling';
 import { isWallUtility, openingLimits } from './wall-utilities';
@@ -202,15 +202,7 @@ export function addOpening(studio: Studio, wallId: string, kind: OpeningKind): S
   const sill = isWallUtility(kind) ? Math.max(0, Math.min(raw.sill, w.height - raw.height - lim.topMargin)) : raw.sill;
   const size = { width: raw.width, height: raw.height, sill }, range = openingRange(line.length, size.width, lim.endMargin);
   if (range.max < range.min || size.sill + size.height > w.height - lim.topMargin) return null;
-  const margin = isWallUtility(kind) ? lim.gap : L.openingMargin;
-  const taken = studio.openings
-    .filter(o => o.wall === wallId && (!isWallUtility(kind) && !isWallUtility(o.kind) || Math.min(o.sill + o.height, size.sill + size.height) - Math.max(o.sill, size.sill) > -margin))
-    .map(o => [o.offset - o.width / 2 - margin, o.offset + o.width / 2 + margin] as const)
-    .sort((p, q) => p[0] - q[0]);
-  const free = (c: number) => taken.every(([s, e]) => c + size.width / 2 <= s + .01 || c - size.width / 2 >= e - .01);
-  const candidates = [line.length / 2, ...taken.flatMap(([s, e]) => [s - size.width / 2, e + size.width / 2])]
-    .filter(c => c >= range.min - .01 && c <= range.max + .01 && free(c))
-    .sort((p, q) => Math.abs(p - line.length / 2) - Math.abs(q - line.length / 2));
+  const candidates = openingPlaces(studio, w, line.length, kind, size, line.length / 2);
   if (!candidates.length) return null;
   const opening: StudioOpening = { id: nextId('o', studio.openings), wall: wallId, kind, offset: round(candidates[0]!), ...size };
   return custom(studio, { openings: [...studio.openings, opening] });
