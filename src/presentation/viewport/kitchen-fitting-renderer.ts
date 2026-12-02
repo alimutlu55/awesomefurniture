@@ -23,8 +23,9 @@ export interface KitchenFrontMaterials {
  * as overlay fronts do. Cabinet-centred x, floor-relative y, centimetres. What sits in the worktop (sink,
  * hob) is drawn with the worktop (kitchen-run-renderer.ts).
  */
-export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, materials, handleless = false, shelfThickness = 1.6, faceWidths = [], cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, handle, reveal }: {
-  handleless?: boolean; shelfThickness?: number; fridgeDoorSplit?: number | undefined;
+export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, materials, handleless = false, shelfThickness = 1.6, faceWidths = [],
+  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal }: {
+  handleless?: boolean; shelfThickness?: number; fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
   handle?: Parameters<typeof createFrontParts>[0]['handle']; reveal?: number | undefined;
   box: BoxBuilder; group: THREE.Group; d: number; unit: KitchenUnitKey | undefined; doorHang?: 'left' | 'right' | undefined; materials: KitchenFrontMaterials;
   faceWidths?: readonly FaceWidth[]; cabinetWidth?: number; cabinetHeight?: number; plinthHeight?: number;
@@ -50,7 +51,7 @@ export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, ma
    * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels. */
   function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
     const hh = it.h;
-    let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer);
+    let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, fridgeFrontToTop && it.k === 'fridge');
     if (it.k !== 'corner' && faceWidths.some(s => s.strip)) {
       for (const s of faceWidths.filter(s => s.covered)) {
         const a = Math.max(x0, s.from - cabinetWidth / 2), b = Math.min(x1, s.to - cabinetWidth / 2);

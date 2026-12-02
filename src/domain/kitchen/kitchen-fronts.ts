@@ -4,6 +4,7 @@ import { PANEL } from '../wardrobe/catalog.js';
 import { autoLeafCount } from '../wardrobe/door-layout';
 import type { DesignFronts, FrontRevealMm } from '../wardrobe/front-styles';
 import type { HingeKind } from '../wardrobe/hinges';
+import type { EditorDesign } from '../wardrobe/editor-design';
 
 /** Kitchen fronts read the front registries (front-styles.ts, hinges.ts, handles.ts) as wardrobes do. Their reveal, the
  * gap between fronts, is 3 mm unless the cabinet's fronts set another. */
@@ -12,6 +13,14 @@ export const KITCHEN_REVEAL_MM = (HINGE_ENTRY.rules.clearanceMm.reveal ?? 3) as 
 export const FRONT_GAP = KITCHEN_REVEAL_MM / 10;
 /** A kitchen cabinet's front gap: its fronts' reveal, else KITCHEN_REVEAL_MM. Centimetres. */
 export const kitchenReveal = (design: { readonly fronts?: DesignFronts | undefined }) => (design.fronts?.reveal ?? KITCHEN_REVEAL_MM) / 10;
+/** A fridge on its own has matching fronts up to the housing's top. Its appliance height stays independent.
+ * Extra storage, a divider or a deliberately offset/narrow appliance defines a separate front opening. */
+export function fullHeightFridgeHousing(design: EditorDesign): boolean {
+  const item = design.secs[0]?.[0];
+  return design.product === 'kitchen' && design.unit === 'tall' && design.n === 1 && design.secs[0]?.length === 1
+    && item?.k === 'fridge' && !design.dividers.length && Math.abs(item.y ?? 0) < .05 && Math.abs(item.x ?? 0) < .05
+    && (item.w === undefined || item.w >= design.w - 2 * PANEL - .05);
+}
 /** The hinge a kitchen fitting's door hangs on when it has its own: a corner pull-out's door, beside the blind panel,
  * takes the blind-corner hinge. Others are chosen as a wardrobe door's are (hingeFor). */
 export const kitchenHinge = (kind: string | undefined): HingeKind | undefined => kind === 'corner' ? 'corner' : undefined;
@@ -25,10 +34,11 @@ export const kitchenHinge = (kind: string | undefined): HingeKind | undefined =>
  * side panels. Any one frame of reference, centimetres.
  */
 export function kitchenFrontRect(unit: KitchenUnitKey | undefined, cx: number, y: number, sw: number, h: number,
-  inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
+  inside: { bottom: number; top: number }, outer?: { left: number; right: number }, fillTop = false) {
   const edge = (side: number, face: number) => outer !== undefined && Math.abs(side - face) < PANEL + .01 ? PANEL : PANEL / 2;
   const x0 = cx - sw / 2 - edge(cx - sw / 2, outer?.left ?? 0), x1 = cx + sw / 2 + edge(cx + sw / 2, outer?.right ?? 0);
-  const y0 = Math.abs(y - inside.bottom) < .05 ? (kitchenUnit(unit).plinth ? y - PANEL : 0) : y, y1 = Math.abs(y + h - inside.top) < .05 ? y + h + PANEL : y + h;
+  const y0 = Math.abs(y - inside.bottom) < .05 ? (kitchenUnit(unit).plinth ? y - PANEL : 0) : y;
+  const y1 = fillTop ? inside.top + PANEL : Math.abs(y + h - inside.top) < .05 ? y + h + PANEL : y + h;
   return { x0, x1, y0, y1 };
 }
 

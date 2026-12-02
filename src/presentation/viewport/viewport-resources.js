@@ -6,9 +6,11 @@ import { fabricTexture } from './fabric';
 import { DRAPE } from './garment-types';
 import { createStageFloor } from './stage-floor';
 import { createDecorTextureLoader } from './decor-textures';
+import { createWebGLContext } from './webgl-context';
 /** Three.js owns its renderer, lights, materials and reusable textures here. */
 export function createViewportResources(cv) {
-    const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+    const context = createWebGLContext(cv);
+    const R = new THREE.WebGLRenderer({ canvas: cv, context, antialias: context.getContextAttributes()?.antialias ?? false, alpha: true });
     R.outputEncoding = THREE.sRGBEncoding;
     R.toneMapping = THREE.ACESFilmicToneMapping;
     // Use the same exposure as the clothing reference.

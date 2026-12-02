@@ -15,6 +15,7 @@ import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
+import { startupFailureProperties } from './startup-failure';
 import '../presentation/components/loading-state.css';
 
 const root=document.querySelector<HTMLElement>('#editor-root');
@@ -93,15 +94,17 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
  const errorRoot=root.shadowRoot??root;
  errorRoot.replaceChildren();
  const text=error instanceof Error?error.message:'';
- analytics.track('editor_startup_failed',{reason:/webgl/i.test(text)?'webgl_unavailable':/storage|quota|indexeddb/i.test(text)?'storage_error':'unknown'});
+ analytics.track('editor_startup_failed',startupFailureProperties(error,navigator));
  analytics.flush();
  const style=document.createElement('style');
  style.textContent=':host,#editor-root{display:block;box-sizing:border-box;max-width:640px;margin:0 auto;padding:24px 16px;font:16px/1.5 system-ui,sans-serif;color:#2b2a27}h1{font-size:22px;line-height:1.3}a{color:inherit}';
+ style.textContent+='button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid #2b2a27;border-radius:6px;cursor:pointer;background:#fff;color:inherit}';
  errorRoot.append(style);
  const say=(tag:string,content:string)=>{const el=document.createElement(tag);el.textContent=content;errorRoot.append(el);return el;};
  if(/webgl/i.test(text)) {
   say('h1','This browser cannot show the 3D editor').role='alert';
-  say('p','WebGL is turned off or not available here. Open this page in Chrome, Safari, Edge or Firefox on a phone or computer.');
+  say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
+  say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');
   say('p','AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser. The guide is at /llms.txt.');
   // A design link is still checked, so an assistant reading this page learns whether it builds.
   if(new URLSearchParams(location.hash.slice(1)).has('spec')) {
@@ -111,6 +114,7 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
     : 'This design link cannot be built: '+(built && !built.result.ok ? built.result.problems.map(p=>p.path+': '+p.message).join(' ') : 'it is not a design spec.'));
   }
  } else say('p',text||'Could not start the editor.').role='alert';
- const back=document.createElement('a');back.href='./editor.html';back.textContent='Open editor';errorRoot.append(back);
+ const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';
+ retry.addEventListener('click',()=>location.reload());errorRoot.append(retry);
  console.error(error);
 });

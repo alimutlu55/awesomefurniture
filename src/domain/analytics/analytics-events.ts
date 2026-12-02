@@ -52,7 +52,11 @@ export interface AnalyticsEventMap {
     utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; cloud_available: boolean;
     /** This browser's visits so far, this one included, and whole days since the first and the last one (src/application/retention/visits.ts). */
     visit_number?: number; days_since_first_visit?: number; days_since_last_visit?: number | null };
-  editor_startup_failed: { reason: 'webgl_unavailable' | 'storage_error' | 'unknown' };
+  editor_startup_failed: {
+    reason: 'webgl_unavailable' | 'storage_error' | 'unknown';
+    webgl_status?: 'disabled' | 'software_renderer_unavailable' | 'gpu_process_unavailable' | 'context_limit' | 'unknown' | 'other_webgl_error';
+    webgl_attempts?: number; automation?: boolean; browser_family?: string; browser_major?: number | null;
+  };
   starter_design_loaded: { product: Product };
   shared_link_opened: { link_kind: 'session' | 'design_hash' | 'spec_hash'; status: 'opened' | 'invalid' };
   agent_api_invoked: { method: 'help' | 'check' | 'build' | 'link' | 'describe'; ok: boolean };

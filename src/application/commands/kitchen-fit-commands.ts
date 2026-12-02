@@ -3,6 +3,7 @@ import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { smallestFront, takesWholeFront, wholeFrontProblem } from '../../domain/kitchen/kitchen-fit';
+import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
 
 type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
   'computeLayout' | 'free' | 'ih' | 'interiorFloor' | 'itemFreeAbove' | 'sectionDividers' | 'sectionLayoutValid' | 'sectionSpaceMeasurements' | 'widths'>;
@@ -34,7 +35,8 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
    * (or that was, before the unit grew `grownBy` cm taller), or a whole front, grows to close it within its own maximum.
    */
   function closeGaps(i: number, grownBy = 0) {
-    if (!kitchen()) return;
+    // This housing's outer fronts already fill its height independently of the appliance fitting.
+    if (!kitchen() || fullHeightFridgeHousing(getDesign())) return;
     const sec = getDesign().secs[i] ?? [], small = smallestFront(unit()), top = rules.ih(i);
     sec.forEach((it, j) => {
       const free = rules.itemFreeAbove(i, j), q = rules.computeLayout(i)[j];

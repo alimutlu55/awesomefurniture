@@ -5,7 +5,6 @@ import { isFixture } from '../../domain/kitchen/kitchen-units';
 
 /** Units that can be pulled out into a row: a sink or hob stands alone. */
 const arrayable = (state: Parameters<typeof isKitchen>[0] & Parameters<typeof isFixture>[0]) => isKitchen(state) && !isFixture(state);
-import { hasTrait } from '../../domain/wardrobe/fittings';
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import type { EditorScene } from '../../application/projects/editor-scene';
 
@@ -41,8 +40,8 @@ export const HOLD_MS = 450;
  * along its run, one more each time the pull passes most of a unit's width, and lets go of them when pulled back.
  * A long press on the unit, then a slide, does the same towards the side it slides to. The copies are real
  * units from the first moment, so the worktop and plinth extend over them as they appear; letting go keeps them
- * as one undo step, Escape or a cancelled pointer puts everything back. Copies get plain storage in place of an
- * appliance (see domain/kitchen/kitchen-design.ts).
+ * as one undo step, Escape or a cancelled pointer puts everything back. Copies retain the selected cabinet's
+ * appliances and front settings (see domain/kitchen/kitchen-design.ts).
  */
 export function createKitchenArrayGesture({ dom, model, sceneCommands, history, lifetime, picking, renderState, callbacks }: KitchenArrayPorts) {
   const grips = new Map<Side, HTMLButtonElement>();
@@ -101,13 +100,12 @@ export function createKitchenArrayGesture({ dom, model, sceneCommands, history, 
     history.checkpoint(g.snapshot);
     const original = (JSON.parse(g.snapshot) as EditorScene).wardrobes.find(w => w.id === g.id);
     const last = model.scene.wardrobes[model.scene.wardrobes.length - 1];
-    const appliance = original?.state.secs.flat().some(it => hasTrait(it.k, 'appliance'));
     if (g.count === 1 && last && isCoverUnit(last.state)) {
       callbacks.toast('Corner cover (' + Math.round(last.state.w * 10) / 10 + ' cm) fitted to close the corner');
     } else if (g.count === 1 && last && original && last.state.w < original.state.w - .5) {
       callbacks.toast(Math.round(last.state.w * 10) / 10 + ' cm cabinet fitted into the remaining space');
     } else {
-      callbacks.toast(g.count + (g.count === 1 ? ' cabinet' : ' cabinets') + ' added' + (appliance ? ', with plain storage in place of the appliances' : ''));
+      callbacks.toast(g.count + (g.count === 1 ? ' cabinet' : ' cabinets') + ' added');
     }
     callbacks.finished();
     callbacks.added(g.count);
