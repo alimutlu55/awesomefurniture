@@ -29,7 +29,7 @@ Paint / Finish on a wall opens `studio-paint-panel.ts`, built from the furniture
 
 - The title row (Paint, search, Cancel) stays at the top while samples scroll under it. Search finds a maker by name
   ("jotun", "farrow ball") as well as a code or a colour's name: there is no row of brand chips.
-- One tile, in Fronts and Inside's place: the selected wall's paint as it is, with its sheen ("This wall · Satin"). A tap
+- One tile, in Fronts and Inside's place: the selected wall's paint as it is, with its sheen ("Selected · Satin"). A tap
   on a sample paints that wall. While searching, the tile gives its place to the results.
 - Rows of large samples, three a line: Popular, then each family. A closed row shows six; its count opens it a page of
   60 at a time (Show more). A tap paints at once, one undo step.

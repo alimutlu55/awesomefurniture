@@ -106,8 +106,8 @@ export function createStudioPaintPanel({ document, getStudio, getSelection, edit
         const wall = selected(), studio = getStudio();
         if (!wall || !studio) return;
         const look = wallAppearance(wall);
-        // The wall's paint as it is, with its sheen (chosen under More): "This wall · Satin".
-        current.querySelector('small')!.textContent = `This wall · ${WALL_FINISHES.find(f => f.id === look.finish)!.name}`;
+        // The wall's paint as it is, with its sheen (chosen under More): "Selected · Satin".
+        current.querySelector('small')!.textContent = `Selected · ${WALL_FINISHES.find(f => f.id === look.finish)!.name}`;
         current.querySelector('b')!.textContent = nameOf(wall);
         current.querySelector('i')!.style.background = look.color;
         const everyWall = $<HTMLButtonElement>('[data-paint-all]');

@@ -53,7 +53,7 @@ try {
       let painted = (await walls()).filter(w => w.paint === 'flugger:S1002-Y50R' && w.color === '#e3ded7' && w.finish === 'satin');
       assert.equal(painted.length, 1, 'one wall takes the paint and the sheen');
       assert.equal(await panel.locator('[data-paint-current] b').textContent(), 'S1002-Y50R');
-      assert.equal(await panel.locator('[data-paint-current] small').textContent(), 'This wall · Satin');
+      assert.equal(await panel.locator('[data-paint-current] small').textContent(), 'Selected · Satin');
       const card = panel.locator('[data-row="popular"] [data-paint-id="flugger:S1002-Y50R"] b');
       assert.equal(await card.evaluate(b => getComputedStyle(b.parentElement).backgroundColor), 'rgb(255, 255, 255)', 'a tapped card stays white');
       assert.equal(await panel.locator('[data-paint-id="flugger:S1002-Y50R"]').first().getAttribute('aria-pressed'), 'true');
