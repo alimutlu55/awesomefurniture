@@ -1,7 +1,7 @@
 import { STUDIO_LIMITS as L, corner, wallLine } from './studio';
 import type { Studio, StudioOpening, StudioWall } from './studio';
 import { surfaceProblems } from './surface-profile';
-import { openingRange } from './opening-fit';
+import { isShapedWall, openingRange, openingTopLimit, openingTopMargin } from './opening-fit';
 import { ceilingProblems } from './studio-ceiling';
 import { WALL_FINISHES } from './studio-paint';
 import { PAINT_ID } from './paints/paint-catalogue';
@@ -85,7 +85,8 @@ function openingProblems(studio: Studio, o: StudioOpening): string[] {
   if (range.max < range.min - .01) out.push(`This ${name} is wider than its wall. Make it narrower or the wall longer.`);
   else if (o.offset < range.min - .01 || o.offset > range.max + .01) out.push(`The ${name} must stay on its wall, ${lim.endMargin} cm from each end.`);
   const minH = isWallUtility(o.kind) ? lim.minHeight : 30;
-  if (o.sill < -.01 || o.height < minH - .01 || o.sill + o.height > w.height - lim.topMargin + .01) out.push(`The ${name} must fit below the top of its wall.`);
+  if (o.sill < -.01 || o.height < minH - .01 || o.sill + o.height > openingTopLimit(w, o) + .01) out.push(isShapedWall(w)
+    ? `Keep the ${name} inside its wall’s shape, with ${openingTopMargin(w, o.kind)} cm of wall above and beside it.` : `The ${name} must fit below the top of its wall.`);
   for (const other of studio.openings) {
     if (other === o || other.wall !== o.wall || other.id > o.id) continue;
     const util = isWallUtility(o.kind) || isWallUtility(other.kind);

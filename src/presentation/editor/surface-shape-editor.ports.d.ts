@@ -8,6 +8,8 @@ export interface SurfaceShapeEditorPorts {
     readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>, 'followCeilings'>> & {
         /** Applies a room edit after the room's rules; `recordHistory` false previews a drag, `quiet` keeps refusals silent. */
         editStudio(edit: (room: Studio) => Studio | null, recordHistory?: boolean, quiet?: boolean): boolean;
+        /** Why a room would be refused, or null; the drawing's badge says it when a drag stops. */
+        studioProblem?(room: Studio): string | null;
     };
     readonly history: { checkpoint(snapshot: string): void };
     readonly listen: (target: EventTarget, type: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;

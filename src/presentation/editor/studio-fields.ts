@@ -5,6 +5,7 @@ import { STUDIO_LIMITS as L, roomHeight, wallFace, wallLine } from '../../domain
 import type { Studio } from '../../domain/studio/studio';
 import { setDoorOperation, moveOpening, moveOpening2D, setOpeningSize, setWallSize } from '../../domain/studio/studio-edit';
 import { isWallUtility, openingLimits } from '../../domain/studio/wall-utilities';
+import { openingTopMargin, wallTopOver } from '../../domain/studio/opening-fit';
 import { edgeHeight, outerEdgeHeight, setOuterEdgeHeight } from '../../domain/studio/ceiling-edge';
 import { ceilingFrame, moveCeilingPoint, setCeilingDepth } from '../../domain/studio/studio-ceiling';
 import { measureNumber, unitSuffix } from './editor-format.js';
@@ -111,7 +112,7 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
             { key: 'right', label: 'From right end', value: face.end - (o.offset + o.width / 2), min: 0, max: face.length },
             ...(hasSill ? [
                 { key: 'sill', label: util ? 'From floor' : 'Sill height', value: o.sill, min: 0, max: w.height },
-                { key: 'top', label: 'From ceiling', value: w.height - o.sill - o.height, min: lim.topMargin, max: w.height },
+                { key: 'top', label: 'From ceiling', value: wallTopOver(w, o) - o.sill - o.height, min: openingTopMargin(w, o.kind), max: w.height },
             ] : []),
         ];
     }
@@ -214,7 +215,8 @@ export function createStudioFields({ document, getStudio, getSelection, editStud
         } else if (key === 'sill' || key === 'top') {
             update((r, v) => {
                 const o = r.openings.find(x => x.id === s.id)!, w = r.walls.find(x => x.id === o.wall)!;
-                return o && w ? moveOpening2D(r, s.id, o.offset, key === 'sill' ? v : w.height - o.height - v) : null;
+                // From the wall's top over the opening: its height on a plain wall, its outline above it on a shaped one.
+                return o && w ? moveOpening2D(r, s.id, o.offset, key === 'sill' ? v : wallTopOver(w, { ...o, sill: 0 }) - o.height - v) : null;
             });
         } else update((r, v) => setOpeningSize(r, s.id, { [key]: v }));
         if (!preview) { refresh(); render(); }

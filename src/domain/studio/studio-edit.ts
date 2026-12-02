@@ -5,7 +5,7 @@
  */
 import { STUDIO_DEFAULTS, STUDIO_LIMITS as L, corner, cornerDegree, nextId, wall, wallFace, wallLine } from './studio';
 import type { OpeningKind, Studio, StudioCorner, StudioOpening, StudioWall } from './studio';
-import { openingPlaces, openingRange } from './opening-fit';
+import { openingPlaces, openingRange, openingTopLimit } from './opening-fit';
 import { keepWallBoundaries, trimWallBoundary } from './surface-outline';
 import { keepCeilings, reachAt, splitCeilings } from './studio-ceiling';
 import { isWallUtility, openingLimits } from './wall-utilities';
@@ -223,8 +223,9 @@ export function moveOpening2D(studio: Studio, id: string, offset: number, sill?:
   const lim = openingLimits(o.kind), range = openingRange(line.length, o.width, lim.endMargin);
   const nextOffset = round(Math.min(range.max, Math.max(range.min, offset)));
   const canMoveY = sill !== undefined && (o.kind === 'window' || isWallUtility(o.kind));
-  const maxSill = Math.max(0, w.height - o.height - lim.topMargin);
-  const nextSill = canMoveY ? round(Math.min(maxSill, Math.max(0, sill))) : o.sill;
+  const maxSill = Math.max(0, openingTopLimit(w, { ...o, offset: nextOffset, sill: 0 }) - o.height);
+  // Rounded to the millimetre below the limit, so the highest place stays inside the wall.
+  const nextSill = canMoveY ? Math.min(Math.floor(maxSill * 10 + 1e-6) / 10, round(Math.max(0, sill))) : o.sill;
   return custom(studio, { openings: studio.openings.map(x => x.id === id ? { ...x, offset: nextOffset, sill: nextSill } : x) });
 }
 

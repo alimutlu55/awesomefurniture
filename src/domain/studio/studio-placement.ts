@@ -8,6 +8,7 @@ import { wallFace, wallLine } from './studio';
 import { reachAt } from './studio-ceiling';
 import type { Studio, StudioWall } from './studio';
 import { boundedRoomPolygons } from './room-polygons';
+import { CASING_WIDTH } from './opening-fit';
 
 export interface Pose { readonly x: number; readonly z: number; readonly angle: number }
 export interface Footprint { readonly w: number; readonly d: number }
@@ -143,9 +144,6 @@ export function snapToWall(studio: Studio, pose: Pose, size: Footprint, distance
 
 /** Where a wardrobe stands on the floor, as the room sees it: centre, turn and size. */
 export interface Standing extends Pose, Footprint {}
-/** Casing beside a door or window: a wardrobe stops short of it. */
-const CASING = 7;
-
 /** A wardrobe that fills a wall: the longest stretch of its inside face that is free of doors, windows and
  * the wardrobes already standing there, as wide as it allows (`min`–`max` cm), flush and square against
  * it, `depth` deep or less where the room in front is shallow (a walkway of 50 cm stays clear). Null when
@@ -155,7 +153,8 @@ export function wallSpot(studio: Studio, wallId: string, standing: readonly Stan
   if (!w || !line || !face) return null;
   let free: [number, number][] = [[face.start, face.end]];
   const cut = (from: number, to: number) => { free = free.flatMap(([s, e]) => to <= s || from >= e ? [[s, e] as [number, number]] : [[s, from], [to, e]].filter(([p, q]) => q! - p! > .5) as [number, number][]); };
-  for (const o of studio.openings) if (o.wall === wallId) cut(o.offset - o.width / 2 - CASING, o.offset + o.width / 2 + CASING);
+  // A wardrobe stops short of the casing beside a door or window.
+  for (const o of studio.openings) if (o.wall === wallId) cut(o.offset - o.width / 2 - CASING_WIDTH, o.offset + o.width / 2 + CASING_WIDTH);
   for (const f of standing) {
     const a = f.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), vx = Math.sin(a), vz = Math.cos(a);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {

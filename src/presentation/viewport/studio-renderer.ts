@@ -12,6 +12,7 @@ import { createFixtureViews } from './fixture-views';
 import { createFurnishingViews } from './furnishing-views';
 import { createLightShell } from './room-light-shell';
 import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
+import { CASING_WIDTH } from '../../domain/studio/opening-fit';
 
 /** Colours of the room (sRGB). Plain, light finishes so the wardrobe stays the subject. */
 const LOOK = Object.freeze({
@@ -24,7 +25,7 @@ const LOOK = Object.freeze({
 const STUB = 14;
 /** Stub height for how steeply the camera looks down: a line on the floor near eye level, the full stub from above. */
 const stubFor = (downward: number) => Math.max(1, Math.min(STUB, STUB * (downward - .1) / .3));
-const SKIRTING = { height: 8, depth: 1.5 }, CASING = { width: 7, depth: 2 }, LEAF = 4;
+const SKIRTING = { height: 8, depth: 1.5 }, CASING = { width: CASING_WIDTH, depth: 2 }, LEAF = 4;
 const linear = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();
 
 /** Where a wardrobe stands: its centre, turn (degrees) and size. Centimetres. */

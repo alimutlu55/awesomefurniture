@@ -28,12 +28,21 @@ export interface ShapeEditorBackend {
 }
 
 export function createSurfaceShapeBackend({ model, sceneCommands, callbacks }: Pick<SurfaceShapeEditorPorts, 'model' | 'sceneCommands' | 'callbacks'>): ShapeEditorBackend {
+  let problem: string | null = null;
   return {
+    /** Why the room refused the last shape: a door it would cut through, a wardrobe in the way. */
+    problem: () => problem,
     read: (ref, view) => {
       const room = model.scene.studio, s = room && surfaceProfile(room, ref, view);
       return room && s ? { ...s, adjoining: adjoiningWallReferences(room, s) } : null;
     },
-    write: (ref, points, view, record = true, quiet = false) => sceneCommands.editStudio(r => withSurfaceProfile(r, ref, points, view), record, quiet),
+    write(ref, points, view, record = true, quiet = false) {
+      problem = null;
+      if (sceneCommands.editStudio(r => withSurfaceProfile(r, ref, points, view), record, quiet)) return true;
+      const room = model.scene.studio, next = room && withSurfaceProfile(room, ref, points, view);
+      problem = next && sceneCommands.studioProblem ? sceneCommands.studioProblem(next) : null;
+      return false;
+    },
     primary: ref => model.scene.studio ? primaryView(model.scene.studio, ref) : 'front',
     neighbours: s => model.scene.studio ? neighbourPoints(model.scene.studio, s, model.scene.wardrobes.map(f =>
       ({ x: f.x, z: f.z, angle: f.angle, w: f.state.w, d: f.state.d, h: f.state.h }))) : [],
