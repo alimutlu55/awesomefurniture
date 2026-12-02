@@ -79,8 +79,15 @@ What wardrobes hold (`wardrobes[].for`, counts):
 - `small`: Underwear & socks
 - `handbags`: Handbags
 
+## A wardrobe drawn from the front (`wardrobes[].layout`, instead of `for`)
+A tree of boards, as a person draws it: `{ "axis": "v" | "h", "at": cm, "a": ..., "b": ... }` is an upright (`v`) or a board
+across (`h`) through the whole space it is drawn in, `at` its centre line (from the inside of the left side, or from the
+top of the base board); `a` is left of it or below, `b` right or above. A space is `{ "fill": "empty" | "shelves" |
+"drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }`. Full-height uprights from
+the top make the bays (at most 6). Each space's door follows its `front`; `fronts` keeps the style, overlay and reveal.
+
 ## Doors, fronts and handles (on a wardrobe)
-- `doors`: `"none"` (open, the default), `"hinged"` or `"glass"`.
+- `doors`: `"none"` (open, the default), `"hinged"` or `"glass"`; with a `layout`, each space's `front` decides and `"glass"` glazes them.
 - `fronts.style`: `slab` (Slab; hung full or half or inset), `shaker` (Shaker; hung full or inset), `profiled` (Profiled edge; hung full or half), `rail` (Handle rail; hung full or half).
 - `fronts.overlay`: `full` (Full overlay), `half` (Half overlay), `inset` (Inset). `fronts.reveal`: the gap round each leaf, 2, 3, 4 mm.
 - `fronts.leaves`: settings per door opening, keyed `"bay.row"` (`"0.0"` is the bottom opening of the left bay), or per

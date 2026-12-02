@@ -66,6 +66,7 @@ visit up and sends:
 | `make_opened` | Make opens on a piece (its part and drilling finding counts) |
 | `make_closed` | Make closes: seconds, how (`done`, `escape`, `view_mode`, `price`, `design_check`, `page_hidden` ...), every toolbar and View menu tool used and how often, the panel and tabs, parts picked (by tapping, from the list, Previous / Next), drilling findings and Hardware rows opened, edge banding, joints and back, touches and zoom on the 3D view, Assembly, the gate, the price, the drawing set, saves, and the last thing done |
 | `make_tab_viewed`, `make_construction_changed`, `make_price_opened` | A tab chosen; joints, back or edge banding changed; the price opened |
+| `sketch_opened`, `sketch_built` | The sketch sheet opened (a new piece or a redraw); a sketch built, with its bays, spaces, leaves and drawing time |
 | `make_gate_blocked`, `make_gate_action` | The gate closed on Assembly or saving (how many blockers, their packs and rules, as `findingRule` names them: never a mark or board); Retry or Design check pressed, and whether Retry got through |
 | `make_export_saved`, `make_export_stopped` | A save from Make, or what stopped it: the gate, not paying, the piece changing, an error |
 | `assembly_studio_opened`, `assembly_studio_closed` | Assembly Studio: where it was opened from; when it closes, the furthest step played to, finished or not, how much was watched, and play, step, chapter, scrub, speed, Explore, parts inspected, the chapter list and the guide |

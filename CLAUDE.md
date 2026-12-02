@@ -60,6 +60,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | The engine: what a design is when built (build model, load checks, rule packs, passport, prices, builder profiles, Design check panel) | `src/domain/engine/` and `application/engine/`; the panel is `presentation/insight/`. Read `buildModel`, never the 3D renderer. See [docs/engine.md](docs/engine.md) |
 | Bringing people back: the Welcome back card, its next step, the offer to keep a guest's work, visit history and the visit summary | `src/domain/project/next-step.ts`, `src/application/retention/`, `src/presentation/retention/`, `src/app/return-visit.ts`; views in `supabase/migrations/*_return_card_analytics.sql`. See [docs/retention.md](docs/retention.md) |
 | Product analytics: a new event, what the owner's views show, the ingest endpoint | One entry in `src/domain/analytics/analytics-events.ts`; `track(...)` from the module's ports where the action commits; views in `supabase/migrations/*_analytics.sql`. See [docs/analytics.md](docs/analytics.md) |
+| Sketch: a piece drawn from the front (boards, what each space holds, its doors), Draw your own, the Sketch tool, `layout` in a design spec | `src/domain/sketch/` (model, edits, strokes, rules, to and from a design), `application/commands/sketch-commands.ts`, `src/presentation/sketch/`. See [docs/sketch.md](docs/sketch.md) |
 | Building designs from a description (agents, imports) | `src/application/spec/` and the spec codec. See [docs/design-spec.md](docs/design-spec.md) |
 | Room light: daylight through the room's windows, room lamps by colour temperature, how boards take the light | `src/domain/lighting/` (pure), `viewport/room-lighting.ts`, `room-light-shell.ts`, `board-color-rendering.ts`; the control is the day dial, `experience/day-dial.ts`. 12:30 with no lamp lit stays the colour reference. See [docs/experience.md](docs/experience.md) |
 | The Finish panel (the boards: parts with their finishes, real samples by type), Doors & handles (door style, handles as pictures, colours, fittings' metal) and Select, which picks the pieces that take the shown finish | `application/commands/paint-commands.ts` (`PaintChange`; one undo step each; each piece keeps its own rules) the panels `presentation/editor/material-panel.ts` and `handles-panel.ts` (bound in `decor-picker.ts`, Select wired in `bindings/cabinet.js`), picking pieces `piece-picker.ts`, fed taps by `bindings/canvas.js`. See [docs/decor-catalog.md](docs/decor-catalog.md) |
@@ -145,6 +146,8 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   (docs/engine.md, Known limits).
 - Wall paints: Dulux has only the 117 colours its colour page lists; Popular holds only colours a source names (Flügger 32,
   two NCS whites, Tikkurila's list); a wall shows the maker's screen hex under the room's light (docs/wall-paints.md).
+- Sketch: wardrobes and storage pieces only (no kitchen units or shaped tops); shelves and drawers spread evenly, one kind
+  per space; no 3D preview inside the sheet and no photo of a paper sketch yet (docs/sketch.md, Known limits).
 - `bindDividerHeight` (`bindings/divider.js`) adds listeners directly instead of through the
   lifetime, so they are not removed when an editor is disposed.
 - Five presentation factories have no parameter type: `contextual-toolbar.js`,

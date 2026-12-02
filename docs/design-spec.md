@@ -27,7 +27,8 @@ reports back what it built. No clicking, no coordinates.
 - `room`: a built-in room (`template`) or a rectangle (`width` × `depth`), wall `height` and `thickness`, `openings`.
 - `ceilings`: what comes down along a wall (`shape`), optionally with its own `points` and `depth`.
 - `wardrobes`: `against` a wall, `fill` its free stretch (default without a `width`) or stand at `from`;
-  `width`, `height`, `depth`, `shape`; `for` what it should hold, planned by Auto design.
+  `width`, `height`, `depth`, `shape`; `for` what it should hold, planned by Auto design; or `layout`, its front as drawn
+  (a tree of boards and spaces, built by the sketch's own code; see [sketch](sketch.md)), whose spaces decide the doors.
 - A wardrobe's `doors` (`none`, the default, `hinged`, `glass`), its `fronts` and its `handle`:
   - `fronts.style`, `fronts.overlay`, `fronts.reveal` (mm): how the fronts are made and hung (`FRONT_STYLES`,
     `FRONT_OVERLAYS`, `FRONT_REVEALS_MM`). Defaults (slab, full overlay, 2 mm) are never written.
