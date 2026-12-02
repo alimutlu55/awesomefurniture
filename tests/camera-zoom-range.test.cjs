@@ -70,3 +70,16 @@ test('Assembly Studio keeps a close-up focus while zooming, without recentering 
  assert.deepEqual(f.cameraState.tgt.toArray(), [12,34,56]);
  assert.equal(f.cameraState.dist, 180);
 });
+
+test('fine scroll reaches over 90% of its target within 50 ms; ordinary wheel easing resets afterwards', () => {
+  const f = fixture(1280, 900, false), start = f.cameraState.dist;
+  f.handlers.wheel({ deltaY: 3, deltaMode: 0, preventDefault() {} });
+  const target = f.cameraState.zoomTarget;
+  f.camera.cameraTick(0, .05);
+  assert.ok(Math.log(f.cameraState.dist / start) / Math.log(target / start) > .9);
+  f.settle();
+  const next = f.cameraState.dist;
+  f.handlers.wheel({ deltaY: 100, deltaMode: 0, preventDefault() {} });
+  f.camera.cameraTick(0, .05);
+  close(Math.log(f.cameraState.dist / next) / .15, 1 - Math.exp(-.05 * 18));
+});
