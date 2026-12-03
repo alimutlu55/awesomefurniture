@@ -1,5 +1,5 @@
 import type { Sketch, SketchCell, SketchRect } from '../../domain/sketch/sketch';
-import { addPanel, emptyDrawing, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../domain/sketch/sketch-panels';
+import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
@@ -13,7 +13,7 @@ import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
 
 type Gesture =
-  | { kind: 'draw'; start: { x: number; y: number }; touch: boolean }
+  | { kind: 'draw'; start: { x: number; y: number }; touch: boolean; ends: ReturnType<typeof endsNear> }
   | { kind: 'move'; id: string; from: SketchDrawing; offset: number; moved: boolean; touch: boolean }
   | { kind: 'stretch'; id: string; end: 'from' | 'to'; from: SketchDrawing; touch: boolean }
   | { kind: 'pan'; client: { x: number; y: number } }
@@ -23,7 +23,8 @@ type Gesture =
  * The sketch sheet: a piece drawn from the front as on paper. There are no modes. A line drawn anywhere (from a board
  * too) is a board along its main direction, snapped to the boards it meets and measured as it is drawn; a tap picks a
  * space or a board, and only what is picked gets a panel, beside it: for a space what is in front and inside, for a board
- * its gaps and Remove. A picked board drags to move (the boards resting on it follow), and by an end to lengthen it. Two fingers,
+ * its gaps and Remove. A picked board drags to move (the boards resting on it follow). A drag from any board's end along
+ * it lengthens or shortens it. Two fingers,
  * the wheel or the middle button move the view. Build in 3D builds it in one undo step.
  */
 export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }: SketchSheetPorts) {
@@ -175,7 +176,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     if (board && end) { gesture = { kind: 'stretch', id: board.id, end, from: drawing, touch }; return; }
     const near = panelNear(drawing, p.x, p.y, tolerance(touch));
     gesture = near && near.id === picked.panel ? { kind: 'move', id: near.id, from: drawing, offset: (near.axis === 'v' ? p.x : p.y) - near.at, moved: false, touch }
-      : { kind: 'draw', start: p, touch };
+      : { kind: 'draw', start: p, touch, ends: endsNear(drawing, p.x, p.y, tolerance(touch) * 1.5) };
   });
   lifetime.listen(svg, 'pointermove', (e: Event) => {
     const ev = e as PointerEvent;
@@ -202,6 +203,19 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
       preview = { guides: moved.guide ? [moved.guide] : [] };
       render();
       return;
+    }
+    // Started at a board's end: once the drag has a direction, along that board it is the board's end moving.
+    if (g.ends.length && Math.hypot(p.x - g.start.x, p.y - g.start.y) > tolerance(g.touch) * 1.5) {
+      const axis = Math.abs(p.y - g.start.y) >= Math.abs(p.x - g.start.x) ? 'v' : 'h', along = g.ends.find(e => e.axis === axis);
+      g.ends = [];
+      if (along) {
+        gesture = { kind: 'stretch', id: along.id, end: along.end, from: drawing, touch: g.touch };
+        const stretched = stretchPanel(drawing, along.id, along.end, axis === 'v' ? p.y : p.x, tolerance(g.touch));
+        drawing = stretched.drawing;
+        preview = { panel: drawing.panels.find(x => x.id === along.id)!, guides: stretched.guide ? [stretched.guide] : [] };
+        render();
+        return;
+      }
     }
     const drag = readDrag(drawing, g.start, p, tolerance(g.touch));
     preview = drag.kind === 'panel' ? { panel: drag.panel, guides: drag.guides, bad: !!drag.problem } : undefined;

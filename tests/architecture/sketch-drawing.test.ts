@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addPanel, emptyDrawing, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
+import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
@@ -157,9 +157,10 @@ test('a board that stops short is lengthened by its end: caught by the side it r
   const short = { id: 'b', axis: 'h' as const, at: 40 + T / 2, from: -.4, to: 116 };
   d = { ...d, panels: [...d.panels, short] };
   const before = recognize(d);
-  assert.ok(before.problems.some(p => p.panel === 'b' && /stops short: tap it, then drag its end/.test(p.message)), JSON.stringify(before.problems));
+  assert.ok(before.problems.some(p => p.panel === 'b' && /stops short: drag its end to the board it meets/.test(p.message)), JSON.stringify(before.problems));
   assert.equal(panelEndNear(short, 116.5, 40.6, 2), 'to', 'its right end is a handle');
   assert.equal(panelEndNear(short, 60, 40.6, 2), undefined, 'its middle is not');
+  assert.deepEqual(endsNear(d, 116.5, 40.6, 2).map(e => e.id), ['b'], 'found without picking it first');
   const right = d.panels[1]!;
   const stretched = stretchPanel(d, 'b', 'to', right.at - T / 2 - .8, 2).drawing;
   assert.equal(stretched.panels.find(p => p.id === 'b')!.to, Math.round((right.at - T / 2) * 10) / 10, 'caught by the side\'s face');

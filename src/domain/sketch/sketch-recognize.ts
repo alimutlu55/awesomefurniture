@@ -24,7 +24,7 @@ export interface Recognition {
 }
 
 const E = .15;
-const STOPS_SHORT = 'This board stops short: tap it, then drag its end to the board it meets.';
+const STOPS_SHORT = 'This board stops short: drag its end to the board it meets.';
 
 export function recognize(drawing: SketchDrawing): Recognition {
   const roles = new Map<string, PanelRole>(), problems: { panel?: string; message: string }[] = [];

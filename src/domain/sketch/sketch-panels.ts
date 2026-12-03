@@ -160,6 +160,12 @@ export function panelEndNear(p: SketchPanel, x: number, y: number, reach: number
   return Math.min(dFrom, dTo) > reach ? undefined : dFrom <= dTo ? 'from' : 'to';
 }
 
+/** Every board end within `reach` of a point (a corner holds two: a side's and the top's). A drag from one along its
+ * board lengthens or shortens it; a drag across it draws a new board. */
+export function endsNear(drawing: SketchDrawing, x: number, y: number, reach: number): { id: string; axis: 'v' | 'h'; end: 'from' | 'to' }[] {
+  return drawing.panels.flatMap(p => { const end = panelEndNear(p, x, y, reach); return end ? [{ id: p.id, axis: p.axis, end }] : []; });
+}
+
 /**
  * A board made longer or shorter by one end, dragged to `raw` along it: the end catches the faces of the boards across it
  * and the ends of the boards along it, as when it was drawn. It keeps at least a board's thickness and never runs into a

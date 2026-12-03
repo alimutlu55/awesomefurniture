@@ -39,8 +39,10 @@ of the base board), as the carcass's own dividers are stored.
   only what is picked gets a panel, beside the piece (from the bottom on a phone, with the piece moved above it):
   - a space: **In front** (open, a door either way, two doors; board, glass or mirror) and **Inside** (empty, shelves,
     hanging, drawers with a count);
-  - a board: the clear space on each side, typed to move it, and **Remove**. A picked board also drags to move, and its
-    ends are handles: drag one to make it longer or shorter (a board that stops short is fixed this way).
+  - a board: the clear space on each side, typed to move it, and **Remove**. A picked board also drags to move.
+- A drag from any board's end along that board makes it longer or shorter (a board that stops short is fixed this way;
+  no tap first). A drag from the same end across the board draws a new one (the top from a side's top). A picked board
+  shows its ends as handles.
 - A choice the space cannot take is not made, and the reason is said; a door too wide for one leaf becomes two doors.
 - Rail: Undo, Redo, See inside, Whole piece. Two fingers, the wheel or the middle button move and zoom the view.
 - Front style and handles are set after building, in the editor's Finish panel.
