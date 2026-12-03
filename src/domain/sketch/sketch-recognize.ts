@@ -24,22 +24,28 @@ export interface Recognition {
 }
 
 const E = .15;
+/** How far below the top an upright may stop and still be read as a side reaching up to it (tidied up to it). */
+const TOP_REACH = 5;
 const STOPS_SHORT = 'This board stops short: drag its end to the board it meets.';
 
-/** The frame a drawing makes, read as people draw a box: the outermost uprights are the sides, the highest board across
- * them the top, and the lowest board across them the base when the sides end near it (a box drawn as a #, ends sticking
+/** The frame a drawing makes, read as people draw a box: the highest board across two uprights that reach up to it is
+ * the top, the outermost uprights under it the sides (of any length: a low piece has short ones), and the lowest board across them the base when the sides end near it (a box drawn as a #, ends sticking
  * out). The piece's bottom is a plinth under the base, or else where the sides end. */
 export interface SketchFrame { readonly left: SketchPanel; readonly right: SketchPanel; readonly top: SketchPanel; readonly base?: SketchPanel; readonly y0: number }
 
 export function frameOf(drawing: SketchDrawing): SketchFrame | { readonly message: string } {
-  const uprights = drawing.panels.filter(p => p.axis === 'v' && p.to - p.from >= 30).sort((a, b) => a.at - b.at);
+  const uprights = drawing.panels.filter(p => p.axis === 'v').sort((a, b) => a.at - b.at);
   if (uprights.length < 2) return { message: 'Draw the two sides: drag up or down.' };
-  const left = uprights[0]!, right = uprights.at(-1)!;
+  // The top: the highest board across that reaches (over, between or past) two uprights standing up to it. Those
+  // uprights' outermost pair are the sides; an upright elsewhere is not part of the piece.
+  const under = (top: SketchPanel) => uprights.filter(u => top.from <= u.at + T / 2 + E && top.to >= u.at - T / 2 - E
+    && u.from < top.at - T && u.to >= top.at - T / 2 - TOP_REACH);
+  const framed = drawing.panels.filter(p => p.axis === 'h').sort((a, b) => b.at - a.at)
+    .map(top => ({ top, sides: under(top) })).find(f => f.sides.length >= 2);
+  if (!framed) return { message: 'Draw the top: drag sideways across both sides.' };
+  const { top } = framed, left = framed.sides[0]!, right = framed.sides.at(-1)!;
   if (right.at - left.at + T < MIN_WARDROBE_WIDTH) return { message: `The sides are too close: a piece is at least ${MIN_WARDROBE_WIDTH} cm wide.` };
-  // The top: the highest board across that reaches both sides (over them, between them, or past them).
   const reaches = (p: SketchPanel) => p.axis === 'h' && p.from <= left.at + T / 2 + E && p.to >= right.at - T / 2 - E;
-  const top = drawing.panels.filter(p => reaches(p) && p.at < Math.max(left.to, right.to) + T).sort((a, b) => b.at - a.at)[0];
-  if (!top) return { message: 'Draw the top: drag sideways across both sides.' };
   // The base: the lowest board across, when a side ends no further below it than a plinth and a little.
   const lowest = drawing.panels.filter(p => reaches(p) && p !== top && p.at < top.at - T).sort((a, b) => a.at - b.at)[0];
   const base = lowest && Math.min(lowest.at - left.from, lowest.at - right.from) <= baseLine() + 7 ? lowest : undefined;
@@ -97,7 +103,8 @@ export function recognize(drawing: SketchDrawing): Recognition {
     // ends put right; one clear of the piece is another piece.
     const over = p.axis === 'v' ? p.at > x0 && p.at < x1 && p.to > y0 && p.from < top.at : p.at >= y0 && p.at < top.at && p.to > x0 && p.from < x1;
     if (!inside && over) { roles.set(p.id, 'loose'); problems.push({ panel: p.id, message: STOPS_SHORT }); continue; }
-    if (!inside) { roles.set(p.id, 'outside'); problems.push({ panel: p.id, message: 'One piece at a time: this board is outside it.' }); continue; }
+    // Clear of the piece: left out of it, said once, and no reason not to build the piece.
+    if (!inside) { roles.set(p.id, 'outside'); continue; }
     inner.push(p.axis === 'v' ? { panel: p, at: p.at - ox, from: p.from - oy, to: p.to - oy } : { panel: p, at: p.at - oy, from: p.from - ox, to: p.to - ox });
   }
   // The boards inside, split by split: a board that crosses the whole of a space splits it.

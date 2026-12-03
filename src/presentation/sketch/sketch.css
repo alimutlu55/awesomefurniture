@@ -28,6 +28,7 @@
 .skc-panel.is-picked{fill:var(--gold);stroke:#8d734f}
 .skc-panel.is-drawing{fill:var(--acc);stroke:var(--acc)}
 .skc-panel.is-bad{fill:var(--bad);stroke:var(--bad)}
+.skc-panel.is-outside{opacity:.4}
 .skc-front{fill:color-mix(in srgb,var(--panel) 72%,transparent);stroke:color-mix(in srgb,var(--ink) 45%,transparent);pointer-events:none}
 .skc-front.is-glass{fill:color-mix(in srgb,#9fd3ea 45%,transparent)}.skc-front.is-mirror{fill:color-mix(in srgb,#c9d2da 70%,transparent)}
 .skc-swing{stroke:color-mix(in srgb,var(--ink) 40%,transparent);fill:none;pointer-events:none}

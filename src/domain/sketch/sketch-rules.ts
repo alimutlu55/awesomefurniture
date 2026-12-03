@@ -79,7 +79,7 @@ export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly
     }
     if (cell.fill === 'shelves' || cell.fill === 'drawers') {
       const kind = FILL_KIND[cell.fill], fits = fillRange(cell.fill, h), noun = cell.fill === 'drawers' ? 'drawers' : 'shelves';
-      if (!rules.itemFeasible(kind, w)) out.push({ path, message: `${fitting(kind)!.name}s need ${fitting(kind)!.minWidth} cm of width and ${fitting(kind)!.minDepth} cm of depth.` });
+      if (!rules.itemFeasible(kind, w)) out.push({ path, message: `${cell.fill === 'drawers' ? 'Drawers' : 'Shelves'} need ${fitting(kind)!.minWidth} cm of width and ${fitting(kind)!.minDepth} cm of depth.` });
       else if (!fits) out.push({ path, message: `This space is too low for ${noun}.` });
       else if (!cell.count || cell.count < fits[0] || cell.count > fits[1]) out.push({ path, message: `${range(fits)} ${noun} fit this space, not ${cell.count ?? 0}.` });
     }

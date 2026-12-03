@@ -205,3 +205,20 @@ test('a box drawn as a #: crossing boards with ends sticking out read as the box
   assert.deepEqual(three.panels.filter(p => p.axis === 'v').map(p => p.from), [20, -10]);
   assert.equal(recognize(tidyFrame({ ...three, panels: [...three.panels, d.panels[3]!] })).roles.get('b'), 'base');
 });
+
+test('sides of any length make a piece, and a line drawn clear of it is left out without stopping the build', () => {
+  // A low bench: sides 22 cm long between a base and a top.
+  const low: SketchDrawing = { ...emptyDrawing(40), panels: [
+    { id: 'l', axis: 'v', at: .9, from: 20, to: 42.1 }, { id: 'r', axis: 'v', at: 119.1, from: 20, to: 42.1 },
+    { id: 't', axis: 'h', at: 43, from: 0, to: 120 }, { id: 'b', axis: 'h', at: 21, from: 1.8, to: 118.2 }] };
+  const r = recognize(low);
+  assert.deepEqual([r.roles.get('l'), r.roles.get('r'), r.roles.get('t'), r.roles.get('b')], ['side', 'side', 'top', 'base']);
+  assert.ok(r.sketch, JSON.stringify(r.problems));
+  // A stray stroke to the right of a wardrobe, and one above it: left out, the piece unchanged, nothing to put right.
+  const d = wardrobe(), clean = recognize(d);
+  const strays: SketchDrawing = { ...d, panels: [...d.panels, { id: 's1', axis: 'v', at: 160, from: 10, to: 150 }, { id: 's2', axis: 'h', at: 260, from: 0, to: 110 }] };
+  const read = recognize(strays);
+  assert.deepEqual([read.roles.get('s1'), read.roles.get('s2')], ['outside', 'outside']);
+  assert.deepEqual(read.problems, clean.problems);
+  assert.deepEqual(read.sketch, clean.sketch);
+});

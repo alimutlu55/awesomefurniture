@@ -43,7 +43,7 @@ export function sketchCanvasMarkup(s: SketchScene): string {
     if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.rect, px, c.cell.front !== 'open'));
   }
   for (const p of s.drawing.panels) {
-    const role = seen.roles.get(p.id), cls = 'skc-panel' + (role === 'loose' || role === 'outside' ? ' is-bad' : '') + (s.picked?.panel === p.id ? ' is-picked' : '');
+    const role = seen.roles.get(p.id), cls = 'skc-panel' + (role === 'loose' ? ' is-bad' : role === 'outside' ? ' is-outside' : '') + (s.picked?.panel === p.id ? ' is-picked' : '');
     out.push(rectSvg(panelRect(p), cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));
   }
   if (!s.hideFronts) for (const c of seen.cells) out.push(fronts(c.cell, c.rect, px));
