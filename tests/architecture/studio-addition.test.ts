@@ -65,7 +65,7 @@ test('an explicitly selected wall takes priority over the view target', () => {
   assert.ok(added); assert.equal(added.angle, -90); assertPhysics(f);
 });
 
-test('Add furniture keeps the TV unit full size when the wall in view has a chest in the middle', () => {
+test('Add furniture keeps the TV unit full size when the wall in view has a chest in the middle: it stands in the middle of the room, square to that wall', () => {
   const studio = createStudio('bedroom'), f = fixture(studio);
   const chest = f.commands.addCabinet(false, 'regular', undefined, { ...presetSize('chest'), placementWall: 'w1' });
   assert.ok(chest);
@@ -76,7 +76,8 @@ test('Add furniture keeps the TV unit full size when the wall in view has a ches
   });
   assert.ok(tv);
   assert.deepEqual([tv.state.w, tv.state.h, tv.state.d], [200, 50, 40]);
-  assert.ok(studio.walls.some(wall => wall.id !== 'w1' && standsAgainst(studio, wall.id, tv, tv.state)));
+  assert.ok(!studio.walls.some(wall => standsAgainst(studio, wall.id, tv, tv.state)), 'not pushed against another wall');
+  assert.equal(tv.angle, chest.angle, 'square to the wall in view, facing the person');
   assertPhysics(f);
   assert.equal(f.history.at(-1), before);
 });

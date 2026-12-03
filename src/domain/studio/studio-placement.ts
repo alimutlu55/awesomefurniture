@@ -59,7 +59,22 @@ export function placeAgainstWall(studio: Studio, size: Footprint, collides: Coll
   return null;
 }
 
-/** Try the centre of an enclosed room first, then work outward in floor coordinates. */
+/** The floor of a room whose walls do not close (one wall, an alcove): what lies in front of its walls, as far as a
+ * piece and room to reach it, so a piece finds floor there when the walls are taken. */
+function openFloor(studio: Studio, size: Footprint): { x: number; z: number }[] {
+  const reachOut = 2 * Math.max(size.w, size.d) + 150, xs: number[] = [], zs: number[] = [];
+  for (const w of studio.walls) {
+    const line = wallLine(studio, w);
+    if (!line) continue;
+    for (const p of [line.a, line.b]) { xs.push(p.x, p.x + line.nx * reachOut); zs.push(p.z, p.z + line.nz * reachOut); }
+  }
+  if (!xs.length) return [];
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  return [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
+}
+
+/** Try the centre of an enclosed room first, then work outward in floor coordinates. A room whose walls do not close
+ * offers the floor in front of them. */
 export function placeOnRoomFloor(studio: Studio, size: Footprint, collides: Collides, angle: number): Pose | null {
   const samples = (min: number, max: number) => {
     if (min > max) return [];
@@ -67,7 +82,8 @@ export function placeOnRoomFloor(studio: Studio, size: Footprint, collides: Coll
     for (let offset = 10; mid + offset < max; offset += 10) positions.push(mid - offset, mid + offset);
     return positions.concat(min, max);
   };
-  for (const room of boundedRoomPolygons(studio)) {
+  const rooms = boundedRoomPolygons(studio), floors = rooms.length ? rooms : [openFloor(studio, size)].filter(r => r.length);
+  for (const room of floors) {
     const xs = room.map(p => p.x), zs = room.map(p => p.z);
     for (const turn of [angle, (angle + 90) % 360]) {
       const oriented = { x: 0, z: 0, angle: turn };

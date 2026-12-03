@@ -48,6 +48,12 @@ export function placeCabinet(room: Room, original: CabinetData, limits: SizeLimi
     const same = search(original.state.w, original.state.d, targetWall);
     if (same || copy) return same;
   }
+  // Added from Add furniture with the wall in view taken: the piece keeps its size and stands in the middle of the room,
+  // square to the wall in view and facing the person, before anything is made smaller or put on another wall.
+  if (roomFallback) {
+    const onFloor = floorSpot(original.state.w, original.state.d);
+    if (onFloor) return onFloor;
+  }
   const walls = studio.walls.filter(w => targetWall === undefined || w.id === targetWall)
     .sort((a, b) => (wallFace(studio, b)?.length ?? 0) - (wallFace(studio, a)?.length ?? 0));
   const depths = size.d !== undefined ? [size.d] : [...new Set([original.state.d, 55, 50, 45, 40, 35, 30, 25, 20, MIN_CABINET_DEPTH].filter(d => d <= original.state.d && d >= minD))];
@@ -68,16 +74,20 @@ export function placeCabinet(room: Room, original: CabinetData, limits: SizeLimi
     }
   }
   if (roomFallback) {
-    const { w, d } = original.state;
-    const elsewhere = targetWall ? search(w, d) : null;
-    if (elsewhere) return elsewhere;
-    const viewed = studio.walls.find(roomWall => roomWall.id === targetWall);
-    const angle = viewed ? wallLine(studio, viewed)?.angle ?? 0 : 0;
-    placeOnRoomFloor(studio, { w, d }, pose => {
+    // Still nowhere: a shallower piece on the open floor (a narrow space under stairs takes a shallower one).
+    for (const d of depths) if (d < original.state.d) { const result = floorSpot(original.state.w, d); if (result) return result; }
+  }
+  return null;
+
+  /** A spot on the open floor at this size, square to the wall in view so it faces the same way as the pieces there. */
+  function floorSpot(w: number, d: number): Placement | null {
+    const viewed = studio!.walls.find(roomWall => roomWall.id === targetWall);
+    const angle = viewed ? wallLine(studio!, viewed)?.angle ?? 0 : 0;
+    found = null;
+    placeOnRoomFloor(studio!, { w, d }, pose => {
       found = prepare(pose, w, d);
       return found === null;
     }, angle);
     return found;
   }
-  return null;
 }
