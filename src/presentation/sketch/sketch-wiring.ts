@@ -21,7 +21,7 @@ export interface SketchWiringPorts {
   addPiece(size: { w: number; h: number; d: number }): EditorCabinet | null;
   /** One undo step in the editor. */
   checkpoint(): void;
-  /** The scene changed: rebuild it, the panels and the undo buttons. */
+  /** The scene changed: rebuild it, the panels and the undo buttons, and frame the piece as a piece just added is framed. */
   refresh(): void;
   /** Closes the editor's own panels and menus before the sheet covers them. */
   closePanels(): void;
@@ -61,7 +61,8 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     refresh();
     const leaves = sketchToDesign(sketch).leaves.length;
     track('sketch_built', { mode, bays: sketchBays(sketch).length, spaces: layoutSketch(sketch).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
-    toast(mode === 'redraw' ? 'Redrawn from the sketch' : 'Built from the sketch');
+    // A new piece says what any piece added says ("Wardrobe 2 added", from adding it); a redraw says it was redrawn.
+    if (mode === 'redraw') toast('Redrawn from the sketch');
     return [];
   }
 
