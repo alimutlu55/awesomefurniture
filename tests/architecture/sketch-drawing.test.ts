@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
-import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
+import { drawingFromSketch, recognize, tidyFrame } from '../../src/domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
 import { layoutSketch, newSketch, type Sketch } from '../../src/domain/sketch/sketch';
@@ -74,7 +74,9 @@ test('a piece drawn anywhere on the sheet is the same piece: its bottom is where
   assert.deepEqual([high.sketch!.w, high.sketch!.h], [low.sketch!.w, low.sketch!.h]);
   assert.deepEqual(high.sketch!.root, low.sketch!.root);
   const uneven: SketchDrawing = { ...raised, panels: raised.panels.map((p, i) => i === 1 ? { ...p, from: p.from + 20 } : p) };
-  assert.ok(recognize(uneven).problems.some(x => /different heights/.test(x.message)), 'one side shorter at the bottom than the other');
+  assert.deepEqual(recognize(uneven).problems, [], 'one side drawn shorter: still the box it means');
+  const [l, r] = tidyFrame(uneven).panels;
+  assert.equal(r!.from, l!.from, 'tidied, both sides stand on the same bottom');
 });
 
 test('a space is set to how it closes; the mark stays with its space as boards come and go', () => {
@@ -180,4 +182,26 @@ test('a board started over a side and stopped short of the other still meets it'
   const board = d.panels.at(-1)!, right = d.panels[1]!;
   assert.equal(board.to, Math.round((right.at - T / 2) * 10) / 10, 'to the right side\'s face');
   assert.deepEqual(recognize(d).problems, []);
+});
+
+test('a box drawn as a #: crossing boards with ends sticking out read as the box they mean, and tidy to it', () => {
+  // The screenshot: the left side stops just under the bottom board, the right one runs far below and above, the top
+  // and the bottom run past the sides.
+  const d: SketchDrawing = { ...emptyDrawing(60), panels: [
+    { id: 'l', axis: 'v', at: 0, from: 20, to: 250 }, { id: 'r', axis: 'v', at: 114, from: -10, to: 280 },
+    { id: 't', axis: 'h', at: 250, from: -25, to: 140 }, { id: 'b', axis: 'h', at: 22, from: -5, to: 140 }] };
+  const r = recognize(d);
+  assert.deepEqual(r.problems, []);
+  assert.deepEqual([r.roles.get('l'), r.roles.get('r'), r.roles.get('t'), r.roles.get('b')], ['side', 'side', 'top', 'base']);
+  const t = tidyFrame(d), by = (id: string) => t.panels.find(p => p.id === id)!, y0 = Math.round((22 - 8 - T / 2) * 10) / 10;
+  assert.deepEqual([by('l').from, by('r').from], [y0, y0], 'both sides down to a plinth under the base');
+  assert.deepEqual([by('l').to, by('r').to], [250 - T / 2, 250 - T / 2], 'and up under the top');
+  assert.deepEqual([by('t').from, by('t').to], [-T / 2, 114 + T / 2], 'the top over the sides, no further');
+  assert.deepEqual([by('b').from, by('b').to], [T / 2, 114 - T / 2], 'the base between them');
+  assert.deepEqual(recognize(t).sketch, r.sketch, 'the same piece, drawn as it is built');
+  assert.equal(tidyFrame(t), t, 'a tidy drawing stays as it is');
+  // In the order people draw it: once the top is on, tidying leaves the sides' bottoms alone until the base is drawn.
+  const three = tidyFrame({ ...d, panels: d.panels.filter(p => p.id !== 'b') });
+  assert.deepEqual(three.panels.filter(p => p.axis === 'v').map(p => p.from), [20, -10]);
+  assert.equal(recognize(tidyFrame({ ...three, panels: [...three.panels, d.panels[3]!] })).roles.get('b'), 'base');
 });

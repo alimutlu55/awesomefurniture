@@ -26,27 +26,62 @@ export interface Recognition {
 const E = .15;
 const STOPS_SHORT = 'This board stops short: drag its end to the board it meets.';
 
+/** The frame a drawing makes, read as people draw a box: the outermost uprights are the sides, the highest board across
+ * them the top, and the lowest board across them the base when the sides end near it (a box drawn as a #, ends sticking
+ * out). The piece's bottom is a plinth under the base, or else where the sides end. */
+export interface SketchFrame { readonly left: SketchPanel; readonly right: SketchPanel; readonly top: SketchPanel; readonly base?: SketchPanel; readonly y0: number }
+
+export function frameOf(drawing: SketchDrawing): SketchFrame | { readonly message: string } {
+  const uprights = drawing.panels.filter(p => p.axis === 'v' && p.to - p.from >= 30).sort((a, b) => a.at - b.at);
+  if (uprights.length < 2) return { message: 'Draw the two sides: drag up or down.' };
+  const left = uprights[0]!, right = uprights.at(-1)!;
+  if (right.at - left.at + T < MIN_WARDROBE_WIDTH) return { message: `The sides are too close: a piece is at least ${MIN_WARDROBE_WIDTH} cm wide.` };
+  // The top: the highest board across that reaches both sides (over them, between them, or past them).
+  const reaches = (p: SketchPanel) => p.axis === 'h' && p.from <= left.at + T / 2 + E && p.to >= right.at - T / 2 - E;
+  const top = drawing.panels.filter(p => reaches(p) && p.at < Math.max(left.to, right.to) + T).sort((a, b) => b.at - a.at)[0];
+  if (!top) return { message: 'Draw the top: drag sideways across both sides.' };
+  // The base: the lowest board across, when a side ends no further below it than a plinth and a little.
+  const lowest = drawing.panels.filter(p => reaches(p) && p !== top && p.at < top.at - T).sort((a, b) => a.at - b.at)[0];
+  const base = lowest && Math.min(lowest.at - left.from, lowest.at - right.from) <= baseLine() + 7 ? lowest : undefined;
+  return { left, right, top, ...(base ? { base } : {}), y0: base ? mm(base.at - baseLine()) : Math.min(left.from, right.from) };
+}
+
+/**
+ * The frame drawn tidy, as it will be built: the sides from the piece's bottom up under the top, the top over the sides,
+ * the base between them (and the sides down to a plinth under it), and the boards inside trimmed where they run through a side, the top or the base. The same
+ * drawing when nothing changes. Applied to every edit, so a rough box (ends past each other, a side a little short)
+ * becomes the box it means.
+ */
+export function tidyFrame(drawing: SketchDrawing): SketchDrawing {
+  const f = frameOf(drawing);
+  if ('message' in f) return drawing;
+  const { left, right, top, base, y0 } = f, inL = left.at + T / 2, inR = right.at - T / 2, floor = y0 + baseLine() + T / 2, roof = top.at - T / 2;
+  let changed = false;
+  const set = (p: SketchPanel, from: number, to: number): SketchPanel => {
+    const next = { ...p, from: mm(from), to: mm(to) };
+    if (next.from !== p.from || next.to !== p.to) changed = true;
+    return next;
+  };
+  const panels = drawing.panels.map(p => {
+    // The sides' bottoms only once a base sets them: until then where each ends is how the base will be read.
+    if (p === left || p === right) return set(p, base ? y0 : p.from, roof);
+    if (p === top) return set(p, left.at - T / 2, right.at + T / 2);
+    if (p === base) return set(p, inL, inR);
+    // Inside the box: trimmed at the frame's inner faces.
+    if (p.axis === 'h' && p.at > floor && p.at < roof && p.to > inL && p.from < inR) return set(p, Math.max(p.from, inL), Math.min(p.to, inR));
+    if (p.axis === 'v' && p.at > inL && p.at < inR && p.to > floor && p.from < roof) return set(p, Math.max(p.from, base ? floor : p.from), Math.min(p.to, roof));
+    return p;
+  });
+  return changed ? { ...drawing, panels } : drawing;
+}
+
 export function recognize(drawing: SketchDrawing): Recognition {
   const roles = new Map<string, PanelRole>(), problems: { panel?: string; message: string }[] = [];
-  const empty = (message: string): Recognition => ({ sketch: null, box: null, roles, cells: [], problems: [{ message }] });
-  const uprights = drawing.panels.filter(p => p.axis === 'v' && p.to - p.from >= 30).sort((a, b) => a.at - b.at);
-  if (uprights.length < 2) return empty('Draw the two sides: drag up or down.');
-  const left = uprights[0]!, right = uprights.at(-1)!;
-  if (right.at - left.at + T < MIN_WARDROBE_WIDTH) return empty(`The sides are too close: a piece is at least ${MIN_WARDROBE_WIDTH} cm wide.`);
-  // The top: the highest board across that reaches both sides (over them or between them).
-  const reaches = (p: SketchPanel) => p.from <= left.at + T / 2 + E && p.to >= right.at - T / 2 - E;
-  const top = drawing.panels.filter(p => p.axis === 'h' && reaches(p) && p.at < Math.max(left.to, right.to) + T).sort((a, b) => b.at - a.at)[0];
-  if (!top) return empty('Draw the top: drag sideways across both sides.');
-  // The bottom of the piece is where its sides end, wherever that is drawn: the room decides where it stands.
-  const y0 = Math.min(left.from, right.from);
+  const frame = frameOf(drawing);
+  if ('message' in frame) return { sketch: null, box: null, roles, cells: [], problems: [{ message: frame.message }] };
+  const { left, right, top, base, y0 } = frame;
   const x0 = left.at - T / 2, x1 = right.at + T / 2, h = mm(top.at + T / 2 - y0), w = mm(x1 - x0);
-  for (const side of [left, right]) {
-    roles.set(side.id, 'side');
-    if (side.from > y0 + E) problems.push({ panel: side.id, message: 'The sides end at different heights: draw this one down to match the other.' });
-    if (side.to < top.at - T / 2 - E) problems.push({ panel: side.id, message: 'A side does not reach the top: draw it up to the top.' });
-  }
-  roles.set(top.id, 'top');
-  const base = drawing.panels.find(p => p.axis === 'h' && p !== top && reaches(p) && p.at <= y0 + baseLine() + 3);
+  roles.set(left.id, 'side'); roles.set(right.id, 'side'); roles.set(top.id, 'top');
   if (base) roles.set(base.id, 'base');
   // The clear interior, from the inside of the left side and the top of the base board.
   const ox = x0 + T, oy = y0 + baseLine() + T / 2;

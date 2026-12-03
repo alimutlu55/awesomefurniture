@@ -1,6 +1,6 @@
 import type { Sketch, SketchCell, SketchRect } from '../../domain/sketch/sketch';
 import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../domain/sketch/sketch-panels';
-import { drawingFromSketch, recognize, type Recognition } from '../../domain/sketch/sketch-recognize';
+import { drawingFromSketch, recognize, tidyFrame, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
 import { sketchTemplate, type SketchCatalogGroup } from '../../domain/sketch/sketch-catalog';
@@ -124,7 +124,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     past.push(drawing);
     if (past.length > 200) past.shift();
     future = [];
-    drawing = next;
+    // The frame drawn as it will be built: a rough box (ends past each other, a side a little short) tidied to the box it means.
+    drawing = tidyFrame(next);
     render();
   }
   /** What a space holds or how it closes: counts kept within what fits, and a door too wide for one leaf made a pair. */
