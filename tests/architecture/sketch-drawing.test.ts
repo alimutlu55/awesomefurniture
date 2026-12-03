@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addPanel, emptyDrawing, markSpace, movePanel, panelNear, readDrag, removePanel, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
+import { addPanel, emptyDrawing, markSpace, movePanel, panelGaps, panelNear, readDrag, removePanel, setPanelGap, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
@@ -34,12 +34,13 @@ function wardrobe(): SketchDrawing {
   return d;
 }
 
-test('a stroke up or down is an upright, sideways a shelf, slanted an area; a short one is a tap', () => {
+test('a stroke up or down is an upright, sideways a shelf, a crooked one a board along its main direction; a short one is a tap', () => {
   const d = emptyDrawing();
   assert.equal(readDrag(d, { x: 0, y: 0 }, { x: 3, y: 80 }, TOL).kind, 'panel');
   assert.equal((readDrag(d, { x: 0, y: 0 }, { x: 3, y: 80 }, TOL) as { panel: { axis: string } }).panel.axis, 'v');
   assert.equal((readDrag(d, { x: 0, y: 50 }, { x: 90, y: 54 }, TOL) as { panel: { axis: string } }).panel.axis, 'h');
-  assert.equal(readDrag(d, { x: 0, y: 0 }, { x: 60, y: 80 }, TOL).kind, 'area');
+  assert.equal((readDrag(d, { x: 0, y: 0 }, { x: 60, y: 80 }, TOL) as { panel: { axis: string } }).panel.axis, 'v', 'steeper than flat: an upright');
+  assert.equal((readDrag(d, { x: 0, y: 0 }, { x: 80, y: 60 }, TOL) as { panel: { axis: string } }).panel.axis, 'h');
   assert.equal(readDrag(d, { x: 5, y: 5 }, { x: 6, y: 6 }, TOL).kind, 'tap');
 });
 
@@ -64,7 +65,7 @@ test('the drawing is read as a piece: sides, top, base, and the boards between a
   assert.equal(r.sketch!.w, Math.round((r.box!.x1 - r.box!.x0) * 10) / 10);
 });
 
-test('a slanted drag over a space sets how it closes; the mark stays with its space as boards come and go', () => {
+test('a space is set to how it closes; the mark stays with its space as boards come and go', () => {
   let d = wardrobe();
   const below = recognize(d).cells.find(c => c.rect.y0 < 50)!;
   d = markSpace(d, below.rect, { front: 'open', fill: 'drawers', count: 4 });
@@ -98,6 +99,12 @@ test('moving a side stretches the boards resting on it; a board that stops short
   loose = removePanel(loose, loose.panels.at(-1)!.id);
   assert.deepEqual(recognize(loose).problems, []);
   assert.equal(panelNear(d, d.panels[0]!.at + 1, 50, 2)?.id, d.panels[0]!.id);
+  // A board's clear gaps, read and typed: the upright above the shelf, 40 cm from the left side.
+  const up = d.panels[5]!, gaps = panelGaps(d, up.id);
+  assert.ok(gaps.before !== null && gaps.after !== null && Math.abs(gaps.before + gaps.after + T - (d.panels[1]!.at - d.panels[0]!.at - T)) < .11);
+  const typed = setPanelGap(d, up.id, 'before', 40);
+  assert.equal(panelGaps(typed, up.id).before, 40);
+  assert.equal(panelGaps(d, d.panels[4]!.id).before, Math.round((d.panels[4]!.at - d.panels[3]!.at - T) * 10) / 10, 'a shelf over the base');
 });
 
 test('until there are two sides and a top, the drawing says what to draw next', () => {

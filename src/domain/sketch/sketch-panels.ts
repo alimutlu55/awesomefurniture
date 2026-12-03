@@ -49,26 +49,19 @@ export interface SketchGuide { readonly axis: 'v' | 'h'; readonly v: number; rea
 
 export type SketchDrag =
   | { readonly kind: 'tap'; readonly x: number; readonly y: number }
-  | { readonly kind: 'panel'; readonly panel: SketchPanel; readonly guides: readonly SketchGuide[]; readonly problem?: string | undefined }
-  | { readonly kind: 'area'; readonly rect: SketchRect };
-
-/** How far a board's stroke may lean off its axis (sideways over its length): about 10°. Steeper or flatter than that a
- * drag marks an area, so a tall, narrow space or a wide, low one can still be marked corner to corner. A tap on a space
- * marks it too. */
-const LEAN = .18;
+  | { readonly kind: 'panel'; readonly panel: SketchPanel; readonly guides: readonly SketchGuide[]; readonly problem?: string | undefined };
 
 /**
- * What a drag from `a` to `b` draws: a tap, a board (snapped), or an area for a front. `tolerance` is how far, in
- * centimetres at the view's zoom, a board's place and ends catch a line. `path` is the pointer's track, for the
- * board's line (its middle is steadier than either end).
+ * What a drag from `a` to `b` draws: a tap, or a board along the drag's main direction (up or down an upright, across a
+ * shelf), snapped. A crooked stroke is still a board: nothing a person draws is read as anything else. `tolerance` is how
+ * far, in centimetres at the view's zoom, a board's place and ends catch a line.
  */
 export function readDrag(drawing: SketchDrawing, a: { x: number; y: number }, b: { x: number; y: number }, tolerance: number): SketchDrag {
   const dx = b.x - a.x, dy = b.y - a.y;
   if (Math.hypot(dx, dy) <= tolerance * 1.5) return { kind: 'tap', x: b.x, y: b.y };
-  const straight = (along: number, off: number) => Math.abs(along) > Math.abs(off) && Math.abs(off) <= Math.max(tolerance * 1.5, LEAN * Math.abs(along));
-  if (straight(dy, dx)) return snapPanel(drawing, 'v', (a.x + b.x) / 2, Math.min(a.y, b.y), Math.max(a.y, b.y), tolerance);
-  if (straight(dx, dy)) return snapPanel(drawing, 'h', (a.y + b.y) / 2, Math.min(a.x, b.x), Math.max(a.x, b.x), tolerance);
-  return { kind: 'area', rect: { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), y0: Math.min(a.y, b.y), y1: Math.max(a.y, b.y) } };
+  return Math.abs(dy) >= Math.abs(dx)
+    ? snapPanel(drawing, 'v', (a.x + b.x) / 2, Math.min(a.y, b.y), Math.max(a.y, b.y), tolerance)
+    : snapPanel(drawing, 'h', (a.y + b.y) / 2, Math.min(a.x, b.x), Math.max(a.x, b.x), tolerance);
 }
 
 /** A board on `axis` through `raw`, from `lo` to `hi` along it, snapped: its line to the boards' lines, the middle
@@ -165,4 +158,24 @@ export function markSpace(drawing: SketchDrawing, rect: SketchRect, cell: Partia
   const merged = Object.assign({}, ...drawing.marks.filter(inside).map(({ x: _x, y: _y, ...rest }) => rest), cell) as Partial<SketchCell>;
   const clean = Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined));
   return { ...drawing, marks: [...drawing.marks.filter(m => !inside(m)), { x: mm((rect.x0 + rect.x1) / 2), y: mm((rect.y0 + rect.y1) / 2), ...clean }] };
+}
+
+/** The clear gaps either side of a board, to the nearest board on each side that it faces (or the floor, under a shelf):
+ * what a tape reads between the faces. `null` where nothing faces it. */
+export function panelGaps(drawing: SketchDrawing, id: string): { before: number | null; after: number | null } {
+  const p = drawing.panels.find(x => x.id === id);
+  if (!p) return { before: null, after: null };
+  const mid = (p.from + p.to) / 2, same = drawing.panels.filter(o => o.axis === p.axis && o.id !== id && mid >= o.from - .5 && mid <= o.to + .5);
+  const before = same.filter(o => o.at < p.at).sort((x, y) => y.at - x.at)[0], after = same.filter(o => o.at > p.at).sort((x, y) => x.at - y.at)[0];
+  return {
+    before: before ? mm(p.at - before.at - T) : p.axis === 'h' ? mm(p.at - T / 2) : null,
+    after: after ? mm(after.at - p.at - T) : null,
+  };
+}
+
+/** A board moved so the clear gap on one side reads `value`. */
+export function setPanelGap(drawing: SketchDrawing, id: string, side: 'before' | 'after', value: number): SketchDrawing {
+  const p = drawing.panels.find(x => x.id === id), gaps = panelGaps(drawing, id), now = gaps[side];
+  if (!p || now === null || !Number.isFinite(value) || value < 0) return drawing;
+  return movePanel(drawing, id, p.at + (side === 'before' ? value - now : now - value), 0).drawing;
 }

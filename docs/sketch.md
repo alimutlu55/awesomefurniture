@@ -1,9 +1,8 @@
 # Sketch: a piece drawn from the front
 
 A piece drawn as on paper: a sheet above the floor line where every line is a board (a line up or down an upright, a line
-across a shelf), snapped to the boards it meets and measured as it is drawn. Dragging corner to corner over a space (or
-tapping it) opens **This space**: what closes it (nothing, a door hinged left or right, a pair; board, glass or mirror),
-drawer fronts, what stands inside, and the style every front shares. The drawing is read as a piece as it is made, checked
+across a shelf), snapped to the boards it meets and measured as it is drawn. Tapping a space
+opens its panel: what is in front of it (open, a door either way, two doors; board, glass or mirror) and what is inside. The drawing is read as a piece as it is made, checked
 by the editor's own rules, and **Build in 3D** builds it as one undo step. A piece in the scene opens as a sketch with its
 **Sketch** tool (**Update piece**).
 
@@ -34,15 +33,16 @@ of the base board), as the carcass's own dividers are stored.
 
 ## Using it
 
-- **Draw your own**, the first tile of Add furniture, opens a blank sheet, with **Start from…** (ready pieces) beside it on
-  a desktop. A draft left unbuilt opens again.
-- Header: the piece's width and height once it is a piece, its depth, **Done**. Rail: Draw (D), Move (V: a board and the
-  boards resting on it; drag the sheet to pan), Remove, See inside, Whole piece, Undo, Redo. Footer: what to do next,
-  Start from…, Clear, Build in 3D.
-- This space offers only what the rules allow: one door only where one leaf can span the space, a pair only where two can,
-  only the drawer counts that fit.
-- Wheel or two fingers zoom. On a phone the rail sits under the drawing and the panels rise from the bottom; choosing how
-  a space closes puts the panel away.
+- **Draw your own**, the first tile of Add furniture, opens a blank sheet (a draft left unbuilt opens again);
+  **Start from…** offers ready pieces.
+- No modes. A line drawn anywhere, from a board too, is a board along its main direction. A tap picks a space or a board;
+  only what is picked gets a panel, beside the piece (from the bottom on a phone, with the piece moved above it):
+  - a space: **In front** (open, a door either way, two doors; board, glass or mirror) and **Inside** (empty, shelves,
+    hanging, drawers with a count);
+  - a board: the clear space on each side, typed to move it, and **Remove**. A picked board also drags to move.
+- A choice the space cannot take is not made, and the reason is said; a door too wide for one leaf becomes two doors.
+- Rail: Undo, Redo, See inside, Whole piece. Two fingers, the wheel or the middle button move and zoom the view.
+- Front style and handles are set after building, in the editor's Finish panel.
 
 ## Tests
 

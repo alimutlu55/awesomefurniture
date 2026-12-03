@@ -1,77 +1,73 @@
 import type { SketchCell, SketchRect } from '../../domain/sketch/sketch';
-import { fillRange } from '../../domain/sketch/sketch-rules';
-import { FRONT_OVERLAYS, FRONT_STYLES } from '../../domain/wardrobe/front-styles';
 import { esc, measureNumber, unitSuffix } from '../editor/editor-format.js';
 
 /**
- * The panel for the space picked (a drag corner to corner over it, or a tap): how it closes (no door, one door hinged on
- * either side, a pair, its panel of board, glass or mirror), drawer fronts, what stands inside, and the style every front
- * of the piece shares. Only what the rules allow is offered. Markup and the change each control asks for; the sheet
- * applies it.
+ * The small panel beside what is picked, and only that: for a space, what is in front of it and what is inside; for a
+ * board, the clear gap either side and Remove. Markup and the change each control asks for; the sheet applies it.
  */
-export type FrontChoice =
+export type SpaceChoice =
   | { readonly kind: 'cell'; readonly cell: Partial<SketchCell> }
-  | { readonly kind: 'fronts'; readonly style?: string; readonly overlay?: string }
+  | { readonly kind: 'remove' }
   | { readonly kind: 'close' };
 
-/** Which doors the rules let this space take: one leaf across it, or a pair (each within the leaf limit). */
-export interface DoorFits { readonly single: boolean; readonly pair: boolean }
-
 const cm = (v: number) => measureNumber(Math.round(v * 10) / 10);
+const ICON = {
+  open: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1" stroke-dasharray="3 2"/></svg>',
+  left: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M16 10v4"/><path d="M19 3 5 12l14 9" class="swing"/></svg>',
+  right: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M8 10v4"/><path d="M5 3l14 9-14 9" class="swing"/></svg>',
+  pair: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M12 3v18M10 10v4M14 10v4"/></svg>',
+  empty: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/></svg>',
+  shelves: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16"/></svg>',
+  rail: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M6 7h12M12 7v2l-4 3h8l-4-3"/></svg>',
+  drawers: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4"/></svg>',
+};
 
-export function frontMenuMarkup(cell: SketchCell, rect: SketchRect, fronts: { style?: string | undefined; overlay?: string | undefined }, fits: DoorFits): string {
-  const h = rect.y1 - rect.y0, on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
-  const style = fronts.style ?? FRONT_STYLES[0].key, overlay = fronts.overlay ?? FRONT_OVERLAYS[0].key;
-  const styleDef = FRONT_STYLES.find(s => s.key === style) ?? FRONT_STYLES[0];
-  const drawers = fillRange('drawers', h), shelves = fillRange('shelves', h);
-  const seg = (attrs: string, label: string, pressed: boolean, why = '') =>
-    `<button type="button" ${attrs}${on(pressed)}${why ? ` disabled title="${esc(why)}"` : ''}>${esc(label)}</button>`;
-  const option = (key: string, label: string, selected: boolean, disabled = false) =>
-    `<option value="${key}"${selected ? ' selected' : ''}${disabled ? ' disabled' : ''}>${esc(label)}</option>`;
-  const oneDoor = fits.single ? '' : 'One door cannot span this space: choose a pair', twoDoors = fits.pair ? '' : 'Too wide for a pair: add an upright first';
-  const counts = drawers ? Array.from({ length: Math.min(drawers[1], drawers[0] + 4) - drawers[0] + 1 }, (_, i) => drawers[0] + i) : [];
-  const stepper = (cell.fill === 'shelves' || cell.fill === 'drawers') && cell.count !== undefined
-    ? `<span class="skm-step"><button type="button" data-count="-1" aria-label="Fewer">−</button><output>${cell.count}</output><button type="button" data-count="1" aria-label="More">+</button></span>` : '';
-  return `<header class="skm-head"><span><small>This space</small><b>${cm(rect.x1 - rect.x0)} × ${cm(h)}${unitSuffix()}</b></span>`
-    + `<button type="button" class="skm-x" data-menu-close aria-label="Close">×</button></header>`
-    + `<section><h4>Closes with</h4><div class="skm-seg">${seg('data-front="open"', 'Nothing', cell.front === 'open')}`
-    + seg('data-front="door" data-hinge="left"', 'Door, hinge left', cell.front === 'door' && (cell.hinge ?? 'left') === 'left', oneDoor)
-    + seg('data-front="door" data-hinge="right"', 'Door, hinge right', cell.front === 'door' && cell.hinge === 'right', oneDoor)
-    + seg('data-front="pair"', 'Pair of doors', cell.front === 'pair', twoDoors) + '</div>'
-    + (twoDoors ? `<p class="skm-note">${twoDoors}.</p>` : '')
-    + `<label class="skm-field">Door panel<select data-glass${door ? '' : ' disabled'}>${option('', 'Board, as the piece', !cell.glass)}`
-    + `${option('glass', 'Glass', cell.glass === 'glass')}${option('mirror', 'Mirror', cell.glass === 'mirror')}</select></label></section>`
-    + `<section><h4>Drawer fronts</h4><div class="skm-chips">${counts.length ? counts.map(k =>
-      seg(`data-drawers="${k}"`, `${k} drawers`, cell.front === 'open' && cell.fill === 'drawers' && cell.count === k)).join('') : '<p class="skm-note">Too low for drawers.</p>'}</div></section>`
-    + `<section><h4>Inside</h4><div class="skm-seg">${seg('data-fill="empty"', 'Empty', cell.fill === 'empty')}`
-    + seg('data-fill="shelves"', 'Shelves', cell.fill === 'shelves', shelves ? '' : 'Too low for a shelf') + seg('data-fill="rail"', 'Rail', cell.fill === 'rail')
-    + seg('data-fill="drawers"', 'Inner drawers', door && cell.fill === 'drawers', !drawers ? 'Too low for drawers' : door ? '' : 'Inner drawers sit behind a door') + `</div>${stepper}</section>`
-    + `<section class="skm-all"><h4>Every front of the piece</h4><div class="skm-row">`
-    + `<label class="skm-field">Style<select data-fronts="style">${FRONT_STYLES.map(s => option(s.key, s.name, s.key === style)).join('')}</select></label>`
-    + `<label class="skm-field">Fitted<select data-fronts="overlay">${FRONT_OVERLAYS.map(o => option(o.key, o.name, o.key === overlay, !(styleDef.overlays as readonly string[]).includes(o.key))).join('')}</select></label>`
-    + `</div></section>`;
+/** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it. */
+export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect): string {
+  const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
+  const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
+    `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
+  const count = (cell.fill === 'shelves' || cell.fill === 'drawers') && cell.count !== undefined
+    ? `<span class="skp-count"><button type="button" data-count="-1" aria-label="Fewer">−</button><output>${cell.count}</output>`
+      + `<button type="button" data-count="1" aria-label="More">+</button></span>` : '';
+  return `<header class="skp-head"><b>${cm(rect.x1 - rect.x0)} × ${cm(rect.y1 - rect.y0)}${unitSuffix()}</b>`
+    + `<button type="button" class="skp-x" data-close aria-label="Close">×</button></header>`
+    + `<p class="skp-label">In front</p><div class="skp-tiles">`
+    + tile('data-front="open"', ICON.open, 'Open', cell.front === 'open')
+    + tile('data-front="door" data-hinge="left"', ICON.left, 'Door', cell.front === 'door' && (cell.hinge ?? 'left') === 'left')
+    + tile('data-front="door" data-hinge="right"', ICON.right, 'Door', cell.front === 'door' && cell.hinge === 'right')
+    + tile('data-front="pair"', ICON.pair, 'Two doors', cell.front === 'pair') + '</div>'
+    + (door ? `<div class="skp-chips">${(['', 'glass', 'mirror'] as const).map(g =>
+      `<button type="button" data-glass="${g}"${on((cell.glass ?? '') === g)}>${g ? (g === 'glass' ? 'Glass' : 'Mirror') : 'Board'}</button>`).join('')}</div>` : '')
+    + `<p class="skp-label">Inside</p><div class="skp-tiles">`
+    + tile('data-fill="empty"', ICON.empty, 'Empty', cell.fill === 'empty') + tile('data-fill="shelves"', ICON.shelves, 'Shelves', cell.fill === 'shelves')
+    + tile('data-fill="rail"', ICON.rail, 'Hanging', cell.fill === 'rail') + tile('data-fill="drawers"', ICON.drawers, 'Drawers', cell.fill === 'drawers')
+    + `</div>${count}`;
+}
+
+/** A board picked: the clear gap on each side, typed to move it, and Remove. */
+export function boardMenuMarkup(axis: 'v' | 'h', gaps: { before: number | null; after: number | null }): string {
+  const field = (side: 'before' | 'after', label: string, v: number | null) => v === null ? ''
+    : `<label class="skp-field">${label}<input type="number" inputmode="decimal" step="0.1" min="0" data-gap="${side}" value="${v}"></label>`;
+  const [before, after] = axis === 'v' ? ['Space left', 'Space right'] : ['Space below', 'Space above'];
+  return `<header class="skp-head"><b>${axis === 'v' ? 'Upright' : 'Shelf'}</b><button type="button" class="skp-x" data-close aria-label="Close">×</button></header>`
+    + `<div class="skp-fields">${field('before', before, gaps.before)}${field('after', after, gaps.after)}</div>`
+    + `<button type="button" class="skp-remove" data-remove>Remove</button>`;
 }
 
 /** What a click in the panel asks for, given the space as it is. */
-export function frontMenuChoice(target: HTMLElement, cell: SketchCell): FrontChoice | null {
+export function spaceChoice(target: HTMLElement, cell: SketchCell | undefined): SpaceChoice | null {
   const at = <K extends string>(attr: string) => target.closest<HTMLElement>(`[${attr}]`)?.getAttribute(attr) as K | null | undefined;
-  if (target.closest('[data-menu-close]')) return { kind: 'close' };
+  if (target.closest('[data-close]')) return { kind: 'close' };
+  if (target.closest('[data-remove]')) return { kind: 'remove' };
+  if (!cell) return null;
   const front = at<'door' | 'pair' | 'open'>('data-front');
   if (front) return { kind: 'cell', cell: { front, ...(front === 'door' ? { hinge: at<'left' | 'right'>('data-hinge') ?? 'left' } : {}), ...(front === 'open' ? { glass: undefined } : {}) } };
-  const drawers = at('data-drawers');
-  if (drawers) return { kind: 'cell', cell: { front: 'open', fill: 'drawers', count: Number(drawers), glass: undefined } };
+  const glass = at('data-glass');
+  if (glass !== null && glass !== undefined) return { kind: 'cell', cell: { glass: glass === 'glass' || glass === 'mirror' ? glass : undefined } };
   const fill = at<SketchCell['fill']>('data-fill');
   if (fill) return { kind: 'cell', cell: { fill, count: undefined } };
   const step = at('data-count');
   if (step && cell.count !== undefined) return { kind: 'cell', cell: { count: cell.count + Number(step) } };
-  return null;
-}
-
-/** What a dropdown in the panel asks for: the door's panel, or the style every front shares. */
-export function frontMenuChange(target: HTMLSelectElement): FrontChoice | null {
-  if (target.hasAttribute('data-glass')) return { kind: 'cell', cell: { glass: target.value === 'glass' || target.value === 'mirror' ? target.value : undefined } };
-  const which = target.dataset.fronts;
-  if (which === 'style') return { kind: 'fronts', style: target.value };
-  if (which === 'overlay') return { kind: 'fronts', overlay: target.value };
   return null;
 }

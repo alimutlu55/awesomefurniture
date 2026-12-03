@@ -19,7 +19,6 @@
 /* The drawing. */
 .sk-stage{grid-area:stage;position:relative;min-height:0;overflow:hidden;background:var(--scene)}
 .sk-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;outline:none;cursor:crosshair}
-.sk-stage[data-mode="select"] .sk-svg{cursor:grab}
 .sk-empty{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:grid;gap:6px;max-width:min(360px,80%);padding:14px 18px;text-align:center;
   background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px dashed var(--line);border-radius:14px;color:var(--mute);pointer-events:none}
 .sk-empty b{color:var(--ink);font-size:15px}
@@ -51,29 +50,33 @@
 .sk-start[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
 .sk-build{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650;padding:8px 18px;white-space:nowrap}
 .sk-build:disabled{opacity:.45;cursor:not-allowed}
-/* Side panels: the space picked, and the pieces to start from. */
-.sk-menu,.sk-catalog{position:absolute;top:12px;right:12px;bottom:12px;width:320px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;
+/* The small panel beside what is picked: a space's front and inside, or a board's gaps. */
+.sk-pop{position:absolute;z-index:2;width:252px;padding:12px;display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0002}
+.skp-head{display:flex;align-items:center;justify-content:space-between}
+.skp-head b{font-size:14px}
+.skp-x{width:28px;height:28px;padding:0;font-size:17px;line-height:1}
+.skp-label{margin:2px 0 0;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.skp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.skp-tile{display:grid;justify-items:center;gap:3px;padding:7px 2px 5px;font-size:11px}
+.skp-tile svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4}
+.skp-tile .swing{stroke-dasharray:2 2;stroke-width:1}
+.sk-pop [aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-color:var(--acc);font-weight:600}
+.skp-chips{display:flex;gap:6px}
+.skp-chips button{flex:1;padding:5px 4px;font-size:12px}
+.skp-count{display:flex;align-items:center;justify-content:center;gap:10px}
+.skp-count button{width:34px;padding:5px 0}
+.skp-count output{min-width:22px;text-align:center;font-weight:650}
+.skp-fields{display:grid;gap:8px}
+.skp-field{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mute)}
+.skp-remove{color:var(--bad)}
+/* The pieces to start from. */
+.sk-catalog{position:absolute;top:12px;right:12px;bottom:12px;width:320px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;
   background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0002}
 .skm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .skm-head span{display:grid}
 .skm-head small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 .skm-head b{font-size:15px}
 .skm-x{width:30px;height:30px;padding:0;font-size:18px;line-height:1}
-.sk-menu section{display:grid;gap:8px}
-.sk-menu h4{margin:0;font-size:12px;color:var(--mute);font-weight:600}
-.skm-seg{display:flex;flex-wrap:wrap;gap:6px}
-.skm-seg button,.skm-chips button{padding:6px 10px;font-size:12.5px}
-.skm-chips{display:flex;flex-wrap:wrap;gap:6px}
-.sk-menu [aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-color:var(--acc);color:var(--ink);font-weight:600}
-.sk-menu button:disabled{opacity:.4}
-.skm-note{margin:0;font-size:12px;color:var(--mute)}
-.skm-field{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mute)}
-.skm-field select{width:auto;min-width:140px}
-.skm-row{display:grid;gap:8px}
-.skm-step{display:inline-flex;align-items:center;gap:8px}
-.skm-step button{width:32px;padding:5px 0}
-.skm-step output{min-width:20px;text-align:center;font-weight:650}
-.skm-all{padding-top:12px;border-top:1px solid var(--line)}
 .skb-tabs{display:flex;gap:6px;flex-wrap:wrap}
 .skb-tabs button{padding:5px 10px;font-size:12.5px}
 .skb-tabs [aria-selected="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
@@ -97,6 +100,6 @@
   .sk-foot{padding:8px 10px;flex-wrap:wrap}
   .sk-status{flex-basis:100%}
   .sk-foot button{flex:1}
-  .sk-menu,.sk-catalog{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58%;border-radius:16px 16px 0 0}
+  .sk-catalog,.sk-pop{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58%;overflow:auto;border-radius:16px 16px 0 0}
   .skb-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
