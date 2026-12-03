@@ -86,19 +86,15 @@ export function snapPanel(drawing: SketchDrawing, axis: 'v' | 'h', raw: number, 
   const caught = resolveAlignment(raw, lines, { tolerance });
   const at = mm(caught ? caught.v : raw);
   if (caught) guides.push({ axis, v: at, from: Math.min(lo, ...same.filter(p => Math.abs(p.at - at) < 1e-6).map(p => p.from)), to: Math.max(hi, ...same.filter(p => Math.abs(p.at - at) < 1e-6).map(p => p.to)), label: caught.label });
-  // Its ends: inside one space (between two boards across) it reaches face to face; otherwise each end catches the
-  // nearest face or board end.
+  // Its ends: drawn across most of a space (between two boards across), an end that stops inside it reaches the face it
+  // was heading for, whatever the other end does (one started over a side still meets the far one); any other end
+  // catches the nearest face or board end.
   const crossing = across.filter(p => covers(p, at, T / 2));
   const below = crossing.filter(p => p.at < lo + T / 2 + tolerance).sort((x, y) => y.at - x.at)[0];
   const above = crossing.filter(p => p.at > hi - T / 2 - tolerance).sort((x, y) => x.at - y.at)[0];
-  let from = lo, to = hi;
-  const inside = below && above && lo > below.at + T / 2 - tolerance && hi < above.at - T / 2 + tolerance;
-  if (inside && (hi - lo) >= .35 * (above.at - below.at - T)) { from = below.at + T / 2; to = above.at - T / 2; }
-  else {
-    from = endSnap(lo, crossing, same, tolerance);
-    to = endSnap(hi, crossing, same, tolerance);
-  }
-  from = mm(from); to = mm(to);
+  const long = !!below && !!above && hi - lo >= .35 * (above.at - below.at - T);
+  const from = mm(long && lo > below!.at + T / 2 - tolerance ? below!.at + T / 2 : endSnap(lo, crossing, same, tolerance));
+  const to = mm(long && hi < above!.at - T / 2 + tolerance ? above!.at - T / 2 : endSnap(hi, crossing, same, tolerance));
   const panel: SketchPanel = { id: panelId(), axis, at, from, to };
   const clash = same.find(p => Math.abs(p.at - at) < T - 1e-6 && p.from < to - 1e-6 && from < p.to - 1e-6);
   return { kind: 'panel', panel, guides, ...(clash ? { problem: 'There is a board there already.' } : to - from < T ? { problem: 'Too short for a board.' } : {}) };
@@ -154,6 +150,32 @@ export function movePanel(drawing: SketchDrawing, id: string, raw: number, toler
     return { ...p, from: touches(p.from) ? mm(p.from + shift) : p.from, to: touches(p.to) ? mm(p.to + shift) : p.to };
   });
   return { drawing: { ...drawing, panels }, guide: caught ? { axis: moving.axis, v: at, from: moving.from, to: moving.to, label: 'line' } : null };
+}
+
+/** Which end of a board is within `reach` of a point, if either: the handles a picked board is lengthened by. */
+export function panelEndNear(p: SketchPanel, x: number, y: number, reach: number): 'from' | 'to' | undefined {
+  const [across, along] = p.axis === 'v' ? [x, y] : [y, x];
+  if (Math.abs(across - p.at) > reach + T / 2) return undefined;
+  const dFrom = Math.abs(along - p.from), dTo = Math.abs(along - p.to);
+  return Math.min(dFrom, dTo) > reach ? undefined : dFrom <= dTo ? 'from' : 'to';
+}
+
+/**
+ * A board made longer or shorter by one end, dragged to `raw` along it: the end catches the faces of the boards across it
+ * and the ends of the boards along it, as when it was drawn. It keeps at least a board's thickness and never runs into a
+ * board in line with it; a drag that would is held where it last fitted.
+ */
+export function stretchPanel(drawing: SketchDrawing, id: string, end: 'from' | 'to', raw: number, tolerance: number): { drawing: SketchDrawing; guide: SketchGuide | null } {
+  const p = drawing.panels.find(x => x.id === id);
+  if (!p) return { drawing, guide: null };
+  const others = drawing.panels.filter(o => o.id !== id);
+  const crossing = others.filter(o => o.axis !== p.axis && covers(o, p.at, T / 2)), same = others.filter(o => o.axis === p.axis);
+  const v = mm(endSnap(raw, crossing, same, tolerance));
+  const from = end === 'from' ? Math.min(v, p.to - T) : p.from, to = end === 'to' ? Math.max(v, p.from + T) : p.to;
+  if (same.some(o => Math.abs(o.at - p.at) < T - 1e-6 && o.from < to - 1e-6 && from < o.to - 1e-6)) return { drawing, guide: null };
+  const panels = drawing.panels.map(x => x.id === id ? { ...x, from: mm(from), to: mm(to) } : x);
+  const caught = Math.abs(v - raw) > 1e-6 && Math.abs((end === 'from' ? from : to) - v) < 1e-6;
+  return { drawing: { ...drawing, panels }, guide: caught ? { axis: p.axis === 'v' ? 'h' : 'v', v, from: p.at - 6, to: p.at + 6, label: 'end' } : null };
 }
 
 /** A space's front and contents set: the marks already in it go, one mark at its middle holds what it has now. */

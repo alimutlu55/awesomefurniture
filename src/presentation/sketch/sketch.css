@@ -37,6 +37,7 @@
 .skc-rail{stroke:var(--mute);stroke-linecap:round;fill:none;pointer-events:none}
 .skc-hanger{stroke:var(--mute);fill:none;pointer-events:none}
 .skc-rail.is-behind,.skc-hanger.is-behind{opacity:.6}
+.skc-handle{fill:var(--panel);stroke:var(--acc);pointer-events:none}
 .skc-guide{stroke:var(--acc);fill:none;pointer-events:none}
 .skc-area{fill:color-mix(in srgb,var(--gold) 20%,transparent);stroke:var(--gold);pointer-events:none}
 .skc-label{fill:var(--ink);font-family:inherit;font-weight:600;pointer-events:none;user-select:none}

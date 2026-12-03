@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addPanel, emptyDrawing, markSpace, movePanel, panelGaps, panelNear, readDrag, removePanel, setPanelGap, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
+import { addPanel, emptyDrawing, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
@@ -146,4 +146,37 @@ test('every ready sketch in the catalog builds, passes its rules and is buildabl
     assert.deepEqual(mp && verifyPiece(mp).map(f => f.kind + ': ' + f.what), [], t.name);
     assert.deepEqual(recognize(drawingFromSketch(t.sketch)).sketch, t.sketch, t.name + ' reads back');
   }
+});
+
+test('a board that stops short is lengthened by its end: caught by the side it reaches, and the piece reads again', () => {
+  // The screenshot's case: a board along the bottom, stopping 3 cm short of the right side.
+  let d = emptyDrawing(60);
+  d = draw(d, [0.5, 40], [0.5, 280]);
+  d = draw(d, [120, 40], [120, 280]);
+  d = draw(d, [-.5, 280.5], [121, 280.5]);
+  const short = { id: 'b', axis: 'h' as const, at: 40 + T / 2, from: -.4, to: 116 };
+  d = { ...d, panels: [...d.panels, short] };
+  const before = recognize(d);
+  assert.ok(before.problems.some(p => p.panel === 'b' && /stops short: tap it, then drag its end/.test(p.message)), JSON.stringify(before.problems));
+  assert.equal(panelEndNear(short, 116.5, 40.6, 2), 'to', 'its right end is a handle');
+  assert.equal(panelEndNear(short, 60, 40.6, 2), undefined, 'its middle is not');
+  const right = d.panels[1]!;
+  const stretched = stretchPanel(d, 'b', 'to', right.at - T / 2 - .8, 2).drawing;
+  assert.equal(stretched.panels.find(p => p.id === 'b')!.to, Math.round((right.at - T / 2) * 10) / 10, 'caught by the side\'s face');
+  const after = recognize(stretched);
+  assert.deepEqual(after.problems, []);
+  assert.equal(after.roles.get('b'), 'base', 'along the bottom from side to side: the base');
+  // Shorter too, but never shorter than a board is thick, and never into a board in line with it.
+  assert.ok(stretchPanel(d, 'b', 'to', -50, 2).drawing.panels.find(p => p.id === 'b')!.to >= short.from + T);
+});
+
+test('a board started over a side and stopped short of the other still meets it', () => {
+  let d = emptyDrawing(60);
+  d = draw(d, [0.5, 40], [0.5, 280]);
+  d = draw(d, [110, 40], [110, 280]);
+  d = draw(d, [-.5, 280.5], [111, 280.5]);
+  d = draw(d, [-.4, 41.2], [92, 41]);
+  const board = d.panels.at(-1)!, right = d.panels[1]!;
+  assert.equal(board.to, Math.round((right.at - T / 2) * 10) / 10, 'to the right side\'s face');
+  assert.deepEqual(recognize(d).problems, []);
 });

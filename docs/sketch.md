@@ -14,7 +14,7 @@ rail, the joiner's swing lines on doors, and no text taken from it. Keep it that
 
 | Part | File | What it does |
 |---|---|---|
-| Drawing | `src/domain/sketch/sketch-panels.ts` | Boards drawn one by one (`SketchPanel`: axis, centre line, ends) and marks (what a space holds and how it closes, at a point in it). `readDrag`: a drag as a tap or a board; `snapPanel`: a board's line and ends snapped with `resolveAlignment` (other boards' lines, the middle between two, a board's end, the plinth above the sides' bottom; faces and ends; across the whole space when drawn inside one). Move (the boards resting on it follow), remove, `markSpace`. |
+| Drawing | `src/domain/sketch/sketch-panels.ts` | Boards drawn one by one (`SketchPanel`: axis, centre line, ends) and marks (what a space holds and how it closes, at a point in it). `readDrag`: a drag as a tap or a board; `snapPanel`: a board's line and ends snapped with `resolveAlignment` (other boards' lines, the middle between two, a board's end, the plinth above the sides' bottom; faces and ends; across the whole space when drawn inside one). Move (the boards resting on it follow), `stretchPanel` (a picked board lengthened or shortened by an end, caught like a drawn one), remove, `markSpace`. |
 | Recognition | `src/domain/sketch/sketch-recognize.ts` | The drawing as a piece: outermost uprights are the sides (the piece's bottom is where they end, at any height on the sheet), the highest board across them the top, a board at plinth height the base; every board between splits the space it crosses. Names boards that stop short or stand outside. `drawingFromSketch` draws a sketch back out (redraw, catalogue). |
 | Model | `src/domain/sketch/sketch.ts` | The piece as a tree of splits ending in spaces (`SketchCell`: fill, count, front, hinge, glass), and its fronts' style and overlay. |
 | Rules | `src/domain/sketch/sketch-rules.ts` | Only real limits: frame sizes and at most 6 bays (the editor's own), boards that do not overlap, drawer and shelf counts and a rail's size from the fittings themselves, the door leaf limit from the hinges. An empty space of any size is allowed. |
@@ -39,14 +39,15 @@ of the base board), as the carcass's own dividers are stored.
   only what is picked gets a panel, beside the piece (from the bottom on a phone, with the piece moved above it):
   - a space: **In front** (open, a door either way, two doors; board, glass or mirror) and **Inside** (empty, shelves,
     hanging, drawers with a count);
-  - a board: the clear space on each side, typed to move it, and **Remove**. A picked board also drags to move.
+  - a board: the clear space on each side, typed to move it, and **Remove**. A picked board also drags to move, and its
+    ends are handles: drag one to make it longer or shorter (a board that stops short is fixed this way).
 - A choice the space cannot take is not made, and the reason is said; a door too wide for one leaf becomes two doors.
 - Rail: Undo, Redo, See inside, Whole piece. Two fingers, the wheel or the middle button move and zoom the view.
 - Front style and handles are set after building, in the editor's Finish panel.
 
 ## Tests
 
-`tests/architecture/sketch-drawing.test.ts`: strokes read as boards, snapping, recognition, marks staying with
+`tests/architecture/sketch-drawing.test.ts`: strokes read as boards, snapping (an end that stops inside a space meets its face), stretching by an end, recognition, marks staying with
 their space, moving, loose boards, the round trip, and every catalogue sketch built and buildable.
 `tests/architecture/sketch.test.ts`: the tree to a design, fronts, read back, buildability in every joint system, rules,
 resizing, the spec's `layout`.

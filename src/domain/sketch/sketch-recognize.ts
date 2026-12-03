@@ -24,6 +24,7 @@ export interface Recognition {
 }
 
 const E = .15;
+const STOPS_SHORT = 'This board stops short: tap it, then drag its end to the board it meets.';
 
 export function recognize(drawing: SketchDrawing): Recognition {
   const roles = new Map<string, PanelRole>(), problems: { panel?: string; message: string }[] = [];
@@ -57,6 +58,10 @@ export function recognize(drawing: SketchDrawing): Recognition {
     if (roles.has(p.id)) continue;
     const inside = p.axis === 'v' ? p.at > left.at + T / 2 && p.at < right.at - T / 2 && p.to > oy && p.from < top.at
       : p.at > oy && p.at < top.at - T / 2 && p.to > left.at && p.from < right.at;
+    // A board over the piece that does not sit inside it (one along the bottom stopping short of a side) only needs its
+    // ends put right; one clear of the piece is another piece.
+    const over = p.axis === 'v' ? p.at > x0 && p.at < x1 && p.to > y0 && p.from < top.at : p.at >= y0 && p.at < top.at && p.to > x0 && p.from < x1;
+    if (!inside && over) { roles.set(p.id, 'loose'); problems.push({ panel: p.id, message: STOPS_SHORT }); continue; }
     if (!inside) { roles.set(p.id, 'outside'); problems.push({ panel: p.id, message: 'One piece at a time: this board is outside it.' }); continue; }
     inner.push(p.axis === 'v' ? { panel: p, at: p.at - ox, from: p.from - oy, to: p.to - oy } : { panel: p, at: p.at - oy, from: p.from - ox, to: p.to - ox });
   }
@@ -78,7 +83,7 @@ export function recognize(drawing: SketchDrawing): Recognition {
   for (const b of inner) {
     if (used.has(b.panel.id)) { roles.set(b.panel.id, 'inner'); continue; }
     roles.set(b.panel.id, 'loose');
-    problems.push({ panel: b.panel.id, message: 'This board stops short: draw it from board to board.' });
+    problems.push({ panel: b.panel.id, message: STOPS_SHORT });
   }
   // What each space holds and how it closes, from the marks inside it.
   const placed = layoutSketch({ ...sketch0, root: tree }).cells;

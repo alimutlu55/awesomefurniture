@@ -48,6 +48,12 @@ export function sketchCanvasMarkup(s: SketchScene): string {
   }
   if (!s.hideFronts) for (const c of seen.cells) out.push(fronts(c.cell, c.rect, px));
   if (!s.thumb) out.push(sizes(s));
+  // A picked board's ends: handles to drag it longer or shorter.
+  const pickedBoard = s.picked?.panel ? s.drawing.panels.find(p => p.id === s.picked!.panel) : undefined;
+  if (pickedBoard) for (const v of [pickedBoard.from, pickedBoard.to]) {
+    const [x, y] = pickedBoard.axis === 'v' ? [pickedBoard.at, v] : [v, pickedBoard.at];
+    out.push(`<circle class="skc-handle" cx="${n(x)}" cy="${n(-y)}" r="${n(7 * px)}" stroke-width="${n(2 * px)}"/>`);
+  }
   const pv = s.preview;
   if (pv?.guides) for (const g of pv.guides) {
     const d = g.axis === 'v' ? `M${n(g.v)} ${n(-g.from)}V${n(-g.to)}` : `M${n(g.from)} ${n(-g.v)}H${n(g.to)}`;
