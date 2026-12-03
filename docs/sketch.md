@@ -1,6 +1,6 @@
 # Sketch: a piece drawn from the front
 
-A piece drawn as on paper: a sheet above the floor line where every line is a board (a line up or down an upright, a line
+A piece drawn as on paper: a blank sheet where every line is a board (a line up or down an upright, a line
 across a shelf), snapped to the boards it meets and measured as it is drawn. Tapping a space
 opens its panel: what is in front of it (open, a door either way, two doors; board, glass or mirror) and what is inside. The drawing is read as a piece as it is made, checked
 by the editor's own rules, and **Build in 3D** builds it as one undo step. A piece in the scene opens as a sketch with its
@@ -14,8 +14,8 @@ rail, the joiner's swing lines on doors, and no text taken from it. Keep it that
 
 | Part | File | What it does |
 |---|---|---|
-| Drawing | `src/domain/sketch/sketch-panels.ts` | Boards drawn one by one (`SketchPanel`: axis, centre line, ends) and marks (what a space holds and how it closes, at a point in it). `readDrag`: a drag as a tap, a board or an area; `snapPanel`: a board's line and ends snapped with `resolveAlignment` (other boards' lines, the middle between two, a board's end, the plinth; faces, ends, the floor; across the whole space when drawn inside one). Move (the boards resting on it follow), remove, `markSpace`. |
-| Recognition | `src/domain/sketch/sketch-recognize.ts` | The drawing as a piece: outermost uprights are the sides, the highest board across them the top, a board at plinth height the base; every board between splits the space it crosses. Names boards that stop short or stand outside. `drawingFromSketch` draws a sketch back out (redraw, catalogue). |
+| Drawing | `src/domain/sketch/sketch-panels.ts` | Boards drawn one by one (`SketchPanel`: axis, centre line, ends) and marks (what a space holds and how it closes, at a point in it). `readDrag`: a drag as a tap or a board; `snapPanel`: a board's line and ends snapped with `resolveAlignment` (other boards' lines, the middle between two, a board's end, the plinth above the sides' bottom; faces and ends; across the whole space when drawn inside one). Move (the boards resting on it follow), remove, `markSpace`. |
+| Recognition | `src/domain/sketch/sketch-recognize.ts` | The drawing as a piece: outermost uprights are the sides (the piece's bottom is where they end, at any height on the sheet), the highest board across them the top, a board at plinth height the base; every board between splits the space it crosses. Names boards that stop short or stand outside. `drawingFromSketch` draws a sketch back out (redraw, catalogue). |
 | Model | `src/domain/sketch/sketch.ts` | The piece as a tree of splits ending in spaces (`SketchCell`: fill, count, front, hinge, glass), and its fronts' style and overlay. |
 | Rules | `src/domain/sketch/sketch-rules.ts` | Only real limits: frame sizes and at most 6 bays (the editor's own), boards that do not overlap, drawer and shelf counts and a rail's size from the fittings themselves, the door leaf limit from the hinges. An empty space of any size is allowed. |
 | To and from a design | `sketch-design.ts`, `sketch-read.ts` | Bays, dividers, fittings, door openings (`fronts.leaves`, 0 leaves open, glass and mirror leaves in the catalogue's glass decors). A regular wardrobe reads back. |
@@ -27,8 +27,8 @@ rail, the joiner's swing lines on doors, and no text taken from it. Keep it that
 
 ## Coordinates
 
-Centimetres on whole millimetres. A drawing is in the room's front view: x to the right, y up from the floor; a board's
-`at` is its centre line. The tree is in the carcass's clear interior (x from the inside of the left side, y from the top
+Centimetres on whole millimetres. A drawing is a front view: x to the right, y up; a board's `at` is its centre line.
+There is no floor line: where the piece stands is decided when it is placed in the room, not by the drawing. The tree is in the carcass's clear interior (x from the inside of the left side, y from the top
 of the base board), as the carcass's own dividers are stored.
 
 ## Using it
@@ -46,7 +46,7 @@ of the base board), as the carcass's own dividers are stored.
 
 ## Tests
 
-`tests/architecture/sketch-drawing.test.ts`: strokes read as boards or areas, snapping, recognition, marks staying with
+`tests/architecture/sketch-drawing.test.ts`: strokes read as boards, snapping, recognition, marks staying with
 their space, moving, loose boards, the round trip, and every catalogue sketch built and buildable.
 `tests/architecture/sketch.test.ts`: the tree to a design, fronts, read back, buildability in every joint system, rules,
 resizing, the spec's `layout`.

@@ -66,7 +66,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     field('w', seen.sketch?.w); field('h', seen.sketch?.h); field('d', drawing.d);
     const first = seen.problems[0]?.message ?? problems[0]?.message;
     const status = q<HTMLElement>('.sk-status');
-    status.textContent = first ?? (seen.sketch ? 'Tap a space to choose what is in front and inside.' : 'Draw the sides up from the floor, then the top.');
+    status.textContent = first ?? (seen.sketch ? 'Tap a space to choose what is in front and inside.' : 'Draw the two sides, then the top.');
     status.classList.toggle('is-bad', !!first && !!seen.sketch);
     const build = q<HTMLButtonElement>('[data-act="build"]');
     build.lastChild!.textContent = label;

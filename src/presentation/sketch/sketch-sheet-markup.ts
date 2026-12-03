@@ -21,7 +21,7 @@ export const SHEET_MARKUP = `<header class="sk-head"><b class="sk-title">Sketch<
   + rail('data-act="fronts" aria-pressed="false"', ICONS.inside, 'See inside') + rail('data-act="fit"', ICONS.whole, 'Whole piece') + `</nav>`
   + `<div class="sk-stage">`
   + `<svg class="sk-svg" role="application" tabindex="0" aria-label="The piece seen from the front. Draw a line for each board; tap a space for its doors and what is inside."></svg>`
-  + `<div class="sk-empty"><b>Start with the sides</b><span>Draw two lines up from the floor, then one across the top. Or start from a piece.</span></div>`
+  + `<div class="sk-empty"><b>Start with the sides</b><span>Draw two lines up and down, then one across the top. Or start from a piece.</span></div>`
   + `<aside class="sk-pop" aria-label="What is picked" hidden></aside>`
   + `<aside class="sk-catalog" aria-label="Start from a piece" hidden></aside></div>`
   + `<footer class="sk-foot"><p class="sk-status" role="status"></p>`

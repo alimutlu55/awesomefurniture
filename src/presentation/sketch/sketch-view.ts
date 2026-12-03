@@ -4,7 +4,7 @@ import type { SketchDrawing } from '../../domain/sketch/sketch-panels';
 /**
  * Where the sketch sheet looks: the world point at the middle of the drawing and its zoom (screen pixels per
  * centimetre). Pans with a drag, zooms about the pointer with the wheel or two fingers, frames the drawing (or, blank,
- * a wardrobe's worth of sheet over the floor line).
+ * a wardrobe's worth of sheet).
  */
 export function createSketchView(svg: SVGSVGElement, frame: (fn: () => void) => void) {
   let x = 100, y = 110, s = 2.5, pinch: { d: number; mid: { x: number; y: number }; s: number } | null = null;
@@ -41,14 +41,14 @@ export function createSketchView(svg: SVGSVGElement, frame: (fn: () => void) => 
       zoomAt(now.mid.x, now.mid.y, clamp(pinch.s * now.d / pinch.d) / s);
       pinch = { ...pinch, mid: now.mid };
     },
-    /** The drawing framed with room round it for its sizes; blank, a 2.6 m sheet over the floor line. */
+    /** The drawing framed with room round it for its sizes; blank, a 2.6 m sheet. */
     fit(d: SketchDrawing, room: { top: number; bottom: number; right?: number } = { top: 24, bottom: 64 }) {
       const b = box(), ps = d.panels;
       const r = ps.length
         ? { x0: Math.min(...ps.map(p => p.axis === 'v' ? p.at : p.from)), x1: Math.max(...ps.map(p => p.axis === 'v' ? p.at : p.to)),
-          y0: 0, y1: Math.max(...ps.map(p => p.axis === 'h' ? p.at : p.to)) }
+          y0: Math.min(...ps.map(p => p.axis === 'h' ? p.at : p.from)), y1: Math.max(...ps.map(p => p.axis === 'h' ? p.at : p.to)) }
         : { x0: -20, x1: 200, y0: 0, y1: 240 };
-      // Room above for the tool bars, below the floor for the sizes and the buttons, to the left for the height.
+      // Room above for the tool bars, below for the sizes and the buttons, to the left for the height.
       const { top, bottom } = room, right = room.right ?? 0, side = 60;
       s = clamp(Math.min((b.w - right - 2 * side) / (r.x1 - r.x0 + 20), (b.h - top - bottom) / (r.y1 - r.y0 + 10)));
       x = (r.x0 + r.x1) / 2 + right / 2 / s;

@@ -1,11 +1,11 @@
 import type { SketchCell, SketchRect } from '../../domain/sketch/sketch';
 import type { SketchDrawing, SketchGuide, SketchPanel } from '../../domain/sketch/sketch-panels';
-import { T } from '../../domain/sketch/sketch-panels';
+import { T, drawingBottom } from '../../domain/sketch/sketch-panels';
 import type { Recognition } from '../../domain/sketch/sketch-recognize';
 import { measureNumber } from '../editor/editor-format.js';
 
 /**
- * The sketch sheet's drawing, as a joiner draws an elevation: a grid, the floor line, the boards as drawn, each space's
+ * The sketch sheet's drawing, as a joiner draws an elevation: a grid, the boards as drawn, each space's
  * front (doors with their swing lines and pulls, drawer fronts), what stands inside open spaces, and the sizes. World centimetres, y up;
  * the SVG's own y is flipped. `px` is centimetres per screen pixel, so lines and text keep their size on screen.
  */
@@ -13,14 +13,14 @@ export interface SketchScene {
   readonly drawing: SketchDrawing;
   readonly seen: Recognition;
   readonly px: number;
-  /** The visible area, for the grid and the floor line. */
+  /** The visible area, for the grid. */
   readonly view: SketchRect;
   readonly picked?: { panel?: string | undefined; cell?: string | undefined } | undefined;
   /** A board being drawn or an area being marked, its guides, and spaces with problems. */
   readonly preview?: { panel?: SketchPanel | undefined; area?: SketchRect | undefined; guides?: readonly SketchGuide[] | undefined; bad?: boolean | undefined } | undefined;
   readonly badCells?: ReadonlySet<string> | undefined;
   readonly hideFronts?: boolean | undefined;
-  /** A small picture (the catalogue's cards): no grid, sizes or floor. */
+  /** A small picture (the catalogue's cards): no grid or sizes. */
   readonly thumb?: boolean | undefined;
 }
 
@@ -34,7 +34,7 @@ const panelRect = (p: SketchPanel): SketchRect => p.axis === 'v'
 export function sketchCanvasMarkup(s: SketchScene): string {
   const { px, view, seen } = s, out: string[] = [];
   if (!s.thumb) {
-    out.push(grid(view, px), `<path class="skc-floor" d="M${n(view.x0)} 0H${n(view.x1)}" stroke-width="${n(1.5 * px)}"/>`);
+    out.push(grid(view, px));
   }
   // The spaces: a hit area each, lit when picked or wrong.
   for (const c of seen.cells) {
@@ -95,19 +95,19 @@ function dim(axis: 'h' | 'v', a: number, b: number, at: number, px: number, cls 
 function sizes(s: SketchScene): string {
   const box = s.seen.box, px = s.px, out: string[] = [];
   if (!box) return '';
-  out.push(dim('h', box.x0, box.x1, -34 * px, px), dim('v', box.y0, box.y1, box.x0 - 28 * px, px));
+  out.push(dim('h', box.x0, box.x1, box.y0 - 34 * px, px), dim('v', box.y0, box.y1, box.x0 - 28 * px, px));
   const bays = s.seen.cells.length > 1 ? [...new Map(s.seen.cells.filter(c => c.rect.y0 <= (s.seen.cells[0]?.rect.y0 ?? 0) + .5)
     .map(c => [c.rect.x0, c.rect])).values()] : [];
-  if (bays.length > 1) for (const r of bays) out.push(dim('h', r.x0, r.x1, -16 * px, px, 'skc-dim is-light'));
+  if (bays.length > 1) for (const r of bays) out.push(dim('h', r.x0, r.x1, box.y0 - 16 * px, px, 'skc-dim is-light'));
   return out.join('');
 }
 
 /** While a board is drawn: how far it stands from the board before it (an upright from the one on its left, a shelf above
- * the one below or the floor). */
+ * the one below or the bottom of the sides). */
 function neighbourGap(d: SketchDrawing, p: SketchPanel, px: number): string {
   const mid = (p.from + p.to) / 2, before = d.panels.filter(o => o.axis === p.axis && o.at < p.at - T && mid >= o.from - 1 && mid <= o.to + 1)
     .sort((a, b) => b.at - a.at)[0];
-  const from = before ? before.at + T / 2 : p.axis === 'h' ? 0 : null;
+  const from = before ? before.at + T / 2 : p.axis === 'h' && d.panels.some(o => o.axis === 'v') ? drawingBottom(d) : null;
   if (from === null || p.at - T / 2 - from < .5) return '';
   return p.axis === 'v' ? dim('h', from, p.at - T / 2, mid, px, 'skc-dim is-live') : dim('v', from, p.at - T / 2, mid, px, 'skc-dim is-live');
 }

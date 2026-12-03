@@ -29,24 +29,26 @@ export function recognize(drawing: SketchDrawing): Recognition {
   const roles = new Map<string, PanelRole>(), problems: { panel?: string; message: string }[] = [];
   const empty = (message: string): Recognition => ({ sketch: null, box: null, roles, cells: [], problems: [{ message }] });
   const uprights = drawing.panels.filter(p => p.axis === 'v' && p.to - p.from >= 30).sort((a, b) => a.at - b.at);
-  if (uprights.length < 2) return empty('Draw the two sides: drag up or down, from the floor.');
+  if (uprights.length < 2) return empty('Draw the two sides: drag up or down.');
   const left = uprights[0]!, right = uprights.at(-1)!;
   if (right.at - left.at + T < MIN_WARDROBE_WIDTH) return empty(`The sides are too close: a piece is at least ${MIN_WARDROBE_WIDTH} cm wide.`);
   // The top: the highest board across that reaches both sides (over them or between them).
   const reaches = (p: SketchPanel) => p.from <= left.at + T / 2 + E && p.to >= right.at - T / 2 - E;
   const top = drawing.panels.filter(p => p.axis === 'h' && reaches(p) && p.at < Math.max(left.to, right.to) + T).sort((a, b) => b.at - a.at)[0];
   if (!top) return empty('Draw the top: drag sideways across both sides.');
-  const x0 = left.at - T / 2, x1 = right.at + T / 2, h = mm(top.at + T / 2), w = mm(x1 - x0);
+  // The bottom of the piece is where its sides end, wherever that is drawn: the room decides where it stands.
+  const y0 = Math.min(left.from, right.from);
+  const x0 = left.at - T / 2, x1 = right.at + T / 2, h = mm(top.at + T / 2 - y0), w = mm(x1 - x0);
   for (const side of [left, right]) {
     roles.set(side.id, 'side');
-    if (side.from > E) problems.push({ panel: side.id, message: 'A side stands on the floor: draw it down to the floor line.' });
+    if (side.from > y0 + E) problems.push({ panel: side.id, message: 'The sides end at different heights: draw this one down to match the other.' });
     if (side.to < top.at - T / 2 - E) problems.push({ panel: side.id, message: 'A side does not reach the top: draw it up to the top.' });
   }
   roles.set(top.id, 'top');
-  const base = drawing.panels.find(p => p.axis === 'h' && p !== top && reaches(p) && p.at <= baseLine() + 3);
+  const base = drawing.panels.find(p => p.axis === 'h' && p !== top && reaches(p) && p.at <= y0 + baseLine() + 3);
   if (base) roles.set(base.id, 'base');
   // The clear interior, from the inside of the left side and the top of the base board.
-  const ox = x0 + T, oy = baseLine() + T / 2;
+  const ox = x0 + T, oy = y0 + baseLine() + T / 2;
   const sketch0: Sketch = { version: SKETCH_VERSION, w, h, d: drawing.d, root: EMPTY_CELL };
   const { W, H } = sketchInterior(sketch0);
   type Inner = { panel: SketchPanel; at: number; from: number; to: number };
@@ -89,7 +91,7 @@ export function recognize(drawing: SketchDrawing): Recognition {
   });
   const { style, overlay } = drawing.fronts ?? {};
   const fronts = style || overlay ? { fronts: { ...(style ? { style: style as FrontStyle } : {}), ...(overlay ? { overlay: overlay as FrontOverlay } : {}) } } : {};
-  return { sketch: { ...sketch0, root, ...fronts }, box: { x0: mm(x0), x1: mm(x1), y0: 0, y1: h }, roles, cells, problems };
+  return { sketch: { ...sketch0, root, ...fronts }, box: { x0: mm(x0), x1: mm(x1), y0: mm(y0), y1: mm(top.at + T / 2) }, roles, cells, problems };
 }
 
 function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
@@ -109,7 +111,7 @@ function replace(root: SketchNode, path: SketchPath, next: SketchNode): SketchNo
   return path[0] === 'a' ? { ...root, a: replace(root.a, path.slice(1), next) } : { ...root, b: replace(root.b, path.slice(1), next) };
 }
 
-/** A piece drawn: its sides from the floor, its top over them, its base on the plinth, each split as a board across its
+/** A piece drawn: its sides from y 0, its top over them, its base on the plinth, each split as a board across its
  * space, and a mark in every space that holds something or closes. Reads back as the same sketch. */
 export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }): SketchDrawing {
   const ox = at.x + T, oy = baseLine() + T / 2, panels: SketchPanel[] = [], marks: SketchMark[] = [];

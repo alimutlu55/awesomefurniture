@@ -23,7 +23,6 @@
   background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px dashed var(--line);border-radius:14px;color:var(--mute);pointer-events:none}
 .sk-empty b{color:var(--ink);font-size:15px}
 .skc-grid{stroke:color-mix(in srgb,var(--ink) 7%,transparent);fill:none}.skc-grid.is-major{stroke:color-mix(in srgb,var(--ink) 13%,transparent)}
-.skc-floor{stroke:color-mix(in srgb,var(--ink) 55%,transparent);fill:none}
 .skc-cell{fill:transparent}.skc-cell.is-picked{fill:color-mix(in srgb,var(--gold) 22%,transparent)}.skc-cell.is-bad{fill:color-mix(in srgb,var(--bad) 18%,transparent)}
 .skc-panel{fill:#d9bf97;stroke:#8d734f}
 .skc-panel.is-picked{fill:var(--gold);stroke:#8d734f}

@@ -44,15 +44,15 @@ test('a stroke up or down is an upright, sideways a shelf, a crooked one a board
   assert.equal(readDrag(d, { x: 5, y: 5 }, { x: 6, y: 6 }, TOL).kind, 'tap');
 });
 
-test('boards snap: a side to the floor, the top to the sides\' tops and outer faces, a shelf face to face, an upright between two boards', () => {
+test('boards snap: one side\'s end to the other\'s, the top to the sides\' tops and outer faces, a shelf face to face, an upright between two boards', () => {
   const d = wardrobe(), [left, right, top, base, shelf, upright] = d.panels;
-  assert.equal(left!.from, 0, 'down to the floor');
+  assert.equal(right!.from, left!.from, 'the sides end together: no floor line to reach');
   const mm = (v: number) => Math.round(v * 10) / 10;
   assert.equal(top!.from, mm(left!.at - T / 2), 'the top over the left side');
   assert.equal(top!.to, mm(right!.at + T / 2), 'and over the right one');
   assert.deepEqual([shelf!.from, shelf!.to], [mm(left!.at + T / 2), mm(right!.at - T / 2)], 'a shelf reaches face to face');
   assert.deepEqual([upright!.from, upright!.to], [mm(shelf!.at + T / 2), mm(top!.at - T / 2)], 'an upright drawn inside a space crosses it');
-  assert.equal(base!.at, 8 + T / 2, 'the base snaps to the plinth');
+  assert.equal(base!.at, Math.round((left!.from + 8 + T / 2) * 10) / 10, 'the base snaps to the plinth above the sides\' bottom');
   assert.ok(d.panels.every(p => [p.at, p.from, p.to].every(v => Math.abs(v * 10 - Math.round(v * 10)) < 1e-9)), 'whole millimetres');
 });
 
@@ -63,6 +63,18 @@ test('the drawing is read as a piece: sides, top, base, and the boards between a
   assert.deepEqual([...new Set(r.roles.values())].sort(), ['base', 'inner', 'side', 'top']);
   assert.equal(r.cells.length, 3, 'below the shelf, and two spaces above it');
   assert.equal(r.sketch!.w, Math.round((r.box!.x1 - r.box!.x0) * 10) / 10);
+});
+
+test('a piece drawn anywhere on the sheet is the same piece: its bottom is where its sides end', () => {
+  const low = recognize(wardrobe());
+  const raised: SketchDrawing = { ...wardrobe(), panels: wardrobe().panels.map(p => p.axis === 'v'
+    ? { ...p, from: p.from + 120, to: p.to + 120 } : { ...p, at: p.at + 120 }) };
+  const high = recognize(raised);
+  assert.deepEqual(high.problems, []);
+  assert.deepEqual([high.sketch!.w, high.sketch!.h], [low.sketch!.w, low.sketch!.h]);
+  assert.deepEqual(high.sketch!.root, low.sketch!.root);
+  const uneven: SketchDrawing = { ...raised, panels: raised.panels.map((p, i) => i === 1 ? { ...p, from: p.from + 20 } : p) };
+  assert.ok(recognize(uneven).problems.some(x => /different heights/.test(x.message)), 'one side shorter at the bottom than the other');
 });
 
 test('a space is set to how it closes; the mark stays with its space as boards come and go', () => {
