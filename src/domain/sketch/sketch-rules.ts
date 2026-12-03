@@ -17,8 +17,9 @@ export const SKETCH_FRAME = {
 } as const;
 
 const SHELF = fitting('shelf')!, DRAWER = fitting('drawer')!;
-/** The smallest space a board may leave: one that still takes a shelf. */
-export const SKETCH_MIN_SPACE = { w: SHELF.minWidth, h: SHELF.min } as const;
+/** The least clear space between two boards: they only must not touch or overlap. An empty space of any size can be
+ * built (verifyPiece proves narrow ones in every joint system); what goes in a space is held to that fitting's own size. */
+export const SKETCH_MIN_GAP = .1;
 /** The most bays a carcass has (the editor's own limit). */
 export const SKETCH_MAX_BAYS = 6;
 
@@ -72,8 +73,8 @@ export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly
   const rules = sketchGeometry(design);
   for (const { path, cell, rect } of layoutSketch(s).cells) {
     const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
-    if (w < SKETCH_MIN_SPACE.w - 1e-6 || h < SKETCH_MIN_SPACE.h - 1e-6) {
-      out.push({ path, message: `This space is ${Math.round(w)} × ${Math.round(h)} cm; a space needs at least ${SKETCH_MIN_SPACE.w} × ${SKETCH_MIN_SPACE.h} cm. Move or take out a board.` });
+    if (w < SKETCH_MIN_GAP - 1e-6 || h < SKETCH_MIN_GAP - 1e-6) {
+      out.push({ path, message: 'Two boards overlap here: move one of them.' });
       continue;
     }
     if (cell.fill === 'shelves' || cell.fill === 'drawers') {

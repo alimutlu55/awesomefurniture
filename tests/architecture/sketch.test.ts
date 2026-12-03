@@ -92,13 +92,21 @@ for (const [name, sketch] of FIXTURES) test(`buildable as set out: the ${name} s
   }
 });
 
-test('the frame resizes with its boards in proportion, and refuses a size that crushes a space', () => {
+test('the frame resizes with its boards in proportion; a narrow space is allowed, and only what it holds is judged', () => {
   const s = must(resizeFrame(WARDROBE, { w: 200 }));
   assert.equal(sketchBays(s).length, 2);
   assert.ok(Math.abs((s.root as { at: number }).at - 53.2 * (200 - 2 * PANEL) / (110 - 2 * PANEL)) < .06);
-  assert.ok(resizeFrame(WARDROBE, { w: 60 }).ok, 'two bays of 27 cm still take a shelf');
-  assert.ok(!resizeFrame(WARDROBE, { w: 50 }).ok, 'two bays of 22 cm do not');
+  const narrow = must(resizeFrame(WARDROBE, { w: 50 }));
+  assert.equal(sketchBays(narrow).length, 2, 'two bays of 22 cm: a real cabinet can have them');
+  const { design, leaves } = sketchToDesign(narrow);
+  assert.ok(sketchProblems(narrow, design, leaves).some(p => /rail/.test(p.message)), 'the rail in a 22 cm bay is what does not fit');
   assert.ok(!resizeFrame(WARDROBE, { w: 5000 }).ok);
+  // Empty spaces of any size: 22, 10, 5 cm, nothing to put right.
+  for (const gap of [22, 10, 5]) {
+    const empty: Sketch = { ...newSketch(96, 150, 60), root: { axis: 'v', at: 96 - 3.6 - gap - PANEL / 2, a: { fill: 'empty', front: 'open' }, b: { fill: 'empty', front: 'open' } } };
+    const built = sketchToDesign(empty);
+    assert.deepEqual(sketchProblems(empty, built.design, built.leaves), [], `${gap} cm`);
+  }
 });
 
 test('a sketch that cannot be built says what to put right, space by space', () => {

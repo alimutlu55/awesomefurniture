@@ -45,7 +45,7 @@
 .skc-thumb{width:72px;height:64px}
 /* Footer: what to do next, Start from, Clear, Build in 3D. */
 .sk-foot{grid-area:foot;display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
-.sk-status{flex:1;margin:0;font-size:12.5px;color:var(--mute);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sk-status{flex:1;margin:0;font-size:12.5px;line-height:1.35;color:var(--mute);min-width:0}
 .sk-status.is-bad{color:var(--bad)}
 .sk-start[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
 .sk-build{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650;padding:8px 18px;white-space:nowrap}
@@ -69,6 +69,7 @@
 .skp-fields{display:grid;gap:8px}
 .skp-field{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mute)}
 .skp-remove{color:var(--bad)}
+.skp-problem{margin:0;padding:7px 9px;border-radius:8px;font-size:12.5px;line-height:1.35;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
 /* The pieces to start from. */
 .sk-catalog{position:absolute;top:12px;right:12px;bottom:12px;width:320px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;
   background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0002}

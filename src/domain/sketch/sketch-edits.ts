@@ -1,10 +1,9 @@
 import { SKETCH_BOARD, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
-import { SKETCH_FRAME, SKETCH_MIN_SPACE, fillRange } from './sketch-rules';
+import { SKETCH_FRAME, SKETCH_MIN_GAP, fillRange } from './sketch-rules';
 
 /**
  * Edits to a whole sketch (the sheet draws boards one by one in sketch-panels.ts). Each returns the new sketch, or why it
- * cannot be made; nothing is changed in place. Boards land on whole millimetres and never leave a space smaller than one
- * that takes a shelf.
+ * cannot be made; nothing is changed in place. Boards land on whole millimetres and never overlap.
  */
 export type SketchEdit = { ok: true; sketch: Sketch } | { ok: false; message: string };
 
@@ -31,8 +30,8 @@ export function resizeFrame(s: Sketch, size: Partial<Pick<Sketch, 'w' | 'h' | 'd
     ? { ...node, at: mm(node.at * (node.axis === 'v' ? sx : sy)), a: scale(node.a), b: scale(node.b) }
     : node;
   const scaled = { ...next, root: scale(s.root) };
-  const small = layoutSketch(scaled).cells.find(c => c.rect.x1 - c.rect.x0 < SKETCH_MIN_SPACE.w - 1e-6 || c.rect.y1 - c.rect.y0 < SKETCH_MIN_SPACE.h - 1e-6);
-  if (small) return no(`That leaves a space smaller than ${SKETCH_MIN_SPACE.w} × ${SKETCH_MIN_SPACE.h} cm: take out a board first.`);
+  const overlap = layoutSketch(scaled).cells.find(c => c.rect.x1 - c.rect.x0 < SKETCH_MIN_GAP - 1e-6 || c.rect.y1 - c.rect.y0 < SKETCH_MIN_GAP - 1e-6);
+  if (overlap) return no('At that size two boards would overlap: take one out first.');
   // Counts follow the new heights.
   const recount = (node: SketchNode, rect: SketchRect): SketchNode => {
     if (!isSplit(node)) return refit(node, rect.y1 - rect.y0);

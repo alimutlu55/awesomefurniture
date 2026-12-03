@@ -23,7 +23,7 @@ const ICON = {
 };
 
 /** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it. */
-export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect): string {
+export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: string): string {
   const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
   const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
     `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
@@ -32,6 +32,7 @@ export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect): string {
       + `<button type="button" data-count="1" aria-label="More">+</button></span>` : '';
   return `<header class="skp-head"><b>${cm(rect.x1 - rect.x0)} × ${cm(rect.y1 - rect.y0)}${unitSuffix()}</b>`
     + `<button type="button" class="skp-x" data-close aria-label="Close">×</button></header>`
+    + (problem ? `<p class="skp-problem" role="alert">${esc(problem)}</p>` : '')
     + `<p class="skp-label">In front</p><div class="skp-tiles">`
     + tile('data-front="open"', ICON.open, 'Open', cell.front === 'open')
     + tile('data-front="door" data-hinge="left"', ICON.left, 'Door', cell.front === 'door' && (cell.hinge ?? 'left') === 'left')

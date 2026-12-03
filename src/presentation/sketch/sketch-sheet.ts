@@ -89,7 +89,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     const board = picked.panel ? drawing.panels.find(p => p.id === picked.panel) : undefined;
     pop.hidden = !cell && !board;
     if (pop.hidden) { popMarkup = ''; return; }
-    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect) : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id));
+    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message)
+      : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id));
     // Rewritten only when it changes, so a button pressed is still there when its click lands, and a field being typed in
     // keeps its text.
     if (markup !== popMarkup && !(pop.contains(focused()) && focused()?.tagName === 'INPUT')) { pop.innerHTML = markup; popMarkup = markup; }
