@@ -26,6 +26,11 @@ export interface Recognition {
 const E = .15;
 /** How far below the top an upright may stop and still be read as a side reaching up to it (tidied up to it). */
 const TOP_REACH = 5;
+/** How far short of a side a top or a base may stop and still be read as reaching it (drawn out to it when tidied):
+ * a stroke by hand ends a few centimetres off. */
+const SIDE_REACH = 8;
+/** Whether a board across reaches an upright: over it, to its face, or a hand's slip short of it. */
+const across = (p: SketchPanel, u: SketchPanel) => p.axis === 'h' && p.from <= u.at + T / 2 + SIDE_REACH && p.to >= u.at - T / 2 - SIDE_REACH;
 const STOPS_SHORT = 'This board stops short: drag its end to the board it meets.';
 
 /** The frame a drawing makes, read as people draw a box: the highest board across two uprights that reach up to it is
@@ -38,14 +43,14 @@ export function frameOf(drawing: SketchDrawing): SketchFrame | { readonly messag
   if (uprights.length < 2) return { message: 'Draw the two sides: drag up or down.' };
   // The top: the highest board across that reaches (over, between or past) two uprights standing up to it. Those
   // uprights' outermost pair are the sides; an upright elsewhere is not part of the piece.
-  const under = (top: SketchPanel) => uprights.filter(u => top.from <= u.at + T / 2 + E && top.to >= u.at - T / 2 - E
+  const under = (top: SketchPanel) => uprights.filter(u => across(top, u)
     && u.from < top.at - T && u.to >= top.at - T / 2 - TOP_REACH);
   const framed = drawing.panels.filter(p => p.axis === 'h').sort((a, b) => b.at - a.at)
     .map(top => ({ top, sides: under(top) })).find(f => f.sides.length >= 2);
   if (!framed) return { message: 'Draw the top: drag sideways across both sides.' };
   const { top } = framed, left = framed.sides[0]!, right = framed.sides.at(-1)!;
   if (right.at - left.at + T < MIN_WARDROBE_WIDTH) return { message: `The sides are too close: a piece is at least ${MIN_WARDROBE_WIDTH} cm wide.` };
-  const reaches = (p: SketchPanel) => p.axis === 'h' && p.from <= left.at + T / 2 + E && p.to >= right.at - T / 2 - E;
+  const reaches = (p: SketchPanel) => across(p, left) && across(p, right);
   // The base: the lowest board across, when a side ends no further below it than a plinth and a little.
   const lowest = drawing.panels.filter(p => reaches(p) && p !== top && p.at < top.at - T).sort((a, b) => a.at - b.at)[0];
   const base = lowest && Math.min(lowest.at - left.from, lowest.at - right.from) <= baseLine() + 7 ? lowest : undefined;
@@ -69,8 +74,14 @@ export function tidyFrame(drawing: SketchDrawing): SketchDrawing {
     return next;
   };
   const panels = drawing.panels.map(p => {
-    // The sides' bottoms only once a base sets them: until then where each ends is how the base will be read.
-    if (p === left || p === right) return set(p, base ? y0 : p.from, roof);
+    // The sides up under the top, and down to the plinth once a base sets it (until then where each ends is how the base
+    // will be read); never cut from under another board on them, above the top or below the base.
+    if (p === left || p === right) {
+      const holds = (q: SketchPanel, beyond: (q: SketchPanel) => boolean) => q !== top && q !== base && across(q, p) && beyond(q);
+      const up = drawing.panels.some(q => holds(q, q => q.at > top.at)) ? Math.max(p.to, roof) : roof;
+      const down = !base ? p.from : drawing.panels.some(q => holds(q, q => q.at < base.at)) ? Math.min(p.from, y0) : y0;
+      return set(p, down, up);
+    }
     if (p === top) return set(p, left.at - T / 2, right.at + T / 2);
     if (p === base) return set(p, inL, inR);
     // Inside the box: trimmed at the frame's inner faces.

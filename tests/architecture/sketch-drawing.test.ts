@@ -151,19 +151,20 @@ test('every ready sketch in the catalog builds, passes its rules and is buildabl
 });
 
 test('a board that stops short is lengthened by its end: caught by the side it reaches, and the piece reads again', () => {
-  // The screenshot's case: a board along the bottom, stopping 3 cm short of the right side.
+  // The screenshot's case: a board along the bottom, stopping well short of the right side (a few centimetres short
+  // reads as reaching it).
   let d = emptyDrawing(60);
   d = draw(d, [0.5, 40], [0.5, 280]);
   d = draw(d, [120, 40], [120, 280]);
   d = draw(d, [-.5, 280.5], [121, 280.5]);
-  const short = { id: 'b', axis: 'h' as const, at: 40 + T / 2, from: -.4, to: 116 };
+  const short = { id: 'b', axis: 'h' as const, at: 40 + T / 2, from: -.4, to: 90 };
   d = { ...d, panels: [...d.panels, short] };
   const before = recognize(d);
   assert.ok(before.problems.some(p => p.panel === 'b' && /stops short: drag its end to the board it meets/.test(p.message)), JSON.stringify(before.problems));
-  assert.equal(panelEndNear(short, 116.5, 40.6, 2), 'to', 'its right end is a handle');
+  assert.equal(panelEndNear(short, 90.5, 40.6, 2), 'to', 'its right end is a handle');
   assert.equal(panelEndNear(short, 60, 40.6, 2), undefined, 'its middle is not');
-  assert.deepEqual(endsNear(d, 116.5, 40.6, 2).map(e => e.id), ['b'], 'found without picking it first');
-  assert.deepEqual(endsNear(d, 116.5, 40.6, 12).filter(e => e.axis === 'h').map(e => [e.id, e.end]), [['b', 'to']], 'a fingertip away, a drag sideways: its free end');
+  assert.deepEqual(endsNear(d, 90.5, 40.6, 2).map(e => e.id), ['b'], 'found without picking it first');
+  assert.deepEqual(endsNear(d, 90.5, 40.6, 12).filter(e => e.axis === 'h').map(e => [e.id, e.end]), [['b', 'to']], 'a fingertip away, a drag sideways: its free end');
   assert.deepEqual(endsNear(d, 0.5, 279, 12), [], 'a joined end (a side under the top) is not taken: a drag there draws');
   const right = d.panels[1]!;
   const stretched = stretchPanel(d, 'b', 'to', right.at - T / 2 - .8, 2).drawing;
@@ -223,4 +224,22 @@ test('sides of any length make a piece, and a line drawn clear of it is left out
   assert.deepEqual([read.roles.get('s1'), read.roles.get('s2')], ['outside', 'outside']);
   assert.deepEqual(read.problems, clean.problems);
   assert.deepEqual(read.sketch, clean.sketch);
+});
+
+test('a shelf added under a top that stops a little short of a side is a shelf: the frame is never cut down to it', () => {
+  // The screenshot: a # whose top stops 3 cm short of the right side; then a shelf is drawn low across both sides.
+  const before: SketchDrawing = { ...emptyDrawing(60), panels: [
+    { id: 'b', axis: 'h', at: 0, from: -10, to: 115 }, { id: 'l', axis: 'v', at: 0, from: 0, to: 185 },
+    { id: 'r', axis: 'v', at: 85, from: -30, to: 210 }, { id: 't', axis: 'h', at: 185, from: -20, to: 81 }] };
+  const r0 = recognize(before);
+  assert.equal(r0.roles.get('t'), 'top', 'a top a few centimetres short of a side still reaches it');
+  const tidy = tidyFrame(before), t = tidy.panels.find(p => p.id === 't')!;
+  assert.equal(t.to, 85 + T / 2, 'and is drawn out to it');
+  const withShelf = tidyFrame({ ...tidy, panels: [...tidy.panels, { id: 's', axis: 'h', at: 30, from: T / 2, to: 85 - T / 2 }] });
+  const r = recognize(withShelf);
+  assert.deepEqual([r.roles.get('t'), r.roles.get('s')], ['top', 'inner'], 'the new board is a shelf');
+  assert.ok(withShelf.panels.filter(p => p.axis === 'v').every(p => p.to >= 185 - T / 2 - 1e-6), 'the sides keep their height');
+  // A board on the sides above the top (on one side only) keeps the side from being cut under it.
+  const above: SketchDrawing = { ...before, panels: [...before.panels.filter(p => p.id !== 't'), { id: 't', axis: 'h', at: 150, from: -1, to: 86 }, { id: 'x', axis: 'h', at: 200, from: 60, to: 84 }] };
+  assert.ok(tidyFrame(above).panels.find(p => p.id === 'r')!.to >= 200, 'the right side still holds the board above');
 });
