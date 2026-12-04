@@ -45,6 +45,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
   let gesture: Gesture | null = null, checked: SketchDrawing | null = null, framing = false;
   const pointers = new Map<number, { x: number; y: number }>();
   const tolerance = (touch = false) => snapToleranceCm(1 / view.px(), touch);
+  /** How far from a board a pointer still takes hold of it: screen pixels, a fingertip's on a touch screen (the snap
+   * distance is capped in centimetres, and at a phone's zoom is smaller than a finger). */
+  const reach = (touch = false) => (touch ? 26 : 10) * view.px();
+  const hit = (touch = false) => Math.max(tolerance(touch), reach(touch) / 2);
   const narrow = () => stage.getBoundingClientRect().width <= 640;
   const focused = () => (root.getRootNode() as Document | ShadowRoot).activeElement;
 
@@ -174,11 +178,11 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     // board picks it either way.
     // A picked board's end, held, makes it longer or shorter.
     const board = picked.panel ? drawing.panels.find(x => x.id === picked.panel) : undefined;
-    const end = board && panelEndNear(board, p.x, p.y, tolerance(touch) * 1.5);
+    const end = board && panelEndNear(board, p.x, p.y, reach(touch));
     if (board && end) { gesture = { kind: 'stretch', id: board.id, end, from: drawing, touch }; return; }
-    const near = panelNear(drawing, p.x, p.y, tolerance(touch));
+    const near = panelNear(drawing, p.x, p.y, hit(touch));
     gesture = near && near.id === picked.panel ? { kind: 'move', id: near.id, from: drawing, offset: (near.axis === 'v' ? p.x : p.y) - near.at, moved: false, touch }
-      : { kind: 'draw', start: p, touch, ends: endsNear(drawing, p.x, p.y, tolerance(touch) * 1.5) };
+      : { kind: 'draw', start: p, touch, ends: endsNear(drawing, p.x, p.y, reach(touch)) };
   });
   lifetime.listen(svg, 'pointermove', (e: Event) => {
     const ev = e as PointerEvent;
@@ -238,7 +242,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     }
     const drag = readDrag(drawing, g.start, view.toWorld(ev.clientX, ev.clientY), tolerance(g.touch));
     if (drag.kind === 'tap') {
-      const board = panelNear(drawing, drag.x, drag.y, tolerance(g.touch)), c = board ? undefined : cellAt(drag.x, drag.y);
+      const board = panelNear(drawing, drag.x, drag.y, hit(g.touch)), c = board ? undefined : cellAt(drag.x, drag.y);
       repick(board ? (picked.panel === board.id ? {} : { panel: board.id }) : c && picked.cell !== c.path ? { cell: c.path } : {});
       return;
     }

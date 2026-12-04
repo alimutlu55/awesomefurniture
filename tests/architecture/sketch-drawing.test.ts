@@ -163,6 +163,8 @@ test('a board that stops short is lengthened by its end: caught by the side it r
   assert.equal(panelEndNear(short, 116.5, 40.6, 2), 'to', 'its right end is a handle');
   assert.equal(panelEndNear(short, 60, 40.6, 2), undefined, 'its middle is not');
   assert.deepEqual(endsNear(d, 116.5, 40.6, 2).map(e => e.id), ['b'], 'found without picking it first');
+  assert.deepEqual(endsNear(d, 116.5, 40.6, 12).filter(e => e.axis === 'h').map(e => [e.id, e.end]), [['b', 'to']], 'a fingertip away, a drag sideways: its free end');
+  assert.deepEqual(endsNear(d, 0.5, 279, 12), [], 'a joined end (a side under the top) is not taken: a drag there draws');
   const right = d.panels[1]!;
   const stretched = stretchPanel(d, 'b', 'to', right.at - T / 2 - .8, 2).drawing;
   assert.equal(stretched.panels.find(p => p.id === 'b')!.to, Math.round((right.at - T / 2) * 10) / 10, 'caught by the side\'s face');

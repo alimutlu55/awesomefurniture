@@ -160,10 +160,18 @@ export function panelEndNear(p: SketchPanel, x: number, y: number, reach: number
   return Math.min(dFrom, dTo) > reach ? undefined : dFrom <= dTo ? 'from' : 'to';
 }
 
-/** Every board end within `reach` of a point (a corner holds two: a side's and the top's). A drag from one along its
- * board lengthens or shortens it; a drag across it draws a new board. */
+/** Whether a board's end is free: not resting on a face of a board across it, nor meeting a board in line with it. */
+export function endIsFree(drawing: SketchDrawing, p: SketchPanel, end: 'from' | 'to'): boolean {
+  const v = p[end], at = (a: number, b: number) => Math.abs(a - b) < 1e-3;
+  return !drawing.panels.some(o => o.id !== p.id && (o.axis !== p.axis
+    ? covers(o, p.at, T / 2) && (at(o.at - T / 2, v) || at(o.at + T / 2, v))
+    : at(o.at, p.at) && (at(o.from, v) || at(o.to, v))));
+}
+
+/** Every free board end within `reach` of a point. A drag from one along its board lengthens or shortens it (the way a
+ * board that stops short is put right); a drag across it, or from a joined end, draws a new board. */
 export function endsNear(drawing: SketchDrawing, x: number, y: number, reach: number): { id: string; axis: 'v' | 'h'; end: 'from' | 'to' }[] {
-  return drawing.panels.flatMap(p => { const end = panelEndNear(p, x, y, reach); return end ? [{ id: p.id, axis: p.axis, end }] : []; });
+  return drawing.panels.flatMap(p => { const end = panelEndNear(p, x, y, reach); return end && endIsFree(drawing, p, end) ? [{ id: p.id, axis: p.axis, end }] : []; });
 }
 
 /**

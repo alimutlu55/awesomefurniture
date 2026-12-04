@@ -40,8 +40,8 @@ of the base board), as the carcass's own dividers are stored.
   - a space: **In front** (open, a door either way, two doors; board, glass or mirror) and **Inside** (empty, shelves,
     hanging, drawers with a count);
   - a board: the clear space on each side, typed to move it, and **Remove**. A picked board also drags to move.
-- A drag from any board's end along that board makes it longer or shorter (a board that stops short is fixed this way;
-  no tap first). A drag from the same end across the board draws a new one (the top from a side's top). A picked board
+- A drag from a board's free end along that board makes it longer or shorter (a board that stops short is fixed this way;
+  no tap first; a fingertip's reach on a touch screen, sized in screen pixels). A drag from the same end across the board draws a new one (the top from a side's top). A picked board
   shows its ends as handles.
 - A rough box tidies itself as it is drawn: two uprights and two boards across them, drawn as a # with the ends running
   past, become the box they mean.
