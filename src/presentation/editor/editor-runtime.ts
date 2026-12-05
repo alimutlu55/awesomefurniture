@@ -234,7 +234,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         interactionsPort.connect(createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, room: room.room }));
         inspectorPort.connect(createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
             renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); } },
-            studioPanel, kitchenPanel, roomFields: room.fields }));
+            // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
+            studioPanel, kitchenPanel, roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } }));
         plannerPort.connect(createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
