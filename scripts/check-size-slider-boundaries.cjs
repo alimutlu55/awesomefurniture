@@ -26,18 +26,13 @@ const {serializeProject}=require(root+'/src/infrastructure/serialization/project
   assert.ok(Math.abs(before.wardrobes[0].gaps.left+before.wardrobes[0].gaps.right-.8)<.001);
   const view=await el('view').boundingBox();await page.mouse.click(view.x+view.width/2,view.y+view.height*.45);
   await el('toolbar').locator('[data-action="resize"]').click();
-  assert.equal(await el('w').inputValue(),'2174');
-  const range=el('w-range');
-  const geometry=await range.evaluate(e=>({min:Number(e.min),max:Number(e.max),value:Number(e.value)})),box=await range.boundingBox();
-  const x=box.x+8+(box.width-16)*(geometry.value-geometry.min)/(geometry.max-geometry.min),y=box.y+box.height/2,end=box.x+box.width*.7;
-  if(width===375){
-   const cdp=await page.context().newCDPSession(page);
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
-   for(let i=1;i<=5;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(end-x)*i/5,y,id:1}]});
-   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  }else{
-   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(end,y,{steps:5});await page.mouse.up();
-  }
+  // A wardrobe's Size is its drawing; between two walls it offers to fill the gap (fill-commands.ts), as the slider once did.
+  const field=page.locator('[data-shape-field="width"]');await field.waitFor({state:'visible'});
+  assert.equal(await field.inputValue(),'2174');
+  const fill=page.locator('.fill-gap:visible');
+  assert.equal((await fill.textContent()).trim(),'Fill the 8 mm gap beside it');
+  await fill.click();await page.waitForTimeout(200);
+  assert.equal(await field.inputValue(),'2182');
   const after=await page.evaluate(()=>window.furnidraw.describe());
   assert.equal(after.wardrobes[0].width,218.2);
   assert.equal(after.wardrobes[0].gaps.left,0);assert.equal(after.wardrobes[0].gaps.right,0);
@@ -45,7 +40,7 @@ const {serializeProject}=require(root+'/src/infrastructure/serialization/project
   await el('c').focus();await page.keyboard.press('ControlOrMeta+z');
   assert.deepEqual(await page.evaluate(()=>window.furnidraw.describe()),before);
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${width}px: real slider drag fills the last 8 mm, both gaps close, Undo restores width and pose.`);
+  console.log(`PASS ${width}px: Fill the gap takes the last 8 mm, both gaps close, Undo restores width and pose.`);
   await page.close();
  }}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
