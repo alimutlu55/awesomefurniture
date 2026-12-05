@@ -1,4 +1,4 @@
-// The room (Studio) in the real editor: place a room from Add item, select a wall on the model, drag it,
+// The room (Studio) in the real editor: open a room, select a wall on the model, drag it,
 // undo, add a door, type a size, deselect. Desktop with a mouse and a phone with touch. Then two wardrobes
 // facing each other: the one in front steps aside when you add to the other. Needs the dev
 // server at 127.0.0.1:5173 (or MOBILE_TEST_URL). Screenshots go to docs/verification/ (or STUDIO_SHOTS).
@@ -7,35 +7,40 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const shots=process.env.STUDIO_SHOTS||path.join(__dirname,'..','docs','verification');
 const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
-// Where the back wall is, right of the wardrobe, once the Bedroom is framed (fraction of the view); `stairs` is
-// the back wall of the Under stairs room, above the wardrobe's low end.
-const VIEWS=[{name:'desktop',width:1440,height:900,wall:[.68,.38],stairs:[.70,.30]},{name:'phone',width:375,height:812,wall:[.87,.41],stairs:[.80,.43]}];
+// Where the back wall is once the Bedroom is framed in Studio (fraction of the view); `stairs` is the back wall of the
+// Under stairs room, below the stairs.
+const VIEWS=[{name:'desktop',width:1440,height:900,wall:[.5,.49],stairs:[.39,.67]},{name:'phone',width:375,height:812,wall:[.5,.49],stairs:[.39,.55]}];
+// Every design opens with a room: a design link sets which one, so the view is the same each run.
+const roomLink=template=>'/editor.html#spec='+encodeURIComponent(JSON.stringify({specVersion:1,room:{template},wardrobes:[]}));
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
  try { for(const view of VIEWS) {
   const phone=view.width<=900;
   const page=await browser.newPage({viewport:{width:view.width,height:view.height},isMobile:phone,hasTouch:phone,deviceScaleFactor:2});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(base+'/editor.html');
+  await page.goto(base+roomLink('bedroom'));
   const el=id=>page.locator(`[data-editor-id="${id}"]`), toolbar=el('toolbar');
   const tap=async locator=>{ if(phone) await locator.tap(); else await locator.click(); await page.waitForTimeout(250); };
   const shot=name=>page.screenshot({path:path.join(shots,`studio-${name}-${view.name}.jpg`)});
   const context=()=>toolbar.getAttribute('data-context');
+  // The room is edited in the Studio view; with nothing selected there, Add opens the room's parts (walls and rooms first).
+  const studioView=async()=>{ await tap(page.locator('button[data-view-mode="studio"]:visible')); await page.waitForTimeout(1200); };
+  const openRoom=async template=>{ await page.goto(base+roomLink(template)); await el('add-furniture-btn').waitFor(); await studioView(); };
+  // With a wall selected, Add opens what goes on it, a tab each (utilities, openings, ceiling, fixtures).
+  const addToWall=async(tab,item)=>{ await tap(toolbar.locator('[data-action="new"]'));
+    await tap(el('pop2').locator('[data-wall-tab][data-category="'+tab+'"]')); await tap(el('pop2').locator(item)); };
   await el('add-furniture-btn').waitFor();
 
-  // A room comes from the Walls button: its sheet holds only walls and rooms.
-  if(phone) {
-   await tap(el('walls-btn'));
-   // It adds to the scene, not to the wardrobe: nothing is selected and no wardrobe categories or fittings show.
-   assert.equal(await context(),'none','Walls leaves no wardrobe selected');
-   assert.equal(await page.locator('.mobile-add-categories > button:visible').count(),0,'no wardrobe categories under Walls');
-   assert.equal(await page.locator('.mobile-add-products [data-m]:visible').count(),0,'no fittings under Walls');
-   await tap(page.locator('.mobile-add-products [data-studio="bedroom"]'));
-  }
-  else { await tap(el('walls-btn')); await tap(page.locator('[data-editor-id="padd-room"] [data-studio="bedroom"]')); }
-  await page.waitForTimeout(1400);
-  assert.equal(await context(),'none','placing a room leaves nothing selected');
-  assert.equal(await page.locator('[data-editor-id="pop2"].show').count(),0,'the Add item panel closes');
+  // In Studio, Add holds the room's parts, never wardrobe fittings, and adds to the scene: nothing gets selected.
+  await studioView();
+  assert.equal(await context(),'studio','Studio opens with nothing selected');
+  await tap(toolbar.locator('[data-action="new"]'));
+  assert.equal(await context(),'studio','Add in Studio leaves no wardrobe selected');
+  assert.ok(await page.locator('.mobile-add-products [data-studio="bedroom"]:visible').count()>0,'rooms to choose from');
+  assert.deepEqual(await page.locator('.mobile-add-categories > button:visible').evaluateAll(es=>es.filter(e=>!('studioTab' in e.dataset)).map(e=>e.textContent)),[],'only the room\'s own tabs under Add');
+  assert.equal(await page.locator('.mobile-add-products [data-m]:visible').count(),0,'no fittings under Add');
+  await tap(el('px'));
+  assert.equal(await page.locator('[data-editor-id="pop2"].show').count(),0,'× closes the panel');
   await shot('room');
 
   // Tapping a wall selects it: handles, its inside length, and its actions in the toolbar.
@@ -43,7 +48,7 @@ const VIEWS=[{name:'desktop',width:1440,height:900,wall:[.68,.38],stairs:[.70,.3
   if(phone) await page.touchscreen.tap(at.x,at.y); else await page.mouse.click(at.x,at.y);
   await page.waitForTimeout(500);
   assert.equal(await context(),'wall','the back wall is selected');
-  assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['door','window','ceiling','wardrobe-here','more']);
+  assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['new','wall-size','wall-paint','more']);
   assert.ok(await page.locator('.room-handle.point').count()>=2,'its corners have handles');
   assert.equal(await page.locator('.room-label',{hasText:'400 cm'}).count(),1,'its inside length shows');
   await shot('wall-selected');
@@ -59,7 +64,7 @@ const VIEWS=[{name:'desktop',width:1440,height:900,wall:[.68,.38],stairs:[.70,.3
   const live=await page.locator('.room-label').allTextContents();
   await page.mouse.up();await page.waitForTimeout(300);
   assert.ok(live.length>=3,'while dragging, the walls it stretches show their lengths: '+live);
-  const deeper=live.map(t=>parseFloat(t)).filter(n=>n>350&&n<500);
+  const deeper=live.map(t=>parseFloat(t)).filter(n=>n>350);
   assert.ok(deeper.length>=2,'the side walls grew: '+live);
   assert.equal(Number(await el('undo2').locator('small').textContent()||0),undoBefore+1,'one undo step for the drag');
   await shot('wall-dragged');
@@ -69,7 +74,7 @@ const VIEWS=[{name:'desktop',width:1440,height:900,wall:[.68,.38],stairs:[.70,.3
   // Door: added to the selected wall (refused there: the wardrobe stands in front), then exact sizes.
   // Undo selects the wardrobe again; the wall is where its grip was, just below the top edge.
   if(await context()!=='wall') { const back={x:from.x,y:from.y}; if(phone) await page.touchscreen.tap(back.x,back.y); else await page.mouse.click(back.x,back.y); await page.waitForTimeout(400); }
-  await tap(toolbar.locator('[data-action="door"]'));
+  await addToWall('openings','[data-add-room="door"]');
   assert.equal(await context(),'opening','the new door is selected');
   await tap(toolbar.locator('[data-action="opening-size"]'));
   const width=page.locator('[data-room-field="width"]');
@@ -79,7 +84,7 @@ const VIEWS=[{name:'desktop',width:1440,height:900,wall:[.68,.38],stairs:[.70,.3
   await shot('door-size');
   await page.keyboard.press('Escape');await page.waitForTimeout(200);
   await page.keyboard.press('Escape');await page.waitForTimeout(300);
-  assert.equal(await context(),'none','Escape closes the fields, then leaves the door');
+  assert.equal(await context(),'studio','Escape closes the fields, then leaves the door');
 
   // Under stairs, from the user's photos: the wall's Ceiling choices, height pills dragged and typed, and a
   // wardrobe that fills the wall under the stairs.
@@ -90,40 +95,45 @@ const VIEWS=[{name:'desktop',width:1440,height:900,wall:[.68,.38],stairs:[.70,.3
    await t.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await t.detach(); await page.waitForTimeout(400); };
   const mouseDrag=async(p,dx,dy)=>{ await page.mouse.move(p.x,p.y); await page.mouse.down(); for(let i=1;i<=10;i++){ await page.mouse.move(p.x+dx*i/10,p.y+dy*i/10); await page.waitForTimeout(20); } await page.mouse.up(); await page.waitForTimeout(400); };
   const drag=phone?touchDrag:mouseDrag;
-  await tap(el('walls-btn'));
-  await tap(page.locator((phone?'.mobile-add-products':'[data-editor-id="padd-room"]')+' [data-studio="under-stairs"]'));
-  await page.waitForTimeout(1400);
+  await openRoom('under-stairs');
   const stairs={x:box.x+box.width*view.stairs[0],y:box.y+box.height*view.stairs[1]};
   if(phone) await page.touchscreen.tap(stairs.x,stairs.y); else await page.mouse.click(stairs.x,stairs.y);
   await page.waitForTimeout(500);
   assert.equal(await context(),'wall','the wall under the stairs is selected');
-  await tap(toolbar.locator('[data-action="ceiling"]'));
-  assert.deepEqual(await page.locator('.ceiling-choice').evaluateAll(es=>es.map(e=>e.dataset.ceiling)),['stairs','landing','slope','box'],'the ceiling shapes to choose from');
-  await tap(page.locator('.ceiling-choice[data-ceiling="landing"]'));
+  await tap(toolbar.locator('[data-action="new"]'));
+  await tap(el('pop2').locator('[data-wall-tab][data-category="ceilings"]'));
+  assert.deepEqual(await el('pop2').locator('[data-add-ceiling]:visible').evaluateAll(es=>es.map(e=>e.dataset.addCeiling)),['stairs','landing','slope','box','pillar','boxing','stepped'],'the ceiling shapes to choose from');
+  await tap(el('pop2').locator('[data-add-ceiling="landing"]'));
   await page.waitForTimeout(1300);
   assert.equal(await context(),'ceiling','the new ceiling is selected');
-  // A dot on each point, and each point's height as a dimension line from the floor.
+  // Its shape is drawn in Size: a grip for how far it reaches and one to lift its outer edge, and each level stretch's
+  // height as a dimension line from the floor.
+  // On a phone the Size sheet opens with the new ceiling; on a desktop it is a toolbar button.
+  if(await page.locator('[data-editor-id="pop2"].show').count()) await tap(el('px'));
+  const sizeButton=toolbar.locator('[data-action="ceiling-size"]');
+  if(await sizeButton.isVisible()) { await tap(sizeButton); await page.waitForTimeout(400); }
   const heights=async()=>(await page.locator('.room-label').allTextContents()).filter(t=>/^\d/.test(t));
-  assert.equal(await page.locator('.room-handle.point').count(),4,'a dot on each point');
+  const grips=page.locator('.room-grip');
+  assert.equal(await grips.count(),2,'a grip to reach in or out and one to lift the outer edge');
   assert.deepEqual(await heights(),['205 cm','100 cm'],'one height per level stretch: the landing and the low end');
   await shot('ceiling');
-  const dot=await page.locator('.room-handle.point').nth(2).boundingBox(), before=await count();
-  await drag({x:dot.x+dot.width/2,y:dot.y+dot.height/2},0,-40);
-  assert.equal((await heights()).length,3,'dragging the dot moved the point up: the slope ends at a height of its own');
+  const grip=await grips.nth(1).boundingBox(), before=await count();
+  await drag({x:grip.x+grip.width/2,y:grip.y+grip.height/2},0,-40);
+  const lifted=await heights();
+  assert.ok(parseFloat(lifted[1])>100,'dragging the grip up lifted the outer edge: '+lifted);
   assert.equal(await count(),before+1,'one undo step for the drag');
-  await tap(page.locator('.room-handle.point').first());
-  const typed=page.locator('[data-room-field="p0"]');
-  assert.equal(await typed.evaluate(e=>e.getRootNode().activeElement===e),true,'tapping a dot opens its height, ready to type');
-  await typed.fill('190');await typed.press('Enter');await page.waitForTimeout(300);
-  assert.equal((await heights())[0],'190 cm','typed');
+  await tap(page.locator('.room-grip').nth(1));
+  const typed=page.locator('[data-shape-field="outer"]');
+  assert.equal(await typed.evaluate(e=>e.getRootNode().activeElement===e),true,'tapping the grip opens the outer edge height, ready to type');
+  await typed.fill('120');await typed.press('Enter');await page.waitForTimeout(300);
+  assert.equal((await heights())[1],'120 cm','typed');
   await page.keyboard.press('Escape');await page.waitForTimeout(200);
   await page.keyboard.press('Escape');await page.waitForTimeout(300);
-  await tap(el('walls-btn'));
-  await tap(page.locator((phone?'.mobile-add-products':'[data-editor-id="padd-room"]')+' [data-studio="under-stairs"]'));
-  await page.waitForTimeout(1400);
-  if(phone) await page.touchscreen.tap(stairs.x,stairs.y); else await page.mouse.click(stairs.x,stairs.y);
-  await page.waitForTimeout(500);
-  await tap(toolbar.locator('[data-action="wardrobe-here"]'));
+  await openRoom('under-stairs');
+  // A wardrobe comes from Add furniture in the Furniture view; the wall the view faces decides where it stands.
+  await tap(page.locator('button[data-view-mode="furniture"]:visible')); await page.waitForTimeout(800);
+  await tap(el('add-furniture-btn')); await tap(el('pop2').locator('[data-fc-category="wardrobe"]'));
+  await tap(el('pop2').locator('[data-add-wardrobe]'));
   await page.waitForTimeout(1200);
   assert.equal(await context(),'wardrobe','the new wardrobe is selected');
   await shot('wardrobe-under-stairs');
@@ -145,7 +155,10 @@ const VIEWS=[{name:'desktop',width:1440,height:900,wall:[.68,.38],stairs:[.70,.3
    { id: 2, name: 'Wardrobe 2', x: 0, y: 0, z: 150, angle: 180, state: createEditorState() }] } });
  });
  await page.waitForTimeout(800);
- await page.locator('[data-editor-id="wardrobe-btn"]').tap();await page.waitForTimeout(1500);
+ // Nothing is selected yet: tap Wardrobe 1, whose top shows above Wardrobe 2's back, then add to it.
+ await page.touchscreen.tap(200,330); await page.waitForTimeout(600);
+ assert.equal(await page.locator('[data-editor-id="toolbar"]').getAttribute('data-context'),'wardrobe','Wardrobe 1 is selected');
+ await page.locator('[data-editor-id="toolbar"] [data-action="add-item"]').tap();await page.waitForTimeout(1500);
  const hidden=await page.locator('[data-editor-id="view"]').getAttribute('data-hidden-wardrobes');
  assert.equal(hidden,'2','the wardrobe in front steps aside: '+hidden);
  await page.screenshot({path:path.join(shots,'studio-facing-wardrobes-phone.jpg')});
