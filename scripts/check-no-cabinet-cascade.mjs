@@ -35,14 +35,16 @@ try {
     await page.locator('.contextual-actions [data-action="resize"]').click();
     const strip = page.locator('[data-construction="cornerStrip"]'); await strip.waitFor({ state: 'visible' });
     assert.equal(await strip.inputValue(), '40');
-    await strip.fill('50'); await strip.press('Tab');
+    // The return sits 58 mm from the blind front: a 70 mm allowance would grow into it.
+    await strip.fill('70'); await strip.press('Tab');
     assert.equal(await strip.inputValue(), '40', 'growing into a neighbour is rejected');
     assert.deepEqual(await positions(), before);
     await strip.fill('35'); await strip.press('Tab');
     assert.equal(await strip.inputValue(), '35'); assert.deepEqual(await positions(), before);
     const dimension = page.locator('[data-editor-id="w"]');
-    await dimension.fill('299'); await dimension.press('Tab');
-    assert.equal(await page.evaluate(() => window.noCascadeEditor.scene().wardrobes.find(p => p.id === 2).state.w), 29.9);
+    // Not within a millimetre of another width, which a typed size lines up with.
+    await dimension.fill('280'); await dimension.press('Tab');
+    assert.equal(await page.evaluate(() => window.noCascadeEditor.scene().wardrobes.find(p => p.id === 2).state.w), 28);
     assert.deepEqual((await positions()).filter(p => p[0] !== 2), before.filter(p => p[0] !== 2));
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
