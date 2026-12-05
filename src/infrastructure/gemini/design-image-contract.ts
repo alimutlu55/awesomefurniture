@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { materialsSchema } from '../serialization/materials-schema';
+import { frontsSchema } from '../serialization/fronts-schema';
+import { fixtureSchema, furnishingSchema } from '../serialization/fixture-schema';
+import { decorCatalog } from '../../domain/materials/decor-catalog.ts';
 import { selectedDecors } from '../../application/projects/selected-decors';
 import { IMAGE_VIEWS, RENDER_STYLES, DESIGN_REFERENCE_WIDTH, DESIGN_REFERENCE_HEIGHT } from '../../application/projects/design-image.ts';
 import { renderCategory } from '../../application/projects/configuration-summary.ts';
@@ -23,6 +26,8 @@ const specification = z.looseObject({
   design: z.looseObject({ furniture: z.array(z.looseObject({
     name: z.string().max(200), product: z.literal('kitchen').optional(), finish, doors: z.enum(['none', 'solid', 'glass']),
     materials: materialsSchema.optional(),
+    // Leaf decors are checked against the catalogue below, so only registry values ever reach the prompt.
+    fronts: frontsSchema.optional(),
     dimensions, position: z.object({ x: coordinate, y: coordinate, z: coordinate }), rotation: coordinate,
     sections: z.array(z.looseObject({
       width: z.number().positive(),
@@ -37,9 +42,14 @@ const specification = z.looseObject({
   })).min(1).max(100), studio: z.looseObject({ walls: z.array(z.looseObject({
     id: z.string().max(200), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(), finish: z.enum(['matte', 'eggshell', 'satin']).optional(),
     paint: z.string().regex(PAINT_ID).optional(),
-  })).max(1000) }).optional() }),
+  })).max(1000),
+  fixtures: z.array(fixtureSchema.extend({ wall: z.string().trim().min(1).max(200) })).max(1000).optional(),
+  furnishings: z.array(furnishingSchema).max(1000).optional() }).optional() }),
   technicalDrawings: z.array(z.json()).max(1000),
-}).refine(value => JSON.stringify(value).length <= 2 * 1024 * 1024, 'Design specification is too large');
+}).refine(value => JSON.stringify(value).length <= 2 * 1024 * 1024, 'Design specification is too large')
+  .refine(value => value.design.furniture.every(piece => Object.values(piece.fronts?.leaves ?? {})
+    .every(leaf => leaf.decor === undefined || decorCatalog.some(sku => sku.id === leaf.decor && sku.allowedZones.includes('fronts')))),
+  'Door leaf decors must be catalog front decors');
 export const designImageRequestSchema = z.strictObject({
   specification,
   renderConfig: z.strictObject({
@@ -58,7 +68,8 @@ export const designImageRequestSchema = z.strictObject({
     const selected = new Set(selectedDecors(input.specification).filter(({ sku }) => sku.pbr.textureUrl).map(({ sku }) => sku.id));
     const ids = input.decorSwatches?.map(swatch => swatch.decorId) ?? [];
     return new Set(ids).size === ids.length && ids.every(id => selected.has(id));
-  }, 'Swatches must reference distinct selected catalog decors with verified textures');
+  // Zod runs a refinement after an earlier one failed; this one looks decors up, so it waits for a valid request.
+  }, { message: 'Swatches must reference distinct selected catalog decors with verified textures', when: payload => payload.issues.length === 0 });
 export function parseDesignImageRequest(value: unknown) {
   const parsed = designImageRequestSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
