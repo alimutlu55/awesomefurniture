@@ -10,7 +10,7 @@ for saved design sessions. See docs/supabase-architecture.md and docs/furniture.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server (Vite, http://localhost:5173/editor.html) |
-| `npm run check` | **What CI runs.** Boundaries, architecture rules, typechecks, all tests, build. Must pass before a push. |
+| `npm run check` | **What CI runs.** Boundaries, architecture rules, typechecks, all tests, build. Slow: run it only when a change is broad (see How we work). |
 | `npm test` | All tests (`tests/*.test.cjs`, `tests/architecture/*.test.ts`) |
 | `UPDATE_GOLDEN=1 npm test` | Re-record golden fixtures, only for an intended behaviour change |
 | `npm run check:architecture` | File/line size limits, no hand-written kind or possession lists, no HTML in domain |
@@ -98,8 +98,12 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   force-push unless explicitly asked.
 - Keep refactors behaviour-preserving: a move or rename is its own commit, never mixed with a
   behaviour change.
-- Verify before saying something works: run `npm run check`, then use the change in the browser
-  on desktop and at phone width (375 px), and share screenshots. Say plainly what was not verified.
+- Test in proportion to the change; never run every test for a small one. Copy, CSS, a marketing page or
+  docs: no tests, push straight away. A change in one area: only the tests and checks for that area (e.g.
+  `node --import tsx --test tests/architecture/sketch-*.test.ts`, `npm run typecheck:editor`, the one Playwright
+  script that covers it). Run the full `npm run check` only for broad or risky changes (planner, golden output,
+  shared domain rules, build setup) or when asked; CI runs it anyway. When the user says to deploy without
+  testing, deploy. Say plainly what was not verified.
 - When asked to check the scope of something, report the scope and wait before building.
 
 ## Work in progress
@@ -127,7 +131,7 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   neighbours, never past their widest.
 - Manufacturing check: no material or edge-banding completeness checks, and door swing clearances stay review
   findings on the drawings, not blocking ones.
-- `npm run check:mobile` is not part of `npm run check`; run it (Vite on port 4173) before a push that changes the editor.
+- `npm run check:mobile` is not part of `npm run check`; for an editor change run only the script that covers it (Vite on port 4173), not the whole set.
 - Experience: the welcome builds wardrobes only; kitchen units get no night lamps; sounds are not covered by
   automated checks (docs/experience.md, Known limits).
 - Retention: no email or push reminder reaches someone who does not open the app; the retention views are in production
