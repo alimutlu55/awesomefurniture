@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
       const touch = width < 900, page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: reduced ? 'reduce' : 'no-preference' });
       page.setDefaultTimeout(10000);
       const errors = []; page.on('pageerror', e => errors.push(e.message));
-      await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1,
+      await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/editor.html#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1,
         wardrobes: [{ width: 200, height: 230, depth: 60, doors: 'hinged', for: { long: 4, short: 6, folded: 20 } }] })));
       const el = id => page.locator(`[data-editor-id="${id}"]`), toolbar = el('toolbar');
       await el('add-furniture-btn').waitFor(); await page.waitForTimeout(800);

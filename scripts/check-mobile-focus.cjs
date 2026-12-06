@@ -25,9 +25,17 @@ const { chromium } = require('playwright');
     };
    });
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.goto(process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173');
+   // A bedroom with one wardrobe, from a design link; tapping the wardrobe selects it and shows its + labels.
+   const spec={specVersion:1,room:{template:'bedroom'},wardrobes:[{against:1,width:240}]};
+   await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173')+'/editor.html#spec='+encodeURIComponent(JSON.stringify(spec)));
    const control=id=>page.locator(`[data-editor-id="${id}"]`);
-   await control('wardrobe-btn').tap();await page.waitForTimeout(700);
+   await control('add-furniture-btn').waitFor();await page.waitForTimeout(1500);
+   const stage=await control('view').boundingBox();
+   wardrobe:for(const y of [.45,.4,.5,.35,.55]) for(const x of [.55,.5,.6,.45]) {
+    await page.touchscreen.tap(stage.x+stage.width*x,stage.y+stage.height*y);await page.waitForTimeout(300);
+    if(await control('toolbar').getAttribute('data-context')==='wardrobe')break wardrobe;
+   }
+   assert.equal(await control('toolbar').getAttribute('data-context'),'wardrobe','the wardrobe is selected');
    await page.locator('.lbl.add:visible').first().tap();await page.waitForTimeout(700);
    await page.locator('.mobile-add-products [data-m="short"]').tap();
    await control('px').tap();await page.waitForTimeout(700);
