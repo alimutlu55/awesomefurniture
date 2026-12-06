@@ -4,7 +4,8 @@ import { icon, ibIcon } from './editor-format.js';
 const mounted = new WeakMap();
 /** Reusable selection toolbar. Command execution and selection stay with its host. `autoDesign` is the Auto design
  * button: it waits hidden among the defaults and the Auto design action presses it. `state`, when given, says what a tool
- * shows now (`label`, e.g. "Hinged left") and which of a menu's choices is the current one (`checked`). */
+ * shows now (`label`, e.g. "Hinged left"), which of a menu's choices is the current one (`checked`) and which it leaves out
+ * now (`offered` false). */
 export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getRoomPiece, execute, replacements, controls, lifetime, autoDesign, state }) {
     const defaults = document.createElement('div');
     defaults.className = 'contextual-defaults';
@@ -97,7 +98,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         menu.classList.remove('contextual-control-popover');
         const items = document.createElement('div');
         items.className = 'contextual-menu-items';
-        items.append(...options.map(([key, label]) => {
+        // A tool's state may leave out choices it cannot take now (a join with no door beside it).
+        items.append(...options.filter(([key]) => state?.offered?.(key) !== false).map(([key, label]) => {
             const b = document.createElement('button');
             b.type = 'button';
             b.dataset.action = key;

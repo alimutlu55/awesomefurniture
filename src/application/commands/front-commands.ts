@@ -1,4 +1,6 @@
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
+import type { DoorSide } from '../../domain/wardrobe/door-groups';
 import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
 
@@ -7,13 +9,15 @@ type Ports = {
     /** The cabinet's bay widths, as the doors are laid out on them. */
     widths(): readonly number[];
     run(fn: () => void): void;
+    /** Says why a door could not be shaped so. */
+    report?(message: string): void;
 };
 /**
  * One door leaf's own settings, chosen on the leaf: which side it hangs on, and how many leaves its opening is split
  * into. Leaves are named by their front-styles key (bay.row.leaf). Each change is one undo step, written in the design's
  * fronts (`fronts.leaves`) as a saved design reads them.
  */
-export function createFrontCommands({ getDesign, widths, run }: Ports) {
+export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     const leafOf = (key: string) => getDesign().doors === 'none' ? undefined : cabinetDoorLeaves(getDesign(), widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
     const write = (edit: (leaves: Record<string, LeafSettings>) => void) => run(() => {
         const design = getDesign(), leaves = { ...design.fronts?.leaves };
@@ -27,10 +31,28 @@ export function createFrontCommands({ getDesign, widths, run }: Ports) {
         write(leaves => { leaves[key] = { ...leaves[key], hinge: leaf.hinge === 'left' ? 'right' : 'left' }; });
         return true;
     }
-    /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES). The settings of leaves that are gone go with
-     * them. False when nothing changes or the count is not allowed. */
+    /** A door shaped (door-shaping.ts) as one undo step: the key of the leaf to keep chosen, or null with the reason
+     * reported. */
+    const shape = (made: DoorShapeResult): string | null => {
+        if ('reason' in made) { report?.(made.reason); return null; }
+        run(() => { const design = getDesign(); design.fronts = made.fronts; design.doors = made.doors; design.open = false; });
+        return made.key;
+    };
+    const shaped = (key: string, make: (design: EditorState, ws: readonly number[], key: string) => DoorShapeResult) =>
+        shape(make(getDesign(), widths(), key));
+    /** The chosen door and the one on its `side` (up, down, left, right) as one door over both. */
+    const joinDoor = (key: string, side: DoorSide) => shaped(key, (d, ws, k) => joinDoors(d, ws, k, side));
+    /** The chosen door, where it covers several spaces, back as one door on each. */
+    const separateDoors = (key: string) => shaped(key, separateDoor);
+    /** No door on the chosen door's spaces. */
+    const takeDoorOff = (key: string) => shaped(key, removeDoor);
+    /** A door on an open space (bay.row). */
+    const putDoorOn = (key: string) => shaped(key, addDoor);
+    /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES), or takes its door off (0). The settings of leaves
+     * that are gone go with them. False when nothing changes or the count is not allowed. */
     function setOpeningLeaves(key: string, count: number) {
         const leaf = leafOf(key);
+        if (leaf && count === 0) return takeDoorOff(key) !== null;
         if (!leaf || !Number.isInteger(count) || count < 1 || count > MAX_LEAVES || count === leaf.of) return false;
         const opening = leafKey(leaf.bay, leaf.row);
         write(leaves => {
@@ -61,5 +83,5 @@ export function createFrontCommands({ getDesign, widths, run }: Ports) {
     function setFrontReveal(reveal: FrontRevealMm) {
         return isFrontReveal(reveal) && setFronts({ reveal });
     }
-    return { flipLeafHinge, setOpeningLeaves, setFrontStyle, setFrontOverlay, setFrontReveal };
+    return { flipLeafHinge, setOpeningLeaves, joinDoor, separateDoors, takeDoorOff, putDoorOn, setFrontStyle, setFrontOverlay, setFrontReveal };
 }

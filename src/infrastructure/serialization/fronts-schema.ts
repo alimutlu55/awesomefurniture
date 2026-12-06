@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, type DesignFronts } from '../../domain/wardrobe/front-styles';
+import { DOOR_JOINS, FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, type DesignFronts } from '../../domain/wardrobe/front-styles';
 import { HINGES } from '../../domain/wardrobe/hinges';
 
 /**
@@ -16,6 +16,8 @@ const leaf = z.strictObject({
   hingeKind: z.enum(HINGES.map(h => h.key) as [string, ...string[]], oneOf('hinge', HINGES.map(h => h.key)))
     .describe('The hinge it hangs on: ' + HINGES.map(h => `"${h.key}" (${h.name}: ${h.use.toLowerCase()})`).join(', ')).optional(),
   decor: z.string().describe('Its own front decor id (a glass or mirror leaf among wood ones); left out, the cabinet\'s front decor').optional(),
+  join: z.array(z.enum(DOOR_JOINS, oneOf('join side', DOOR_JOINS)))
+    .describe('Only on an opening ("bay.row"): its door carries on over the opening above ("up") and/or to its right ("right"), across the board between').optional(),
 });
 
 export const frontsSchema = z.strictObject({
@@ -26,4 +28,5 @@ export const frontsSchema = z.strictObject({
   reveal: z.union(FRONT_REVEALS_MM.map(r => z.literal(r)) as unknown as [z.ZodLiteral<number>, z.ZodLiteral<number>], oneOf('reveal (mm)', FRONT_REVEALS_MM))
     .describe('The gap round each leaf, in millimetres: ' + FRONT_REVEALS_MM.join(', ')).optional(),
   leaves: z.record(z.string(), leaf).describe('Settings per door opening, keyed "bay.row" (bays from 0 on the left, rows from 0 at the bottom), or per leaf "bay.row.leaf"').optional(),
+  openByDefault: z.boolean().describe('true: an opening without its own "leaves" has no door, so doors go only where set; left out, every opening has doors').optional(),
 }).describe('The fronts: style, overlay, reveal and per-opening settings; leave out what should stay the default') as unknown as z.ZodType<DesignFronts>;

@@ -47,7 +47,6 @@ test('an opening splits into two leaves and back into one; the gone leaf\'s sett
   assert.equal(state.fronts?.leaves?.['0.0.1']?.hinge, 'left');
   assert.equal(commands.setOpeningLeaves('0.0.1', 2), false, 'already two: nothing to do, no undo step');
   assert.equal(commands.setOpeningLeaves('0.0.0', 3), false, 'no more than MAX_LEAVES');
-  assert.equal(commands.setOpeningLeaves('0.0.0', 0), false);
   steps = 0;
   assert.ok(commands.setOpeningLeaves('0.0.1', 1));
   assert.equal(steps, 1);

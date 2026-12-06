@@ -58,7 +58,8 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         run(() => {
             const design = getDesign();
             design.materials = { ...palette.materials, ...(design.product === 'kitchen' ? palette.kitchen : {}) };
-            if (design.product !== 'kitchen') design.doors = getDecor(design.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
+            // A palette dresses the doors a piece has; it never hangs doors where the person put none.
+            if (design.product !== 'kitchen' && design.doors !== 'none') design.doors = getDecor(design.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
             design.open = false;
         });
         return true;
@@ -88,10 +89,17 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         if (!ACCESSORY_FINISHES.includes(finish)) return;
         run(() => { getDesign().materials = { ...resolveMaterials(getDesign()), internalAccessoryFinish: finish }; });
     }
+    /** The Doors buttons: none, or hinged or glass doors. Doors put on a piece that had none go on every space (as
+     * joined); shaped one by one after (door-shaping.ts). */
     function setDoors(doors: EditorState['doors']) {
         run(() => {
-            getDesign().doors = doors;
-            getDesign().open = false;
+            const design = getDesign();
+            if (design.doors === 'none' && doors !== 'none' && design.fronts) {
+                const { openByDefault: _open, leaves = {}, ...fronts } = design.fronts;
+                design.fronts = { ...fronts, leaves: Object.fromEntries(Object.entries(leaves).map(([k, { leaves: _n, ...own }]) => [k, own])) };
+            }
+            design.doors = doors;
+            design.open = false;
         });
     }
     function setDoorHang(doorHang: 'left' | 'right' | 'corner-l' | 'corner-r' | null) {

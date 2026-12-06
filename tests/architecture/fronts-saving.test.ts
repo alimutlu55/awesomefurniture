@@ -86,7 +86,7 @@ test('fronts · a design saved before styles keeps the style its materials name'
   const state = createEditorState();
   state.materials = { ...state.materials!, frontProfile: 'micro_shaker' };
   assert.equal(resolveFronts(state).style, 'shaker');
-  assert.deepEqual(resolveFronts(createEditorState()), { style: 'slab', overlay: 'full', reveal: 2, leaves: {} });
+  assert.deepEqual(resolveFronts(createEditorState()), { style: 'slab', overlay: 'full', reveal: 2, leaves: {}, openByDefault: false });
 });
 
 test('fronts · a spec accepts, validates and builds them', () => {

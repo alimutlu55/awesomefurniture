@@ -7,6 +7,7 @@ import { DOOR, fittingDepth, backFaceOf } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts } from './front-styles';
 import type { HingeKind } from './hinges';
+import { groupOpenings, type OpeningGroup } from './door-groups';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
@@ -135,14 +136,30 @@ export function autoLeafCount(width: number, reveal: number): number {
     return n;
 }
 
-/** The leaves hung in a cabinet's door openings: each opening split into its leaf count (set per opening in its fronts,
- * else automatic), equal leaves a reveal apart. A single leaf hinges as set, or as the cabinet hangs its doors
- * (doorHingeSide); a pair hinges outward and meets in the middle, so the handles meet there too. */
+/** A door as the person shaped it: one opening or several joined (door-groups.ts), named by its first opening, with the
+ * number of leaves it is hung with (0: left open). */
+export interface CabinetDoor extends OpeningGroup<DoorOpening> { readonly of: number }
+
+/** The leaves a door is hung with: none on a cabinet without doors; its first opening's own count, else none when the cabinet's spaces start open, else
+ * the fewest that hang true (autoLeafCount). */
+export function doorLeafCount(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'>, door: Pick<DoorOpening, 'bay' | 'row' | 'x0' | 'x1'>): number {
+    if (design.doors === 'none') return 0;
+    const fronts = resolveFronts(design), set = fronts.leaves[leafKey(door.bay, door.row)]?.leaves;
+    return set ?? (fronts.openByDefault ? 0 : autoLeafCount(door.x1 - door.x0, doorFit(design).reveal));
+}
+
+/** A cabinet's doors: its openings, joined as its fronts say, each with its leaf count. Open ones (0 leaves) included. */
+export function cabinetDoors(design: EditorDesign, widths: readonly number[]): CabinetDoor[] {
+    return groupOpenings(cabinetDoorAreas(design, widths), resolveFronts(design).leaves).map(g => ({ ...g, of: doorLeafCount(design, g) }));
+}
+
+/** The leaves hung in a cabinet's doors: each door (one opening, or several joined) split into its leaf count, equal
+ * leaves a reveal apart. A single leaf hinges as set, or as the cabinet hangs its doors (doorHingeSide); a pair hinges
+ * outward and meets in the middle, so the handles meet there too. A leaf is named by its door's first opening. */
 export function cabinetDoorLeaves(design: EditorDesign, widths: readonly number[]): DoorLeaf[] {
     const fit = doorFit(design), { leaves: settings } = resolveFronts(design);
-    return cabinetDoorAreas(design, widths).flatMap(opening => {
-        const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0;
-        const of = settings[key]?.leaves ?? autoLeafCount(width, fit.reveal), each = (width - (of - 1) * fit.reveal) / of;
+    return cabinetDoors(design, widths).flatMap(({ openings: _covered, of, ...opening }) => {
+        const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0, each = (width - (of - 1) * fit.reveal) / of;
         return Array.from({ length: of }, (_, leaf): DoorLeaf => {
             const x0 = opening.x0 + leaf * (each + fit.reveal), x1 = leaf === of - 1 ? opening.x1 : x0 + each;
             const set = settings[leafKey(opening.bay, opening.row, leaf)]?.hinge ?? (of === 1 ? settings[key]?.hinge : undefined);

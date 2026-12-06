@@ -14,7 +14,7 @@ import { INTERIOR_SNAP_CM, snapToleranceCm } from '../../domain/geometry/alignme
 /** @param {import('./editor-gestures.ports').CreateEditorGesturesPorts} ports */
 export function createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, room }) {
     const { $, matchMedia } = dom;
-    const { pick, hover } = createSceneSelection({ dom, picking, renderState, inspector, selectionState, model, resources, camera, room });
+    const { pick, hover } = createSceneSelection({ dom, picking, renderState, inspector, selectionState, model, resources, camera, room, commands });
     const { beginItemEdgeResize, moveItemEdgeResize, finishItemEdgeResize, buildSnapContext, snapPxPerCm, snapItemEdge, setManualItemSize } = createItemResize({ dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, callbacks: { get cancelMovement() {
                 return cancelMovement;
             } } });

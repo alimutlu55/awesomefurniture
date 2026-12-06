@@ -64,7 +64,8 @@ export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: s
   const next = { ...design, materials };
   if (zone === 'fronts') {
     const glass = decor.category === 'glass_mirror';
-    if (glass || design.doors !== 'none') next.doors = glass ? 'glass' : 'hinged';
+    // The doors a piece has take the new decor; a piece without doors gets none from a finish.
+    if (design.doors !== 'none') next.doors = glass ? 'glass' : 'hinged';
     if (glass) materials.frontProfile = 'slab';
   }
   return next;

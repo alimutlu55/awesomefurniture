@@ -1,6 +1,6 @@
 import { fittingAtOpening } from './scene-picking.js';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'picking' | 'renderState' | 'inspector' | 'selectionState' | 'model' | 'resources' | 'camera' | 'room'>} ports */
-export function createSceneSelection({ dom, picking, renderState, inspector, selectionState, model, resources, camera, room }) {
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'picking' | 'renderState' | 'inspector' | 'selectionState' | 'model' | 'resources' | 'camera' | 'room' | 'commands'>} ports */
+export function createSceneSelection({ dom, picking, renderState, inspector, selectionState, model, resources, camera, room, commands }) {
     /** The wall or opening under the pointer, when no wardrobe is in front of it. */
     const roomHit = (e, wardrobe) => {
         const hit = room ? picking.cast(e, room.pickables()) : undefined;
@@ -22,16 +22,25 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
         // A click anywhere else leaves the room part it had selected, and the door leaf.
         selectionState.room = null;
         selectionState.leaf = null;
+        // Placing doors lasts while the taps are on the piece's doors and "+ Door" chips.
+        const placing = selectionState.placingDoors;
+        selectionState.placingDoors = false;
         // A shut door of the chosen piece chooses that leaf, and the bay it closes (its fittings are reached with the
-        // doors open, as they are moved).
+        // doors open, as they are moved). The "+" on an open space (door-add-chips.ts, named bay.row) puts a door there
+        // and chooses it.
         const state = !studioMode && selectionState.focusOn ? model.activeCabinet().state : null;
-        const door = state && state.doors !== 'none' && !state.open ? picking.leafAt(e) : undefined;
+        let door = state && !state.open && (state.doors !== 'none' || placing) ? picking.leafAt(e) : undefined;
         if (door && door.wardrobe === model.scene.activeWardrobe) {
             camera.camRelease();
             emptyTap = null;
             inspector.hidePop();
-            Object.assign(state, { sel: door.bay, item: -1, divider: -1, space: null });
-            selectionState.leaf = door;
+            if (door.key.split('.').length === 2) {
+                const key = commands.putDoorOn(door.key);
+                door = key ? { ...door, key } : undefined;
+            }
+            Object.assign(state, { sel: door?.bay ?? state.sel, item: -1, divider: -1, space: null });
+            selectionState.leaf = door ?? null;
+            selectionState.placingDoors = placing;
             selectionState.deep = selectionState.pillOn = true;
             inspector.update();
             return;

@@ -91,7 +91,13 @@ export interface LeafSettings {
   readonly hingeKind?: HingeKind | undefined;
   /** Its own front decor (a glass or mirror leaf among wood ones); absent: the cabinet's front decor. */
   readonly decor?: string | undefined;
+  /** Only on an opening's key: its door carries on over the opening above it and/or to its right, across the board
+   * between (door-groups.ts). */
+  readonly join?: readonly DoorJoin[] | undefined;
 }
+/** The sides a door opening's door can be joined on, as saved: up and right (down and left are the neighbour's). */
+export const DOOR_JOINS = ['up', 'right'] as const;
+export type DoorJoin = typeof DOOR_JOINS[number];
 
 /** A cabinet's fronts as saved. Every field is optional: absent is the default, and defaults are never written. */
 export interface DesignFronts {
@@ -101,6 +107,9 @@ export interface DesignFronts {
   readonly reveal?: FrontRevealMm | undefined;
   /** Keyed by `leafKey`: bay index from the left, door opening from the bottom, and optionally the leaf from the left. */
   readonly leaves?: Readonly<Record<string, LeafSettings>> | undefined;
+  /** An opening with no leaf count of its own has no door: the person puts doors where they want them. Absent: every
+   * opening has doors, split automatically (designs saved before doors were placed one by one). */
+  readonly openByDefault?: boolean | undefined;
 }
 
 /** A stable key for a door opening (bay index from the left, row from the bottom) or one leaf of it. */
@@ -128,6 +137,10 @@ export function frontsProblems(fronts: DesignFronts, bays?: number): string[] {
       if (at.leaf !== undefined) problems.push(`"${key}": set the number of leaves on the opening (${leafKey(at.bay, at.row)}), not on one leaf.`);
       if (!Number.isInteger(leaf.leaves) || leaf.leaves < 0 || leaf.leaves > MAX_LEAVES) problems.push(`"${key}": an opening has 0 (left open) to ${MAX_LEAVES} leaves.`);
     }
+    if (leaf.join !== undefined) {
+      if (at.leaf !== undefined) problems.push(`"${key}": join an opening (${leafKey(at.bay, at.row)}) to its neighbour, not one leaf.`);
+      for (const side of leaf.join) if (!(DOOR_JOINS as readonly string[]).includes(side)) problems.push(`"${key}": a door joins "up" or "right", not "${side}".`);
+    }
     if (at.leaf !== undefined && at.leaf >= MAX_LEAVES) problems.push(`"${key}": an opening has at most ${MAX_LEAVES} leaves.`);
     if (leaf.hingeKind !== undefined && !HINGE_KINDS.includes(leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${list(HINGE_KINDS)}.`);
     if (leaf.decor !== undefined) {
@@ -143,7 +156,7 @@ export function frontsProblems(fronts: DesignFronts, bays?: number): string[] {
 export function savedFronts(fronts: DesignFronts | undefined): DesignFronts | undefined {
   if (!fronts) return undefined;
   const leaves = Object.fromEntries(Object.entries(fronts.leaves ?? {})
-    .map(([key, leaf]) => [key, Object.fromEntries(Object.entries(leaf).filter(([, v]) => v !== undefined))] as const)
+    .map(([key, leaf]) => [key, Object.fromEntries(Object.entries(leaf).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length)))] as const)
     .filter(([, leaf]) => Object.keys(leaf).length > 0).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
   const style = fronts.style === undefined || fronts.style === DEFAULT_FRONT.style ? undefined : fronts.style;
   const firstOverlay = frontStyle(style ?? DEFAULT_FRONT.style)?.overlays[0];
@@ -152,6 +165,7 @@ export function savedFronts(fronts: DesignFronts | undefined): DesignFronts | un
     ...(fronts.overlay === undefined || fronts.overlay === firstOverlay ? {} : { overlay: fronts.overlay }),
     ...(fronts.reveal === undefined || fronts.reveal === DEFAULT_FRONT.revealMm ? {} : { reveal: fronts.reveal }),
     ...(Object.keys(leaves).length ? { leaves } : {}),
+    ...(fronts.openByDefault ? { openByDefault: true } : {}),
   };
   return Object.keys(saved).length ? saved : undefined;
 }
@@ -160,7 +174,8 @@ export function savedFronts(fronts: DesignFronts | undefined): DesignFronts | un
 export function resolveFronts(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined }) {
   const fronts = design.fronts ?? {}, profile = design.materials?.frontProfile;
   const style = fronts.style ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => profile && s.materialProfile === profile)?.key as FrontStyle | undefined ?? DEFAULT_FRONT.style;
-  return { style, overlay: fronts.overlay ?? frontStyle(style)!.overlays[0]! as FrontOverlay, reveal: fronts.reveal ?? DEFAULT_FRONT.revealMm as FrontRevealMm, leaves: fronts.leaves ?? {} };
+  return { style, overlay: fronts.overlay ?? frontStyle(style)!.overlays[0]! as FrontOverlay, reveal: fronts.reveal ?? DEFAULT_FRONT.revealMm as FrontRevealMm, leaves: fronts.leaves ?? {},
+    openByDefault: !!fronts.openByDefault };
 }
 
 /** The style a door leaf is made in: the cabinet's, when its decor (the leaf's own, else the fronts') is one that style is

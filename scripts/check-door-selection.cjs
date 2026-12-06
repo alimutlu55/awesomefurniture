@@ -1,7 +1,7 @@
 // Real browser check: a tap or click on a shut door of the chosen wardrobe chooses that one leaf (named on the editor as
 // bay.row.leaf), with the mouse at 1440×900 and by touch at 375×812; Escape or a tap on empty space lets it go, and with
 // the doors open a tap reaches inside instead. Choosing a leaf is not an undo step and is not saved.
-const { chromium } = require('playwright');
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
 (async () => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });

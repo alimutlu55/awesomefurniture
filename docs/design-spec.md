@@ -34,7 +34,9 @@ reports back what it built. No clicking, no coordinates.
     `FRONT_OVERLAYS`, `FRONT_REVEALS_MM`). Defaults (slab, full overlay, 2 mm) are never written.
   - `fronts.leaves`: per door opening `"bay.row"` (bays from 0 on the left, rows from 0 at the bottom) or per leaf
     `"bay.row.leaf"`: `leaves` (1 or 2; wider than the hinged-leaf limit gets 2 automatically), `hinge` side,
-    `hingeKind` (`HINGES`; chosen by situation when left out) and `decor` (a glass or mirror leaf among wood ones).
+    `hingeKind` (`HINGES`; chosen by situation when left out), `decor` (a glass or mirror leaf among wood ones) and, on an
+    opening, `join` (`["up"]`, `["right"]`: its door carries on over the opening above or to its right; see [doors](doors.md)).
+  - `fronts.openByDefault: true`: only the openings given `leaves` get doors.
   - `handle`: `kind` and `size` (`HANDLES`, centre-to-centre mm or `"full"`) and `finish` (`HANDLE_FINISHES`); left out
     a 128 mm bar. A size the kind does not come in is refused with the sizes it does.
   The same fields are saved with the cabinet (`fronts` on the cabinet, the handle in its materials).

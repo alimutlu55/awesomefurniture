@@ -44,7 +44,7 @@ export const PIECE_PRESETS = [
   {
     id: 'shoe-cabinet', category: 'shoe-cabinets', name: 'Shoe cabinet', description: 'For the hallway, 80 × 120 cm, 35 cm deep',
     size: { w: 80, h: 120, d: 35 }, holds: { shoes: 16 },
-    fittings: ['shoe', 'shelf'], doors: 'hinged', look: 'doors',
+    fittings: ['shoe', 'shelf'], doors: 'none', look: 'doors',
   },
 ] as const satisfies readonly PiecePreset[];
 

@@ -35,7 +35,7 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     const items = createItemCommands({ getDesign, effects, rules, run, callbacks: { addShelfBoard: dividers.addShelfBoard } });
     const layouts = createLayoutCommands({ getDesign, effects, rules });
     const appearance = createAppearanceCommands({ getDesign, effects, run });
-    const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run });
+    const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message) });
     const baySplit = createBaySplitCommands({ getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);

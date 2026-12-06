@@ -27,7 +27,10 @@ export function createSelectionState() {
         room: null,
         /** The door leaf chosen by a tap on it ('bay.row.leaf'), with its wardrobe and bay. Not saved, not an undo step;
          * read it through chosenLeaf. @type {{ wardrobe: number, bay: number, key: string } | null} */
-        leaf: null
+        leaf: null,
+        /** Placing doors on the chosen piece (More › Place doors): its open spaces show "+ Door" to tap. Any tap that is
+         * not on one of its doors or chips ends it. Not saved. */
+        placingDoors: false
     };
 }
 /** The chosen door leaf's key while it stays chosen: its wardrobe is the one given and is focused, and its bay is

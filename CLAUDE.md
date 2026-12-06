@@ -45,6 +45,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Board thickness, setback, back board, rail drop, interior floor | `src/domain/wardrobe/carcass.ts`. Never write `d - 2` or `± .5` again. See [docs/millwork-precision.md](docs/millwork-precision.md) |
 | Sharing a length into parts (bays, boards) | `shareMillimetres` in `src/domain/geometry/millimetres.ts`: whole millimetres that add back up exactly |
 | Alignment and snapping while something is dragged or resized | One rule for all: `resolveAlignment` in `src/domain/geometry/alignment.ts`. The owning module lists the candidates (`scene-gaps.ts` / `align-commands.ts` for wardrobe moves, quarter-turn runs and slider sizes (`sizeTargets`), `board-alignment.ts` for boards, `studio-drag.ts` and `studio-align.ts` for rooms (corners, walls, openings, ceiling depth and heights), `surface-shape-snap.ts` for shapes, `item-resize.js` for fitting edges); guides are drawn by the existing overlays (`assist-overlay.ts`, the `#snap-layer` line in `movement-overlays.js`, the room and shape editors' guides). Offer only candidates the edit can reach, and never add a second guide UI |
+| Doors on a wardrobe or storage piece: where they go, a door over several spaces (joined over fixed shelves or a partition), separated, taken off, put on (More › Place doors, a chosen door's Doors menu) | `src/domain/wardrobe/door-groups.ts`, `door-shaping.ts`, `cabinetDoors` in `door-layout.ts`; commands in `front-commands.ts`; chips `viewport/door-add-chips.ts`, menu `editor/front-actions.ts`. Nothing hangs doors on its own. See [docs/doors.md](docs/doors.md) |
 | Clearances a fitting shows (gaps, rail drop, drawer stack, clear opening) | `src/domain/geometry/wardrobe-rules/clearances.js`; drawn by `viewport/item-dimensions.js` and `component-dimensions.js` |
 | Auto design search and scoring | `src/domain/planner/` (`selection-*`, `layout-score.ts`). The numerical engine is `wardrobe-planner.js`. |
 | Event listener | The feature's module in `src/presentation/editor/bindings/` |
@@ -146,6 +147,8 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   (docs/engine.md, Known limits).
 - Wall paints: Dulux has only the 117 colours its colour page lists; Popular holds only colours a source names (Flügger 32,
   two NCS whites, Tikkurila's list); a wall shows the maker's screen hex under the room's light (docs/wall-paints.md).
+- Doors: Sketch keeps one door per space (Update piece splits joined doors); doors join only edge to edge; no dragging a
+  door's edge over its neighbour yet (docs/doors.md, Known limits).
 - Sketch: one floor-standing wardrobe or storage piece per sketch (no wall units, runs or shaped tops); no sliding or lift-up
   doors; shelves and drawers spread evenly, one kind per space; no photo of a paper sketch yet (docs/sketch.md, Known limits).
 - `bindDividerHeight` (`bindings/divider.js`) adds listeners directly instead of through the

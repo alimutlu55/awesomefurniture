@@ -269,7 +269,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                     renderState.dividerVisuals[j] = { panel, hit, outline, sizeEntry, depthEntry, clearances, baseX: x };
                 }
             });
-            const chosenSpace = sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) ? geometry.sectionSpaceMeasurements(i) : null;
+            const chosenSpace = sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors ? geometry.sectionSpaceMeasurements(i) : null;
             // A section its fittings fill has no opening to measure: the piece's own sizes show instead, never a 0.
             if (chosenSpace && (chosenSpace.w <= .1 || chosenSpace.h <= .1)) noFreeSpace = true;
             else if (chosenSpace) {
@@ -286,7 +286,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             }
             // Add item belongs to the selected wardrobe even outside the section-inspection scope.
             let addSpace, fallbackSpace = false;
-            if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode) {
+            if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors) {
                 addSpace = geometry.sectionSpaceMeasurements(i);
                 // A tapped roof sliver must not hide Add while usable space remains in this section.
                 if (addSpace.h < 15) {
@@ -323,7 +323,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                     left: new V(x + addSpace.x0, c.y, d / 2), right: new V(x + addSpace.x1, c.y, d / 2),
                     bottom: new V(x + c.x, addSpace.y0, d / 2), top: new V(x + c.x, top, d / 2) } });
             }
-            if (sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0)) {
+            if (sel && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !selectionState.placingDoors) {
                 const space = geometry.sectionSpaceMeasurements(i);
                 let glow;
                 if (space.sloped) {
@@ -345,7 +345,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 x += PANEL;
             }
         });
-        if (renderState.renderActive && ((selectionState.showDimensions && selectionState.focusOn && getRenderDesign().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {
+        if (renderState.renderActive && ((selectionState.showDimensions && !selectionState.placingDoors && selectionState.focusOn && getRenderDesign().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {
             const segments = getWidthSegments(), split = segments.length > 1;
             if (split) for (const s of segments) {
                 // Round the shared stops once, as the technical drawings do, so displayed mm add to the total.
@@ -372,7 +372,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         }
         // The project's max reach, where it matters: on the selected piece when it rises to that height (a wall unit's floor
         // may be above it; a base unit never reaches it).
-        const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0;
+        const reach = maxReach(), cabinetY = renderState.renderCabinet?.y || 0, placing = renderState.renderActive && selectionState.focusOn && selectionState.placingDoors;
         if (renderState.renderActive && selectionState.focusOn && reach !== undefined && cabinetY + h >= reach - 25) {
             const ry = reach - cabinetY, reachGeo = new THREE.BufferGeometry().setFromPoints([new V(-w / 2 - 5, ry, d / 2 + 5), new V(w / 2 + 5, ry, d / 2 + 5)]), reachLine = new THREE.Line(reachGeo, new THREE.LineDashedMaterial({ color: new THREE.Color('#75664f').convertSRGBToLinear(), toneMapped: false, dashSize: 3, gapSize: 2, transparent: true, opacity: .9, depthTest: false }));
             reachLine.computeLineDistances();
@@ -381,7 +381,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             sceneMeasurementBadge(reachLabel, { kind: 'reach' }, 'Max reach height', reach, 'vertical', 100, 250);
             renderState.labs[renderState.labs.length - 1].reachFrom = new V(-w / 2 - 5, ry, d / 2 + 5);
         }
-        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id }, renderState.itemGroups);
+        renderState.pivots = renderCabinetDoors(getRenderDesign(), ws, renderState.Gr, box, prism, resources, materials.door, mh, { selection: selectionState, wardrobe: renderState.renderCabinet?.id, placing }, renderState.itemGroups);
         placeShapeHandles();
         renderState.Gr.updateMatrixWorld(true);
     }

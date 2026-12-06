@@ -15,7 +15,8 @@ test('Make holds the toolbar while it is open: Done first, then its own tools; V
 });
 test('selected furniture offers Add directly',()=>{for(const kind of ['wardrobe','kitchen'])assert.ok(contextualActions(kind).some(action=>action[0]==='add-item'&&action[1]==='Add'));});
 test('every kind of furniture has Fronts, Sections and Open doors in More alongside duplicate, reset and remove',()=>{
- for(const more of Object.values(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['fronts','handles','sections','open-doors','duplicate','reset','remove']);
+ // Place doors only where the furniture takes whole doors (wardrobes, storage pieces); kitchen fittings have their own fronts.
+ for(const [kind,more] of Object.entries(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['fronts','handles',...(kind==='kitchen'?[]:['place-doors']),'sections','open-doors','duplicate','reset','remove'],kind);
  assert.deepEqual(wardrobeMoreActions,furnitureMoreActions.wardrobe);
 });
 test('no toolbar offers Move: furniture, an item or a divider is dragged where it goes',()=>{for(const s of ['wardrobe','kitchen','item','divider'])assert.ok(!contextualActions(s).some(([key])=>key==='move'),s);});
@@ -38,13 +39,15 @@ test('every editable selection has exactly one Size entry and no separate Shape 
   assert.ok(!actions.some(([,label])=>label==='Shape'),selection);
  }
 });
-test('a chosen door leaf offers its hinge side, the leaves in its opening and the handle; Leaves lists one to MAX_LEAVES',()=>{
+test('a chosen door leaf offers its hinge side, its door\'s shape and the handle; Doors lists one to MAX_LEAVES leaves, the joins, Separate and No door',()=>{
  const {leafCountActions}=require('../src/domain/wardrobe/contextual-actions.js');
  const {MAX_LEAVES}=require('../src/domain/wardrobe/front-styles');
  assert.deepEqual(contextualActions('leaf').map(([key])=>key),['leaf-hinge','leaf-leaves','leaf-handle','leaf-facts','undo','redo']);
  assert.ok(fieldActions.includes('leaf-facts'),'Details opens the door\'s facts in the toolbar\'s own popover');
- assert.deepEqual(leafCountActions.map(([key])=>key),Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1)));
- assert.deepEqual(leafCountActions.map(([,label])=>label),['1 door','2 doors']);
+ assert.deepEqual(leafCountActions.map(([key])=>key),[...Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1)),
+  'leaf-join-up','leaf-join-down','leaf-join-left','leaf-join-right','leaf-separate','leaves-0']);
+ assert.deepEqual(leafCountActions.slice(0,MAX_LEAVES).map(([,label])=>label),['1 door','2 doors']);
+ assert.equal(leafCountActions.at(-1)[1],'No door');
 });
 
 test('Studio pieces expose exactly the tools their capabilities support',()=>{

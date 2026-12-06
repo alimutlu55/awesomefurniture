@@ -350,6 +350,9 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         // The chosen door leaf, named on the editor (bay.row.leaf) for checks and the leaf's own tools.
         const leaf = model.scene.wardrobes.length ? chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().state) : null;
         if (leaf) dom.$('#app').dataset.leaf = leaf; else delete dom.$('#app').dataset.leaf;
+        // Placing doors: how many open spaces show "+ Door", for checks.
+        const chips = renderState.pivots.filter(p => p.userData.addDoor).length;
+        if (selectionState.placingDoors) dom.$('#app').dataset.doorChips = String(chips); else delete dom.$('#app').dataset.doorChips;
         if (selectionState.focusOn && model.scene.wardrobes.length && !selectionState.shapeEditing && !inspector.inside()) {
             addRotationIndicator(); addWardrobeActions(); addWardrobeMoveHandles(); kitchenArray?.place();
         }

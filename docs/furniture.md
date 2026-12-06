@@ -27,7 +27,7 @@ flowchart LR
 | `duplicate(design)` | Duplicate, and pull-to-array |
 | `reset(design)` | More › Reset restores the design defaults while keeping the piece's size, fitted outline and position. |
 | `autoDesign` | Auto design leads the toolbar; the planner refuses others |
-| `wholeDoors` | whole-front doors (More › Doors); kitchen fittings show their own fronts |
+| `wholeDoors` | whole-front doors (Doors & handles, More › Place doors: [doors](doors.md)); kitchen fittings show their own fronts |
 | `label`, `noun`, `addLabel` | Add sheet tabs, messages, the Add tool's name (New wardrobe / Add cabinet) |
 | `shaped` | a Shape tab beside Size |
 
