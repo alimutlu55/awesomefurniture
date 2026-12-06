@@ -196,6 +196,7 @@ export function homeBody(c: MarketingCopy): string {
       <div class="preview-controls"><div class="preview-kicker">${e(h.kicker)}</div>
         <h2 id="preview-title">${e(h.title)}<br><em>${e(h.emphasis)}</em></h2>
         <p class="preview-intro">${e(h.previewIntro)}</p>
+        ${c.lang === 'en' ? `<a class="text-link preview-planner-link" href="/wardrobe-designer/">Fitted wardrobe planner ${arrow}</a>` : ''}
         <div class="preview-inventory"><span>${e(h.inventory)}</span><span>${e(h.quantity)}</span></div>
         ${wardrobeCount('short',h.counts[0]!,24,150,'01',h)}${wardrobeCount('long',h.counts[1]!,4,80,'02',h)}
         ${wardrobeCount('folded',h.counts[2]!,30,200,'03',h)}${wardrobeCount('shoes',h.counts[3]!,8,80,'04',h)}
@@ -230,9 +231,40 @@ function renderBody(text: string): string {
   return e(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
 }
 
+function wardrobeExample(): string {
+  return `<section class="wardrobe-example" aria-labelledby="wardrobe-example-title">
+    <h2 id="wardrobe-example-title">What you get from one design</h2>
+    <p>A 2.4 m fitted wardrobe planned around a clothes count.</p>
+    <div class="wardrobe-example-outputs">
+      <figure class="wardrobe-example-model">
+        <img src="/assets/wardrobe-example/studio.webp" width="960" height="760" alt="Four-bay oak wardrobe in FurniDraw Studio, with hanging rails, drawers and shoe shelves">
+        <figcaption>3D design</figcaption>
+      </figure>
+      <figure>
+        <img src="/assets/wardrobe-example/front-elevation.webp" width="800" height="634" alt="Dimensioned front elevation of the same four-bay wardrobe">
+        <figcaption>Dimensioned drawing</figcaption>
+      </figure>
+      <figure>
+        <div class="wardrobe-example-sheet">
+          <table aria-label="Example cutting list for 18 mm panels">
+            <thead><tr><th scope="col">Part</th><th scope="col">Size (mm)</th><th scope="col">Qty</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Top</th><td>2400 × 600</td><td>1</td></tr>
+              <tr><th scope="row">Side</th><td>2382 × 600</td><td>2</td></tr>
+              <tr><th scope="row">Base</th><td>2364 × 595</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figcaption>Cut list excerpt</figcaption>
+      </figure>
+    </div>
+  </section>`;
+}
+
 export function guideBody(c: MarketingCopy, guide: Guide): string {
   const informational = informationPages.some(page => page.slug === guide.slug);
   const kitchen = guide.slug === 'kitchen-cabinet-design-software';
+  const wardrobe = guide.slug === 'wardrobe-designer';
   // The page's buttons open the editor on what the page is about, not on the welcome's questions: 28 of 31 people
   // who saw the welcome left it at its first question (analytics, November 2026).
   const starter = guide.starter ?? (kitchen ? { kind: 'kitchen' as const } : { kind: 'wardrobe' as const, width: STARTER_WARDROBE_WIDTH.initial, shape: guide.shape });
@@ -258,10 +290,15 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
     + `<a class="guides-nav" href="/guides/">Guides</a>${languageMenu(c)}`
     + `<a class="btn sm" href="${e(editorHref)}">Open the studio ↗</a></nav></div></header>`
     + `<main id="main" class="guide-page wrap">`
-    + `<section class="guide-hero">${breadcrumb}`
+    + `<section class="guide-hero${wardrobe ? ' wardrobe-hero' : ''}">${breadcrumb}`
     + `<div class="eyebrow">${e(guide.eyebrow)}</div><h1>${e(guide.heading).replace('\n', '<br>')}</h1><p class="sub">${e(guide.intro)}</p>`
     + bylineHtml
-    + `<a class="btn" href="${e(editorHref)}">${e(c.start)} ${arrow}</a></section>`
+    + (wardrobe
+      ? `<div class="wardrobe-hero-action"><a class="btn" href="${e(editorHref)}">Design your wardrobe ${arrow}</a>`
+        + `<p>Design for free. <a class="text-link" href="/pricing/">Exports use credits</a>.</p></div>`
+      : `<a class="btn" href="${e(editorHref)}">${e(c.start)} ${arrow}</a>`)
+    + `</section>`
+    + (wardrobe ? wardrobeExample() : '')
     + `<div class="guide-content${informational ? ' information-content' : ''}"><article class="guide-article">${guide.sections.map(s =>
       `<section><h2>${e(s.title)}</h2><p>${renderBody(s.body)}</p>${s.list ? `<ul>${s.list.map(t => `<li>${renderBody(t)}</li>`).join('')}</ul>` : ''}</section>`).join('')}`
     + hubGrid
