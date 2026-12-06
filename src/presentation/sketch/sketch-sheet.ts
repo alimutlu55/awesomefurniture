@@ -27,7 +27,7 @@ type Gesture =
  * it lengthens or shortens it. Two fingers,
  * the wheel or the middle button move the view. Build in 3D builds it in one undo step.
  */
-export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }: SketchSheetPorts) {
+export function createSketchSheet({ dom, lifetime, check, finish, shown }: SketchSheetPorts) {
   const root = dom.document.createElement('div');
   root.className = 'sketch-sheet';
   root.hidden = true;
@@ -43,6 +43,9 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
   let seen: Recognition = recognize(drawing), problems: readonly SketchProblem[] = [], picked: { panel?: string; cell?: string } = {};
   let popMarkup = '', preview: SketchScene['preview'], hideFronts = false, catalog: { group: SketchCatalogGroup; open: boolean } = { group: 'wardrobes', open: false };
   let gesture: Gesture | null = null, checked: SketchDrawing | null = null, framing = false;
+  /** The last thing the sheet had to say about what was just tried (a board that cannot go there, a piece that does not fit
+   * in the room), in its own status line: the editor's toast is under the sheet. Kept until the drawing next changes. */
+  let notice: { message: string; bad: boolean } | null = null;
   const pointers = new Map<number, { x: number; y: number }>();
   const tolerance = (touch = false) => snapToleranceCm(1 / view.px(), touch);
   /** How far from a board a pointer still takes hold of it: screen pixels, a fingertip's on a touch screen (the snap
@@ -73,8 +76,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     const first = seen.problems[0]?.message ?? problems[0]?.message;
     const status = q<HTMLElement>('.sk-status');
     const stray = seen.sketch && [...seen.roles.values()].includes('outside') ? 'Lines outside the piece are left out of it. ' : '';
-    status.textContent = first ?? (seen.sketch ? stray + 'Tap a space to choose what is in front and inside.' : 'Draw the two sides, then the top.');
-    status.classList.toggle('is-bad', !!first && !!seen.sketch);
+    status.textContent = notice?.message ?? first ?? (seen.sketch ? stray + 'Tap a space to choose what is in front and inside.' : 'Draw the two sides, then the top.');
+    status.classList.toggle('is-bad', notice ? notice.bad : !!first && !!seen.sketch);
     const build = q<HTMLButtonElement>('[data-act="build"]');
     build.lastChild!.textContent = label;
     build.disabled = !seen.sketch || !!first;
@@ -124,8 +127,13 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     return !!tried.sketch && !!cell && !check(tried.sketch).problems.some(p => p.path === cell.path && /leaf/.test(p.message));
   }
   /** A change made: one step back in the sheet's own undo. */
+  function say(message: string, bad = true) {
+    notice = { message, bad };
+    render();
+  }
   function commit(next: SketchDrawing) {
     if (next === drawing) return;
+    notice = null;
     past.push(drawing);
     if (past.length > 200) past.shift();
     future = [];
@@ -138,21 +146,20 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     const c = seen.cells.find(x => x.path === path);
     if (!c) return;
     let change = patch;
-    if (patch.front === 'door' && !oneDoorFits(c.rect)) {
-      change = { ...patch, front: 'pair', hinge: undefined };
-      toast('Too wide for one door: made it two doors.');
-    }
+    const paired = patch.front === 'door' && !oneDoorFits(c.rect);
+    if (paired) change = { ...patch, front: 'pair', hinge: undefined };
     const h = c.rect.y1 - c.rect.y0, next = { ...c.cell, ...change }, range = fillRange(next.fill, h);
     if (next.fill === 'shelves' || next.fill === 'drawers') {
-      if (!range) { toast(`This space is too low for ${next.fill}.`); return; }
+      if (!range) { say(`This space is too low for ${next.fill}.`); return; }
       next.count = Math.min(range[1], Math.max(range[0], next.count ?? defaultCount(next.fill, h) ?? range[0]));
     }
     const result = markSpace(drawing, c.rect, { ...change, ...(next.count !== undefined ? { count: next.count } : {}) });
     // A choice the space cannot take is not made: the reason is said instead (a rail too low, drawers too narrow).
     const tried = recognize(result), cell = tried.cells.find(x => x.rect.x0 === c.rect.x0 && x.rect.y0 === c.rect.y0);
     const refused = tried.sketch && cell && !change.front ? check(tried.sketch).problems.find(p => p.path === cell.path && !/leaf/.test(p.message)) : undefined;
-    if (refused) { toast(refused.message); return; }
+    if (refused) { say(refused.message); return; }
     commit(result);
+    if (paired) say('Too wide for one door: made it two doors.', false);
   }
   /** What is picked changed. On a phone its panel is a sheet from the bottom: the piece moves up above it while it is open,
    * and back when it closes, so nothing picked is ever under the sheet. */
@@ -247,7 +254,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
       return;
     }
     const added = addPanel(drawing, drag);
-    if ('message' in added) { toast(added.message); render(); return; }
+    if ('message' in added) { say(added.message); return; }
     // Drawing begun by hand: the pieces to start from make way.
     if (catalog.open) { catalog = { ...catalog, open: false }; renderCatalog(); }
     picked = {};
@@ -291,8 +298,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
   }
   function action(act: string) {
     if (act === 'close') return close();
-    if (act === 'undo' && past.length) { future.push(drawing); drawing = past.pop()!; }
-    else if (act === 'redo' && future.length) { past.push(drawing); drawing = future.pop()!; }
+    if (act === 'undo' && past.length) { future.push(drawing); drawing = past.pop()!; notice = null; }
+    else if (act === 'redo' && future.length) { past.push(drawing); drawing = future.pop()!; notice = null; }
     else if (act === 'fronts') hideFronts = !hideFronts;
     else if (act === 'fit') view.fit(drawing, room());
     else if (act === 'clear' && drawing.panels.length) { picked = {}; commit(emptyDrawing(drawing.d)); return; }
@@ -309,7 +316,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
     if (key === 'd') { commit({ ...drawing, d: value }); return; }
     if (!seen.sketch || !seen.box) return;
     const resized = resizeFrame(seen.sketch, { [key]: value });
-    if ('message' in resized) { toast(resized.message); render(); return; }
+    if ('message' in resized) { say(resized.message); return; }
     picked = {};
     commit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }));
   });
@@ -325,12 +332,12 @@ export function createSketchSheet({ dom, lifetime, check, finish, toast, shown }
   function build() {
     if (!seen.sketch) return;
     const left = finish(seen.sketch);
-    if (left.length) { toast(left[0]!.message); render(); return; }
+    if (left.length) { say(left[0]!.message); return; }
     close();
   }
   function open(start: SketchDrawing, buildLabel: string) {
     if (!root.isConnected) dom.$('#app').append(root);
-    drawing = start; past = []; future = []; picked = {}; label = buildLabel; hideFronts = false; framing = true;
+    drawing = start; past = []; future = []; picked = {}; notice = null; label = buildLabel; hideFronts = false; framing = true;
     root.hidden = false;
     shown?.(true);
     catalog = { ...catalog, open: false };

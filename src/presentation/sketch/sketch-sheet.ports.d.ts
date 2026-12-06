@@ -10,8 +10,6 @@ export interface SketchSheetPorts {
   check(sketch: Sketch): SketchCheck;
   /** Puts the sketch into the editor: a new piece, or the piece it redraws. Returns its problems; none means done. */
   finish(sketch: Sketch): readonly SketchProblem[];
-  /** A short message over the editor. */
-  toast(message: string): void;
   /** The sheet opened or closed (the editor hides its own panels behind it). */
   shown?(open: boolean): void;
 }

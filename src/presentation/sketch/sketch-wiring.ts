@@ -37,7 +37,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
   const commands = createSketchCommands({ active, checkpoint });
   let mode: 'new' | 'redraw' = 'new', opened = 0, draft: SketchDrawing | null = null, built = false;
   const sheet = createSketchSheet({
-    dom, lifetime, toast,
+    dom, lifetime,
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
     finish,
     // A new piece left unbuilt is kept as a draft: Draw your own opens on it again.
