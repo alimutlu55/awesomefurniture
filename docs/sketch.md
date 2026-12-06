@@ -25,7 +25,7 @@ rail, the joiner's swing lines on doors, and no text taken from it. Keep it that
 | Commands | `src/application/commands/sketch-commands.ts` | Check, apply, read the selected piece, redraw it as one undo step. |
 | Sheet | `src/presentation/sketch/` | `sketch-sheet.ts` (gestures, tools, own undo), `sketch-canvas.ts` (the drawing as SVG), `sketch-front-menu.ts`, `sketch-catalog-bar.ts`, `sketch-view.ts` (pan, zoom, fit), `sketch-sheet-markup.ts`, `sketch-wiring.ts` (entry points), `sketch.css`. |
 | Spec | `wardrobes[].layout` in `src/domain/spec/design-spec.ts` | The tree in a design spec, built by `buildFromSpec` with the same code. |
-| Wardrobe designer page | `src/presentation/marketing/wardrobe-hero.ts`, `wardrobe-planner.ts` | The page's opening: size fields, the empty carcass for that size (`sketchCanvasMarkup` on its squared paper, with its sizes; written into the page, drawn again for each size typed), and Build it in 3D, a `#spec=` link with it as `layout`. Nothing is put inside: the visitor fills it in the editor. Checked by `scripts/check-wardrobe-hero.cjs`. |
+| Wardrobe designer page | `src/presentation/marketing/wardrobe-hero.ts`, `wardrobe-planner.ts` | The page's opening: size fields, the empty carcass for that size (`sketchCanvasMarkup` on its squared paper, with its sizes; written into the page, then lines drawn in it become boards with Sketch's own `readDrag`, `addPanel` and `tidyFrame`, Undo, nothing else; a size typed redraws the carcass, or stretches what was drawn), and Build it in 3D, a `#spec=` link with it as `layout`. Nothing is put inside for the visitor. Checked by `scripts/check-wardrobe-hero.cjs`. |
 
 ## Coordinates
 

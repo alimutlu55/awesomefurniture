@@ -9,9 +9,9 @@ import { WARDROBE_START, wardrobePlannerHref, wardrobeSketchSpec } from './wardr
 
 /**
  * The wardrobe designer page's opening: the size typed, the empty carcass drawn for it at once (as Sketch draws it, on
- * its squared paper, with its sizes), and Build it in 3D, which opens the editor on that carcass to fill as one wants.
- * Nothing is put inside for the visitor. The first drawing is written into the page, so it shows before any script
- * runs; wardrobe-planner.ts draws it again for each size typed.
+ * its squared paper, with its sizes), lines drawn in it for shelves and dividers, and Build it in 3D, which opens the
+ * editor on the piece as drawn. Nothing is put inside for the visitor. The first drawing is written into the page, so it
+ * shows before any script runs; wardrobe-planner.ts takes it over.
  */
 
 /** An empty carcass of a size: sides, top and base, nothing inside. */
@@ -44,7 +44,7 @@ export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string)
     <div class="wardrobe-hero-head">
       <div class="eyebrow">${e(guide.eyebrow)}</div>
       <h1>Design a fitted wardrobe online.</h1>
-      <p class="sub">Type your space and see it drawn. Then build the inside in 3D.</p>
+      <p class="sub">Type your space, draw the shelves and dividers with your finger or mouse, then build it in 3D.</p>
     </div>
     <div class="wardrobe-hero-bar">
       <fieldset class="wardrobe-measurements" data-nosnippet>
@@ -53,7 +53,8 @@ export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string)
       </fieldset>
       <a class="btn wardrobe-build" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">Build it in 3D <span aria-hidden="true">→</span></a>
     </div>
-    <div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(emptyWardrobe(WARDROBE_START))}</div>
-    <p class="wardrobe-planner-status" role="status" data-nosnippet></p>
+    <div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(emptyWardrobe(WARDROBE_START))}`
+    + `<button type="button" class="wardrobe-undo" data-wardrobe-undo hidden>Undo</button></div>
+    <p class="wardrobe-planner-status" role="status" data-nosnippet>Draw a line across for a shelf, or up and down for a divider.</p>
   </section>`;
 }

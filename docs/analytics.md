@@ -50,8 +50,9 @@ each. Scene commands that add things (pieces, shape presets, room edits) are cou
 (`presentation/editor/piece-analytics.ts`), only when the command changed the design.
 
 The marketing site sends its own events through the same client (`src/app/main.ts`): `landing_viewed` with the page,
-and on the wardrobe designer page `landing_size_changed` (once, the first size typed) and `landing_editor_opened`
-(from the hero or the header, whether a size was typed). With `editor_session_started`'s
+and on the wardrobe designer page `landing_size_changed` and `landing_sketch_drawn` (once each: the first size typed,
+the first board drawn) and `landing_editor_opened` (from the hero or the header, whether a size was typed and a board
+drawn). With `editor_session_started`'s
 `referrer_path` they give the page's share of visitors who reach the editor.
 
 Starter entries use `wardrobe_starter` or `kitchen_starter` in `editor_session_started`, with the landing page in

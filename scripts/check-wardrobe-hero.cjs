@@ -1,6 +1,6 @@
 // Real browser check of the wardrobe designer page's opening (marketing/wardrobe-hero.ts), at 1440×900 with the mouse and
-// 375×812 by touch: the empty carcass is drawn for the size typed, the page scrolls over the drawing, and Build it in 3D
-// opens the editor on that carcass, with nothing put inside.
+// 375×812 by touch: the empty carcass is drawn for the size typed, the page still scrolls, a line drawn up the middle
+// becomes a divider (Undo takes it back), and Build it in 3D opens the editor on the piece as drawn.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
@@ -19,16 +19,19 @@ const assert = require('node:assert/strict');
       assert.equal(await card.locator('.skc-front, .skc-rail, .skc-shelf').count(), 0, `${width}: nothing is put inside`);
       await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
 
-      // A swipe that starts on the drawing scrolls the page.
-      const box = await card.boundingBox(), x = Math.round(box.x + box.width / 2), y = Math.round(Math.min(height - 60, box.y + 120));
-      if (touch) {
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        for (let k = 1; k <= 10; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 25 * k }] }); await page.waitForTimeout(16); }
+      // The page scrolls: on a phone, by a swipe beside the drawing.
+      const cdp = touch && await page.context().newCDPSession(page);
+      const swipe = async (points) => {
+        if (!touch) { await page.mouse.move(...points[0]); await page.mouse.down(); for (const p of points.slice(1)) await page.mouse.move(...p, { steps: 4 }); await page.mouse.up(); return; }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: points[0][0], y: points[0][1] }] });
+        for (const [x, y] of points.slice(1)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] }); await page.waitForTimeout(16); }
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      } else { await page.mouse.move(x, y); await page.mouse.wheel(0, 250); }
+      };
+      const head = await page.locator('.wardrobe-hero h1').boundingBox();
+      if (touch) await swipe(Array.from({ length: 11 }, (_, k) => [Math.round(head.x + 20), Math.round(head.y + head.height / 2 + 200 - 25 * k)]));
+      else { await page.mouse.move(head.x + 20, head.y + 10); await page.mouse.wheel(0, 250); }
       await page.waitForTimeout(700);
-      assert.ok(await page.evaluate(() => scrollY) > 100, `${width}: the page scrolls over the drawing`);
+      assert.ok(await page.evaluate(() => scrollY) > 100, `${width}: the page scrolls`);
       await page.evaluate(() => scrollTo(0, 0));
 
       // A size typed: drawn again, and Build it in 3D points at it.
@@ -38,7 +41,19 @@ const assert = require('node:assert/strict');
       await page.locator('.wardrobe-measurements input[name="h"]').fill('20'); await page.waitForTimeout(700);
       assert.match(await page.locator('.wardrobe-planner-status').textContent(), /Enter a height between 40 and 300 cm/, `${width}: a size out of range says so`);
       await page.locator('.wardrobe-measurements input[name="h"]').fill('240'); await page.waitForTimeout(700);
-      await card.scrollIntoViewIfNeeded();
+      await card.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+
+      // A line drawn up the middle: a divider, two bays in what Build it in 3D opens; Undo takes it back.
+      const panels = await card.locator('.skc-panel').evaluateAll(es => es.map(e => e.getBoundingClientRect()).map(r => [r.left, r.top, r.right, r.bottom]));
+      const [l, t, r, b] = [Math.min(...panels.map(p => p[0])), Math.min(...panels.map(p => p[1])), Math.max(...panels.map(p => p[2])), Math.max(...panels.map(p => p[3]))];
+      const mid = Math.round((l + r) / 2), line = Array.from({ length: 9 }, (_, k) => [mid, Math.round(t + 8 + (b - t - 16) * k / 8)]);
+      const before = await page.evaluate(() => scrollY);
+      await swipe(line); await page.waitForTimeout(400);
+      assert.equal(await page.evaluate(() => scrollY), before, `${width}: drawing does not scroll the page`);
+      assert.equal((await spec()).layout.axis, 'v', `${width}: the line became a divider`);
+      await page.locator('[data-wardrobe-undo]').click();
+      assert.equal((await spec()).layout.axis, undefined, `${width}: Undo takes it back`);
+      await swipe(line); await page.waitForTimeout(400);
       await page.screenshot({ path: `${shots}/wardrobe-hero-${width}.png` });
 
       // Build it in 3D: the editor, on the same piece.
@@ -47,8 +62,8 @@ const assert = require('node:assert/strict');
       await page.waitForFunction(() => { try { return window.furnidraw.describe().wardrobes.length > 0; } catch { return false; } }, null, { timeout: 60000 });
       const piece = await page.evaluate(() => window.furnidraw.describe().wardrobes[0]);
       assert.equal(piece.width, 180, `${width}: the editor's piece is 180 cm`);
-      assert.equal(piece.sections.length, 1, `${width}: one empty bay, as drawn`);
-      assert.equal(piece.sections[0].fittings.length, 0, `${width}: nothing inside`);
+      assert.equal(piece.sections.length, 2, `${width}: two bays, as drawn`);
+      assert.ok(piece.sections.every(s => !s.fittings.length), `${width}: nothing else put inside`);
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${shots}/wardrobe-hero-editor-${width}.png` });
       assert.deepEqual(errors, [], `${width}: no page errors`);
