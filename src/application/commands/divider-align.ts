@@ -58,7 +58,8 @@ export function createDividerAlign({ getDesign, rules, moveDividerTo }: Ports) {
             if (Math.abs((getDesign().dividers![index]![key] ?? NaN) - line.v) < .001) return { moved, line, guide: guideFor(index, line) };
             targets.splice(targets.indexOf(line), 1);
         }
-        return { moved: more(moved, moveDividerTo(index, raw)), line: null, guide: null };
+        // A free drag lands on whole millimetres too: the pointer's fractions are not a size anyone asked for.
+        return { moved: more(moved, moveDividerTo(index, Math.round(raw * 10) / 10)), line: null, guide: null };
     }
     return { alignDividerTo };
 }

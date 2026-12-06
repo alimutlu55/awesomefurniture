@@ -47,10 +47,14 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
                     const mid = (low + high) / 2, m = planMove(index, mid);
                     if (m) { low = mid; plan = m; } else high = mid;
                 }
-                // Stopped against something: settle exactly onto its face (the halving lands a hair short).
+                // Stopped against something: settle exactly onto its face (the halving lands a hair short),
+                // else on the last whole millimetre before it, so a board never stands between millimetres.
                 const flush = Math.round(low * 10) / 10, m = Math.abs(flush - low) < .02 ? planMove(index, flush) : null;
+                const dir = Math.sign(end - start), back = (dir > 0 ? Math.floor(low * 10 + 1e-6) : Math.ceil(low * 10 - 1e-6)) / 10;
+                const whole = !m && (back - start) * dir > 0 ? planMove(index, back) : null;
                 if (m) plan = m;
-                last = m ? flush : low;
+                else if (whole) plan = whole;
+                last = m ? flush : whole ? back : low;
                 break;
             }
             last = v;
