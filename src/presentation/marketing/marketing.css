@@ -726,9 +726,11 @@ header [data-wardrobe-open] { white-space: nowrap; }
 }
 .wardrobe-sketch > .sk-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; }
 .wardrobe-undo {
-  position: absolute; top: 14px; right: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface); color: var(--ink); font: 600 14px/1 var(--sans); cursor: pointer;
+  position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
 }
+.wardrobe-undo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .wardrobe-undo[hidden] { display: none; }
 .wardrobe-undo:hover { border-color: var(--accent); }
 [data-wardrobe-open][aria-disabled="true"] { opacity: .5; cursor: default; transform: none; }

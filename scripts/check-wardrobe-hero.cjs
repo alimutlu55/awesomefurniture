@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
       await page.goto(base + '/wardrobe-designer/');
       const card = page.locator('.wardrobe-sketch'), build = page.locator('.wardrobe-build');
       const spec = async () => JSON.parse(decodeURIComponent((await build.getAttribute('href')).split('#spec=')[1])).wardrobes[0];
-      assert.match(await card.locator('svg').getAttribute('aria-label'), /240 by 240 cm/, `${width}: drawn before any script`);
+      assert.match(await card.locator('svg.sk-svg').getAttribute('aria-label'), /240 by 240 cm/, `${width}: drawn before any script`);
       assert.ok(await card.locator('.skc-panel').count() >= 3, `${width}: its sides, top and base are drawn`);
       assert.equal(await card.locator('.skc-front, .skc-rail, .skc-shelf').count(), 0, `${width}: nothing is put inside`);
       await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
@@ -36,7 +36,7 @@ const assert = require('node:assert/strict');
 
       // A size typed: drawn again, and Build it in 3D points at it.
       await page.locator('.wardrobe-measurements input[name="w"]').fill('180'); await page.waitForTimeout(700);
-      assert.match(await card.locator('svg').getAttribute('aria-label'), /180 by 240 cm/, `${width}: drawn again at 180 cm`);
+      assert.match(await card.locator('svg.sk-svg').getAttribute('aria-label'), /180 by 240 cm/, `${width}: drawn again at 180 cm`);
       assert.equal((await spec()).width, 180, `${width}: Build it in 3D opens the 180 cm wardrobe`);
       await page.locator('.wardrobe-measurements input[name="h"]').fill('20'); await page.waitForTimeout(700);
       assert.match(await page.locator('.wardrobe-planner-status').textContent(), /Enter a height between 40 and 300 cm/, `${width}: a size out of range says so`);

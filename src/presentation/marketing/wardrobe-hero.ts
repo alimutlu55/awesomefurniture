@@ -54,7 +54,8 @@ export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string)
       <a class="btn wardrobe-build" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">Build it in 3D <span aria-hidden="true">→</span></a>
     </div>
     <div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(emptyWardrobe(WARDROBE_START))}`
-    + `<button type="button" class="wardrobe-undo" data-wardrobe-undo hidden>Undo</button></div>
+    + `<button type="button" class="wardrobe-undo" data-wardrobe-undo aria-label="Undo the last line" title="Undo" hidden>`
+    + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button></div>
     <p class="wardrobe-planner-status" role="status" data-nosnippet>Draw a line across for a shelf, or up and down for a divider.</p>
   </section>`;
 }
