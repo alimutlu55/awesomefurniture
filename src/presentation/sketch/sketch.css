@@ -111,6 +111,5 @@
 .skp-items span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .skp-items small{color:var(--mute)}
 .skp-items button{width:26px;height:26px;padding:0;font-size:15px;line-height:1}
-.skp-add{display:grid;gap:4px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-.skp-add select{width:100%;font:inherit;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
 .skc-panel.is-kept{pointer-events:none}
+.skp-tile span{text-align:center;line-height:1.15}

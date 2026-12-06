@@ -9,6 +9,8 @@ import { esc, measureNumber, unitSuffix } from '../editor/editor-format.js';
 export type SpaceChoice =
   | { readonly kind: 'cell'; readonly cell: Partial<SketchCell> }
   | { readonly kind: 'remove' }
+  | { readonly kind: 'more' }
+  | { readonly kind: 'fitting'; readonly fitting: string }
   | { readonly kind: 'close' };
 
 const cm = (v: number) => measureNumber(Math.round(v * 10) / 10);
@@ -21,11 +23,13 @@ const ICON = {
   shelves: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16"/></svg>',
   rail: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M6 7h12M12 7v2l-4 3h8l-4-3"/></svg>',
   drawers: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4"/></svg>',
+  more: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg>',
 };
 
 /** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it: the quick
- * fills, the fittings it keeps (each to take out), and any fitting the piece takes, to put in. */
-export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: string, choices: readonly { kind: string; name: string }[] = []): string {
+ * fills, and More, which opens every other fitting the piece takes (`choices`) to put in; then what it keeps, each to take
+ * out. */
+export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: string, choices: readonly { kind: string; name: string; icon: string }[] = [], more = false): string {
   const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
   const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
     `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
@@ -45,9 +49,10 @@ export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: st
     + `<p class="skp-label">Inside</p><div class="skp-tiles">`
     + tile('data-fill="empty"', ICON.empty, 'Empty', cell.fill === 'empty') + tile('data-fill="shelves"', ICON.shelves, 'Shelves', cell.fill === 'shelves')
     + tile('data-fill="rail"', ICON.rail, 'Hanging', cell.fill === 'rail') + tile('data-fill="drawers"', ICON.drawers, 'Drawers', cell.fill === 'drawers')
-    + `</div>${count}` + keptMarkup(cell)
-    + (choices.length ? `<label class="skp-add"><span>Add a fitting</span><select data-add-fitting><option value="">Choose…</option>`
-      + choices.map(c => `<option value="${esc(c.kind)}">${esc(c.name)}</option>`).join('') + '</select></label>' : '');
+    + (choices.length ? tile(`data-more aria-expanded="${more}"`, ICON.more, more ? 'Less' : 'More', false) : '')
+    + (more ? choices.map(c => tile(`data-fitting="${esc(c.kind)}"`, `<svg viewBox="0 0 24 24"><path d="${esc(c.icon)}"/></svg>`, c.name,
+      cell.fill === 'fittings' && !!cell.items?.some(it => it.k === c.kind))).join('') : '')
+    + `</div>${count}` + keptMarkup(cell);
 }
 
 /** The fittings a space keeps, bottom first, each with its height, then the boards it keeps with their lengths, each with a
@@ -76,6 +81,9 @@ export function spaceChoice(target: HTMLElement, cell: SketchCell | undefined): 
   const at = <K extends string>(attr: string) => target.closest<HTMLElement>(`[${attr}]`)?.getAttribute(attr) as K | null | undefined;
   if (target.closest('[data-close]')) return { kind: 'close' };
   if (target.closest('[data-remove]')) return { kind: 'remove' };
+  if (target.closest('[data-more]')) return { kind: 'more' };
+  const put = at('data-fitting');
+  if (put) return { kind: 'fitting', fitting: put };
   if (!cell) return null;
   const out = at('data-take-out');
   if (out) return { kind: 'cell', cell: takeOut(cell, out) };

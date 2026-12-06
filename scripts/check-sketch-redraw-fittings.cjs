@@ -1,6 +1,7 @@
 // Real browser check: a wardrobe Auto design filled (shoe racks, upper boxes, boards that stop under a shelf) opens with
-// its Sketch tool, with no refusal, at 1440×900 with the mouse and 375×812 by touch. A space picked offers every fitting:
-// a shoe rack and a pull-out basket put in are listed, drawn, and built into the piece by Update piece.
+// its Sketch tool, with no refusal, at 1440×900 with the mouse and 375×812 by touch. A space picked: Inside's More opens
+// every other fitting as tiles (and no second picker); a shoe rack and a pull-out basket put in are listed, drawn, and
+// built into the piece by Update piece.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
@@ -39,9 +40,7 @@ const assert = require('node:assert/strict');
       if (touch) await page.touchscreen.tap(first.x, first.y); else await page.mouse.click(first.x, first.y);
       const pop = sheet.locator('.sk-pop');
       await pop.waitFor({ state: 'visible' });
-      const add = pop.locator('select[data-add-fitting]');
-      const options = await add.locator('option').allTextContents();
-      for (const name of ['Shoe rack', 'Pull-out basket', 'Trouser pull-out']) assert.ok(options.some(o => o.includes(name)), `${width}: ${name} is offered: ${options.join(', ')}`);
+      assert.equal(await pop.locator('select').count(), 0, `${width}: no second picker beside Inside`);
       await press(pop.locator('[data-fill="empty"]'));
       // On a phone a choice closes the panel and the piece is framed again: the same space, found again, opens it.
       if (touch && !(await pop.isVisible())) {
@@ -49,7 +48,12 @@ const assert = require('node:assert/strict');
         const b = await sheet.locator(`[data-cell="${first.path}"]`).boundingBox();
         await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await pop.waitFor({ state: 'visible' });
       }
-      for (const value of ['shoe', 'basket']) { await pop.locator('select[data-add-fitting]').selectOption(value); await page.waitForTimeout(250); }
+      await press(pop.locator('[data-more]'));
+      const offered = await pop.locator('[data-fitting] span').allTextContents();
+      for (const name of ['Shoe rack', 'Pull-out basket', 'Trouser pull-out']) assert.ok(offered.some(o => o.includes(name)), `${width}: ${name} is offered: ${offered.join(', ')}`);
+      assert.ok(!offered.some(o => /^(Shelf|Drawer)$/.test(o)), `${width}: the quick fills are not offered twice`);
+      for (const value of ['shoe', 'basket']) { await press(pop.locator(`[data-fitting="${value}"]`)); await page.waitForTimeout(300); }
+      assert.equal(await pop.locator('[data-fitting="shoe"]').getAttribute('aria-pressed'), 'true', `${width}: the shoe rack tile shows it is in`);
       const listed = await pop.locator('.skp-items li span').allTextContents();
       assert.deepEqual(listed, ['Shoe rack', 'Pull-out basket'], `${width}: both are in the space`);
       await page.screenshot({ path: `${shots}/sketch-redraw-fittings-${width}.png` });

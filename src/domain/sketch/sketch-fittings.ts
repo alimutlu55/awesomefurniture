@@ -1,4 +1,4 @@
-import { fitting, type FittingKind } from '../wardrobe/fittings';
+import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
 import { furnitureModule } from '../furniture/furniture';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import { SKETCH_BOARD, keptReach, mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from './sketch';
@@ -82,12 +82,17 @@ export function fittingsIn(design: EditorDesign, cell: SketchCell, size: { reado
   return spaceItems(design, sketchGeometry(design), cell, space, space).map(it => keptItem(it, { x0: it.x ?? 0, x1: (it.x ?? 0) + (it.w ?? size.w), y0: it.y ?? 0 }, space));
 }
 
-/** The fittings a space can take, in the editor's own Add item order and wording. */
-export function fittingChoices(design: EditorDesign): { readonly kind: FittingKind; readonly name: string }[] {
-  return furnitureModule(design).fittingKinds(design).map(kind => ({ kind, name: fitting(kind)?.menu?.label ?? fitting(kind)?.name ?? kind }));
+/** The fittings a space can take besides the quick fills (shelves, drawers, a hanging rail), in the editor's own Add item
+ * order and wording, each with its icon: what Inside's More opens. */
+export function fittingChoices(design: EditorDesign): { readonly kind: FittingKind; readonly name: string; readonly icon: string }[] {
+  const quick = new Set<string>(Object.values(FILL_KIND));
+  return furnitureModule(design).fittingKinds(design).filter(kind => !quick.has(kind) && !hasTrait(kind, 'fixedRail'))
+    .map(kind => ({ kind, name: fitting(kind)?.menu?.label ?? fitting(kind)?.name ?? kind, icon: fitting(kind)?.icon ?? '' }));
 }
 
-/** A fitting put into a space, on top of what it holds, at its usual height or the height left; or why it does not fit. */
+/** A fitting put into a space, on top of what it holds; or why it does not fit. It fills the height left when it can be
+ * that tall (a drawer in a 30 cm space is a 30 cm drawer, not a 22 cm one under a gap); otherwise it takes its usual
+ * height, leaving room for more. */
 export function addFitting(design: EditorDesign, cell: SketchCell, size: { readonly w: number; readonly h: number }, kind: FittingKind): { cell: SketchCell } | { message: string } {
   const rules = sketchGeometry(design), def = fitting(kind);
   if (!def) return { message: 'That fitting is not in the catalogue.' };
@@ -98,7 +103,8 @@ export function addFitting(design: EditorDesign, cell: SketchCell, size: { reado
     const left = free > .05 ? `only ${free} cm is free here` : 'nothing is free here';
     return { message: `${def.name} needs ${least} cm of height and ${left}: choose Empty or take a fitting out first.` };
   }
-  const added: SketchItem = { ...definedOnly(rules.newItem(kind, mm(Math.min(Math.max(def.height, least), free))) as EditorItem), y: top };
+  const h = free <= def.max + 1e-6 ? free : Math.max(def.height, least);
+  const added: SketchItem = { ...definedOnly(rules.newItem(kind, mm(h)) as EditorItem), y: top };
   return { cell: { ...cell, fill: 'fittings', count: undefined, items: [...items, added], ...(cell.fill === 'fittings' ? {} : { boards: undefined }) } };
 }
 

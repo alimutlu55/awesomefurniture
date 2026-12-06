@@ -74,6 +74,7 @@ test('any fitting the piece takes goes into a space, on top of what it holds; on
   const { design } = sketchToDesign(sketch), [low, high] = layoutSketch(sketch).cells, size = (c: typeof low) => ({ w: c!.rect.x1 - c!.rect.x0, h: c!.rect.y1 - c!.rect.y0 });
   const choices = fittingChoices(design).map(c => c.kind);
   assert.ok(choices.includes('shoe') && choices.includes('basket') && choices.includes('pants'), choices.join());
+  assert.ok(!choices.some(k => ['shelf', 'drawer', 'short', 'long'].includes(k)), 'the quick fills are not offered twice: ' + choices.join());
   let cell: SketchCell = high!.cell;
   for (const kind of ['shoe', 'basket', 'shoe'] as const) {
     const added = addFitting(design, cell, size(high), kind);
@@ -92,6 +93,16 @@ test('any fitting the piece takes goes into a space, on top of what it holds; on
   // Taken out one by one: empty once none is left.
   assert.deepEqual(takeOut(cell, 'i1').items?.map(it => it.k), ['shoe', 'shoe']);
   assert.deepEqual(takeOut({ ...cell, items: cell.items!.slice(0, 1) }, 'i0'), { fill: 'empty', items: undefined, boards: undefined });
+});
+
+test('a fitting fills the height left when it can be that tall, and otherwise takes its usual height', () => {
+  const { design } = sketchToDesign(newSketch(200, 230, 60)), empty: SketchCell = { fill: 'empty', front: 'open' };
+  const put = (h: number, kind: 'drawer' | 'shoe') => { const r = addFitting(design, empty, { w: 196.4, h }, kind); assert.ok('cell' in r); return r.cell.items![0]!.h; };
+  assert.equal(put(29.9, 'drawer'), 29.9, 'a 29.9 cm space holds one 29.9 cm drawer, no gap above it');
+  assert.equal(put(18, 'drawer'), 18);
+  assert.equal(put(100, 'drawer'), 22, 'a tall space: the usual height, room for more');
+  assert.equal(put(30, 'shoe'), 30);
+  assert.equal(put(60, 'shoe'), 24);
 });
 
 test('fittings kept in a space made too low by a moved board say so', () => {

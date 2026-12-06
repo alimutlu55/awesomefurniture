@@ -44,8 +44,9 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let seen: Recognition = recognize(drawing), problems: readonly SketchProblem[] = [], picked: { panel?: string; cell?: string } = {};
-  /** The piece the drawing makes, as built: what its spaces can take. */
-  let design: EditorDesign | null = null;
+  /** The piece the drawing makes, as built: what its spaces can take. `more`: Inside shows every fitting, not just the
+   * quick fills. */
+  let design: EditorDesign | null = null, more = false;
   let popMarkup = '', preview: SketchScene['preview'], hideFronts = false, catalog: { group: SketchCatalogGroup; open: boolean } = { group: 'wardrobes', open: false };
   let gesture: Gesture | null = null, checked: SketchDrawing | null = null, framing = false;
   /** When the drawing was last tapped. A tap is read from its pointer events; the click a touch makes after them lands
@@ -109,7 +110,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     const board = picked.panel ? drawing.panels.find(p => p.id === picked.panel) : undefined;
     pop.hidden = !cell && !board;
     if (pop.hidden) { popMarkup = ''; return; }
-    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design) : [])
+    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design) : [], more)
       : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id));
     // Rewritten only when it changes, so a button pressed is still there when its click lands, and a field being typed in
     // keeps its text.
@@ -304,6 +305,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
       if (!choice) return;
       if (choice.kind === 'close') { repick({}); return; }
       if (choice.kind === 'remove') { const id = picked.panel; repick({}); if (id) commit(removePanel(drawing, id)); return; }
+      if (choice.kind === 'more') { more = !more; render(); return; }
+      if (choice.kind === 'fitting') { putIn(choice.fitting as FittingKind); return; }
       if (cell) {
         const takeOut = !!target.closest('[data-take-out]');
         setCell(cell.path, choice.cell, takeOut);
@@ -331,7 +334,6 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
   }
   lifetime.listen(root, 'change', (e: Event) => {
     const input = e.target as HTMLInputElement, value = Number(input.value);
-    if (input.dataset.addFitting !== undefined) { const kind = input.value as FittingKind; input.value = ''; if (kind) putIn(kind); return; }
     if (!Number.isFinite(value)) return;
     const gap = input.dataset.gap as 'before' | 'after' | undefined;
     if (gap && picked.panel) { const id = picked.panel; input.blur(); commit(setPanelGap(drawing, id, gap, value)); return; }
@@ -361,7 +363,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
   }
   function open(start: SketchDrawing, buildLabel: string) {
     if (!root.isConnected) dom.$('#app').append(root);
-    drawing = start; past = []; future = []; picked = {}; notice = null; label = buildLabel; hideFronts = false; framing = true;
+    drawing = start; past = []; future = []; picked = {}; notice = null; more = false; label = buildLabel; hideFronts = false; framing = true;
     root.hidden = false;
     shown?.(true);
     catalog = { ...catalog, open: false };
