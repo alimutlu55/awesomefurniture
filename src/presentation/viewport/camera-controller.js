@@ -11,7 +11,7 @@ export function createCameraController({ dom, clock = performance, inspector, pi
     let mobileInspectorFraming = false, holdScale = false;
     /** A box being framed (the whole room): fitted again when the view changes size, as a sheet closes. */
     let boxFraming = null;
-    let wardrobeFraming = false, frontFraming = false, mobileSelectionFraming = false;
+    let wardrobeFraming = false, frontFraming = false, mobileSelectionFraming = false, frontBelow = 0;
     let lastViewWidth = 0, lastViewHeight = 0, zoomResponse = 18;
     /** @param {{ instant?: boolean; az?: number; el?: number; padding?: number }} options */
     const fit = (options = {}) => {
@@ -168,9 +168,10 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         cameraState.vsT = baseShift(goal);
         cameraFlyTo(goal, panOnly);
     }
-    function camFront() {
-        const w = model.activeCabinet(), room = availableRoom(), r = $('#view').getBoundingClientRect(), f = framedExtent(w);
-        return { az: w.angle * Math.PI / 180, el: 0, x: w.x, z: w.z, y: f.y, dist: cameraFitDistance(f, 0, 0, room.w / room.h) * (r.height / room.h) * 1.06 };
+    function camFront(below = 0) {
+        const w = model.activeCabinet(), room = availableRoom(), r = $('#view').getBoundingClientRect(), f = framedExtent(w), h = Math.max(140, room.h - below);
+        const dist = cameraFitDistance(f, 0, 0, room.w / h) * (r.height / h) * 1.06;
+        return { az: w.angle * Math.PI / 180, el: 0, x: w.x, z: w.z, y: f.y - below * dist * Math.tan(35 * Math.PI / 360) / r.height, dist };
     }
     function frameMobileInspector(selected = false, resizing = false) {
         cameraState.camHome = cameraState.camRestore = null;
@@ -251,11 +252,11 @@ export function createCameraController({ dom, clock = performance, inspector, pi
         else if (resizing && cameraState.camGoal) Object.assign(cameraState.camGoal, goal);
         else cameraTransition(goal, resizing ? 240 : 700);
     }
-    /** Frame the active wardrobe from the front. @param {{ resizing?: boolean; instant?: boolean }} options */
+    /** Frame the active wardrobe from the front, `below` px at the view's foot kept free (kept while resizing). @param {{ resizing?: boolean; instant?: boolean; below?: number }} options */
     function frameFront(options = {}) {
         const { resizing = false, instant = false } = options;
         if (!model.scene.wardrobes.length) { frameScene({ instant }); return; }
-        const goal = camFront();
+        const goal = camFront(frontBelow = resizing ? frontBelow : options.below ?? 0);
         if (!resizing) camRelease();
         frontFraming = true;
         cameraState.vsT = 0;

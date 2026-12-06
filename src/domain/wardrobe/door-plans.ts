@@ -1,0 +1,149 @@
+/**
+ * A cabinet's doors planned in one go: a layout for the whole piece (no doors, one per bay, top and bottom, lower only,
+ * one per space), or one door dragged over a rectangle of spaces. Each returns the fronts as they become, every space
+ * left open unless a door is planned over it (`openByDefault`), or why the change cannot be made.
+ */
+import type { EditorDesign } from './editor-design';
+import { autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, type DoorArea, type DoorOpening } from './door-layout';
+import { groupOf, groupOpenings, neighbourOpening } from './door-groups';
+import { doorsHung, look, sizeProblem, type DoorShapeResult } from './door-shaping';
+import { leafKey, parseLeafKey, resolveFronts, type LeafSettings } from './front-styles';
+
+type Design = EditorDesign;
+type Leaves = Record<string, LeafSettings>;
+/** One door to hang: the spaces it covers, and when it is an existing door kept as it was, its own settings. */
+interface Block { readonly openings: readonly DoorOpening[]; readonly kept?: LeafSettings }
+
+const first = (a: DoorOpening, b: DoorOpening) => a.bay - b.bay || a.row - b.row;
+const topOf = (design: Design, y: number) => Number.isFinite(y) ? y : design.h;
+
+/** The fronts with exactly these doors. Every space keeps its look (hinge kind, decor); a new door takes its first
+ * space's and is hung with the leaves its width needs; a kept door keeps its count, hinge side and leaves' own settings. */
+function hang(design: Design, widths: readonly number[], blocks: readonly Block[], key = ''): DoorShapeResult {
+    const before = resolveFronts(design).leaves, leaves: Leaves = {}, reveal = doorFit(design).reveal;
+    const keptLeads = new Set(blocks.filter(b => b.kept).map(b => leafKey([...b.openings].sort(first)[0]!.bay, [...b.openings].sort(first)[0]!.row)));
+    for (const [k, set] of Object.entries(before)) {
+        const at = parseLeafKey(k);
+        if (at?.leaf !== undefined) { if (keptLeads.has(leafKey(at.bay, at.row))) leaves[k] = set; continue; }
+        const own = look(set);
+        if (Object.keys(own).length) leaves[k] = own;
+    }
+    for (const block of blocks) {
+        const members = [...block.openings].sort(first), lead = members[0]!, k = leafKey(lead.bay, lead.row);
+        for (const o of members) {
+            const join = (['up', 'right'] as const).filter(side => neighbourOpening(members, o, side));
+            if (join.length) leaves[leafKey(o.bay, o.row)] = { ...leaves[leafKey(o.bay, o.row)], join };
+        }
+        const width = Math.max(...members.map(o => o.x1)) - Math.min(...members.map(o => o.x0));
+        leaves[k] = { ...leaves[k], ...block.kept, leaves: block.kept?.leaves ?? autoLeafCount(width, reveal) };
+        const join = members.length > 1 ? (['up', 'right'] as const).filter(side => neighbourOpening(members, lead, side)) : [];
+        if (join.length) leaves[k] = { ...leaves[k]!, join };
+    }
+    const fronts = { ...design.fronts, leaves, openByDefault: true };
+    const groups = groupOpenings(cabinetDoorAreas(design, widths), leaves);
+    if (blocks.some(b => groupOf(groups, b.openings[0]!.bay, b.openings[0]!.row)?.openings.length !== b.openings.length))
+        return { reason: 'A door covers a rectangle of spaces side by side or one above another.' };
+    return { fronts, doors: blocks.length ? doorsHung(design) : 'none', key };
+}
+
+/** The spaces of one column (a bay, or part of one between partitions), bottom to top, split where two do not meet
+ * across a single board. */
+function columns(openings: readonly DoorOpening[]): DoorOpening[][] {
+    const result: DoorOpening[][] = [];
+    for (const o of [...openings].sort((a, b) => a.bay - b.bay || a.x0 - b.x0 || a.y0 - b.y0)) {
+        const run = result.find(r => r[r.length - 1] === neighbourOpening(openings, o, 'down'));
+        if (run) run.push(o);
+        else result.push([o]);
+    }
+    return result;
+}
+/** A column's spaces as doors no taller than a door hangs, filled from the bottom. */
+function chunks(design: Design, run: readonly DoorOpening[]): DoorOpening[][] {
+    const result: DoorOpening[][] = [];
+    for (const o of run) {
+        const last = result[result.length - 1];
+        if (last && !sizeProblem(design, [...last, o])) last.push(o);
+        else result.push([o]);
+    }
+    return result;
+}
+/** A column split in two at the board nearest its middle: the spaces below it and above it. */
+function halves(design: Design, run: readonly DoorOpening[]): [DoorOpening[], DoorOpening[]] {
+    if (run.length < 2) return (run[0]!.y0 + topOf(design, run[0]!.y1)) / 2 <= design.h / 2 ? [[...run], []] : [[], [...run]];
+    const mid = (run[0]!.y0 + topOf(design, run[run.length - 1]!.y1)) / 2;
+    let at = 1;
+    for (let i = 2; i < run.length; i++) if (Math.abs(run[i]!.y0 - mid) < Math.abs(run[at]!.y0 - mid)) at = i;
+    return [run.slice(0, at), run.slice(at)];
+}
+
+export type DoorLayoutId = 'none' | 'bay' | 'split' | 'lower' | 'space';
+const LAYOUTS: readonly { readonly id: DoorLayoutId; readonly name: string; readonly plan: (design: Design, runs: DoorOpening[][]) => DoorOpening[][] }[] = [
+    { id: 'none', name: 'No doors', plan: () => [] },
+    { id: 'bay', name: '1 per bay', plan: (design, runs) => runs.flatMap(run => chunks(design, run)) },
+    { id: 'split', name: 'Top & bottom', plan: (design, runs) => runs.flatMap(run => halves(design, run).filter(h => h.length).flatMap(h => chunks(design, h))) },
+    { id: 'lower', name: 'Lower only', plan: (design, runs) => runs.flatMap(run => chunks(design, halves(design, run)[0])) },
+    { id: 'space', name: '1 per space', plan: (_design, runs) => runs.flat().map(o => [o]) },
+];
+
+/** A layout offered for a cabinet: its doors' outlines, and whether the cabinet has these doors now. */
+export interface DoorLayoutOption { readonly id: DoorLayoutId; readonly name: string; readonly doors: readonly DoorArea[]; readonly current: boolean }
+const areaOf = (design: Design, members: readonly DoorOpening[]): DoorArea => ({ x0: Math.min(...members.map(o => o.x0)),
+    x1: Math.max(...members.map(o => o.x1)), y0: Math.min(...members.map(o => o.y0)), y1: Math.max(...members.map(o => topOf(design, o.y1))) });
+const signature = (blocks: readonly (readonly DoorOpening[])[]) => blocks.map(b => b.map(o => leafKey(o.bay, o.row)).sort().join('+')).sort().join(' ');
+
+/** The layouts that give this cabinet different doors, in order, each listed once (the first of any that match). */
+export function doorLayouts(design: Design, widths: readonly number[]): DoorLayoutOption[] {
+    const runs = columns(cabinetDoorAreas(design, widths)), seen = new Set<string>();
+    const now = signature(cabinetDoors(design, widths).filter(d => d.of > 0).map(d => [...d.openings]));
+    return LAYOUTS.flatMap(layout => {
+        const blocks = layout.plan(design, runs), sig = signature(blocks);
+        if (seen.has(sig)) return [];
+        seen.add(sig);
+        return [{ id: layout.id, name: layout.name, doors: blocks.map(b => areaOf(design, b)), current: sig === now }];
+    });
+}
+
+/** The cabinet's doors laid out as `id` says, every other space open. */
+export function layDoors(design: Design, widths: readonly number[], id: DoorLayoutId): DoorShapeResult {
+    const layout = LAYOUTS.find(l => l.id === id);
+    if (!layout) return { reason: 'There is no such door layout.' };
+    return hang(design, widths, layout.plan(design, columns(cabinetDoorAreas(design, widths))).map(openings => ({ openings })));
+}
+
+/** The spaces of the rectangle from one space to another (bay.row keys), when they tile it edge to edge. */
+export function spacesBetween(design: Design, widths: readonly number[], from: string, to: string): DoorOpening[] | undefined {
+    const openings = cabinetDoorAreas(design, widths), a = parseLeafKey(from), b = parseLeafKey(to);
+    const pick = (at: typeof a) => at && openings.find(o => o.bay === at.bay && o.row === at.row);
+    const p = pick(a), q = pick(b);
+    if (!p || !q) return undefined;
+    const box = { x0: Math.min(p.x0, q.x0), x1: Math.max(p.x1, q.x1), y0: Math.min(p.y0, q.y0), y1: Math.max(topOf(design, p.y1), topOf(design, q.y1)) };
+    const touching = openings.filter(o => o.x0 < box.x1 - .05 && o.x1 > box.x0 + .05 && o.y0 < box.y1 - .05 && topOf(design, o.y1) > box.y0 + .05);
+    const inside = (o: DoorOpening) => o.x0 >= box.x0 - .05 && o.x1 <= box.x1 + .05 && o.y0 >= box.y0 - .05 && topOf(design, o.y1) <= box.y1 + .05;
+    return touching.every(inside) ? touching : undefined;
+}
+
+/** One door over the rectangle of spaces from `from` to `to` (bay.row keys). Doors it overlaps are taken off those
+ * spaces; the rest of each such door stays, one door per space. A single space already the whole of a door stays. */
+export function doorOver(design: Design, widths: readonly number[], from: string, to: string): DoorShapeResult {
+    const spaces = spacesBetween(design, widths, from, to);
+    if (!spaces?.length) return { reason: 'A door covers a rectangle of spaces side by side or one above another.' };
+    const problem = sizeProblem(design, spaces.map(o => ({ ...o, y1: topOf(design, o.y1) })));
+    if (problem) return { reason: problem };
+    const inBlock = (o: DoorOpening) => spaces.some(s => s.bay === o.bay && s.row === o.row), before = resolveFronts(design).leaves;
+    const blocks: Block[] = [];
+    for (const door of cabinetDoors(design, widths).filter(d => d.of > 0)) {
+        if (!door.openings.some(inBlock)) {
+            const { join: _join, ...own } = before[leafKey(door.bay, door.row)] ?? {};
+            blocks.push({ openings: door.openings, kept: { ...own, leaves: door.of } });
+        } else blocks.push(...door.openings.filter(o => !inBlock(o)).map(o => ({ openings: [o] })));
+    }
+    blocks.push({ openings: spaces });
+    const lead = [...spaces].sort(first)[0]!;
+    return hang(design, widths, blocks, leafKey(lead.bay, lead.row, 0));
+}
+
+/** The outline of the rectangle of spaces from one space to another, as a drag shows it. */
+export const spaceArea = (design: Design, widths: readonly number[], keys: readonly [string, string]): DoorArea | undefined => {
+    const spaces = spacesBetween(design, widths, keys[0], keys[1]);
+    return spaces?.length ? areaOf(design, spaces) : undefined;
+};

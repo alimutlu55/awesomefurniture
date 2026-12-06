@@ -28,9 +28,11 @@ export function createSelectionState() {
         /** The door leaf chosen by a tap on it ('bay.row.leaf'), with its wardrobe and bay. Not saved, not an undo step;
          * read it through chosenLeaf. @type {{ wardrobe: number, bay: number, key: string } | null} */
         leaf: null,
-        /** Placing doors on the chosen piece (More › Place doors): its open spaces show "+ Door" to tap. Any tap that is
-         * not on one of its doors or chips ends it. Not saved. */
-        placingDoors: false
+        /** Placing doors on the chosen piece (More › Arrange doors, door-mode.ts): its open spaces are outlined, and a drag
+         * or tap on its front shapes its doors. Not saved. */
+        placingDoors: false,
+        /** A drag across spaces while placing doors, or null. @type {import('../viewport/door-spaces').DoorDraft | null} */
+        doorDraft: null
     };
 }
 /** The chosen door leaf's key while it stays chosen: its wardrobe is the one given and is focused, and its bay is

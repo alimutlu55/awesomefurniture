@@ -18,15 +18,15 @@ import { styledFrontGeometry, styleLines } from './front-style-geometry';
 import { boardSeed, boardUVs } from './board-geometry';
 import { decorateFront } from './front-surface';
 import { chosenLeaf, type createSelectionState } from '../editor/selection-state.js';
-import { renderAddDoorChips } from './door-add-chips';
+import { renderDoorSpaces, type DoorDraft } from './door-spaces';
 /** Doors follow structural compartments and the wardrobe's outer profile. Each leaf's pivot names it (`leaf`:
  * bay.row.leaf, `bay`) so a tap can choose it; the chosen leaf (selection-state chosenLeaf) of the `picked` wardrobe wears the selection look a
  * chosen fitting has. Opened, a leaf swings to its hinge's angle (`userData.t`, radians); the pull-out fittings among
  * `items` (drawers) are returned with them: the part of each that travels, to slide out by its runner's open pull
- * (`userData.slide`, cm) when the piece is shown open. While doors are being `placing`, each open space gets
- * a chip that puts a door on it. */
+ * (`userData.slide`, cm) when the piece is shown open. While doors are being placed (`placing`), each open
+ * space is outlined and a drag's rectangle shown (door-spaces.ts). */
 export function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
-    picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: boolean },
+    picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
     items: readonly { readonly it: { readonly k: string }; readonly group: Object3D }[] = []): Object3D[] {
     const pivots: Object3D[] = [];
     // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it.
@@ -36,8 +36,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         part.userData.rest = part.position.z;
         pivots.push(part);
     }
-    // Placing doors on the chosen piece: each open space offers one (door-add-chips.ts).
-    if (picked?.placing) pivots.push(...renderAddDoorChips(design, widths, group));
+    // Placing doors on the chosen piece: its open spaces and the drag (door-spaces.ts).
+    if (picked?.placing) renderDoorSpaces(design, widths, group, picked.placing.draft);
     if (design.doors === 'none')
         return pivots;
     const build = panelBuilder(box, prism), fit = doorFit(design), chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;

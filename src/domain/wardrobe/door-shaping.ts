@@ -6,7 +6,7 @@
 import type { EditorDesign } from './editor-design';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
-import { DOOR_LIMITS, autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, type CabinetDoor, type DoorOpening } from './door-layout';
+import { DOOR_LIMITS, autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
 import { groupOf, neighbourOpening, type DoorSide } from './door-groups';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DesignFronts, type DoorJoin, type LeafSettings } from './front-styles';
 
@@ -40,8 +40,14 @@ export function joinProblem(design: Design, widths: readonly number[], door: Cab
     const other = besideDoor(design, widths, door, side);
     if (!other) return side === 'up' || side === 'down' ? `No door of the same width ${side === 'up' ? 'above' : 'below'} to join.`
         : `No door of the same height to the ${side} to join.`;
-    const reveal = doorFit(design).reveal, w = Math.max(door.x1, other.x1) - Math.min(door.x0, other.x0);
-    const top = Math.max(door.y1, other.y1), h = (Number.isFinite(top) ? top : design.h) - Math.min(door.y0, other.y0);
+    return sizeProblem(design, [door, other]);
+}
+
+/** Why one door over these areas would not hang true (too tall to carry, or too wide for a pair), or nothing. An area
+ * reaching the top (`y1` infinite) is taken to the cabinet's height. */
+export function sizeProblem(design: Design, areas: readonly DoorArea[]): string | undefined {
+    const reveal = doorFit(design).reveal, w = Math.max(...areas.map(a => a.x1)) - Math.min(...areas.map(a => a.x0));
+    const top = Math.max(...areas.map(a => a.y1)), h = (Number.isFinite(top) ? top : design.h) - Math.min(...areas.map(a => a.y0));
     if (h > DOOR_LIMITS.height + 1e-9) return `A door ${Math.round(h)} cm tall would sag: the most a hinged door hangs is ${DOOR_LIMITS.height} cm.`;
     if ((w - (MAX_LEAVES - 1) * reveal) / MAX_LEAVES > DOOR_LIMITS.width + 1e-9)
         return `A door ${Math.round(w)} cm wide needs more than ${MAX_LEAVES} leaves of at most ${DOOR_LIMITS.width} cm: put a partition in it.`;
@@ -55,7 +61,7 @@ export const joinableSides = (design: Design, widths: readonly number[], key: st
 };
 
 /** The settings a door's look keeps when its openings change: hinge kind and decor, never its leaf count or joins. */
-const look = ({ hingeKind, decor }: LeafSettings): LeafSettings => ({ ...(hingeKind ? { hingeKind } : {}), ...(decor ? { decor } : {}) });
+export const look = ({ hingeKind, decor }: LeafSettings): LeafSettings => ({ ...(hingeKind ? { hingeKind } : {}), ...(decor ? { decor } : {}) });
 /** A door's own settings: its first opening's, with a single leaf's own (hinge side, hinge, decor) over them. */
 const settingsOf = (leaves: Leaves, door: CabinetDoor): LeafSettings => {
     const own = leaves[leafKey(door.bay, door.row)] ?? {}, leaf = door.of === 1 ? leaves[leafKey(door.bay, door.row, 0)] ?? {} : {};
@@ -125,11 +131,14 @@ export function removeDoor(design: Design, widths: readonly number[], key: strin
     return result(design, leaves, leafKey(door.bay, door.row), {}, left ? design.doors : 'none');
 }
 
+/** The doors a cabinet hangs once it has any: its own, or for one without, glass when its front decor is. */
+export const doorsHung = (design: Design): Design['doors'] => design.doors !== 'none' ? design.doors
+    : getDecor(resolveMaterials(design).frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
+
 /** A door on the open space `key` names (bay.row), with the leaves its width needs. A cabinet without doors gets them
  * here, glass when its front decor is, and from then on only where they are put. */
 export function addDoor(design: Design, widths: readonly number[], key: string): DoorShapeResult {
-    const doors: Design['doors'] = design.doors !== 'none' ? design.doors
-        : getDecor(resolveMaterials(design).frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
+    const doors = doorsHung(design);
     const opening = design.doors === 'none' ? doorAt({ ...design, doors }, widths, key) : doorAt(design, widths, key);
     if (!opening) return { reason: 'There is no space here for a door.' };
     if (design.doors !== 'none' && opening.of > 0) return { reason: 'This space has a door already.' };

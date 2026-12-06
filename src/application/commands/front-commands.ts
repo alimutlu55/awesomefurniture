@@ -1,6 +1,7 @@
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
+import { doorOver, layDoors, type DoorLayoutId } from '../../domain/wardrobe/door-plans';
 import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
 
@@ -48,6 +49,11 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     const takeDoorOff = (key: string) => shaped(key, removeDoor);
     /** A door on an open space (bay.row). */
     const putDoorOn = (key: string) => shaped(key, addDoor);
+    /** The whole piece's doors laid out one way (door-plans.ts): no doors, one per bay, top and bottom, lower only, one
+     * per space. */
+    const layOutDoors = (id: DoorLayoutId) => shape(layDoors(getDesign(), widths(), id));
+    /** One door over the rectangle of spaces dragged from one (bay.row) to another. */
+    const doorAcross = (from: string, to: string) => shape(doorOver(getDesign(), widths(), from, to));
     /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES), or takes its door off (0). The settings of leaves
      * that are gone go with them. False when nothing changes or the count is not allowed. */
     function setOpeningLeaves(key: string, count: number) {
@@ -83,5 +89,5 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     function setFrontReveal(reveal: FrontRevealMm) {
         return isFrontReveal(reveal) && setFronts({ reveal });
     }
-    return { flipLeafHinge, setOpeningLeaves, joinDoor, separateDoors, takeDoorOff, putDoorOn, setFrontStyle, setFrontOverlay, setFrontReveal };
+    return { flipLeafHinge, setOpeningLeaves, joinDoor, separateDoors, takeDoorOff, putDoorOn, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
 }

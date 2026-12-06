@@ -15,7 +15,7 @@ test('Make holds the toolbar while it is open: Done first, then its own tools; V
 });
 test('selected furniture offers Add directly',()=>{for(const kind of ['wardrobe','kitchen'])assert.ok(contextualActions(kind).some(action=>action[0]==='add-item'&&action[1]==='Add'));});
 test('every kind of furniture has Fronts, Sections and Open doors in More alongside duplicate, reset and remove',()=>{
- // Place doors only where the furniture takes whole doors (wardrobes, storage pieces); kitchen fittings have their own fronts.
+ // Arrange doors only where the furniture takes whole doors (wardrobes, storage pieces); kitchen fittings have their own fronts.
  for(const [kind,more] of Object.entries(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['fronts','handles',...(kind==='kitchen'?[]:['place-doors']),'sections','open-doors','duplicate','reset','remove'],kind);
  assert.deepEqual(wardrobeMoreActions,furnitureMoreActions.wardrobe);
 });
@@ -45,9 +45,9 @@ test('a chosen door leaf offers its hinge side, its door\'s shape and the handle
  assert.deepEqual(contextualActions('leaf').map(([key])=>key),['leaf-hinge','leaf-leaves','leaf-handle','leaf-facts','undo','redo']);
  assert.ok(fieldActions.includes('leaf-facts'),'Details opens the door\'s facts in the toolbar\'s own popover');
  assert.deepEqual(leafCountActions.map(([key])=>key),[...Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1)),
-  'leaf-join-up','leaf-join-down','leaf-join-left','leaf-join-right','leaf-separate','leaves-0']);
+  'leaf-separate','leaves-0','place-doors']);
  assert.deepEqual(leafCountActions.slice(0,MAX_LEAVES).map(([,label])=>label),['1 door','2 doors']);
- assert.equal(leafCountActions.at(-1)[1],'No door');
+ assert.equal(leafCountActions.at(-2)[1],'Take door off');
 });
 
 test('Studio pieces expose exactly the tools their capabilities support',()=>{

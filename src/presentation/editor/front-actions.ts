@@ -1,7 +1,6 @@
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
-import { doorAt, joinableSides } from '../../domain/wardrobe/door-shaping';
-import type { DoorSide } from '../../domain/wardrobe/door-groups';
+import { doorAt } from '../../domain/wardrobe/door-shaping';
 import { chosenLeaf, type createSelectionState } from './selection-state.js';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
 import type { createDesignCommands } from '../../application/commands/design-commands';
@@ -13,7 +12,7 @@ type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
     readonly selectionState: SelectionState;
     readonly model: Model;
-    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'joinDoor' | 'separateDoors' | 'takeDoorOff'>;
+    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'separateDoors' | 'takeDoorOff'>;
     /** Opens a section of the settings panel, as the toolbar's own tools do. */
     readonly openControls: (key: string) => void;
     readonly $: (selector: string) => HTMLElement | null;
@@ -36,12 +35,9 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const key0 = chosen(ports), leaf = key0 ? parseLeafKey(key0) : undefined;
     if (!key0 || !leaf || !(key.startsWith('leaf-') || key.startsWith('leaves-'))) return false;
     if (key === 'leaf-hinge') ports.commands.flipLeafHinge(key0);
-    else if (key.startsWith('leaf-join-') || key === 'leaf-separate' || key === 'leaves-0') {
-        // The door keeps being chosen under its new name (its first space's), or lets go when it was taken off: then
-        // its spaces show "+ Door" to put it back.
-        if (key === 'leaves-0') ports.selectionState.placingDoors = true;
-        const was = ports.selectionState.leaf, next = key === 'leaves-0' ? ports.commands.takeDoorOff(key0)
-            : key === 'leaf-separate' ? ports.commands.separateDoors(key0) : ports.commands.joinDoor(key0, key.slice('leaf-join-'.length) as DoorSide);
+    else if (key === 'leaf-separate' || key === 'leaves-0') {
+        // The door keeps being chosen under its first space's name, or lets go when it was taken off.
+        const was = ports.selectionState.leaf, next = key === 'leaves-0' ? ports.commands.takeDoorOff(key0) : ports.commands.separateDoors(key0);
         if (was && next) {
             const at = parseLeafKey(next)!;
             ports.selectionState.leaf = key === 'leaves-0' ? null : { ...was, bay: at.bay, key: next };
@@ -61,29 +57,8 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
     return true;
 }
 
-/** A door tool from the toolbar: a chosen leaf's (leafAction), Open doors (openAction) or Place doors (placeDoorsAction).
- * False when `key` is none of them. */
-export const doorToolAction = (key: string, ports: LeafActionPorts & Parameters<typeof openAction>[1] & Parameters<typeof placeDoorsAction>[1]) =>
-    leafAction(key, ports) || openAction(key, ports) || placeDoorsAction(key, ports);
-
-/**
- * More › Place doors (contextual-actions `place-doors`): the chosen piece's open spaces show "+ Door", a tap on one puts
- * a door there; chosen again, or any tap elsewhere, it ends. Not an undo step. False for any other key.
- */
-export function placeDoorsAction(key: string, { selectionState, model, say, redraw, frame }: Pick<LeafActionPorts, 'selectionState' | 'model'>
-    & { readonly say: (message: string) => void; readonly redraw: () => void; readonly frame: () => void }): boolean {
-    if (key !== 'place-doors' || !model.scene.wardrobes.length) return false;
-    const state = model.activeCabinet().state;
-    selectionState.placingDoors = !selectionState.placingDoors;
-    if (selectionState.placingDoors) {
-        state.open = false;
-        // Squarely in front and filling the view, its rulers put away: every space's "+ Door" within reach of a finger.
-        frame();
-        say('Tap + Door on a space to put a door on it. Tap a door to join, separate or remove it.');
-    }
-    redraw();
-    return true;
-}
+/** A door tool from the toolbar: a chosen leaf's (leafAction) or Open doors (openAction). False when `key` is neither. */
+export const doorToolAction = (key: string, ports: LeafActionPorts & Parameters<typeof openAction>[1]) => leafAction(key, ports) || openAction(key, ports);
 
 /**
  * Shows the chosen piece open (contextual-actions `open-doors`): its doors swing to their hinges' angle and its drawers
@@ -126,13 +101,11 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
             if (!key.startsWith('leaves-') || key === 'leaves-0') return undefined;
             return leaf()?.of === Number(key.slice('leaves-'.length));
         },
-        /** A join only where the door beside makes one rectangle with it, and Separate only on a door over several spaces. */
+        /** Separate only on a door over several spaces. */
         offered(key: string) {
             const chosenKey = chosen(ports);
-            if (!chosenKey || !(key.startsWith('leaf-join-') || key === 'leaf-separate')) return undefined;
-            const design = ports.model.activeCabinet().state;
-            if (key === 'leaf-separate') return (doorAt(design, ports.widths(), chosenKey)?.openings.length ?? 0) > 1;
-            return joinableSides(design, ports.widths(), chosenKey).includes(key.slice('leaf-join-'.length) as DoorSide);
+            if (!chosenKey || key !== 'leaf-separate') return undefined;
+            return (doorAt(ports.model.activeCabinet().state, ports.widths(), chosenKey)?.openings.length ?? 0) > 1;
         },
     };
 }
