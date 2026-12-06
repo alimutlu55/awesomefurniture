@@ -44,10 +44,13 @@ const { chromium } = require('playwright');
    selection:for(const y of [.49,.47,.51,.45,.53]) for(const x of [.55,.5,.6,.45,.65]) {
     for(let i=0;i<2;i++){
      await page.touchscreen.tap(view.x+view.width*x,view.y+view.height*y);
-     if(await control('pop3').isVisible())break selection;
+     if(await control('toolbar').getAttribute('data-context')==='item')break selection;
      await page.waitForTimeout(100);
     }
    }
+   // Selecting a fitting shows its toolbar; its Size opens the animated panel.
+   assert.equal(await control('toolbar').getAttribute('data-context'),'item','the new rail is selected');
+   await control('toolbar').locator('[data-action="resize"]').tap();
    await control('pop3').waitFor({state:'visible'});
    await page.waitForTimeout(900);
    const rendering=await page.evaluate(()=>window.focusRendering);
