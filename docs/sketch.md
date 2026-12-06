@@ -25,8 +25,7 @@ rail, the joiner's swing lines on doors, and no text taken from it. Keep it that
 | Commands | `src/application/commands/sketch-commands.ts` | Check, apply, read the selected piece, redraw it as one undo step. |
 | Sheet | `src/presentation/sketch/` | `sketch-sheet.ts` (gestures, tools, own undo), `sketch-canvas.ts` (the drawing as SVG), `sketch-front-menu.ts`, `sketch-catalog-bar.ts`, `sketch-view.ts` (pan, zoom, fit), `sketch-sheet-markup.ts`, `sketch-wiring.ts` (entry points), `sketch.css`. |
 | Spec | `wardrobes[].layout` in `src/domain/spec/design-spec.ts` | The tree in a design spec, built by `buildFromSpec` with the same code. |
-| For a size | `src/domain/sketch/sketch-for-size.ts` | `sketchForSize`: a first drawing for any size (bays of about 55 cm: rail, drawers under shelves, rail, shelves, behind doors, a box under a tall top; a low piece drawers and shelves), no planner. `settle`: any sketch made buildable by taking less, space by space (a door too wide a pair, a rail too shallow shelves). |
-| Wardrobe designer page | `src/presentation/marketing/wardrobe-hero.ts`, `wardrobe-planner.ts` | The page's opening: size fields, the drawing for that size (`sketchCanvasMarkup`, doors and drawers, no grid or sizes; written into the page, drawn again for each size typed), and Build it in 3D, a `#spec=` link with the drawing as `layout`. Only a picture: the piece is changed in the editor. Checked by `scripts/check-wardrobe-hero.cjs`. |
+| Wardrobe designer page | `src/presentation/marketing/wardrobe-hero.ts`, `wardrobe-planner.ts` | The page's opening: size fields, the empty carcass for that size (`sketchCanvasMarkup` on its squared paper, with its sizes; written into the page, drawn again for each size typed), and Build it in 3D, a `#spec=` link with it as `layout`. Nothing is put inside: the visitor fills it in the editor. Checked by `scripts/check-wardrobe-hero.cjs`. |
 
 ## Coordinates
 
@@ -62,8 +61,7 @@ their space, moving, loose boards, the round trip, and every catalogue sketch bu
 `tests/architecture/sketch.test.ts`: the tree to a design, fronts, read back, buildability in every joint system, rules,
 resizing, the spec's `layout`. `tests/architecture/sketch-fittings.test.ts`: a shoe rack and any other fitting read back
 and built as it was, every regular golden wardrobe round-tripped (fittings, boards, doors) and buildable, fittings put in
-and taken out, kept boards, too much kept for a space. `tests/architecture/sketch-for-size.test.ts`: the drawing for a
-size buildable and read back at every size the frame allows.
+and taken out, kept boards, too much kept for a space.
 
 ## Known limits
 

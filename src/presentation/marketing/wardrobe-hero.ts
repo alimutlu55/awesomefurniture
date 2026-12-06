@@ -2,28 +2,35 @@ import type { MarketingCopy } from './copy';
 import type { Guide } from './guides';
 import { escapeHtml as e } from './seo';
 import { SKETCH_FRAME } from '../../domain/sketch/sketch-rules';
-import { sketchForSize } from '../../domain/sketch/sketch-for-size';
 import { drawingFromSketch, recognize } from '../../domain/sketch/sketch-recognize';
 import { sketchCanvasMarkup } from '../sketch/sketch-canvas';
-import type { Sketch } from '../../domain/sketch/sketch';
+import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
 import { WARDROBE_START, wardrobePlannerHref, wardrobeSketchSpec } from './wardrobe-planner-spec';
 
 /**
- * The wardrobe designer page's opening: the size typed, a wardrobe drawn for it at once (as Sketch draws it), and
- * Build it in 3D, which opens the editor on that same piece. Only a picture: it is changed in the editor.
- * The first drawing is written into the page, so it shows before any script runs; wardrobe-planner.ts draws it again
- * for each size typed.
+ * The wardrobe designer page's opening: the size typed, the empty carcass drawn for it at once (as Sketch draws it, on
+ * its squared paper, with its sizes), and Build it in 3D, which opens the editor on that carcass to fill as one wants.
+ * Nothing is put inside for the visitor. The first drawing is written into the page, so it shows before any script
+ * runs; wardrobe-planner.ts draws it again for each size typed.
  */
 
-/** The page's starting piece in 3D: the header's link and the button before the script takes them over. */
-export const wardrobeStartHref = (lang: string) => wardrobePlannerHref(lang, wardrobeSketchSpec(sketchForSize(WARDROBE_START)));
+/** An empty carcass of a size: sides, top and base, nothing inside. */
+export const emptyWardrobe = (size: { readonly w: number; readonly h: number; readonly d: number }): Sketch =>
+  ({ version: SKETCH_VERSION, w: size.w, h: size.h, d: size.d, root: { fill: 'empty', front: 'open' } });
 
-/** The drawing of a sketch, framed: Sketch's own picture, doors and drawers as drawn, without the sheet's grid or sizes. */
-export function wardrobeDrawing(sketch: Sketch): string {
+/** The page's starting carcass in 3D: the header's link and the button before the script takes them over. */
+export const wardrobeStartHref = (lang: string) => wardrobePlannerHref(lang, wardrobeSketchSpec(emptyWardrobe(WARDROBE_START)));
+
+/** Sketch's drawing of a piece, framed with room for its sizes below and to the left, its squared paper filling `screen`
+ * (the drawing's box on screen, in pixels: lines and sizes are drawn for it). */
+export function wardrobeDrawing(sketch: Sketch, screen = { w: 1130, h: 540 }): string {
   const drawing = drawingFromSketch(sketch), seen = recognize(drawing), box = seen.box!;
-  const view = { x0: box.x0 - 20, x1: box.x1 + 20, y0: box.y0 - 20, y1: box.y1 + 20 }, px = (view.x1 - view.x0) / 700;
-  return `<svg class="sk-svg" viewBox="${view.x0} ${-view.y1} ${view.x1 - view.x0} ${view.y1 - view.y0}" role="img"`
-    + ` aria-label="Front drawing of a ${sketch.w} by ${sketch.h} cm wardrobe">${sketchCanvasMarkup({ drawing, seen, px, view, thumb: true })}</svg>`;
+  const frame = { x0: box.x0 - 70, x1: box.x1 + 50, y0: box.y0 - 50, y1: box.y1 + 40 };
+  const px = Math.max((frame.x1 - frame.x0) / screen.w, (frame.y1 - frame.y0) / screen.h);
+  // The paper reaches past the frame to every edge of the box, however its shape compares with the piece's.
+  const paper = { x0: frame.x0 - screen.w * px, x1: frame.x1 + screen.w * px, y0: frame.y0 - screen.h * px, y1: frame.y1 + screen.h * px };
+  return `<svg class="sk-svg" viewBox="${frame.x0} ${-frame.y1} ${frame.x1 - frame.x0} ${frame.y1 - frame.y0}" role="img"`
+    + ` aria-label="Front drawing of an empty ${sketch.w} by ${sketch.h} cm wardrobe">${sketchCanvasMarkup({ drawing, seen, px, view: paper })}</svg>`;
 }
 
 export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string): string {
@@ -37,7 +44,7 @@ export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string)
     <div class="wardrobe-hero-head">
       <div class="eyebrow">${e(guide.eyebrow)}</div>
       <h1>Design a fitted wardrobe online.</h1>
-      <p class="sub">Type your space and the wardrobe draws itself. Then build it in 3D and make it yours.</p>
+      <p class="sub">Type your space and see it drawn. Then build the inside in 3D.</p>
     </div>
     <div class="wardrobe-hero-bar">
       <fieldset class="wardrobe-measurements" data-nosnippet>
@@ -46,7 +53,7 @@ export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string)
       </fieldset>
       <a class="btn wardrobe-build" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">Build it in 3D <span aria-hidden="true">→</span></a>
     </div>
-    <div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(sketchForSize(WARDROBE_START))}</div>
+    <div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(emptyWardrobe(WARDROBE_START))}</div>
     <p class="wardrobe-planner-status" role="status" data-nosnippet></p>
   </section>`;
 }

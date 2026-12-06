@@ -724,7 +724,7 @@ header [data-wardrobe-open] { white-space: nowrap; }
   position: relative; height: clamp(440px, 60vh, 640px); overflow: hidden; border: 1px solid var(--line); border-radius: 26px;
   background: var(--scene); box-shadow: 0 40px 90px -60px rgba(46, 34, 17, .55);
 }
-.wardrobe-sketch > .sk-svg { position: absolute; inset: 6% 4%; width: 92%; height: 88%; touch-action: auto; cursor: default; pointer-events: none; }
+.wardrobe-sketch > .sk-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: auto; cursor: default; pointer-events: none; }
 .wardrobe-planner-status { margin: 14px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
 .wardrobe-planner-status:empty { display: none; }
 .guide-content { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 48px; align-items: start; }

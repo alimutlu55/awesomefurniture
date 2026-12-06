@@ -1,6 +1,6 @@
 // Real browser check of the wardrobe designer page's opening (marketing/wardrobe-hero.ts), at 1440×900 with the mouse and
-// 375×812 by touch: the wardrobe is drawn for the size typed, the page scrolls over the drawing, and Build it in 3D opens
-// the editor on the piece drawn.
+// 375×812 by touch: the empty carcass is drawn for the size typed, the page scrolls over the drawing, and Build it in 3D
+// opens the editor on that carcass, with nothing put inside.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async () => {
@@ -15,7 +15,8 @@ const assert = require('node:assert/strict');
       const card = page.locator('.wardrobe-sketch'), build = page.locator('.wardrobe-build');
       const spec = async () => JSON.parse(decodeURIComponent((await build.getAttribute('href')).split('#spec=')[1])).wardrobes[0];
       assert.match(await card.locator('svg').getAttribute('aria-label'), /240 by 240 cm/, `${width}: drawn before any script`);
-      assert.ok(await card.locator('.skc-panel').count() > 6, `${width}: its boards are drawn`);
+      assert.ok(await card.locator('.skc-panel').count() >= 3, `${width}: its sides, top and base are drawn`);
+      assert.equal(await card.locator('.skc-front, .skc-rail, .skc-shelf').count(), 0, `${width}: nothing is put inside`);
       await page.waitForLoadState('networkidle'); await page.waitForTimeout(500);
 
       // A swipe that starts on the drawing scrolls the page.
@@ -46,7 +47,8 @@ const assert = require('node:assert/strict');
       await page.waitForFunction(() => { try { return window.furnidraw.describe().wardrobes.length > 0; } catch { return false; } }, null, { timeout: 60000 });
       const piece = await page.evaluate(() => window.furnidraw.describe().wardrobes[0]);
       assert.equal(piece.width, 180, `${width}: the editor's piece is 180 cm`);
-      assert.equal(piece.sections.length, 3, `${width}: in three bays, as drawn`);
+      assert.equal(piece.sections.length, 1, `${width}: one empty bay, as drawn`);
+      assert.equal(piece.sections[0].fittings.length, 0, `${width}: nothing inside`);
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${shots}/wardrobe-hero-editor-${width}.png` });
       assert.deepEqual(errors, [], `${width}: no page errors`);

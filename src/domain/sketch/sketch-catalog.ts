@@ -17,16 +17,16 @@ export const SKETCH_CATALOG_GROUPS: readonly { readonly key: SketchCatalogGroup;
   { key: 'wardrobes', label: 'Wardrobes' }, { key: 'sections', label: 'Open sections' }, { key: 'storage', label: 'Storage' },
 ];
 
-export const cell = (fill: SketchCell['fill'], front: SketchCell['front'] = 'open', more: Partial<SketchCell> = {}): SketchCell => ({ fill, front, ...more });
+const cell = (fill: SketchCell['fill'], front: SketchCell['front'] = 'open', more: Partial<SketchCell> = {}): SketchCell => ({ fill, front, ...more });
 const T = SKETCH_BOARD;
 
 /** A piece of outer size w × h × d whose interior is laid out by `inside(W, H)` (clear interior width and height). */
-export function piece(w: number, h: number, d: number, inside: (W: number, H: number) => SketchNode): Sketch {
+function piece(w: number, h: number, d: number, inside: (W: number, H: number) => SketchNode): Sketch {
   const { W, H } = sketchInterior({ w, h });
   return { version: SKETCH_VERSION, w, h, d, root: inside(W, H) };
 }
 /** Bays across an interior W wide, left to right, their clear widths in proportion to `weights` (equal by default). */
-export function bays(W: number, nodes: readonly SketchNode[], weights: readonly number[] = nodes.map(() => 1)): SketchNode {
+function bays(W: number, nodes: readonly SketchNode[], weights: readonly number[] = nodes.map(() => 1)): SketchNode {
   const total = weights.reduce((a, b) => a + b, 0), clear = W - (nodes.length - 1) * T;
   const edges: number[] = [];
   let x = 0;
@@ -36,7 +36,7 @@ export function bays(W: number, nodes: readonly SketchNode[], weights: readonly 
   return node;
 }
 /** A board across at `y` (clear height below it), what is below, what is above. */
-export const across = (y: number, below: SketchNode, above: SketchNode): SketchNode => ({ axis: 'h', at: mm(y + T / 2), a: below, b: above });
+const across = (y: number, below: SketchNode, above: SketchNode): SketchNode => ({ axis: 'h', at: mm(y + T / 2), a: below, b: above });
 
 /** A wardrobe bay: a top box of `box` cm under the top, and below it `low`. */
 const topBox = (H: number, box: number, low: SketchNode, front: SketchCell['front']): SketchNode => across(H - box - T, low, cell('empty', front));
