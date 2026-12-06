@@ -30,11 +30,12 @@ type Gesture =
  * it lengthens or shortens it. Two fingers,
  * the wheel or the middle button move the view. Build in 3D builds it in one undo step.
  */
-export function createSketchSheet({ dom, lifetime, check, finish, shown, inline, changed }: SketchSheetPorts) {
+export function createSketchSheet({ dom, lifetime, check, finish, shown }: SketchSheetPorts) {
   const root = dom.document.createElement('div');
-  root.className = 'sketch-sheet' + (inline ? ' is-inline' : '');
+  root.className = 'sketch-sheet';
   root.hidden = true;
-  if (!inline) { root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); }
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Sketch');
   root.innerHTML = SHEET_MARKUP;
   const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
@@ -129,7 +130,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, inline,
   function room() {
     const box = stage.getBoundingClientRect(), panel = [shelf, ...(narrow() ? [pop] : [])].find(p => !p.hidden)?.getBoundingClientRect();
     const beside = panel && panel.height > box.height * .6 ? panel.width + 12 : 0, below = panel && !beside ? panel.height : 0;
-    return { top: inline ? 64 : 24, bottom: below ? below + 12 : 64, right: beside, center: !!inline && !below };
+    return { top: 24, bottom: below ? below + 12 : 64, right: beside };
   }
   /** Whether one door can close a space: tried on the drawing and asked of the rules, overlays and all. */
   function oneDoorFits(rect: SketchRect) {
@@ -150,7 +151,6 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, inline,
     // The frame drawn as it will be built: a rough box (ends past each other, a side a little short) tidied to the box it means.
     drawing = tidyFrame(next);
     render();
-    changed?.();
   }
   /** What a space holds or how it closes: counts kept within what fits, and a door too wide for one leaf made a pair.
    * `freely`: made even if the space still has a problem (a fitting taken out of one that holds too much). */
@@ -196,10 +196,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, inline,
     const ev = e as PointerEvent, p = view.toWorld(ev.clientX, ev.clientY), touch = ev.pointerType === 'touch';
     framing = false;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    // In a page a finger on the drawing still scrolls it: the browser cancels the tap when it does.
-    if (inline && (pointers.size > 1 || ev.button !== 0)) return;
-    if (!(inline && touch)) { svg.setPointerCapture?.(ev.pointerId); ev.preventDefault(); }
-    if (inline) { gesture = { kind: 'draw', start: p, touch, ends: [] }; return; }
+    svg.setPointerCapture?.(ev.pointerId);
+    ev.preventDefault();
     if (pointers.size === 2) { if (gesture?.kind === 'move' || gesture?.kind === 'stretch') drawing = gesture.from; gesture = { kind: 'pinch' }; preview = undefined; view.pinchStart([...pointers.values()]); render(); return; }
     if (pointers.size > 2) return;
     if (ev.button === 1) { gesture = { kind: 'pan', client: { x: ev.clientX, y: ev.clientY } }; return; }
@@ -218,7 +216,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, inline,
     if (!pointers.has(ev.pointerId)) return;
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     const p = view.toWorld(ev.clientX, ev.clientY), g = gesture;
-    if (!g || inline) return;
+    if (!g) return;
     if (g.kind === 'pinch') { view.pinchMove([...pointers.values()]); render(); return; }
     if (g.kind === 'pan') { view.panBy(ev.clientX - g.client.x, ev.clientY - g.client.y); g.client = { x: ev.clientX, y: ev.clientY }; render(); return; }
     if (g.kind === 'stretch') {
@@ -276,7 +274,6 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, inline,
       repick(board ? (picked.panel === board.id ? {} : { panel: board.id }) : c && picked.cell !== c.path ? { cell: c.path } : {});
       return;
     }
-    if (inline) return;
     const added = addPanel(drawing, drag);
     if ('message' in added) { say(added.message); return; }
     // Drawing begun by hand: the pieces to start from make way.
@@ -288,7 +285,6 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, inline,
   lifetime.listen(svg, 'pointercancel', end(true));
   lifetime.listen(svg, 'wheel', (e: Event) => {
     const ev = e as WheelEvent;
-    if (inline) return;
     ev.preventDefault();
     view.zoomAt(ev.clientX, ev.clientY, Math.exp(-ev.deltaY * .0015));
     render();
@@ -297,7 +293,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, inline,
   // stay the same place.
   const ResizeWatch = root.ownerDocument.defaultView?.ResizeObserver;
   // Until the person starts working, a new size also frames the piece again (the sheet settles its size after opening).
-  if (ResizeWatch) lifetime.observe(new ResizeWatch(() => { if (framing || inline) view.fit(drawing, room()); render(); }), stage);
+  if (ResizeWatch) lifetime.observe(new ResizeWatch(() => { if (framing) view.fit(drawing, room()); render(); }), stage);
 
   lifetime.listen(root, 'click', (e: Event) => click(e.target as HTMLElement));
   function click(target: HTMLElement) {
@@ -366,23 +362,21 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, inline,
     close();
   }
   function open(start: SketchDrawing, buildLabel: string) {
-    if (!root.isConnected) (inline ?? dom.$('#app')).append(root);
+    if (!root.isConnected) dom.$('#app').append(root);
     drawing = start; past = []; future = []; picked = {}; notice = null; more = false; label = buildLabel; hideFronts = false; framing = true;
     root.hidden = false;
     shown?.(true);
     catalog = { ...catalog, open: false };
     renderCatalog();
     // Framed once the sheet has its size on screen.
-    view.later(() => { view.fit(drawing, room()); render(); if (!inline) svg.focus({ preventScroll: true }); });
+    view.later(() => { view.fit(drawing, room()); render(); svg.focus({ preventScroll: true }); });
   }
   function close() {
     root.hidden = true;
     shown?.(false);
     gesture = null; preview = undefined; pointers.clear();
   }
-  /** A drawing put in from outside (the page's own size fields): one step back in the sheet's undo, framed. */
-  function set(next: SketchDrawing) { picked = {}; notice = null; past.push(drawing); future = []; drawing = tidyFrame(next); view.fit(drawing, room()); render(); }
-  return { open, close, set, get active() { return !root.hidden; }, get drawing() { return drawing; }, get sketch() { return problems.length ? null : seen.sketch; }, root };
+  return { open, close, get active() { return !root.hidden; }, get drawing() { return drawing; }, root };
 }
 
 export type { Sketch };

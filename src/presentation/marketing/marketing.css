@@ -696,7 +696,7 @@ footer .wrap > span { min-width: 0; }
 .guide-hero .sub { margin-left: 0; }
 .breadcrumb { font-size: 14px; color: var(--muted); margin-bottom: 32px; }
 .breadcrumb a, .text-link, .related-links a { color: var(--accent); }
-/* The wardrobe designer's opening (wardrobe-hero.ts): the size, Build it in 3D, and the editor's own Sketch set in the page. */
+/* The wardrobe designer's opening (wardrobe-hero.ts): the size, Build it in 3D, and Sketch's drawing of that wardrobe. */
 .wardrobe-hero { display: flex; flex-direction: column; margin: 0 0 72px; }
 .wardrobe-hero .breadcrumb { margin-bottom: 28px; }
 .wardrobe-hero-head { max-width: 780px; margin: 0 auto; text-align: center; }
@@ -718,38 +718,15 @@ footer .wrap > span { min-width: 0; }
 .wardrobe-measurements i { font-style: normal; }
 .wardrobe-build { padding: 15px 26px; font-size: 17px; box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--accent) 80%, transparent); }
 header [data-wardrobe-open] { white-space: nowrap; }
-[data-wardrobe-open][aria-disabled="true"] { opacity: .5; cursor: default; transform: none; }
 .wardrobe-sketch {
   --panel: var(--surface); --mute: var(--muted); --acc: var(--accent); --gold: #d99a2b; --bad: #c4453a;
   --scene: color-mix(in srgb, var(--surface) 94%, var(--ink));
   position: relative; height: clamp(440px, 60vh, 640px); overflow: hidden; border: 1px solid var(--line); border-radius: 26px;
   background: var(--scene); box-shadow: 0 40px 90px -60px rgba(46, 34, 17, .55);
 }
-.wardrobe-sketch [hidden] { display: none !important; }
-.wardrobe-sketch header { position: static; z-index: auto; background: none; backdrop-filter: none; border: 0; }
-.wardrobe-sketch > .sk-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wardrobe-sketch button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; touch-action: manipulation; }
-.wardrobe-sketch button:hover:not(:disabled) { border-color: var(--accent); }
-.wardrobe-sketch button:disabled { opacity: .35; cursor: default; }
-.wardrobe-sketch input { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
-.sketch-sheet.is-inline {
-  position: absolute; inset: 0; z-index: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas: "stage" "foot"; background: transparent; font: 14px/1.4 var(--sans);
-}
-.is-inline .sk-head, .is-inline .sk-empty, .is-inline .sk-foot > button, .is-inline [data-act="fit"] { display: none; }
-.is-inline .sk-rail {
-  grid-area: stage; z-index: 3; align-self: start; justify-self: end; flex-direction: row; gap: 2px; margin: 14px; padding: 4px;
-  border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel) 92%, transparent);
-}
-.is-inline .sk-rail-btn { padding: 6px 8px; border: 0; }
-.is-inline .sk-rail-btn span { display: none; }
-.is-inline .sk-svg { touch-action: pan-y pinch-zoom; cursor: pointer; }
-.is-inline .sk-foot { justify-content: center; padding: 0 18px 16px; background: transparent; border: 0; }
-.is-inline .sk-status { text-align: center; font-size: 13.5px; }
-.wardrobe-sketch-foot { display: flex; justify-content: center; align-items: center; gap: 16px; min-height: 22px; margin-top: 14px; }
-.wardrobe-planner-status { margin: 0; color: var(--muted); font-size: 14px; }
+.wardrobe-sketch > .sk-svg { position: absolute; inset: 6% 4%; width: 92%; height: 88%; touch-action: auto; cursor: default; pointer-events: none; }
+.wardrobe-planner-status { margin: 14px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
 .wardrobe-planner-status:empty { display: none; }
-.wardrobe-redraw { padding: 0; border: 0; background: none; font: inherit; font-size: 14px; cursor: pointer; }
 .guide-content { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 48px; align-items: start; }
 .guide-content.information-content { display: block; max-width: 78ch; }
 .guide-article section + section { margin-top: 40px; }
@@ -785,7 +762,7 @@ header [data-wardrobe-open] { white-space: nowrap; }
   .wardrobe-measurements input { width: 100%; text-align: left; font-size: 19px; }
   .wardrobe-measurements i { display: none; }
   .wardrobe-sketch { order: 3; height: clamp(380px, 64vh, 560px); margin-inline: -8px; border-radius: 22px; }
-  .wardrobe-sketch-foot { order: 4; }
+  .wardrobe-planner-status { order: 4; }
   .wardrobe-build { order: 5; justify-content: center; margin-top: 16px; }
 }
 @media (max-width: 360px) {
