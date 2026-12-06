@@ -1,4 +1,5 @@
 import type { SketchCell, SketchRect } from '../../domain/sketch/sketch';
+import { boardName, itemName, takeOut } from '../../domain/sketch/sketch-fittings';
 import { esc, measureNumber, unitSuffix } from '../editor/editor-format.js';
 
 /**
@@ -22,8 +23,9 @@ const ICON = {
   drawers: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M4 9h16M4 15h16M10 6h4M10 12h4M10 18h4"/></svg>',
 };
 
-/** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it. */
-export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: string): string {
+/** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it: the quick
+ * fills, the fittings it keeps (each to take out), and any fitting the piece takes, to put in. */
+export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: string, choices: readonly { kind: string; name: string }[] = []): string {
   const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
   const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
     `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
@@ -43,7 +45,20 @@ export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: st
     + `<p class="skp-label">Inside</p><div class="skp-tiles">`
     + tile('data-fill="empty"', ICON.empty, 'Empty', cell.fill === 'empty') + tile('data-fill="shelves"', ICON.shelves, 'Shelves', cell.fill === 'shelves')
     + tile('data-fill="rail"', ICON.rail, 'Hanging', cell.fill === 'rail') + tile('data-fill="drawers"', ICON.drawers, 'Drawers', cell.fill === 'drawers')
-    + `</div>${count}`;
+    + `</div>${count}` + keptMarkup(cell)
+    + (choices.length ? `<label class="skp-add"><span>Add a fitting</span><select data-add-fitting><option value="">Choose…</option>`
+      + choices.map(c => `<option value="${esc(c.kind)}">${esc(c.name)}</option>`).join('') + '</select></label>' : '');
+}
+
+/** The fittings a space keeps, bottom first, each with its height, then the boards it keeps with their lengths, each with a
+ * button to take it out. */
+function keptMarkup(cell: SketchCell): string {
+  if (cell.fill !== 'fittings') return '';
+  const row = (ref: string, name: string, size: number) => `<li><span>${esc(name)}</span><small>${cm(size)}${unitSuffix()}</small>`
+    + `<button type="button" data-take-out="${ref}" aria-label="Take out ${esc(name)}">×</button></li>`;
+  const rows = [...(cell.items ?? []).map((it, k) => row('i' + k, itemName(it), it.h)),
+    ...(cell.boards ?? []).map((b, k) => { const { name, length } = boardName(b); return row('b' + k, name, length); })];
+  return rows.length ? `<ul class="skp-items">${rows.join('')}</ul>` : '';
 }
 
 /** A board picked: the clear gap on each side, typed to move it, and Remove. */
@@ -62,12 +77,14 @@ export function spaceChoice(target: HTMLElement, cell: SketchCell | undefined): 
   if (target.closest('[data-close]')) return { kind: 'close' };
   if (target.closest('[data-remove]')) return { kind: 'remove' };
   if (!cell) return null;
+  const out = at('data-take-out');
+  if (out) return { kind: 'cell', cell: takeOut(cell, out) };
   const front = at<'door' | 'pair' | 'open'>('data-front');
   if (front) return { kind: 'cell', cell: { front, ...(front === 'door' ? { hinge: at<'left' | 'right'>('data-hinge') ?? 'left' } : {}), ...(front === 'open' ? { glass: undefined } : {}) } };
   const glass = at('data-glass');
   if (glass !== null && glass !== undefined) return { kind: 'cell', cell: { glass: glass === 'glass' || glass === 'mirror' ? glass : undefined } };
   const fill = at<SketchCell['fill']>('data-fill');
-  if (fill) return { kind: 'cell', cell: { fill, count: undefined } };
+  if (fill) return { kind: 'cell', cell: { fill, count: undefined, items: undefined, boards: undefined } };
   const step = at('data-count');
   if (step && cell.count !== undefined) return { kind: 'cell', cell: { count: cell.count + Number(step) } };
   return null;

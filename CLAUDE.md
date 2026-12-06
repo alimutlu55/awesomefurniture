@@ -150,7 +150,8 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
 - Doors: Sketch keeps one door per space (Update piece splits joined doors); a door covers only spaces that tile a
   rectangle edge to edge; a drag is read on the piece's front only, square to it (docs/doors.md, Known limits).
 - Sketch: one floor-standing wardrobe or storage piece per sketch (no wall units, runs or shaped tops); no sliding or lift-up
-  doors; shelves and drawers spread evenly, one kind per space; no photo of a paper sketch yet (docs/sketch.md, Known limits).
+  doors; shelves and drawers spread evenly, other fittings stack from a space's bottom, and kept fittings and boards move
+  only in the 3D editor; no photo of a paper sketch yet (docs/sketch.md, Known limits).
 - `bindDividerHeight` (`bindings/divider.js`) adds listeners directly instead of through the
   lifetime, so they are not removed when an editor is disposed.
 - Five presentation factories have no parameter type: `contextual-toolbar.js`,

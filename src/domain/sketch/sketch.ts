@@ -1,7 +1,7 @@
 import { PANEL } from '../wardrobe/catalog.js';
 import { plinthOf } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import type { EditorDesign } from '../wardrobe/editor-design';
+import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
 
 /**
@@ -17,8 +17,10 @@ import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
 
 export const SKETCH_VERSION = 1;
 
-/** What a space holds. Shelves and drawers are spread evenly over it; a rail hangs the tallest garments it allows. */
-export type SketchFill = 'empty' | 'shelves' | 'drawers' | 'rail';
+/** What a space holds. Shelves and drawers are spread evenly over it; a rail hangs the tallest garments it allows;
+ * `fittings` are any fittings the piece takes, each kept where it is placed (`items`), with any boards inside the space
+ * that do not split it whole (`boards`: a piece from the editor, an upright under a shelf). */
+export type SketchFill = 'empty' | 'shelves' | 'drawers' | 'rail' | 'fittings';
 /** How a space closes: open, one leaf, or a pair of leaves meeting in the middle. */
 export type SketchFront = 'open' | 'door' | 'pair';
 export type SketchAxis = 'v' | 'h';
@@ -32,7 +34,23 @@ export interface SketchCell {
   readonly hinge?: 'left' | 'right' | undefined;
   /** A glazed or mirrored door (its leaves in the decor catalogue's glass or mirror); absent: the piece's front decor. */
   readonly glass?: SketchGlass | undefined;
+  /** The fittings of a `fittings` space, bottom first. */
+  readonly items?: readonly SketchItem[] | undefined;
+  /** Boards of a `fittings` space that stand in it without splitting it whole, as the editor has them. */
+  readonly boards?: readonly SketchBoard[] | undefined;
 }
+
+/** A board kept in its space as the editor has it (a divider), every position measured from the space's bottom left. */
+export type SketchBoard = Omit<EditorDivider, 'id' | 'i'>;
+
+/** A fitting as it is placed in its space: `y` up from the space's floor; `x` in from its left and `w` its width only when
+ * it is narrower than the space (otherwise it spans it). Every other setting of the fitting (purpose, front, tiers...) is
+ * kept as the editor has it. */
+export type SketchItem = Omit<EditorItem, 'id' | 'x' | 'y' | 'w' | 'ax'> & {
+  readonly y: number;
+  readonly x?: number | undefined;
+  readonly w?: number | undefined;
+};
 
 export type SketchGlass = 'glass' | 'mirror';
 
@@ -71,6 +89,17 @@ export const sketchGeometry = (design: EditorDesign) => createWardrobeGeometry((
 
 /** Rounded to whole millimetres. */
 export const mm = (cm: number) => Math.round(cm * 10) / 10;
+
+/** How far up and across what a space keeps reaches: its fittings' tops and its boards' far faces and ends. */
+export function keptReach(cell: SketchCell): { top: number; right: number } {
+  let top = 0, right = 0;
+  for (const it of cell.items ?? []) { top = Math.max(top, it.y + it.h); right = Math.max(right, (it.x ?? 0) + (it.w ?? 0)); }
+  for (const b of cell.boards ?? []) {
+    if (b.orientation === 'horizontal') { top = Math.max(top, (b.y ?? 0) + SKETCH_BOARD / 2); right = Math.max(right, b.x1 ?? 0); }
+    else { top = Math.max(top, b.want ?? b.y1 ?? 0); right = Math.max(right, (b.x ?? 0) + SKETCH_BOARD / 2); }
+  }
+  return { top: mm(top), right: mm(right) };
+}
 
 export function newSketch(w: number, h: number, d: number): Sketch {
   return { version: SKETCH_VERSION, w: mm(w), h: mm(h), d: mm(d), root: EMPTY_CELL };

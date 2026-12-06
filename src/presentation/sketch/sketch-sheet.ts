@@ -3,6 +3,9 @@ import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, p
 import { drawingFromSketch, recognize, tidyFrame, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
+import { addFitting, fittingChoices } from '../../domain/sketch/sketch-fittings';
+import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import type { FittingKind } from '../../domain/wardrobe/fittings';
 import { sketchTemplate, type SketchCatalogGroup } from '../../domain/sketch/sketch-catalog';
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
@@ -41,8 +44,13 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let seen: Recognition = recognize(drawing), problems: readonly SketchProblem[] = [], picked: { panel?: string; cell?: string } = {};
+  /** The piece the drawing makes, as built: what its spaces can take. */
+  let design: EditorDesign | null = null;
   let popMarkup = '', preview: SketchScene['preview'], hideFronts = false, catalog: { group: SketchCatalogGroup; open: boolean } = { group: 'wardrobes', open: false };
   let gesture: Gesture | null = null, checked: SketchDrawing | null = null, framing = false;
+  /** When the drawing was last tapped. A tap is read from its pointer events; the click a touch makes after them lands
+   * where the finger was, which can be the panel the tap just opened (a phone's rises from the bottom): dropped there. */
+  let tapped = -Infinity;
   /** The last thing the sheet had to say about what was just tried (a board that cannot go there, a piece that does not fit
    * in the room), in its own status line: the editor's toast is under the sheet. Kept until the drawing next changes. */
   let notice: { message: string; bad: boolean } | null = null;
@@ -60,7 +68,9 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     // Read and checked once per drawing: a board being drawn only previews.
     if (checked !== drawing) {
       seen = recognize(drawing);
-      problems = seen.sketch ? check(seen.sketch).problems : [];
+      const made = seen.sketch ? check(seen.sketch) : null;
+      problems = made?.problems ?? [];
+      design = made?.design ?? null;
       checked = drawing;
       if (picked.cell && !seen.cells.some(c => c.path === picked.cell)) picked = {};
       if (picked.panel && !drawing.panels.some(p => p.id === picked.panel)) picked = {};
@@ -99,7 +109,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     const board = picked.panel ? drawing.panels.find(p => p.id === picked.panel) : undefined;
     pop.hidden = !cell && !board;
     if (pop.hidden) { popMarkup = ''; return; }
-    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message)
+    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design) : [])
       : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id));
     // Rewritten only when it changes, so a button pressed is still there when its click lands, and a field being typed in
     // keeps its text.
@@ -141,8 +151,9 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     drawing = tidyFrame(next);
     render();
   }
-  /** What a space holds or how it closes: counts kept within what fits, and a door too wide for one leaf made a pair. */
-  function setCell(path: string, patch: Partial<SketchCell>) {
+  /** What a space holds or how it closes: counts kept within what fits, and a door too wide for one leaf made a pair.
+   * `freely`: made even if the space still has a problem (a fitting taken out of one that holds too much). */
+  function setCell(path: string, patch: Partial<SketchCell>, freely = false) {
     const c = seen.cells.find(x => x.path === path);
     if (!c) return;
     let change = patch;
@@ -156,7 +167,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     const result = markSpace(drawing, c.rect, { ...change, ...(next.count !== undefined ? { count: next.count } : {}) });
     // A choice the space cannot take is not made: the reason is said instead (a rail too low, drawers too narrow).
     const tried = recognize(result), cell = tried.cells.find(x => x.rect.x0 === c.rect.x0 && x.rect.y0 === c.rect.y0);
-    const refused = tried.sketch && cell && !change.front ? check(tried.sketch).problems.find(p => p.path === cell.path && !/leaf/.test(p.message)) : undefined;
+    const refused = tried.sketch && cell && !change.front && !freely ? check(tried.sketch).problems.find(p => p.path === cell.path && !/leaf/.test(p.message)) : undefined;
     if (refused) { say(refused.message); return; }
     commit(result);
     if (paired) say('Too wide for one door: made it two doors.', false);
@@ -168,6 +179,14 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     picked = next;
     render();
     if (narrow() && wasOpen !== (picked.cell !== undefined || !!picked.panel)) { view.fit(drawing, room()); render(); }
+  }
+  /** A fitting put into the picked space, on top of what it holds; or why it does not fit. */
+  function putIn(kind: FittingKind) {
+    const c = picked.cell !== undefined ? seen.cells.find(x => x.path === picked.cell) : undefined;
+    if (!c || !design) return;
+    const added = addFitting(design, c.cell, { w: c.rect.x1 - c.rect.x0, h: c.rect.y1 - c.rect.y0 }, kind);
+    if ('message' in added) { say(added.message); return; }
+    setCell(c.path, { fill: 'fittings', count: undefined, items: added.cell.items });
   }
   const cellAt = (x: number, y: number) => seen.cells.find(c => x > c.rect.x0 && x < c.rect.x1 && y > c.rect.y0 && y < c.rect.y1);
 
@@ -249,6 +268,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     }
     const drag = readDrag(drawing, g.start, view.toWorld(ev.clientX, ev.clientY), tolerance(g.touch));
     if (drag.kind === 'tap') {
+      tapped = performance.now();
       const board = panelNear(drawing, drag.x, drag.y, hit(g.touch)), c = board ? undefined : cellAt(drag.x, drag.y);
       repick(board ? (picked.panel === board.id ? {} : { panel: board.id }) : c && picked.cell !== c.path ? { cell: c.path } : {});
       return;
@@ -279,14 +299,17 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     const act = target.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act) return action(act);
     if (pop.contains(target)) {
+      if (performance.now() - tapped < 500) return;
       const cell = picked.cell !== undefined ? seen.cells.find(c => c.path === picked.cell) : undefined, choice = spaceChoice(target, cell?.cell);
       if (!choice) return;
       if (choice.kind === 'close') { repick({}); return; }
       if (choice.kind === 'remove') { const id = picked.panel; repick({}); if (id) commit(removePanel(drawing, id)); return; }
       if (cell) {
-        setCell(cell.path, choice.cell);
-        // On a phone the panel is a sheet over the drawing: a choice made, it makes way (a count or a door's panel stays).
-        if (narrow() && (choice.cell.front !== undefined || choice.cell.fill !== undefined)) repick({});
+        const takeOut = !!target.closest('[data-take-out]');
+        setCell(cell.path, choice.cell, takeOut);
+        // On a phone the panel is a sheet over the drawing: a choice made, it makes way (a count, a door's panel or the
+        // list of fittings stays).
+        if (narrow() && !takeOut && (choice.cell.front !== undefined || choice.cell.fill !== undefined)) repick({});
       }
       return;
     }
@@ -308,6 +331,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
   }
   lifetime.listen(root, 'change', (e: Event) => {
     const input = e.target as HTMLInputElement, value = Number(input.value);
+    if (input.dataset.addFitting !== undefined) { const kind = input.value as FittingKind; input.value = ''; if (kind) putIn(kind); return; }
     if (!Number.isFinite(value)) return;
     const gap = input.dataset.gap as 'before' | 'after' | undefined;
     if (gap && picked.panel) { const id = picked.panel; input.blur(); commit(setPanelGap(drawing, id, gap, value)); return; }

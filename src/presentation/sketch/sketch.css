@@ -105,3 +105,12 @@
   .sk-catalog,.sk-pop{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58%;overflow:auto;border-radius:16px 16px 0 0}
   .skb-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+.skc-label.is-fitting{font-weight:500;fill:var(--mute)}.skc-label.is-behind{opacity:.7}
+.skp-items{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.skp-items li{display:flex;align-items:center;gap:8px;padding:3px 4px 3px 9px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,var(--mute) 8%,var(--panel))}
+.skp-items span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skp-items small{color:var(--mute)}
+.skp-items button{width:26px;height:26px;padding:0;font-size:15px;line-height:1}
+.skp-add{display:grid;gap:4px;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.skp-add select{width:100%;font:inherit;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink);padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.skc-panel.is-kept{pointer-events:none}

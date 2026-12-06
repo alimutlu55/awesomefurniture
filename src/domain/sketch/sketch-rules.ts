@@ -3,7 +3,7 @@ import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { DOOR_LIMITS } from '../wardrobe/door-layout';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { SKETCH_BOARD, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchFill, type SketchPath, type SketchRect } from './sketch';
+import { SKETCH_BOARD, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from './sketch';
 
 /**
  * What a sketch may be, from the rules the editor already keeps: the frame's sizes, the fittings' own heights and
@@ -24,7 +24,7 @@ export const SKETCH_MIN_GAP = .1;
 export const SKETCH_MAX_BAYS = 6;
 
 /** The fitting a fill puts in a space (a rail: the tallest hanging kind that fits, see railKind). */
-export const FILL_KIND: Readonly<Record<Exclude<SketchFill, 'empty' | 'rail'>, FittingKind>> = { shelves: 'shelf', drawers: 'drawer' };
+export const FILL_KIND: Readonly<Record<Exclude<SketchFill, 'empty' | 'rail' | 'fittings'>, FittingKind>> = { shelves: 'shelf', drawers: 'drawer' };
 
 /** Shelves or drawers a space of clear height `h` takes, fewest to most. Drawers share the height evenly within a
  * drawer's limits; shelves leave every gap at least a shelf's least height. */
@@ -83,6 +83,7 @@ export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly
       else if (!fits) out.push({ path, message: `This space is too low for ${noun}.` });
       else if (!cell.count || cell.count < fits[0] || cell.count > fits[1]) out.push({ path, message: `${range(fits)} ${noun} fit this space, not ${cell.count ?? 0}.` });
     }
+    if (cell.fill === 'fittings') out.push(...fittingProblems(rules, cell, w, h).map(message => ({ path, message })));
     if (cell.fill === 'rail' && !railKind(design, rect)) {
       const least = Math.min(...(FITTINGS as readonly FittingDef[]).filter(f => hasTrait(f.key, 'fixedRail')).map(f => rules.effectiveMin(f.key)));
       out.push({ path, message: h < least ? `A rail needs ${least} cm of height; this space has ${Math.round(h)} cm.` : 'This space is too narrow or the piece too shallow for a rail.' });
@@ -93,6 +94,19 @@ export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly
     if (wide || tall) out.push({ path: leaf.path, message: `A door leaf is at most ${DOOR_LIMITS.width} cm wide and ${DOOR_LIMITS.height} cm tall: ${wide ? 'use a pair or add an upright' : 'add a board across'}.` });
   }
   return out.filter((p, k) => out.findIndex(q => q.path === p.path && q.message === p.message) === k);
+}
+
+/** What is wrong with what a space keeps: a fitting the space is too narrow or the piece too shallow for, or more than
+ * the space holds (after a board was moved). */
+function fittingProblems(rules: ReturnType<typeof sketchGeometry>, cell: SketchCell, w: number, h: number): string[] {
+  const out: string[] = [], { top, right } = keptReach(cell), cm = (v: number) => Math.round(v * 10) / 10;
+  for (const it of cell.items ?? []) {
+    const def = fitting(it.k);
+    if (def && !rules.okItem(it, w)) out.push(`${def.name} needs ${def.minWidth} cm of width and ${def.minDepth} cm of depth.`);
+  }
+  if (top > h + .05) out.push(`What is in here needs ${cm(top)} cm of height and the space has ${cm(h)} cm: take something out or make the space taller.`);
+  if (right > w + .05) out.push(`What is in here needs ${cm(right)} cm of width and the space has ${cm(w)} cm: take something out or make the space wider.`);
+  return out;
 }
 
 /** A door leaf as built, with the sketch space it closes. Centimetres, front view. */

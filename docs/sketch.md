@@ -16,9 +16,10 @@ rail, the joiner's swing lines on doors, and no text taken from it. Keep it that
 |---|---|---|
 | Drawing | `src/domain/sketch/sketch-panels.ts` | Boards drawn one by one (`SketchPanel`: axis, centre line, ends) and marks (what a space holds and how it closes, at a point in it). `readDrag`: a drag as a tap or a board; `snapPanel`: a board's line and ends snapped with `resolveAlignment` (other boards' lines, the middle between two, a board's end, the plinth above the sides' bottom; faces and ends; across the whole space when drawn inside one). Move (the boards resting on it follow), `stretchPanel` (a picked board lengthened or shortened by an end, caught like a drawn one), remove, `markSpace`. |
 | Recognition | `src/domain/sketch/sketch-recognize.ts` | The drawing as a piece (`frameOf`), read as people draw a box, ends past each other and all: the highest board across two uprights reaching up to it is the top, the outermost uprights under it the sides (of any length), the lowest board across them the base when a side ends near it (the piece's bottom a plinth under it; with no base, where the sides end, at any height on the sheet); `tidyFrame`, applied to every edit, draws that frame as it is built (overhangs trimmed, the sides down to the plinth once there is a base); every board between splits the space it crosses. Names boards that stop short (a free end holds nothing up); a line clear of the piece is left out of it, faded, and does not stop the build. `drawingFromSketch` draws a sketch back out (redraw, catalogue). |
-| Model | `src/domain/sketch/sketch.ts` | The piece as a tree of splits ending in spaces (`SketchCell`: fill, count, front, hinge, glass), and its fronts' style and overlay. |
+| Model | `src/domain/sketch/sketch.ts` | The piece as a tree of splits ending in spaces (`SketchCell`: fill, count, front, hinge, glass; a `fittings` space's `items` and `boards`), and its fronts' style and overlay. |
+| Fittings | `src/domain/sketch/sketch-fittings.ts` | What a space holds as fittings: the quick fills spread (`spaceItems`), any fitting kept where it is placed (`keptItem`, settings and all), boards that stand in a space without splitting it whole kept as the editor has them (`keptBoard`), the fittings the piece takes in Add item's order (`fittingChoices`), one put in on top of what a space holds (`addFitting`), one taken out (`takeOut`). |
 | Rules | `src/domain/sketch/sketch-rules.ts` | Only real limits: frame sizes and at most 6 bays (the editor's own), boards that do not overlap, drawer and shelf counts and a rail's size from the fittings themselves, the door leaf limit from the hinges. An empty space of any size is allowed. |
-| To and from a design | `sketch-design.ts`, `sketch-read.ts` | Bays, dividers, fittings, door openings (`fronts.leaves`, 0 leaves open, glass and mirror leaves in the catalogue's glass decors). A regular wardrobe reads back. |
+| To and from a design | `sketch-design.ts`, `sketch-read.ts` | Bays, dividers, fittings, door openings (`fronts.leaves`, 0 leaves open, glass and mirror leaves in the catalogue's glass decors). Every wardrobe and storage piece of a regular shape reads back and builds again as it was: a space reads as shelves, drawers or a rail only when those are exactly what that fill makes, and otherwise as a `fittings` space keeping each fitting and board where it is. |
 | Catalogue | `src/domain/sketch/sketch-catalog.ts` | Ready sketches: wardrobes (2, 2 mirror, 3, 4 doors), open sections, storage pieces sized from `PIECE_PRESETS`. |
 | Edits | `src/domain/sketch/sketch-edits.ts` | `resizeFrame`: the piece at a new outer size, boards in proportion. |
 | Commands | `src/application/commands/sketch-commands.ts` | Check, apply, read the selected piece, redraw it as one undo step. |
@@ -38,7 +39,9 @@ of the base board), as the carcass's own dividers are stored.
 - No modes. A line drawn anywhere, from a board too, is a board along its main direction. A tap picks a space or a board;
   only what is picked gets a panel, beside the piece (from the bottom on a phone, with the piece moved above it):
   - a space: **In front** (open, a door either way, two doors; board, glass or mirror) and **Inside** (empty, shelves,
-    hanging, drawers with a count);
+    hanging, drawers with a count), the fittings and boards it keeps, each with × to take it out, and **Add a fitting**:
+    any fitting Add item offers for the piece (shoe rack, trouser pull-out, basket...), put in on top of what the space
+    holds at its usual height, or the height left;
   - a board: the clear space on each side, typed to move it, and **Remove**. A picked board also drags to move.
 - A drag from a board's free end along that board makes it longer or shorter (a board that stops short is fixed this way;
   no tap first; a fingertip's reach on a touch screen, sized in screen pixels). A drag from the same end across the board draws a new one (the top from a side's top). A picked board
@@ -54,12 +57,16 @@ of the base board), as the carcass's own dividers are stored.
 `tests/architecture/sketch-drawing.test.ts`: strokes read as boards, snapping (an end that stops inside a space meets its face), stretching by an end, recognition, marks staying with
 their space, moving, loose boards, the round trip, and every catalogue sketch built and buildable.
 `tests/architecture/sketch.test.ts`: the tree to a design, fronts, read back, buildability in every joint system, rules,
-resizing, the spec's `layout`.
+resizing, the spec's `layout`. `tests/architecture/sketch-fittings.test.ts`: a shoe rack and any other fitting read back
+and built as it was, every regular golden wardrobe round-tripped (fittings, boards, doors) and buildable, fittings put in
+and taken out, kept boards, too much kept for a space.
 
 ## Known limits
 
 - One piece per sketch, standing on the floor (no wall units, no runs of units); wardrobes and storage pieces only.
 - No sliding, lift-up or flap-down doors yet, and no board thickness to choose (18 mm); fronts' style and overlay are the
   piece's own.
-- Shelves and drawers are spread evenly over their space, one kind per space.
+- The quick fills (shelves, drawers) spread evenly over their space; other fittings stack from the bottom of a space in
+  the order they are put in, at their usual height, and a kept fitting or board is moved in the 3D editor, not on the sheet.
+- A shaped wardrobe (sloped or stepped top) does not open as a sketch yet.
 - No photo of a paper sketch yet (planned as a paid feature in `credit-catalog.ts`).

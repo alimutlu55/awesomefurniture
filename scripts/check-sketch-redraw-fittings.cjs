@@ -1,0 +1,67 @@
+// Real browser check: a wardrobe Auto design filled (shoe racks, upper boxes, boards that stop under a shelf) opens with
+// its Sketch tool, with no refusal, at 1440×900 with the mouse and 375×812 by touch. A space picked offers every fitting:
+// a shoe rack and a pull-out basket put in are listed, drawn, and built into the piece by Update piece.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
+  const shots = process.env.SHOT_DIR || '/tmp';
+  try {
+    for (const [width, height] of [[1440, 900], [375, 812]]) {
+      const touch = width < 900, page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: 'reduce', deviceScaleFactor: 2 });
+      page.setDefaultTimeout(30000);
+      const errors = []; page.on('pageerror', e => errors.push(e.message));
+      const spec = { specVersion: 1, room: { width: 500, depth: 400, height: 260 }, wardrobes: [{ width: 200, height: 230, depth: 60, for: { short: 12, long: 4, folded: 16, shoes: 12 } }] };
+      await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/#spec=' + encodeURIComponent(JSON.stringify(spec)));
+      const el = id => page.locator(`[data-editor-id="${id}"]`);
+      await el('add-furniture-btn').waitFor({ timeout: 60000 }); await page.waitForTimeout(1200);
+      const press = async loc => (touch ? loc.tap({ noWaitAfter: true }) : loc.click({ noWaitAfter: true }));
+      // The wardrobe picked in the room: its toolbar has Sketch (on a phone under More when it does not fit).
+      const canvas = await page.locator('canvas').first().boundingBox();
+      const sketchBtn = page.locator('button[data-action="sketch"]:visible').first();
+      for (let i = 0; i < 4 && !(await sketchBtn.count()); i++) {
+        const x = canvas.x + canvas.width * .54, y = canvas.y + canvas.height * (touch ? .42 : .45);
+        if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+        await page.waitForTimeout(600);
+        if (!(await sketchBtn.count()) && await page.locator('button[data-action="more"]:visible').count()) { await press(page.locator('button[data-action="more"]:visible').first()); await page.waitForTimeout(400); }
+      }
+      await page.screenshot({ path: `${shots}/sketch-redraw-before-${width}.png` });
+      await press(sketchBtn);
+      const sheet = page.locator('.sketch-sheet'), status = sheet.locator('.sk-status');
+      await sheet.waitFor({ state: 'visible' }); await page.waitForTimeout(500);
+      assert.doesNotMatch(await page.locator('body').innerText(), /cannot draw|cannot be redrawn/, `${width}: no refusal`);
+      assert.doesNotMatch(await status.textContent(), /stops short/, `${width}: no board to put right`);
+      assert.ok(await sheet.locator('[data-act="build"]').isEnabled(), `${width}: Update piece can be pressed`);
+      await page.screenshot({ path: `${shots}/sketch-redraw-opened-${width}.png` });
+      // The tallest space of the first bay: picked, emptied, then a shoe rack and a basket put in.
+      const cells = await sheet.locator('[data-cell]').evaluateAll(rs => rs.map(r => { const b = r.getBoundingClientRect(); return { path: r.dataset.cell, x: b.x + b.width / 2, y: b.y + b.height / 2, h: b.height, left: b.x }; }));
+      const left = Math.min(...cells.map(c => c.left)), first = cells.filter(c => c.left < left + 5).sort((a, b) => b.h - a.h)[0];
+      if (touch) await page.touchscreen.tap(first.x, first.y); else await page.mouse.click(first.x, first.y);
+      const pop = sheet.locator('.sk-pop');
+      await pop.waitFor({ state: 'visible' });
+      const add = pop.locator('select[data-add-fitting]');
+      const options = await add.locator('option').allTextContents();
+      for (const name of ['Shoe rack', 'Pull-out basket', 'Trouser pull-out']) assert.ok(options.some(o => o.includes(name)), `${width}: ${name} is offered: ${options.join(', ')}`);
+      await press(pop.locator('[data-fill="empty"]'));
+      // On a phone a choice closes the panel and the piece is framed again: the same space, found again, opens it.
+      if (touch && !(await pop.isVisible())) {
+        await page.waitForTimeout(600);
+        const b = await sheet.locator(`[data-cell="${first.path}"]`).boundingBox();
+        await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await pop.waitFor({ state: 'visible' });
+      }
+      for (const value of ['shoe', 'basket']) { await pop.locator('select[data-add-fitting]').selectOption(value); await page.waitForTimeout(250); }
+      const listed = await pop.locator('.skp-items li span').allTextContents();
+      assert.deepEqual(listed, ['Shoe rack', 'Pull-out basket'], `${width}: both are in the space`);
+      await page.screenshot({ path: `${shots}/sketch-redraw-fittings-${width}.png` });
+      await press(sheet.locator('[data-act="build"]'));
+      await page.waitForTimeout(800);
+      assert.ok(!(await sheet.isVisible()), `${width}: Update piece built it and closed the sheet`);
+      const kinds = await page.evaluate(() => JSON.stringify(window.furnidraw.describe()));
+      assert.match(kinds, /basket/i, `${width}: the basket is in the piece`);
+      await page.screenshot({ path: `${shots}/sketch-redraw-built-${width}.png` });
+      assert.deepEqual(errors, [], `${width}: no page errors`);
+      await page.close();
+      console.log(`Sketch redraw with fittings ${width}×${height} passed`);
+    }
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

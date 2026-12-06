@@ -3,9 +3,10 @@ import { decorCatalog } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
-import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
-import { FILL_KIND, railKind, type SketchLeaf } from './sketch-rules';
-import { SKETCH_BOARD, sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, type PlacedCell, type Sketch, type SketchCell, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
+import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
+import type { SketchLeaf } from './sketch-rules';
+import { placedBoard, spaceItems } from './sketch-fittings';
+import { sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, type PlacedCell, type Sketch, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
 
 /**
  * A sketch as a design: the bays its full-height uprights make, the boards inside each bay as the carcass's own
@@ -28,7 +29,11 @@ export function sketchToDesign(s: Sketch, base: EditorDesign = createInitialDesi
     const at = (x: number) => mm(x - bay.x0);
     const visit = (node: SketchNode, rect: SketchRect) => {
       const local = { x0: at(rect.x0), x1: at(rect.x1), y0: rect.y0, y1: rect.y1 };
-      if (!isSplit(node)) { design.secs[i]!.push(...cellItems(design, rules, node, rect, local)); return; }
+      if (!isSplit(node)) {
+        design.secs[i]!.push(...spaceItems(design, rules, node, rect, local));
+        if (node.fill === 'fittings') design.dividers.push(...(node.boards ?? []).map(b => placedBoard(b, i, local)));
+        return;
+      }
       const divider: EditorDivider = node.axis === 'h'
         ? { i, orientation: 'horizontal', x0: local.x0, x1: local.x1, y: node.at, area: local }
         : { i, orientation: 'vertical', x: at(node.at), y0: local.y0, y1: local.y1, area: local, want: local.y1, roofFit: local.y1 >= H - 1e-6 };
@@ -40,30 +45,6 @@ export function sketchToDesign(s: Sketch, base: EditorDesign = createInitialDesi
     visit(bay.node, { x0: bay.x0, x1: bay.x1, y0: 0, y1: H });
   });
   return { design, leaves: hangFronts(s, design, base.doors === 'glass' ? 'glass' : 'hinged') };
-}
-
-type Rules = ReturnType<typeof sketchGeometry>;
-
-/** A space's fittings, in its bay's coordinates: shelves and drawers spread evenly, or a rail the space's full height. */
-function cellItems(design: EditorDesign, rules: Rules, cell: SketchCell, rect: SketchRect, local: SketchRect): EditorItem[] {
-  const h = mm(local.y1 - local.y0), place = { x: local.x0, w: mm(local.x1 - local.x0) };
-  if (cell.fill === 'rail') {
-    const kind = railKind(design, rect);
-    return kind ? [{ ...rules.newItem(kind, h), ...place, y: local.y0 }] : [];
-  }
-  if (cell.fill !== 'shelves' && cell.fill !== 'drawers') return [];
-  const kind = FILL_KIND[cell.fill], n = Math.max(1, cell.count ?? 1);
-  if (cell.fill === 'drawers') {
-    // Equal drawers in whole millimetres; the top one takes what rounding leaves.
-    const each = Math.floor(h * 10 / n) / 10;
-    return Array.from({ length: n }, (_, k) => ({ ...rules.newItem(kind, k === n - 1 ? mm(h - each * (n - 1)) : each), ...place, y: mm(local.y0 + k * each) }));
-  }
-  // Shelves: n boards with n + 1 equal gaps; each shelf's slot runs from its board to the next board or the top.
-  const gap = Math.floor((h - n * SKETCH_BOARD) * 10 / (n + 1)) / 10;
-  return Array.from({ length: n }, (_, k) => {
-    const y = mm(local.y0 + (k + 1) * gap + k * SKETCH_BOARD), top = k === n - 1 ? local.y1 : mm(y + SKETCH_BOARD + gap);
-    return { ...rules.newItem(kind, mm(top - y)), ...place, y };
-  });
 }
 
 /** The doors: on when any space closes, then each opening set to the space it covers (none, one leaf hinged as drawn,

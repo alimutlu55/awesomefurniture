@@ -157,10 +157,12 @@ function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
   for (const { x, y, ...set } of marks) {
     if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) cell = { ...cell, ...Object.fromEntries(Object.entries(set).filter(([, v]) => v !== undefined)) };
   }
-  // Only fields a space keeps: a count belongs to shelves and drawers, a hinge to one leaf, glass to a door.
-  const { fill, count, front, hinge, glass } = cell;
-  return { fill, front, ...((fill === 'shelves' || fill === 'drawers') && count ? { count } : {}), ...(front === 'door' && hinge ? { hinge } : {}),
-    ...(front !== 'open' && glass ? { glass } : {}) };
+  // Only fields a space keeps: a count belongs to shelves and drawers, fittings and boards to a space that keeps them, a
+  // hinge to one leaf, glass to a door.
+  const { fill, count, front, hinge, glass, items, boards } = cell;
+  const kept = fill === 'fittings' ? { items: items ?? [], ...(boards?.length ? { boards } : {}) } : {};
+  return { fill, front, ...((fill === 'shelves' || fill === 'drawers') && count ? { count } : {}), ...kept,
+    ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}) };
 }
 
 function replace(root: SketchNode, path: SketchPath, next: SketchNode): SketchNode {
