@@ -49,6 +49,11 @@ to doing nothing, so tests and embedded editors need no change. `editor-runtime.
 each. Scene commands that add things (pieces, shape presets, room edits) are counted by `withDesignAnalytics`
 (`presentation/editor/piece-analytics.ts`), only when the command changed the design.
 
+The marketing site sends its own events through the same client (`src/app/main.ts`): `landing_viewed` with the page,
+and on the wardrobe designer page `landing_sketch_changed` (once each for a size typed and a space changed) and
+`landing_editor_opened` (from the hero or the header, whether the drawing was changed). With `editor_session_started`'s
+`referrer_path` they give the page's share of visitors who reach the editor.
+
 Starter entries use `wardrobe_starter` or `kitchen_starter` in `editor_session_started`, with the landing page in
 `referrer_path` when available. `starter_design_loaded` confirms the editor opened the starter. The first
 `design_first_work_committed` in a visit comes from a design-changing edit or a guided build, independent of saving.

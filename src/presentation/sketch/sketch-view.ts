@@ -42,7 +42,7 @@ export function createSketchView(svg: SVGSVGElement, frame: (fn: () => void) => 
       pinch = { ...pinch, mid: now.mid };
     },
     /** The drawing framed with room round it for its sizes; blank, a 2.6 m sheet. */
-    fit(d: SketchDrawing, room: { top: number; bottom: number; right?: number } = { top: 24, bottom: 64 }) {
+    fit(d: SketchDrawing, room: { top: number; bottom: number; right?: number; center?: boolean } = { top: 24, bottom: 64 }) {
       const b = box(), ps = d.panels;
       const r = ps.length
         ? { x0: Math.min(...ps.map(p => p.axis === 'v' ? p.at : p.from)), x1: Math.max(...ps.map(p => p.axis === 'v' ? p.at : p.to)),
@@ -52,7 +52,8 @@ export function createSketchView(svg: SVGSVGElement, frame: (fn: () => void) => 
       const { top, bottom } = room, right = room.right ?? 0, side = 60;
       s = clamp(Math.min((b.w - right - 2 * side) / (r.x1 - r.x0 + 20), (b.h - top - bottom) / (r.y1 - r.y0 + 10)));
       x = (r.x0 + r.x1) / 2 + right / 2 / s;
-      y = r.y0 + (b.h / 2 - bottom) / s;
+      // Standing on the room below, or (`center`) in the middle of the room left.
+      y = room.center ? (r.y0 + r.y1) / 2 + (top - bottom) / 2 / s : r.y0 + (b.h / 2 - bottom) / s;
     },
     later: frame,
   };

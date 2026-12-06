@@ -1,134 +1,96 @@
-import type { EditorScene } from '../../application/projects/editor-scene';
-import { projectToScene } from '../../application/projects/editor-mapper';
-import { createEditorSession } from '../editor/editor-session';
-import { buildInBackground } from '../experience/spec-worker-client';
-import type { mountPreviewEditor } from './clothes-preview';
-import { wardrobePlannerElevation } from './wardrobe-planner-elevation';
-import { wardrobePlannerHref, wardrobePlannerSpec, type WardrobePlannerSize } from './wardrobe-planner-spec';
+import type { TrackEvent } from '../../application/analytics/analytics-port';
+import { createSketchCommands } from '../../application/commands/sketch-commands';
+import type { Sketch } from '../../domain/sketch/sketch';
+import { resizeFrame } from '../../domain/sketch/sketch-edits';
+import { settle, sketchForSize } from '../../domain/sketch/sketch-for-size';
+import { drawingFromSketch } from '../../domain/sketch/sketch-recognize';
+import { createSketchSheet } from '../sketch/sketch-sheet';
+import { wardrobePlannerHref, wardrobeSketchSpec } from './wardrobe-planner-spec';
 
-const drawingFrame = { instant: true, sidePadding: 48 };
+type Size = { w: number; h: number; d: number };
 
-export function mountWardrobePlanner(root: HTMLElement) {
+/**
+ * The wardrobe designer page's live Sketch (wardrobe-hero.ts): the size fields draw a wardrobe for the size typed, the
+ * editor's own Sketch sheet, set in the page, changes any space with a tap, and Build it in 3D opens the editor on the
+ * piece drawn. Until a space is changed a new size draws the wardrobe again; after, it stretches what was drawn, and
+ * "Draw it again" starts over for the size.
+ */
+export function mountWardrobePlanner(root: HTMLElement, track: TrackEvent = () => {}) {
   const doc = root.ownerDocument;
   const fieldset = root.querySelector<HTMLFieldSetElement>('.wardrobe-measurements')!;
   const inputs = Array.from(fieldset.querySelectorAll<HTMLInputElement>('input'));
   const status = root.querySelector<HTMLElement>('.wardrobe-planner-status')!;
+  const redraw = root.querySelector<HTMLButtonElement>('[data-wardrobe-redraw]')!;
+  const host = root.querySelector<HTMLElement>('[data-wardrobe-sketch]')!;
   const links = doc.querySelectorAll<HTMLAnchorElement>('[data-wardrobe-open]');
-  const render = root.querySelector<HTMLElement>('[data-wardrobe-render]')!;
-  const renderFallback = root.querySelector<HTMLImageElement>('.wardrobe-render-fallback')!;
-  const drawing = root.querySelector<HTMLElement>('[data-wardrobe-drawing]')!;
-  const comparison = root.querySelector<HTMLElement>('.wardrobe-comparison')!;
-  const slider = comparison.querySelector<HTMLInputElement>('input')!;
-  const sizeLabel = root.querySelector<HTMLElement>('[data-wardrobe-size]')!;
   const lang = doc.documentElement.lang;
-  const measure = new Intl.NumberFormat(lang);
-  let editor: ReturnType<typeof mountPreviewEditor> | undefined;
-  let currentScene: EditorScene | undefined;
-  let revision = 0, pending = 0;
-  let drawingOnly = false;
+  // The drawing says what to do in its own line; this one is for the size fields.
+  const said = '';
+  status.textContent = said;
+  const commands = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {} });
+  /** A space changed by hand since the size last drew the wardrobe; what the visitor has done, sent once each. */
+  let edited = false, pending = 0;
+  const done = new Set<string>();
+  const once = (what: 'space' | 'size') => { if (!done.has(what)) { done.add(what); track('landing_sketch_changed', { what }); } };
 
-  function updateLinks(href?: string) {
+  const sheet = createSketchSheet({
+    dom: { document: doc, $: (selector: string) => doc.querySelector(selector) as HTMLElement },
+    lifetime: {
+      listen: (target: EventTarget, type: string, fn: EventListener, options?: AddEventListenerOptions) => target.addEventListener(type, fn, options),
+      frame: (fn: () => void) => { requestAnimationFrame(() => fn()); },
+      observe: (observer: ResizeObserver, target: Element) => observer.observe(target),
+    } as never,
+    check: sketch => commands.check(sketch),
+    finish: () => [],
+    inline: host,
+    changed: () => { edited = true; redraw.hidden = false; once('space'); update(); },
+  });
+
+  function update() {
+    const sketch = sheet.sketch;
     links.forEach(link => {
-      if (href) {
-        link.href = href;
-        link.removeAttribute('aria-disabled');
-      } else {
-        link.removeAttribute('href');
-        link.setAttribute('aria-disabled', 'true');
-      }
+      if (sketch) { link.href = wardrobePlannerHref(lang, wardrobeSketchSpec(sketch)); link.removeAttribute('aria-disabled'); }
+      else { link.removeAttribute('href'); link.setAttribute('aria-disabled', 'true'); }
     });
   }
-
-  function updateDrawing() {
-    if (!currentScene || !comparison.clientWidth || !comparison.clientHeight) return;
-    const viewport = { width: comparison.clientWidth, height: comparison.clientHeight };
-    drawing.innerHTML = wardrobePlannerElevation(currentScene, viewport, editor?.projectPoint);
+  function drawFor(size: Size) {
+    edited = false;
+    redraw.hidden = true;
+    sheet.open(drawingFromSketch(sketchForSize(size)), 'Build it in 3D');
+    requestAnimationFrame(update);
   }
-
-  function showDrawingOnly() {
-    drawingOnly = true;
-    const lostEditor = editor;
-    editor = undefined;
-    lostEditor?.dispose();
-    render.hidden = true;
-    comparison.dataset.drawingOnly = '';
-    slider.value = '100';
-    slider.dispatchEvent(new Event('input'));
-    slider.disabled = true;
-    updateDrawing();
-  }
-
-  async function generate(id: number, size: WardrobePlannerSize) {
-    let spec = wardrobePlannerSpec(size);
-    let result = await buildInBackground(spec);
-    if (id !== revision) return;
-    const needsEmptyLayout = result?.ok === false && result.problems.some(problem => problem.path.endsWith('.for'));
-    if (needsEmptyLayout) {
-      spec = wardrobePlannerSpec(size, false);
-      result = await buildInBackground(spec);
-    }
-    if (id !== revision) return;
-    const scene = result?.ok ? projectToScene(result.project) : undefined;
-    if (!result?.ok || !scene?.wardrobes.length) {
-      status.textContent = result?.ok === false ? result.problems[0]?.message ?? 'This wardrobe could not be generated.'
-        : 'The preview could not load. Try changing a measurement.';
-      return;
-    }
-
-    if (!drawingOnly) {
-      try {
-        if (editor) editor.viewport.render(result.project, createEditorSession());
-        else {
-          const { mountPreviewEditor } = await import('./clothes-preview');
-          if (id !== revision) return;
-          render.hidden = false;
-          editor = mountPreviewEditor(render, scene);
-          render.shadowRoot?.querySelector('canvas')?.addEventListener('webglcontextlost', () => {
-            showDrawingOnly();
-            status.textContent = 'The technical drawing is ready. 3D preview is unavailable on this device.';
-          }, { once: true });
-        }
-        editor.frameFront(drawingFrame);
-        // Wait for Studio to apply the front camera before projecting the drawing into its viewport.
-        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-      } catch {
-        showDrawingOnly();
-      }
-    }
-    if (id !== revision) return;
-    currentScene = scene;
-    updateDrawing();
-    renderFallback.hidden = true;
-    const { w, h, d } = scene.wardrobes[0]!.state;
-    sizeLabel.textContent = `${measure.format(w)} × ${measure.format(h)} × ${measure.format(d)} cm`;
-    updateLinks(wardrobePlannerHref(lang, spec));
-    status.textContent = [
-      needsEmptyLayout ? 'This size starts with an empty cabinet. Choose its fittings in Studio.' : null,
-      drawingOnly ? 'The technical drawing is ready. 3D preview is unavailable on this device.' : null,
-    ].filter(Boolean).join(' ');
-  }
-
-  fieldset.addEventListener('input', () => {
-    const id = ++revision;
-    window.clearTimeout(pending);
-    updateLinks();
+  const size = (): Size | null => {
     const invalid = inputs.find(input => !input.validity.valid);
     inputs.forEach(input => input.setAttribute('aria-invalid', String(!input.validity.valid)));
     if (invalid) {
-      status.textContent = invalid.validity.stepMismatch ? 'Enter measurements to the nearest millimetre.'
-        : `Enter a ${invalid.name} between ${invalid.min} and ${invalid.max} cm.`;
-      return;
+      status.textContent = `Enter a ${invalid.getAttribute('aria-label')?.split(' ')[0]?.toLowerCase()} between ${invalid.min} and ${invalid.max} cm.`;
+      return null;
     }
-    const size = Object.fromEntries(inputs.map(input => [input.name, input.valueAsNumber])) as WardrobePlannerSize;
-    status.textContent = 'Updating your wardrobe…';
-    pending = window.setTimeout(() => void generate(id, size), 300);
-  });
+    status.textContent = said;
+    return Object.fromEntries(inputs.map(input => [input.name, input.valueAsNumber])) as Size;
+  };
 
-  new ResizeObserver(() => {
-    if (!currentScene) return;
-    editor?.frameFront(drawingFrame);
-    requestAnimationFrame(updateDrawing);
-  }).observe(comparison);
-  fieldset.disabled = false;
-  slider.disabled = false;
+  fieldset.addEventListener('input', () => {
+    window.clearTimeout(pending);
+    pending = window.setTimeout(() => {
+      const next = size();
+      if (!next) return;
+      once('size');
+      if (!edited) { drawFor(next); return; }
+      // Changed by hand: what was drawn is stretched to the new size, as Sketch's own size fields do.
+      const now: Sketch | null = sheet.sketch;
+      const resized = now ? resizeFrame({ ...now, d: next.d }, { w: next.w, h: next.h }) : null;
+      if (!resized || 'message' in resized) { status.textContent = resized && 'message' in resized ? resized.message : 'Put the drawing right first.'; return; }
+      // A door made too wide by the new size becomes a pair, a fill that no longer fits takes less.
+      sheet.set(drawingFromSketch(settle(resized.sketch)));
+      update();
+    }, 250);
+  });
+  redraw.addEventListener('click', () => { const next = size(); if (next) drawFor(next); });
+  links.forEach(link => link.addEventListener('click', () => {
+    track('landing_editor_opened', { from: link.closest('header') ? 'header' : 'hero', edited, changed_size: done.has('size') });
+  }));
+
+  host.replaceChildren();
+  drawFor(size() ?? { w: 240, h: 240, d: 60 });
 }

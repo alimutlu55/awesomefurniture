@@ -12,4 +12,9 @@ export interface SketchSheetPorts {
   finish(sketch: Sketch): readonly SketchProblem[];
   /** The sheet opened or closed (the editor hides its own panels behind it). */
   shown?(open: boolean): void;
+  /** Given, the sheet sits in this element as part of a page instead of over the editor: it only takes taps (a space or a
+   * board picked and changed), so the page still scrolls over it, and it frames the piece whenever its size changes. */
+  readonly inline?: HTMLElement | undefined;
+  /** The drawing changed by a choice made in the sheet (not by `set`). */
+  changed?(): void;
 }

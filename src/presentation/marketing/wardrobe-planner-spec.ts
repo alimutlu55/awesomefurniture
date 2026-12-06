@@ -1,17 +1,12 @@
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../domain/spec/design-spec';
+import type { Sketch } from '../../domain/sketch/sketch';
 
-export const WARDROBE_EXAMPLE_SIZE = { width: 240, height: 240, depth: 60 };
-export type WardrobePlannerSize = typeof WARDROBE_EXAMPLE_SIZE;
+/** The size the wardrobe designer page starts at, in centimetres. */
+export const WARDROBE_START = { w: 240, h: 240, d: 60 } as const;
 
-const EXAMPLE_STORAGE = { short: 24, long: 6, pants: 12, folded: 30, shoes: 8, small: 30 };
-
-/** Use the same starting wardrobe for the page, the live preview, and the Studio handoff. */
-export function wardrobePlannerSpec(size: WardrobePlannerSize, withLayout = true): DesignSpec {
-  return {
-    specVersion: DESIGN_SPEC_VERSION,
-    name: 'My fitted wardrobe',
-    wardrobes: [{ ...size, ...(withLayout ? { for: EXAMPLE_STORAGE } : {}) }],
-  };
+/** The piece drawn on the page, as the design the editor opens with: the same boards, spaces and doors. */
+export function wardrobeSketchSpec(sketch: Sketch): DesignSpec {
+  return { specVersion: DESIGN_SPEC_VERSION, name: 'My fitted wardrobe', wardrobes: [{ width: sketch.w, height: sketch.h, depth: sketch.d, layout: sketch.root }] };
 }
 
 export function wardrobePlannerHref(lang: string, spec: DesignSpec): string {
