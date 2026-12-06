@@ -150,8 +150,9 @@ export const FITTINGS = [
   { key: 'shelf', name: 'Shelf', code: 'S', height: 30, min: 15, max: 65, minWidth: 25, minDepth: 35, price: 15, purpose: 'accessories',
     purposes: [...SHELF_PURPOSES, 'reserve'], holdsShelfPossessions: true, itemName: 'Open shelf bay',
     menu: { order: 3, group: 'shelves', mobileRank: 1 }, zone: PLAIN, icon: 'M3 18h18M7 18v-5h4v5M13 18V9h4v9', traits: ['openShelf', 'foldedStacks'] },
-  { key: 'short', name: 'Short hang', code: 'H', height: 106, min: 100, max: 120, minWidth: 45, minDepth: 55, price: 30, purpose: 'short',
-    purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
+  { key: 'short', name: 'Short hang', code: 'H', height: 106, min: 90, max: 120, minWidth: 45, minDepth: 55, price: 30, purpose: 'short',
+    // By hand a rail goes in from 90 cm (shirts, as the trade takes it); Auto design plans 100 cm or more.
+    planner: { min: 100 }, purposes: ['short', 'seasonal'], frontName: 'Front-facing short hang',
     menu: { order: 0, group: 'hanging', label: 'Hanging rail', mobileRank: 2 }, zone: { ...HANG, label: 'Shirts', frontLabel: 'Front hang' },
     icon: 'M12 6.5a2 2 0 1 1 2 2l-2 1.2V12M12 12 3.5 17.2c-.9.6-.5 1.8.6 1.8h15.8c1.1 0 1.5-1.2.6-1.8z', hardware: ['rail'], traits: ['hanging', 'fixedRail'] },
   { key: 'long', name: 'Long hang', code: 'L', height: 160, min: 130, max: 195, minWidth: 45, minDepth: 55, price: 40, purpose: 'long',
@@ -250,6 +251,9 @@ const menuOrder = (product: 'wardrobe' | 'kitchen') => (FITTINGS as readonly Fit
 export const MENU_KINDS = menuOrder('wardrobe');
 /** Kitchen cabinet kinds in Add item menu order. */
 export const KITCHEN_MENU_KINDS = menuOrder('kitchen');
+
+/** The least height the planner gives a kind (cm): its `planner.min`, else its `min`. */
+export const plannerMin = (key: string) => { const f = fitting(key)!; return f.planner?.min ?? f.min; };
 
 /** The planner's limits per kind: [min, max, minWidth, minDepth, default height, price]. */
 export function plannerLimits(): Record<string, [number, number, number, number, number, number]> {

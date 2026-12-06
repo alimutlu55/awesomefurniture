@@ -9,14 +9,14 @@ import { upperShelfHeight } from './upper-shelf';
 import { storageHeightLimits } from './storage-fitting-limits';
 import type { OpenSpace } from './selection-spaces';
 import { shelfPossession } from '../wardrobe/possessions';
-import { hasTrait } from '../wardrobe/fittings';
+import { hasTrait, plannerMin } from '../wardrobe/fittings';
 import { allowsPresetFitting, piecePreset } from '../furniture/piece-presets';
 export interface ModuleCandidate {items:EditorItem[];capacity:Demand;seasonalBoxes:number;height:number;value:number;clearance:number;reason:string}
 export function clearanceFit(it:EditorItem,cfg:PlannerConfig):number {
  const c=selectionContext(cfg),h=it.h*10;
  if(it.k==='void')return 0;
  if(hasTrait(it.k, 'hanging')){
-  const min=it.k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:MODS[it.k].mn*10;
+  const min=it.k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:plannerMin(it.k)*10;
   return h<min-.1?0:h<=min+100?1:clamp(1-(h-min-100)/200);
  }
  if(it.k==='folded'||(it.k==='shelf'&&['folded','pants'].includes(it.purpose??''))){
@@ -77,7 +77,7 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
  for(const cat of CATEGORIES){
   if(unmet[cat]<=0)continue;
   if(cat==='short'||cat==='long'){
-   const minimum=cat==='long'?Math.max(MODS.long.mn*10,c.longDrop+R.hookAllowance+R.hemClearance):MODS.short.mn*10;
+   const minimum=cat==='long'?Math.max(MODS.long.mn*10,c.longDrop+R.hookAllowance+R.hemClearance):plannerMin('short')*10;
    const heights=[snapUp(minimum),minimum,Math.min(MODS[cat].mx*10,Math.max(minimum,c.reach-R.base-space.y))];
    for(const h of new Set(heights))add([spec(cat,cat,h)],`${cat==='long'?'Long garments':'Shirts and jackets'} fit the rail clearance and reachable hanging band.`);
    if(cat==='short')add([spec('short','short',snapUp(minimum)),spec('short','short',snapUp(minimum))],'Two existing short-hang fittings use the available height; both rails remain reachable.');

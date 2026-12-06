@@ -21,6 +21,17 @@ export function createSizesRules(ctx, deps) {
         // An appliance or mechanism made in set widths (an oven, a corner pull-out) fits only bays up to its widest.
         return getDesign().d >= (front ? 35 : m.d) && w >= (front ? 55 : m.w) && w <= m.mw + .01 && !(k === 'lift' && !getDesign().profile.allowLift);
     }
+    /** What stops fitting `k` going in a space `w` wide and `h` tall (cm), or null when nothing does: switched off, or
+     * too narrow, too wide, too shallow or too low, with what it needs. The same checks as itemFeasible and effectiveMin. */
+    function fitShortfall(k, w, h) {
+        const m = MODS[k], front = (k === 'short' || k === 'long') && getDesign().d < 55, needW = front ? 55 : m.w, needD = front ? 35 : m.d, mn = effectiveMin(k);
+        if (k === 'lift' && !getDesign().profile.allowLift) return { what: 'off', need: 0, have: 0 };
+        if (w < needW - .01) return { what: 'width', need: needW, have: w };
+        if (w > m.mw + .01) return { what: 'wide', need: m.mw, have: w };
+        if (getDesign().d < needD) return { what: 'depth', need: needD, have: getDesign().d };
+        if (h < mn - .01) return { what: 'height', need: mn, have: h };
+        return null;
+    }
     function newItem(k, h) {
         return { k, h, purpose: MODS[k].purpose, ...((k === 'short' || k === 'long') && getDesign().d < 55 ? { front: true } : {}) };
     }
@@ -59,5 +70,5 @@ export function createSizesRules(ctx, deps) {
         const w = it.w ? Math.min(it.w, bw) : bw, front = (it.k === 'short' || it.k === 'long') && getDesign().d < 55, m = MODS[it.k];
         return getDesign().d >= (front ? 35 : m.d) && w >= (front ? 55 : m.w) - .01 && !(it.k === 'lift' && !getDesign().profile.allowLift);
     };
-    return { itemMinW, effectiveMin, itemFeasible, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
+    return { itemMinW, effectiveMin, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
 }
