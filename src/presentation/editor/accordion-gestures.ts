@@ -27,7 +27,8 @@ export function bindAccordionGestures(ports: Ports) {
     const stop = (e: Event) => { e.preventDefault(); e.stopImmediatePropagation(); };
     function bayAt(e: PointerEvent): Bay | null {
         const control = (e.target as HTMLElement).closest('button,input,[role="slider"],.shape-handle,.mobile-bottom-sheet');
-        if (control && !control.matches('.lbl.add')) return null;
+        // Add labels and measurements let a second finger through to the model (the first one decides what it does).
+        if (control && !control.matches('.lbl.add,.measurement-badge')) return null;
         if (selectionState.viewMode !== 'furniture' || selectionState.shapeEditing || selectionState.editingSize
             || app.matches('.props-open,.auto-design-open,.adding') || room.surface.dragging() || !model.scene.wardrobes.length) return null;
         const hit = picking.cast(e, renderState.allHits), data = hit?.object.userData;
@@ -68,7 +69,7 @@ export function bindAccordionGestures(ports: Ports) {
     lifetime.listen(app, 'pointerdown', (raw: Event) => {
         const e = raw as PointerEvent;
         if (e.pointerType !== 'touch') return;
-        if (!(e.target as HTMLElement).closest('.lbl.add')) app.dataset.fingerDown = '';
+        if (!(e.target as HTMLElement).closest('.lbl.add,.measurement-badge')) app.dataset.fingerDown = '';
         if (gesture || draining) {
             stop(e); pointers.set(e.pointerId, { start: e, current: e, bay: null });
             finish(true); draining = true; cv.setPointerCapture(e.pointerId); return;

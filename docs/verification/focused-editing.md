@@ -78,3 +78,18 @@ cover both edges at 0°, 37° and 90°, fixed opposite corners, stationary-point
 serialization, rear ceiling clearance, neighbours and width limits. Physical iPhone Safari remains unverified.
 
 Screenshots: [rear shaping on phone](rear-shaping-mobile.jpg), [desktop](rear-shaping-desktop.png).
+
+## Phone close-up of a chosen part
+
+On a phone (900 px wide or less) a chosen shelf, divider or fitting is framed close and straight on, with up to
+45 cm of the space on each side it can move to (`presentation/editor/part-framing.ts`). In the 200 cm wardrobe of
+`scripts/check-part-framing.cjs` a shelf goes from 0.66 to about 3.1 screen pixels per centimetre (portrait) and from
+0.61 to about 3.05 (landscape), so a finger moves it about 3 mm per pixel instead of 15. The close-up is a framed box,
+so it is fitted again while the Size sheet opens, is dragged or closes, and the item and divider panels leave it in
+place (`cameraState.part`). Choosing back up (to a bay or the wardrobe) flies back to the view from before, unless
+something else has already moved the camera. The choice is read once a frame and never while a gesture or a
+measurement edit runs, so taps, keys and undo are covered alike. Desktop keeps its view.
+
+`scripts/check-part-framing.cjs` (in `npm run check:mobile`) checks 375×812 and 844×390 touch and 1440×900 mouse:
+the close-up, the shelf above the Size sheet while its gap is typed, and the view returning. `tests/architecture/part-framing.test.ts`
+covers the framed box: shelf, fitting with a tall space above (capped), a turned cabinet, nothing chosen.

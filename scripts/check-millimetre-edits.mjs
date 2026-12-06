@@ -5,8 +5,8 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5178';
 const output = 'output/millimetre-edits'; await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 try {
-  for (const width of [375, 1440]) {
-    const page = await browser.newPage({ viewport: { width, height: 950 }, isMobile: width === 375, hasTouch: width === 375 });
+  for (const width_ of [375, 1440]) {
+    const page = await browser.newPage({ viewport: { width: width_, height: 950 }, isMobile: width_ === 375, hasTouch: width_ === 375 });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.route(base + '/millimetre-fixture', route => route.fulfill({ contentType: 'text/html', body:
       '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
@@ -25,25 +25,24 @@ try {
       editor.viewport.render(project, { selection: { wardrobeId: project.wardrobes[0].id, sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });
     });
     await page.locator('.contextual-actions [data-action="resize"]').click();
-    const slider = page.locator('[data-dimension="w"]'), input = page.locator('[data-editor-id="w"]');
-    await slider.waitFor({ state: 'visible' });
+    // A wardrobe's Size is its drawing: the width is typed in millimetres there and grows about the centre.
+    const width = page.locator('[data-shape-field="width"]'); await width.waitFor({ state: 'visible' });
     const gap = () => page.evaluate(() => {
       const [a, b] = window.mmEditor.scene().wardrobes;
       return Math.round((b.x - b.state.w / 2 - a.x - a.state.w / 2) * 1e6) / 1e5;
     });
-    assert.equal(await gap(), 10); assert.equal(await slider.getAttribute('step'), '0.1');
-    for (let step = 1; step <= 20; step++) {
-      await slider.press('ArrowRight');
-      assert.equal(await input.inputValue(), String(1000 + step), 'every native range arrow advances exactly 1 mm');
-      assert.equal(await gap(), 10 - step / 2, 'nearby cabinet must never magnetically close the gap');
-      if (step === 10) await page.screenshot({ path: output + '/gap-5mm-' + width + '.png' });
-    }
-    for (let step = 1; step <= 20; step++) {
-      await slider.press('ArrowLeft'); assert.equal(await gap(), step / 2, 'contact must not hold while reversing');
-    }
-    await input.fill('1018'); await input.press('Tab'); assert.equal(await gap(), 1, 'exact entry retains a 1 mm gap');
-    await input.fill('1010'); await input.press('Tab'); assert.equal(await gap(), 5, 'exact entry retains a 5 mm gap');
+    const type = async value => { await width.fill(value); await width.press('Tab'); };
+    assert.equal(await gap(), 10);
+    await type('1010'); assert.equal(await gap(), 5, 'exact entry keeps a 5 mm gap');
+    await page.screenshot({ path: output + '/gap-5mm-' + width_ + '.png' });
+    await type('1018'); assert.equal(await gap(), 1, 'exact entry keeps a 1 mm gap');
+    await type('1019'); assert.equal(await gap(), .5, 'the nearby wardrobe never closes the last half millimetre');
+    await type('1010'); assert.equal(await gap(), 5, 'shrinking is exact too');
+    await type('1030'); assert.equal(await gap(), 5, 'a width that runs into the neighbour is refused');
+    assert.equal(await width.inputValue(), '1010');
+    await type('1020'); assert.equal(await gap(), 0, 'touching the neighbour is allowed');
+    await type('1010'); assert.equal(await gap(), 5, 'contact does not hold when shrinking');
     assert.deepEqual(errors, []); await page.close();
   }
-  console.log('Phone and desktop: native slider steps, 10..0 mm gaps, reversal and exact 5/1 mm entry passed.');
+  console.log('Phone and desktop: typed 5, 1 and 0.5 mm gaps kept, overlap refused, contact allowed and left when shrinking.');
 } finally { await browser.close(); }

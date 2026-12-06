@@ -27,24 +27,30 @@ try {
       window.zeroPaneRender();
     });
     await page.locator('.contextual-actions [data-action="resize"]').click();
-    const field = page.locator('[data-construction="endPanelThickness"]'); await field.waitFor({ state: 'visible' });
-    assert.equal(await field.inputValue(), '18');
-    assert.equal(await field.evaluate(el => el.closest('.size-control').querySelector('input[type="range"]').min), '0');
-    await field.fill('0'); await field.press('Tab');
-    assert.equal(await field.inputValue(), '0');
-    const disabled = await page.evaluate(async () => {
+    // Each side has its own end panel thickness. A lone base unit starts with none: give the left side an 18 mm panel,
+    // then take it back to zero. Zero removes the panel; nothing moves; undo and reopening keep what was set.
+    const field = page.locator('[data-construction="leftPanelThickness"]'); await field.waitFor({ state: 'visible' });
+    const read = () => page.evaluate(async () => {
       const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
       const scene = window.zeroPaneEditor.scene(), p = scene.wardrobes[0];
-      return { thickness: p.state.endPanelThickness, parts: automaticInstallationParts(scene.wardrobes).length, pose: [p.x, p.y, p.z, p.angle] };
+      return { thickness: p.state.leftPanelThickness ?? 0, left: automaticInstallationParts(scene.wardrobes).filter(part => part.side === -1).length,
+        pose: [p.x, p.y, p.z, p.angle] };
     });
-    assert.deepEqual(disabled, { thickness: 0, parts: 0, pose: [0, 0, 0, 0] });
+    assert.equal(await field.inputValue(), '0');
+    assert.equal(await field.evaluate(el => el.closest('.size-control').querySelector('input[type="range"]').min), '0');
+    await field.fill('18'); await field.press('Tab');
+    assert.equal(await field.inputValue(), '18');
+    assert.deepEqual(await read(), { thickness: 1.8, left: 1, pose: [0, 0, 0, 0] }, 'an 18 mm panel on the left');
+    await field.fill('0'); await field.press('Tab');
+    assert.equal(await field.inputValue(), '0');
+    assert.deepEqual(await read(), { thickness: 0, left: 0, pose: [0, 0, 0, 0] }, 'zero removes the panel and moves nothing');
     await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    assert.equal(await page.evaluate(() => window.zeroPaneEditor.scene().wardrobes[0].state.endPanelThickness ?? 1.8), 1.8);
+    assert.deepEqual(await read(), { thickness: 1.8, left: 1, pose: [0, 0, 0, 0] }, 'undo brings the panel back');
     await page.locator('.contextual-actions [data-action="resize"]').click();
     await field.fill('0'); await field.press('Tab');
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.zeroPaneRender());
-    assert.equal(await page.evaluate(() => window.zeroPaneEditor.scene().wardrobes[0].state.endPanelThickness), 0);
+    assert.equal((await read()).thickness, 0);
     await page.locator('.contextual-actions [data-action="resize"]').click();
     assert.equal(await field.inputValue(), '0');
     await page.screenshot({ path: output + '/app-' + width + '.png' });

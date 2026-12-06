@@ -83,6 +83,8 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
         else {
             $('#app').classList.remove('adding');
             $('#app').classList.add('inspecting');
+            // On a phone a chosen part keeps its close-up (part-framing.ts), fitted again as the sheet takes its share.
+            if (cameraState.part) return;
             if (mode === 'resize') camera.camRelease(true);
             else camera.frameMobileInspector(true);
         }
@@ -130,7 +132,7 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
         layoutPop(t);
         $('#app').classList.add('inspecting');
         $('#app').classList.toggle('adding', to === '#pop2');
-        camera.frameMobileInspector(to !== '#pop2');
+        if (to === '#pop2' || !cameraState.part) camera.frameMobileInspector(to !== '#pop2');
     }
     return { sideFor, layoutPop, dockPop, syncMin, placePop, showPop, popUI, swapPop };
 }

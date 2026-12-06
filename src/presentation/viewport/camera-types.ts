@@ -10,4 +10,6 @@ export interface CameraState {
   reducedCameraMotion: { readonly matches: boolean };
   /** The view was panned by hand: zooming keeps its target instead of returning to the selection. */
   panned?: boolean;
+  /** On a phone, the chosen part the view is a close-up of (part-framing.ts): panels keep that view instead of framing the wardrobe. */
+  part?: string | null;
 }

@@ -15,20 +15,25 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   // A design opens with nothing chosen: a tap on the wardrobe chooses it and its measurements show.
   await page.waitForTimeout(500);await selectFurniture(page,{touch:pointer==='touch'});await page.locator('.scrub-w:visible').waitFor();
   const before=await report();
-  // Measurements on the model are read-only: dragging one never resizes (sizes are changed in Size).
+  // A measurement on the model is a control: dragging the width 40 px right widens the wardrobe (0.35 cm a pixel, whole
+  // centimetres), the chrome steps aside while it moves, and one undo takes the whole drag back.
   {
    const b=await page.locator('[data-scrub-dimension="w"]:visible').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;
    if(pointer==='touch'){
     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
     for(let n=1;n<=10;n++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+4*n,y,id:1}]});await page.waitForTimeout(20);}
-    assert.equal(await el('app').getAttribute('data-scrubbing'),null,'No measurement scrub starts');
+    assert.equal(await el('app').getAttribute('data-scrubbing'),'w','The width scrub starts');
     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    }else{
     await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+40,y,{steps:10});
-    assert.equal(await el('app').getAttribute('data-scrubbing'),null,'No measurement scrub starts');await page.mouse.up();
+    assert.equal(await el('app').getAttribute('data-scrubbing'),'w','The width scrub starts');await page.mouse.up();
    }
    await page.waitForTimeout(350);
-   assert.deepEqual((await report()).wardrobes.map(w=>[w.width,w.height,w.depth]),before.wardrobes.map(w=>[w.width,w.height,w.depth]),'Dragging a measurement does not resize');
+   assert.equal(await el('app').getAttribute('data-scrubbing'),null,'The scrub ends on release');
+   const widened=(await report()).wardrobes[0].width;
+   assert.ok(widened>before.wardrobes[0].width&&widened<=before.wardrobes[0].width+14&&Number.isInteger(widened-before.wardrobes[0].width),'Dragging the width widens it by whole centimetres: '+widened);
+   await el('c').focus();await page.keyboard.press('ControlOrMeta+z');await page.waitForTimeout(300);
+   assert.deepEqual((await report()).wardrobes.map(w=>[w.width,w.height,w.depth]),before.wardrobes.map(w=>[w.width,w.height,w.depth]),'One undo takes the drag back');
    if(!/wardrobe/.test(await el('toolbar').getAttribute('data-context')||''))await selectFurniture(page,{touch:pointer==='touch'});
   }
   // Both touches start in the same bay, away from the dimension labels.
@@ -92,10 +97,11 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(400);
    assert.deepEqual(await report(),before,'A zoom inside a bay does not edit shelves');
   }
-  // The shelf gestures leave a bay chosen: back to the whole wardrobe, whose width label shows where the camera is.
-  if(!await page.locator('.scrub-w:visible').count()){
+  // The shelf gestures leave a bay chosen: back to the whole wardrobe, whose measurements show where the camera is
+  // (zoomed in, some of them may be off screen).
+  if(!await page.locator('.dimension-scrubber:visible').count()){
    for(let n=0;n<3;n++){await el('c').focus();await page.keyboard.press('Escape');await page.waitForTimeout(200);}
-   await selectFurniture(page,{touch:pointer==='touch'});await page.locator('.scrub-w:visible').waitFor();await page.waitForTimeout(400);
+   await selectFurniture(page,{touch:pointer==='touch'});await page.locator('.dimension-scrubber:visible').first().waitFor();await page.waitForTimeout(400);
   }
   // Where the measurements are on screen: the camera moved if they did.
   const labelsAt=()=>page.locator('.lbl.dim').evaluateAll(es=>es.filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return {t:e.textContent,x:r.x,y:r.y};}));
@@ -112,7 +118,7 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   assert.ok(labelsBeforeZoom.some(a=>{const b=labelsAfterZoom.find(l=>l.t===a.t);return !b||Math.hypot(b.x-a.x,b.y-a.y)>2;}),'The outside-bay pinch zoomed the camera');
   assert.equal(await el('toolbar').getAttribute('data-context'),'wardrobe','A camera pinch keeps the wardrobe chosen');
   await page.screenshot({path:'/tmp/wardrobe-tactile-'+width+'.png'});
-  assert.deepEqual(errors,[]);console.log(`PASS ${width}x${height} ${pointer}: read-only measurements, shelf spread/pinch, cancellation, camera pinch and single-step undo/redo`);
+  assert.deepEqual(errors,[]);console.log(`PASS ${width}x${height} ${pointer}: measurement scrub, shelf spread/pinch, cancellation, camera pinch and single-step undo/redo`);
   await page.close();
  }
   const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
