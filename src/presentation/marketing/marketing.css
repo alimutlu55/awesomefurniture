@@ -321,7 +321,10 @@ nav a.l:hover, .guides-nav:hover { border-bottom-color: var(--pigment); }
 .work-table td, .work-table tbody th { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
 .work-table tbody th { font: 500 17px/1.3 var(--sans); letter-spacing: -.01em; }
 .work-table tbody th a { text-decoration: none; }
-.work-table tbody tr { transition: background .2s; }
+.work-table tbody tr { position: relative; transition: background .2s; cursor: pointer; }
+/* The whole row opens the piece: the name's link covers it. */
+.work-table tbody th a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.work-open a { position: relative; z-index: 2; }
 .work-table tbody tr:hover { background: var(--ground-2); }
 .work-table tbody tr:hover th a { color: var(--pigment); }
 .work-table td { color: var(--ink-2); font-size: 15px; }
@@ -486,7 +489,6 @@ header [data-wardrobe-open] { white-space: nowrap; }
   .work-table tbody th { grid-column: 2 / -1; }
   .work-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font: 500 11px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; }
   .work-open { grid-column: 2 / -1; text-align: left !important; }
-  .work-open a { pointer-events: none; }
   .guide-cards { grid-template-columns: minmax(0, 1fr); }
   .guide-cards > a:nth-child(even) { padding-left: 0; border-left: 0; }
 }
