@@ -46,6 +46,7 @@ try {
       window.cornerFixture = { editor, render };
       render();
     });
+    // The corner strip is an installation part of its own: it has its own label beside the cabinet's exposed width.
     const labels = () => page.locator('.corner-width').allTextContents();
     const frontState = () => page.evaluate(() => {
       const cabinet = window.cornerRenderScene.children.find(o => o.userData.wardrobe === 1);
@@ -53,8 +54,8 @@ try {
       return { fixed: objects.filter(o => o.userData.fixedCornerReturn).length,
         handles: objects.filter(o => o.isGroup && o.children.length === 3 && o.children.every(c => c.geometry?.type === 'CylinderGeometry')).length };
     });
-    await page.waitForFunction(() => document.querySelector('#editor').shadowRoot.querySelectorAll('.corner-width').length === 2);
-    assert.deepEqual(await labels(), ['W 599 mm', 'To edge 580 mm']);
+    await page.waitForFunction(() => document.querySelector('#editor').shadowRoot.querySelectorAll('.corner-width').length === 3);
+    assert.deepEqual(await labels(), ['W 559 mm', 'Strip 40 mm', 'To edge 580 mm']);
     assert.deepEqual(await frontState(), { fixed: 1, handles: 1 }, 'covered leaf has no handle');
     await page.evaluate(() => { const f = window.cornerFixture; f.render(2); f.editor.scene().wardrobes[1].x += 200; f.render(2); });
     assert.deepEqual(await frontState(), { fixed: 0, handles: 2 }, 'unselected cabinet refreshes when its return moves');
@@ -71,13 +72,13 @@ try {
     await page.locator('[data-editor-id="w"]').focus();
     assert.match(await page.locator('.scrub-w').textContent(), /Overall W 1179 mm/);
     assert.equal(await page.locator('.scrub-w').getAttribute('aria-valuenow'), '117.9', 'overall control keeps the full model width');
-    assert.deepEqual(await labels(), ['W 599 mm', 'To edge 580 mm'], 'surface measurements remain separate during size editing');
+    assert.deepEqual(await labels(), ['W 559 mm', 'Strip 40 mm', 'To edge 580 mm'], 'surface measurements remain separate during size editing');
     await page.locator('[data-editor-id="w"]').blur();
     // Change only a neighbour's pose: this used to take the cache path that ignores scene positions.
     await page.evaluate(() => { const f = window.cornerFixture; f.editor.scene().wardrobes[1].x += 1.25; f.render(); });
-    assert.deepEqual(await labels(), ['W 612 mm', 'To edge 567 mm'], 'shared rounded stops sum to 1179');
+    assert.deepEqual(await labels(), ['W 572 mm', 'Strip 40 mm', 'To edge 567 mm'], 'shared rounded stops sum to 1179');
     await page.evaluate(() => { const f = window.cornerFixture; f.editor.scene().wardrobes[1].state.d = 40; f.render(); });
-    assert.deepEqual(await labels(), ['W 702 mm', 'Return W 400 mm', 'W 77 mm'], 'changed neighbour depth refreshes selected rulers');
+    assert.deepEqual(await labels(), ['W 662 mm', 'Strip 40 mm', 'Return W 400 mm', 'Strip 40 mm', 'W 37 mm'], 'changed neighbour depth refreshes selected rulers');
     await page.evaluate(() => { const f = window.cornerFixture; f.editor.scene().wardrobes.pop(); f.render(); });
     assert.equal(await page.locator('.corner-width').count(), 0);
     assert.match(await page.locator('.scrub-w').textContent(), /1179 mm/);
