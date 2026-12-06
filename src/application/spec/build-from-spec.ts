@@ -29,7 +29,11 @@ import { sketchProblems } from '../../domain/sketch/sketch-rules';
 export type SpecBuild = { ok: true; project: ProjectDocument; report: SceneReport } | { ok: false; problems: SpecProblem[] };
 
 /** Sizes a wardrobe can be, as the editor's own size controls allow. */
-const RANGE = { width: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], height: [40, MAX_OUTER_HEIGHT], depth: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] } as const;
+export const WARDROBE_SPEC_DIMENSIONS = {
+  width: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH],
+  height: [40, MAX_OUTER_HEIGHT],
+  depth: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH],
+} as const;
 
 /**
  * Builds a design from a spec (domain/spec/design-spec.ts) with the editor's own commands, in order: the
@@ -75,8 +79,8 @@ export function buildFromSpec(spec: DesignSpec, id: string): SpecBuild {
   // The wardrobes, one by one, each against its wall or beside the others.
   spec.wardrobes?.forEach((w, k) => {
     const path = `wardrobes[${k}]`;
-    for (const [key, [lo, hi]] of Object.entries(RANGE)) {
-      const v = w[key as keyof typeof RANGE];
+    for (const [key, [lo, hi]] of Object.entries(WARDROBE_SPEC_DIMENSIONS)) {
+      const v = w[key as keyof typeof WARDROBE_SPEC_DIMENSIONS];
       if (v !== undefined && (v < lo || v > hi)) problems.push({ path: `${path}.${key}`, message: `A wardrobe's ${key} must be ${lo}–${hi} cm.` });
     }
     if (w.against !== undefined && !scene.studio?.walls.some(x => x.id === wallId(w.against!))) {

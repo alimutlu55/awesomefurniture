@@ -60,6 +60,15 @@ if (preview) {
   previewObserver.observe(preview);
 }
 
-document.querySelectorAll<HTMLInputElement>('.kitchen-comparison input').forEach(input => {
+document.querySelectorAll<HTMLInputElement>('.kitchen-comparison input, .wardrobe-comparison input').forEach(input => {
   input.addEventListener('input', () => input.parentElement!.style.setProperty('--reveal', input.value + '%'));
 });
+const wardrobePlanner = document.querySelector<HTMLElement>('[data-wardrobe-planner]');
+if (wardrobePlanner) {
+  const slider = wardrobePlanner.querySelector<HTMLInputElement>('.wardrobe-comparison input')!;
+  slider.addEventListener('input', () => slider.setAttribute('aria-valuetext', `${slider.value}% technical drawing`));
+  void import('./wardrobe-planner').then(({ mountWardrobePlanner }) => mountWardrobePlanner(wardrobePlanner)).catch(() => {
+    slider.disabled = false;
+    wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live planner could not load. You can still open the example in Studio.';
+  });
+}

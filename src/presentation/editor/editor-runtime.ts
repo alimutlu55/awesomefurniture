@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { reconcileInstallation } from '../../application/projects/installation-reconciliation';
 import { bindKitchenConstruction } from './kitchen-construction-fields';
 import { createClothingWarmup } from '../viewport/clothing-warmup';
@@ -258,7 +259,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); camera.frameMobileInspector(true); },
             closePanels: () => { shell.closeDD(); inspector.hidePop(); elements.app.classList.remove('props-open'); elements.app.classList.add('props-hidden'); } });
         mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray,
-            make, sketch });
+            make, sketch, openDrawings: trigger => drawings.open(trigger) });
         bindKitchenConstruction({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
         bindShareMenu({ dom, shell, model, lifetime, shareLink, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });
@@ -364,6 +365,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             )),
             frameFront: camera.frameFront,
             frameSymmetric: camera.frameSymmetric,
+            /** A scene point in viewport fractions, with (0, 0) at its top left. */
+            projectPoint: (x: number, y: number, z: number) => {
+                const point = new Vector3(x, y, z).project(resources.cam);
+                return { x: (point.x + 1) / 2, y: (1 - point.y) / 2 };
+            },
             dispose: () => viewport.dispose(),
         };
     }
