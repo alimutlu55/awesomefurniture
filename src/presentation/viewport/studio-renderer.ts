@@ -119,6 +119,20 @@ export function createStudioRenderer(scene: THREE.Scene) {
     drawSelection();
   }
 
+  /** A mirror reflects the room as it stands, not as the view cuts it open: while it renders its reflection every wall
+   * stands full height and the ceiling closes the room (front-surface.ts), then the view's lowered walls come back. */
+  scene.userData.wholeRoom = () => {
+    const lifts = walls.map(v => v.lift), roof = ceiling?.visible;
+    for (const view of walls) setLift(view, 1);
+    if (ceiling) ceiling.visible = true;
+    return () => {
+      walls.forEach((view, i) => setLift(view, lifts[i]!));
+      if (ceiling && roof !== undefined) ceiling.visible = roof;
+      // The reflection's render moved the walls' world matrices to full height; the view's own render, which is under
+      // way, draws with them, so they are put back now.
+      root.updateMatrixWorld(true);
+    };
+  };
   /** Lowers the walls whose room side faces away from the camera, smoothly so orbiting never flickers. */
   function frame(camera: THREE.Camera, dt: number) {
     const k = 1 - Math.exp(-dt * 12), to = new THREE.Vector3(), stub = stubFor(-camera.getWorldDirection(new THREE.Vector3()).y);

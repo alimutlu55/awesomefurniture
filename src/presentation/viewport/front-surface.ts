@@ -11,14 +11,20 @@ export function decorateFront(outline: readonly Point2[], depth: number, z: numb
   const points = outline.map(p => new THREE.Vector2(p.x, p.y));
   if (style?.endsWith('mirror')) {
     const shape = new THREE.Shape(points);
-    const mirror = new Reflector(new THREE.ShapeGeometry(shape), { color: new THREE.Color(style === 'bronze_mirror' ? 0xbca084 : 0xf0f1ef),
+    // Reflector blends its colour over the reflection as an overlay: mid-grey (0x808080) leaves the room as it is, lighter
+    // washes it out to white. Silver is a touch darker and cooler than neutral, as real silvered glass; bronze is warm.
+    const mirror = new Reflector(new THREE.ShapeGeometry(shape), { color: new THREE.Color(style === 'bronze_mirror' ? 0x8f7558 : 0x7a7f83),
       textureWidth: 512, textureHeight: 1024, clipBias: .003 });
     mirror.position.z = z + depth / 2 + .01;
     mirror.userData.planarMirror = true;
+    // A hair in front of the leaf's own face: without an offset the two fight for each pixel and the glass stripes.
+    Object.assign(mirror.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     const renderReflection = mirror.onBeforeRender.bind(mirror);
     mirror.onBeforeRender = (...args) => {
       if (reflecting) return;
-      reflecting = true; try { renderReflection(...args); } finally { reflecting = false; }
+      // The whole room, walls the view lowers included (studio-renderer.ts), so the mirror never shows the room cut open.
+      const restore = (args[1].userData.wholeRoom as (() => () => void) | undefined)?.();
+      reflecting = true; try { renderReflection(...args); } finally { reflecting = false; restore?.(); }
     };
     (mirror.material as THREE.Material).addEventListener('dispose', () => mirror.getRenderTarget().dispose());
     parent.add(mirror);
