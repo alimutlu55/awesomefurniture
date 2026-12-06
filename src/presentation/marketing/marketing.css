@@ -726,13 +726,14 @@ header [data-wardrobe-open] { white-space: nowrap; }
 }
 .wardrobe-sketch > .sk-svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; }
 .wardrobe-undo {
-  position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
-  border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+  position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 0; border-radius: 10px; background: transparent; color: var(--mute); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.wardrobe-undo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wardrobe-undo svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .wardrobe-undo[hidden] { display: none; }
-.wardrobe-undo:hover { border-color: var(--accent); }
+.wardrobe-undo:active { color: var(--ink); }
+@media (hover: hover) { .wardrobe-undo:hover { color: var(--ink); } }
+.wardrobe-undo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 [data-wardrobe-open][aria-disabled="true"] { opacity: .5; cursor: default; transform: none; }
 .wardrobe-planner-status.is-bad { color: #c4453a; }
 .wardrobe-planner-status { margin: 14px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
