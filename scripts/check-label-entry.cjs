@@ -15,7 +15,9 @@ const engine=process.env.LABEL_BROWSER==='webkit'?webkit:chromium;
   const el=id=>page.locator(`[data-editor-id="${id}"]`),size=()=>page.evaluate(()=>{const w=window.furnidraw.describe().wardrobes[0];return {w:w.width,h:w.height,d:w.depth};});
   await page.waitForTimeout(500);await selectFurniture(page,{touch});
   const before=await size();
-  for(const key of ['w','d','h']){
+  // Depth only reads on the model (its label lies across the fittings); it is typed in Size below.
+  assert.equal(await page.locator('.scrub-d:visible').getAttribute('role'),'meter','The depth measurement lets taps through to the model');
+  for(const key of ['w','h']){
    const badge=page.locator(`.scrub-${key}:visible`);await badge.waitFor();
    assert.equal(await badge.getAttribute('role'),'slider','The '+key+' measurement is a control');
    assert.equal(Number(await badge.getAttribute('aria-valuenow')),before[key]);

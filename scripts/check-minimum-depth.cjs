@@ -14,7 +14,7 @@ const {openSize,setSize}=require('./lib/size-field.cjs');
   await page.goto((process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173')+'/editor.html#spec='+encodeURIComponent(JSON.stringify(spec)));
   const el=id=>page.locator(`[data-editor-id="${id}"]`),depth=()=>page.evaluate(()=>window.furnidraw.describe().wardrobes[0].depth);
   await el('c').waitFor({state:'visible'});await page.waitForFunction(()=>window.furnidraw?.describe().wardrobes[0]?.depth===60);
-  // A tap chooses the wardrobe: its measurements show, read-only.
+  // A tap chooses the wardrobe: its measurements show; depth only reads, it is set in Size.
   await el('c').click();
   const badge=page.locator('.scrub-d:visible');await badge.waitFor();
   assert.equal(await badge.getAttribute('role'),'meter');assert.equal(await badge.getAttribute('aria-valuemin'),'15');

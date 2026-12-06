@@ -1,7 +1,8 @@
 # Direct canvas dimension and shelf gestures
 
-Cabinet dimension pills now act as scrubbers. Drag Width/Depth left or right,
-and Height up or down. On stepped/sloped wardrobes each height pill changes its
+Cabinet dimension pills now act as scrubbers. Drag Width left or right,
+and Height up or down. Depth only reads: seen from the front its pill lies across the
+fittings, so taps there must reach them; depth is set in Size. On stepped/sloped wardrobes each height pill changes its
 own front edge while preserving the opposite edge. Upward edits raise the matching rear edge where ceiling clearance allows; downward edits lower a higher matching rear edge to follow the front. Direct rear edits remain independent.
 Keyboard arrows change a millimetre (Shift: a centimetre); Home/End request the range
 limits. A drag moves in whole centimetres, or millimetres with Shift. Physics can stop a request earlier. Interactive pills stay above the
