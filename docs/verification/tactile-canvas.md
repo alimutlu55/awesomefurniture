@@ -3,8 +3,8 @@
 Cabinet dimension pills now act as scrubbers. Drag Width/Depth left or right,
 and Height up or down. On stepped/sloped wardrobes each height pill changes its
 own front edge while preserving the opposite edge. Upward edits raise the matching rear edge where ceiling clearance allows; downward edits lower a higher matching rear edge to follow the front. Direct rear edits remain independent.
-Keyboard arrows change a centimetre (Shift: five); Home/End request the range
-limits. Physics can stop a request earlier. Interactive pills stay above the
+Keyboard arrows change a millimetre (Shift: a centimetre); Home/End request the range
+limits. A drag moves in whole centimetres, or millimetres with Shift. Physics can stop a request earlier. Interactive pills stay above the
 toolbar after camera zoom.
 
 Two touch contacts starting together in the same visible bay select its shelf

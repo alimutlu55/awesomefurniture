@@ -66,6 +66,8 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
         if (b.max !== undefined) input.max = shown(b.max);
         input.setAttribute('aria-label', el.getAttribute('aria-label') ?? 'Measurement in ' + lengthUnit(unit).name.toLowerCase());
         b.begin(); feedback.begin(initial); active(b.id); el.classList.add('is-editing');
+        // What the badge showed comes back when the field closes, whether or not the view redraws it.
+        const content = [...el.childNodes];
         el.removeAttribute('role'); el.replaceChildren(input);
         let done = false;
         const finish = (cancel = false) => {
@@ -74,6 +76,7 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
             if (!cancel && Number.isFinite(value)) { const actual = b.preview(value - initial); if (actual !== null) feedback.tick(actual); }
             const changed = b.finish(cancel || !Number.isFinite(value)); active(null);
             el.classList.remove('is-editing');
+            if (input.parentNode === el) el.replaceChildren(...content);
             const next = refresh(b, true); if (changed) feedback.settle(next);
         };
         entry = { cancel: () => finish(true) };
@@ -115,7 +118,8 @@ export function bindMeasurementBadges({ layer, boundary, windowEvents, lifetime,
         e.preventDefault(); e.stopImmediatePropagation();
         const pixels = drag.binding.orientation === 'vertical' ? drag.y - e.clientY : e.clientX - drag.x;
         if (!drag.moved && Math.abs(pixels) < 5) return;
-        drag.moved = true; drag.delta = Math.round(pixels * (e.shiftKey ? .1 : .35));
+        // Whole centimetres as it is dragged; Shift for millimetres (one every 3 px).
+        drag.moved = true; drag.delta = e.shiftKey ? Math.round(pixels / 3) / 10 : Math.round(pixels * .35);
         if (!queued) { queued = true; lifetime.frame(() => { queued = false; flush(); }); }
     }, true);
     lifetime.listen(layer, 'pointerup', raw => { if (drag?.pointer === (raw as PointerEvent).pointerId) { raw.stopImmediatePropagation(); finish(); } }, true);
