@@ -701,7 +701,6 @@ footer .wrap > span { min-width: 0; }
 .wardrobe-hero .breadcrumb { margin-bottom: 24px; }
 .wardrobe-hero-grid { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 52px); align-items: start; }
 .wardrobe-hero-action { display: grid; gap: 9px; justify-items: start; margin-top: 20px; }
-.wardrobe-hero-action p { margin: 0; color: var(--muted); font-size: 14px; }
 header [data-wardrobe-open] { white-space: nowrap; }
 [data-wardrobe-open][aria-disabled="true"] { opacity: .6; cursor: default; transform: none; }
 .wardrobe-measurements { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -730,28 +729,6 @@ header [data-wardrobe-open] { white-space: nowrap; }
 .wardrobe-comparison[data-drawing-only] + .wardrobe-comparison-legend > :last-child { display: none; }
 .wardrobe-comparison-legend { display: flex; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; margin-top: 9px; color: var(--muted); font-size: 12px; }
 .wardrobe-comparison-legend [data-wardrobe-size] { color: var(--ink); font-variant-numeric: tabular-nums; }
-.wardrobe-example { margin: 0 0 56px; padding-top: 24px; border-top: 1px solid var(--line); }
-.wardrobe-example h2 { margin: 0; font-size: clamp(26px, 3.2vw, 36px); }
-.wardrobe-example > p { margin: 6px 0 20px; color: var(--muted); }
-.wardrobe-example-outputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.wardrobe-example-outputs figure { min-width: 0; margin: 0; }
-.wardrobe-example-outputs img, .wardrobe-example-sheet {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 24 / 19;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  object-fit: cover;
-}
-.wardrobe-example-sheet { display: grid; align-items: center; padding: clamp(8px, 2.4vw, 30px); }
-.wardrobe-example-sheet table { width: 100%; border-collapse: collapse; font-size: clamp(11px, 1.3vw, 15px); }
-.wardrobe-example-sheet th, .wardrobe-example-sheet td { padding: .5em .25em; border-bottom: 1px solid var(--line); text-align: left; }
-.wardrobe-example-sheet tbody th { font-weight: 400; }
-.wardrobe-example-sheet td { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.wardrobe-example-sheet th:last-child, .wardrobe-example-sheet td:last-child { text-align: right; }
-.wardrobe-example-outputs figcaption { margin-top: 8px; color: var(--ink); font-size: 14px; font-weight: 600; }
 .guide-content { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 48px; align-items: start; }
 .guide-content.information-content { display: block; max-width: 78ch; }
 .guide-article section + section { margin-top: 40px; }
@@ -781,10 +758,6 @@ header [data-wardrobe-open] { white-space: nowrap; }
   .guides-nav { font-size: 12px; }
   .guide-hero h1 { font-size: 40px; }
   .wardrobe-hero h1 { font-size: clamp(32px, 10vw, 40px); }
-  .wardrobe-example-outputs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; }
-  .wardrobe-example-model { grid-column: 1 / -1; }
-  .wardrobe-example-sheet { padding-inline: 5px; }
-  .wardrobe-example-outputs figcaption { font-size: 13px; }
 }
 @media (max-width: 360px) {
   header [data-wardrobe-open] { white-space: normal; }

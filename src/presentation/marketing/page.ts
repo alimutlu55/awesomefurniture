@@ -233,36 +233,6 @@ function renderBody(text: string): string {
   return e(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
 }
 
-function wardrobeExample(): string {
-  return `<section class="wardrobe-example" aria-labelledby="wardrobe-example-title">
-    <h2 id="wardrobe-example-title">What you get from one design</h2>
-    <p>A 2.4 m fitted wardrobe planned around a clothes count.</p>
-    <div class="wardrobe-example-outputs">
-      <figure class="wardrobe-example-model">
-        <img src="/assets/wardrobe-example/studio.webp" width="960" height="760" alt="Four-bay oak wardrobe in FurniDraw Studio, with hanging rails, drawers and shoe shelves">
-        <figcaption>3D design</figcaption>
-      </figure>
-      <figure>
-        <img src="/assets/wardrobe-example/front-elevation.webp" width="800" height="634" alt="Dimensioned front elevation of the same four-bay wardrobe">
-        <figcaption>Dimensioned drawing</figcaption>
-      </figure>
-      <figure>
-        <div class="wardrobe-example-sheet">
-          <table aria-label="Example cutting list for 18 mm panels">
-            <thead><tr><th scope="col">Part</th><th scope="col">Size (mm)</th><th scope="col">Qty</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Top</th><td>2400 × 600</td><td>1</td></tr>
-              <tr><th scope="row">Side</th><td>2382 × 600</td><td>2</td></tr>
-              <tr><th scope="row">Base</th><td>2364 × 595</td><td>1</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <figcaption>Cut list excerpt</figcaption>
-      </figure>
-    </div>
-  </section>`;
-}
-
 function wardrobePlanner(c: MarketingCopy, guide: Guide, breadcrumb: string): string {
   const example = wardrobePlannerHref(c.lang, wardrobePlannerSpec(WARDROBE_EXAMPLE_SIZE));
   const measurement = (key: keyof typeof WARDROBE_EXAMPLE_SIZE, label: string) => {
@@ -286,7 +256,6 @@ function wardrobePlanner(c: MarketingCopy, guide: Guide, breadcrumb: string): st
         <p class="wardrobe-planner-status" role="status" data-nosnippet></p>
         <div class="wardrobe-hero-action">
           <a class="btn" data-wardrobe-open href="${e(example)}">Edit this design in 3D ${arrow}</a>
-          <p>Free to design. <a class="text-link" href="/pricing/">Your first technical drawing set is free</a>.</p>
         </div>
       </div>
       <div class="wardrobe-planner-preview" data-nosnippet>
@@ -339,7 +308,6 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
       : `<section class="guide-hero">${breadcrumb}`
         + `<div class="eyebrow">${e(guide.eyebrow)}</div><h1>${e(guide.heading).replace('\n', '<br>')}</h1><p class="sub">${e(guide.intro)}</p>`
         + bylineHtml + `<a class="btn" href="${e(editorHref)}">${e(c.start)} ${arrow}</a></section>`)
-    + (wardrobe ? wardrobeExample() : '')
     + `<div class="guide-content${informational ? ' information-content' : ''}"><article class="guide-article">${guide.sections.map(s =>
       `<section><h2>${e(s.title)}</h2><p>${renderBody(s.body)}</p>${s.list ? `<ul>${s.list.map(t => `<li>${renderBody(t)}</li>`).join('')}</ul>` : ''}</section>`).join('')}`
     + hubGrid
