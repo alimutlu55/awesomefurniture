@@ -155,6 +155,16 @@ svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter
 @media(max-width:374px){
  #app:has(#designs-back:not([hidden])) #topright #fitchip>span:not(.badge){display:none}
 }
+/* At 320 px the back, Studio and Furniture group and the light, AI image and menu group cannot both keep 44 px
+   widths: they ran into each other and Furniture covered the light button. Each gives up a few pixels of width
+   (heights stay 44 px). */
+@media(max-width:340px){
+ #view-modes{gap:0}
+ #view-modes #designs-back{width:36px;min-width:36px}
+ #view-modes [data-view-mode]{padding-inline:6px!important;font-size:11px}
+ #topright{gap:0}
+ #topright :is(.xp-day-button,.ai-image-button,#fitchip,#menu-btn),#topright #topleft{width:38px;min-width:38px}
+}
 /* A room piece's turn handle is a wardrobe's turn handle; Studio hides the wardrobe's, not this one. */
 #app[data-view-mode="studio"] #labels .ground-rotate.piece-turn{display:flex!important}
 #labels[data-room-drag] .ground-rotate.piece-turn:not(.dragging){display:none!important}
