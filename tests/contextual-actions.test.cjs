@@ -1,13 +1,20 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {contextualActions,wardrobeMoreActions,itemMoreActions,furnitureMoreActions,furnitureMenus,roomPieceMoreActions}=require('../src/domain/wardrobe/contextual-actions.js');
+const {contextualActions,wardrobeMoreActions,itemMoreActions,furnitureMoreActions,furnitureMenus,furnitureMoreFor,roomPieceMoreActions}=require('../src/domain/wardrobe/contextual-actions.js');
 const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
 const toilet=fixturePiece({id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Auto design and Sketch (redrawing from the front) are available for wardrobes, but not kitchen cabinets.
-const FURNITURE_TOOLS=['add-item','resize','make','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','sketch','make','more']],['kitchen',FURNITURE_TOOLS],['item',['replace','resize','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
+const FURNITURE_TOOLS=['add-item','resize','make','drawings','more'];
+for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','sketch','make','drawings','more']],['kitchen',FURNITURE_TOOLS],['item',['replace','resize','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
+test('compact wardrobe keeps Sketch and Drawings visible and puts Auto design first in More',()=>{
+ assert.deepEqual(contextualActions('wardrobe',undefined,true).map(([key])=>key),['add-item','resize','sketch','make','drawings','more','undo','redo']);
+ assert.deepEqual(furnitureMoreFor('wardrobe',true),[['auto','Auto design'],...wardrobeMoreActions]);
+ assert.deepEqual(furnitureMoreFor('wardrobe'),wardrobeMoreActions);
+ assert.deepEqual(furnitureMoreFor('kitchen',true),furnitureMoreActions.kitchen);
+ assert.equal(furnitureMoreFor('item',true),undefined);
+});
 test('Make holds the toolbar while it is open: Done first, then its own tools; View lists the views, looks, opening the doors and part numbers',()=>{
  const {makeViewActions}=require('../src/domain/wardrobe/contextual-actions.js');
  assert.deepEqual(contextualActions('make').map(([key])=>key),['make-done','make-assembly','make-fronts','make-measures','make-view','make-parts','undo','redo']);

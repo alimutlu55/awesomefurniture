@@ -63,7 +63,7 @@ const assert=require('node:assert/strict');
   {
    assert.equal(await el('props-btn').isVisible(),false);
    assert.equal(await toolbar.getAttribute('data-context'),'none');
-   // Nothing selected: Add opens a tab per kind of furniture. Auto design is in a selected wardrobe's Interior menu.
+   // Nothing selected: Add opens a tab per kind of furniture. Auto design is in a selected wardrobe's More menu.
    assert.equal(await el('launch-wizard').isVisible(),false);
    assert.equal(await el('add-furniture-btn').isVisible(),true);
    const checkActionSlots=async()=>{
@@ -78,13 +78,18 @@ const assert=require('node:assert/strict');
    await checkActionSlots();
    await selected();
    assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
-   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','sketch','make','more']);
+   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['add-item','resize','sketch','make','drawings','more']);
    assert.equal(await page.locator('.lbl.add').isVisible(),true,'First tap shows internal Add item');
    await toolbar.locator('[data-action="add-item"]').click();
    assert.equal(await el('pop2').isVisible(),true,'Add item opens the fitting catalogue');
    assert.equal(await el('pop2').getAttribute('data-add-context'),null,'The catalogue adds to the selected furniture');
    await el('px').click();
-   assert.equal(await toolbar.locator('[data-action="auto"]').isVisible(),true,'Auto design is in the toolbar');
+   assert.equal(await toolbar.locator('[data-action="auto"]').count(),0,'Auto design leaves the compact toolbar');
+   await toolbar.locator('[data-action="drawings"]').click();
+   const drawings=page.getByRole('dialog',{name:'Technical drawings'});
+   await drawings.getByRole('img',{name:'1 Plan',exact:true}).waitFor();
+   await drawings.getByRole('button',{name:'Close technical drawings'}).click();
+   assert.equal(await toolbar.locator('[data-action="drawings"]').evaluate(e=>e.getRootNode().activeElement===e),true,'Drawings restores focus to its shortcut');
    if(width===390) await page.screenshot({path:'/tmp/contextual-selected.png'});
    await checkActionSlots();
    await toolbar.locator('[data-action="resize"]').click();await page.waitForTimeout(320);
@@ -238,7 +243,10 @@ const assert=require('node:assert/strict');
    await selected();
    assert.equal(await toolbar.getAttribute('data-context'),'wardrobe','Tapping the wardrobe selects it');
    await page.emulateMedia({reducedMotion:'no-preference'});
-   await toolbar.locator('[data-action="auto"]').click();await page.waitForTimeout(330);
+   await toolbar.locator('[data-action="more"]').click();
+   await page.getByRole('menuitem',{name:'Auto design',exact:true}).click();
+   await el('wizard').waitFor();
+   await page.waitForTimeout(330);
    const sheet=el('wizard').locator('.wizard-shell'),box=await sheet.boundingBox();
    assert.ok(Math.abs(box.height-height*.85)<2,'Auto design opens at 85%');
    const exitCount=await el('close-wizard').evaluate(button=>{

@@ -31,7 +31,11 @@ const baseURL = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
   // A design opens with nothing chosen; a tap on the wardrobe chooses it.
   await selectFurniture(page);await waitLayout();
   assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
-  assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','sketch','make','more']);
+  assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','sketch','make','drawings','more']);
+  await action('drawings').click();
+  const drawings=page.getByRole('dialog',{name:'Technical drawings'});
+  await drawings.getByRole('img',{name:'1 Plan',exact:true}).waitFor();
+  await drawings.getByRole('button',{name:'Close technical drawings'}).click();
   await action('resize').click();await waitLayout();
   assert.equal(await toolbar.isVisible(),false,'Focused sizing hides the desktop toolbar');
   assert.equal(await el('view-modes').isVisible(),false);
