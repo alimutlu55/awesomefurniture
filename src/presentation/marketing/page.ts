@@ -8,6 +8,8 @@ import { STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH, starterDesignHref } fr
 import { stageSvg } from './stage-art';
 import { homeCopy, type HomeCopy } from './home-copy';
 import { languageMenu } from './language-menu';
+import { WARDROBE_SPEC_DIMENSIONS } from '../../application/spec/build-from-spec';
+import { WARDROBE_EXAMPLE_SIZE, wardrobePlannerHref, wardrobePlannerSpec } from './wardrobe-planner-spec';
 
 const arrow = '<span aria-hidden="true">↗</span>';
 
@@ -261,6 +263,48 @@ function wardrobeExample(): string {
   </section>`;
 }
 
+function wardrobePlanner(c: MarketingCopy, guide: Guide, breadcrumb: string): string {
+  const example = wardrobePlannerHref(c.lang, wardrobePlannerSpec(WARDROBE_EXAMPLE_SIZE));
+  const measurement = (key: keyof typeof WARDROBE_EXAMPLE_SIZE, label: string) => {
+    const [min, max] = WARDROBE_SPEC_DIMENSIONS[key];
+    return `<label for="planner-${key}"><span>${label}</span><input id="planner-${key}" name="${key}" type="number"
+      inputmode="decimal" min="${min}" max="${max}" step="0.1" value="${WARDROBE_EXAMPLE_SIZE[key]}" required></label>`;
+  };
+  return `<section class="guide-hero wardrobe-hero" data-wardrobe-planner>
+    ${breadcrumb}
+    <div class="wardrobe-hero-grid">
+      <div>
+        <div class="eyebrow">${e(guide.eyebrow)}</div>
+        <h1>Design a fitted wardrobe online.</h1>
+        <p class="sub">Enter your measurements and see a realistic 3D wardrobe and its dimensioned drawing. Take the plan to your joiner or build it yourself.</p>
+        <fieldset class="wardrobe-measurements" disabled data-nosnippet>
+          <legend>Wardrobe dimensions <span>(cm)</span></legend>
+          <div class="wardrobe-measurement-inputs">
+            ${measurement('width', 'Width')}${measurement('height', 'Height')}${measurement('depth', 'Depth')}
+          </div>
+        </fieldset>
+        <p class="wardrobe-planner-status" role="status" data-nosnippet></p>
+        <div class="wardrobe-hero-action">
+          <a class="btn" data-wardrobe-open href="${e(example)}">Edit this design in 3D ${arrow}</a>
+          <p>Free to design. <a class="text-link" href="/pricing/">Your first technical drawing set is free</a>.</p>
+        </div>
+      </div>
+      <div class="wardrobe-planner-preview" data-nosnippet>
+        <div class="wardrobe-comparison">
+          <img class="wardrobe-render-fallback" src="/assets/wardrobe-example/studio.webp" width="960" height="760" alt="Example rendered fitted wardrobe">
+          <div class="wardrobe-viewport" data-wardrobe-render role="img" aria-label="3D render of the fitted wardrobe" hidden></div>
+          <div class="wardrobe-drawing model-layer" data-wardrobe-drawing>
+            <img src="/assets/wardrobe-example/front-elevation.webp" width="800" height="634" alt="Front elevation of the example wardrobe, dimensioned in millimetres">
+          </div>
+          <span class="compare-line" aria-hidden="true"></span><b class="wardrobe-compare-handle" aria-hidden="true">‹ ›</b>
+          <input type="range" min="0" max="100" value="50" aria-label="Reveal more of the technical drawing" aria-valuetext="50% technical drawing" disabled>
+        </div>
+        <div class="wardrobe-comparison-legend"><span>Technical drawing</span><span data-wardrobe-size>240 × 240 × 60 cm</span><span>Realistic 3D</span></div>
+      </div>
+    </div>
+  </section>`;
+}
+
 export function guideBody(c: MarketingCopy, guide: Guide): string {
   const informational = informationPages.some(page => page.slug === guide.slug);
   const kitchen = guide.slug === 'kitchen-cabinet-design-software';
@@ -269,6 +313,7 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
   // who saw the welcome left it at its first question (analytics, November 2026).
   const starter = guide.starter ?? (kitchen ? { kind: 'kitchen' as const } : { kind: 'wardrobe' as const, width: STARTER_WARDROBE_WIDTH.initial, shape: guide.shape });
   const editorHref = informational ? `/editor/?lang=${c.lang}` : starterDesignHref(c.lang, starter);
+  const studioHref = wardrobe ? wardrobePlannerHref(c.lang, wardrobePlannerSpec(WARDROBE_EXAMPLE_SIZE)) : editorHref;
   const h = homeCopy(c.lang);
   const isGuideArticle = guide.slug.startsWith('guides/');
   const breadcrumb = `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">FurniDraw</a><span aria-hidden="true"> / </span>`
@@ -288,16 +333,12 @@ export function guideBody(c: MarketingCopy, guide: Guide): string {
   return `<a class="skip-link" href="#main">${e(c.skip)}</a><header><div class="wrap nav"><a class="logo" href="/">FurniDraw<i>.</i></a>`
     + `<nav aria-label="FurniDraw"><a class="l" href="/">Home</a><a class="l" href="/pricing/">${e(h.pricingLabel)}</a>`
     + `<a class="guides-nav" href="/guides/">Guides</a>${languageMenu(c)}`
-    + `<a class="btn sm" href="${e(editorHref)}">Open the studio ↗</a></nav></div></header>`
+    + `<a class="btn sm"${wardrobe ? ' data-wardrobe-open' : ''} href="${e(studioHref)}">Open the studio ↗</a></nav></div></header>`
     + `<main id="main" class="guide-page wrap">`
-    + `<section class="guide-hero${wardrobe ? ' wardrobe-hero' : ''}">${breadcrumb}`
-    + `<div class="eyebrow">${e(guide.eyebrow)}</div><h1>${e(guide.heading).replace('\n', '<br>')}</h1><p class="sub">${e(guide.intro)}</p>`
-    + bylineHtml
-    + (wardrobe
-      ? `<div class="wardrobe-hero-action"><a class="btn" href="${e(editorHref)}">Design your wardrobe ${arrow}</a>`
-        + `<p>Design for free. <a class="text-link" href="/pricing/">Exports use credits</a>.</p></div>`
-      : `<a class="btn" href="${e(editorHref)}">${e(c.start)} ${arrow}</a>`)
-    + `</section>`
+    + (wardrobe ? wardrobePlanner(c, guide, breadcrumb)
+      : `<section class="guide-hero">${breadcrumb}`
+        + `<div class="eyebrow">${e(guide.eyebrow)}</div><h1>${e(guide.heading).replace('\n', '<br>')}</h1><p class="sub">${e(guide.intro)}</p>`
+        + bylineHtml + `<a class="btn" href="${e(editorHref)}">${e(c.start)} ${arrow}</a></section>`)
     + (wardrobe ? wardrobeExample() : '')
     + `<div class="guide-content${informational ? ' information-content' : ''}"><article class="guide-article">${guide.sections.map(s =>
       `<section><h2>${e(s.title)}</h2><p>${renderBody(s.body)}</p>${s.list ? `<ul>${s.list.map(t => `<li>${renderBody(t)}</li>`).join('')}</ul>` : ''}</section>`).join('')}`

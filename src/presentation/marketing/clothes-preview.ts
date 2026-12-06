@@ -2,6 +2,15 @@ import { mountEditor } from '../editor/mount-editor';
 import { buildInBackground } from '../experience/spec-worker-client';
 import { space, spaceSpec } from '../experience/spaces';
 import { projectToScene } from '../../application/projects/editor-mapper';
+import type { EditorScene } from '../../application/projects/editor-scene';
+
+export function mountPreviewEditor(root: HTMLElement, initialScene: EditorScene | undefined) {
+  const editor = mountEditor({ root, initialScene, cameraPerspective: 'front', backdrop: 'scene' });
+  const style = root.ownerDocument.createElement('style');
+  style.textContent = '[data-editor-id="app"] > :not([data-editor-id="view"]), [data-editor-id="view"] > :not(canvas){display:none!important}';
+  root.shadowRoot!.append(style);
+  return editor;
+}
 
 export function mountPreview(root: HTMLElement) {
   const host = root.querySelector<HTMLElement>('.preview-host')!;
@@ -19,12 +28,7 @@ export function mountPreview(root: HTMLElement) {
       if (id !== revision) return;
       if (!result?.ok) throw Error();
       if (editor) editor.replaceDesign(result.project);
-      else {
-        editor = mountEditor({ root: host, initialScene: projectToScene(result.project), cameraPerspective: 'front', backdrop: 'scene' });
-        const style = document.createElement('style');
-        style.textContent = '[data-editor-id="app"] > :not([data-editor-id="view"]), [data-editor-id="view"] > :not(canvas){display:none!important}';
-        host.shadowRoot!.append(style);
-      }
+      else editor = mountPreviewEditor(host, projectToScene(result.project));
       void editor.playAssembly();
       total.value = String(Object.values(counts).reduce((sum, count) => sum + count, 0));
       status.hidden = true;

@@ -112,6 +112,7 @@ export function mountEditor({ root, initialScene, shareLink, onBack, credits, ac
             preview: mountedEditor.preview,
             frameFront: mountedEditor.frameFront,
             frameSymmetric: mountedEditor.frameSymmetric,
+            projectPoint: mountedEditor.projectPoint,
             dispose() {
                 if (disposed)
                     return;

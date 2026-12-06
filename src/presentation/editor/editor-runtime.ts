@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { reconcileInstallation } from '../../application/projects/installation-reconciliation';
 import { bindKitchenConstruction } from './kitchen-construction-fields';
 import { createClothingWarmup } from '../viewport/clothing-warmup';
@@ -364,6 +365,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             )),
             frameFront: camera.frameFront,
             frameSymmetric: camera.frameSymmetric,
+            /** A scene point in viewport fractions, with (0, 0) at its top left. */
+            projectPoint: (x: number, y: number, z: number) => {
+                const point = new Vector3(x, y, z).project(resources.cam);
+                return { x: (point.x + 1) / 2, y: (1 - point.y) / 2 };
+            },
             dispose: () => viewport.dispose(),
         };
     }
