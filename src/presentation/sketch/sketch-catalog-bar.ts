@@ -7,7 +7,7 @@ import { sketchCanvasMarkup } from './sketch-canvas';
  * sheet's (`data-sketch-template`). */
 const pictures = new Map<string, string>();
 
-function picture(id: string): string {
+export function catalogPicture(id: string): string {
   const cached = pictures.get(id);
   if (cached) return cached;
   const t = SKETCH_CATALOG.find(x => x.id === id)!, drawing = drawingFromSketch(t.sketch), seen = recognize(drawing);
@@ -24,5 +24,5 @@ export function catalogMarkup(group: SketchCatalogGroup): string {
     + `<div class="skb-tabs" role="tablist">${SKETCH_CATALOG_GROUPS.map(g =>
       `<button type="button" role="tab" data-catalog-group="${g.key}" aria-selected="${g.key === group}">${esc(g.label)}</button>`).join('')}</div>`
     + `<div class="skb-cards">${SKETCH_CATALOG.filter(t => t.group === group).map(t =>
-      `<button type="button" class="skb-card" data-sketch-template="${t.id}">${picture(t.id)}<span>${esc(t.name)}</span></button>`).join('')}</div>`;
+      `<button type="button" class="skb-card" data-sketch-template="${t.id}">${catalogPicture(t.id)}<span>${esc(t.name)}</span></button>`).join('')}</div>`;
 }

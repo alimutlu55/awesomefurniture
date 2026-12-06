@@ -55,15 +55,7 @@ export function startMarketing({ track }: { track: TrackEvent }): boolean {
   });
   document.addEventListener('visibilitychange', reconcileFilms);
 
-  const preview = document.querySelector<HTMLElement>('.wardrobe-preview');
-  if (preview) {
-    const previewObserver = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      previewObserver.disconnect();
-      void import('./clothes-preview').then(({ mountPreview }) => mountPreview(preview));
-    }, { rootMargin: '200px 0px' });
-    previewObserver.observe(preview);
-  }
+  if (document.querySelector('main.home')) void import('./home-motion').then(({ mountHomeMotion }) => mountHomeMotion(document));
 
   document.querySelectorAll<HTMLInputElement>('.kitchen-comparison input').forEach(input => {
     input.addEventListener('input', () => input.parentElement!.style.setProperty('--reveal', input.value + '%'));
