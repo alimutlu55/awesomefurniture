@@ -9,9 +9,9 @@ import { measureNumber, unitSuffix } from './editor-format.js';
  * hint shown on each card, and a one-line description of the space. This is presentation copy; the
  * sizing rules it asks come from the wardrobe rules (domain/geometry/wardrobe-rules).
  * @param {import('../../domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
- * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules */
+ * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules */
 export function createAddSuggestions(getDesign, rules) {
-    const { edgeGap, effectiveMin, itemFeasible, sectionSpaceMeasurements, spaceSpan } = rules;
+    const { edgeGap, effectiveMin, itemFeasible, fitShortfall, sectionSpaceMeasurements, spaceSpan } = rules;
     function addSuggestions() {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
@@ -29,12 +29,13 @@ export function createAddSuggestions(getDesign, rules) {
                 }
             }
             else {
-                const m = MODS[k], mn = effectiveMin(k), front = (k === 'short' || k === 'long') && getDesign().d < 55, needW = front ? 55 : m.w, needD = front ? 35 : m.d;
+                const m = MODS[k], mn = effectiveMin(k), front = (k === 'short' || k === 'long') && getDesign().d < 55;
                 fit = itemFeasible(k, w) && ((mn <= H + .01 && !!spaceSpan(getDesign().sel, sp, mn, front ? 55 : m.w)) || !!edgeGap(k));
                 if (!fit) {
                     const needs = (cm, what) => 'Needs ' + measureNumber(cm) + unitSuffix() + ' ' + what;
-                    hint = k === 'lift' && !getDesign().profile.allowLift ? 'Pull-down is off' : w < needW - .01 ? needs(needW, 'width')
-                        : getDesign().d < needD ? needs(needD, 'depth') : needs(mn, 'height');
+                    const short = fitShortfall(k, w, Infinity);
+                    hint = short?.what === 'off' ? 'Pull-down is off' : short?.what === 'width' || short?.what === 'depth' ? needs(short.need, short.what)
+                        : short?.what === 'wide' ? 'Up to ' + measureNumber(short.need) + unitSuffix() + ' wide' : needs(mn, 'height');
                 }
                 else {
                     const top = b + mn, ok = k === 'seasonal' || k === 'shelf' || k === 'void' ? true : k === 'short' || k === 'long' ? top - 6 <= reach + .03 : k === 'lift' ? top - 6 - 65 <= reach + .03 : hasTrait(k, 'drawerBox') ? top <= Math.min(reach, dMax) + .03 : top <= reach + .03;
