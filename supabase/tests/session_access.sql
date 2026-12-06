@@ -22,6 +22,20 @@ do $$ begin
     raise exception 'Client revision mutation should have failed';
   exception when insufficient_privilege then null; end;
 end $$;
+-- History stays bounded: 30 saves leave the latest 20 revisions (all from today) and nothing older from today.
+insert into public.design_sessions (id, owner_id, document) values
+  ('session-history-fixture', '11111111-1111-4111-8111-111111111111',
+   '{"schemaVersion":1,"id":"session-history-fixture","name":"History","units":"cm","wardrobes":[]}');
+do $$ begin
+  for i in 1..29 loop
+    update public.design_sessions set document = document || jsonb_build_object('name', 'History ' || i)
+      where id = 'session-history-fixture';
+  end loop;
+  if (select count(*) from public.session_revisions where session_id = 'session-history-fixture') <> 20
+    or (select min(revision) from public.session_revisions where session_id = 'session-history-fixture') <> 11 then
+    raise exception 'Revision history was not pruned to the latest 20';
+  end if;
+end $$;
 reset role;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
 set local role authenticated;

@@ -13,7 +13,7 @@ is asked whether to add it to the account (see [accounts.md](accounts.md)). Ther
 | --- | --- |
 | `auth.users` | Guests (anonymous, no email) and accounts (email and password, or Google) |
 | `design_sessions` | Stable session ID, owner, visibility, revision, complete design |
-| `session_revisions` | Immutable snapshots, readable only by the owner |
+| `session_revisions` | Immutable snapshots, readable only by the owner. Each design keeps its latest 20 and, before those, the last of each day it was edited (`20261205120000_prune_session_revisions.sql`) |
 | `session_follows`, `creator_follows` | Reserved relationships for future features; no current UI |
 
 A single owner can own multiple sessions already. The current UI automatically

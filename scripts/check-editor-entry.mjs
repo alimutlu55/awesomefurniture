@@ -60,7 +60,9 @@ try {
     await page.getByRole('button', { name: 'Back to your designs' }).waitFor();
     assert.deepEqual((await pieces()).map(({ product, width }) => [product, width]), [['kitchen', 60]]);
     assert.equal(await welcome.isVisible(), false);
+    // Add furniture opens on its categories: Kitchen cabinets, then a unit.
     await add();
+    await page.locator('[data-fc-category="kitchen"]:visible').click();
     await page.locator('[data-add-kitchen="base"]:visible').click();
     assert.deepEqual((await pieces()).map(({ product }) => product), ['kitchen', 'kitchen']);
     await flush('design_first_work_committed');

@@ -49,22 +49,24 @@ try {
     await page.mouse.click(target.x, target.y);
     assert.equal(await el('toolbar').getAttribute('data-context'), 'wall');
     await page.locator('.contextual-actions [data-action="wall-size"]').click();
-    const input = page.locator('[data-room-field="length"]');
-    assert.equal(await input.count(), 1, 'one existing Length input');
-    assert.equal(await page.locator('.room-fields input[type="number"]').count(), 3, 'no extra size fields');
-    assert.equal(await input.inputValue(), '3280');
+    // The wall's Size: its shape's fields, and its length inside the room.
+    const input = page.locator('[data-shape-field="length"]');
+    assert.equal(await input.count(), 1, 'one Length input');
+    // A length field reads centimetres to the editor and shows the chosen unit: what the person sees is read here.
+    const shown = () => input.evaluate(e => Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get.call(e));
+    assert.equal(await shown(), '3280');
     const before = await page.evaluate(() => structuredClone(window.wallTest.editor.scene()));
     await input.fill('3270'); await input.press('Enter');
     const after = await page.evaluate(() => structuredClone(window.wallTest.editor.scene()));
-    assert.equal(await input.inputValue(), '3270', 'requested millimetres stay accepted');
+    assert.equal(await shown(), '3270', 'requested millimetres stay accepted');
     assert.equal(after.studio.corners.find(c => c.id === 'c1').z, 259);
     assert.deepEqual(after.studio.corners.filter(c => c.id !== 'c1'), before.studio.corners.filter(c => c.id !== 'c1'));
     assert.deepEqual(after.wardrobes, before.wardrobes, 'furniture stays in place');
     await page.screenshot({ path: `output/smart-wall-size/accepted-${width}.png` });
     await page.keyboard.press('ControlOrMeta+z');
-    assert.equal(await input.inputValue(), '3280', 'one undo restores the original length');
+    assert.equal(await shown(), '3280', 'one undo restores the original length');
     await page.keyboard.press('ControlOrMeta+Shift+z');
-    assert.equal(await input.inputValue(), '3270', 'redo restores the accepted length');
+    assert.equal(await shown(), '3270', 'redo restores the accepted length');
     assert.deepEqual(errors, []);
     console.log(`${width}px: existing Length input accepts 3270 mm from the outer end; inner corner, furniture, undo and redo verified.`);
     await page.close();

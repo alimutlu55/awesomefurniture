@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5178', output = 'output/automatic-installation';
 await mkdir(output, { recursive: true });
@@ -59,9 +60,12 @@ try {
     await page.screenshot({ path: output + '/size-' + width + '.png' });
     assert.deepEqual(errors, []); await page.close();
   }
-  const drawing = await browser.newPage({ viewport: { width: 1600, height: 1132 } });
-  await drawing.setContent('<html><body style="margin:0;background:white"><img style="width:1600px;height:auto" src="' + base + '/output/automatic-installation/plan.svg"></body></html>');
-  await drawing.locator('img').evaluate(img => img.decode());
-  await drawing.screenshot({ path: output + '/plan.png' }); await drawing.close();
+  // A plan drawn by hand into output/ is pictured too; nothing in the repository writes it, so it is optional.
+  if (existsSync(output + '/plan.svg')) {
+    const drawing = await browser.newPage({ viewport: { width: 1600, height: 1132 } });
+    await drawing.setContent('<html><body style="margin:0;background:white"><img style="width:1600px;height:auto" src="' + base + '/output/automatic-installation/plan.svg"></body></html>');
+    await drawing.locator('img').evaluate(img => img.decode());
+    await drawing.screenshot({ path: output + '/plan.png' }); await drawing.close();
+  }
   console.log('Automatic installation: app and Size verified at 375 and 1440 px.');
 } finally { await browser.close(); }

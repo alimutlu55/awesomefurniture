@@ -51,7 +51,8 @@ phone), no noisy UI (no label backgrounds, no overlapping text), never claim don
 - **As few handles as possible.** A selected wall shows its two corner dots and "+" on free ends, nothing
   else: the wall, a door or a window is dragged by its own surface (`surface.grab` in `room-wiring.ts`,
   routed from `bindings/canvas.js`). A ceiling shape shows only its depth grip and edge lift on the model; its
-  outline is shaped face on in the **Shape editor** (see below). Lengths are typed by tapping them on the model.
+  outline is shaped face on in the **Shape editor** (see below). Lengths on the model are read-only; a wall's length
+  inside the room is typed in its Size, under **Length** (`shape-editor-backend.ts`, which calls `resizeWallLength`).
 
 ## Files
 
