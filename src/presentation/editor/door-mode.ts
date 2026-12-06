@@ -18,8 +18,9 @@ function thumbnail(piece: EditorState, spaces: readonly DoorArea[], option: Door
 }
 
 /**
- * Placing doors on the chosen piece (More › Doors): a bar takes the toolbar's place with one-tap layouts for the whole
- * piece (no doors, one per bay, top and bottom, lower only, one per space; door-plans.ts), Undo and Done. On the piece,
+ * Doors for the chosen piece, in Doors & handles: one-tap layouts for the whole piece (no doors, one per bay, top and
+ * bottom, lower only, one per space; door-plans.ts), and Draw doors on the piece. Drawing, the panel steps aside and a
+ * bar takes the toolbar's place with the same layouts, Undo and Done. On the piece,
  * each open space is outlined; a drag over spaces makes them one door (a pair when too wide for one leaf), a tap puts a
  * door on an open space or takes a door off. Each change is one undo step. Done, Escape or a tap off the piece ends it.
  */
@@ -30,7 +31,13 @@ export function createDoorMode(ports: DoorModePorts) {
     bar.innerHTML = '<div class="dm-layouts"></div><div class="dm-foot"><span class="dm-hint">Drag over spaces for one door. Tap to add or remove.</span>'
         + `<button type="button" class="dm-undo" data-door-undo aria-label="Undo">${UNDO}</button><button type="button" class="dm-done" data-door-done>Done</button></div>`;
     view.append(bar);
-    const cards = bar.querySelector<HTMLElement>('.dm-layouts')!;
+    // The same layouts in Doors & handles, over the doors' kind and style, with the way into drawing them on the piece.
+    const shelf = doc.createElement('div');
+    shelf.className = 'dm-panel';
+    shelf.innerHTML = '<div class="dm-layouts"></div><button type="button" class="dm-draw" data-door-draw>Draw doors on the piece</button>';
+    const slot = ports.panel();
+    slot?.querySelector('[data-doors-title]')?.after(shelf);
+    const cards = bar.querySelector<HTMLElement>('.dm-layouts')!, shelfCards = shelf.querySelector<HTMLElement>('.dm-layouts')!;
     let drag: { from: string; to: string; id: number } | null = null, frame = 0, seen: unknown[] = [];
 
     const active = () => !bar.hidden;
@@ -43,26 +50,29 @@ export function createDoorMode(ports: DoorModePorts) {
         const best = cabinetDoorAreas(piece, ports.widths()).map(a => ({ a, off: off(a) })).sort((m, n) => m.off - n.off)[0];
         return best && best.off <= NEAR ? leafKey(best.a.bay, best.a.row) : undefined;
     }
-    /** The layout cards, drawn anew for the piece as it is. */
+    /** The layout cards (the bar's and the panel's), drawn anew for the piece as it is. */
     function render() {
         const piece = ports.piece();
+        shelf.hidden = !piece || !furnitureModule(piece).wholeDoors;
         if (!piece) return;
-        const widths = ports.widths(), spaces = cabinetDoorAreas(piece, widths);
-        cards.replaceChildren(...doorLayouts(piece, widths).map(option => {
+        const widths = ports.widths(), spaces = cabinetDoorAreas(piece, widths), options = doorLayouts(piece, widths);
+        for (const box of [cards, shelfCards]) box.replaceChildren(...options.map(option => {
             const card = doc.createElement('button');
             card.type = 'button'; card.className = 'dm-layout'; card.dataset.doorLayout = option.id;
             card.setAttribute('aria-pressed', String(option.current));
             card.innerHTML = thumbnail(piece, spaces, option) + `<span>${option.name}</span>`;
             return card;
         }));
-        view.dataset.doorSpaces = String(cabinetDoors(piece, widths).filter(d => piece.doors === 'none' || d.of === 0).length);
+        if (active()) view.dataset.doorSpaces = String(cabinetDoors(piece, widths).filter(d => piece.doors === 'none' || d.of === 0).length);
     }
-    /** Keeps the cards true to the piece after any change (an undo too), and ends when the piece is let go. */
+    /** Keeps the cards on show true to the piece after any change (an undo too), and ends drawing when the piece is let go. */
     function watch() {
         const piece = ports.piece();
-        if (!selectionState.placingDoors || !selectionState.focusOn || !piece) { stop(); return; }
-        const now = [piece, piece.fronts, piece.doors, piece.dividers, piece.w, piece.h, piece.n];
-        if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
+        if (active() && (!selectionState.placingDoors || !selectionState.focusOn || !piece)) stop();
+        if (active() || shelf.offsetParent) {
+            const now = [piece, piece?.fronts, piece?.doors, piece?.dividers, piece?.w, piece?.h, piece?.n, active()];
+            if (now.some((v, i) => v !== seen[i])) { seen = now; render(); }
+        }
         frame = win?.requestAnimationFrame(watch) ?? 0;
     }
     function start(): boolean {
@@ -72,14 +82,11 @@ export function createDoorMode(ports: DoorModePorts) {
         Object.assign(selectionState, { placingDoors: true, doorDraft: null, leaf: null });
         bar.hidden = false; view.classList.add('placing-doors');
         seen = []; render(); ports.frame(bar.offsetHeight); ports.redraw();
-        if (win && !frame) frame = win.requestAnimationFrame(watch);
         return true;
     }
     function stop() {
         const was = active() || selectionState.placingDoors;
         drag = null; bar.hidden = true; view.classList.remove('placing-doors'); delete view.dataset.doorSpaces;
-        if (frame) win?.cancelAnimationFrame(frame);
-        frame = 0;
         if (!was) return;
         Object.assign(selectionState, { placingDoors: false, doorDraft: null });
         ports.redraw();
@@ -126,13 +133,18 @@ export function createDoorMode(ports: DoorModePorts) {
     /** A tap off the piece while placing ends it; true when it was placing. */
     const tapOff = () => active() ? (stop(), true) : false;
 
-    lifetime.listen(cards, 'click', e => {
+    for (const box of [cards, shelfCards]) lifetime.listen(box, 'click', e => {
         const card = (e.target as Element).closest<HTMLElement>('[data-door-layout]'), id = card?.dataset.doorLayout;
         // The layout the piece has already is no change, and no undo step.
         if (id && card.getAttribute('aria-pressed') !== 'true') { ports.commands.layOutDoors(id as Parameters<DoorModePorts['commands']['layOutDoors']>[0]); ports.redraw(); }
     });
+    // From Doors & handles: the panel steps aside so the piece can be drawn on.
+    lifetime.listen(shelf.querySelector('[data-door-draw]')!, 'click', () => { ports.closePanel(); start(); });
+    frame = win?.requestAnimationFrame(watch) ?? 0;
     lifetime.listen(bar.querySelector('[data-door-undo]')!, 'click', () => ports.undo());
     lifetime.listen(bar.querySelector('[data-door-done]')!, 'click', stop);
     lifetime.listen(ports.keys, 'keydown', e => { if ((e as KeyboardEvent).key === 'Escape' && active()) stop(); });
-    return { start, stop, toggle, active, grab, dragging, move, end, cancel, tapOff, dispose: () => { stop(); bar.remove(); } };
+    const dispose = () => { stop(); if (frame) win?.cancelAnimationFrame(frame); frame = 0; bar.remove(); shelf.remove(); };
+    lifetime.cleanup(dispose);
+    return { start, stop, toggle, active, grab, dragging, move, end, cancel, tapOff, dispose };
 }

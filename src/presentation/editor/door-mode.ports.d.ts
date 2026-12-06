@@ -10,7 +10,14 @@ export interface DoorModePorts {
   readonly view: HTMLElement;
   /** Where Escape is heard: the editor's window, wherever the focus is. */
   readonly keys: Listenable;
-  readonly lifetime: { listen(target: Listenable, type: string, listener: (event: Event) => void, options?: boolean | AddEventListenerOptions): void };
+  readonly lifetime: {
+    listen(target: Listenable, type: string, listener: (event: Event) => void, options?: boolean | AddEventListenerOptions): void;
+    cleanup(dispose: () => void): void;
+  };
+  /** The Doors section of Doors & handles, where the layouts are offered too. */
+  panel(): HTMLElement | null | undefined;
+  /** Closes the settings panel, so the piece can be drawn on. */
+  closePanel(): void;
   readonly selectionState: { placingDoors: boolean; doorDraft: DoorDraft | null; leaf: unknown; focusOn: boolean };
   /** The chosen piece: its design, while there is one. */
   piece(): EditorState | undefined;

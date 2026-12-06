@@ -55,10 +55,10 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
     // The Finish and Doors & handles panels: a finish goes on the selected piece, Select on the pieces picked, All on every piece.
     const picker = bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime });
-    // More › Doors: layouts for the whole piece, and doors dragged over its spaces (door-mode.ts).
+    // Doors in Doors & handles: layouts for the whole piece, and doors drawn over its spaces (door-mode.ts).
     const doors = createDoorMode({ view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
+        panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),
         widths: () => geometry.widths(), frontPoint: e => picking.frontPoint(e), commands, undo: () => inspector.undo(), redraw: () => rendering.build(), frame: below => camera.frameFront({ below }) });
-    lifetime.cleanup(() => doors.dispose());
     bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room.surface,
         kitchenArray, make, picker, doors });
     bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room.surface, kitchenArray, make, doors });

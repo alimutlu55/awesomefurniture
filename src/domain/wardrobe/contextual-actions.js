@@ -5,12 +5,10 @@ import { MAX_LEAVES } from './front-styles';
 /** @param {import('../furniture/furniture').FurnitureModule} module */
 const toolsOf = module => [...(module.autoDesign ? [['auto', 'Auto design']] : []), ['add-item', 'Add'], ['resize', 'Size'],
     ...(module.sketch ? [['sketch', 'Sketch', 'Redraw it as a sketch']] : []), ['make', 'Make', 'Make: every part, measured'], ['more', 'More']];
-/** More: the piece's finish (its boards), its doors and handles, Arrange doors (layouts for the whole piece, and doors
- * dragged over its spaces, where the furniture takes whole doors), and its sections; Open doors swings its doors to their hinges' angle and pulls its drawers
- * out, and closes them again.
- * @param {import('../furniture/furniture').FurnitureModule} module */
-const menusOf = module => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ...(module.wholeDoors ? [['place-doors', 'Arrange doors']] : []),
-    ['sections', 'Sections'], ['open-doors', 'Open doors'], ['duplicate', 'Duplicate'], ['reset', 'Reset'], ['remove', 'Remove']] });
+/** More: the piece's finish (its boards), its doors and handles (where its doors are laid out and drawn too), and its sections; Open doors swings its doors to their
+ * hinges' angle and pulls its drawers out, and closes them again. */
+const menusOf = () => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ['sections', 'Sections'], ['open-doors', 'Open doors'], ['duplicate', 'Duplicate'], ['reset', 'Reset'],
+    ['remove', 'Remove']] });
 const actions = {
     // Nothing selected in Furniture: Add opens one sheet with a tab per kind of furniture; a piece is selected by tapping it.
     none: [['add', 'Add'], ['more', 'More']],
@@ -37,9 +35,9 @@ const actions = {
     ceiling: [['ceiling-size', 'Size'], ['flip', 'Flip'], ['remove', 'Remove']],
 };
 /** The menus of each kind of furniture's tools, by its furniture kind. */
-export const furnitureMenus = Object.fromEntries(FURNITURE.map(m => [m.key, menusOf(m)]));
+export const furnitureMenus = Object.fromEntries(FURNITURE.map(m => [m.key, menusOf()]));
 /** The More menu of each kind of furniture, by its furniture kind. */
-export const furnitureMoreActions = Object.fromEntries(FURNITURE.map(m => [m.key, menusOf(m).more]));
+export const furnitureMoreActions = Object.fromEntries(FURNITURE.map(m => [m.key, menusOf().more]));
 export const wardrobeMoreActions = furnitureMoreActions.wardrobe;
 export const studioMoreActions = [];
 export const wallMoreActions = [['split', 'Split'], ['remove', 'Remove wall']];
@@ -60,9 +58,9 @@ function roomPieceActions(type, capabilities) {
 }
 export const itemMoreActions = [['stores', 'Stores']];
 /** A chosen leaf's Doors menu: its door hung as one leaf up to MAX_LEAVES side by side; separated back into one door per
- * space (offered on a door over several); taken off; or Arrange doors, where doors are dragged over spaces. */
+ * space (offered on a door over several); taken off; or Draw doors, where doors are dragged over spaces. */
 export const leafCountActions = [...Array.from({ length: MAX_LEAVES }, (_, n) => ['leaves-' + (n + 1), n ? n + 1 + ' doors' : '1 door']),
-    ['leaf-separate', 'Separate doors'], ['leaves-0', 'Take door off'], ['place-doors', 'Arrange doors']];
+    ['leaf-separate', 'Separate doors'], ['leaves-0', 'Take door off'], ['place-doors', 'Draw doors']];
 /** Make's View menu: the camera squared on the piece, how its boards look, and part numbers beside it. */
 export const makeViewActions = [['view-iso', '3D'], ['view-front', 'Front'], ['view-side', 'Side'], ['view-top', 'Top'],
     ['look-lines', 'Lines'], ['look-material', 'Material'], ['look-xray', 'X-ray'], ['make-open', 'Open doors'], ['make-numbers', 'Part numbers'], ['make-apart', 'Take apart']];

@@ -162,7 +162,7 @@
  #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"])[data-sheet-position="expanded"] { height:var(--finish-sheet-full); max-height:var(--finish-sheet-full); z-index:42; }
  #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"])[data-sheet-dragging] { max-height:var(--finish-sheet-full); z-index:42; }
 }
-/* Arrange doors (door-mode.ts): the bar takes the toolbar's place, with a card per door layout over Undo and Done. */
+/* Drawing doors (door-mode.ts): the bar takes the toolbar's place, with a card per door layout over Undo and Done. */
 .door-bar { position:absolute; left:50%; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); z-index:9; transform:translateX(-50%);
   display:flex; flex-direction:column; gap:8px; width:min(460px, calc(100% - 24px)); box-sizing:border-box; padding:10px; border-radius:22px;
   background:rgba(250,249,246,.9); -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6);
@@ -188,3 +188,12 @@
 #app:has(.placing-doors) #toolbar { visibility:hidden; }
 .placing-doors canvas { cursor:crosshair; }
 @media (prefers-reduced-motion: reduce) { .door-bar { animation:none; } }
+/* The door layouts in Doors & handles, and the way into drawing doors on the piece. */
+.dm-panel { display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+.dm-panel[hidden] { display:none; }
+.dm-panel .dm-layouts { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; overflow:visible; }
+.dm-panel .dm-layout { min-width:0; }
+/* No doors among the layouts stands for None: the doors' kind keeps Hinged and Glass. */
+.hp-doors:has(.dm-panel:not([hidden])) [data-d="none"] { display:none; }
+.dm-draw { display:flex; align-items:center; justify-content:center; height:40px; min-height:40px; padding:0 14px; border:0; border-radius:20px;
+  background:#fff; box-shadow:inset 0 0 0 1px #0002; color:#2a2722; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }

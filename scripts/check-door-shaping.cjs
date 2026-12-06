@@ -1,8 +1,8 @@
 // Real browser check: doors put where the person wants them (door-mode.ts), on a piece of two bays of four spaces with
-// no doors, with the mouse at 1440×900 and by touch at 375×812. More › Arrange doors shows a bar of layouts and outlines
-// the open spaces; a layout card hangs its doors in one tap; Undo takes them back; a drag over two spaces makes one door,
+// no doors, with the mouse at 1440×900 and by touch at 375×812. Doors & handles offers the layouts (one tap hangs them)
+// and Draw doors on the piece, which shows a bar of layouts and outlines the open spaces; a layout card hangs its doors; Undo takes them back; a drag over two spaces makes one door,
 // a tap on an open space puts a door on it and a tap on a door takes it off; a drag over both bays makes one door of two
-// leaves over the doors it crosses; Done ends it. A door's own menu offers Arrange doors and Take door off.
+// leaves over the doors it crosses; Done ends it. A door's own menu offers Draw doors and Take door off.
 // Run with Vite on port 5173 (or MOBILE_TEST_URL); in cloud sessions with PLAYWRIGHT=/opt/node-tools/node_modules/playwright.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const assert = require('node:assert/strict');
@@ -41,14 +41,31 @@ const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 140, depth: 40,
       const openSpaces = async () => Number(await el('view').getAttribute('data-door-spaces') ?? -1);
       const pressed = () => page.locator('.door-bar [aria-pressed="true"]').getAttribute('data-door-layout');
       const bar = page.locator('.door-bar');
-      const arrange = async () => {
+      /** More › Doors & handles: the layouts are there, over Draw doors on the piece. */
+      const doorsPanel = async () => {
         await el('toolbar').locator('[data-action="more"]').click(); await page.waitForTimeout(250);
-        await page.locator('.contextual-popover [data-action="place-doors"]').click(); await page.waitForTimeout(1000);
+        const more = await page.locator('.contextual-popover [data-action]').evaluateAll(bs => bs.map(b => b.dataset.action));
+        assert.ok(!more.includes('place-doors'), `${width}: doors are placed in Doors & handles, not from More (${more})`);
+        await page.locator('.contextual-popover [data-action="handles"]').click(); await page.waitForTimeout(800);
+      };
+      const arrange = async () => {
+        await doorsPanel();
+        await page.locator('.dm-panel [data-door-draw]').click(); await page.waitForTimeout(1000);
       };
       // Choose the piece: a first tap on it chooses the piece, not what is inside.
       await tapAt(view.x + view.width / 2, view.y + view.height * (touch ? .5 : .45));
-      await arrange();
-      assert.ok(await bar.isVisible(), `${width}: Arrange doors shows the doors bar`);
+      // Doors & handles: a layout in one tap, from the panel.
+      await doorsPanel();
+      const panelCards = page.locator('.dm-panel [data-door-layout]');
+      assert.deepEqual(await panelCards.evaluateAll(b => b.map(x => x.dataset.doorLayout)), ['none', 'bay', 'split', 'lower', 'space'], `${width}: layouts in Doors & handles`);
+      await page.locator('.dm-panel [data-door-layout="split"]').click(); await settle();
+      assert.equal(await page.locator('.dm-panel [aria-pressed="true"]').getAttribute('data-door-layout'), 'split', `${width}: Top & bottom hung from the panel`);
+      await shot('panel');
+      await page.locator('.dm-panel [data-door-layout="none"]').click(); await settle();
+      assert.equal(await page.locator('.dm-panel [aria-pressed="true"]').getAttribute('data-door-layout'), 'none');
+      // Draw doors on the piece: the panel steps aside and the bar comes.
+      await page.locator('.dm-panel [data-door-draw]').click(); await page.waitForTimeout(1000);
+      assert.ok(await bar.isVisible(), `${width}: Draw doors on the piece shows the doors bar`);
       assert.ok(!(await el('toolbar').isVisible()), `${width}: the bar takes the toolbar's place`);
       assert.equal(await openSpaces(), 8, `${width}: all 8 spaces open`);
       assert.deepEqual(await page.locator('.door-bar [data-door-layout]').evaluateAll(b => b.map(x => x.dataset.doorLayout)), ['none', 'bay', 'split', 'lower', 'space']);
@@ -111,7 +128,7 @@ const spec = { specVersion: 1, wardrobes: [{ width: 100, height: 140, depth: 40,
       assert.equal(await openSpaces(), 4, `${width}: one door over the four top spaces`);
       const described = await page.evaluate(() => JSON.stringify(window.furnidraw?.describe?.() ?? null));
       await shot('top-door');
-      // Done; a tap on the door chooses it, and its menu offers Arrange doors and Take door off.
+      // Done; a tap on the door chooses it, and its menu offers Draw doors and Take door off.
       await page.locator('[data-door-done]').click(); await page.waitForTimeout(1200);
       assert.ok(!(await bar.isVisible()) && await el('toolbar').isVisible(), `${width}: Done gives the toolbar back`);
       // The view is the editor's own again: the top door is the first wood down the left bay's middle.

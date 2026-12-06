@@ -1,9 +1,9 @@
 # Doors placed by the person
 
 A wardrobe or storage piece gets doors where the person puts them. Nothing hangs doors on its own: new pieces, the
-shoe cabinet preset, a designer palette and a front finish all leave a piece without doors as it is. **More › Arrange
-doors** lays them out in one tap or by dragging over the piece; the **Doors** buttons in Doors & handles still put doors on
-every space in one go.
+shoe cabinet preset, a designer palette and a front finish all leave a piece without doors as it is. **Doors &
+handles** lays them out in one tap, or **Draw doors on the piece** by dragging over it; its **Hinged** and **Glass** buttons
+still put doors on every space in one go.
 
 ## Where they go
 
@@ -19,7 +19,7 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
 | Layouts for the whole piece, a door over a dragged rectangle of spaces | `src/domain/wardrobe/door-plans.ts` (`doorLayouts`, `layDoors`, `doorOver`, `spacesBetween`) |
 | Saved settings | `front-styles.ts`: `LeafSettings.join` (`up`, `right`), `DesignFronts.openByDefault` |
 | Commands (one undo step each) | `application/commands/front-commands.ts`: `layOutDoors`, `doorAcross`, `putDoorOn`, `takeDoorOff`, `separateDoors`, `joinDoor` |
-| Arrange doors: the bar, its layout cards, drag and tap on the piece | `presentation/editor/door-mode.ts`, fed by `bindings/canvas.js`; styles in `decor-picker.css` |
+| The layouts in Doors & handles, Draw doors on the piece: the bar, drag and tap | `presentation/editor/door-mode.ts`, fed by `bindings/canvas.js`; styles in `decor-picker.css` |
 | Open spaces outlined, the drag's rectangle | `presentation/viewport/door-spaces.ts`, drawn by `door-renderer.ts` while placing |
 | A chosen door's Doors menu | `presentation/editor/front-actions.ts` (`leafAction`, `leafToolState.offered`) |
 
@@ -34,8 +34,11 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
 
 ## Using it
 
-- **More › Arrange doors** on a wardrobe or storage piece: the piece is framed from the front, its rulers and Add item
-  step aside, each open space is outlined, and a bar takes the toolbar's place:
+- **Doors & handles** (More › Doors & handles) on a wardrobe or storage piece shows, under Doors, the layout cards below
+  (one tap hangs them) and **Draw doors on the piece**; No doors among them stands for None, and Hinged and Glass stay
+  as the doors' kind.
+- **Draw doors on the piece**: the panel steps aside, the piece is framed from the front above the bar, its rulers and
+  Add item step aside, each open space is outlined, and a bar takes the toolbar's place:
   - **Layout cards**, each a picture of the piece with its doors, drawn from the piece: **No doors**, **1 per bay** (one
     door down each column of spaces, split where it would be taller than a hinge carries), **Top & bottom** (split at the
     board nearest the column's middle), **Lower only**, **1 per space**. A layout that gives the same doors as one before it
@@ -47,7 +50,7 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
   - **Tap** an open space to put a door on it; tap a door to take it off.
   - **Undo**, and **Done** (or Escape, or a tap off the piece) to finish.
 - A chosen door's **Doors** menu: 1 or 2 leaves; **Separate doors** (on a door over several spaces: one per space again,
-  in the door's look); **Take door off**; **Arrange doors**.
+  in the door's look); **Take door off**; **Draw doors**.
 
 ## Tests
 
