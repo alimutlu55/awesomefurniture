@@ -23,10 +23,10 @@ const output='docs/verification/design-workspace';
   // A design from a link is kept only once it changes (the link still holds it): change it.
   assert.equal((await page.evaluate(s=>window.furnidraw.build(s),{...spec,wardrobes:[{...spec.wardrobes[0],width:239}]})).ok,true);
   assert.equal((await snapshot()).wardrobes.length,1);
-  // Cloud saving is unavailable here, so the address names no session: a link must never point at an unsaved design.
-  assert.equal(new URL(page.url()).searchParams.get('session'),null);
+  // Once kept, the design's address names it.
+  await page.waitForURL(/[?&]session=/);
+  const originalId=new URL(page.url()).searchParams.get('session');assert.ok(originalId);
   await back().click();await library().getByRole('heading',{name:'Your designs',exact:true}).waitFor();
-  const originalId=await row('Untitled design').getAttribute('data-id');assert.ok(originalId);
   await library().getByRole('button',{name:'Select',exact:true}).click();await choose('Untitled design').click();
   await library().getByRole('button',{name:'Rename',exact:true}).click();await input().fill('  ');
   assert.ok(await dialog().getByRole('button',{name:'Save name',exact:true}).isDisabled());
