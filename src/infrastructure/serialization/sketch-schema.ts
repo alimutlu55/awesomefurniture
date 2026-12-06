@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { SketchNode } from '../../domain/sketch/sketch';
+import type { SketchGlass, SketchNode } from '../../domain/sketch/sketch';
 
 /**
  * A wardrobe's front as drawn (domain/sketch): a tree of boards, each splitting the space it is drawn in, and the
@@ -11,6 +11,7 @@ const cell = z.strictObject({
   count: z.number().int().min(1).max(40).describe('How many shelves or drawers').optional(),
   front: z.enum(['open', 'door', 'pair']).describe('How the space closes: open, one door, or a pair of doors'),
   hinge: z.enum(['left', 'right']).describe('The side a single door hinges on').optional(),
+  glass: z.enum(['glass', 'mirror'] satisfies readonly SketchGlass[]).describe("Glazed or mirrored doors (the decor catalogue's glass or mirror); left out: the piece's front decor").optional(),
 }).describe('A space between boards');
 
 export const sketchNodeSchema: z.ZodType<SketchNode> = z.lazy(() => z.union([cell, z.strictObject({

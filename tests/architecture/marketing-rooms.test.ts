@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { checkSpec, specFromLink } from '../../src/app/agent-api';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
 import { SKETCH_FRAME } from '../../src/domain/sketch/sketch-rules';
 import { emptyWardrobe } from '../../src/presentation/marketing/wardrobe-hero';
-import { WARDROBE_START, wardrobeSketchSpec } from '../../src/presentation/marketing/wardrobe-planner-spec';
+import { WARDROBE_START, wardrobePlannerHref, wardrobeSketchSpec } from '../../src/presentation/marketing/wardrobe-planner-spec';
 
 // Every piece the site opens in the editor (the ready pieces, the hero's start and any size typed on the page) stands in a
 // room against its wall, as a new design does: never alone on an empty floor.
@@ -17,11 +17,12 @@ const pieces = [
   ['largest', emptyWardrobe({ w: maxW, h: maxH, d: maxD })],
 ] as const;
 
+// Each is opened as the editor opens it: the link read back, checked by the spec codec, then built.
 test('a piece opened from the site stands in a room, against its wall', () => {
   for (const [name, sketch] of pieces) {
-    const built = buildFromSpec(wardrobeSketchSpec(sketch), 'marketing-room');
-    assert.ok(built.ok, `${name}: ${built.ok ? '' : JSON.stringify(built.problems)}`);
-    const scene = projectToScene(built.project);
+    const href = wardrobePlannerHref('en', wardrobeSketchSpec(sketch)), opened = checkSpec(specFromLink(new URL(href, 'https://furnidraw.com').hash));
+    assert.ok(opened.result.ok && opened.project, `${name}: ${opened.result.ok ? '' : JSON.stringify(opened.result.problems)}`);
+    const scene = projectToScene(opened.project);
     assert.ok(scene, name);
     assert.ok(scene.studio && scene.studio.walls.length >= 4, `${name} has no room`);
     assert.equal(scene.wardrobes.length, 1, name);
