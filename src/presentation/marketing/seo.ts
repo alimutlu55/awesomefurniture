@@ -153,7 +153,9 @@ export function seoHead(copy: MarketingCopy, guide?: Guide, indexable = true): s
     <meta name="twitter:description" content="${escapeHtml(description)}">
     <meta name="twitter:image" content="${socialImage}">
     <meta name="twitter:image:alt" content="${escapeHtml(title)}">
-    <meta name="theme-color" content="#f7f6f2">
+    <meta name="theme-color" content="#e7e3da">
+    <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/azeret-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">

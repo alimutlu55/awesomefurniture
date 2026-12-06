@@ -11,7 +11,8 @@ import { wardrobePlannerHref, wardrobeSketchSpec } from './wardrobe-planner-spec
 
 type Size = { w: number; h: number; d: number };
 type Preview = { panel?: SketchPanel; guides?: readonly SketchGuide[]; bad?: boolean };
-const HINT = 'Draw a line across for a shelf, or up and down for a divider.';
+const ENGLISH_HINT = 'Draw a line across for a shelf, or up and down for a divider.';
+const ENGLISH_INVALID = 'Enter a {name} between {min} and {max} cm.';
 
 /**
  * The wardrobe designer page's drawing (wardrobe-hero.ts): the empty carcass for the size typed, and lines drawn in it
@@ -26,6 +27,8 @@ export function mountWardrobePlanner(root: HTMLElement, track: TrackEvent = () =
   const card = root.querySelector<HTMLElement>('[data-wardrobe-sketch]')!;
   const undo = root.querySelector<HTMLButtonElement>('[data-wardrobe-undo]')!;
   const links = doc.querySelectorAll<HTMLAnchorElement>('[data-wardrobe-open]');
+  // The page's own language, where it gives one (the home page in every language; the wardrobe page is English).
+  const HINT = status.dataset.hint || ENGLISH_HINT, INVALID = status.dataset.invalid || ENGLISH_INVALID;
   const { check } = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {} });
   const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('sk-svg');
@@ -90,7 +93,7 @@ export function mountWardrobePlanner(root: HTMLElement, track: TrackEvent = () =
     pending = window.setTimeout(() => {
       const invalid = inputs.find(input => !input.validity.valid);
       inputs.forEach(input => input.setAttribute('aria-invalid', String(!input.validity.valid)));
-      if (invalid) { status.textContent = `Enter a ${invalid.dataset.name} between ${invalid.min} and ${invalid.max} cm.`; status.classList.add('is-bad'); return; }
+      if (invalid) { status.textContent = INVALID.replace('{name}', invalid.dataset.name ?? '').replace('{min}', invalid.min).replace('{max}', invalid.max); status.classList.add('is-bad'); return; }
       once('landing_size_changed');
       const size = typed();
       if (!past.length) { drawing = drawingFromSketch(emptyWardrobe(size)); frame(); return; }

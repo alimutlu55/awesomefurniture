@@ -33,29 +33,40 @@ export function wardrobeDrawing(sketch: Sketch, screen = { w: 1130, h: 540 }): s
     + ` aria-label="Front drawing of an empty ${sketch.w} by ${sketch.h} cm wardrobe">${sketchCanvasMarkup({ drawing, seen, px, view: paper })}</svg>`;
 }
 
-export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string): string {
+export interface HookLabels { readonly width: string; readonly height: string; readonly depth: string; readonly undo: string }
+const ENGLISH_HOOK: HookLabels = { width: 'Width', height: 'Height', depth: 'Depth', undo: 'Undo the last line' };
+
+/** The size fields of the drawing: width, height and depth in centimetres, within what Sketch can draw. */
+export function hookFields(labels: HookLabels = ENGLISH_HOOK): string {
   const field = (key: keyof typeof WARDROBE_START, label: string) => {
     const [min, max] = SKETCH_FRAME[key];
-    return `<label><span>${label}</span><input name="${key}" type="number" inputmode="decimal" min="${min}" max="${max}" step="0.1"`
-      + ` value="${WARDROBE_START[key]}" required data-name="${label.toLowerCase()}" aria-label="${label} in centimetres"><i aria-hidden="true">cm</i></label>`;
+    return `<label><span>${e(label)}</span><input name="${key}" type="number" inputmode="decimal" min="${min}" max="${max}" step="0.1"`
+      + ` value="${WARDROBE_START[key]}" required data-name="${e(label.toLowerCase())}" aria-label="${e(label)} (cm)"><i aria-hidden="true">cm</i></label>`;
   };
+  return `<fieldset class="wardrobe-measurements" data-nosnippet><legend class="sr-only">${e(labels.width)} × ${e(labels.height)} × ${e(labels.depth)}</legend>`
+    + `${field('w', labels.width)}${field('h', labels.height)}${field('d', labels.depth)}</fieldset>`;
+}
+
+/** The drawing itself, written into the page so it shows before any script runs, with its Undo. */
+export function hookSketch(labels: HookLabels = ENGLISH_HOOK): string {
+  return `<div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(emptyWardrobe(WARDROBE_START))}`
+    + `<button type="button" class="wardrobe-undo" data-wardrobe-undo aria-label="${e(labels.undo)}" title="${e(labels.undo)}" hidden>`
+    + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button></div>`;
+}
+
+export function wardrobeHero(c: MarketingCopy, guide: Guide, breadcrumb: string): string {
   return `<section class="wardrobe-hero" data-wardrobe-planner>
     ${breadcrumb}
     <div class="wardrobe-hero-head">
       <div class="eyebrow">${e(guide.eyebrow)}</div>
-      <h1>Design a fitted wardrobe online.</h1>
+      <h1>Design a fitted wardrobe <em>online.</em></h1>
       <p class="sub">Type your space, draw the shelves and dividers with your finger or mouse, then build it in 3D.</p>
     </div>
     <div class="wardrobe-hero-bar">
-      <fieldset class="wardrobe-measurements" data-nosnippet>
-        <legend class="sr-only">Wardrobe size</legend>
-        ${field('w', 'Width')}${field('h', 'Height')}${field('d', 'Depth')}
-      </fieldset>
+      ${hookFields()}
       <a class="btn wardrobe-build" data-wardrobe-open href="${e(wardrobeStartHref(c.lang))}">Build it in 3D <span aria-hidden="true">→</span></a>
     </div>
-    <div class="wardrobe-sketch" data-wardrobe-sketch data-nosnippet>${wardrobeDrawing(emptyWardrobe(WARDROBE_START))}`
-    + `<button type="button" class="wardrobe-undo" data-wardrobe-undo aria-label="Undo the last line" title="Undo" hidden>`
-    + `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button></div>
+    ${hookSketch()}
     <p class="wardrobe-planner-status" role="status" data-nosnippet>Draw a line across for a shelf, or up and down for a divider.</p>
   </section>`;
 }

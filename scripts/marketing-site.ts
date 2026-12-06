@@ -5,7 +5,8 @@ import { english } from '../src/presentation/marketing/copy';
 import { languages, homePath } from '../src/presentation/marketing/translations';
 import { guides } from '../src/presentation/marketing/guides';
 import { informationPages } from '../src/presentation/marketing/information-pages';
-import { homeBody, guideBody } from '../src/presentation/marketing/page';
+import { guideBody } from '../src/presentation/marketing/page';
+import { homeBody } from '../src/presentation/marketing/home-page';
 import { seoHead, siteOrigin, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
 
