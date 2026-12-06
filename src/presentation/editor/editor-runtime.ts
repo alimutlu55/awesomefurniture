@@ -330,9 +330,15 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         lifetime.cleanup(() => clothingWarmup.dispose());
         // Two frames allow the initial view to paint before preparing first-use cloth programs.
         lifetime.frame(() => lifetime.frame(() => clothingWarmup.prepare()));
-        /** Puts a whole design in the editor (one an agent built, or an import) as one undo step, framed whole. */
+        /** Puts a whole design in the editor (one an agent built, a link, an import) as one undo step, framed whole and
+         * seen from the front: in a room, straight at its furniture wall near eye level; on a phone, where the whole
+         * room leaves the furniture small, straight at the piece with the walls beside it. */
         function replaceDesign(project: ProjectDocument) {
             showDesign(project, sceneHistory.checkpoint);
+            if (!model.scene.studio || !model.scene.wardrobes.length || cameraPerspective === 'front') return;
+            if (dom.width > 600) { camera.frameSymmetric({ instant: true }); return; }
+            const c = model.activeCabinet();
+            camera.frameBox({ x: c.x, z: c.z, w: c.state.w, d: c.state.d, h: c.state.h }, (c.angle ?? 0) * Math.PI / 180, .03, 1.45, false, true);
         }
         /** Shows a design, framed whole: as one undo step, or as a preview that leaves the history and the open
          * panel (the welcome showing it) alone. */
