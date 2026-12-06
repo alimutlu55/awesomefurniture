@@ -1,4 +1,4 @@
-import { contextualActions, furnitureMenus, wardrobeMoreActions, itemMoreActions, wallMoreActions, studioMoreActions, installationMoreActions, roomPieceMoreActions, fieldActions,
+import { contextualActions, furnitureMenus, furnitureMoreFor, wardrobeMoreActions, itemMoreActions, wallMoreActions, studioMoreActions, installationMoreActions, roomPieceMoreActions, fieldActions,
     makeViewActions, leafCountActions } from '../../domain/wardrobe/contextual-actions.js';
 import { icon, ibIcon } from './editor-format.js';
 const mounted = new WeakMap();
@@ -6,7 +6,7 @@ const mounted = new WeakMap();
  * button: it waits hidden among the defaults and the Auto design action presses it. `state`, when given, says what a tool
  * shows now (`label`, e.g. "Hinged left"), which of a menu's choices is the current one (`checked`) and which it leaves out
  * now (`offered` false). */
-export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getRoomPiece, execute, replacements, controls, lifetime, autoDesign, state }) {
+export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getRoomPiece, execute, replacements, controls, lifetime, autoDesign, state, compactLayout }) {
     const defaults = document.createElement('div');
     defaults.className = 'contextual-defaults';
     defaults.append(...root.childNodes);
@@ -40,7 +40,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         shape:icon('wardrobe'),sections:icon('divider'),more:icon('more'),duplicate:ibIcon('dup'),remove:ibIcon('del'),replace:ibIcon('typ'),
         'wall-size':icon('sliders'),'opening-size':icon('sliders'),split:icon('split'),'wall-paint':icon('material'),door:icon('room-door'),window:icon('room-window'),
         'ceiling-size':icon('sliders'),'ceiling-shape':icon('room-stairs'),'surface-shape':icon('shape-edit'),flip:icon('flip'),
-        'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),sketch:icon('sketch'),
+        'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),drawings:icon('drawings'),sketch:icon('sketch'),
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
         'leaf-hinge':icon('flip'),'leaf-leaves':icon('split'),'leaf-handle':icon('material'),'leaf-facts':icon('doors')};
     const menuIcons = {auto:icon('spark'),'add-item':icon('plus'),new:icon('plus'),
@@ -54,7 +54,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         item:itemMoreActions,wall:wallMoreActions,studio:studioMoreActions};
     /** The tools that open a menu, and what each lists for the selection. */
     const menuOf = (key, selection, capabilities) => key === 'more'
-        ? capabilities ? roomPieceMoreActions(capabilities) : moreActions[selection] ?? wardrobeMoreActions
+        ? capabilities ? roomPieceMoreActions(capabilities) : furnitureMoreFor(selection, compactLayout?.matches) ?? moreActions[selection] ?? wardrobeMoreActions
         : key === 'interior' ? furnitureMenus[selection]?.interior : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActions
         : key === 'leaf-leaves' ? leafCountActions : undefined;
     const opensMenu = key => key === 'more' || key === 'interior' || key === 'replace' || key === 'make-view' || key === 'leaf-leaves';
@@ -127,10 +127,11 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     });
     const render = () => {
         const selection = getSelection(), capabilities = getRoomPiece?.()?.capabilities;
-        const next = selection + JSON.stringify(capabilities);
+        const compact = compactLayout?.matches ?? false;
+        const next = selection + JSON.stringify(capabilities) + compact;
         if (next === context) { sync(); return; }
         context = next;
-        const actions = contextualActions(selection, capabilities);
+        const actions = contextualActions(selection, capabilities, compact);
         close();
         root.dataset.context = selection;
         root.style.setProperty('--contextual-action-count', String(actions.length));
@@ -146,7 +147,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             if (opensMenu(key)) {b.setAttribute('aria-haspopup','menu'); b.setAttribute('aria-expanded','false');}
             if (fieldActions.includes(key)) {b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');}
             b.onclick = () => key === 'auto' && autoDesign ? (close(), autoDesign.click()) : opensMenu(key) ? showMenu(menuOf(key, selection, capabilities),b)
-                : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? showControls(key,label,b) : close()) : (close(),execute(key));
+                : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? showControls(key,label,b) : close()) : (close(),execute(key,b));
             return b;
         }));
         sync();
@@ -170,6 +171,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : (index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
         buttons[next]?.focus();
     });
+    if (compactLayout) lifetime.listen(compactLayout, 'change', render);
     mounted.set(root, render);
     lifetime.cleanup(() => { close(); mounted.delete(root); menu.remove(); });
     render();

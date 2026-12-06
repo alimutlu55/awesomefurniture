@@ -4,7 +4,7 @@ import { MAX_LEAVES } from './front-styles';
 /** Furniture tools act on the selected piece. Moving needs no tool: drag the furniture, item or divider. */
 /** @param {import('../furniture/furniture').FurnitureModule} module */
 const toolsOf = module => [...(module.autoDesign ? [['auto', 'Auto design']] : []), ['add-item', 'Add'], ['resize', 'Size'],
-    ...(module.sketch ? [['sketch', 'Sketch', 'Redraw it as a sketch']] : []), ['make', 'Make', 'Make: every part, measured'], ['more', 'More']];
+    ...(module.sketch ? [['sketch', 'Sketch', 'Redraw it as a sketch']] : []), ['make', 'Make', 'Make: every part, measured'], ['drawings', 'Drawings'], ['more', 'More']];
 /** More: the piece's finish (its boards), its doors and handles (where its doors are laid out and drawn too), and its sections; Open doors swings its doors to their
  * hinges' angle and pulls its drawers out, and closes them again. */
 const menusOf = () => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ['sections', 'Sections'], ['open-doors', 'Open doors'], ['duplicate', 'Duplicate'], ['reset', 'Reset'],
@@ -38,6 +38,11 @@ const actions = {
 export const furnitureMenus = Object.fromEntries(FURNITURE.map(m => [m.key, menusOf()]));
 /** The More menu of each kind of furniture, by its furniture kind. */
 export const furnitureMoreActions = Object.fromEntries(FURNITURE.map(m => [m.key, menusOf().more]));
+export function furnitureMoreFor(selection, compact = false) {
+    const menu = furnitureMenus[selection]?.more;
+    if (!menu) return undefined;
+    return compact && actions[selection]?.some(([key]) => key === 'auto') ? [['auto', 'Auto design'], ...menu] : menu;
+}
 export const wardrobeMoreActions = furnitureMoreActions.wardrobe;
 export const studioMoreActions = [];
 export const wallMoreActions = [['split', 'Split'], ['remove', 'Remove wall']];
@@ -70,7 +75,7 @@ export const fieldActions = ['leaf-facts'];
 export const furnitureContexts = FURNITURE.map(m => m.key);
 /** @param {string} selection
  * @param {import('../pieces/piece-model').Capabilities} [capabilities] */
-export function contextualActions(selection, capabilities) {
+export function contextualActions(selection, capabilities, compact = false) {
     const type = roomPieceType[selection], tools = type ? capabilities ? roomPieceActions(type, capabilities) : [] : actions[selection] || actions.none;
-    return [...tools, ['undo', 'Undo'], ['redo', 'Redo']];
+    return [...(compact && furnitureMenus[selection] ? tools.filter(([key]) => key !== 'auto') : tools), ['undo', 'Undo'], ['redo', 'Redo']];
 }
