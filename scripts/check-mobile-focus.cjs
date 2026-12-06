@@ -40,7 +40,8 @@ const { chromium } = require('playwright');
    await page.locator('.mobile-add-products [data-m="short"]').tap();
    await control('px').tap();await page.waitForTimeout(700);
    const view=await control('view').boundingBox();
-   selection:for(const y of [.6,.55,.65,.5,.7]) for(const x of [.35,.45,.6,.65,.5]) {
+   // The new hanging rail, in the lower half of the wardrobe that stands in the room view.
+   selection:for(const y of [.49,.47,.51,.45,.53]) for(const x of [.55,.5,.6,.45,.65]) {
     for(let i=0;i<2;i++){
      await page.touchscreen.tap(view.x+view.width*x,view.y+view.height*y);
      if(await control('pop3').isVisible())break selection;
