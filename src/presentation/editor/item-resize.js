@@ -95,7 +95,8 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         const ws = geometry.widths(), others = [];
         for (let i = 0; i < model.activeCabinet().state.n; i++) {
             const bayL = PANEL + ws.slice(0, i).reduce((x, y) => x + y + PANEL, 0);
-            const lay = i === a.section ? a.layout : geometry.computeLayout(i), count = i === a.section ? a.original.length : lay.length;
+            // Every bay offers its fittings and then its boards, so an edge also lines up with a board in the bay beside it.
+            const lay = i === a.section ? a.layout : geometry.resizeObstacles(i), count = i === a.section ? a.original.length : geometry.computeLayout(i).length;
             lay.forEach((q, j) => {
                 if (i === a.section && j === a.index) {
                     return;
