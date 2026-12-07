@@ -1,6 +1,7 @@
 import type { Board } from '../drawings/cabinet-boards';
 import type { MakePiece } from './make-parts';
 import { benchRoom, matArea } from './drawer-film';
+import { leafRoom } from './sliding-film';
 import { entryOf, FITTED_BEFORE } from './make-fixing';
 import { thinAxis, tiltOf, type Vec3 } from './make-measures';
 
@@ -50,7 +51,7 @@ export function stagingLayout(piece: MakePiece, floor = 0, clear = 0): Staged[] 
   const order = piece.steps.flatMap(s => s.boards), out: Staged[] = piece.boards.map(() => ({ at: [0, 0, 0], lie: null, spin: false, size: [0, 0, 0], tilt: 0, flip: false }));
   const span = Math.max(piece.size.w * 1.6, 240), x0 = piece.size.w / 2 - span / 2;
   // Beyond the mat the drawer boxes are built on (drawer-film.ts), when there is one.
-  let x = x0, z = piece.size.d + FRONT + benchRoom(piece) + clear, row = 0;
+  let x = x0, z = piece.size.d + FRONT + benchRoom(piece) + leafRoom(piece) + clear, row = 0;
   // A drawer box's parts lie beside the mat they are built on, in rows of their own, not out among the carcass's.
   const box = new Set((piece.drawers ?? []).flatMap(d => [d.front, d.bottom, d.back, ...d.sides])), mat = matArea(piece, floor);
   // To the right of the rows the carcass's parts lie in, level with the mat.

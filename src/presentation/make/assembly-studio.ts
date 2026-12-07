@@ -14,7 +14,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const names: Record<Stage, string> = { plinth: 'Foundation', carcass: 'Structure', partitions: 'Partitions', top: 'Top', back: 'Back', inside: 'Shelves & interior',
   'drawer-boxes': 'Drawer fronts & bottoms', 'drawer-sides': 'Drawer sides', 'drawer-back': 'Drawer backs', 'drawer-runners': 'Mount drawer runners',
-  'cargo-frame': 'Prepare cargo frame', 'cargo-baskets': 'Hook on cargo baskets', drawers: 'Put the drawers on', 'drawer-lock': 'Lock the drawers', 'drawer-test': 'Test drawer travel', fronts: 'Fronts', doors: 'Doors', wall: 'Finishing' };
+  'cargo-frame': 'Prepare cargo frame', 'cargo-baskets': 'Hook on cargo baskets', drawers: 'Put the drawers on', 'drawer-lock': 'Lock the drawers', 'drawer-test': 'Test drawer travel', fronts: 'Fronts',
+  'sliding-tracks': 'Sliding tracks', 'sliding-leaves': 'Build the sliding leaves', 'sliding-hang': 'Hang the sliding doors', doors: 'Doors', wall: 'Finishing' };
 const cargoNames: Partial<Record<Stage, string>> = {
   'drawer-runners': 'Mount cargo slides (374 mm spacing)',
   'cargo-frame': 'Prepare cargo frame & slide brackets',
@@ -40,6 +41,12 @@ const instructions: Record<Stage, string> = {
   'drawer-lock': 'Under each drawer, screw a locking lever up onto each front pin and turn it until it locks. The drawer can no longer lift off its runners.',
   'drawer-test': 'Open and close each drawer. The cabinet rails stay fixed and the drawer rails travel with the box. Check smooth travel, equal gaps and that both locks hold.',
   fronts: 'Align the decorative drawer front, then fasten it from inside the box with short front-fixing screws. Keep the front square and the gaps even.',
+  'sliding-tracks': 'Run glue along the groove under the top and the groove in the base, press the head track and the bottom track in flush, '
+    + 'and wipe off what squeezes out. Their ends stop square at the sides.',
+  'sliding-leaves': 'Lay each leaf face up on a soft mat. Set the infill panels into the rails and transoms, slide the handle profiles on both edges and '
+    + 'screw them through the rails. Check the diagonals are equal, then fit the rollers (bottom-running) or hangers (top-hung).',
+  'sliding-hang': 'Back track first. Lift each leaf upright, put its top into the head track, swing its bottom in over the bottom track and let it down. '
+    + 'Clip in the soft-close dampers, then turn the rollers until each leaf runs parallel to the side.',
   doors: 'Fit the hinge plates on the 37 mm line, clip each door on, then adjust it: side, height and depth, to an even gap.',
   wall: 'Position the wall attachments. Use fixings suitable for your wall and follow the hardware manufacturer\'s instructions.',
 };

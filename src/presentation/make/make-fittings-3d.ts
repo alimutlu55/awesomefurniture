@@ -5,6 +5,7 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import { WAIT } from '../../domain/make/make-fixing';
 import { drawerRunnerMeshes } from './drawer-runner-3d';
 import { hardware } from '../../domain/hardware/hardware-registry';
+import { slidingFittingMesh } from './sliding-make-3d';
 import { cargoPulloutGeometry, onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
 import {
@@ -178,6 +179,8 @@ export function createMakeFittings(layer: number): FittingsLayer {
     }
     if (f.kind === 'hanger' || f.kind === 'bracket') return tag(wallBracketOrHangerMesh(f.kind, at, bar, metal));
     if (f.kind === 'support') return tag(railEndSupportMesh(at, disc, metal));
+    const sliding = slidingFittingMesh(piece, f, at, (size, centre, axis = Y) => solid(bar, metal, centre, size, axis), p => frame(piece, p));
+    if (sliding) return sliding;
     if (f.kind === 'drawerLock') {
       const g = new THREE.Group();
       g.position.copy(at);
@@ -355,7 +358,7 @@ export function createMakeFittings(layer: number): FittingsLayer {
             }
           }
         } else {
-          const board = f.kind === 'handle' ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
+          const board = f.kind === 'handle' || f.kind === 'slidingProfile' ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
           if (host && board !== null) { mesh.position.sub(rest(board)); host.add(mesh); } else root.add(mesh);
           fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: fromFor(f.kind), size: mesh.scale.clone() });
           // A drawer's locking plate and lever sit on its runner's front pin: out with the runner, in with the drawer.

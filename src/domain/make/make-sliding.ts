@@ -3,7 +3,7 @@ import type { PlacedPiece } from '../drawings/room-pieces';
 import { isKitchen } from '../furniture/furniture';
 import { PANEL } from '../wardrobe/catalog.js';
 import { handleFittingSize, handlePlacement } from '../wardrobe/handles';
-import { profileCuts, slides, slidingPull, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../wardrobe/sliding-doors';
+import { FRAME, profileCuts, slides, slidingPull, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import type { Fitting, Groove } from './make-joints';
 import type { Vec3 } from './make-measures';
 
@@ -35,8 +35,12 @@ export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], gr
   for (const leaf of leaves) {
     const mine = leafBoards(boards, leaf), top = under((leaf.x0 + leaf.x1) / 2);
     if (setup.softClose) for (const x of [leaf.x0 + 7.5, leaf.x1 - 7.5]) fittings.push({ kind: 'slidingDamper', at: [x, design.h - PANEL, leaf.z], axis: 0, boards: top >= 0 ? [top] : [] });
+    // Each length of the frame where it stands, on its centre line: the handle profiles up the leaf's edges, the rails
+    // along its top and bottom, a transom at each split.
+    const mid = (leaf.x0 + leaf.x1) / 2, rows = [leaf.y0 + FRAME.rail / 2, leaf.y1 - FRAME.rail / 2, ...leaf.panels.slice(1).map(p => p.y0)];
     for (const cut of profileCuts(leaf)) for (let k = 0; k < cut.qty; k++) {
-      const upright = cut.name === 'Handle profile', at: Vec3 = upright ? [k ? leaf.x1 : leaf.x0, (leaf.y0 + leaf.y1) / 2, leaf.z] : [(leaf.x0 + leaf.x1) / 2, k ? leaf.y1 : leaf.y0, leaf.z];
+      const upright = cut.name === 'Handle profile', row = cut.name === 'Transom' ? rows[2 + k]! : rows[k]!;
+      const at: Vec3 = upright ? [k ? leaf.x1 - FRAME.stile / 2 : leaf.x0 + FRAME.stile / 2, (leaf.y0 + leaf.y1) / 2, leaf.z] : [mid, row, leaf.z];
       fittings.push({ kind: 'slidingProfile', at, axis: upright ? 1 : 0, boards: mine, size: String(Math.round(cut.length * 10)) });
     }
     // A board leaf's pull (sliding-doors.ts slidingPull: flush, from the handle registry), where the 3D view draws it; an
@@ -66,4 +70,17 @@ export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[]
 export function slidingGlides(piece: PlacedPiece, boards: readonly Board[]): [number, number][] {
   const leaves = isKitchen(piece.design) ? [] : slidingLeaves(piece.design), shift = slidingOpenShift(leaves);
   return leaves.flatMap((leaf, k) => shift[k] ? leafBoards(boards, leaf).map((i): [number, number] => [i, shift[k]!]) : []);
+}
+
+/** The boards of each sliding leaf (its slab, or the infill panels of its frame), the leaves on the back track first and
+ * each track's from the left: the order they are hung in (sliding-film.ts). */
+export function leafGroups(boards: readonly Board[]): number[][] {
+  const groups = new Map<string, number[]>();
+  boards.forEach((b, i) => {
+    if (b.stock !== 'door' || !b.name.startsWith('Sliding door')) return;
+    const key = Math.round(b.x0 * 10) + ':' + Math.round((b.z0 + b.z1) * 5);
+    groups.set(key, [...groups.get(key) ?? [], i]);
+  });
+  const mid = (g: number[], k: 'x0' | 'z0') => Math.min(...g.map(i => boards[i]![k]));
+  return [...groups.values()].sort((a, b) => mid(a, 'z0') - mid(b, 'z0') || mid(a, 'x0') - mid(b, 'x0'));
 }

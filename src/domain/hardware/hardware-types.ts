@@ -53,6 +53,9 @@ export type AssemblyStage =
   | 'drawer-lock'
   | 'fronts'
   | 'drawer-test'
+  | 'sliding-tracks'
+  | 'sliding-leaves'
+  | 'sliding-hang'
   | 'doors'
   | 'wall';
 

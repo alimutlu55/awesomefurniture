@@ -4,6 +4,7 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import { hardwareStagingLayout, lyingDir, lyingPoint, type Staged } from '../../domain/make/make-staging';
 import { drawerBoardOffset, drawerPose, drawerRunnerForBoard, runnerTravel } from '../../domain/make/drawer-installation';
 import { drawerBoards, installWindow, poseDir, posePoint, shifted } from '../../domain/make/drawer-film';
+import { hangWindow, hangingLeaf, leafCount } from '../../domain/make/sliding-film';
 import { INTRO, lyingAt, OUTRO, playhead, type Timeline, tipDir, tipPoint } from '../../domain/make/make-timeline';
 import { entryOf, WAIT } from '../../domain/make/make-fixing';
 import type { Vec3 } from '../../domain/make/make-measures';
@@ -234,12 +235,13 @@ export function planShots(camera: DirectorCamera, piece: MakePiece, tl: Timeline
     workShots(s, k);
     // Compute each destination at the time of its shot: a drawer can move during this phase.
     // Travel demonstrations have their own stable shots below, instead of competing wide placement shots.
-    if (s.place[1] > s.place[0] && step.stage !== 'drawer-test' && !boxStep && !(step.stage === 'drawers' && piece.drawers?.length)) {
+    if (s.place[1] > s.place[0] && step.stage !== 'drawer-test' && step.stage !== 'sliding-hang' && !boxStep && !(step.stage === 'drawers' && piece.drawers?.length)) {
       for (const fraction of [.25, .9]) {
         const time = s.place[0] + (s.place[1] - s.place[0]) * fraction;
         // Where the boards go, in what they go onto, so it is clear what goes where as they come in from wherever they wait
         // on the floor (which can be far off: those are never framed).
-        const points = [...step.boards, ...before].flatMap(i => placed(i, time));
+        // Sliding leaves are built on the floor in front of the piece: framed there, on their own.
+        const points = [...step.boards, ...(step.stage === 'sliding-leaves' ? [] : before)].flatMap(i => placed(i, time));
         if (isCargoStage) {
           points.push(...cargoPointsAt(time, k));
           shot(time, points, facing + cargoSide * .48, .36, 1.14);
@@ -278,6 +280,17 @@ export function planShots(camera: DirectorCamera, piece: MakePiece, tl: Timeline
       shot(a + span * .74, [...at(.7), ...at(1)], facing + side * .4, .5, 1.25);
       shot(b - span * .04, at(1), facing + side * .45, .4, 1.6);
     });
+    // Hanging the sliding leaves, one after another: lifted off the floor and stood in front of the piece, its top put up
+    // into the head track, its bottom swung in over the bottom track and let down; seen from the side, the piece with it.
+    if (step.stage === 'sliding-hang') for (let j = 0; j < leafCount(piece); j++) {
+      const window = hangWindow(piece, tl, j);
+      if (!window) continue;
+      const [a, b] = window, span = b - a, leaf = hangingLeaf(piece, j), at = (f: number) => leaf.flatMap(i => placed(i, a + span * f));
+      const piecePoints = before.flatMap(i => placed(i, a));
+      shot(a + span * .05, [...at(0), ...at(.4)], facing + side * .45, .4, 1.15);
+      shot(a + span * .55, [...at(.45), ...at(.8), ...piecePoints], facing + side * .7, .2, 1.1);
+      shot(b - span * .05, [...at(1), ...piecePoints], facing + side * .6, .22, 1.08);
+    }
     if (step.stage === 'drawer-test') {
       const runners = piece.fittings.filter(f => f.runner), duration = (s.place[1] - s.place[0]) / runners.length;
       runners.forEach((runner, j) => {

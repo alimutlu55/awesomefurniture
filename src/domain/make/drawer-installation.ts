@@ -6,6 +6,7 @@ import type { MakePiece } from './make-parts';
 import type { Vec3 } from './make-measures';
 import type { Playhead, Timeline } from './make-timeline';
 import { benchPose, runnerPull, shifted, type DrawerPose } from './drawer-film';
+import { slidingPose } from './sliding-film';
 
 const CABINET_MOUNT_FIXING = RUNNER_ENTRY.fixings.find(f => f.target === 'side')!;
 const FRONT_FIXING = RUNNER_ENTRY.fixings.find(f => f.target === 'front')!;
@@ -56,7 +57,7 @@ const ease = (v: number) => { const t = unit(v); return t * t * (3 - 2 * t); };
 /** Where a drawer board is at the playhead, as a rigid pose: a box on the mat or going onto its runners (drawer-film.ts),
  * else moved in the cabinet (drawerBoardOffset). */
 export function drawerPose(piece: MakePiece, tl: Timeline, ph: Playhead, board: number, floor = 0): DrawerPose {
-  return benchPose(piece, tl, ph, board, floor) ?? shifted(drawerBoardOffset(piece, tl, ph, board));
+  return benchPose(piece, tl, ph, board, floor) ?? slidingPose(piece, tl, ph, board, floor) ?? shifted(drawerBoardOffset(piece, tl, ph, board));
 }
 /** How far the runners under a drawer board are pulled out: pulled out to take the boxes, then with their drawer. */
 export function runnerTravel(piece: MakePiece, tl: Timeline, ph: Playhead, board: number): number {

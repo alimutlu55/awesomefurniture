@@ -13,6 +13,9 @@ import { SLIDING_SYSTEMS, slidingHeights, slidingLeaves, slidingProblem, sliding
 import { slidingAccess, slidingRemedies, type SlidingRemedy } from '../../src/domain/geometry/wardrobe-rules/sliding-access';
 import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
 import { alone } from './rule-fixtures';
+import { assemblyTimeline, playhead } from '../../src/domain/make/make-timeline';
+import { leafGroups } from '../../src/domain/make/make-sliding';
+import { hangWindow, leafCount, slidingPose } from '../../src/domain/make/sliding-film';
 
 /**
  * Sliding wardrobe doors as a fitted wardrobe is made: the tracks let into grooves routed in the top and base, flush, so
@@ -112,4 +115,27 @@ test('a drawer the doors keep shut gets a remedy that frees it', () => {
 
 test('every system in the registry is offered', () => {
   assert.equal(SLIDING_SYSTEMS.length, (SLIDING_TRACK_ENTRY.variants ?? []).length);
+});
+
+test('Make hangs sliding doors as a fitter does: tracks into their grooves, each leaf built on the floor, then hung back track first', () => {
+  for (const set of SETS) {
+    const d = wardrobe(set), mp = makePiece(alone(d), 1)!, name = JSON.stringify(set), stages = mp.steps.map(s => s.stage);
+    const at = (s: string) => stages.indexOf(s as typeof stages[number]);
+    assert.ok(at('sliding-tracks') > at('back') && at('sliding-leaves') > at('sliding-tracks') && at('sliding-hang') > at('sliding-leaves'), `${name}: ${stages.join(', ')}`);
+    const leaves = mp.steps[at('sliding-leaves')]!;
+    assert.ok(leaves.boards.length && leaves.boards.every(i => mp.boards[i]!.name.startsWith('Sliding door')), `${name}: the leaves are built in their own step`);
+    assert.ok(mp.steps[at('sliding-tracks')]!.items.some(i => mp.fittings[i]!.kind === 'slidingTrack'), `${name}: the tracks go in first`);
+    const tl = assemblyTimeline(mp), hang = tl.steps[at('sliding-hang')]!, order = leafGroups(mp.boards);
+    assert.equal(leafCount(mp), slidingSetup(d).leaves, name);
+    assert.ok(hang.place[1] - hang.place[0] >= order.length * 4, `${name}: each leaf has its own turn to be hung`);
+    // Back track first: no leaf is hung before one behind it.
+    const z = (g: number[]) => mp.boards[g[0]!]!.z0;
+    order.forEach((g, k) => assert.ok(k === 0 || z(order[k - 1]!) <= z(g) + 1e-9, `${name}: leaf ${k} hung before one behind it`));
+    order.forEach((g, k) => {
+      const [a, b] = hangWindow(mp, tl, k)!;
+      const lying = slidingPose(mp, tl, playhead(tl, a - .01), g[0]!)!, hung = slidingPose(mp, tl, playhead(tl, b + .01), g[0]!)!;
+      assert.ok(Math.abs(lying.angle + Math.PI / 2) < 1e-9 && lying.at[2] > d.d, `${name}: leaf ${k} lies face up in front of the piece until its turn`);
+      assert.deepEqual([hung.angle, ...hung.at], [0, 0, 0, 0], `${name}: leaf ${k} is on its tracks once hung`);
+    });
+  }
 });

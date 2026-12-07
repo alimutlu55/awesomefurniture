@@ -37,7 +37,7 @@ export const shifted = (by: Vec3): DrawerPose => ({ angle: 0, ref: [0, 0, 0], at
 /** `inner`, then `outer`. */
 const compose = (outer: DrawerPose, inner: DrawerPose): DrawerPose => ({ angle: outer.angle + inner.angle, ref: inner.ref, at: posePoint(outer, inner.at) });
 /** Between two poses, `about` a point of the board, lifted `lift` at the middle. */
-function blend(a: DrawerPose, b: DrawerPose, t: number, about: Vec3, lift = 0): DrawerPose {
+export function blend(a: DrawerPose, b: DrawerPose, t: number, about: Vec3, lift = 0): DrawerPose {
   const pa = posePoint(a, about), pb = posePoint(b, about), at: Vec3 = [pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t + lift * Math.sin(Math.PI * t), pa[2] + (pb[2] - pa[2]) * t];
   return { angle: a.angle + (b.angle - a.angle) * t, ref: about, at };
 }

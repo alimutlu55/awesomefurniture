@@ -94,7 +94,8 @@ export const STAGE_NAMES: Record<Stage, string> = {
   plinth: 'Plinth', carcass: 'Base and sides', partitions: 'Partitions', top: 'Top', back: 'Back', inside: 'Inside',
   'drawer-boxes': 'Drawer fronts and bottoms', 'drawer-sides': 'Drawer sides', 'drawer-back': 'Drawer backs',
   'drawer-runners': 'Mount runners', 'cargo-frame': 'Prepare cargo frame', 'cargo-baskets': 'Hook on cargo baskets', drawers: 'Put drawers on', 'drawer-lock': 'Lock drawers', 'drawer-test': 'Test drawer travel',
-  fronts: 'Fronts', doors: 'Doors', wall: 'Fix to the wall',
+  fronts: 'Fronts', 'sliding-tracks': 'Sliding tracks', 'sliding-leaves': 'Build the sliding leaves', 'sliding-hang': 'Hang the sliding doors',
+  doors: 'Doors', wall: 'Fix to the wall',
 };
 /** Every stock sheet, its parts drawn on it to scale and numbered, how much of it is used; then the banding to buy. */
 export function cuttingTab(layout: CutLayout, material: (decorId: string) => string) {

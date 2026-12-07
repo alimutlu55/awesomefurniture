@@ -98,6 +98,8 @@ export function buildSequence(boards: readonly Board[], joints: readonly Joint[]
     const drawer = box.get(i);
     if (drawer) return drawer;
     if (b.stock === 'plinth') return 'plinth';
+    // A sliding leaf is built on the mat (its frame round its infill), then hung on its tracks (sliding-film.ts).
+    if (b.stock === 'door' && b.name.startsWith('Sliding door')) return 'sliding-leaves';
     if (b.stock === 'door') return 'doors';
     if (b.stock === 'front') return 'fronts';
     if (b.note === 'drawer box') return 'drawer-boxes';

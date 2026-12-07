@@ -57,10 +57,10 @@ export const SLIDING_TRACK_ENTRY: HardwareEntry = {
     travelRatio: 0.5,
   },
   assembly: {
-    stage: 'doors',
+    stage: 'sliding-tracks',
     tools: ['hammer', 'level'],
     cue: 'Press and glue into its groove along its length',
-    requires: ['top', 'carcass', 'inside', 'drawer-test'],
+    requires: ['top', 'carcass'],
     phase: 'before-place',
     adjustAxes: ['height', 'side'],
     approachFrom: [0, -1, 0],
@@ -108,7 +108,7 @@ export const SLIDING_DAMPER_ENTRY: HardwareEntry = {
   // It clips into the head track; its activator's screws come with it and go into the leaf's top rail or edge.
   fixings: [],
   assembly: {
-    stage: 'doors',
+    stage: 'sliding-hang',
     tools: ['pozidriv'],
     cue: 'Clip into the head track, activator on the leaf',
     requires: ['top', 'carcass', 'inside', 'drawer-test'],
@@ -158,10 +158,10 @@ export const SLIDING_PROFILE_ENTRY: HardwareEntry = {
   // profile: nothing goes into the infill.
   fixings: [],
   assembly: {
-    stage: 'doors',
+    stage: 'sliding-leaves',
     tools: ['pozidriv'],
     cue: 'Square the frame round its infill',
-    requires: ['top', 'carcass', 'inside', 'drawer-test'],
+    requires: ['top', 'carcass'],
     phase: 'before-place',
     approachFrom: [0, 0, 1],
     instructions: {

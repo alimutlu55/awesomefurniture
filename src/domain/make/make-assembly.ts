@@ -105,7 +105,7 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
     // while the front lies face down on the mat as its box is built, with the handle's face against the mat.
     if (f.kind === 'handle') {
       const b = boards[f.boards[0] ?? -1];
-      if (b?.stock === 'door') return 'doors';
+      if (b?.stock === 'door') return b.name.startsWith('Sliding door') ? 'sliding-leaves' : 'doors';
       if (b && (b.stock === 'front' || drawers.some(d => d.front === f.boards[0] || d.applied === f.boards[0]))) return 'fronts';
     }
     const hw = hardware(f.kind);
@@ -117,6 +117,8 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
     return order[Math.max(0, ...f.boards.map(b => order.indexOf(steps[b]!)))]!;
   };
   const out: Step[] = [], hasDrawers = fittings.some(f => f.runner || f.kind === 'runner');
+  // Sliding leaves built on the floor are hung in a chapter of their own, with or without dampers to clip in.
+  const hasLeaves = steps.includes('sliding-leaves');
   void drawers;
   for (const stage of order) {
     const mine = boards.map((_, i) => i).filter(i => steps[i] === stage).sort((a, b) => sequence.rank[a]! - sequence.rank[b]!);
@@ -127,7 +129,7 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
       if (line) line.qty++; else held.set(key, { kind: f.kind, ...(f.size ? { size: f.size } : {}), qty: 1 });
       items.push(i);
     });
-    if (mine.length || held.size || (hasDrawers && (stage === 'drawers' || stage === 'drawer-test')))
+    if (mine.length || held.size || (hasDrawers && (stage === 'drawers' || stage === 'drawer-test')) || (hasLeaves && stage === 'sliding-hang'))
       out.push({ n: out.length + 1, stage, boards: mine, fittings: [...held.values()], items });
   }
   return out;

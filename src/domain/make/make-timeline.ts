@@ -1,9 +1,10 @@
 import { onPulloutFrame } from '../kitchen/cargo-pullout';
-import { HARDWARE, HINGE_ENTRY } from '../hardware/hardware-registry';
+import { HARDWARE, HINGE_ENTRY, hardware } from '../hardware/hardware-registry';
 import type { FittingKind } from './make-joints';
 import type { MakePiece } from './make-parts';
 import { FITTED_BEFORE, fixGroups, type FixGroup } from './make-fixing';
 import { thinAxis, type Vec3 } from './make-measures';
+import { leafGroups } from './make-sliding';
 
 /**
  * The assembly as a film: each step drills its holes, brings its boards in, then fixes them, and holds a moment. What is
@@ -28,6 +29,12 @@ export const CLIPPED_ON: Vec3 = [.15, -.2, .1];
 /** Hanging a door: it comes in held HANG_OUT cm in front of its place, its hinge arms short of their plates, then is
  * pushed home over HANG seconds so each arm slides onto its plate and clicks. */
 export const HANG = 2.4, HANG_OUT = 6;
+/** Each sliding leaf is lifted off the mat and hung on its tracks in its own turn of the `sliding-hang` chapter, this
+ * long (sliding-film.ts). Seconds. */
+export const SLIDE_HANG_EACH = 5.5;
+/** The tracks are pressed into their grooves over this long; a leaf's infill comes onto the mat in the first part of its
+ * chapter (LEAF_INFILL) and its frame goes on round it in the rest, this long a leaf. Seconds. */
+const TRACKS_IN = 3.5, LEAF_INFILL = .4, FRAME_EACH = 2.2;
 /** A joint's fixing: its fasteners come into view at the ends of their lines while the camera comes in (SHOW), go in
  * one after another (longer for more, up to a few seconds), and are seen home (REST). */
 const SHOW = .8, REST = .45, travelFor = (n: number) => Math.min(3.4, 1 + .2 * (n - 1));
@@ -113,7 +120,10 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
     const planned = s.stage === 'carcass' || s.stage === 'partitions' || s.stage === 'top';
     const order = planned ? [...s.boards] : [...s.boards].sort(turn ? (a, b) => drawerAt(a) - drawerAt(b) || role(a) - role(b)
       : (a, b) => { const p = key(a), q = key(b), k = p.findIndex((v, i) => v !== q[i]); return k < 0 ? 0 : p[k]! - q[k]!; });
+    // A sliding leaf's infill is laid on the mat first; its frame goes on round it after (below).
+    const framing = s.stage === 'sliding-leaves' ? LEAF_INFILL : 1;
     order.forEach((b, j) => {
+      if (framing < 1) { boardStart[b] = (order.length > 1 ? (1 - BOARD_WINDOW) * j / (order.length - 1) : 0) * framing; boardWindow[b] = (order.length > 1 ? BOARD_WINDOW : 1) * framing; return; }
       if (turn) { boardStart[b] = j / order.length; boardWindow[b] = 1 / order.length; boardCarry[b] = BOX_CARRY; return; }
       boardStart[b] = order.length > 1 ? (1 - BOARD_WINDOW) * j / (order.length - 1) : 0; boardWindow[b] = order.length > 1 ? BOARD_WINDOW : 1;
     });
@@ -122,6 +132,8 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
     const baskets = s.items.filter(i => piece.fittings[i]!.size?.startsWith('cargo basket:')).length;
     const placing = s.stage === 'cargo-baskets' ? 1.5 + baskets * 6 : s.stage === 'drawers' ? Math.max(6, (piece.drawers?.length ?? 0) * INSTALL_EACH)
       : turn ? turn * s.boards.length : s.stage === 'cargo-frame' ? 6 : s.stage === 'drawer-test' ? count * 6
+      : s.stage === 'sliding-hang' ? leafGroups(piece.boards).length * SLIDE_HANG_EACH : s.stage === 'sliding-tracks' ? TRACKS_IN
+      : s.stage === 'sliding-leaves' ? PLACE + leafGroups(piece.boards).length * FRAME_EACH
       : s.boards.length ? Math.min(7, PLACE + .45 * (s.boards.length - 1)) : 0;
     // Each joint in its turn, its screws going in one after another.
     // What goes into a board lying on the floor first (a door's hinges), then what goes into one standing (their plates).
@@ -143,6 +155,13 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
     // Drilled, then what goes in before the boards come together (bolts, dowels, hinge cups), then the boards brought
     // in and fixed.
     const start = t, drill = [t, t += mine.length ? Math.min(DRILL_MAX, DRILL + DRILL_EACH * (drilledBoards - 1)) : 0] as const, before = fixing(true), place = [t, t += placing] as const;
+    // The tracks go into their grooves while the chapter places; a leaf's frame profiles go on one after another once its
+    // infill lies on the mat.
+    if (s.stage === 'sliding-tracks' || s.stage === 'sliding-leaves') {
+      const goes = s.items.filter(i => hardware(piece.fittings[i]!.kind)?.category === 'track'), from = place[0] + placing * (s.stage === 'sliding-leaves' ? LEAF_INFILL + .05 : 0);
+      const each = (place[1] - from) / Math.max(1, goes.length);
+      goes.forEach((i, j) => { const go = from + each * j; itemTime[i] = [go, go + each * .2, Math.min(place[1], go + Math.max(each, .6))]; });
+    }
     // The doors, in front of their places, are pushed home onto their plates.
     const hang = [t, t += s.stage === 'doors' ? HANG : 0] as const;
     const fixStart = t, fixes = [...before, ...fixing(false)], fix = [fixStart, t] as const;

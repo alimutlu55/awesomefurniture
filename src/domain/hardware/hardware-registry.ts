@@ -179,6 +179,27 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     summary: 'Open and close each drawer in turn to check smooth travel, parallel reveals and that both locks hold.',
   },
   {
+    stage: 'sliding-tracks',
+    requires: ['top', 'back'],
+    title: 'Let the sliding tracks into their grooves',
+    summary: 'Glue the head track into the groove under the top and the bottom track into the base\'s groove, pressed in flush along their length.',
+    avoid: ['Do not hang a leaf before the glue under the tracks has set.'],
+  },
+  {
+    stage: 'sliding-leaves',
+    requires: ['sliding-tracks'],
+    title: 'Build the sliding leaves on the mat',
+    summary: 'Lay each leaf flat on a soft mat, face up: set its infill into the rails and transoms, slide the handle profiles on and screw them through the rails; fit the rollers (bottom-running) or hangers (top-hung) and the pull.',
+    avoid: ['Do not stand a leaf up before its frame is square: measure its diagonals.'],
+  },
+  {
+    stage: 'sliding-hang',
+    requires: ['sliding-leaves', 'inside', 'drawer-test'],
+    title: 'Hang the sliding doors',
+    summary: 'Back track first: lift each leaf, put its top into the head track, swing its bottom in over the bottom track and let it down. Clip in the soft-close dampers, then set each leaf\'s height until it runs parallel to the side.',
+    avoid: ['Do not hang the front leaves before the back ones: they cover the back track.'],
+  },
+  {
     stage: 'doors',
     requires: ['inside', 'drawer-test'],
     title: 'Hang and adjust the doors',
