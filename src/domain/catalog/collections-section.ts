@@ -2,6 +2,7 @@ import type { CollectionLookup, FieldProblem } from '../construction/field-descr
 import { checkCollectionShape } from './business-profile';
 import { platformEntries, type AnyCollection, type Collection, type CollectionEntry } from './collection-registry';
 import type { COLLECTIONS } from './collections';
+import { renameKeys, type ProfileRenames } from './profile-renames';
 import type { ProfileSectionContext, SectionResult } from './profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import { OWN_ID_FIELD, ownItemId, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
@@ -54,6 +55,23 @@ export function checkCollections(choices: CollectionChoices, { registries }: Pro
     const problems = checkCollectionTypes(collection, choice);
     return prefixProblems(key, problems.length ? problems : checkCollectionShape(collection, choice, registries.kinds));
   });
+}
+
+export function renameCollections(raw: unknown, { registries }: ProfileSectionContext): ProfileRenames {
+  const renamed = renameKeys(raw, registries.collections);
+  if (!isProfileRecord(renamed.value)) return renamed;
+  let values = renamed.value;
+  const problems = [...renamed.problems];
+
+  for (const { key, slots } of registries.collections) {
+    const choice = Object.hasOwn(values, key) ? values[key] : undefined;
+    if (!isProfileRecord(choice) || !Object.hasOwn(choice, 'defaults')) continue;
+    const defaults = choice['defaults'];
+    const renamedSlots = renameKeys(defaults, slots);
+    problems.push(...prefixProblems(`${key}.defaults`, renamedSlots.problems));
+    if (renamedSlots.value !== defaults) values = { ...values, [key]: { ...choice, defaults: renamedSlots.value } };
+  }
+  return { value: values, problems };
 }
 
 /** Dependency order comes from the field declarations, even when the profile has no own items. */

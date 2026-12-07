@@ -3,6 +3,7 @@ import test from 'node:test';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { defineProfileSection, PROFILE_SECTIONS, profileSection, profileSectionRegistry } from '../../src/domain/catalog/profile-sections';
 import { z } from 'zod';
+import { migrateBusinessProfile } from '../../src/infrastructure/serialization/business-profile-migrations';
 import { businessProfileSchema, PROFILE_SECTION_SCHEMAS } from '../../src/infrastructure/serialization/business-profile-codec';
 
 test('the codec and profile sections use the same keys in registry order', () => {
@@ -31,19 +32,29 @@ test('a malformed choice does not suppress value problems in a sibling choice', 
   ]);
 });
 
-test('a new profile section works in the codec and catalog via its entry and schema', () => {
+test('a new profile section works in the codec, migrations and catalog via its entry and schema', () => {
   const notes = defineProfileSection({
     key: 'test-notes', label: 'Notes',
     check: (choice: { text: string }) => choice.text.trim() ? [] : [{ path: 'text', message: 'must not be empty' }],
     resolve: (choice, { business }) => ({ ok: true, value: choice && Object.freeze({ text: choice.text, business }) }),
+    renames: choice => {
+      if (choice && typeof choice === 'object' && 'note' in choice) {
+        return { value: { text: choice.note }, problems: [] };
+      }
+      return { value: choice, problems: [] };
+    },
   });
   const sections = [...PROFILE_SECTIONS, notes] as const;
   const schema = businessProfileSchema({}, sections, {
     ...PROFILE_SECTION_SCHEMAS, 'test-notes': () => z.strictObject({ text: z.string() }),
   });
   const valid = { schemaVersion: 1, 'test-notes': { text: 'Hello' } } as const;
-  assert.deepEqual(schema.parse(valid), valid);
-  const result = resolveCatalog(valid, { business: 'biz', sections });
+  const migrated = migrateBusinessProfile({ schemaVersion: 1, 'test-notes': { note: 'Hello' } }, { sections });
+  assert.ok(migrated.ok);
+  assert.deepEqual(migrated.value, valid);
+  const parsedProfile = schema.parse(migrated.value);
+  assert.deepEqual(parsedProfile, valid);
+  const result = resolveCatalog(parsedProfile, { business: 'biz', sections });
   assert.ok(result.ok);
   assert.deepEqual(result.catalog['test-notes'], { text: 'Hello', business: 'biz' });
 

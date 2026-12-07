@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { collectionRegistry, defineCollection } from '../../src/domain/catalog/collection-registry';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { defineParameter, parameterRegistry } from '../../src/domain/construction/parameter-registry';
 import { parameter } from '../../src/domain/construction/parameters';
+import {
+  businessProfileSchema, deserializeBusinessProfile, parseBusinessProfile, serializeBusinessProfile,
+} from '../../src/infrastructure/serialization/business-profile-codec';
+import {
+  CURRENT_PROFILE_VERSION, migrateBusinessProfile, PROFILE_MIGRATIONS, type ProfileMigration,
+} from '../../src/infrastructure/serialization/business-profile-migrations';
 
 const sampleCollection = {
   key: 'surfaces', label: 'Surfaces',
@@ -30,4 +38,113 @@ test('former keys cannot claim current keys or other former keys', () => {
       ],
     }), /Collection surfaces slots: former key.*already reserved/);
   }
+});
+
+test('all current fixtures migrate unchanged and round-trip byte for byte', () => {
+  assert.equal(CURRENT_PROFILE_VERSION, 1);
+  assert.deepEqual(PROFILE_MIGRATIONS, []);
+  for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
+    const json = readFileSync(new URL(`../fixtures/businesses/${fixture}.json`, import.meta.url), 'utf8');
+    const raw: unknown = JSON.parse(json);
+    const migrated = migrateBusinessProfile(raw);
+    assert.ok(migrated.ok);
+    assert.strictEqual(migrated.value, raw);
+    assert.equal(serializeBusinessProfile(deserializeBusinessProfile(json)), json);
+  }
+});
+
+test('unknown and missing profile versions are refused at schemaVersion', () => {
+  for (const raw of [{ schemaVersion: 0 }, { schemaVersion: 2 }, { schemaVersion: '1' }, { schemaVersion: 1.5 }, {}, null]) {
+    const expected = [{ path: 'schemaVersion', message: 'unknown profile version' }];
+    assert.deepEqual(migrateBusinessProfile(raw), { ok: false, problems: expected });
+    for (const run of [() => parseBusinessProfile(raw), () => deserializeBusinessProfile(JSON.stringify(raw))]) {
+      assert.throws(run, { issues: [{ code: 'custom', path: ['schemaVersion'], message: 'unknown profile version' }] });
+    }
+  }
+});
+
+test('structural migrations run in order on a private copy and require every step', () => {
+  const raw = { schemaVersion: 1, studio: { name: 'Before' } };
+  const toTwo: ProfileMigration = {
+    from: 1,
+    migrate(value) {
+      (value['studio'] as { name: string }).name = 'After';
+      return { ...value, schemaVersion: 2 };
+    },
+  };
+  const toThree: ProfileMigration = {
+    from: 2,
+    migrate: value => ({ ...value, schemaVersion: 3, previousVersion: value['schemaVersion'] }),
+  };
+  assert.deepEqual(migrateBusinessProfile(raw, { current: 2, migrations: [toTwo] }), {
+    ok: true, value: { schemaVersion: 2, studio: { name: 'After' } },
+  });
+  assert.deepEqual(migrateBusinessProfile(raw, { current: 3, migrations: [toThree, toTwo] }), {
+    ok: true, value: { schemaVersion: 3, previousVersion: 2, studio: { name: 'After' } },
+  });
+  assert.deepEqual(raw, { schemaVersion: 1, studio: { name: 'Before' } });
+  assert.throws(() => migrateBusinessProfile(raw, { current: 3, migrations: [toTwo] }), /Missing.*version 2/);
+  assert.throws(() => migrateBusinessProfile(raw, {
+    current: 2, migrations: [{ from: 1, migrate: value => value }],
+  }), /must produce version 2/);
+});
+
+const renamedParameter = defineParameter({ ...sampleParameter, formerKeys: ['baseHeight'] });
+const renamedCollection = defineCollection({
+  ...sampleCollection, formerKeys: ['boards'], slots: [{ ...sampleSlot, formerKeys: ['edges'] }],
+});
+const registries = {
+  parameters: parameterRegistry([renamedParameter]).PARAMETERS,
+  collections: collectionRegistry([renamedCollection]).COLLECTIONS,
+};
+
+test('former parameter, collection and slot keys migrate to the same catalog as current keys', () => {
+  const parameterChoice = Object.freeze({ min: 10, defaults: Object.freeze({ kitchen: 12 }) });
+  const slotChoice = Object.freeze({ kitchen: 'plain' });
+  const old = Object.freeze({
+    schemaVersion: 1,
+    parameters: Object.freeze({ baseHeight: parameterChoice }),
+    collections: Object.freeze({ boards: Object.freeze({ defaults: Object.freeze({ edges: slotChoice }) }) }),
+  });
+  const current = {
+    schemaVersion: 1,
+    parameters: { plinthHeight: parameterChoice },
+    collections: { surfaces: { defaults: { sides: slotChoice } } },
+  };
+  const saved = JSON.stringify(old);
+  const migrated = migrateBusinessProfile(old, { registries });
+  assert.ok(migrated.ok);
+  assert.deepEqual(migrated.value, current);
+  assert.equal(JSON.stringify(old), saved);
+
+  const schema = businessProfileSchema(registries);
+  const migratedProfile = schema.parse(migrated.value);
+  const currentProfile = schema.parse(current);
+  assert.deepEqual(migratedProfile, currentProfile);
+  const migratedCatalog = resolveCatalog(migratedProfile, { business: 'biz', registries });
+  const currentCatalog = resolveCatalog(currentProfile, { business: 'biz', registries });
+  assert.ok(migratedCatalog.ok && currentCatalog.ok);
+  for (const { catalog } of [migratedCatalog, currentCatalog]) {
+    const plinth = catalog.parameters.get('plinthHeight');
+    assert.deepEqual(plinth.range, { min: 10, max: sampleParameter.platform.max });
+    assert.equal(plinth.defaultFor('kitchen'), 12);
+    const surfaces = catalog.collections.get('surfaces');
+    assert.equal(surfaces.defaultFor('sides', 'kitchen'), 'plain');
+    assert.deepEqual(surfaces.offered.map(entry => entry.id), ['plain']);
+  }
+});
+
+test('former keys colliding with current keys report the full former paths', () => {
+  assert.deepEqual(migrateBusinessProfile({
+    schemaVersion: 1,
+    parameters: { baseHeight: {}, plinthHeight: {} },
+    collections: { boards: {}, surfaces: { defaults: { edges: {}, sides: {} } } },
+  }, { registries }), {
+    ok: false,
+    problems: [
+      { path: 'parameters.baseHeight', message: 'renamed to plinthHeight; keep one' },
+      { path: 'collections.boards', message: 'renamed to surfaces; keep one' },
+      { path: 'collections.surfaces.defaults.edges', message: 'renamed to sides; keep one' },
+    ],
+  });
 });

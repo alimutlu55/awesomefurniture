@@ -5,8 +5,9 @@ import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import { checkStudioSettings, STUDIO_FIELDS, type StudioSettings } from './business-profile';
 import type { AnyCollection } from './collection-registry';
 import { COLLECTIONS } from './collections';
-import { checkCollections, resolveCollections } from './collections-section';
+import { checkCollections, renameCollections, resolveCollections } from './collections-section';
 import { checkParameters, resolveParameters, type ParameterChoices } from './parameters-section';
+import { renameKeys, type ProfileRenames } from './profile-renames';
 import { isProfileRecord, objectProblem, unexpectedKeys } from './profile-shape';
 
 export interface ProfileRegistries {
@@ -35,6 +36,7 @@ export interface ProfileSection<Key extends string, Choice, Value> {
   readonly label: string;
   check(choice: Choice, context: ProfileSectionContext): readonly FieldProblem[];
   resolve(choice: Choice | undefined, context: ProfileSectionContext): SectionResult<Value>;
+  renames?(choice: unknown, context: ProfileSectionContext): ProfileRenames;
 }
 
 export function defineProfileSection<const Key extends string, Choice, Value>(section: ProfileSection<Key, Choice, Value>) {
@@ -81,6 +83,7 @@ const studioSection = defineProfileSection({
 const parametersSection = defineProfileSection({
   key: 'parameters', label: 'Parameters',
   check: checkParameters,
+  renames: (choice, { registries }) => renameKeys(choice, registries.parameters),
   resolve(choices: ParameterChoices | undefined, context) {
     return { ok: true, value: resolveParameters(choices, context) };
   },
@@ -89,6 +92,7 @@ const parametersSection = defineProfileSection({
 const collectionsSection = defineProfileSection({
   key: 'collections', label: 'Collections',
   check: checkCollections,
+  renames: renameCollections,
   resolve: resolveCollections,
 });
 

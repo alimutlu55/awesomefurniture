@@ -9,7 +9,9 @@ import { OWN_ID_FIELD, type CollectionChoice } from './resolve-collection';
 
 import type { ProfileChoices } from './profile-sections';
 
-export type BusinessProfile = { readonly schemaVersion: 1 } & ProfileChoices;
+export const CURRENT_PROFILE_VERSION = 1;
+
+export type BusinessProfile = { readonly schemaVersion: typeof CURRENT_PROFILE_VERSION } & ProfileChoices;
 
 export interface StudioSettings {
   readonly name: string;
