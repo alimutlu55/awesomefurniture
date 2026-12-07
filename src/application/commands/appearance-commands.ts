@@ -89,7 +89,7 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         if (!ACCESSORY_FINISHES.includes(finish)) return;
         run(() => { getDesign().materials = { ...resolveMaterials(getDesign()), internalAccessoryFinish: finish }; });
     }
-    /** The Doors buttons: none, or hinged or glass doors. Doors put on a piece that had none go on every space (as
+    /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). Doors put on a piece that had none go on every space (as
      * joined); shaped one by one after (door-shaping.ts). */
     function setDoors(doors: EditorState['doors']) {
         run(() => {
@@ -98,6 +98,8 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
                 const { openByDefault: _open, leaves = {}, ...fronts } = design.fronts;
                 design.fronts = { ...fronts, leaves: Object.fromEntries(Object.entries(leaves).map(([k, { leaves: _n, ...own }]) => [k, own])) };
             }
+            // Hinged or glass doors in place of sliding ones; None keeps the sliding settings for when they come back.
+            if (doors !== 'none' && design.fronts?.sliding) { const { sliding: _sliding, ...fronts } = design.fronts; design.fronts = fronts; }
             design.doors = doors;
             design.open = false;
         });

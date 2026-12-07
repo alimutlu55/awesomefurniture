@@ -141,6 +141,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       const at = b.face.position.set(b.rest.x + b.apart[0] * amount, b.rest.y + b.apart[1] * amount, b.rest.z + b.apart[2] * amount);
       let turn = 0;
       if (b.motion?.kind === 'slide') at.z += b.motion.by * open;
+      else if (b.motion?.kind === 'glide') at.x += b.motion.by * open;
       else if (b.motion?.kind === 'swing' && b.pivot) {
         turn = -b.motion.dir * open * OPEN_ANGLE;
         const vx = b.rest.x - b.pivot.x, vz = b.rest.z - b.pivot.z, c = Math.cos(turn), s = Math.sin(turn);

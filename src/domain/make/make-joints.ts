@@ -37,7 +37,9 @@ export interface Hole {
 export type FittingKind = 'confirmat' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'hanger'
   | 'bracket' | 'drawerLock'
   /** Sets bought whole and mounted by their maker's template: each is its hardware registry entry's key. */
-  | 'pullDownRail' | 'trouserRack' | 'basket' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket';
+  | 'pullDownRail' | 'trouserRack' | 'basket' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
+  /** Sliding doors: the gear (head and bottom tracks with rollers or hangers), a soft-close damper, a length of frame profile. */
+  | 'slidingTrack' | 'slidingDamper' | 'slidingProfile';
 export interface Fitting {
   readonly cargo?: CargoPullout;
   /** Installation purpose separates drawer and cargo hardware from structural cabinet connections. */

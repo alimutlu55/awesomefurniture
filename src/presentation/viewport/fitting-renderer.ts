@@ -12,7 +12,8 @@ import { backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, interiorFl
 import { drawerMechanism, drawerTravel } from '../../domain/wardrobe/drawer-mechanism';
 import { drawerExtension } from '../../domain/wardrobe/drawer-runners';
 import { drawerSlide, travelling } from './drawer-slide';
-import { frontInside } from '../../domain/wardrobe/door-layout';
+import { fittingDepthOf, frontInside } from '../../domain/wardrobe/door-layout';
+import { slides } from '../../domain/wardrobe/sliding-doors';
 import { COL } from '../editor/editor-format.js';
 import { type GarmentKey } from './garment-types';
 import { HANDBAG_COLOURS, type createHandbagRenderer } from './handbag-renderer';
@@ -58,6 +59,9 @@ export interface FittingCut {
     /** Lowest clear height over an x span. */
     clearAt(x0: number, x1: number): number;
 }
+/** How much deeper a hung garment stands than its shoulders, turned on its hanger with its sleeves and hem: measured on
+ * the drawn coats and shirts. */
+const GARMENT_SPREAD = 1.45;
 export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h, box, d, mh, ma = mh, group, getRenderDesign, garment, handbag, trouserPullOut, faceWidths = [] }: FittingRendererPorts) {
     /** Woven cloth for folded clothes, or a plain material where no cloth is provided (renderer tests). */
     const cloth = (color: string) => resources.fabric ? resources.fabric(color) : resources.M(color);
@@ -198,25 +202,34 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         }
         else {
             // Rails hang only across the part of the fitting where garments clear the top.
-            const ry = y + coreH - RAIL_DROP, front = !!it.front, len = front ? d - 8 : Math.max(4, coreW - 3), r = new THREE.Mesh(new THREE.CylinderGeometry(RAIL_RADIUS, RAIL_RADIUS, len, 12), ma);
+            // A rail run front to back is as long as the depth fittings have (behind sliding doors' tracks, less than the
+            // piece's): 2 cm short of the piece's depth otherwise, as before.
+            const room = fittingDepthOf(getRenderDesign()), reach = room.depth + 2;
+            const ry = y + coreH - RAIL_DROP, front = !!it.front, len = front ? reach - 8 : Math.max(4, coreW - 3), r = new THREE.Mesh(new THREE.CylinderGeometry(RAIL_RADIUS, RAIL_RADIUS, len, 12), ma);
             r.rotation[front ? 'x' : 'z'] = Math.PI / 2;
-            r.position.set(coreX, ry, 0);
+            // Behind sliding doors the leaves run inside the piece: rail and garments are centred in the depth left behind
+            // the tracks, and a garment (its turn on the hanger, sleeves and hem standing out about 1.45 times its shoulders)
+            // drawn no deeper than that depth. Otherwise centred in the piece, as before.
+            const behindTracks = slides(getRenderDesign());
+            const gz = behindTracks ? Math.min(42, (room.depth - 2) / GARMENT_SPREAD) : Math.min(reach - 14, 42);
+            const shift = behindTracks ? (room.z0 + room.z1) / 2 - d / 2 : 0;
+            r.position.set(coreX, ry, shift);
             r.castShadow = true;
             group.add(r);
-            const maxHang = WardrobePlanner.geo.hangCount(coreW, front, d, k);
+            const maxHang = WardrobePlanner.geo.hangCount(coreW, front, reach, k);
             const c = Math.min(12, Math.max(1, maxHang));
             const defaultSp = WardrobePlanner.geo.spacing(k);
             const sp = front ? defaultSp : Math.min(14, Math.max(defaultSp, (len - 24) / Math.max(1, c - 1)));
-            const gh = Math.min(k === 'long' ? getRenderDesign().profile.longDrop : coreH - 12, coreH - 10, coreH - riseAt() - 9), gz = Math.min(d - 14, 42);
+            const gh = Math.min(k === 'long' ? getRenderDesign().profile.longDrop : coreH - 12, coreH - 10, coreH - riseAt() - 9);
             for (let j = 0; j < c; j++) {
                 const g = gh; // Drape Lab variation amount: 0%.
                 const kind: GarmentKey = k === 'long' ? 'coat' : 'shirt';
                 const color = GARMENT_COLOURS[j % GARMENT_COLOURS.length]!;
                 if (front) {
-                    garment(coreX, ry - 3, -(c - 1) * sp / 2 + j * sp, g, Math.min(coreW - 8, 42), color, true, kind);
+                    garment(coreX, ry - 3, shift - (c - 1) * sp / 2 + j * sp, g, Math.min(coreW - 8, 42), color, true, kind);
                 }
                 else {
-                    garment(coreX - (c - 1) * sp / 2 + j * sp, ry - 3, 0, g, gz, color, false, kind);
+                    garment(coreX - (c - 1) * sp / 2 + j * sp, ry - 3, shift, g, gz, color, false, kind);
                 }
             }
             if (k === 'lift') {

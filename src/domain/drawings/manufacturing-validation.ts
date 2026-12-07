@@ -1,3 +1,4 @@
+import type { SlidingRemedy } from '../geometry/wardrobe-rules/sliding-access';
 import { makePlacedPiece } from '../make/make-parts';
 import { installationSolid, localSolid } from '../kitchen/installation-parts';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
@@ -41,6 +42,11 @@ export interface ManufacturingFinding {
   readonly fix?: string;
   /** For an engineering rule: the part it is on, by piece mark and the board's index in `pieceBoards`. */
   readonly at?: { readonly mark: string; readonly board?: number };
+  /** A pull-out behind sliding doors that does not open all the way: which one, and the changes that free it, best first
+   * (geometry/wardrobe-rules/sliding-access.ts), for the editor to apply. */
+  readonly sliding?: { readonly bay: number; readonly item: number; readonly remedies: readonly SlidingRemedy[] };
+  /** The size (cm) that clears it, where the fix is resizing the piece (a deeper wardrobe for hangers). */
+  readonly resize?: { readonly d: number };
 }
 export interface ManufacturingValidation {
   /** No critical finding: the set may be issued for manufacture. */

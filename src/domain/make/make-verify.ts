@@ -158,7 +158,8 @@ function held(mp: MakePiece, report: Report) {
         else if (hinges.length < 2) loose(i, hinges.length);
         return;
       }
-      if (naming(i, f => !!f.cargo || f.kind === 'liftFitting' || f.kind === 'applianceKit')) return;
+      // A sliding leaf (an aluminium leaf's infill with it) runs on the gear that names it.
+      if (naming(i, f => !!f.cargo || f.kind === 'liftFitting' || f.kind === 'applianceKit' || f.kind === 'slidingTrack')) return;
       if (naming(i, f => f.purpose === 'front-fixing') >= 2) return;
       if (mp.motions[i]?.kind === 'slide') {
         report({ kind: 'mechanism', board: i, what: b.name + ' pulls out but has nothing to slide on',

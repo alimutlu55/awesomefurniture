@@ -8,7 +8,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { PANEL } from '../wardrobe/catalog.js';
 import { BACK_PANEL, backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, partitionDepth, plinthOf } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
-import { doorFit, doorTop, frontInside, leafThickness } from '../wardrobe/door-layout';
+import { doorFit, doorTop, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
 import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
@@ -16,6 +16,7 @@ import { kitchenReveal, shelfHeights } from '../kitchen/kitchen-fronts';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
 import { innerFrontBehindDoor, piecefronts } from './fronts';
+import { infillCm, infillRects } from '../wardrobe/sliding-doors';
 import type { P } from './drawing';
 
 /** What a board is cut from. */
@@ -143,8 +144,10 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (i < widths.length - 1) {
       // A partition a split base or top stops at runs through it: down to the base's underside, up to the top's face.
       const line = bayL + sw + PANEL / 2, from = near(baseSeams, line) ? lift : iy, through = topSeams.get(Math.round(line * 100));
-      const standing = upright('Partition', 'carcass', design, bayL + sw, bayL + sw + PANEL, from, part.z0, part.z1, 'L1');
-      out.push(through === undefined ? standing : board('Partition', 'carcass', { x0: standing.x0, x1: standing.x1, y0: from, y1: through, z0: part.z0, z1: part.z1 }, 'L1', 'y'));
+      // Behind sliding doors a partition stops behind their tracks, so the leaves run past it (door-layout.ts).
+      const between = partitionDepth(d, partitionInside(design));
+      const standing = upright('Partition', 'carcass', design, bayL + sw, bayL + sw + PANEL, from, between.z0, between.z1, 'L1');
+      out.push(through === undefined ? standing : board('Partition', 'carcass', { x0: standing.x0, x1: standing.x1, y0: from, y1: through, z0: between.z0, z1: between.z1 }, 'L1', 'y'));
     }
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
     if (kitchen) {
@@ -184,6 +187,19 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (kitchen) {
       const gap = f.installation ? 0 : kitchenReveal(design) / 2;
       out.push(board(f.name, 'front', { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y'));
+      continue;
+    }
+    // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is
+    // hardware, cut from profile: sliding-doors.ts profileCuts).
+    if (f.sliding) {
+      const l = f.sliding;
+      if (l.build === 'board') {
+        out.push(board('Sliding door', 'door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', 'y', l.decorId ? { decorId: l.decorId } : {}));
+      } else for (const r of infillRects(l)) {
+        const t = infillCm(r.decorId);
+        out.push(board('Sliding door panel', 'door', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', 'y',
+          { decorId: r.decorId, note: 'infill, set in the aluminium frame' }));
+      }
       continue;
     }
     // A door leaf stops one reveal under the top (doorTop, as door-renderer.ts draws it); under a slope it is cut to it.

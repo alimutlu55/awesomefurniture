@@ -9,9 +9,10 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import type { PickLoad } from './piece-picker.ports';
 import { HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
+import { appendSlidingDoors, syncSlidingDoors, type SlidingPanelCommands } from './sliding-doors-panel';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setDecor' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette'
-  | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
+  | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'> & SlidingPanelCommands;
 /** Select in the panels: the pieces a person picks take the shown finish (piece-picker.ts). */
 export interface AllPorts { pick(load: PickLoad): void; pieces(): number }
 const decorPick = (zone: TargetZone, id: string): PickLoad => {
@@ -69,6 +70,7 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPor
   });
   handles.replaceChildren(doors.element);
   appendDoorStyle(doors.doors, commands);
+  appendSlidingDoors(doors.doors, commands);
   handlePanels.set(root, { panel: doors, root: handles });
 }
 
@@ -89,5 +91,5 @@ export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
     summary.textContent = id ? decorBadge(getDecor(id)) : 'Same as the inside';
   }
   const doors = handlePanels.get(root);
-  if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design); }
+  if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design); syncSlidingDoors(doors.panel.doors, design); }
 }

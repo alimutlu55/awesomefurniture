@@ -15,4 +15,6 @@ export interface CommandEffects {
         pillOn?: boolean;
     }) => void;
     requestUndo?: () => void;
+    /** Resizes the active piece as the size fields do (placement, ceiling and fitting rules included); false when refused. */
+    resizeCabinet?: (axis: 'w' | 'h' | 'd', value: number) => boolean;
 }

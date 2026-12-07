@@ -51,7 +51,9 @@ export const FITTING_TRAITS = Object.freeze({
 });
 export type FittingTrait = keyof typeof FITTING_TRAITS;
 
-export type FrontOpening = 'side' | 'up' | 'down' | 'pull' | 'fixed';
+/** How a front opens. 'slide': a sliding door leaf running on a track across the front (sliding-doors.ts); no fitting
+ * opens this way, only a wardrobe's sliding doors. */
+export type FrontOpening = 'side' | 'up' | 'down' | 'pull' | 'fixed' | 'slide';
 /** Hardware a fitting is built with, for the hardware list. Runner length follows the cabinet's depth, a rail's
  * length the fitting's width; shelf supports go four to each of a cupboard's shelves. */
 export const FITTING_HARDWARE = Object.freeze({

@@ -19,6 +19,8 @@ import { boardSeed, boardUVs } from './board-geometry';
 import { decorateFront } from './front-surface';
 import { chosenLeaf, type createSelectionState } from '../editor/selection-state.js';
 import { renderDoorSpaces, type DoorDraft } from './door-spaces';
+import { renderSlidingDoors } from './sliding-door-renderer';
+import { slides } from '../../domain/wardrobe/sliding-doors';
 /** Doors follow structural compartments and the wardrobe's outer profile. Each leaf's pivot names it (`leaf`:
  * bay.row.leaf, `bay`) so a tap can choose it; the chosen leaf (selection-state chosenLeaf) of the `picked` wardrobe wears the selection look a
  * chosen fitting has. Opened, a leaf swings to its hinge's angle (`userData.t`, radians); the pull-out fittings among
@@ -40,6 +42,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     if (picked?.placing) renderDoorSpaces(design, widths, group, picked.placing.draft);
     if (design.doors === 'none')
         return pivots;
+    // Sliding doors run across the whole front on their tracks (sliding-door-renderer.ts).
+    if (slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, resources, panel, hardware)];
     const build = panelBuilder(box, prism), fit = doorFit(design), chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
     const material = design.doors === 'glass' && !panel.userData.glassStyle ? resources.M('#a9d4f0', { transparent: true, opacity: .28, roughness: .1 }) : panel;
     // A leaf in its own decor (a glass or mirror leaf among wood ones): one material per decor, owned by the group.

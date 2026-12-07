@@ -157,7 +157,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 if (value.pillOn !== undefined) {
                     selectionState.pillOn = value.pillOn;
                 }
-            }, requestUndo: () => inspector.undo()
+            }, requestUndo: () => inspector.undo(),
+            resizeCabinet: (axis, value) => { const done = sceneCommands.setCabinetSize(axis, value, true); if (done) { rendering.build(); inspector.update(true); } return !!done; }
         });
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
@@ -276,7 +277,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const insight = bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
             currency, setCurrency: next => { currency = next; },
             fix: action => applyFix(action, { scene: () => model.scene, select: id => { model.scene.activeWardrobe = id; inspector.update(false); },
-                splitSelectedBay: () => commands.splitBay(), setConstruction: (id, change) => makeCommands.setConstruction(id, change) }) });
+                splitSelectedBay: () => commands.splitBay(), setConstruction: (id, change) => makeCommands.setConstruction(id, change),
+                setBayWidths: widths => commands.setBayWidths(widths), setSliding: change => commands.setSlidingDoors(change), raiseItem: (bay, item, by) => commands.raiseItem(bay, item, by),
+                resize: (axis, value) => sceneCommands.setCabinetSize(axis, value, true) }) });
         bindDesignImageViewer({ dom, lifetime, credits, analytics: { track, summary: () => sceneSummary(model.scene) }, addFurniture: () => dom.$('#add-furniture-btn').click(), capture: () => experience.neutral(() => {
             const design = structuredClone(model.scene);
             if (!design.wardrobes.length) throw new DesignImageUserError('EMPTY_DESIGN');

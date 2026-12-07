@@ -1,6 +1,7 @@
 import { FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, frontStyle, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle } from '../../domain/wardrobe/front-styles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
+import { slides } from '../../domain/wardrobe/sliding-doors';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 
@@ -41,7 +42,8 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands) {
 export function syncDoorStyle(root: HTMLElement, design: EditorDesign) {
   const section = root.querySelector<HTMLElement>('[data-door-style]');
   if (!section) return;
-  section.hidden = design.doors === 'none' || design.product === 'kitchen';
+  // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
+  section.hidden = design.doors === 'none' || design.product === 'kitchen' || slides(design);
   const fronts = resolveFronts(design), style = frontStyle(fronts.style)!;
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   for (const b of section.querySelectorAll<HTMLElement>('[data-front-style]')) mark(b, b.dataset.frontStyle === fronts.style);

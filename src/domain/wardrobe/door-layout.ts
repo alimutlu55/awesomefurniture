@@ -8,6 +8,7 @@ import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts } from './front-styles';
 import type { HingeKind } from './hinges';
 import { groupOpenings, type OpeningGroup } from './door-groups';
+import { slides, slidingDepth } from './sliding-doors';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
@@ -40,19 +41,27 @@ export interface DoorFit {
     /** How far a leaf's middle stands in front of the carcass's front edges (behind them when negative). */
     readonly standoff: number;
     /** Depth the closed leaves take from inside the carcass: shelves, fittings and drawer fronts stop this much further
-     * back. Only inset leaves take any. */
+     * back. Inset leaves take their thickness; sliding doors their tracks (sliding-doors.ts slidingDepth). */
     readonly inside: number;
+    /** Depth partitions between bays stop short of the front: sliding doors run past them. */
+    readonly partitions: number;
 }
-export function doorFit(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'>): DoorFit {
+export function doorFit(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'> & { w?: number | undefined }): DoorFit {
     const fronts = resolveFronts(design), overlay = frontOverlay(fronts.overlay)!, t = doorThickness(design);
+    if (slides(design)) {
+        const track = slidingDepth({ ...design, w: design.w ?? 200 });
+        return { reveal: fronts.reveal / 10, inset: false, showing: 0, standoff: -track / 2, inside: track, partitions: track };
+    }
     const inset = overlay.inset && design.doors !== 'none' && design.product !== 'kitchen';
     return { reveal: fronts.reveal / 10, inset, showing: inset ? PANEL : PANEL * (1 - overlay.cover),
-        standoff: inset ? -t / 2 : DOOR.standoff, inside: inset ? t : 0 };
+        standoff: inset ? -t / 2 : DOOR.standoff, inside: inset ? t : 0, partitions: 0 };
 }
 /** Depth a design's closed doors take from inside its carcass (see DoorFit.inside). */
-export const frontInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'>) => doorFit(design).inside;
+export const frontInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'> & { w?: number | undefined }) => doorFit(design).inside;
+/** Depth partitions between bays stop behind the front: a sliding door's tracks (see DoorFit.partitions). */
+export const partitionInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'> & { w?: number | undefined }) => doorFit(design).partitions;
 /** The depth shelves and fittings may use in a design: behind the carcass front, and behind inset doors. */
-export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'doors' | 'fronts' | 'product' | 'construction'>) => fittingDepth(design.d, frontInside(design), backFaceOf(design));
+export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => fittingDepth(design.d, frontInside(design), backFaceOf(design));
 
 /** A door leaf's top edge between x0 and x1 (from the left outer face), left to right: one reveal under the outer top
  * plus any board an overlay leaves showing, or for an inset leaf one reveal under the top boards' underside. It follows a
@@ -143,7 +152,8 @@ export interface CabinetDoor extends OpeningGroup<DoorOpening> { readonly of: nu
 /** The leaves a door is hung with: none on a cabinet without doors; its first opening's own count, else none when the cabinet's spaces start open, else
  * the fewest that hang true (autoLeafCount). */
 export function doorLeafCount(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'>, door: Pick<DoorOpening, 'bay' | 'row' | 'x0' | 'x1'>): number {
-    if (design.doors === 'none') return 0;
+    // Sliding doors run across the whole front: no opening hangs a door of its own (sliding-doors.ts).
+    if (design.doors === 'none' || slides(design)) return 0;
     const fronts = resolveFronts(design), set = fronts.leaves[leafKey(door.bay, door.row)]?.leaves;
     return set ?? (fronts.openByDefault ? 0 : autoLeafCount(door.x1 - door.x0, doorFit(design).reveal));
 }

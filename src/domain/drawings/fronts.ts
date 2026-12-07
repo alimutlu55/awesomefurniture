@@ -1,8 +1,10 @@
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
+import { getDecor } from '../materials/decor-catalog';
 import { plinthOf } from '../wardrobe/carcass';
 import { PANEL } from '../wardrobe/catalog.js';
 import { interiorFloorOf, RAIL_DROP } from '../wardrobe/carcass';
 import { cabinetDoorLeaves, leafGlass } from '../wardrobe/door-layout';
+import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import type { HingeKind } from '../wardrobe/hinges';
 import { fitting, hasTrait, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -33,6 +35,8 @@ export interface Front extends Box {
   readonly decorId?: string | undefined;
   /** A wardrobe door of glass or mirror (leafGlass): clamp hinges, nothing drilled. */
   readonly glass?: boolean | undefined;
+  /** A sliding door leaf (opens 'slide'): its track, depth, grip and panels (sliding-doors.ts). */
+  readonly sliding?: SlidingLeaf | undefined;
 }
 /** What is inside, behind the fronts: fittings and boards, rails, and a cupboard's shelves. */
 export interface Inside extends Box { readonly kind: 'box' | 'rail' | 'shelf' }
@@ -153,6 +157,9 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
     const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}) };
     fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: 'side', hinge: a.hinge, name: 'Door', of: a.of, bay: a.bay, glass: leafGlass(design, a), ...set });
   }
+  // Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then.
+  if (covered) for (const l of slidingLeaves(design)) fronts.push({ x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, opens: 'slide', name: 'Sliding door', of: l.of,
+    ...(l.decorId ? { decorId: l.decorId } : {}), glass: l.panels.every(p => isGlassDecor(p.decorId)), sliding: l });
   const installed = !kitchen || !faceWidths.some(s => s.strip || s.covered) ? fronts : fronts.flatMap(f => {
     if (f.installation) return [];
     return faceWidths.filter(s => !s.strip).flatMap(s => {
@@ -164,6 +171,8 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
     y0: plinthOf(design), y1: design.h, opens: 'fixed', installation: true, name: 'Corner installation strip' });
   return { fronts: installed, inside, covered, cornerPullouts, cargoPullouts, ...(invalidFridgeSplit ? { invalidFridgeSplit: true } : {}) };
 }
+
+const isGlassDecor = (id: string) => { try { return getDecor(id).category === 'glass_mirror'; } catch { return false; } };
 
 /** Whether a fitting's own inner front (a drawer's, inside a wardrobe) stands behind the wardrobe's closed doors. Then it
  * has no handle, which would reach through the door, only a finger grip (decision D4). */

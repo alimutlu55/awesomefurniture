@@ -48,10 +48,12 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
                 interactionState.drag.settling = false;
             }
         }
-        // Doors swing to their hinges' angle when their piece is open; drawers slide out only while it is shown open.
+        // Doors swing to their hinges' angle when their piece is open (sliding leaves run aside); drawers slide out only while it is shown open.
         renderState.pivots.forEach(p => {
             const state = p.userData.state;
-            if (p.userData.slide === undefined) p.rotation.y += ((state.open ? p.userData.t : 0) - p.rotation.y) * kk(8);
+            // A sliding leaf runs along its track instead.
+            if (p.userData.slideX !== undefined) p.position.x += (p.userData.restX + (state.open ? p.userData.slideX : 0) - p.position.x) * kk(8);
+            else if (p.userData.slide === undefined) p.rotation.y += ((state.open ? p.userData.t : 0) - p.rotation.y) * kk(8);
             else p.position.z += (p.userData.rest + (state.open && renderState.showOpen === state ? p.userData.slide : 0) - p.position.z) * kk(8);
         });
         stepGarmentSway(renderState.garments, dt, _n / 1000, matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false);

@@ -99,6 +99,38 @@ export interface LeafSettings {
 export const DOOR_JOINS = ['up', 'right'] as const;
 export type DoorJoin = typeof DOOR_JOINS[number];
 
+/** The track counts a sliding front runs on: two (leaves alternate back and front) or three (three leaves, one on each). */
+export const SLIDING_TRACKS = [2, 3] as const;
+export type SlidingTracks = typeof SLIDING_TRACKS[number];
+/** The most leaves a sliding front is split into. */
+export const MAX_SLIDING_LEAVES = 6;
+/** A wardrobe's doors as sliding leaves running across its whole front on a track (sliding-doors.ts), instead of hinged
+ * doors over its openings. Every field is optional: absent is the default. */
+export interface SlidingFronts {
+  /** How many leaves run across the front; absent: the fewest no wider than a leaf one hand moves (sliding-doors.ts). */
+  readonly leaves?: number | undefined;
+  /** The tracks they run on; absent: 2. Three only for three leaves. */
+  readonly tracks?: SlidingTracks | undefined;
+  /** A leaf's own front decor (a mirror leaf), keyed by its place from the left ("0", "1", …). */
+  readonly decors?: Readonly<Record<string, string>> | undefined;
+  /** What carries the leaves: rollers on a bottom track ('bottom', the default) or hangers in the head track ('top'). */
+  readonly carriage?: 'bottom' | 'top' | undefined;
+  /** How a leaf is made: an aluminium frame round its infill ('aluminium', the default) or a board ('board'). */
+  readonly build?: 'aluminium' | 'board' | undefined;
+  /** An aluminium frame's finish (sliding-doors.ts FRAME_FINISHES); absent: silver. */
+  readonly finish?: string | undefined;
+  /** Soft-close dampers at each end of every leaf's run; absent: true. */
+  readonly softClose?: boolean | undefined;
+  /** An aluminium leaf split into panels by transoms, keyed by its place from the left: the transoms' heights from the
+   * leaf's bottom edge (cm) and each panel's own decor from the bottom (absent: the leaf's). */
+  readonly panels?: Readonly<Record<string, SlidingPanels>> | undefined;
+}
+/** One aluminium leaf's panels: where its transoms are and what each panel is made of. */
+export interface SlidingPanels {
+  readonly at: readonly number[];
+  readonly decors?: readonly (string | null | undefined)[] | undefined;
+}
+
 /** A cabinet's fronts as saved. Every field is optional: absent is the default, and defaults are never written. */
 export interface DesignFronts {
   readonly style?: FrontStyle | undefined;
@@ -110,6 +142,9 @@ export interface DesignFronts {
   /** An opening with no leaf count of its own has no door: the person puts doors where they want them. Absent: every
    * opening has doors, split automatically (designs saved before doors were placed one by one). */
   readonly openByDefault?: boolean | undefined;
+  /** The doors slide on a track across the whole front (present, even empty: they slide). Hinged leaves' settings in
+   * `leaves` stay saved for when the doors hinge again. */
+  readonly sliding?: SlidingFronts | undefined;
 }
 
 /** A stable key for a door opening (bay index from the left, row from the bottom) or one leaf of it. */
@@ -149,6 +184,34 @@ export function frontsProblems(fronts: DesignFronts, bays?: number): string[] {
       else if (style && !(style.decors as readonly string[]).includes(decor.category)) problems.push(`"${key}": a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
     }
   }
+  if (fronts.sliding) problems.push(...slidingProblems(fronts.sliding, style));
+  return problems;
+}
+
+/** What is wrong with saved sliding fronts, each as a sentence. How many leaves fit a particular piece is
+ * sliding-doors.ts's to say (slidingProblem). */
+function slidingProblems(sliding: SlidingFronts, style: FrontStyleDef | undefined): string[] {
+  const problems: string[] = [];
+  if (sliding.leaves !== undefined && (!Number.isInteger(sliding.leaves) || sliding.leaves < 2 || sliding.leaves > MAX_SLIDING_LEAVES))
+    problems.push(`Sliding doors have 2 to ${MAX_SLIDING_LEAVES} leaves, not ${sliding.leaves}.`);
+  if (sliding.tracks !== undefined && !(SLIDING_TRACKS as readonly number[]).includes(sliding.tracks))
+    problems.push(`Sliding doors run on ${SLIDING_TRACKS.join(' or ')} tracks, not ${sliding.tracks}.`);
+  else if (sliding.tracks === 3 && sliding.leaves !== undefined && sliding.leaves !== 3) problems.push('Three tracks carry three leaves, one on each: set "leaves" to 3 or "tracks" to 2.');
+  if (sliding.carriage !== undefined && sliding.carriage !== 'bottom' && sliding.carriage !== 'top') problems.push(`Sliding doors are carried "bottom" or "top", not "${sliding.carriage}".`);
+  if (sliding.build !== undefined && sliding.build !== 'aluminium' && sliding.build !== 'board') problems.push(`A sliding leaf is "aluminium" (framed) or "board", not "${sliding.build}".`);
+  for (const [key, split] of Object.entries(sliding.panels ?? {})) {
+    if (!/^\d$/.test(key) || Number(key) >= MAX_SLIDING_LEAVES) { problems.push(`"${key}" is not a sliding leaf: write its place from the left, 0 to ${MAX_SLIDING_LEAVES - 1}.`); continue; }
+    if (sliding.build === 'board') problems.push(`Sliding leaf ${key}: only an aluminium frame is split into panels.`);
+    if (split.at.some(h => !Number.isFinite(h) || h <= 0)) problems.push(`Sliding leaf ${key}: a transom stands above the leaf's bottom edge (cm).`);
+    if ((split.decors?.length ?? 0) > split.at.length + 1) problems.push(`Sliding leaf ${key}: ${split.at.length + 1} panels take at most ${split.at.length + 1} decors.`);
+    for (const id of split.decors ?? []) if (id !== undefined && id !== null && !decorCatalog.find(d => d.id === id && d.allowedZones.includes('fronts'))) problems.push(`Sliding leaf ${key}: "${id}" is not a front decor.`);
+  }
+  for (const [key, id] of Object.entries(sliding.decors ?? {})) {
+    if (!/^\d$/.test(key) || Number(key) >= MAX_SLIDING_LEAVES) { problems.push(`"${key}" is not a sliding leaf: write its place from the left, 0 to ${MAX_SLIDING_LEAVES - 1}.`); continue; }
+    const decor = decorCatalog.find(d => d.id === id);
+    if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`Sliding leaf ${key}: "${id}" is not a front decor.`);
+    else if (style && decor.category !== 'glass_mirror' && !(style.decors as readonly string[]).includes(decor.category)) problems.push(`Sliding leaf ${key}: a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
+  }
   return problems;
 }
 
@@ -166,8 +229,26 @@ export function savedFronts(fronts: DesignFronts | undefined): DesignFronts | un
     ...(fronts.reveal === undefined || fronts.reveal === DEFAULT_FRONT.revealMm ? {} : { reveal: fronts.reveal }),
     ...(Object.keys(leaves).length ? { leaves } : {}),
     ...(fronts.openByDefault ? { openByDefault: true } : {}),
+    ...(fronts.sliding ? { sliding: savedSliding(fronts.sliding) } : {}),
   };
   return Object.keys(saved).length ? saved : undefined;
+}
+
+/** Sliding fronts as saved: absent fields left out, decors in leaf order. An empty object still says the doors slide. */
+function savedSliding(sliding: SlidingFronts): SlidingFronts {
+  const decors = Object.entries(sliding.decors ?? {}).filter(([, id]) => id).sort(([a], [b]) => Number(a) - Number(b));
+  const panels = Object.entries(sliding.panels ?? {}).filter(([, p]) => p.at.length).sort(([a], [b]) => Number(a) - Number(b))
+    .map(([k, p]) => [k, { at: [...p.at], ...(p.decors?.some(d => d) ? { decors: [...p.decors] } : {}) }] as const);
+  return {
+    ...(sliding.leaves === undefined ? {} : { leaves: sliding.leaves }),
+    ...(sliding.tracks === undefined || sliding.tracks === 2 ? {} : { tracks: sliding.tracks }),
+    ...(decors.length ? { decors: Object.fromEntries(decors) } : {}),
+    ...(sliding.carriage === undefined || sliding.carriage === 'bottom' ? {} : { carriage: sliding.carriage }),
+    ...(sliding.build === undefined || sliding.build === 'aluminium' ? {} : { build: sliding.build }),
+    ...(sliding.finish === undefined || sliding.finish === 'silver' ? {} : { finish: sliding.finish }),
+    ...(sliding.softClose === false ? { softClose: false } : {}),
+    ...(panels.length ? { panels: Object.fromEntries(panels) } : {}),
+  };
 }
 
 /** A design's fronts with every default filled in. A design saved before styles keeps the style its materials name. */
@@ -175,7 +256,7 @@ export function resolveFronts(design: { fronts?: DesignFronts | undefined; mater
   const fronts = design.fronts ?? {}, profile = design.materials?.frontProfile;
   const style = fronts.style ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => profile && s.materialProfile === profile)?.key as FrontStyle | undefined ?? DEFAULT_FRONT.style;
   return { style, overlay: fronts.overlay ?? frontStyle(style)!.overlays[0]! as FrontOverlay, reveal: fronts.reveal ?? DEFAULT_FRONT.revealMm as FrontRevealMm, leaves: fronts.leaves ?? {},
-    openByDefault: !!fronts.openByDefault };
+    openByDefault: !!fronts.openByDefault, ...(fronts.sliding ? { sliding: fronts.sliding } : {}) };
 }
 
 /** The style a door leaf is made in: the cabinet's, when its decor (the leaf's own, else the fronts') is one that style is

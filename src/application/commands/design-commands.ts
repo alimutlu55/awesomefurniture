@@ -5,6 +5,7 @@ import { createItemCommands } from './item-commands';
 import { createLayoutCommands } from './layout-commands';
 import { createAppearanceCommands } from './appearance-commands';
 import { createFrontCommands } from './front-commands';
+import { createSlidingCommands } from './sliding-commands';
 import { createBaySplitCommands } from './bay-split-commands';
 import { createCommandWorkflow } from './command-workflow';
 import { createKitchenFitCommands } from './kitchen-fit-commands';
@@ -32,7 +33,9 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         return !!(moved || aligned?.moved);
     };
     const sizing = createSizingCommands({ getDesign, effects, rules });
-    const items = createItemCommands({ getDesign, effects, rules, run, callbacks: { addShelfBoard: dividers.addShelfBoard } });
+    const sliding = createSlidingCommands({ getDesign, run, effects });
+    // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
+    const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard: dividers.addShelfBoard } });
     const layouts = createLayoutCommands({ getDesign, effects, rules });
     const appearance = createAppearanceCommands({ getDesign, effects, run });
     const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message) });
@@ -90,5 +93,5 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     // afterward could compact or remove the very fittings the command preserves.
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
     return { run, ...dividers, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem,
-        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...baySplit, refitAfterSize, limitWidth: kitchenFit.limitWidth };
+        ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...baySplit, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }

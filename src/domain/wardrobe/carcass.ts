@@ -63,10 +63,11 @@ export function innerFront(d: number, y0: number, h: number, inside = 0) {
   return { y0: y0 + edge, y1: y0 + h - edge, z0, z1, centre: (z0 + z1) / 2 - d / 2 };
 }
 export const besideInnerFrontDepth = (d: number, inside = 0, rearFace = BACK_PANEL) => boardDepth(d, INNER_FRONT_GAP + PANEL + .1 + inside, rearFace);
-/** Partitions between bays and the base board. */
-export const partitionDepthOf = (design: { d: number; construction?: Partial<Construction> | undefined }) =>
-  boardDepth(design.d, PARTITION_SETBACK, constructionOf(design).back === 'grooved' ? 0 : BACK_PANEL);
-export const partitionDepth = (d: number) => boardDepth(d, PARTITION_SETBACK);
+/** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
+ * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
+export const partitionDepthOf = (design: { d: number; construction?: Partial<Construction> | undefined }, inside = 0) =>
+  boardDepth(design.d, PARTITION_SETBACK + inside, constructionOf(design).back === 'grooved' ? 0 : BACK_PANEL);
+export const partitionDepth = (d: number, inside = 0) => boardDepth(d, PARTITION_SETBACK + inside);
 /** Clear depth inside the carcass, from the back board to the front edge. */
 export const interiorDepth = (d: number) => d - BACK_PANEL;
 /** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepth). */
