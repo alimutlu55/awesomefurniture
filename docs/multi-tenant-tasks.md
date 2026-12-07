@@ -228,7 +228,7 @@ placeholders chosen so that every framework is exercised with values other than 
 |---|---|---|---|---|
 | B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) |
 | B01 | Parameter registry and piece construction | 1 Frameworks | — | M |
-| B02 | Collection registry | 1 | — | M |
+| B02 | Collection registry | 1 | B01 | M |
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M |
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L |
@@ -355,32 +355,46 @@ The detailed handoff is [handoffs/B01-parameter-registry.md](handoffs/B01-parame
 
 ### B02 Collection registry
 
-**Size** M · **Depends on** —
+**Size** M · **Depends on** B01 (it extends `field-descriptors.ts`) · Handoff: `docs/handoffs/B02-collection-registry.md`
 
 **Goal.** One way to declare any library a business may narrow or extend, with the same operations everywhere:
 **allow**, **add own**, **default** per slot, **retire**; and the three layers of D8.
 
 **Do.**
-- `src/domain/catalog/collection-registry.ts`: `defineCollection({ key, items, idOf, slots, ownItem, label, picture })`:
-  - `items` reads today's registry (decors, hardware, handles...) and is never a copy;
-  - each item has a `layer`: `platform`, `supplier:<name>` (B22) or `own`;
-  - `slots` are where a default applies (a material zone, a hardware type, a furniture kind);
-  - `ownItem` lists the fields of a business's own item as field descriptors, and what checks it (for hardware, the
-    entry's rules, D7);
-  - `label` and `picture` for lists and the admin.
-- Register the existing libraries, behaviour unchanged: materials, handle finishes, accessory finishes, front styles,
-  glass, hardware per type, handles, interior fittings, kitchen unit types, piece presets, furniture kinds, furniture
-  categories.
-- Extend field descriptors with text, code, choice (from another collection), colour and asset.
-- `docs/adding-a-collection.md`.
+- `src/domain/catalog/collection-registry.ts`: `defineCollection({ key, label, items, idOf, labelOf, pictureOf, slots,
+  ownItem })`:
+  - `items` reads today's registry (decors, finishes, handles...) and is never a copy; each item keeps the registry's
+    own object and gets a `layer`: `platform`, `supplier:<name>` (B22) or `own`;
+  - `slots` are where a default applies. Defaults are **per furniture kind** in every slot, because they already differ
+    (a new wardrobe is Oak, a new kitchen unit White). A slot's platform default is read from a new piece of that kind
+    (`FurnitureModule.newDesign()`, added here), or absent where the slot follows another (backing follows the carcass);
+  - `ownItem` (fields as descriptors, `build`, `check`) is declared by the task that builds each library's own items
+    (B19 materials, B20 finishes and front profiles, B21 hardware and handles, B23 presets and unit types, B24
+    categories), not here.
+- `src/domain/catalog/resolve-collection.ts`: `resolveCollection(collection, choice, { business })` applies the four
+  operations to one collection and returns **known** items, **offered** items and the default per slot and kind, or
+  every problem with its path. B04 calls it per collection.
+- Field descriptors gain text, code, choice (another collection's ids, or a fixed list for platform geometry only),
+  colour and asset, with one `checkField` that is the only place their rules live (the domain has no zod).
+- Register fifteen libraries, behaviour unchanged: materials, handle finishes, accessory finishes, front styles, front
+  overlays, handles, hinges, sliding systems, interior fittings, kitchen unit types, kitchen presets, piece presets,
+  furniture kinds, furniture categories, rooms.
+- Not registered here: the other hardware, because its variants mean three different things (alternatives such as
+  hinges; parts of one set such as the cargo mechanism; sizes chosen by the code such as screws and dowels), which B21
+  sorts out; glass, which is materials (B20); material families, derived from materials (B20); front reveals, a
+  parameter (B13).
+- Accessory finishes have names and colours only in presentation (`ACCESSORY_LOOKS`, `handles-panel.ts`), so they move
+  to a domain `ACCESSORY_FINISH_CATALOG` first, as a move.
+- `docs/adding-a-collection.md`; `docs/business-studios.md` lists five frameworks.
 
 **Acceptance criteria.**
 - [ ] `tests/architecture/collections.test.ts` walks every collection: each item has an id, label and layer; each
-      slot's platform default is an item; an own item built from the descriptors passes its checks.
-- [ ] A test-only collection gets allow, own items, defaults and retire with no other code.
-- [ ] No list is copied: the test compares each collection's items with the registry it reads.
+      slot's platform default is an item the slot accepts and equals what today's creators give a new piece of every
+      kind and kitchen unit type.
+- [ ] A test-only collection gets allow, own items, defaults and retire with no other code; every failure has a path.
+- [ ] No list is copied: the test checks each collection's items are the registry's own objects, in its order.
 
-**Verify.** New test; typecheck, architecture, boundaries.
+**Verify.** New test; typecheck, architecture, boundaries; `npm run check` once.
 
 ### B03 Business profile generated from the registries
 
@@ -391,12 +405,13 @@ The detailed handoff is [handoffs/B01-parameter-registry.md](handoffs/B01-parame
   registry**, never hand-listed:
   - `studio`: name, logo (`asset:` reference), accent colour;
   - `parameters`: per parameter key with the `business` level, a default and a range;
-  - `collections`: per collection key, `allow` (ids, globs or whole supplier libraries), `own` items, `defaults` per
-    slot, `retired`;
+  - `collections`: per collection key, `allow` (ids, globs or layers), `own` items, `defaults` per slot and furniture
+    kind (`defaults[slot][kind]`, B02), `retired`;
   - `methods`: per method family (B26), `allow` and `default`; empty until B26.
 - `src/infrastructure/serialization/business-profile-codec.ts`: zod, strict, built from the registries' descriptors in
   the style of `project-codec.ts`. Unknown keys fail. Text is plain; colours are `#rrggbb`; pictures and textures are
-  `asset:` references, never raw URLs.
+  `asset:` references, never raw URLs. Field values are checked by B02's `checkField`, called from the schema, never
+  restated in zod.
 - The placeholder fixtures; values for things registered later are added by the task that registers them.
 
 **Acceptance criteria.**
@@ -414,8 +429,9 @@ The detailed handoff is [handoffs/B01-parameter-registry.md](handoffs/B01-parame
 **Do.**
 - `src/domain/catalog/platform-defaults.ts`: the public app as a profile, generated from the registries.
 - `src/domain/catalog/resolve-catalog.ts`: `resolveCatalog(profile)` applies a profile to the platform, generically:
-  ranges intersect (outside the platform's is an error, never clamped); `allow` intersects; own items get ids
-  `b:<business>:<id>` and must pass their checks; a default must be offered and in range; retired items stay known.
+  ranges intersect (outside the platform's is an error, never clamped); each collection goes through B02's
+  `resolveCollection` (allow, own items as `b:<business>:<id>`, defaults per slot and kind, retire), whose rules are not
+  repeated here; a parameter default must be in range.
 - **Known** items (everything that resolves, so saved designs keep opening) and **offered** items (what clients pick),
   in every collection.
 - **Profile migrations (D10).** `src/infrastructure/serialization/business-profile-migrations.ts`: a chain from each
@@ -791,6 +807,11 @@ styles and profiles (`FRONT_STYLES`, `frontProfile` in `materials-schema.ts:14`)
 glass styles, material families (`DecorCategory`, `MATERIAL_FAMILIES`). Own items: a finish by name, code and colour or
 texture; a front profile by name, code and the platform profile geometry it uses; a family by name. The pickers show only
 offered items.
+- Found in B02: glass is materials (`category: 'glass_mirror'`, `glassStyle` on 4 decors); decide whether glass styles
+  need a collection of their own or stay a filter over materials. The trouser rack's steel (`trouser-renderer.ts:63`,
+  `#b4b8bd`) differs from `ACCESSORY_FINISH_CATALOG`'s (`#b9bdc2`): decide whether the darker render is on purpose,
+  then read the catalog. The push-to-open "finish" (`handleless_tip_on` in `HANDLE_FINISH_CATALOG`) is a handle choice
+  stored as a finish: decide whether it stays one.
 
 **Acceptance criteria.**
 - [ ] The closed-list ratchet has no finish, front style, overlay, glass or family entry left.
@@ -806,6 +827,13 @@ offered items.
 **Do.**
 - Every hardware type has variants, as connectors, drawers, handles, hinges, kitchen and sliding do today; give legs and
   brackets, pull-outs, rails and supports their variant structure (`docs/adding-hardware.md`), behaviour unchanged.
+- **First declare what each entry's variants are** (found in B02): **alternatives** a person or a rule picks between
+  (hinges, handles, sliding gear, possibly the drawer lock); **parts of one set** (the cargo mechanism: frame, baskets,
+  bracket, screw); or **sizes chosen by the code** for a job (screws, dowels, nails, confirmat, bolt). Only alternatives
+  get an allow list and a default; parts and sizes are allowed or replaced as a whole product. Register the hardware
+  collections from that declaration, never from a hand list (B02 registered `handles`, `hinges`, `sliding-systems`).
+- Hinges are chosen by rule (`hingeFor`: glass, zero protrusion, tight side, the kitchen corner); decide what a business
+  that does not offer a hinge the rule wants gets, and say it in the docs.
 - Each hardware entry declares which `HardwareVariantSpec` fields an own variant may set, and their limits from the
   entry's rules (D7). An **own product** is a variant with the business's name, code, supplier, picture and datasheet
   values (for a hinge: cup diameter, depth and distance from the edge, angle, load; for a runner: lengths, load,
@@ -857,8 +885,9 @@ offered items.
 **Size** L · **Depends on** B18
 
 **Do.**
-- The business allows interior fittings (`FITTINGS`), kitchen unit types (`KITCHEN_UNITS`) and piece presets
-  (`PIECE_PRESETS`); Add item, the Cabinets panel (`kitchen-panel.ts`) and starter links show only those.
+- The business allows interior fittings (`FITTINGS`), kitchen unit types (`KITCHEN_UNITS`), kitchen presets
+  (`KITCHEN_PRESETS`) and piece presets (`PIECE_PRESETS`); Add item, the Cabinets panel (`kitchen-panel.ts`) and starter
+  links show only those.
 - **Own presets as data**: a furniture kind, sizes inside the parameter ranges, fittings by bay or section, fronts and
   defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B32).
 - Own unit types: a platform unit type with the business's name, code and default sizes and fittings.
