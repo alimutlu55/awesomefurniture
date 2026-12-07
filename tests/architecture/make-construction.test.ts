@@ -275,7 +275,7 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
 
 test('wardrobe stock changes sliding board leaves and keeps the plinth screws clear of their tracks', () => {
   const design: EditorDesign = { ...createInitialDesign(), w: 156, h: 220, d: 65, n: 2, doors: 'hinged',
-    secs: [[], [], [], [], [], []], dividers: [], fronts: { sliding: { enabled: true, build: 'board' } },
+    secs: [[], [], [], [], [], []], dividers: [], fronts: { sliding: { build: 'board' } },
     construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 25 } };
   const piece = make(design);
   assert.deepEqual(piece.boards.filter(b => b.name === 'Sliding door').map(b => Math.round(b.cut.thickness * 10)), [25, 25]);
