@@ -1,0 +1,66 @@
+# Adding a parameter
+
+A **parameter** is a construction number a woodwork business could choose differently: a board thickness, the plinth
+height, a front's thickness, the allowance at a corner. It is declared **once**, as one entry in the parameter
+registry, and the saved design, the editor field, the project codec and (in later tasks) the business profile, the
+admin form and certification all follow from that entry. The plan is [multi-tenant-tasks.md](multi-tenant-tasks.md);
+the overview is [business-studios.md](business-studios.md).
+
+**The rule:** a new construction number is declared here, never as a loose constant. If a value could be different in
+another company's workshop, it is a parameter. (Maths, physics, unit conversions and proven platform limits are not.)
+
+## Where things are
+
+| File | Holds |
+|---|---|
+| `src/domain/construction/parameter-registry.ts` | The types, `defineParameter`, the lookups (`parameterRegistry`), `toMillimetres` / `fromMillimetres`. No entries. |
+| `src/domain/kitchen/kitchen-parameters.ts`, `src/domain/make/board-parameters.ts` | The entries, next to what they describe. |
+| `src/domain/construction/parameters.ts` | Gathers the entries into `PARAMETERS`; exports `parameter(key)`, `param`, `parameterRange`, `applies`. |
+| `src/domain/construction/piece-construction.ts` | `pieceConstruction(design)`: every applicable value of one piece in a frozen object. |
+| `src/domain/construction/field-descriptors.ts` | The number field descriptor (unit, min, max, step, label, help) made from an entry. |
+| `src/infrastructure/serialization/parameter-schema.ts` | The saved-file rule for an entry, used by `project-codec.ts`. |
+
+## Declaring one
+
+```ts
+export const WORKTOP_THICKNESS = defineParameter({
+  key: 'worktopThickness', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Worktop thickness', belowMin: 'raise',
+  platform: { min: 1, max: 15, step: .1 },
+  saved: d => d.worktopThickness,
+  fallback: d => worktopThickness({ ...d, worktopThickness: undefined }),
+  appliesTo: d => d.product === 'kitchen' && kitchenUnit(d.unit).worktop,
+});
+```
+
+Then add it to the list in its entry file and, if it is a new file, to `parameters.ts`.
+
+| Field | Meaning |
+|---|---|
+| `key` | The permanent name. A saved business profile will use it, so it is never renamed without a profile migration. |
+| `unit` | The unit the value is **saved** in today: `cm` for the kitchen settings, `mm` for board stock. Convert with `toMillimetres` / `fromMillimetres`. |
+| `platform` | `{ min, max, step }`: what the saved format and the domain accept. A business may choose only inside it. |
+| `levels` | Where it may be set: `business` (from B05), `piece`, `part` (a shelf's or divider's own value). |
+| `saved` | The value the design saved, read **where it is saved today** (`undefined` when none). Do not add a design field for a new parameter without a reason; the plan keeps new ones in `construction.params` from B08. |
+| `fallback` | The value when nothing is saved. **A call to today's function**, never a retyped number. Where an old reader mixed the two, split it (`saved` reads the field; `fallback` calls the reader with the field cleared). |
+| `range` | Narrows the platform range for one piece (a grille no wider than the unit; the heights a unit is made in). Optional. |
+| `appliesTo` | Whether the setting exists for this piece. Ask the unit, the module or a trait, not a list of kinds. |
+| `group`, `label` | Where its field goes and the label it shows, word for word. |
+| `field: false` | A saved setting with no editor field (`endPanelThickness`). |
+| `belowMin`, `zeroMeansUnset` | What the saved format does with an older value under the minimum: `'raise'` opens it at the minimum (a saved 0 stays 0 when `zeroMeansUnset`), `'reject'` (default) refuses the file. |
+
+`param(design, key)` is `saved ?? fallback`. A business's default will sit between the two (B05); that change touches only `param`.
+
+## What follows from the entry
+
+- **The editor field**: `numberField(parameter)` gives the descriptor; the kitchen Size panel loops over the `kitchen` group, so a new kitchen entry with a field appears there, in order, with its range and visibility.
+- **The saved file**: `parameterSchema(parameter)` gives the codec's rule for the value.
+- **The piece's construction**: `pieceConstruction(design)` includes it where `appliesTo` is true.
+- **The command that changes it** keeps its own effects (what else moves when the value does). The range check reads `parameterRange`.
+
+`pieceConstruction` is not cached by design identity: editor states are changed in place, so build it where work on a
+piece starts and pass it down.
+
+## Tests that walk it
+
+- `tests/architecture/parameters.test.ts`: every entry is sound (unique key, label, unit, a step that divides the range, a fallback inside the platform range on every kitchen unit and storage preset where it applies); the registry equals the readers as they were before it (`tests/fixtures/parameter-baseline.json`, `parameter-saved.json`: recorded once, never re-recorded); `pieceConstruction`; the codec; and a test-only parameter that needs no other code.
+- The designs it is compared on are in `tests/fixtures/parameter-designs.ts`. Add new designs at the end.
