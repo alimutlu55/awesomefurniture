@@ -174,20 +174,23 @@ the admin and certification all follow from one declaration. It generalises what
 (`make/make-construction.ts`) and `kitchen-construction-fields.ts`.
 
 **Do.**
-- `src/domain/construction/parameter-registry.ts`: `defineParameter({ key, unit, platform: { min, max, step },
-  default, appliesTo, group, label, help })`.
-  - `unit` is `mm` (or `deg`, `count`); values are stored in millimetres, and a helper gives the domain's centimetres.
-  - `appliesTo` asks the furniture module or a trait, never a list of kinds.
-  - `default` is **today's constant**, taken from where it lives now, never retyped.
-- `PARAMETERS` holds the entries; `param(design, key)` returns the design's saved value, else the installed catalog's
-  default (B05), else the platform default; `parameterRange(key, catalog)` gives the business's range.
-- Designs save values sparsely in `construction.params` (a `Record<key, number>`). The codec reads today's fields
-  (`panelThicknessMm`, `shelfThicknessMm`, the kitchen construction fields) into it and writes them back unchanged, so
-  saved files keep their shape.
-- Re-express the existing kitchen construction limits and shelf thickness as entries, with unchanged behaviour;
-  `kitchen-construction-fields.ts` builds its fields from the entries.
-- Field descriptors (number with unit, range and step; choice; text; code; colour; asset) live in
-  `src/domain/construction/field-descriptors.ts` and are shared with B02 and the admin (B39).
+- `src/domain/construction/parameter-registry.ts`: `defineParameter({ key, unit, platform: { min, max, step }, saved,
+  fallback, range, appliesTo, group, label, help })`.
+  - `unit` is the unit the value is saved in today (`cm` for kitchen settings, `mm` for board stock); helpers convert to
+    and from millimetres.
+  - `saved` reads the value where the design saves it **today**, and `fallback` is today's value when nothing is saved,
+    taken from today's code and never retyped. `range` narrows the platform range for one piece (a vent grille no
+    wider than its unit).
+  - `appliesTo` says whether the setting exists for a piece; it asks the unit, module or a trait, never a list of kinds.
+- `PARAMETERS` holds the entries; `param(design, key)` returns the saved value, else (from B05) the installed catalog's
+  default, else the fallback. `parameterRange(design, key)` gives the range for that piece.
+- Storage does not change: existing settings keep their saved fields. Parameters that have no saved field today
+  (from B07 on) are saved sparsely in `construction.params`.
+- Re-express the ten kitchen construction settings, the wardrobe board stock and the shelf thickness as entries, with
+  unchanged behaviour. `kitchen-construction-fields.ts`, `kitchen-construction.ts` and the codec read the entries.
+  The detailed handoff is [handoffs/B01-parameter-registry.md](handoffs/B01-parameter-registry.md).
+- Field descriptors live in `src/domain/construction/field-descriptors.ts`, shared with B02 and the admin (B39). B01
+  adds the number descriptor only.
 - Add the file to `REGISTRY_FILES` in `scripts/check-architecture.mjs`; start `docs/business-studios.md` and
   `docs/adding-a-parameter.md`.
 
