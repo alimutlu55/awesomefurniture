@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "parameters": {
+    "plinthHeight": {
+      "defaults": {
+        "kitchen": 10
+      }
+    }
+  },
+  "collections": {
+    "materials": {
+      "allow": [
+        "egger-u708-st9",
+        "egger-f237-st76-worktop-38"
+      ],
+      "defaults": {
+        "carcass": {
+          "wardrobe": "egger-u708-st9",
+          "kitchen": "egger-u708-st9"
+        },
+        "fronts": {
+          "wardrobe": "egger-u708-st9",
+          "kitchen": "egger-u708-st9"
+        },
+        "worktop": {
+          "kitchen": "egger-f237-st76-worktop-38"
+        }
+      }
+    },
+    "handles": {
+      "allow": [
+        "edge"
+      ],
+      "defaults": {
+        "fronts": {
+          "wardrobe": "edge",
+          "kitchen": "edge"
+        }
+      }
+    },
+    "kitchen-units": {
+      "allow": [
+        "base",
+        "upper",
+        "tall"
+      ]
+    },
+    "kitchen-presets": {
+      "allow": [
+        "base",
+        "drawers",
+        "upper",
+        "tall"
+      ]
+    },
+    "furniture-kinds": {
+      "allow": [
+        "kitchen"
+      ]
+    }
+  }
+}

@@ -1,10 +1,18 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { ZodError } from 'zod';
 import { businessParameters, checkCollectionShape, checkParameterChoice } from '../../src/domain/catalog/business-profile';
-import { collection } from '../../src/domain/catalog/collections';
+import { defineCollection } from '../../src/domain/catalog/collection-registry';
+import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
+import { collection, COLLECTIONS } from '../../src/domain/catalog/collections';
+import { defineParameter } from '../../src/domain/construction/parameter-registry';
 import { parameter } from '../../src/domain/construction/parameters';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { APP_LANGUAGES } from '../../src/domain/language/app-languages';
+import {
+  businessProfileSchema, deserializeBusinessProfile, MAX_BUSINESS_PROFILE_BYTES, parseBusinessProfile, serializeBusinessProfile,
+} from '../../src/infrastructure/serialization/business-profile-codec';
 import { APP_LANGUAGES as presentationLanguages } from '../../src/presentation/i18n/languages';
 
 test('business defaults belong to workshop standards that apply to a new piece', () => {
@@ -38,4 +46,151 @@ test('collection shape validates slots and kind applicability independently of i
   assert.deepEqual(checkCollectionShape(materials, { allow: ['no-such-item'], defaults: { fronts: { kitchen: 'unknown' } } }), []);
   assert.deepEqual(checkCollectionShape(materials, { own: [], defaults: { unknown: {}, worktop: { wardrobe: 'unknown' } } })
     .map(problem => problem.path), ['own', 'defaults.unknown', 'defaults.worktop.wardrobe']);
+});
+
+for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
+  test(`${fixture}: the profile parses, resolves and round-trips byte for byte`, () => {
+    const json = readFileSync(new URL(`../fixtures/businesses/${fixture}.json`, import.meta.url), 'utf8');
+    const profile = deserializeBusinessProfile(json);
+    for (const parameter of businessParameters()) {
+      const choice = profile.parameters?.[parameter.key];
+      if (choice) assert.deepEqual(checkParameterChoice(parameter, choice), [], parameter.key);
+    }
+    for (const entry of COLLECTIONS) {
+      const choice = profile.collections?.[entry.key] ?? {};
+      // The registry contains different item types. Each resolver gets only its own entry.
+      const result = resolveCollection<unknown>(entry, choice, { business: fixture });
+      if (!result.ok) assert.fail(`${entry.key}: ${JSON.stringify(result.problems)}`);
+    }
+    assert.equal(serializeBusinessProfile(profile), json);
+  });
+}
+
+test('the version is enough for an empty profile', () => {
+  assert.deepEqual(parseBusinessProfile({ schemaVersion: 1 }), { schemaVersion: 1 });
+});
+
+type Path = readonly (string | number)[];
+function assertRefused(run: () => unknown, paths: readonly Path[], message?: RegExp) {
+  assert.throws(run, (error: unknown) => {
+    assert.ok(error instanceof ZodError);
+    assert.deepEqual(error.issues.map(issue => issue.path), paths);
+    if (message) assert.match(error.message, message);
+    return true;
+  });
+}
+
+const invalidProfiles: readonly [string, object, Path][] = [
+  ['top-level key', { tenant: 'joinery' }, ['tenant']],
+  ['method section', { methods: {} }, ['methods']],
+  ['feature section', { features: {} }, ['features']],
+  ['parameter key', { parameters: { invented: {} } }, ['parameters', 'invented']],
+  ['piece-only parameter', { parameters: { fridgeSplit: {} } }, ['parameters', 'fridgeSplit']],
+  ['collection key', { collections: { invented: {} } }, ['collections', 'invented']],
+  ['collection slot', { collections: { materials: { defaults: { surface: {} } } } }, ['collections', 'materials', 'defaults', 'surface']],
+  ['parameter kind', { parameters: { plinthHeight: { defaults: { 'unknown.kind': 10 } } } }, ['parameters', 'plinthHeight', 'defaults', 'unknown.kind']],
+  ['collection kind', { collections: { materials: { defaults: { fronts: { unknown: 'oak' } } } } }, ['collections', 'materials', 'defaults', 'fronts', 'unknown']],
+  ['parameter applicability', { parameters: { carcassThickness: { defaults: { kitchen: 19 } } } }, ['parameters', 'carcassThickness', 'defaults', 'kitchen']],
+  ['slot applicability', { collections: { materials: { defaults: { worktop: { wardrobe: 'oak' } } } } }, ['collections', 'materials', 'defaults', 'worktop', 'wardrobe']],
+  ['inverted range', { parameters: { plinthHeight: { min: 12, max: 8 } } }, ['parameters', 'plinthHeight', 'max']],
+  ['default outside business range', { parameters: { plinthHeight: { min: 10, defaults: { kitchen: 8 } } } }, ['parameters', 'plinthHeight', 'defaults', 'kitchen']],
+  ['value outside platform range', { parameters: { plinthHeight: { max: 31 } } }, ['parameters', 'plinthHeight', 'max']],
+  ['value off the step', { parameters: { carcassThickness: { defaults: { wardrobe: 18.5 } } } }, ['parameters', 'carcassThickness', 'defaults', 'wardrobe']],
+  ['missing studio name', { studio: {} }, ['studio', 'name']],
+  ['markup in name', { studio: { name: '<b>Joinery</b>' } }, ['studio', 'name']],
+  ['raw logo URL', { studio: { name: 'Joinery', logo: 'https://example.com/logo.png' } }, ['studio', 'logo']],
+  ['short accent colour', { studio: { name: 'Joinery', accent: '#fff' } }, ['studio', 'accent']],
+  ['unknown length unit', { studio: { name: 'Joinery', lengthUnit: 'ft' } }, ['studio', 'lengthUnit']],
+  ['unknown language', { studio: { name: 'Joinery', language: 'ja' } }, ['studio', 'language']],
+  ['wrong type', { studio: { name: 'Joinery', logo: null } }, ['studio', 'logo']],
+  ['own items not supported', { collections: { materials: { own: [{ id: 'oak' }] } } }, ['collections', 'materials', 'own']],
+  ['empty allow pattern', { collections: { materials: { allow: [''] } } }, ['collections', 'materials', 'allow', 0]],
+  ['blank retired id', { collections: { materials: { retired: [' '] } } }, ['collections', 'materials', 'retired', 0]],
+  ['wrong allow entry type', { collections: { materials: { allow: [1] } } }, ['collections', 'materials', 'allow', 0]],
+];
+for (const [description, invalid, path] of invalidProfiles) {
+  test(`the codec refuses ${description} at its path`, () => {
+    assertRefused(() => parseBusinessProfile({ schemaVersion: 1, ...invalid }), [path]);
+  });
+}
+
+test('an unknown or missing profile version fails at schemaVersion', () => {
+  for (const profile of [{ schemaVersion: 2 }, {}]) {
+    assertRefused(() => parseBusinessProfile(profile), [['schemaVersion']], /unknown profile version/);
+  }
+});
+
+test('the size limit counts UTF-8 bytes for input text and parsed objects', () => {
+  const valid = '{"schemaVersion":1}';
+  assert.deepEqual(deserializeBusinessProfile(valid.padEnd(MAX_BUSINESS_PROFILE_BYTES)), { schemaVersion: 1 });
+  assertRefused(() => deserializeBusinessProfile(valid.padEnd(MAX_BUSINESS_PROFILE_BYTES + 1)), [[]], /2 MB/);
+
+  const profile = { schemaVersion: 1, collections: { materials: { allow: ['é'.repeat(MAX_BUSINESS_PROFILE_BYTES / 2)] } } };
+  const raw = JSON.stringify(profile);
+  assert.ok(raw.length < MAX_BUSINESS_PROFILE_BYTES);
+  assertRefused(() => deserializeBusinessProfile(raw), [[]], /2 MB/);
+  assertRefused(() => parseBusinessProfile(profile), [[]], /2 MB/);
+});
+
+test('the codec reports multiple field problems together', () => {
+  assertRefused(() => parseBusinessProfile({
+    schemaVersion: 1, studio: { name: '<name>', accent: '#fff' },
+    parameters: { plinthHeight: { defaults: { kitchen: 10.01 } } },
+  }), [['studio', 'name'], ['studio', 'accent'], ['parameters', 'plinthHeight', 'defaults', 'kitchen']]);
+});
+
+test('collection selections can parse before the resolver checks their meaning', () => {
+  const choice = { allow: ['matches-no-material'], defaults: { fronts: { kitchen: 'unknown' } }, retired: ['unknown'] };
+  const profile = parseBusinessProfile({ schemaVersion: 1, collections: { materials: choice } });
+  assert.deepEqual(profile.collections?.materials, choice);
+  const result = resolveCollection<unknown>(collection('materials'), choice, { business: 'fixture' });
+  assert.ok(!result.ok);
+  for (const path of ['allow[0]', 'defaults.fronts.kitchen', 'retired[0]']) {
+    assert.ok(result.problems.some(problem => problem.path === path), path);
+  }
+});
+
+test('a registered parameter and a collection with own fields and a slot extend the schema', () => {
+  const testParameter = defineParameter({
+    ...parameter('carcassThickness'), key: 'testStock', platform: { min: 15, max: 25, step: 2 },
+  });
+  const testCollection = defineCollection({
+    key: 'test-laminate', label: 'Laminate',
+    items: () => [],
+    idOf: (item: { id: string }) => item.id,
+    labelOf: item => item.id,
+    slots: [{ key: 'counter', label: 'Counter', kinds: kind => kind === 'kitchen', platformDefault: () => undefined }],
+    ownItem: {
+      fields: [
+        { key: 'label', label: 'Label', kind: 'text', maxLength: 20 },
+        { key: 'width', label: 'Width', kind: 'number', unit: 'mm', min: 1, max: 10, step: 1 },
+        { key: 'surface', label: 'Surface', kind: 'choice', from: { collection: 'materials', slot: 'fronts' } },
+      ],
+      build: (_, id) => ({ id }),
+    },
+  });
+  const schema = businessProfileSchema({ parameters: [testParameter], collections: [testCollection] });
+  const valid = {
+    schemaVersion: 1,
+    parameters: { testStock: { min: 15, defaults: { wardrobe: 19 } } },
+    collections: { 'test-laminate': {
+      own: [{ id: 'oak', label: 'Oak', width: 3, surface: 'b:other:oak' }],
+      defaults: { counter: { kitchen: 'b:fixture:oak' } },
+    } },
+  };
+  assert.deepEqual(schema.parse(valid), valid);
+  assertRefused(() => schema.parse({
+    ...valid,
+    parameters: { testStock: { defaults: { wardrobe: 20 } } },
+    collections: { 'test-laminate': {
+      own: [{ id: 'oak/board', label: '<oak>', width: 2.5, surface: 'future-item' }],
+      defaults: { counter: { wardrobe: 'b:fixture:oak' } },
+    } },
+  }), [
+    ['parameters', 'testStock', 'defaults', 'wardrobe'],
+    ['collections', 'test-laminate', 'own', 0, 'id'],
+    ['collections', 'test-laminate', 'own', 0, 'label'],
+    ['collections', 'test-laminate', 'own', 0, 'width'],
+    ['collections', 'test-laminate', 'defaults', 'counter', 'wardrobe'],
+  ]);
 });
