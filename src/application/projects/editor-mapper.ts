@@ -10,7 +10,7 @@ import { createStudio } from '../../domain/studio/studio-templates';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { MODS, PANEL } from '../../domain/wardrobe/catalog.js';
-import { wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
 
 /** A fitting saved without a purpose takes its kind's starting purpose from the fittings registry. */
@@ -33,7 +33,7 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene): Pr
  const {studio: _previousStudio,maxReach: _previousReach,...base}=project;
  return {...base, ...(scene.studio?{studio:structuredClone(scene.studio)}:{}), ...(scene.maxReach===undefined?{}:{maxReach:scene.maxReach}), wardrobes: scene.wardrobes.map(cabinet=>{
   const s=cabinet.state, weights=s.wt.slice(0,s.n), total=weights.reduce((a,b)=>a+b,0);
-  const widths=installationKind(s)?[s.w]:weights.map(w=>(s.w-(s.n+1)*PANEL)*w/total);
+  const widths=installationKind(s)?[s.w]:weights.map(w=>(s.w-(s.n+1)*wardrobePanelThickness(s))*w/total);
   const prefix=`${project.id}/cabinet/${cabinet.id}`;
   const {reachStd,engaged,...preferences}=s.profile;
   return {
@@ -63,10 +63,10 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene): Pr
      items:s.secs[i]!.map((it,j)=>toCanonical(it,positions[j]!,it.id??`${prefix}/section/${i}/item/${j}`)),
      dividers:s.dividers.filter(d=>d.i===i).map((d,j)=>({
       id:d.id??`${prefix}/section/${i}/divider/${j}`,orientation:d.orientation,
-      x:d.orientation==='horizontal'?d.x0!:d.x!-PANEL/2,
+      x:d.orientation==='horizontal'?d.x0!:d.x!-wardrobeDividerThickness(s,d)/2,
       y:d.orientation==='horizontal'?d.y!-PANEL/2:d.y0!,
       length:d.orientation==='horizontal'?d.x1!-d.x0!:d.y1!-d.y0!,
-      thickness:d.orientation==='horizontal'?wardrobeShelfThickness(s):PANEL,
+      thickness:wardrobeDividerThickness(s,d),
       editorDivider:structuredClone(d),
      })),
     };

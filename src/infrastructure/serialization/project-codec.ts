@@ -14,7 +14,7 @@ import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-lim
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { BACK_FIXINGS, JOINT_SYSTEMS, SHELF_THICKNESS_MM } from '../../domain/make/make-construction';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
-import { wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS } from '../../domain/wardrobe/fittings';
@@ -53,8 +53,10 @@ const construction = (key: KitchenConstructionKey) => {
 const pieceLength = (axis: 'w' | 'h') => finite.max(PIECE_ENVELOPE[axis][1]);
 const reach = finite.min(MIN_REACH).max(MAX_REACH);
 const name = z.string().trim().min(1).max(120);
+const panelThicknessMm = z.number().int().min(SHELF_THICKNESS_MM.min).max(SHELF_THICKNESS_MM.max).optional();
 const editorItem = z.strictObject({
   id:id.optional(),
+  thicknessMm: panelThicknessMm,
   k: kindEnum,
   f: z.enum(['Oak','White','Walnut','Graphite','Sage']).nullable().optional(),
   h: pieceLength('h').nonnegative(), purpose: purposeEnum.optional(),
@@ -65,6 +67,7 @@ const editorItem = z.strictObject({
 const area = z.strictObject({x0:nonnegative,x1:positive,y0:nonnegative,y1:positive});
 const editorDivider = z.strictObject({
   id:id.optional(),
+  thicknessMm: panelThicknessMm,
   i: count.max(5), orientation:z.enum(['horizontal','vertical']), want: nonnegative.optional(), roofFit: z.boolean().optional(),
   x: nonnegative.optional(), y: nonnegative.optional(), x0: nonnegative.optional(), x1: positive.optional(), y0: nonnegative.optional(), y1: positive.optional(),
   area:area.optional(),
@@ -113,7 +116,7 @@ const wardrobe = z.strictObject({
   rotation: finite,
   finish: z.enum(['Oak', 'White', 'Walnut', 'Graphite', 'Sage']),
   construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
-    shelfThicknessMm: z.number().int().min(SHELF_THICKNESS_MM.min).max(SHELF_THICKNESS_MM.max).optional() }).optional(),
+    shelfThicknessMm: panelThicknessMm, panelThicknessMm }).optional(),
   materials: materialsSchema.optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
   fridgeSplit: construction('fridgeSplit'),
   leftPanelThickness: construction('leftPanelThickness'),
@@ -156,14 +159,14 @@ const wardrobe = z.strictObject({
     if(n<1 || n>6) fail('An editor wardrobe must have between one and six sections.');
     const total=weights.slice(0,n).reduce((a,b)=>a+b,0);
     cabinet.sections.forEach((section,i)=>{
-      const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*1.8)*weights[i]!/total;
+      const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*wardrobePanelThickness(cabinet))*weights[i]!/total;
       if(!close(section.width,width)) fail('Section weights disagree with the canonical widths.');
     });
   }
   if (cabinet.shape) {
     // Skeletons are checked against the same rules the editor enforces.
-    const n=cabinet.sections.length, resolved=resolveShape({w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape});
-    for (const problem of shapeProblems(resolved,cabinet.dimensions.width)) fail('Invalid wardrobe shape: '+problem);
+    const n=cabinet.sections.length, resolved=resolveShape({w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape,construction:cabinet.construction,product:cabinet.product});
+    for (const problem of shapeProblems(resolved,cabinet.dimensions.width,wardrobePanelThickness(cabinet))) fail('Invalid wardrobe shape: '+problem);
     if (!close(maxHeight(resolved),cabinet.dimensions.height)) fail('Wardrobe height disagrees with its shape.');
   }
   cabinet.sections.forEach((section,i)=>{
@@ -178,10 +181,10 @@ const wardrobe = z.strictObject({
     section.dividers.forEach(d=>{
       const hint=d.editorDivider;
       if(!hint)return;
-      const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-PANEL/2;
+      const thickness=wardrobeDividerThickness(cabinet,hint);
+      const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-thickness/2;
       const y=hint.orientation==='horizontal'?hint.y!-PANEL/2:hint.y0!;
       const length=hint.orientation==='horizontal'?hint.x1!-hint.x0!:hint.y1!-hint.y0!;
-      const thickness=hint.orientation==='horizontal'?wardrobeShelfThickness(cabinet):PANEL;
       if((hint.id!==undefined&&hint.id!==d.id) || hint.i!==i || hint.orientation!==d.orientation
         || !close(x,d.x) || !close(y,d.y) || !close(length,d.length) || !close(d.thickness,thickness)) fail('Divider layout intent disagrees with the canonical divider.');
     });

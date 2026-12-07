@@ -2,6 +2,7 @@ import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import { getDecor } from '../materials/decor-catalog';
 import { plinthOf } from '../wardrobe/carcass';
 import { PANEL } from '../wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { interiorFloorOf, RAIL_DROP } from '../wardrobe/carcass';
 import { cabinetDoorLeaves, leafGlass } from '../wardrobe/door-layout';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
@@ -80,7 +81,8 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths();
   const fronts: Front[] = [], inside: Inside[] = [], cornerPullouts: CornerPullout[] = [], cargoPullouts: CargoPulloutDetail[] = [], kitchen = isKitchen(design);
   let invalidFridgeSplit = false;
-  let bayL = PANEL;
+  const stock = wardrobePanelThickness(design);
+  let bayL = stock;
   widths.forEach((sw, i) => {
     for (const [j, pos] of geometry.computeLayout(i).entries()) {
       const it = design.secs[i]![j]!, def = fitting(it.k)!, cx = bayL + pos.off + pos.w / 2;
@@ -147,9 +149,9 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         const r = geometry.visibleRect(d);
         inside.push({ kind: 'box', x0: bayL + r.x0, x1: bayL + r.x1, y0: geometry.interiorFloor() + r.y0, y1: geometry.interiorFloor() + r.y1 });
       }
-      if (i < widths.length - 1) inside.push({ kind: 'box', x0: bayL + sw, x1: bayL + sw + PANEL, y0: interiorFloorOf(design), y1: Infinity });
+      if (i < widths.length - 1) inside.push({ kind: 'box', x0: bayL + sw, x1: bayL + sw + stock, y0: interiorFloorOf(design), y1: Infinity });
     }
-    bayL += sw + PANEL;
+    bayL += sw + stock;
   });
   // Wardrobe doors: each opening's leaves (cabinetDoorLeaves), single leaves hinged nearer the wardrobe's end unless set.
   const covered = !kitchen && design.doors !== 'none';

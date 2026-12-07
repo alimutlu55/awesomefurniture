@@ -173,6 +173,8 @@ import { createProject } from '../../src/domain/project/project';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { buildModel } from '../../src/domain/engine/build-model';
+import { inspect } from '../../src/domain/engine/inspect';
+import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 
 test('the joint system and back fixing are one undo step each, saved with the project', () => {
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] } }], activeWardrobe: 1, nextWardrobeId: 2 };
@@ -234,6 +236,50 @@ test('thicker shelves cannot take away a drawer box that fit before', () => {
   assert.equal(checkpoints, 0);
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 28 }), true);
   assert.equal(make(state).drawers.length, 1);
+});
+
+test('wardrobe stock applies throughout the piece and item stock only changes the selected fitting or board', () => {
+  const design: EditorDesign = { ...createInitialDesign(), w: 156, h: 220, d: 60, n: 2, doors: 'hinged', wt: [1, 1, 1, 1, 1, 1],
+    secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'drawer', h: 28 }, { k: 'shelf', h: 30 }], [], [], [], []],
+    dividers: [
+      { i: 0, orientation: 'horizontal', y: 95.9, x0: 0, x1: 75.3 },
+      { i: 0, orientation: 'horizontal', y: 128.9, x0: 0, x1: 75.3 },
+    ] };
+  const state = { ...createEditorState(), ...design };
+  const scene: EditorScene = { wardrobes: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 7, nextWardrobeId: 8 };
+  const snapshots: typeof state[] = [];
+  const commands = createMakeCommands(() => scene, () => { snapshots.push(structuredClone(state)); });
+  const built = () => make(state).boards.map(b => [b.name, Math.round(b.cut.thickness * 10)]);
+  assert.equal(commands.setPanelThickness(7, { kind: 'wardrobe' }, 25), true);
+  assert.equal(state.construction?.back, 'grooved', 'a 25 mm back needs a groove instead of panel pins');
+  assert.equal(commands.setConstruction(7, { back: 'nailed' }), false);
+  const bulk = built();
+  for (const [name, thickness] of bulk) assert.equal(thickness, name === 'Box bottom' ? 6 : 25, String(name));
+  assert.equal(state.dividers[0]!.x1, 74.3, 'a full-width shelf stays between the side and partition');
+  assert.equal(commands.setPanelThickness(7, { kind: 'divider', index: 0 }, 30), true);
+  assert.equal(commands.setPanelThickness(7, { kind: 'item', bay: 0, index: 0 }, 28), true);
+  const edited = built();
+  assert.deepEqual(edited.filter(([, thickness]) => Number(thickness) > 25), [['Shelf', 28], ['Shelf', 30]]);
+  assert.deepEqual(edited.filter(([name]) => name !== 'Shelf'), bulk.filter(([name]) => name !== 'Shelf'));
+  const { evaluation } = inspect(input(state), { profiles: [] });
+  assert.deepEqual(assemblyGate(evaluation, 7).blockers, [], 'custom sizes are accepted by normal Assembly');
+  const persisted = deserializeProject(serializeProject(sceneToProject(createProject('stock', 'Stock'), scene)));
+  const restored = projectToScene(persisted)!.wardrobes[0]!.state;
+  assert.equal(restored.dividers[0]!.thicknessMm, 30);
+  assert.equal(restored.secs[0]![0]!.thicknessMm, 28);
+  assert.equal(commands.setPanelThickness(7, { kind: 'wardrobe' }, 25), true, 'explicitly applying the same global stock resets individual overrides');
+  assert.deepEqual(built(), bulk);
+  assert.equal(snapshots.length, 4);
+  assert.equal(snapshots[3]!.dividers[0]!.thicknessMm, 30);
+});
+
+test('wardrobe stock changes sliding board leaves and keeps the plinth screws clear of their tracks', () => {
+  const design: EditorDesign = { ...createInitialDesign(), w: 156, h: 220, d: 65, n: 2, doors: 'hinged',
+    secs: [[], [], [], [], [], []], dividers: [], fronts: { sliding: { enabled: true, build: 'board' } },
+    construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 25 } };
+  const piece = make(design);
+  assert.deepEqual(piece.boards.filter(b => b.name === 'Sliding door').map(b => Math.round(b.cut.thickness * 10)), [25, 25]);
+  assert.deepEqual(piece.findings, []);
 });
 
 // The cut layout: every board on a stock sheet once, inside its trim, clear of every other by the saw kerf.

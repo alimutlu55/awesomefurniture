@@ -1,6 +1,6 @@
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
-import { MODS, PANEL as T } from '../../wardrobe/catalog.js';
-import { plinthOf } from '../../wardrobe/carcass';
+import { MODS } from '../../wardrobe/catalog.js';
+import { interiorFloorOf } from '../../wardrobe/carcass';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
@@ -13,7 +13,7 @@ import { plinthOf } from '../../wardrobe/carcass';
 export function createMovementRules(ctx, deps) {
     const { getDesign } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const plinth = () => plinthOf(getDesign());
+    const floor = () => interiorFloorOf(getDesign());
     const { computeLayout, dividerOverlaps, dividerRect, effectiveMin, fitsCeiling, free, ih, itemFreeAbove, itemMinW, sectionDividers, widths } = deps;
 
     function planItemMove(from, to, slot, swap = false, align) {
@@ -265,7 +265,7 @@ export function createMovementRules(ctx, deps) {
     function resizeObstacles(i) {
         return [...computeLayout(i), ...sectionDividers(i).map(d => {
                 const r = dividerRect(d);
-                return { ...r, y0: plinth() + T + r.y0, y1: plinth() + T + r.y1 };
+                return { ...r, y0: floor() + r.y0, y1: floor() + r.y1 };
             })];
     }
     /** Resolve a moving edge against its fixed opposite edge. `maxH` is the catalogue limit, never the
@@ -282,12 +282,12 @@ export function createMovementRules(ctx, deps) {
         if (edge === 'bottom') {
             // The bottom edge moves and the top stays: down to what is under it (a fitting, a board or the base board),
             // up until the height is its smallest. `y` is where the bottom stands above the base board.
-            let floor = plinth() + T;
+            let base = floor();
             neighbors.forEach((q, j) => {
-                if (j !== index && q.y1 <= g.y0 + .01 && q.x0 < g.x1 - g.bayL - .01 && g.x0 - g.bayL < q.x1 - .01) floor = Math.max(floor, q.y1);
+                if (j !== index && q.y1 <= g.y0 + .01 && q.x0 < g.x1 - g.bayL - .01 && g.x0 - g.bayL < q.x1 - .01) base = Math.max(base, q.y1);
             });
-            const bottom = clamp(round(g.y0 + delta), Math.max(floor, g.y1 - Math.max(g.h, maxH)), g.y1 - smallestH);
-            return { h: g.y1 - bottom, y: bottom - plinth() - T };
+            const bottom = clamp(round(g.y0 + delta), Math.max(base, g.y1 - Math.max(g.h, maxH)), g.y1 - smallestH);
+            return { h: g.y1 - bottom, y: bottom - floor() };
         }
         const left = g.x0 - g.bayL, right = g.x1 - g.bayL;
         let low = 0, high = g.bw;

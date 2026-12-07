@@ -18,14 +18,13 @@ import { SLIDING_PROFILE_ENTRY, SLIDING_TRACK_ENTRY } from '../hardware/sliding-
 import type { SlidingTrackGeometry, TrackGroove } from '../hardware/hardware-types';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
-import { PANEL } from './catalog.js';
-import { interiorFloorOf } from './carcass';
+import { interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
 import { HANDLE_FINISHES, HANDLES, resolveHandle, type HandleSize } from './handles';
 import { MAX_SLIDING_LEAVES, type SlidingFronts, type SlidingTracks } from './front-styles';
 import { isRegularShape } from './shape/wardrobe-shape';
 import type { EditorDesign } from './editor-design';
 
-type SlidingDesign = Pick<EditorDesign, 'w' | 'h' | 'd' | 'doors' | 'fronts' | 'materials' | 'product' | 'shape'>;
+type SlidingDesign = Pick<EditorDesign, 'w' | 'h' | 'd' | 'doors' | 'fronts' | 'materials' | 'product' | 'shape' | 'construction'>;
 
 const RULES = SLIDING_TRACK_ENTRY.rules;
 /** The gear's limits, centimetres. */
@@ -129,14 +128,14 @@ export const slides = (design: Pick<EditorDesign, 'doors' | 'fronts' | 'product'
   design.doors !== 'none' && !!design.fronts?.sliding && design.product !== 'kitchen';
 
 /** The run the leaves share between the sides, a reveal clear of each. */
-export function slidingSpan(design: Pick<EditorDesign, 'w'>): { x0: number; x1: number } {
-  return { x0: PANEL + SLIDING_LIMITS.side, x1: design.w - PANEL - SLIDING_LIMITS.side };
+export function slidingSpan(design: Pick<EditorDesign, 'w'> & PanelStockDesign): { x0: number; x1: number } {
+  return { x0: wardrobePanelThickness(design) + SLIDING_LIMITS.side, x1: design.w - wardrobePanelThickness(design) - SLIDING_LIMITS.side };
 }
 /** How wide each of `leaves` leaves is over a run `span` long, neighbours overlapping. */
 export const slidingLeafWidth = (span: number, leaves: number) => (span + (leaves - 1) * SLIDING_LIMITS.overlap) / leaves;
 
 /** The leaf counts a design's front can be split into: each leaf within the gear's widths. Empty when none fits. */
-export function slidingLeafCounts(design: Pick<EditorDesign, 'w'>): number[] {
+export function slidingLeafCounts(design: Pick<EditorDesign, 'w'> & PanelStockDesign): number[] {
   const { x0, x1 } = slidingSpan(design), out: number[] = [];
   for (let n = 2; n <= MAX_SLIDING_LEAVES; n++) {
     const each = slidingLeafWidth(x1 - x0, n);
@@ -145,7 +144,7 @@ export function slidingLeafCounts(design: Pick<EditorDesign, 'w'>): number[] {
   return out;
 }
 /** The leaf count when none is set: the fewest no wider than PREFERRED_LEAF_WIDTH, else the most that fit. */
-export function autoSlidingLeaves(design: Pick<EditorDesign, 'w'>): number {
+export function autoSlidingLeaves(design: Pick<EditorDesign, 'w'> & PanelStockDesign): number {
   const counts = slidingLeafCounts(design), { x0, x1 } = slidingSpan(design);
   return counts.find(n => slidingLeafWidth(x1 - x0, n) <= PREFERRED_LEAF_WIDTH + 1e-9) ?? counts.at(-1) ?? 2;
 }
@@ -157,20 +156,21 @@ export interface SlidingSetup {
   readonly build: SlidingLeafBuild;
   readonly softClose: boolean;
 }
-export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'>, change: SlidingFronts = {}): SlidingSetup {
+export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'> & PanelStockDesign, change: SlidingFronts = {}): SlidingSetup {
   const set = { ...design.fronts?.sliding, ...change }, leaves = set.leaves ?? autoSlidingLeaves(design);
   const tracks: SlidingTracks = set.tracks === 3 && leaves === 3 ? 3 : 2;
   return { system: slidingSystem(set.carriage ?? 'bottom', tracks), leaves, build: set.build ?? 'board', softClose: set.softClose ?? true };
 }
 
 /** How deep a leaf is front to back: an aluminium frame's profile, or the board. */
-function leafDepthOf(design: Pick<EditorDesign, 'materials' | 'doors'>, setup: SlidingSetup): number {
+function leafDepthOf(design: Pick<EditorDesign, 'materials' | 'doors'> & PanelStockDesign, setup: SlidingSetup): number {
   if (setup.build === 'aluminium') return FRAME.depth;
+  if (design.construction?.panelThicknessMm !== undefined) return wardrobePanelThickness(design);
   return design.materials ? getDecor(resolveMaterials(design).frontDecorId).thicknessMm / 10 : 1.8;
 }
 /** Depth the tracks take from inside the carcass, from its front edge: one lane per track, and the back leaf's own depth
  * where it is deeper than its lane. Partitions, shelves and fittings stop behind it. 0 when the doors do not slide. */
-export function slidingDepth(design: Pick<EditorDesign, 'w' | 'doors' | 'fronts' | 'product' | 'materials'>): number {
+export function slidingDepth(design: Pick<EditorDesign, 'w' | 'doors' | 'fronts' | 'product' | 'materials' | 'construction'>): number {
   if (!slides(design)) return 0;
   const setup = slidingSetup(design), { lane, tracks } = setup.system;
   return (tracks - 1) * lane + Math.max(lane, leafDepthOf(design, setup) + .3);
@@ -197,8 +197,8 @@ export const trackOf = (index: number, tracks: number) => tracks === 3 ? 2 - ind
 
 /** Where the leaves' faces start and end up the front: their running gaps above the base and under the top, the tracks
  * being let into both. */
-export function slidingHeights(design: Pick<EditorDesign, 'h' | 'w' | 'fronts' | 'product'>, setup = slidingSetup(design)) {
-  const floor = interiorFloorOf(design), top = design.h - PANEL;
+export function slidingHeights(design: Pick<EditorDesign, 'h' | 'w' | 'fronts' | 'product' | 'construction'>, setup = slidingSetup(design)) {
+  const floor = interiorFloorOf(design), top = design.h - wardrobePanelThickness(design);
   return { y0: floor + setup.system.leafBottom, y1: top - setup.system.leafTop, floor, top };
 }
 
@@ -208,14 +208,14 @@ export interface TrackGrooveCut { readonly at: 'head' | 'floor'; readonly track:
 /** The grooves routed for a sliding front's tracks: one under the top and one in the base for each track, centred on its
  * leaves' plane and running the width between the sides (the track is cut to the run and pressed in). None when the
  * doors do not slide. */
-export function trackGrooves(design: Pick<EditorDesign, 'w' | 'd' | 'doors' | 'fronts' | 'product'>): TrackGrooveCut[] {
+export function trackGrooves(design: Pick<EditorDesign, 'w' | 'd' | 'doors' | 'fronts' | 'product' | 'construction'>): TrackGrooveCut[] {
   if (!slides(design)) return [];
   const { system } = slidingSetup(design), out: TrackGrooveCut[] = [];
   for (let track = 0; track < system.tracks; track++) {
     const z = design.d - (track + .5) * system.lane;
     for (const at of ['head', 'floor'] as const) {
       const g = system.grooves[at];
-      out.push({ at, track, x0: PANEL, x1: design.w - PANEL, z0: z - g.w / 2, z1: z + g.w / 2, depth: g.depth });
+      out.push({ at, track, x0: wardrobePanelThickness(design), x1: design.w - wardrobePanelThickness(design), z0: z - g.w / 2, z1: z + g.w / 2, depth: g.depth });
     }
   }
   return out;
@@ -277,12 +277,15 @@ export function slidingProblem(design: SlidingDesign, change: SlidingFronts = {}
   const { x0, x1 } = slidingSpan(design);
   if (x1 - x0 > SLIDING_LIMITS.span + 1e-9) return `A sliding track runs ${SLIDING_LIMITS.span} cm at most; this front is ${round(x1 - x0)} cm. Split it into two pieces.`;
   const counts = slidingLeafCounts(design);
-  if (!counts.length) return `Two sliding leaves need a front at least ${round(2 * SLIDING_LIMITS.leafWidth.min - SLIDING_LIMITS.overlap + 2 * (PANEL + SLIDING_LIMITS.side))} cm wide.`;
+  if (!counts.length) return `Two sliding leaves need a front at least ${round(2 * SLIDING_LIMITS.leafWidth.min - SLIDING_LIMITS.overlap + 2 * (wardrobePanelThickness(design) + SLIDING_LIMITS.side))} cm wide.`;
   const setup = slidingSetup(design, change), { y0, y1 } = slidingHeights(design, setup);
+  if (leafDepthOf(design, setup) + .3 > setup.system.lane + 1e-9 && design.construction?.panelThicknessMm !== undefined) {
+    return 'The sliding tracks need clearance between the leaves. Choose a thinner board or aluminium frames.';
+  }
   if (y1 - y0 > SLIDING_LIMITS.leafHeight + 1e-9) return `A sliding leaf is ${SLIDING_LIMITS.leafHeight} cm tall at most; these would be ${round(y1 - y0)} cm. Make the piece lower.`;
   if (y1 - y0 < 30) return 'This piece is too low for sliding doors.';
   const g = setup.system.grooves, deepest = Math.max(g.head.depth, g.floor.depth);
-  if (PANEL - deepest < g.minBoard - 1e-9) return `The tracks are let into ${round(deepest * 10)} mm grooves in the top and base: they need boards at least ${round((deepest + g.minBoard) * 10)} mm thick.`;
+  if (wardrobePanelThickness(design) - deepest < g.minBoard - 1e-9) return `The tracks are let into ${round(deepest * 10)} mm grooves in the top and base: they need boards at least ${round((deepest + g.minBoard) * 10)} mm thick.`;
   const leaves = change.leaves ?? design.fronts?.sliding?.leaves;
   if (leaves !== undefined && !counts.includes(leaves)) {
     const each = slidingLeafWidth(x1 - x0, leaves);

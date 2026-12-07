@@ -1,5 +1,5 @@
 import { PANEL as T } from '../../domain/wardrobe/catalog.js';
-import { wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { resolveAlignment, type AlignTarget } from '../../domain/geometry/alignment';
 import { boardAlignTargets, type BayRect, type BayView, type BoardTarget } from '../../domain/geometry/board-alignment';
 type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
@@ -33,7 +33,8 @@ export function createDividerAlign({ getDesign, rules, moveDividerTo }: Ports) {
     /** The guide for line `t` of board `index`, in the wardrobe's frame. */
     function guideFor(index: number, t: BoardTarget): BoardSnapGuide {
         const d = getDesign().dividers![index]!, ws = rules.widths(), floor = rules.interiorFloor();
-        const left = (i: number) => T + ws.slice(0, i).reduce((x, w) => x + w + T, 0), g = t.src!;
+        const stock = wardrobePanelThickness(getDesign()), g = t.src!;
+        const left = (i: number) => stock + ws.slice(0, i).reduce((x, w) => x + w + stock, 0);
         // Centred is drawn where the board now stands; anything else at the line it meets.
         const r = rules.dividerRect(rules.clampDivider(d)) as BayRect, o = g.rect, at = g.at;
         if (d.orientation === 'vertical') {
@@ -50,8 +51,8 @@ export function createDividerAlign({ getDesign, rules, moveDividerTo }: Ports) {
         const d = getDesign().dividers?.[index];
         if (!d) return { moved: false, line: null, guide: null };
         const key = d.orientation === 'horizontal' ? 'y' : 'x';
-        const thickness = key === 'y' ? wardrobeShelfThickness(getDesign()) : T;
-        const centerOffset = (thickness - T) / 2;
+        const thickness = wardrobeDividerThickness(getDesign(), d);
+        const centerOffset = key === 'y' ? (thickness - T) / 2 : 0;
         const targets = free ? [] : boardAlignTargets(bays(), d.i, index, thickness).map(t => ({ ...t, v: mm({ ...t, v: t.v - centerOffset }) }));
         let moved: boolean | 'all' = false;
         for (let tries = 0; tries < 3; tries++) {

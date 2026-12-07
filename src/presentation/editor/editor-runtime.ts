@@ -60,7 +60,7 @@ import { createPlannerState } from './planner-state.js';
 import { createShellState } from './shell-state.js';
 import { createShapeInspector } from './shape-inspector';
 import { createWardrobeSizeEditor } from './wardrobe-size-editor';
-import { bindWardrobeShelfThickness } from './wardrobe-shelf-thickness';
+import { bindWardrobePanelThickness } from './wardrobe-shelf-thickness';
 import { mountExperience } from '../experience/experience';
 import { createMakeView } from '../make/make-view';
 import { createSketchWiring } from '../sketch/sketch-wiring';
@@ -236,7 +236,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         renderingPort.connect(createCabinetRenderer({ dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, resources, model, commands, settings, lifetime, shapeInspector, studioEditor: room.editor, kitchenArray }));
         interactionsPort.connect(createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, room: room.room }));
         const makeCommands = createMakeCommands(() => model.scene, historyActions.checkpoint);
-        const shelfStock = bindWardrobeShelfThickness({ dom, model, lifetime, apply: (id, mm) => makeCommands.setConstruction(id, { shelfThicknessMm: mm }),
+        const shelfStock = bindWardrobePanelThickness({ dom, model, lifetime, apply: makeCommands.setPanelThickness,
             changed: () => inspector.update(true), report: message => shell.toast(message) });
         inspectorPort.connect(createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
             renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history,

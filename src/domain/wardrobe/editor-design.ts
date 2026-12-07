@@ -7,6 +7,7 @@ import type { PiecePresetId } from '../furniture/piece-presets';
  * pinned coordinates and retains divider travel regions. No camera or selection. */
 export interface EditorItem {
   id?: string | undefined;
+  thicknessMm?: number | undefined;
   k: ItemKind; h: number; f?: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage' | null | undefined; purpose?: StoragePurpose | undefined;
   w?: number | undefined; x?: number | undefined; y?: number | undefined; ax?: 'l' | 'c' | 'r' | undefined; front?: boolean | undefined; boxes?: number | undefined;
   tiers?: number | undefined; basketStyle?: 'wire' | 'solid' | undefined; cargoMount?: 'left' | 'right' | 'bottom' | undefined;
@@ -15,6 +16,7 @@ export interface EditorItem {
 }
 export interface EditorDivider {
   id?: string | undefined;
+  thicknessMm?: number | undefined;
   i: number; orientation: 'horizontal' | 'vertical';
   /** Wanted top, in section coordinates. The drawn top is the lower of this and the slope, so a divider grows back when the slope rises. */
   want?: number | undefined;

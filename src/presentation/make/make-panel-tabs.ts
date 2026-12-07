@@ -5,6 +5,7 @@ import { STOCK } from '../../domain/make/make-cut-layout';
 import { JOINT_SYSTEMS, BACK_FIXINGS } from '../../domain/make/make-construction';
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Stage } from '../../domain/make/make-assembly';
+import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -79,7 +80,7 @@ export function hardwareTab(piece: MakePiece) {
       + `<b><span>${FINDINGS[f.kind]}</span> · ${Math.abs(f.gap)} mm</b></button>`; }).join('')
     : '<div class="make-row make-check ok"><span class="make-mark" aria-hidden="true">✓</span><span></span><span class="make-name">Drilling checked</span><b></b></div>';
   return seg('Joints', 'joints', JOINT_SYSTEMS, JOINT_LABELS, piece.construction.joints)
-    + seg('Back', 'back', BACK_FIXINGS, BACK_LABELS, piece.construction.back)
+    + seg('Back', 'back', supportsNailedBack(piece.piece.design) ? BACK_FIXINGS : ['grooved'], BACK_LABELS, piece.construction.back)
     + `<div class="make-rows">${checks}</div>`
     + `<div class="make-rows">${piece.buy.map(b => {
       const disp = hardwareDisplay(b);

@@ -1,6 +1,6 @@
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { hasTrait } from '../wardrobe/fittings';
-import { PANEL } from '../wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { isKitchen } from '../furniture/furniture';
 import { type Item, type P, line } from './drawing';
@@ -64,7 +64,8 @@ export function pieceOperations(p: PlacedPiece, pieces: readonly PlacedPiece[] =
   // Wardrobe pull-outs have no external kitchen front; their bay layout supplies their real width.
   if (!isKitchen(d)) {
     const geometry = createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }));
-    let left = PANEL;
+    const stock = wardrobePanelThickness(d);
+    let left = stock;
     geometry.widths().forEach((width, i) => {
       geometry.computeLayout(i).forEach((pos, j) => {
         if (!hasTrait(d.secs[i]![j]!.k, 'pullout')) return;
@@ -74,7 +75,7 @@ export function pieceOperations(p: PlacedPiece, pieces: readonly PlacedPiece[] =
         visible = true; bottom = p.y + pos.y0; top = p.y + pos.y1;
         extend(x0, x1, drawerExtension(d.d));
       });
-      left += width + PANEL;
+      left += width + stock;
     });
   }
   return out;

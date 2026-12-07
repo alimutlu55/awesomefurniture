@@ -86,9 +86,9 @@ export function createClearanceRules(ctx, deps) {
         if (!sec?.[j] || !q || !hasTrait(sec[j].k, 'openShelf')) return null;
         const rects = sectionDividers(i).map(d => ({ ...dividerRect(d), orientation: d.orientation }));
         const shared = sectionDividerBoards(rects, floor()), thickness = wardrobeShelfThickness(getDesign());
-        const panels = fittingPanels(layout.map((q, index) => ({ ...q, k: sec[index].k })), floor(),
+        const panels = fittingPanels(layout.map((q, index) => ({ ...q, k: sec[index].k, thickness: wardrobeShelfThickness(getDesign(), sec[index]) })), floor(),
             (x0, x1) => floor() + ceilingTop(i, x0, x1), shared, sectionUprights(widths()[i], rects, floor()), thickness)[j];
-        const top = panels.top.length ? thickness : 0, rise = Math.max(0, ...panels.support.map(s => s.rise));
+        const top = Math.max(0, ...panels.top.map(board => board.y1 - board.y0)), rise = Math.max(0, ...panels.support.map(s => s.rise));
         return { y0: q.y0 + rise, y1: q.y1 - top, h: round(Math.max(0, q.y1 - top - q.y0 - rise)), pitch: sec[j].h };
     }
     /** Where a free space under a sloped top is tallest, so its height ruler stands there and stays under the top.

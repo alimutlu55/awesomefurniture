@@ -1,6 +1,7 @@
 import { installationKind, kitchenUnit } from '../../kitchen/kitchen-units';
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
-import { MODS, PANEL as T } from '../../wardrobe/catalog.js';
+import { MODS } from '../../wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../wardrobe/carcass';
 import { hasTrait } from '../../wardrobe/fittings';
 import { MIN_WARDROBE_WIDTH } from '../../wardrobe/cabinet-limits';
 /** Fitting size rules: minimum widths and heights, feasibility, new items, bay counts.
@@ -11,7 +12,8 @@ export function createSizesRules(ctx, deps) {
     const { getDesign } = ctx;
     void deps;
 
-    const maxN = () => Math.max(1, Math.min(6, Math.floor((getDesign().w - T) / (25 + T))));
+    const stock = () => wardrobePanelThickness(getDesign());
+    const maxN = () => Math.max(1, Math.min(6, Math.floor((getDesign().w - stock()) / (25 + stock()))));
     const itemMinW = it => it.front ? 55 : MODS[it.k].w;
     function effectiveMin(k) {
         return k === 'long' ? Math.max(MODS[k].mn, WardrobePlanner.longMin(getDesign().profile.longDrop)) : MODS[k].mn;
@@ -42,7 +44,7 @@ export function createSizesRules(ctx, deps) {
         const items = getDesign().secs[i] || [];
         // An empty single wardrobe can narrow to its outer limit. Fittings and
         // multiple bays keep their existing clearances and partition widths.
-        const empty = getDesign().product !== 'kitchen' && getDesign().n === 1 ? MIN_WARDROBE_WIDTH - 2 * T : 25;
+        const empty = getDesign().product !== 'kitchen' && getDesign().n === 1 ? MIN_WARDROBE_WIDTH - 2 * stock() : 25;
         let full = items.length ? (items.every(it => hasTrait(it.k, 'filler')) ? 1.4 : getDesign().product === 'kitchen' ? 0 : 25) : empty, L = 0, R = 0;
         for (const it of items) {
             const mw = itemMinW(it);
@@ -60,7 +62,7 @@ export function createSizesRules(ctx, deps) {
     };
     const minTotal = () => {
         if (installationKind(getDesign())) return kitchenUnit(getDesign().unit).sizes.w[0];
-        let t = (getDesign().n + 1) * T;
+        let t = (getDesign().n + 1) * stock();
         for (let i = 0; i < getDesign().n; i++) {
             t += bayMinW(i);
         }

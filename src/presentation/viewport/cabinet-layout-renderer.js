@@ -9,8 +9,8 @@ import { renderCabinetFrame, renderUpright, panelBuilder } from './frame-geometr
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
-import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
-import { backFaceOf, besideInnerFrontDepth, fittingDepth, interiorFloorOf, partitionDepthOf, plinthOf, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { PLINTH } from '../../domain/wardrobe/catalog.js';
+import { backFaceOf, besideInnerFrontDepth, fittingDepth, interiorFloorOf, partitionDepthOf, plinthOf, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -149,7 +149,8 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         const { mod } = createFittingRenderer({ resources, mp, md: materials.drawer, mf, ma, door: materials.door, geometry, h, box, d, mh,
             group: renderState.Gr, getRenderDesign, garment, handbag, trouserPullOut, faceWidths: getWidthSegments() });
         const itemDims = (i, j) => drawItemDims(i, j, w, d, h, maxReach());
-        let x = -w / 2 + PANEL, noFreeSpace = false;
+        const stock = wardrobePanelThickness(getRenderDesign());
+        let x = -w / 2 + stock, noFreeSpace = false;
         ws.forEach((sw, i) => {
             // While the skeleton is edited on a phone, the model shows only the panels and their handles.
             const shapeFocus = shapeSheetOpen();
@@ -181,7 +182,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             renderState.outs[i] = ho;
             const lay = geometry.computeLayout(i), thickness = wardrobeShelfThickness(getRenderDesign());
             const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation }));
-            const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: getRenderDesign().secs[i][j].k })), iy,
+            const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: getRenderDesign().secs[i][j].k, thickness: wardrobeShelfThickness(getRenderDesign(), getRenderDesign().secs[i][j]) })), iy,
                 (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sectionDividerBoards(rects, iy), sectionUprights(sw, rects, iy), thickness);
             const slabIn = (bx, w0, h0, dep, cx0, cy0, z, m, g) => {
                 let last = null;
@@ -209,7 +210,6 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 parts.forEach(o => group.add(o));
                 renderState.Gr.add(group);
                 renderState.itemGroups.push({ it, i, j, group, x: ix, y: iy0 });
-                // A cut fitting is picked and highlighted by its real, angled outline.
                 const outline = cut ? cutShape(pos.x0, pos.x1, iy0, iy0 + hh)[0] : null;
                 let im;
                 if (outline) {
@@ -235,11 +235,12 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                     itemDims(i, j);
                 }
             });
-            const sd = besideInnerFrontDepth(d, frontInside(getRenderDesign()), backFaceOf(getRenderDesign())); // A drawer stack's side: behind its fronts.
-            for (const s of panels.flatMap(p => p.side)) box(s.x1 - s.x0, s.y1 - s.y0, sd.depth, x + (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, sd.centre, mp);
+            panels.forEach((p, j) => {
+                const front = wardrobeItemThickness(getRenderDesign(), getRenderDesign().secs[i][j]);
+                const sd = besideInnerFrontDepth(d, frontInside(getRenderDesign()), backFaceOf(getRenderDesign()), front);
+                for (const s of p.side) box(s.x1 - s.x0, s.y1 - s.y0, sd.depth, x + (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, sd.centre, mp);
+            });
             geometry.sectionDividers(i).forEach(q => {
-                // Shelf boards and dividers meeting a sloped top are cut to its angle. A divider
-                // is drawn to the top the slope allows, never to a stored top above it.
                 const j = getRenderDesign().dividers.indexOf(q), r = geometry.dividerRect(geometry.clampDivider(q));
                 const cx = x + (r.x0 + r.x1) / 2, cy = iy + (r.y0 + r.y1) / 2, boardCut = geometry.boardFit(i, r, q.orientation)?.cut;
                 const roofFit = q.orientation === 'vertical' && (q.roofFit ?? (q.want !== undefined
@@ -282,9 +283,8 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 dimLine(new V(sx, space.y0, fd.z0 - d / 2), new V(sx, space.y0, fd.z1 - d / 2), 'D ' + f(space.dep) + unitSuffix(), cls, 'depth');
             }
             else if (!sel && getRenderDesign().item < 0) {
-                ho.userData.label = label(new V(cx, iy + H + PANEL + 8, d / 2), 'W ' + measureNumber(sw) + unitSuffix(), 'lbl dim hover-dim net');
+                ho.userData.label = label(new V(cx, iy + H + stock + 8, d / 2), 'W ' + measureNumber(sw) + unitSuffix(), 'lbl dim hover-dim net');
             }
-            // Add item belongs to the selected wardrobe even outside the section-inspection scope.
             let addSpace, fallbackSpace = false;
             if (selected && getRenderDesign().item < 0 && !(getRenderDesign().divider >= 0) && !interactionState.moveMode && !selectionState.placingDoors) {
                 addSpace = geometry.sectionSpaceMeasurements(i);
@@ -341,8 +341,8 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             x += sw;
             if (i < n - 1) {
                 // Partitions run from the base board up to the top's underside.
-                renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + PANEL, iy, pd.depth, mp, box, prism, pd.centre);
-                x += PANEL;
+                renderUpright(getRenderDesign(), x + w / 2, x + w / 2 + stock, iy, pd.depth, mp, box, prism, pd.centre);
+                x += stock;
             }
         });
         if (renderState.renderActive && ((selectionState.showDimensions && !selectionState.placingDoors && selectionState.focusOn && getRenderDesign().item < 0 && (!inspector.inside() || noFreeSpace)) || selectionState.editingSize)) {

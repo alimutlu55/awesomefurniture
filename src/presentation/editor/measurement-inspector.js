@@ -1,7 +1,7 @@
 import { sceneMeasurementBadge } from './scene-measurement-badge';
 import { tags } from './storage-tags.js';
 import { syncResizeFields } from './resize-fields.js';
-import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
 import { measureNumber, capWord, esc, unitSuffix } from './editor-format.js';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'geometry' | 'shell' | 'commands' | 'rendering' | 'model' | 'history'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'histUI' | 'hidePop' | 'divWord'> }} ports */
@@ -50,7 +50,8 @@ export function createMeasurementInspector({ dom, geometry, model, callbacks }) 
         {
             const m = geometry.dividerMeasurements(model.activeCabinet().state.divider);
             if (m) {
-                const w = callbacks.divWord(model.activeCabinet().state.divider), hor = m.hor, f = measureNumber, names = hor ? ['Gap below', 'Gap above'] : ['Gap left', 'Gap right'], ws = geometry.widths(), bayL = PANEL + ws.slice(0, d.i).reduce((a, b) => a + b + PANEL, 0);
+                const stock = wardrobePanelThickness(model.activeCabinet().state);
+                const w = callbacks.divWord(model.activeCabinet().state.divider), hor = m.hor, f = measureNumber, names = hor ? ['Gap below', 'Gap above'] : ['Gap left', 'Gap right'], ws = geometry.widths(), bayL = stock + ws.slice(0, d.i).reduce((a, b) => a + b + stock, 0);
                 [0, 1].forEach(k => {
                     const input = $('#dgap' + k);
                     $('#dgap' + k + '-l').textContent = names[k];

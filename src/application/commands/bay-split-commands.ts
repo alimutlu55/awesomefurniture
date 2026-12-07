@@ -4,7 +4,7 @@ import type { CommandEffects } from './command-effects';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { toMm } from '../../domain/geometry/millimetres';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 
@@ -33,7 +33,7 @@ export function planBaySplit(state: EditorState): BaySplitPlan {
   if (i < 0 || i >= state.n) return { ok: false, reason: 'Select a bay to split' };
   if (state.n >= MAX_BAYS) return { ok: false, reason: 'A piece has at most ' + MAX_BAYS + ' bays' };
   if (state.dividers.some(d => d.i === i)) return { ok: false, reason: 'Remove the dividers in this bay first, then split it' };
-  const widths = sectionWidths(state), bw = widths[i]!, inner = toMm(bw - PANEL), left = Math.floor(inner / 2) / 10, right = (inner - Math.floor(inner / 2)) / 10;
+  const stock = wardrobePanelThickness(state), widths = sectionWidths(state), bw = widths[i]!, inner = toMm(bw - stock), left = Math.floor(inner / 2) / 10, right = (inner - Math.floor(inner / 2)) / 10;
   const halves: [EditorItem[], EditorItem[]] = [[], []], layout = WardrobePlanner.layoutSection(items, bw);
   for (let j = 0; j < items.length; j++) {
     const it = items[j]!, pos = layout[j]!, min = fitting(it.k)?.minWidth ?? 0, pinned = { ...structuredClone(it), y: pos.y0 };
@@ -44,9 +44,9 @@ export function planBaySplit(state: EditorState): BaySplitPlan {
       halves[0].push({ ...whole }); halves[1].push({ ...whole });
       continue;
     }
-    const side = pos.x0 + pos.w / 2 < left + PANEL / 2 ? 0 : 1, room = side ? right : left;
+    const side = pos.x0 + pos.w / 2 < left + stock / 2 ? 0 : 1, room = side ? right : left;
     if (pos.w > room + .01) return { ok: false, reason: nameOf(it) + ' is ' + Math.round(pos.w * 10) / 10 + ' cm wide; a half is ' + room + ' cm' };
-    const x = side ? Math.max(0, pos.x0 - left - PANEL) : Math.min(pos.x0, left - pos.w);
+    const x = side ? Math.max(0, pos.x0 - left - stock) : Math.min(pos.x0, left - pos.w);
     halves[side].push({ ...pinned, x: Math.min(x, room - pos.w), w: pos.w });
   }
   const nextWidths = [...widths.slice(0, i), left, right, ...widths.slice(i + 1)];

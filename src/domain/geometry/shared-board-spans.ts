@@ -6,7 +6,7 @@ export interface BoardRect {x0:number;x1:number;y0:number;y1:number}
 /** Supporting surfaces from section dividers: horizontal shelves, plus the top face of upright dividers. */
 export function sectionDividerBoards(dividers: readonly { orientation?: 'horizontal' | 'vertical'; x0: number; x1: number; y0: number; y1: number }[], offset = 0): BoardRect[] {
  return dividers.map(q => q.orientation === 'vertical'
-  ? { x0: q.x0, x1: q.x1, y0: q.y1 + offset - PANEL, y1: q.y1 + offset }
+  ? { x0: q.x0, x1: q.x1, y0: q.y1 + offset - (q.x1 - q.x0), y1: q.y1 + offset }
   : { x0: q.x0, x1: q.x1, y0: q.y0 + offset, y1: q.y1 + offset });
 }
 
@@ -27,7 +27,7 @@ export function fittingBoardSpans(top:Pick<BoardRect,'x0'|'x1'> & {y1:number},ce
    return pieces;
   });
  }
- return spans.filter(span=>span.x1-span.x0>PANEL+.01);
+ return spans.filter(span=>span.x1-span.x0>thickness+.01);
 }
 
 /** Where a section's uprights stand, to say which drawer edges have one: its width (the bay's own sides at 0 and
@@ -40,7 +40,7 @@ export const sectionUprights=(width:number,dividers:readonly (BoardRect & {orien
 
 /** The most a drawer stands off the one under it and still makes one stack with it (cm). */
 export const STACK_GAP = 5;
-type Fitted = BoardRect & {k?:string};
+type Fitted = BoardRect & {k?:string;thickness?:number};
 
 /**
  * Drawers stacked as a chest of drawers is built: drawers the same width, one above another, at most STACK_GAP apart with
@@ -82,18 +82,18 @@ export function stackFrontSpans(items:readonly Fitted[],stacks:readonly (readonl
  * the section's frame.
  */
 export function drawerStackSides(items:readonly Fitted[],panels:readonly {top:readonly BoardRect[];bottom:readonly BoardRect[]}[],uprights:SectionUprights,
- stacks:readonly (readonly number[])[]=drawerStacks(items)) {
+ stacks:readonly (readonly number[])[]=drawerStacks(items),thickness=PANEL) {
  const sides:{owner:number;side:BoardRect}[]=[];
  const standing=(x:number,y0:number,y1:number)=>near(x,0)||near(x,uprights.width)
   ||uprights.dividers.some(q=>(near(q.x0,x)||near(q.x1,x))&&q.y0<=y0+.5&&q.y1>=y1-.5);
  for(const st of stacks){
-  const low=st[0]!,high=st.at(-1)!,first=items[low]!,y0=first.y0,y1=items[high]!.y1;
+  const low=st[0]!,high=st.at(-1)!,first=items[low]!,y0=first.y0,y1=items[high]!.y1,stock=items[high]!.thickness??thickness;
   for(const edge of ['x0','x1'] as const){
    if(standing(first[edge],y0,y1))continue;
-   const x0=edge==='x0'?first.x0:first.x1-PANEL;
+   const x0=edge==='x0'?first.x0:first.x1-stock;
    const bottom=panels[low]!.bottom[0],top=panels[high]!.top[0];
    const below=bottom?bottom.y1-bottom.y0:0,above=top?top.y1-top.y0:0;
-   sides.push({owner:high,side:{x0,x1:x0+PANEL,y0:y0+below,y1:y1-above}});
+   sides.push({owner:high,side:{x0,x1:x0+stock,y0:y0+below,y1:y1-above}});
   }
  }
  return sides;
@@ -109,28 +109,31 @@ export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceili
  const result=items.map((_,j)=>({top:[] as BoardRect[],bottom:[] as BoardRect[],support:[] as (Pick<BoardRect,'x0'|'x1'> & {rise:number})[],side:[] as BoardRect[],front:fronts[j]!}));
  items.forEach((item,index)=>{
   if(notTop.has(index))return;
-  for(const span of fittingBoardSpans(item,ceiling,owners,thickness)){
-   const panel={...span,y0:item.y1-thickness,y1:item.y1};
+  const stock=item.thickness??thickness;
+  for(const span of fittingBoardSpans(item,ceiling,owners,stock)){
+   const panel={...span,y0:item.y1-stock,y1:item.y1};
    result[index]!.top.push(panel);owners.push(panel);
   }
  });
  items.forEach((item,index)=>{
   if(hasTrait(item.k,'hanging')||notBottom.has(index))return;
+  const stock=item.thickness??thickness;
   const mirrored=owners.map(board=>({...board,y0:-board.y1,y1:-board.y0}));
-  for(const span of fittingBoardSpans({...item,y1:-item.y0},-floor,mirrored,thickness)){
-   const panel={...span,y0:item.y0,y1:item.y0+thickness};
+  for(const span of fittingBoardSpans({...item,y1:-item.y0},-floor,mirrored,stock)){
+   const panel={...span,y0:item.y0,y1:item.y0+stock};
    result[index]!.bottom.push(panel);owners.push(panel);
   }
  });
- if(uprights)for(const {owner,side} of drawerStackSides(items,result,uprights,stacks)){
+ if(uprights)for(const {owner,side} of drawerStackSides(items,result,uprights,stacks,thickness)){
   result[owner]!.side.push(side);
   // A board between two drawers of the stack stops at its side; the boards under and over the whole stack run past it.
   const cut=(b:BoardRect)=>b.y0<side.y0-.01||b.y1>side.y1+.01||b.x1<=side.x0+.01||b.x0>=side.x1-.01?[b]
    :[{...b,x1:Math.min(b.x1,side.x0)},{...b,x0:Math.max(b.x0,side.x1)}].filter(q=>q.x1-q.x0>PANEL+.01);
   for(const r of result){r.top=r.top.flatMap(cut);r.bottom=r.bottom.flatMap(cut);}
  }
+ const maxRise=Math.max(thickness,...owners.map(board=>board.y1-board.y0));
  items.forEach((item,index)=>{
-  result[index]!.support=owners.filter(board=>board.y0<=item.y0+.06&&board.y1>=item.y0-.06&&board.y1<=item.y0+thickness+.06&&board.x1>item.x0+.01&&board.x0<item.x1-.01)
+  result[index]!.support=owners.filter(board=>board.y0<=item.y0+.06&&board.y1>=item.y0-.06&&board.y1<=item.y0+maxRise+.06&&board.x1>item.x0+.01&&board.x0<item.x1-.01)
    .map(board=>({x0:Math.max(item.x0,board.x0),x1:Math.min(item.x1,board.x1),rise:Math.max(0,board.y1-item.y0)}));
  });
  return result;

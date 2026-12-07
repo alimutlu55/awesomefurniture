@@ -1,4 +1,4 @@
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness, type PanelStockDesign } from '../../domain/wardrobe/carcass';
 import type { CameraPose } from '../viewport/camera-types';
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
 
@@ -14,7 +14,7 @@ type PartGeometry = Pick<MountEditorBindingsPorts['geometry'], 'itemGeom' | 'ite
     | 'widths' | 'interiorFloor'>;
 interface PartCabinet {
     id: number; x: number; y?: number; z: number; angle: number;
-    state: { w: number; d: number; sel: number; item: number; divider: number; dividers?: readonly unknown[] };
+    state: PanelStockDesign & { w: number; d: number; sel: number; item: number; divider: number; dividers?: readonly unknown[] };
 }
 export interface PartBox { x: number; y: number; z: number; w: number; h: number; d: number }
 
@@ -40,7 +40,8 @@ export function partWorkBox(cabinet: PartCabinet, geometry: PartGeometry): PartB
         const d = (s.dividers as Parameters<PartGeometry['dividerRect']>[0][] | undefined)?.[s.divider];
         if (!d) return null;
         const r = geometry.dividerRect(d), m = geometry.dividerMeasurements(s.divider);
-        const left = PANEL + geometry.widths().slice(0, d.i).reduce((a, b) => a + b + PANEL, 0), floor = geometry.interiorFloor();
+        const stock = wardrobePanelThickness(s);
+        const left = stock + geometry.widths().slice(0, d.i).reduce((a, b) => a + b + stock, 0), floor = geometry.interiorFloor();
         x0 = left + r.x0; x1 = left + r.x1; y0 = floor + r.y0; y1 = floor + r.y1;
         if (d.orientation === 'horizontal') { y0 -= near(m?.before); y1 += near(m?.after); }
         else { x0 -= near(m?.before); x1 += near(m?.after); }

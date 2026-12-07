@@ -1,6 +1,6 @@
 import type { Board } from '../../drawings/cabinet-boards';
 import { createWardrobeGeometry } from '../../geometry/wardrobe-geometry.js';
-import { PANEL } from '../../wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../wardrobe/carcass';
 import { FITTING_HARDWARE_KEYS, fitting, hasTrait } from '../../wardrobe/fittings';
 import type { EditorDesign } from '../../wardrobe/editor-design';
 import { purposeDef } from '../../wardrobe/purposes';
@@ -53,8 +53,9 @@ function hardwareKeyOf(kind: string): string | undefined {
 /** Where each bay starts, from the piece's left face, and how wide it is inside. Centimetres. */
 export function bayExtents(design: EditorDesign): { x0: number; x1: number }[] {
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, widths: number[] = createWardrobeGeometry(() => editing).widths();
-  let x = PANEL;
-  return widths.map(w => { const bay = { x0: x, x1: x + w }; x += w + PANEL; return bay; });
+  const stock = wardrobePanelThickness(design);
+  let x = stock;
+  return widths.map(w => { const bay = { x0: x, x1: x + w }; x += w + stock; return bay; });
 }
 
 /** The bay a point `x` across the piece is in (from 0 on the left), or -1 when it is on no bay (a side, a partition). */
@@ -64,9 +65,9 @@ export const bayAt = (design: EditorDesign, x: number) => bayExtents(design).fin
 export function piecesContents(design: EditorDesign, boards: readonly Board[]): Content[] {
   if (!design.secs?.length) return [];
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing);
-  const widths: number[] = geometry.widths(), out: Content[] = [];
+  const widths: number[] = geometry.widths(), out: Content[] = [], stock = wardrobePanelThickness(design);
   // Bays start after the left side and each partition, as cabinetBoards lays them.
-  let bayL = PANEL;
+  let bayL = stock;
   widths.forEach((sw, i) => {
     const items = design.secs[i] ?? [];
     geometry.computeLayout(i).forEach((pos: { y0: number; y1: number; off: number; w: number }, j: number) => {
@@ -94,7 +95,7 @@ export function piecesContents(design: EditorDesign, boards: readonly Board[]): 
       });
       out.push({ ...base, kg: shares.reduce((s, q) => s + q.kg, 0), carried: { kind: 'boards', shares } });
     });
-    bayL += sw + PANEL;
+    bayL += sw + stock;
   });
   return out;
 }

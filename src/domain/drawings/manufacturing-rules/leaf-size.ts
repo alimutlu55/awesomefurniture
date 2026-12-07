@@ -1,4 +1,5 @@
-import { DOOR_LIMITS } from '../../wardrobe/door-layout';
+import { HINGE_ENTRY } from '../../hardware/hinges-hardware';
+import { DOOR_LIMITS, leafGlass } from '../../wardrobe/door-layout';
 import { MAX_LEAVES } from '../../wardrobe/front-styles';
 import { mm } from '../drawing';
 import { piecefronts, isFrontBoard } from '../fronts';
@@ -23,6 +24,12 @@ export const leafSize: Rule = (_input, pieces) => {
       if (f.opens !== 'side' || f.label || f.own) continue;
       const board = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(f, b)), b = boards[board];
       if (!b) continue;
+      const thickness = mm(b.cut.thickness), maxThickness = HINGE_ENTRY.rules.boardThicknessMm.max;
+      if (p.design.construction?.panelThicknessMm !== undefined && maxThickness !== undefined && thickness > maxThickness && !leafGlass(p.design, f)) {
+        out.push({ id: 'leaf-thickness:' + p.mark + ':' + board, severity: 'critical', area: 'assembly', marks: [p.mark],
+          message: p.mark + ' ' + b.name + ' is ' + thickness + ' mm thick', rule: 'The available hinges take up to ' + maxThickness + ' mm board',
+          limit: maxThickness, measured: thickness, at: { mark: p.mark, board } });
+      }
       const sizes = [['width', mm(b.x1 - b.x0), mm(DOOR_LIMITS.width), ' wide'], ['height', mm(b.y1 - b.y0), mm(DOOR_LIMITS.height), ' tall']] as const;
       for (const [side, measured, limit, word] of sizes) {
         if (measured <= limit) continue;

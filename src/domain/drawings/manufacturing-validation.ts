@@ -17,7 +17,7 @@ import { installationKind } from '../kitchen/kitchen-units';
 import type { Studio } from '../studio/studio';
 import { roomHeight } from '../studio/studio';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { PANEL } from '../wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { mm, type Table } from './drawing';
 import { pieceTop } from './checks';
 import { type DrawingInput, type PlacedPiece, placePieces, wallGeometry } from './room-pieces';
@@ -143,7 +143,7 @@ function assemblyFindings(pieces: readonly PlacedPiece[]): ManufacturingFinding[
     }
     if (installationKind(p.design)) continue;
     const rules = createWardrobeGeometry(() => ({ sel: 0, item: -1, divider: -1, space: null, ...p.design })), widths = rules.widths();
-    const total = widths.reduce((s, x) => s + x, 0) + (widths.length + 1) * PANEL;
+    const total = widths.reduce((s, x) => s + x, 0) + (widths.length + 1) * wardrobePanelThickness(p.design);
     if (Math.abs(total - w) > EXACT)
       out.push({ id: 'bays:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
         message: p.mark + ': bays and boards add up to ' + mm(total) + ' mm, not its ' + mm(w) + ' mm width', rule: 'Inside widths plus board thicknesses equal the outer width' });

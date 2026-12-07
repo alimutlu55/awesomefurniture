@@ -23,7 +23,7 @@ import {
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
-import { PANEL } from '../wardrobe/catalog.js';
+import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, type FittingHardware } from '../wardrobe/fittings';
 import { plinthOf } from '../wardrobe/carcass';
 import { drawerExtension } from '../wardrobe/drawer-runners';
@@ -312,8 +312,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   }
   // Sets bought whole and mounted by their maker's template (pull-down rails, trouser racks, baskets, flap lifts, corner
   // mechanisms): one for each fitting that names it, on the uprights of its bay, with its screws from the registry.
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), floor = kitchen ? 0 : plinthOf(design) + PANEL;
-  let bayLeft = PANEL;
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), floor = kitchen ? 0 : interiorFloorOf(design);
+  const stock = wardrobePanelThickness(design);
+  let bayLeft = stock;
   if (!installationKind(design) && !piece.fixture) geometry.widths().forEach((sw: number, i: number) => {
     geometry.computeLayout(i).forEach((pos: { off: number; w: number; y0: number }, j: number) => {
       const it = design.secs[i]?.[j];
@@ -327,7 +328,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
         fittings.push({ kind, at: [x, y, design.d / 2], axis: kind === 'cornerMechanism' ? 1 : 0, boards: on, size: 'for ' + Math.round(pos.w * 10) + ' wide' });
       }
     });
-    bayLeft += sw + PANEL;
+    bayLeft += sw + stock;
   });
   // An integrated appliance's door is carried by the appliance, on the fixing kit that comes with it.
   boards.forEach((b, i) => {

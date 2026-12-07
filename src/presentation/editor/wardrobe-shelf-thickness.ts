@@ -1,48 +1,64 @@
 import { isKitchen } from '../../domain/furniture/furniture';
-import { SHELF_THICKNESS_MM, validShelfThickness } from '../../domain/make/make-construction';
-import { wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
-import { hasTrait } from '../../domain/wardrobe/fittings';
+import type { ThicknessTarget } from '../../application/commands/panel-thickness';
+import type { EditorState } from '../../application/projects/editor-scene';
+import { SHELF_THICKNESS_MM, validShelfThickness, WARDROBE_STOCK_MAX_MM } from '../../domain/make/make-construction';
+import { wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { bindSizeNumber } from './size-control';
 import type { BindCabinetDimensionsPorts } from './bindings/cabinet.ports';
 
 type Ports = Pick<BindCabinetDimensionsPorts, 'dom' | 'model' | 'lifetime'> & {
-  apply(id: number, mm: number): boolean;
+  apply(id: number, target: ThicknessTarget, mm: number): boolean;
   changed(): void;
   report(message: string): void;
 };
 
-/** The wardrobe and shelf Size panels edit the same stock choice. */
-export function bindWardrobeShelfThickness({ dom, model, lifetime, apply, changed, report }: Ports) {
-  const { min, max } = SHELF_THICKNESS_MM;
+const targets = (state: EditorState): readonly ThicknessTarget[] =>
+  [{ kind: 'wardrobe' }, { kind: 'item', bay: state.sel, index: state.item }, { kind: 'divider', index: state.divider }];
+
+/** Wardrobe Size sets every panel's stock. Item and divider Size set a local override. */
+export function bindWardrobePanelThickness({ dom, model, lifetime, apply, changed, report }: Ports) {
+  const { min } = SHELF_THICKNESS_MM;
   const fields = [dom.$('#sliders'), dom.$('#pop3').querySelector('.item-size-pair')!, dom.$('#pop4').querySelector('.item-size-pair')!]
     .map((anchor, index) => {
       const row = dom.document.createElement('div');
       const inspector = index > 0;
+      const max = inspector ? SHELF_THICKNESS_MM.max : WARDROBE_STOCK_MAX_MM;
       if (inspector) row.className = 'item-size-pair';
       row.hidden = true;
-      const label = inspector ? 'Shelf thickness for this wardrobe' : 'Shelf thickness';
+      const label = 'Panel thickness';
       const [rowClass, fieldClass] = inspector ? ['item-size-label', 'item-size-field'] : ['size-row', 'size-field'];
       row.innerHTML = `<label class="${rowClass}"><span>${label}</span><span class="${fieldClass}">`
         + `<input type="number" data-fixed-unit="mm" step="1" min="${min}" max="${max}" inputmode="numeric" aria-label="${label} (mm)"><small>mm</small></span></label>`;
       anchor.after(row);
       const input = row.querySelector('input')!;
-      bindSizeNumber({ input, lifetime, commit: value => {
+      const commit = (value: number) => {
         const { id, state } = model.activeCabinet();
-        if (row.hidden || value === wardrobeShelfThickness(state) * 10) return;
-        if (!validShelfThickness(value)) report(`Enter a whole number from ${min} to ${max} mm`);
-        else if (apply(id, value)) changed();
-        else report('That shelf thickness does not fit the current layout');
+        if (row.hidden) return;
+        if (!validShelfThickness(value) || value > max) report(`Enter a whole number from ${min} to ${max} mm`);
+        else if (apply(id, targets(state)[index]!, value)) changed();
+        else report('That panel thickness does not fit the current layout');
         render();
-      }, finished: () => render() });
-      return { row, input };
+      };
+      bindSizeNumber({ input, lifetime, commit, finished: () => render() });
+      const all = !inspector ? dom.document.createElement('button') : null;
+      if (all) {
+        all.type = 'button'; all.className = 'fill-gap'; all.textContent = 'Apply to all panels';
+        lifetime.listen(all, 'click', () => commit(input.valueAsNumber));
+        row.append(all);
+      }
+      return { row, input, all };
     });
 
   function render() {
     const { state } = model.activeCabinet(), wardrobe = model.scene.wardrobes.length > 0 && !isKitchen(state);
     const item = state.secs[state.sel]?.[state.item], divider = state.dividers[state.divider];
-    const visible = [wardrobe, wardrobe && hasTrait(item?.k, 'openShelf'), wardrobe && divider?.orientation === 'horizontal'];
-    const mm = String(wardrobeShelfThickness(state) * 10);
-    fields.forEach(({ row, input }, i) => { row.hidden = !visible[i]; input.value = mm; });
+    const visible = [wardrobe, wardrobe && !!item, wardrobe && !!divider];
+    const values = [wardrobePanelThickness(state), wardrobeShelfThickness(state, item), divider ? wardrobeDividerThickness(state, divider) : 0];
+    const mixed = state.construction?.shelfThicknessMm !== undefined || [...state.dividers, ...state.secs.flat()].some(part => part.thicknessMm !== undefined);
+    fields.forEach(({ row, input, all }, i) => {
+      row.hidden = !visible[i]; input.value = String(Math.round(values[i]! * 10));
+      if (all) all.hidden = !mixed && state.construction?.panelThicknessMm !== undefined;
+    });
   }
   return { render };
 }
