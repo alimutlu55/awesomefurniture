@@ -1,21 +1,13 @@
 import { z } from 'zod';
-import {
-  businessParameters, checkCollectionShape, checkParameterChoice, checkStudioSettings, STUDIO_FIELDS,
-  type BusinessProfile, type StudioSettings,
-} from '../../domain/catalog/business-profile';
+import { businessParameters, STUDIO_FIELDS, type BusinessProfile } from '../../domain/catalog/business-profile';
 import type { AnyCollection } from '../../domain/catalog/collection-registry';
-import { COLLECTIONS } from '../../domain/catalog/collections';
+import {
+  PROFILE_SECTIONS, profileRegistries,
+  type AnyProfileSection, type ProfileChoices, type ProfileRegistries, type ProfileSectionKey,
+} from '../../domain/catalog/profile-sections';
 import { OWN_ID_FIELD } from '../../domain/catalog/resolve-collection';
 import type { FieldDescriptor, FieldProblem } from '../../domain/construction/field-descriptors';
-import type { Parameter } from '../../domain/construction/parameter-registry';
-import { PARAMETERS } from '../../domain/construction/parameters';
-import { FURNITURE, type FurnitureModule } from '../../domain/furniture/furniture';
-
-interface ProfileRegistries {
-  readonly parameters?: readonly Parameter[];
-  readonly collections?: readonly AnyCollection[];
-  readonly kinds?: readonly FurnitureModule[];
-}
+import type { FurnitureModule } from '../../domain/furniture/furniture';
 
 /** Profiles hold settings and ids. Item details and images are loaded separately (plan D11). */
 export const MAX_BUSINESS_PROFILE_BYTES = 2_000_000;
@@ -34,12 +26,6 @@ function fieldObject(fields: readonly FieldDescriptor[]) {
   })));
 }
 
-function studioSchema() {
-  return fieldObject(STUDIO_FIELDS)
-    .superRefine((values, context) => reportProblems(context, checkStudioSettings(values)))
-    .transform((values): StudioSettings => values as typeof values & StudioSettings);
-}
-
 function optionalObject<T, S extends z.ZodType>(
   entries: readonly T[], keyOf: (entry: T) => string, schemaFor: (entry: T) => S,
 ) {
@@ -48,13 +34,12 @@ function optionalObject<T, S extends z.ZodType>(
     Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined)) as Record<string, z.output<S>>);
 }
 
-function parameterChoiceSchema(parameter: Parameter, kinds: readonly FurnitureModule[]) {
-  const shape = z.strictObject({
+function parameterChoiceSchema(kinds: readonly FurnitureModule[]) {
+  return z.strictObject({
     min: z.number().optional(),
     max: z.number().optional(),
     defaults: optionalObject(kinds, module => module.key, () => z.number()).optional(),
   });
-  return shape.superRefine((choice, context) => reportProblems(context, checkParameterChoice(parameter, choice, kinds)));
 }
 
 function collectionChoiceSchema(collection: AnyCollection, kinds: readonly FurnitureModule[]) {
@@ -65,20 +50,59 @@ function collectionChoiceSchema(collection: AnyCollection, kinds: readonly Furni
     own: z.array(fieldObject(ownFields)).optional(),
     defaults: optionalObject(collection.slots, slot => slot.key, () => perKind).optional(),
     retired: z.array(z.string()).optional(),
-  }).superRefine((choice, context) => {
-    reportProblems(context, checkCollectionShape(collection, choice, kinds));
   });
 }
 
-export function businessProfileSchema({
-  parameters = PARAMETERS, collections = COLLECTIONS, kinds = FURNITURE,
-}: ProfileRegistries = {}) {
-  return z.strictObject({
-    schemaVersion: z.literal(1, { error: 'unknown profile version' }),
-    studio: studioSchema().optional(),
-    parameters: optionalObject(businessParameters(parameters), parameter => parameter.key, parameter => parameterChoiceSchema(parameter, kinds)).optional(),
-    collections: optionalObject(collections, collection => collection.key, collection => collectionChoiceSchema(collection, kinds)).optional(),
-  });
+type CheckChoice = (choice: unknown) => readonly FieldProblem[];
+
+type SectionSchema = z.ZodType | { readonly checkedEntries: z.ZodType };
+type SectionSchemas<Key extends string> = {
+  readonly [K in Key]: (registries: Required<ProfileRegistries>, check: CheckChoice) => SectionSchema;
+};
+
+// Check each record entry independently, so a malformed choice does not hide a sibling's value problems.
+function checkEntry(key: string, choice: unknown, check: CheckChoice, context: z.RefinementCtx) {
+  reportProblems(context, check({ [key]: choice }).map(problem => ({
+    ...problem,
+    path: problem.path.slice(key.length + 1),
+  })));
+}
+
+export const PROFILE_SECTION_SCHEMAS = {
+  studio: () => fieldObject(STUDIO_FIELDS),
+  parameters: ({ parameters, kinds }, check) => ({
+    checkedEntries: optionalObject(businessParameters(parameters), parameter => parameter.key,
+      parameter => parameterChoiceSchema(kinds).superRefine((choice, context) => checkEntry(parameter.key, choice, check, context))),
+  }),
+  collections: ({ collections, kinds }, check) => ({
+    checkedEntries: optionalObject(collections, collection => collection.key,
+      collection => collectionChoiceSchema(collection, kinds)
+        .superRefine((choice, context) => checkEntry(collection.key, choice, check, context))),
+  }),
+} satisfies SectionSchemas<ProfileSectionKey>;
+
+type ProfileSchema<Profile> = z.ZodType<Profile> & Pick<z.ZodObject, 'shape'>;
+
+export function businessProfileSchema(registries?: ProfileRegistries): ProfileSchema<BusinessProfile>;
+export function businessProfileSchema<const Sections extends readonly AnyProfileSection[]>(
+  registries: ProfileRegistries, sections: Sections, schemas: SectionSchemas<Sections[number]['key']>,
+): ProfileSchema<{ readonly schemaVersion: 1 } & ProfileChoices<Sections>>;
+export function businessProfileSchema(
+  registries: ProfileRegistries = {},
+  sections: readonly AnyProfileSection[] = PROFILE_SECTIONS,
+  schemas: SectionSchemas<string> = PROFILE_SECTION_SCHEMAS,
+) {
+  const context = { business: 'platform', registries: profileRegistries(registries) };
+  const fields = Object.fromEntries(sections.map(section => {
+    const schema = schemas[section.key];
+    if (!schema) throw new Error(`Missing schema for profile section ${section.key}`);
+    const check: CheckChoice = choice => section.check(choice, context);
+    const built = schema(context.registries, check);
+    const checked = 'checkedEntries' in built ? built.checkedEntries
+      : built.superRefine((choice, refinement) => reportProblems(refinement, check(choice)));
+    return [section.key, checked.optional()];
+  }));
+  return z.strictObject({ schemaVersion: z.literal(1, { error: 'unknown profile version' }), ...fields });
 }
 
 const platformSchema = businessProfileSchema();

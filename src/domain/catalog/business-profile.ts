@@ -7,12 +7,9 @@ import { APP_LANGUAGES, type AppLanguage } from '../language/app-languages';
 import type { AnyCollection } from './collection-registry';
 import { OWN_ID_FIELD, type CollectionChoice } from './resolve-collection';
 
-export interface BusinessProfile {
-  readonly schemaVersion: 1;
-  readonly studio?: StudioSettings | undefined;
-  readonly parameters?: Readonly<Record<string, ParameterChoice>> | undefined;
-  readonly collections?: Readonly<Record<string, CollectionChoice>> | undefined;
-}
+import type { ProfileChoices } from './profile-sections';
+
+export type BusinessProfile = { readonly schemaVersion: 1 } & ProfileChoices;
 
 export interface StudioSettings {
   readonly name: string;
