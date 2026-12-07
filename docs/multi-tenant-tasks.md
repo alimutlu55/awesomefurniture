@@ -233,8 +233,8 @@ placeholders chosen so that every framework is exercised with values other than 
 |---|---|---|---|---|---|
 | B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | — |
 | B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `develop`, 2026-12-07) |
-| B02 | Collection registry | 1 | B01 | M | Built (pull request pending) |
-| B03 | Business profile generated from the registries | 1 | B01, B02 | M | — |
+| B02 | Collection registry | 1 | B01 | M | Done (in `develop`, 2026-12-07) |
+| B03 | Business profile generated from the registries | 1 | B01, B02 | M | Handoff ready |
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | — |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | — |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | — |
@@ -385,7 +385,7 @@ The detailed handoff is [handoffs/B01-parameter-registry.md](handoffs/B01-parame
 
 **Size** M · **Depends on** B01 (it extends `field-descriptors.ts`) · Handoff: `docs/handoffs/B02-collection-registry.md`
 
-**Status: built, pull request pending.** `src/domain/catalog/` (`collection-registry.ts`, `resolve-collection.ts`,
+**Status: done.** Pull request #45, merged into `develop` on 2026-12-07 (`fb81d46`) and into the plan branch. Built: `src/domain/catalog/` (`collection-registry.ts`, `resolve-collection.ts`,
 `collections.ts`), the entries next to their registries (`materials/material-collections.ts`,
 `wardrobe/front-collections.ts`, `kitchen/kitchen-collections.ts`, `furniture/furniture-collections.ts`),
 `field-descriptors.ts` extended (text, code, choice, colour, asset, `checkField`), `FurnitureModule.newDesign`,
@@ -439,30 +439,38 @@ frozen, an own item at its top level only, and the platform's items are the regi
 
 ### B03 Business profile generated from the registries
 
-**Size** M · **Depends on** B01, B02
+**Size** M · **Depends on** B01, B02 · Handoff: `docs/handoffs/B03-business-profile.md`
 
 **Do.**
-- `src/domain/catalog/business-profile.ts`: a profile with `schemaVersion: 1` and four sections, each **derived from a
-  registry**, never hand-listed:
+- `src/domain/catalog/business-profile.ts`: a profile with `schemaVersion: 1` and three optional sections, each
+  **derived from a registry**, never hand-listed:
   - `studio`: name, logo (`asset:` reference), accent colour, the default length unit (`LENGTH_UNITS`) and the default
-    language (one of the app's existing languages, `APP_LANGUAGES`);
-  - `parameters`: per parameter key with the `business` level, a default and a range;
-  - `collections`: per collection key, `allow` (ids, globs or layers), `own` items, `defaults` per slot and furniture
-    kind (`defaults[slot][kind]`, B02), `retired`;
-  - `methods`: per method family (B26), `allow` and `default`; empty until B26.
-- `src/infrastructure/serialization/business-profile-codec.ts`: zod, strict, built from the registries' descriptors in
-  the style of `project-codec.ts`. Unknown keys fail. Text is plain; colours are `#rrggbb`; pictures and textures are
-  `asset:` references, never raw URLs. Field values are checked by B02's `checkField`, called from the schema, never
-  restated in zod.
-- The placeholder fixtures; values for things registered later are added by the task that registers them.
+    language (one of the app's existing languages, `APP_LANGUAGES`, moved to the domain first), declared as field
+    descriptors so the admin draws them;
+  - `parameters`: per parameter with the `business` level, one range (`min`, `max`) and defaults **per furniture kind**
+    (`defaults[kind]`), accepted only for kinds whose new piece the parameter applies to;
+  - `collections`: per collection key, B02's `CollectionChoice` (`allow`, `own`, `defaults[slot][kind]`, `retired`).
+- Sections appear with their registries: B26 adds `methods`, B45 adds `features`. `{ "schemaVersion": 1 }` is a valid
+  profile that changes nothing. The profile does not name its business (the directory does, B35, B37).
+- **The `business` level.** No parameter had it after B01. Six get it: `plinthHeight`, `frontThickness`,
+  `worktopThickness`, `cornerStrip`, `carcassThickness`, `shelfThickness`. Not the end panels (0 means "no panel", so a
+  default would panel every unit; B15 splits presence from thickness if needed), not the vent grille (it follows the
+  unit's width; B15), not `fridgeSplit` (it follows the fridge; B47).
+- `src/infrastructure/serialization/business-profile-codec.ts`: zod, strict, generated from the registries in the style
+  of `project-codec.ts`. It checks **shape and field values**: unknown keys, types, platform range and step, plain
+  text, `#rrggbb`, `asset:` references, an own item on a collection that takes none, slots and kinds that do not exist.
+  Value rules are domain checks (`checkField` and the section checks), never restated in zod. **Meaning** (an `allow`
+  entry that matches nothing, a default not offered, an unknown retired id) is `resolveCollection`'s, called by B04.
+- The placeholder fixtures in `tests/fixtures/businesses/` with a README; values for things registered later are added
+  by the task that registers them.
 
 **Acceptance criteria.**
-- [ ] The fixtures parse.
-- [ ] Unknown keys, HTML, raw URLs, bad colours, a value outside the platform range and a wrong `schemaVersion` fail,
-      each with the field's path.
+- [ ] The fixtures parse, resolve and round-trip.
+- [ ] Unknown keys, HTML, raw URLs, bad colours, a value outside the platform range or off its step, a kind a parameter
+      does not apply to and a wrong `schemaVersion` fail, each with the field's path.
 - [ ] Registering a test-only parameter or collection makes it valid in a profile with no codec change.
 
-**Verify.** New `business-profile.test.ts`; typecheck, architecture, boundaries.
+**Verify.** New `business-profile.test.ts`; typecheck, architecture, boundaries; `npm run check` once.
 
 ### B04 `resolveCatalog` and profile migrations
 
@@ -498,6 +506,8 @@ frozen, an own item at its top level only, and the platform's items are the regi
   with nothing installed it uses the public app's catalog, so tests and agents keep working. Installing a different
   business a second time throws.
 - `param()` and `pieceConstruction()` use the installed business's defaults between the saved value and the fallback.
+  The business's default is per furniture kind (B03) and is used only where it lies inside the piece's own range
+  (`parameterRange`); otherwise the fallback applies, and a test covers it.
 - Route the existing lookups through it: `getDecor` and the readers of `decorCatalog`; `hardware`,
   `requireHardware`, `hardwareByCategory`; handles; `piecePreset`; `furnitureModule` and `FURNITURE`; the furniture
   taxonomy. Constant arrays that a business can narrow become functions or getters (renames in separate move commits).
@@ -747,6 +757,10 @@ new fitting brings its parameters with it.
 kitchen base, wall and tall unit sizes (today 60×86×58, 60×70×35 at 142, 60×215×58 in `KITCHEN_UNITS`); wall unit
 height; each preset's sizes. `furnitureModule(design).sizes` reads them; every caller (resize commands, size fields and
 sliders, on-model pills, agent API) is unchanged.
+- Kitchen construction left without the `business` level in B03: the end panels (`leftPanelThickness`,
+  `rightPanelThickness`: 0 means no panel, so split *whether* a panel is there from *how thick* it is, then give the
+  thickness the `business` level) and the vent grille (`ventilationWidth`, `ventilationHeight`: its range follows the
+  unit's width, so a business value is a preferred size fitted to each unit).
 
 **Acceptance criteria.**
 - [ ] Under `kitchen-studio`, base units stop at its widths when dragged, typed or built by the agent API, with today's
