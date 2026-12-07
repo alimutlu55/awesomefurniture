@@ -452,7 +452,8 @@ checks choice fields that point at a collection only for shape (`deferCollection
 lookup. A profile's values are in each parameter's registered unit, so one profile mixes centimetres (kitchen) and
 millimetres (boards). Left for later: an empty per-kind object (`defaults: { fronts: {} }`) is accepted, and a `studio`
 section without a name is refused at `studio.name` with zod's generic message rather than "is required" (B07, when
-the admin shows these messages).
+the admin shows these messages). The sections were listed by hand in the profile type and the codec; B04 turns them
+into a registry before B26 and B45 add theirs.
 
 **Do.**
 - `src/domain/catalog/business-profile.ts`: a profile with `schemaVersion: 1` and three optional sections, each
@@ -490,6 +491,14 @@ the admin shows these messages).
 **Size** M · **Depends on** B03 · Handoff: `docs/handoffs/B04-resolve-catalog.md`
 
 **Do.**
+- **The profile's sections become a registry first** (`src/domain/catalog/profile-sections.ts`).
+  - B03 listed `studio`, `parameters` and `collections` by hand in the profile type and the codec. Each section is now
+    an entry with its check, its resolution and its renames; the codec takes one zod schema per section from a map
+    typed by the section keys.
+  - The profile type and the catalog type are derived from the list. The codec, `resolveCatalog` and the migrations
+    loop over it.
+  - B26 (`methods`) and B45 (`features`) each add one entry and one schema.
+  - `resolveCollection` takes the furniture kinds as an option, as the other checks do.
 - `src/domain/catalog/resolve-catalog.ts`: `resolveCatalog(profile, { business })` applies a profile to the platform,
   generically. It returns the catalog or every problem at its full path (`collections.materials.allow[0]`,
   `parameters.plinthHeight.max`, `studio.name`).
@@ -515,6 +524,8 @@ the admin shows these messages).
   `docs/adding-a-parameter.md` and `adding-a-collection.md` explain how to rename a key.
 
 **Acceptance criteria.**
+- [ ] A test-only profile section works in the codec, the migrations and the catalog with no edit to any of them;
+      B03's tests pass unchanged.
 - [ ] Resolving `{ "schemaVersion": 1 }` equals the registries item for item and parameter for parameter.
 - [ ] Each fixture resolves; `minimal` offers only what it allows.
 - [ ] Widening, an unknown id, a default not offered and an own item that fails its checks each fail with a path.
@@ -638,8 +649,9 @@ switchable everywhere with no other change (D12).
 - `src/domain/features/feature-registry.ts`: `defineFeature({ key, label, help, requires, appliesTo, costsPerUse,
   defaultFor: { clients, staff } })`. `appliesTo` reads the furniture module's capabilities, so `autoDesign` and
   `sketch` on the module stay the platform layer.
-- The profile gains `features` (per feature: `clients` and `staff` on or off), derived from the registry (B03's codec
-  takes it without hand edits); the catalog gains `agreement` (features the operator allows; all of them for the public
+- The profile gains `features` (per feature: `clients` and `staff` on or off), derived from the registry: one entry in
+  `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04), with no edit to the codec, the catalog or the
+  migrations; the catalog gains `agreement` (features the operator allows; all of them for the public
   app). `featureOn(catalog, key, audience, piece?)` resolves platform, agreement, choice and `requires`.
 - Every surface asks `featureOn`: `contextual-actions.js` (`toolsOf` and the menus), panel and binding mounts (a feature
   that is off is not mounted, so it has no listeners), keyboard shortcuts, deep links and starter links, the agent API.
@@ -1094,6 +1106,8 @@ ten files.
 - `back` family: nailed and grooved, from `BACK_FIXINGS`, with the groove lip as the grooved method's parameter.
 - `JOINT_SYSTEMS` and `BACK_FIXINGS` stop being literal unions; the registry is in `REGISTRY_FILES`. `BUILDER_PROFILES`
   keep naming methods by key (D9).
+- The profile gains `methods` (per family: the methods a business offers and its default), derived from the method
+  registry: one entry in `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04).
 - `docs/adding-a-construction-method.md`.
 
 **Acceptance criteria.**
@@ -1283,7 +1297,8 @@ domain is enough for the pilot).
   element); item details load per collection (D11). The development server does the same. `run_worker_first` covers
   the editor page.
 - `src/app/editor.ts` validates and migrates the profile (B04), resolves and installs the catalog, then mounts the
-  editor. A missing or invalid profile on a business's host shows the startup error, never the public app.
+  editor. A profile is resolved once per saved revision and kept, keyed by business and revision, never per request:
+  a library of thousands of items is walked once. A missing or invalid profile on a business's host shows the startup error, never the public app.
 - The studio shows the business's name and logo where it shows FurniDraw's, and its accent colour through the existing
   tokens (`--acc` in `editor.css`); page title, favicon and `manifest.json` name follow. FurniDraw's marketing pages are
   served only on FurniDraw's own hosts; a business's `/` opens its studio.
