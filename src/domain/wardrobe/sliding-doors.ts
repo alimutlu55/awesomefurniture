@@ -89,8 +89,8 @@ export const SLIDING_CARRIAGES: readonly { readonly key: SlidingCarriage; readon
 /** How a leaf is made. */
 export type SlidingLeafBuild = 'aluminium' | 'board';
 export const SLIDING_LEAF_BUILDS: readonly { readonly key: SlidingLeafBuild; readonly name: string; readonly use: string }[] = [
+  { key: 'board', name: 'Plain', use: 'A frameless slab in the front\'s decor, with a recessed pull: it looks like the rest of the fronts.' },
   { key: 'aluminium', name: 'Aluminium frame', use: 'A profile round a board, mirror or glass infill; its upright profile is the grip. Takes split panels.' },
-  { key: 'board', name: 'Board', use: 'A slab in the front\'s decor and style, with a recessed pull.' },
 ];
 
 /** A sliding gear, as the registry describes its variant. */
@@ -151,7 +151,7 @@ export interface SlidingSetup {
 export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'>, change: SlidingFronts = {}): SlidingSetup {
   const set = { ...design.fronts?.sliding, ...change }, leaves = set.leaves ?? autoSlidingLeaves(design);
   const tracks: SlidingTracks = set.tracks === 3 && leaves === 3 ? 3 : 2;
-  return { system: slidingSystem(set.carriage ?? 'bottom', tracks), leaves, build: set.build ?? 'aluminium', finish: frameFinish(set.finish).key, softClose: set.softClose ?? true };
+  return { system: slidingSystem(set.carriage ?? 'bottom', tracks), leaves, build: set.build ?? 'board', finish: frameFinish(set.finish).key, softClose: set.softClose ?? true };
 }
 
 /** How deep a leaf is front to back: an aluminium frame's profile, or the board. */

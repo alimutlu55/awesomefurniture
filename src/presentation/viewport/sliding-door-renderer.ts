@@ -18,7 +18,7 @@ const PULL = { w: 2.4, h: 24, inset: 4 } as const;
  * (a mirror band, glass), or a board leaf with its pull routed in. Each leaf is a pivot that runs along x when the piece
  * is shown open (`userData.slideX`, cm, from `userData.restX`), as far as slidingOpenShift says it goes.
  */
-export function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, resources: Resources, panel: Material, hardware: Material): Object3D[] {
+export function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, resources: Resources, panel: Material): Object3D[] {
     const setup = slidingSetup(design), leaves = slidingLeaves(design), shift = slidingOpenShift(leaves);
     const { y0: leafBottom, y1: leafTop, floor, top } = slidingHeights(design, setup), { x0, x1 } = slidingSpan(design);
     const owned = ((group.userData.ownedMaterials ??= []) as Material[]);
@@ -37,8 +37,11 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
     owned.push(shade);
     // The tracks: as deep as the lanes they hold, from the front edge back; the gear's heights from sliding-doors.ts.
     const depth = slidingDepth(design), cx = (x0 + x1) / 2 - design.w / 2, run = x1 - x0, zTrack = design.d / 2 - depth / 2;
-    box(run, setup.system.head, depth, cx, top - setup.system.head / 2, zTrack, hardware, group);
-    box(run, setup.system.floor, depth, cx, floor + setup.system.floor / 2, zTrack, hardware, group);
+    // Faced in the fronts' decor and set 5 mm back from the carcass edge, as a fitted wardrobe hides its gear behind a
+    // fascia: the head and bottom tracks read as part of the piece, not as metal bands across it.
+    const back = .5;
+    box(run, setup.system.head, depth - back, cx, top - setup.system.head / 2, zTrack - back / 2, panel, group);
+    box(run, setup.system.floor, depth - back, cx, floor + setup.system.floor / 2, zTrack - back / 2, panel, group);
     const pivots: Object3D[] = [];
     leaves.forEach((leaf, k) => {
         const pivot = new Group(), w = leaf.x1 - leaf.x0, mid = (leaf.x0 + leaf.x1) / 2;

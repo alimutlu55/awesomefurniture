@@ -115,7 +115,7 @@ export interface SlidingFronts {
   readonly decors?: Readonly<Record<string, string>> | undefined;
   /** What carries the leaves: rollers on a bottom track ('bottom', the default) or hangers in the head track ('top'). */
   readonly carriage?: 'bottom' | 'top' | undefined;
-  /** How a leaf is made: an aluminium frame round its infill ('aluminium', the default) or a board ('board'). */
+  /** How a leaf is made: a frameless board ('board', the default) or an aluminium frame round its infill ('aluminium'). */
   readonly build?: 'aluminium' | 'board' | undefined;
   /** An aluminium frame's finish (sliding-doors.ts FRAME_FINISHES); absent: silver. */
   readonly finish?: string | undefined;
@@ -201,7 +201,6 @@ function slidingProblems(sliding: SlidingFronts, style: FrontStyleDef | undefine
   if (sliding.build !== undefined && sliding.build !== 'aluminium' && sliding.build !== 'board') problems.push(`A sliding leaf is "aluminium" (framed) or "board", not "${sliding.build}".`);
   for (const [key, split] of Object.entries(sliding.panels ?? {})) {
     if (!/^\d$/.test(key) || Number(key) >= MAX_SLIDING_LEAVES) { problems.push(`"${key}" is not a sliding leaf: write its place from the left, 0 to ${MAX_SLIDING_LEAVES - 1}.`); continue; }
-    if (sliding.build === 'board') problems.push(`Sliding leaf ${key}: only an aluminium frame is split into panels.`);
     if (split.at.some(h => !Number.isFinite(h) || h <= 0)) problems.push(`Sliding leaf ${key}: a transom stands above the leaf's bottom edge (cm).`);
     if ((split.decors?.length ?? 0) > split.at.length + 1) problems.push(`Sliding leaf ${key}: ${split.at.length + 1} panels take at most ${split.at.length + 1} decors.`);
     for (const id of split.decors ?? []) if (id !== undefined && id !== null && !decorCatalog.find(d => d.id === id && d.allowedZones.includes('fronts'))) problems.push(`Sliding leaf ${key}: "${id}" is not a front decor.`);
@@ -244,7 +243,7 @@ function savedSliding(sliding: SlidingFronts): SlidingFronts {
     ...(sliding.tracks === undefined || sliding.tracks === 2 ? {} : { tracks: sliding.tracks }),
     ...(decors.length ? { decors: Object.fromEntries(decors) } : {}),
     ...(sliding.carriage === undefined || sliding.carriage === 'bottom' ? {} : { carriage: sliding.carriage }),
-    ...(sliding.build === undefined || sliding.build === 'aluminium' ? {} : { build: sliding.build }),
+    ...(sliding.build === undefined || sliding.build === 'board' ? {} : { build: sliding.build }),
     ...(sliding.finish === undefined || sliding.finish === 'silver' ? {} : { finish: sliding.finish }),
     ...(sliding.softClose === false ? { softClose: false } : {}),
     ...(panels.length ? { panels: Object.fromEntries(panels) } : {}),

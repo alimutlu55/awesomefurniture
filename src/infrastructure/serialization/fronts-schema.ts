@@ -27,7 +27,7 @@ const sliding = z.strictObject({
     .describe('The tracks they run on: 2 (leaves alternate back and front, the default) or 3 (three leaves, one on each track)').optional(),
   decors: z.record(z.string(), z.string()).describe('A leaf\'s own front decor id (a mirror leaf), keyed by its place from the left: "0", "1", …').optional(),
   carriage: z.enum(['bottom', 'top']).describe('What carries the leaves: "bottom" (rollers on a bottom track, the default) or "top" (hung from the head track)').optional(),
-  build: z.enum(['aluminium', 'board']).describe('How a leaf is made: "aluminium" (a frame round its infill, the default) or "board"').optional(),
+  build: z.enum(['aluminium', 'board']).describe('How a leaf is made: "board" (a frameless slab, the default) or "aluminium" (a frame round its infill)').optional(),
   finish: z.enum(FRAME_FINISHES.map(f => f.key) as [string, ...string[]], oneOf('frame finish', FRAME_FINISHES.map(f => f.key)))
     .describe('The aluminium frame\'s finish: ' + FRAME_FINISHES.map(f => `"${f.key}" (${f.name})`).join(', ')).optional(),
   softClose: z.boolean().describe('Soft-close dampers on every leaf (left out: true)').optional(),

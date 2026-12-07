@@ -30,7 +30,7 @@ export function appendSlidingDoors(root: HTMLElement, commands: SlidingPanelComm
   section.innerHTML = '<div class="door-hang" role="group" aria-label="Leaves"><span>Leaves</span><div class="door-hang-seg" data-sd-leaves></div></div>'
     + seg('Tracks', 'sd-tracks', SLIDING_TRACKS.map(t => ({ value: String(t), text: String(t), title: t === 3 ? 'Three leaves, one on each track: any one passes the other two' : 'Leaves alternate back and front' })))
     + seg('Gear', 'sd-carriage', SLIDING_CARRIAGES.map(c => ({ value: c.key, text: c.key === 'bottom' ? 'Bottom-running' : 'Top-hung', title: c.use })))
-    + seg('Leaf', 'sd-build', SLIDING_LEAF_BUILDS.map(b => ({ value: b.key, text: b.key === 'aluminium' ? 'Aluminium frame' : 'Board', title: b.use })))
+    + seg('Leaf', 'sd-build', SLIDING_LEAF_BUILDS.map(b => ({ value: b.key, text: b.name, title: b.use })))
     + `<div class="door-hang" role="group" aria-label="Frame" data-sd-row="finish"><span>Frame</span><div class="hp-dots">${FRAME_FINISHES.map(f =>
       `<button type="button" class="hp-dot" data-sd-finish="${f.key}" aria-label="${f.name}"><i style="background:${f.colour}" aria-hidden="true"></i><span>${f.name}</span></button>`).join('')}</div></div>`
     + seg('Soft close', 'sd-soft', [{ value: 'on', text: 'On', title: 'A damper at each end of every leaf\'s run' }, { value: 'off', text: 'Off' }])
