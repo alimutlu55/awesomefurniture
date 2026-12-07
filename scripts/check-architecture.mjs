@@ -21,7 +21,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const MAX_LINES = 400, MAX_LINE = 240;
-const ROOT = 'src', REGISTRY_FILES = new Set(['src/domain/wardrobe/fittings.ts', 'src/domain/wardrobe/possessions.ts', 'src/domain/wardrobe/purposes.ts', 'src/domain/make/make-construction.ts']);
+const ROOT = 'src', REGISTRY_FILES = new Set(['src/domain/wardrobe/fittings.ts', 'src/domain/wardrobe/possessions.ts', 'src/domain/wardrobe/purposes.ts', 'src/domain/make/make-construction.ts',
+  'src/domain/construction/parameter-registry.ts', 'src/domain/kitchen/kitchen-parameters.ts', 'src/domain/make/board-parameters.ts']);
 const baseline = JSON.parse(readFileSync('scripts/architecture-baseline.json', 'utf8'));
 const report = process.argv.includes('--report');
 

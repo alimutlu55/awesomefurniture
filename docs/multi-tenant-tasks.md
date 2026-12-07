@@ -303,14 +303,23 @@ generalises `KITCHEN_CONSTRUCTION_LIMITS` (`domain/kitchen/construction-limits.t
   - `saved` reads the value where the design saves it **today**; `fallback` is today's value when nothing is saved,
     taken from today's code and never retyped; `range` narrows the platform range for one piece.
   - `appliesTo` says whether the setting exists for a piece; it asks the unit, module or a trait, never a list of kinds.
-- `PARAMETERS`; `param(design, key)`; `parameterRange(design, key)`.
+- `PARAMETERS`; `parameter(key)`; `param(design, key)`; `parameterRange(design, key)`. *As built:* the lookups are made
+  by `parameterRegistry(list)` in `parameter-registry.ts` and bound to the platform's list in `parameters.ts` (the entry
+  files import `defineParameter`, so the registry file cannot import the list; a test binds its own list the same way).
 - `src/domain/construction/piece-construction.ts`: `pieceConstruction(design)` returns every applicable parameter's
-  value for the piece in one frozen object, with no identity cache (D2). Today's accessors in `carcass.ts` stay and
-  read it, so later tasks can move callers one by one.
+  value for the piece in one frozen object, with no identity cache (D2). *As built:* today's accessors in `carcass.ts`
+  keep their signatures and do **not** read it yet; nothing outside its test calls `pieceConstruction`. Later tasks
+  (B08–B10) move callers one by one.
 - Storage does not change: existing settings keep their saved fields. Parameters with no saved field today (from B08 on)
   are saved sparsely in `construction.params`.
 - Re-express the ten kitchen construction settings, the wardrobe board stock and the shelf thickness as entries, with
   unchanged behaviour. `kitchen-construction-fields.ts`, `kitchen-construction.ts` and the codec read the entries.
+  *As built:* twelve entries (the ten kitchen settings, `carcassThickness`, `shelfThickness`); `endPanelThickness` is
+  registered with `field: false` because it is saved and loaded but has no field. Two flags were added to the entry for
+  what the saved format does with an older value (`belowMin: 'raise'`, `zeroMeansUnset`); the codec builds each rule with
+  `parameterSchema` (`infrastructure/serialization/parameter-schema.ts`). `KITCHEN_CONSTRUCTION_LIMITS`,
+  `kitchenConstructionRange`, `SHELF_THICKNESS_MM` and `WARDROBE_STOCK_MAX_MM` are gone; the whole wardrobe's 28 mm
+  limit is `carcassThickness`'s `range`, its saved format limit 18–40 mm is the platform range.
 - `src/domain/construction/field-descriptors.ts`: the number descriptor only (B02 and B42 add others).
 - Add the files to `REGISTRY_FILES` in `scripts/check-architecture.mjs`; start `docs/business-studios.md` and
   `docs/adding-a-parameter.md`.
