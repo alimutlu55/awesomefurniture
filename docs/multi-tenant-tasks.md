@@ -234,8 +234,8 @@ placeholders chosen so that every framework is exercised with values other than 
 | B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | — |
 | B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `develop`, 2026-12-07) |
 | B02 | Collection registry | 1 | B01 | M | Done (in `develop`, 2026-12-07) |
-| B03 | Business profile generated from the registries | 1 | B01, B02 | M | Handoff ready |
-| B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | — |
+| B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `develop`, 2026-12-07) |
+| B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Handoff ready |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | — |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | — |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | — |
@@ -441,6 +441,19 @@ frozen, an own item at its top level only, and the platform's items are the regi
 
 **Size** M · **Depends on** B01, B02 · Handoff: `docs/handoffs/B03-business-profile.md`
 
+**Status: done.** Pull request #46, merged into `develop` on 2026-12-07 (`7a8dacf`) and into the plan branch. Built:
+`src/domain/language/app-languages.ts` (`APP_LANGUAGES` moved from presentation, which re-exports it),
+`src/domain/catalog/business-profile.ts` (`BusinessProfile`, `STUDIO_FIELDS`, `businessParameters`,
+`checkParameterChoice`, `checkCollectionShape`), `src/infrastructure/serialization/business-profile-codec.ts`
+(`businessProfileSchema`, `parseBusinessProfile`, `serializeBusinessProfile`, `deserializeBusinessProfile`,
+`MAX_BUSINESS_PROFILE_BYTES`), the `business` level on the six parameters, the fixtures `joinery`, `kitchen-studio`
+and `minimal` with a README, `tests/architecture/business-profile.test.ts`. As built, beyond this section: the codec
+checks choice fields that point at a collection only for shape (`deferCollectionLookup`); B04 supplies the real
+lookup. A profile's values are in each parameter's registered unit, so one profile mixes centimetres (kitchen) and
+millimetres (boards). Left for later: an empty per-kind object (`defaults: { fronts: {} }`) is accepted, and a `studio`
+section without a name is refused at `studio.name` with zod's generic message rather than "is required" (B07, when
+the admin shows these messages).
+
 **Do.**
 - `src/domain/catalog/business-profile.ts`: a profile with `schemaVersion: 1` and three optional sections, each
   **derived from a registry**, never hand-listed:
@@ -474,29 +487,43 @@ frozen, an own item at its top level only, and the platform's items are the regi
 
 ### B04 `resolveCatalog` and profile migrations
 
-**Size** M · **Depends on** B03
+**Size** M · **Depends on** B03 · Handoff: `docs/handoffs/B04-resolve-catalog.md`
 
 **Do.**
-- `src/domain/catalog/platform-defaults.ts`: the public app as a profile, generated from the registries.
-- `src/domain/catalog/resolve-catalog.ts`: `resolveCatalog(profile, { business })` applies a profile to the platform, generically:
-  the business identity comes from the caller and supplies the namespace for own items. Apply the validated
-  ranges and per-kind defaults, reusing `checkParameterChoice` for any direct domain caller's validation. Each
-  collection goes through B02's `resolveCollection` for allow, own items as `b:<business>:<id>`, defaults per slot
-  and kind, and retire.
+- `src/domain/catalog/resolve-catalog.ts`: `resolveCatalog(profile, { business })` applies a profile to the platform,
+  generically. It returns the catalog or every problem at its full path (`collections.materials.allow[0]`,
+  `parameters.plinthHeight.max`, `studio.name`).
+  - The business identity comes from the caller and supplies the namespace for own items.
+  - Parameters: `checkParameterChoice` for each business parameter; every parameter resolves to its range and
+    per-kind defaults.
+  - Collections: each goes through B02's `resolveCollection` (allow, own items as `b:<business>:<id>`, defaults per
+    slot and kind, retire), whose rules are not repeated.
+- **Own items that point at another collection** (choice fields): the catalog supplies the lookup.
+  - It answers from the other collection's resolved items, known rather than offered.
+  - Collections resolve in the order their declarations require; a cycle or unknown target is a registry error.
 - **Known** items (everything that resolves, so saved designs keep opening) and **offered** items (what clients pick),
   in every collection.
-- **Profile migrations (D10).** `src/infrastructure/serialization/business-profile-migrations.ts`: a chain from each
-  schema version to the next, and a way for a registry entry to declare a renamed or replaced key. A test loads every
-  fixture through the chain. `docs/adding-a-parameter.md` and `adding-a-collection.md` explain how to rename a key.
+- **No platform-defaults profile.** The public app is `{ "schemaVersion": 1 }`; `platformCatalog()` resolves it once,
+  on first use.
+  - A per-kind list of parameter defaults would be wrong: today's fallbacks are per piece (a wall unit has no plinth;
+    front thickness follows the front material).
+  - A parameter with no business default has none in the catalog, meaning "use the fallback".
+- **Profile migrations (D10).** `src/infrastructure/serialization/business-profile-migrations.ts`:
+  - a chain from each schema version to the next (empty today), run by the codec before its schema;
+  - a renamed parameter, collection or slot key declared once on its entry (`formerKeys`) and kept for good;
+  - a split, a unit change or a change of meaning is a version step.
+  `docs/adding-a-parameter.md` and `adding-a-collection.md` explain how to rename a key.
 
 **Acceptance criteria.**
 - [ ] Resolving `{ "schemaVersion": 1 }` equals the registries item for item and parameter for parameter.
 - [ ] Each fixture resolves; `minimal` offers only what it allows.
 - [ ] Widening, an unknown id, a default not offered and an own item that fails its checks each fail with a path.
 - [ ] A test renames a parameter key; an older profile using the old key migrates and resolves the same.
-- [ ] The catalog is deeply frozen, with lookups by id.
+- [ ] The catalog's own parts are frozen (not the registries' objects or platform items, which B02 leaves as they
+      are), with lookups by key and id.
 
-**Verify.** New `resolve-catalog.test.ts`, `business-profile-migrations.test.ts`; typecheck, architecture, boundaries.
+**Verify.** New `resolve-catalog.test.ts`, `business-profile-migrations.test.ts`; typecheck, architecture, boundaries;
+`npm run check` once.
 
 ### B05 Install the catalog; stamp new pieces
 
@@ -509,6 +536,11 @@ frozen, an own item at its top level only, and the platform's items are the regi
 - `param()` and `pieceConstruction()` use the installed business's defaults between the saved value and the fallback.
   The business's default is per furniture kind (B03) and is used only where it lies inside the piece's own range
   (`parameterRange`); otherwise the fallback applies, and a test covers it.
+  - Fallbacks that read another parameter must read the business-aware value: `shelfThickness` falls back to
+    `CARCASS_THICKNESS.saved ?? CARCASS_THICKNESS.fallback` (`board-parameters.ts`), which would skip a business's
+    carcass default on a piece that is not stamped.
+  - A default for a thickness whose fallback is the material's stock (`frontThickness`, `worktopThickness`, D4) is
+    stamped as given. The D4 tasks reconcile it with the stocks the material comes in.
 - Route the existing lookups through it: `getDecor` and the readers of `decorCatalog`; `hardware`,
   `requireHardware`, `hardwareByCategory`; handles; `piecePreset`; `furnitureModule` and `FURNITURE`; the furniture
   taxonomy. Constant arrays that a business can narrow become functions or getters (renames in separate move commits).
