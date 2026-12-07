@@ -80,7 +80,7 @@ function structuralOrder(boards: readonly Board[], joints: readonly Joint[], ids
  * the bays to the right side (`partitions`); the top; the back (before the top when it slides into grooves); what
  * rests or hangs inside; the drawers, built outside the piece; fronts and doors.
  */
-export function buildSequence(boards: readonly Board[], joints: readonly Joint[], drawers: readonly DrawerBox[], construction: Construction): BuildSequence {
+export function buildSequence(boards: readonly Board[], joints: readonly Joint[], drawers: readonly DrawerBox[], construction: Construction, slidingBoards: ReadonlySet<number> = new Set()): BuildSequence {
   const stages = stageOrder(construction), box = new Map<number, Stage>();
   for (const d of drawers) {
     box.set(d.front, 'drawer-boxes'); box.set(d.bottom, 'drawer-boxes'); box.set(d.back, 'drawer-back');
@@ -98,7 +98,7 @@ export function buildSequence(boards: readonly Board[], joints: readonly Joint[]
     const drawer = box.get(i);
     if (drawer) return drawer;
     if (b.stock === 'plinth') return 'plinth';
-    if (b.stock === 'door') return 'doors';
+    if (b.stock === 'door') return slidingBoards.has(i) ? 'sliding-leaves' : 'doors';
     if (b.stock === 'front') return 'fronts';
     if (b.note === 'drawer box') return 'drawer-boxes';
     if (b.note === 'adjustable') return 'inside';

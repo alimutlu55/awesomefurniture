@@ -8,6 +8,7 @@ import { assemblySteps, buyList, drillingChecks, drillingSignature, type BuyLine
 import { type Construction, constructionOf } from './make-construction';
 import { frontHardware, frontMotions, type Motion } from './make-hardware';
 import { slidingTrackGrooves } from './make-sliding';
+import { slidingAssembly, type SlidingAssembly } from './sliding-film';
 import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
@@ -36,6 +37,7 @@ export interface MakePart {
 export interface MakePiece {
   /** Optional purchased-kit installation viewed separately from this project's fabrication. */
   readonly pax?: PaxLayout;
+  readonly sliding?: SlidingAssembly | undefined;
   readonly piece: PlacedPiece;
   readonly parts: readonly MakePart[];
   readonly size: { readonly w: number; readonly h: number; readonly d: number };
@@ -110,7 +112,9 @@ export function makePlacedPiece(piece: PlacedPiece, pieces: readonly PlacedPiece
   const box = drawerBoxJoints(boards), members = new Set(box.drawers.flatMap(d => [d.front, ...d.sides, d.back, d.bottom]));
   const carcass = findJoints(boards).filter(j => !(members.has(j.face) && members.has(j.edge)));
   // The order it is built in, and the connector each joint can be made with in that order (make-sequence.ts).
-  const sequence = buildSequence(boards, carcass, box.drawers, construction), choices = chooseConnectors(boards, carcass, sequence, construction);
+  const sliding = slidingAssembly(piece.design, boards);
+  const slidingBoards = new Set(sliding?.leaves.flatMap(l => l.boards));
+  const sequence = buildSequence(boards, carcass, box.drawers, construction, slidingBoards), choices = chooseConnectors(boards, carcass, sequence, construction);
   const chosen = new Map(choices.map(c => [c.joint, c.system]));
   // A sliding front's tracks are let into grooves in the top and base: the connectors there keep clear of them.
   const tracks = slidingTrackGrooves(piece, boards);
@@ -135,7 +139,7 @@ export function makePlacedPiece(piece: PlacedPiece, pieces: readonly PlacedPiece
   return {
     piece, parts: makeParts(boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
     steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings), findings: drillingChecks(boards, holes, tracks), motions: frontMotions(piece, pieces, boards),
-    drawers: box.drawers, sequence, joints: choices,
+    drawers: box.drawers, sequence, joints: choices, sliding,
   };
 }
 

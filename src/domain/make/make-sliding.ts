@@ -3,7 +3,7 @@ import type { PlacedPiece } from '../drawings/room-pieces';
 import { isKitchen } from '../furniture/furniture';
 import { PANEL } from '../wardrobe/catalog.js';
 import { handleFittingSize, handlePlacement } from '../wardrobe/handles';
-import { profileCuts, slides, slidingPull, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../wardrobe/sliding-doors';
+import { SLIDING_LIMITS, profileCuts, slides, slidingPull, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import type { Fitting, Groove } from './make-joints';
 import type { Vec3 } from './make-measures';
 
@@ -21,6 +21,14 @@ export const leafBoards = (boards: readonly Board[], leaf: SlidingLeaf) => board
  * aluminium leaf's frame as the lengths of profile it is cut from (sized in millimetres, so its price follows its length);
  * a board leaf's flush pull from the handle registry.
  */
+export function slidingTravelLimits(leaves: readonly SlidingLeaf[], i: number, x0: number, x1: number): readonly [number, number] {
+  const leaf = leaves[i]!, earlier = leaves.slice(0, i).reverse().find(other => other.track === leaf.track);
+  const later = leaves.slice(i + 1).find(other => other.track === leaf.track);
+  const left = earlier ? earlier.x1 + SLIDING_LIMITS.side : x0;
+  const right = later ? later.x0 - SLIDING_LIMITS.side : x1;
+  return [Math.min(0, left - leaf.x0), Math.max(0, right - leaf.x1)];
+}
+
 export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], grooves: Groove[], fittings: Fitting[]) {
   const { design } = piece;
   if (isKitchen(design) || !slides(design)) return;
@@ -33,8 +41,14 @@ export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], gr
   for (const g of slidingTrackGrooves(piece, boards)) { grooves.push(g); on.add(g.board); }
   fittings.push({ kind: 'slidingTrack', at: [design.w / 2, design.h - PANEL, z], axis: 0, boards: [...on], size: sold + ' mm, ' + setup.system.name.toLowerCase() });
   for (const leaf of leaves) {
-    const mine = leafBoards(boards, leaf), top = under((leaf.x0 + leaf.x1) / 2);
-    if (setup.softClose) for (const x of [leaf.x0 + 7.5, leaf.x1 - 7.5]) fittings.push({ kind: 'slidingDamper', at: [x, design.h - PANEL, leaf.z], axis: 0, boards: top >= 0 ? [top] : [] });
+    const mine = leafBoards(boards, leaf);
+    if (setup.softClose) {
+      const [left, right] = slidingTravelLimits(leaves, leaf.index, x0, x1);
+      for (const x of [leaf.x0 + 7.5 + left, leaf.x1 - 7.5 + right]) {
+        const top = under(x);
+        fittings.push({ kind: 'slidingDamper', at: [x, design.h - PANEL, leaf.z], axis: 0, boards: top >= 0 ? [top] : [], slidingLeaf: leaf.index });
+      }
+    }
     for (const cut of profileCuts(leaf)) for (let k = 0; k < cut.qty; k++) {
       const upright = cut.name === 'Handle profile', at: Vec3 = upright ? [k ? leaf.x1 : leaf.x0, (leaf.y0 + leaf.y1) / 2, leaf.z] : [(leaf.x0 + leaf.x1) / 2, k ? leaf.y1 : leaf.y0, leaf.z];
       fittings.push({ kind: 'slidingProfile', at, axis: upright ? 1 : 0, boards: mine, size: String(Math.round(cut.length * 10)) });

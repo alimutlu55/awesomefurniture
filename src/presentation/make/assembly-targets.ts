@@ -1,6 +1,7 @@
 import type { MakePiece } from '../../domain/make/make-parts';
 import { drawerBoardOffset, runnerTravel } from '../../domain/make/drawer-installation';
-import { installWindow } from '../../domain/make/drawer-film';
+import { installWindow, posePoint } from '../../domain/make/drawer-film';
+import { slidingFilm } from '../../domain/make/sliding-film';
 import { entryOf, WAIT } from '../../domain/make/make-fixing';
 import { drillAt, fittedAt, fixingNow, seeThrough, type Playhead, type Timeline } from '../../domain/make/make-timeline';
 import type { Vec3 } from '../../domain/make/make-measures';
@@ -10,7 +11,7 @@ import type { AssemblyTarget } from './assembly-visibility';
 const BOX_PURPOSES: ReadonlySet<string> = new Set(['box-front', 'box-sides', 'box-back', 'drawer-plate', 'drawer-lock', 'drawer-front']);
 
 /** Visibility is assessed for the active hardware, not every component in a chapter. */
-export function assemblyTargets(piece: MakePiece, tl: Timeline, ph: Playhead): AssemblyTarget[] {
+export function assemblyTargets(piece: MakePiece, tl: Timeline, ph: Playhead, floor = 0): AssemblyTarget[] {
   const targets: AssemblyTarget[] = [], fixing = fixingNow(tl, ph);
   for (const i of fixing?.items ?? []) {
     const e = entryOf(piece, i);
@@ -67,6 +68,29 @@ export function assemblyTargets(piece: MakePiece, tl: Timeline, ph: Playhead): A
   // For cargo pull-out units: while runners, chassis, baskets, or travel test are active,
   // ensure any intervening carcass side panel between camera and interior mechanism becomes cutaway!
   const currentStage = piece.steps[ph.step]?.stage;
+  const sliding = piece.sliding;
+  if (sliding && currentStage === 'sliding-tracks') {
+    const head = ph.place < .48, host = piece.boards.findIndex(b => b.name === (head ? 'Top' : 'Base'));
+    for (const cut of sliding.cuts.filter(c => c.at === (head ? 'head' : 'floor'))) {
+      const y = head ? sliding.opening.top - .2 : sliding.opening.floor + .2;
+      for (const fraction of [.2, .5, .8]) targets.push({
+        board: host, inPiece: true, at: [cut.x0 + (cut.x1 - cut.x0) * fraction, y, (cut.z0 + cut.z1) / 2],
+      });
+    }
+  }
+  if (sliding && (currentStage === 'sliding-hang' || currentStage === 'sliding-adjust') && ph.place < 1) {
+    const count = sliding.leaves.length, order = [...sliding.leaves];
+    if (currentStage === 'sliding-hang') order.sort((a, b) => b.track - a.track || a.index - b.index);
+    const leaf = order[Math.floor(ph.place * count)]!;
+    const bottom = currentStage === 'sliding-adjust' && sliding.setup.system.carriage === 'bottom';
+    if (currentStage === 'sliding-adjust' || ph.place * count % 1 > .44) {
+      const state = slidingFilm(sliding, currentStage, ph.place, floor).leaves[leaf.index]!;
+      const y = bottom ? leaf.y0 - .2 : leaf.y1 + .2;
+      for (const x of [leaf.x0 + 8, leaf.x1 - 8]) {
+        targets.push({ board: leaf.boards[0]!, inPiece: true, throughFronts: true, at: posePoint(state.pose, [x, y, leaf.z]) });
+      }
+    }
+  }
   const isCargoStep = currentStage === 'drawer-runners' || currentStage === 'cargo-frame' || currentStage === 'cargo-baskets'
     || currentStage === 'drawers' || currentStage === 'fronts' || currentStage === 'drawer-test';
   const hasCargo = piece.fittings.some(f => f.size?.includes('cargo'));

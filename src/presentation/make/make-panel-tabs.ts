@@ -95,6 +95,8 @@ export const STAGE_NAMES: Record<Stage, string> = {
   'drawer-boxes': 'Drawer fronts and bottoms', 'drawer-sides': 'Drawer sides', 'drawer-back': 'Drawer backs',
   'drawer-runners': 'Mount runners', 'cargo-frame': 'Prepare cargo frame', 'cargo-baskets': 'Hook on cargo baskets', drawers: 'Put drawers on', 'drawer-lock': 'Lock drawers', 'drawer-test': 'Test drawer travel',
   fronts: 'Fronts', doors: 'Doors', wall: 'Fix to the wall',
+  'sliding-tracks': 'Fit sliding tracks', 'sliding-leaves': 'Assemble sliding leaves', 'sliding-hang': 'Seat sliding leaves',
+  'sliding-adjust': 'Align sliding leaves', 'sliding-test': 'Test sliding travel',
 };
 /** Every stock sheet, its parts drawn on it to scale and numbered, how much of it is used; then the banding to buy. */
 export function cuttingTab(layout: CutLayout, material: (decorId: string) => string) {

@@ -192,6 +192,36 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     summary: 'Level the unit in place and anchor the top anti-tip brackets or wall hangers into solid masonry or studs.',
     avoid: ["Do not load the cabinet before it is fixed to the wall."],
   },
+  {
+    stage: 'sliding-tracks',
+    requires: ['wall'],
+    title: 'Fit the upper and lower sliding tracks',
+    summary: 'With the cabinet anchored and level, fit both tracks into their routed grooves, parallel and flush, using the specified fixing method.',
+  },
+  {
+    stage: 'sliding-leaves',
+    requires: ['sliding-tracks'],
+    title: 'Assemble the sliding leaves and fit their gear',
+    summary: 'Assemble each complete leaf on a protected surface and fit its roller or hanger assemblies and guides.',
+  },
+  {
+    stage: 'sliding-hang',
+    requires: ['sliding-leaves'],
+    title: 'Seat each sliding leaf on its tracks',
+    summary: 'Lift each assembled leaf with a second person. Engage the upper track first, starting with the rearmost lane.',
+  },
+  {
+    stage: 'sliding-adjust',
+    requires: ['sliding-hang'],
+    title: 'Align the sliding leaves and set the stops',
+    summary: 'Adjust the carrying gear until each leaf is plumb. Set its stops and check that the retaining guides are engaged.',
+  },
+  {
+    stage: 'sliding-test',
+    requires: ['sliding-adjust'],
+    title: 'Test each sliding leaf’s travel',
+    summary: 'Run each assembled leaf between its stops. Check clearance, retention, and soft-close when fitted.',
+  },
 ];
 
 const STAGE_SPEC_MAP = new Map<AssemblyStage, AssemblyStageSpec>(

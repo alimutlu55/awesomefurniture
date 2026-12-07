@@ -1,3 +1,4 @@
+import { isSlidingStage } from '../../domain/make/sliding-film';
 import { PAX_CHAPTERS } from '../../domain/make/pax-assembly';
 import { paxGuidance, paxOverview } from './pax-assembly-studio';
 import { assemblyStageSpec } from '../../domain/hardware/hardware-registry';
@@ -14,7 +15,7 @@ import { unitSuffix } from '../editor/length-unit-state';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const names: Record<Stage, string> = { plinth: 'Foundation', carcass: 'Structure', partitions: 'Partitions', top: 'Top', back: 'Back', inside: 'Shelves & interior',
+const names: Partial<Record<Stage, string>> = { plinth: 'Foundation', carcass: 'Structure', partitions: 'Partitions', top: 'Top', back: 'Back', inside: 'Shelves & interior',
   'drawer-boxes': 'Drawer fronts & bottoms', 'drawer-sides': 'Drawer sides', 'drawer-back': 'Drawer backs', 'drawer-runners': 'Mount drawer runners',
   'cargo-frame': 'Prepare cargo frame', 'cargo-baskets': 'Hook on cargo baskets', drawers: 'Put the drawers on', 'drawer-lock': 'Lock the drawers', 'drawer-test': 'Test drawer travel', fronts: 'Fronts', doors: 'Doors', wall: 'Finishing' };
 const cargoNames: Partial<Record<Stage, string>> = {
@@ -25,7 +26,7 @@ const cargoNames: Partial<Record<Stage, string>> = {
   fronts: 'Mount, couple & 3D-adjust cargo front',
   'drawer-test': 'Test 430–450 mm extension & soft-close',
 };
-const instructions: Record<Stage, string> = {
+const instructions: Partial<Record<Stage, string>> = {
   'cargo-frame': 'Stand the steel cargo frame outside the cabinet. Clip the 4 slide brackets (Mocowanie do prowadnicy) onto basket wires 2–3 (16 / 64 mm) and rear wires 16–17 (192 mm span) at the lower and upper slide levels.',
   'cargo-baskets': 'Rest each wire basket (Kosz 150/200, max load 15 kg) on its front support, lower the rear hooks onto the frame, and clip the 2 transverse wire dividers (Separatory) downward onto the basket gallery rails.',
   plinth: 'Join the plinth and base supports. Keep the frame square and level.',
@@ -65,7 +66,7 @@ const cargoInstructions: Partial<Record<Stage, string>> = {
 };
 /** A step's instruction as the Studio and the saved drawings write it: a cargo pull-out's own where it has one. */
 export const instructionFor = (s: Stage, isCargo: boolean) => (isCargo && cargoInstructions[s]) || stageInstruction(s);
-export const stageName = (s: Stage, isCargo: boolean) => (isCargo && cargoNames[s]) || names[s];
+export const stageName = (s: Stage, isCargo: boolean) => (isCargo && cargoNames[s]) || names[s] || assemblyStageSpec(s)?.title || s;
 /** The doors chapter says what each moment of it is, in the order a fitter works: cups and plate holes drilled, hinges
  * pressed into the doors, plates screwed to the side panel, each door clipped onto its plates, then adjusted. */
 const hanging = {
@@ -234,12 +235,13 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
         showing = key;
         const parts = piece.parts.filter(p => p.ids.some(id => step.boards.includes(id)));
         const kinds = new Set(hardware.map(f => f.kind)), doors = step.stage === 'doors';
-        const instruction = doors && phase === 'fix' && (kinds.has('hinge') || kinds.has('plate')) ? hanging[kinds.has('hinge') ? 'hinge' : 'plate']
+        const sliding = isSlidingStage(step.stage) ? plan?.steps[player.head.step]?.summary : undefined;
+        const instruction = sliding ?? (doors && phase === 'fix' && (kinds.has('hinge') || kinds.has('plate')) ? hanging[kinds.has('hinge') ? 'hinge' : 'plate']
           : doors && (phase === 'drill' || phase === 'hang' || phase === 'adjust') ? hanging[phase] : doors && phase === 'place' ? hanging.hang
           : isCargo && cargoInstructions[step.stage] ? cargoInstructions[step.stage]!
           : step.stage === 'fronts' && handlesOnly ? HANDLE_INSTRUCTION
           : DRAWER_STAGES.has(step.stage) && step.stage !== 'fronts' ? stageInstruction(step.stage)
-          : phase === 'drill' ? 'Prepare the marked holes. The camera shows the drilling sequence.' : phase === 'fix' ? 'Align the indicated connection and install the hardware shown.' : stageInstruction(step.stage);
+          : phase === 'drill' ? 'Prepare the marked holes. The camera shows the drilling sequence.' : phase === 'fix' ? 'Align the indicated connection and install the hardware shown.' : stageInstruction(step.stage));
         const hardwareHtml = hardware.map(f => {
           const disp = hardwareDisplay(f);
           return `<span title="${esc(disp.name)}">${fittingIcon(f.kind)}<span>${esc(disp.name)}`

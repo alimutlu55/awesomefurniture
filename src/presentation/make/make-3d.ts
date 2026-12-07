@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSlidingAssembly3d } from './sliding-assembly-3d';
 import { createPaxAssembly3d } from './pax-assembly-3d';
 import type { Board } from '../../domain/drawings/cabinet-boards';
 import { getDecor } from '../../domain/materials/decor-catalog';
@@ -95,6 +96,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   // The film of the assembly at one moment, or null when it is not playing.
   let film: MakeFilm | null = null;
   const fittings = createMakeFittings(MAKE_LAYER), play = createMakePlay(MAKE_LAYER), visibility = createAssemblyVisibility();
+  let sliding: ReturnType<typeof createSlidingAssembly3d> | null = null;
   let blocked = new Set<number>(), pax: ReturnType<typeof createPaxAssembly3d> | null = null;
 
   const decor = (id: string) => {
@@ -166,7 +168,8 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       mat.position.set((f.mat.x0 + f.mat.x1) / 2 - size.w / 2, f.mat.y - MAT / 2, (f.mat.z0 + f.mat.z1) / 2 - size.d / 2);
     }
     for (const b of boards) {
-      const st = f.stage(b.index), e = easeInOut(f.arrive(b.index)), pose = f.pose?.(b.index);
+      const leaf = sliding?.board(b.index, f.sliding), st = f.stage(b.index);
+      const e = easeInOut(leaf?.progress ?? f.arrive(b.index)), pose = leaf?.pose ?? f.pose?.(b.index);
       start.set(st.at[0] - size.w / 2, st.at[1], st.at[2] - size.d / 2);
       // Where it goes: its place, or where its drawer is now (on the mat, going onto its runners, pulled out).
       if (pose) {
@@ -196,6 +199,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     fittings.clear(); play.clear(); visibility.clear(); blocked.clear();
     for (const b of boards) { b.face.geometry.dispose(); b.edges.geometry.dispose(); }
     pax?.dispose(); pax = null;
+    sliding?.dispose(); sliding = null;
     group.clear();
     group.add(mat);
     boards = [];
@@ -208,6 +212,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       clear();
       selected = null; amount = 0; open = 0; film = null; size = piece.size;
       if (piece.pax) { pax = createPaxAssembly3d(piece.pax, MAKE_LAYER); group.add(pax.root); pax.show(0, 0); }
+      if (piece.sliding) { sliding = createSlidingAssembly3d(piece, piece.sliding, MAKE_LAYER); group.add(sliding.root); sliding.show(); }
       const top = Math.max(...piece.boards.map(b => b.y1));
       for (const part of piece.parts) part.boards.forEach((board, k) => {
         const { geometry, centre } = boardGeometry(board, piece.size);
@@ -264,6 +269,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       fittings.only(next?.hole ?? null, next?.item ?? null, next?.seen);
       play.show(next);
       if (next?.pax) pax?.show(next.pax.chapter, next.pax.progress);
+      sliding?.show(next?.sliding);
       place(); paint();
     },
     /** Re-evaluate after the camera and board transforms, including paused orbiting and scrubbing. */

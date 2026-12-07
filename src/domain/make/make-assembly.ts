@@ -105,7 +105,7 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
     // while the front lies face down on the mat as its box is built, with the handle's face against the mat.
     if (f.kind === 'handle') {
       const b = boards[f.boards[0] ?? -1];
-      if (b?.stock === 'door') return 'doors';
+      if (b?.stock === 'door') return steps[f.boards[0]!]!;
       if (b && (b.stock === 'front' || drawers.some(d => d.front === f.boards[0] || d.applied === f.boards[0]))) return 'fronts';
     }
     const hw = hardware(f.kind);
@@ -117,7 +117,7 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
     return order[Math.max(0, ...f.boards.map(b => order.indexOf(steps[b]!)))]!;
   };
   const out: Step[] = [], hasDrawers = fittings.some(f => f.runner || f.kind === 'runner');
-  void drawers;
+  const hasSliding = steps.includes('sliding-leaves');
   for (const stage of order) {
     const mine = boards.map((_, i) => i).filter(i => steps[i] === stage).sort((a, b) => sequence.rank[a]! - sequence.rank[b]!);
     const held = new Map<string, { kind: FittingKind; size?: string; qty: number }>(), items: number[] = [];
@@ -127,7 +127,8 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
       if (line) line.qty++; else held.set(key, { kind: f.kind, ...(f.size ? { size: f.size } : {}), qty: 1 });
       items.push(i);
     });
-    if (mine.length || held.size || (hasDrawers && (stage === 'drawers' || stage === 'drawer-test')))
+    const demonstration = hasSliding && (stage === 'sliding-hang' || stage === 'sliding-adjust' || stage === 'sliding-test');
+    if (mine.length || held.size || demonstration || (hasDrawers && (stage === 'drawers' || stage === 'drawer-test')))
       out.push({ n: out.length + 1, stage, boards: mine, fittings: [...held.values()], items });
   }
   return out;

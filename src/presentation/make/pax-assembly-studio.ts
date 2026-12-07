@@ -15,7 +15,7 @@ export function paxReference(piece: MakePiece, variant: number): MakePiece | nul
   const kit = PAX_KITS[variant];
   if (!kit) return null;
   const pax = paxLayout(kit), size = { w: kit.width, h: kit.height, d: pax.depth };
-  return { ...piece, pax, size, parts: [], boards: [], holes: [], grooves: [], fittings: [], buy: [], findings: [], motions: [], drawers: [],
+  return { ...piece, pax, size, sliding: undefined, parts: [], boards: [], holes: [], grooves: [], fittings: [], buy: [], findings: [], motions: [], drawers: [],
     sequence: { stages: [], stage: [], rank: [] }, joints: [],
     steps: PAX_CHAPTERS.map((_, n) => ({ n: n + 1, stage: 'inside', boards: [], fittings: [], items: [] })) };
 }

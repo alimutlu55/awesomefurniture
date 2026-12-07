@@ -54,7 +54,12 @@ export type AssemblyStage =
   | 'fronts'
   | 'drawer-test'
   | 'doors'
-  | 'wall';
+  | 'wall'
+  | 'sliding-tracks'
+  | 'sliding-leaves'
+  | 'sliding-hang'
+  | 'sliding-adjust'
+  | 'sliding-test';
 
 export type HoleReference = 'system32' | 'front-edge' | 'rear-edge' | 'joint-line' | 'centre' | 'rebate';
 

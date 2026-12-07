@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { slidingFilm } from '../../src/domain/make/sliding-film';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
@@ -112,4 +113,56 @@ test('a drawer the doors keep shut gets a remedy that frees it', () => {
 
 test('every system in the registry is offered', () => {
   assert.equal(SLIDING_SYSTEMS.length, (SLIDING_TRACK_ENTRY.variants ?? []).length);
+});
+
+test('normal Make runs the sliding mechanism stages after fixing the cabinet to the wall', () => {
+  for (const carriage of ['top', 'bottom'] as const) {
+    const mp = makePiece(alone(wardrobe({ carriage, leaves: 2, build: 'aluminium', panels: { '0': { at: [50, 100, 150] } } })), 1)!;
+    const stages = mp.steps.map(step => step.stage);
+    assert.deepEqual(stages.slice(stages.indexOf('wall')), [
+      'wall', 'sliding-tracks', 'sliding-leaves', 'sliding-hang', 'sliding-adjust', 'sliding-test',
+    ]);
+    assert.ok(!stages.includes('doors'), 'sliding leaves are never put on with hinge motions or instructions');
+    for (const fit of ['slidingTrack', 'slidingProfile', 'slidingDamper'] as const) {
+      assert.ok(mp.steps.some(step => step.stage.startsWith('sliding-') && step.fittings.some(f => f.kind === fit)));
+    }
+  }
+});
+
+test('sliding leaves are preassembled, lifted rear first and move within the stops of their own lane', () => {
+  for (const set of SETS) {
+    const mp = makePiece(alone(wardrobe(set)), 1)!;
+    const assembly = mp.sliding!;
+    const afterTracks = slidingFilm(assembly, 'sliding-tracks', 1);
+    assert.ok(afterTracks.rails.every(p => p === 1));
+    assert.ok(afterTracks.leaves.every(leaf => leaf.infill.every(p => p === 0)));
+    const prepped = slidingFilm(assembly, 'sliding-leaves', 1);
+    assert.deepEqual(prepped, slidingFilm(assembly, 'sliding-hang', 0));
+    assert.ok(prepped.leaves.every(leaf => leaf.infill.every(p => p === 1) && leaf.gear === 1));
+    const first = slidingFilm(assembly, 'sliding-hang', 1 / assembly.leaves.length);
+    assert.equal(first.leaves.filter(leaf => leaf.engagement === 1).length, 1);
+    assert.equal(assembly.leaves[first.leaves.findIndex(leaf => leaf.engagement === 1)]!.track,
+      Math.max(...assembly.leaves.map(leaf => leaf.track)));
+    const seated = slidingFilm(assembly, 'sliding-hang', 1);
+    assert.deepEqual(seated, slidingFilm(assembly, 'sliding-adjust', 0));
+    seated.leaves.forEach((state, i) => {
+      assert.equal(state.engagement, 1);
+      assert.ok(Math.abs(state.pose.angle) < 1e-8);
+      assert.ok(Math.abs(state.pose.at[1] - assembly.leaves[i]!.y1) < 1e-8);
+      assert.ok(Math.abs(state.pose.at[2] - assembly.leaves[i]!.z) < 1e-8);
+    });
+    let moving = false;
+    for (let j = 0; j <= 100; j++) {
+      const film = slidingFilm(assembly, 'sliding-test', j / 100);
+      assert.ok(film.leaves.filter(l => Math.abs(l.shift) > 1e-8).length <= 1);
+      film.leaves.forEach((state, i) => {
+        const [left, right] = assembly.leaves[i]!.limits;
+        moving ||= Math.abs(state.shift) > 1;
+        assert.ok(state.shift >= left - 1e-8 && state.shift <= right + 1e-8);
+        assert.equal(state.pose.at[2], seated.leaves[i]!.pose.at[2]);
+      });
+    }
+    assert.ok(moving);
+    assert.deepEqual(slidingFilm(assembly, 'sliding-test', 0), slidingFilm(assembly, 'sliding-test', 1));
+  }
 });

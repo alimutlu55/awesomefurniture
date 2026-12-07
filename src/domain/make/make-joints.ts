@@ -42,6 +42,7 @@ export type FittingKind = 'confirmat' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'na
   | 'slidingTrack' | 'slidingDamper' | 'slidingProfile';
 export interface Fitting {
   readonly cargo?: CargoPullout;
+  readonly slidingLeaf?: number;
   /** Installation purpose separates drawer and cargo hardware from structural cabinet connections. */
   readonly purpose?: 'runner-mount' | 'drawer-front' | 'front-fixing' | 'cargo-lock'
     /** A drawer box's own joints, in the order it goes together: bolts into the front, sides, back; then the locks. */

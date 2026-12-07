@@ -175,6 +175,14 @@ These cover portrait, landscape and desktop, playback in both directions, seekin
 Parts/Hardware entry points, browser back/forward, touch targets and restoration. Chromium also dispatches native
 two-finger touch input. Device Safari testing remains a separate physical-device check.
 
+## Sliding doors in Assembly Studio
+
+Opening **Make → Assembly** on a sliding-door wardrobe plays its own installation. After the cabinet is fixed to
+the wall, it mounts the concealed rails, builds each leaf with its own infills and carrying gear, engages the
+rear lane first, adjusts the rollers or hangers and tests each leaf through the available travel on its track.
+The film uses the selected top-hung or bottom-running gear. Aluminium infills are captured in their profiles and
+travel with the completed frame. Use the actual hardware template for its mount, adjustment and retention.
+
 ## Purchased sliding-door kit
 
 From a wardrobe's **Make → Parts**, choose a size under **PAX sliding door kit** and open the installation guide.
