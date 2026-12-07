@@ -1,5 +1,5 @@
 import { checkField, type CodeFieldDescriptor, type CollectionLookup, type FieldProblem } from '../construction/field-descriptors';
-import { FURNITURE } from '../furniture/furniture';
+import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { FurnitureKind } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { platformEntries, type Collection, type CollectionEntry } from './collection-registry';
@@ -28,6 +28,7 @@ export interface ResolveOptions {
   readonly business: string;
   /** Answers whether an id is a known item of another collection, for choice fields. Default: nothing is known. */
   readonly lookup?: CollectionLookup | undefined;
+  readonly kinds?: readonly FurnitureModule[];
 }
 
 export interface ResolvedCollection<T> {
@@ -140,10 +141,11 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const offeredIds = new Set(offered.map(entry => entry.id));
 
   // Defaults per slot and furniture kind: the business's, else the platform's, which must itself be offered.
-  const kinds = FURNITURE.map(module => module.key);
+  const modules = options.kinds ?? FURNITURE;
+  const kinds = modules.map(module => module.key);
   const newDesigns = new Map<FurnitureKind, EditorDesign>();
   const newDesign = (kind: FurnitureKind) => {
-    if (!newDesigns.has(kind)) newDesigns.set(kind, FURNITURE.find(module => module.key === kind)!.newDesign());
+    if (!newDesigns.has(kind)) newDesigns.set(kind, modules.find(module => module.key === kind)!.newDesign());
     return newDesigns.get(kind)!;
   };
   const chosen = choice.defaults ?? {};
