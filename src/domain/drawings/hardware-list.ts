@@ -1,5 +1,5 @@
 import { makePlacedPiece } from '../make/make-parts';
-import { RECESSED_PULL } from '../make/make-hardware';
+import { RECESSED_PULL } from '../make/make-sliding';
 import {
   APPLIANCE_KIT_ENTRY,
   BOLT_ENTRY,

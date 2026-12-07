@@ -161,13 +161,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomFields]) panel?.render();
         sectionsUI();
         syncDecorPicker($('#fins'), model.activeCabinet().state);
-        // Sliding doors are their own card (sliding-doors-panel.ts): none of these is on while they slide.
-        const sliding = slides(model.activeCabinet().state);
-        /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => {
-            const on = !sliding && b.dataset.d === model.activeCabinet().state.doors;
-            b.classList.toggle('on', on);
-            b.setAttribute('aria-pressed', String(on));
-        });
+        const sliding = slides(model.activeCabinet().state); // Sliding doors are their own card (sliding-doors-panel.ts).
+        const doors = model.activeCabinet().state.doors;
+        /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => { const on = !sliding && b.dataset.d === doors; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         const hang = /** @type {HTMLElement | null} */ (document.querySelector('#door-hang')), cornerSide = /** @type {HTMLElement | null} */ (document.querySelector('#corner-side')), cabState = model.activeCabinet().state;
         const cornerItem = cabState.secs.flatMap(sec => sec).find(it => it.k === 'corner');
         if (hang) {

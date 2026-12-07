@@ -18,7 +18,6 @@ import {
   SCREW_ENTRY,
   SHELF_BRACKET_ENTRY,
   SHELF_PIN_ENTRY,
-  SLIDING_TRACK_ENTRY,
   WALL_BRACKET_ENTRY,
   hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
@@ -32,10 +31,10 @@ import { hinge as hingeOf, hingeClashes, hingeFor, hingeStationsClear } from '..
 import { handlePlacement, resolveHandle } from '../wardrobe/handles';
 import { boreIsClear } from './bore-clearance';
 import { completeDrawerHardware } from './drawer-installation';
-import { connectorStations, type Fitting, type Hole } from './make-joints';
+import { connectorStations, type Fitting, type Groove, type Hole } from './make-joints';
 import { heightsAt, thinAxis, type Vec3 } from './make-measures';
 import { cargoPulloutGeometry, onPulloutFrame } from '../kitchen/cargo-pullout';
-import { profileCuts, slides, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, type SlidingLeaf } from '../wardrobe/sliding-doors';
+import { slidingGlides, slidingHardware } from './make-sliding';
 
 /** The System 32 line: holes for plates, runners and pins sit 37 mm in from a board's front edge. */
 export const SYSTEM_LINE = (RUNNER_ENTRY.rules.systemLineMm ?? 37) / 10;
@@ -141,7 +140,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const grip = !f && !!b.kind && innerFrontBehindDoor(design, { k: b.kind });
     // A handle-rail door is its own grip (madeStyle): no handle drilled.
     const rail = f?.opens === 'side' && !!madeStyle({ ...design, materials: resolveMaterials(design) }, b.decorId).grip;
-    // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (slidingHardware).
+    // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
     if (handles && !grip && !rail && f?.opens !== 'fixed' && f?.opens !== 'slide' && !f?.label && (f || b.name === 'Drawer front')) {
       // The design's handle where handlePlacement puts it (as the 3D view draws it), with its screws: through the front, an
       // edge pull's from the back near the edge, none for a recessed or profile pull.
@@ -363,60 +362,16 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const roof = boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
     if (roof >= 0) fittings.push({ kind: 'bracket', at: [x, heightsAt(boards[roof]!, x)[0], 0], axis: 2, boards: [roof] });
   }
-  slidingHardware(piece, boards, holes, fittings);
+  const grooves: Groove[] = []; // a sliding front's track grooves (make-sliding.ts)
+  slidingHardware(piece, boards, grooves, fittings);
   completeDrawerHardware(boards, fittings, holes);
-  return { holes, fittings };
+  return { holes, fittings, grooves };
 }
-
-/** The boards of one sliding leaf: the leaf board, or the infill panels its frame holds. */
-export const leafBoards = (boards: readonly Board[], leaf: SlidingLeaf) => boards.flatMap((b, i) => b.name.startsWith('Sliding door')
-  && b.x0 >= leaf.x0 - .3 && b.x1 <= leaf.x1 + .3 && b.y0 >= leaf.y0 - .3 && b.y1 <= leaf.y1 + .3 && Math.abs((b.z0 + b.z1) / 2 - leaf.z) < .5 ? [i] : []);
-const TRACK_PILOT = SLIDING_TRACK_ENTRY.drilling[0]!;
-/**
- * Sliding doors (sliding-doors.ts): the gear cut to the run, screwed under the top and onto the base along the middle of
- * its tracks (pilot holes every 350 mm from 50 mm in); a soft-close damper at each end of every leaf's run; each aluminium
- * leaf's frame as the lengths of profile it is cut from (sized in millimetres, so its price follows its length); a board
- * leaf's pull routed into it, nothing drilled.
- */
-function slidingHardware(piece: PlacedPiece, boards: readonly Board[], holes: Hole[], fittings: Fitting[]) {
-  const { design } = piece;
-  if (isKitchen(design) || !slides(design)) return;
-  const setup = slidingSetup(design), leaves = slidingLeaves(design), { x0, x1 } = slidingSpan(design);
-  const z = design.d - slidingDepth(design) / 2, run = Math.round((x1 - x0) * 10);
-  const sold = setup.system.lengthsMm.find(l => l >= run) ?? setup.system.lengthsMm.at(-1) ?? run;
-  const under = (x: number) => boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
-  const over = (x: number) => boards.findIndex(b => b.name === 'Base' && b.x0 <= x && b.x1 >= x && b.z1 >= z);
-  const inset = (SLIDING_TRACK_ENTRY.rules.edgeInsetMm ?? 50) / 10, step = TRACK_PILOT.pitchMm ? TRACK_PILOT.pitchMm / 10 : 35;
-  const count = Math.max(2, Math.ceil((x1 - x0 - 2 * inset) / step) + 1), stations = Array.from({ length: count }, (_, k) => x0 + inset + (x1 - x0 - 2 * inset) * k / (count - 1));
-  // The gear carries the leaves: it names their boards with the top and base it is screwed to.
-  const of = fittings.length, on = new Set<number>(leaves.flatMap(l => leafBoards(boards, l)));
-  for (const x of stations) {
-    const top = under(x), base = over(x);
-    if (top >= 0) { on.add(top); holes.push({ board: top, kind: 'pilot', at: [x, boards[top]!.y0, z], axis: 1, sign: 1, d: TRACK_PILOT.dMm, depth: TRACK_PILOT.depthMm, of }); }
-    if (base >= 0) { on.add(base); holes.push({ board: base, kind: 'pilot', at: [x, boards[base]!.y1, z], axis: 1, sign: -1, d: TRACK_PILOT.dMm, depth: TRACK_PILOT.depthMm, of }); }
-  }
-  fittings.push({ kind: 'slidingTrack', at: [design.w / 2, design.h - PANEL, z], axis: 0, boards: [...on], size: sold + ' mm, ' + setup.system.name.toLowerCase() });
-  for (const leaf of leaves) {
-    const mine = leafBoards(boards, leaf), top = under((leaf.x0 + leaf.x1) / 2);
-    if (setup.softClose) for (const x of [leaf.x0 + 7.5, leaf.x1 - 7.5]) fittings.push({ kind: 'slidingDamper', at: [x, design.h - PANEL, leaf.z], axis: 0, boards: top >= 0 ? [top] : [] });
-    for (const cut of profileCuts(leaf)) for (let k = 0; k < cut.qty; k++) {
-      const upright = cut.name === 'Handle profile', at: Vec3 = upright ? [k ? leaf.x1 : leaf.x0, (leaf.y0 + leaf.y1) / 2, leaf.z] : [(leaf.x0 + leaf.x1) / 2, k ? leaf.y1 : leaf.y0, leaf.z];
-      fittings.push({ kind: 'slidingProfile', at, axis: upright ? 1 : 0, boards: mine, size: String(Math.round(cut.length * 10)) });
-    }
-    if (leaf.build === 'board' && mine.length) {
-      const b = boards[mine[0]!]!;
-      fittings.push({ kind: 'handle', at: [leaf.grip === 'left' ? b.x0 + 4 : b.x1 - 4, (b.y0 + b.y1) / 2, b.z1], axis: 2, boards: [mine[0]!], size: RECESSED_PULL });
-    }
-  }
-}
-/** The pull on a board sliding leaf: routed into its face, flush, so the leaf passing in front of it clears it. */
-export const RECESSED_PULL = 'Recessed pull, routed';
 
 /** How a board moves when the piece is opened: a door swings about its hinge edge (`pivot` x and z in the piece's
  * frame; `dir` +1 turns it out to the right), a drawer front and its box slide out `by` centimetres. */
 export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1 } | { readonly kind: 'slide'; readonly by: number }
-  /** A sliding leaf runs `by` centimetres along x (negative: to the left). */
-  | { readonly kind: 'glide'; readonly by: number };
+  | { readonly kind: 'glide'; readonly by: number }; // a sliding leaf runs `by` cm along x (negative: to the left)
 const OPEN_PULL_RATIO = RUNNER_ENTRY.motion?.kind === 'telescope' ? RUNNER_ENTRY.motion.openPullRatio : .7;
 /** How far a drawer is pulled out to be seen open: 70% of its runners' extension, for a piece `depth` deep. Cm. */
 export const drawerPull = (depth: number) => Math.round(drawerExtension(depth) * OPEN_PULL_RATIO);
@@ -430,8 +385,6 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
     if (f?.opens === 'side' && !f.label) {
       const left = (f.hinge ?? 'left') === 'left';
       out[i] = { kind: 'swing', pivot: [left ? b.x0 : b.x1, b.z0], dir: left ? 1 : -1 };
-    } else if (f?.opens === 'slide') {
-      // A sliding leaf runs along its track; its boards (an aluminium leaf's panels) are moved together below.
     } else if (f?.opens === 'pull' || b.name === 'Drawer front') {
       // The front and the box behind it: the box's boards stand within the front's width and height.
       const side = boards.find(x=>x.name==='Box side' && x.x0>=b.x0-1 && x.x1<=b.x1+1 && x.y0>=b.y0-1 && x.y1<=b.y1+1);
@@ -441,8 +394,6 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
       boards.forEach((x, k) => { if (x.note === 'drawer box' && x.x0 >= b.x0 - 1 && x.x1 <= b.x1 + 1 && x.y0 >= b.y0 - 1 && x.y1 <= b.y1 + 1) out[k] = { kind: 'slide', by: travel }; });
     }
   });
-  // Sliding leaves open by running along their tracks, each as far as it goes to show what is behind it.
-  const leaves = isKitchen(piece.design) ? [] : slidingLeaves(piece.design), shift = slidingOpenShift(leaves);
-  leaves.forEach((leaf, k) => { if (shift[k]) for (const i of leafBoards(boards, leaf)) out[i] = { kind: 'glide', by: shift[k]! }; });
+  for (const [i, by] of slidingGlides(piece, boards)) out[i] = { kind: 'glide', by };
   return out;
 }

@@ -5,7 +5,7 @@ import type { BoxBuilder } from './frame-geometry';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
-import { FRAME, frameFinish, infillRects, slidingDepth, slidingHeights, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan } from '../../domain/wardrobe/sliding-doors';
+import { FRAME, frameFinish, infillRects, slidingHeights, slidingLeaves, slidingOpenShift, slidingSetup } from '../../domain/wardrobe/sliding-doors';
 
 type Resources = Parameters<typeof createDecorMaterial>[0];
 
@@ -13,14 +13,14 @@ type Resources = Parameters<typeof createDecorMaterial>[0];
 const PULL = { w: 2.4, h: 24, inset: 4 } as const;
 
 /**
- * Sliding doors in the 3D view (domain/wardrobe/sliding-doors.ts): the head track under the top and the bottom track on
- * the base across the run, and each leaf on its track: an aluminium frame in its finish round panels in their decors
+ * Sliding doors in the 3D view (domain/wardrobe/sliding-doors.ts): each leaf on its track (the tracks themselves are let
+ * into the top and base and do not show): an aluminium frame in its finish round panels in their decors
  * (a mirror band, glass), or a board leaf with its pull routed in. Each leaf is a pivot that runs along x when the piece
  * is shown open (`userData.slideX`, cm, from `userData.restX`), as far as slidingOpenShift says it goes.
  */
 export function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, resources: Resources, panel: Material): Object3D[] {
     const setup = slidingSetup(design), leaves = slidingLeaves(design), shift = slidingOpenShift(leaves);
-    const { y0: leafBottom, y1: leafTop, floor, top } = slidingHeights(design, setup), { x0, x1 } = slidingSpan(design);
+    const { y0: leafBottom, y1: leafTop } = slidingHeights(design, setup);
     const owned = ((group.userData.ownedMaterials ??= []) as Material[]);
     const own = new Map<string, Material>();
     // The fronts' own decor is the doors' material, as a hinged door has it; another (a glass, a mirror) its own.
@@ -35,13 +35,8 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
     owned.push(metal);
     const shade = resources.M('#141210', { roughness: .9 });
     owned.push(shade);
-    // The tracks: as deep as the lanes they hold, from the front edge back; the gear's heights from sliding-doors.ts.
-    const depth = slidingDepth(design), cx = (x0 + x1) / 2 - design.w / 2, run = x1 - x0, zTrack = design.d / 2 - depth / 2;
-    // Faced in the fronts' decor and set 5 mm back from the carcass edge, as a fitted wardrobe hides its gear behind a
-    // fascia: the head and bottom tracks read as part of the piece, not as metal bands across it.
-    const back = .5;
-    box(run, setup.system.head, depth - back, cx, top - setup.system.head / 2, zTrack - back / 2, panel, group);
-    box(run, setup.system.floor, depth - back, cx, floor + setup.system.floor / 2, zTrack - back / 2, panel, group);
+    // No track is drawn: each is let into a groove in the top and base, flush (sliding-doors.ts trackGrooves), so the
+    // leaves close the front from top to base with only their running gaps, as a fitted wardrobe's do.
     const pivots: Object3D[] = [];
     leaves.forEach((leaf, k) => {
         const pivot = new Group(), w = leaf.x1 - leaf.x0, mid = (leaf.x0 + leaf.x1) / 2;

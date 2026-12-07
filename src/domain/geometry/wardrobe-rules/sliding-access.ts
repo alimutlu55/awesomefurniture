@@ -8,8 +8,8 @@
  * opening; a pull-out opens all the way only if one of them is as wide as its front (with SLIDE_CLEARANCE each side, so
  * neither a leaf's edge nor an aluminium handle profile catches it).
  *
- * The front must also pass over the bottom track (or a top-hung gear's guide) as it comes out: its lower edge has to
- * clear the track's top.
+ * A gear whose bottom track (or top-hung guide) stands on the base asks a front coming out to pass over it: its lower
+ * edge has to clear the track's top. The gears in the registry are let into the base flush, so nothing is caught.
  *
  * Centimetres, x from the piece's left face. Pure: a design in, data out.
  */
@@ -93,7 +93,8 @@ export function slidingAccess(design: EditorDesign): SlidingAccess | null {
   if (!slides(design)) return null;
   const leaves = slidingLeaves(design), span = slidingSpan(design), inner = { x0: PANEL, x1: design.w - PANEL }, gaps = clearGaps(leaves, span, inner);
   const geometry = createWardrobeGeometry(() => editing(design)), widths = geometry.widths(), setup = slidingSetup(design);
-  const trackTop = interiorFloorOf(design) + setup.system.floor;
+  // A track let in flush (floor 0) has nothing a front could catch on; one standing on the base does.
+  const trackTop = setup.system.floor > 0 ? interiorFloorOf(design) + setup.system.floor : -Infinity;
   const bays: BayAccess[] = [], pullouts: PulloutAccess[] = [];
   let bayL = PANEL;
   widths.forEach((sw, i) => {

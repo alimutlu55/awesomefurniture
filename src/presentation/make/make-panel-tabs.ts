@@ -65,7 +65,7 @@ export const tabsHtml = (tab: PanelTab) => `<div class="unit-seg make-tabs" role
 const JOINT_LABELS: Record<typeof JOINT_SYSTEMS[number], string> = { confirmat: 'Screws', cam: 'Cams', dowel: 'Dowels' };
 const BACK_LABELS: Record<typeof BACK_FIXINGS[number], string> = { nailed: 'Nailed', grooved: 'Grooved' };
 /** What is wrong with the drilling, as a short label. */
-const FINDINGS = { clash: 'Holes overlap', edge: 'Near the edge', breakout: 'Through the face', meet: 'Holes meet' } as const;
+const FINDINGS = { clash: 'Holes overlap', edge: 'Near the edge', breakout: 'Through the face', meet: 'Holes meet', groove: 'Into a track groove' } as const;
 
 /** How it goes together (joints, back), whether the drilling checks out, and everything to buy, counted. */
 export function hardwareTab(piece: MakePiece) {

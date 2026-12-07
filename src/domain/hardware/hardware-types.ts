@@ -298,21 +298,34 @@ export interface HardwareVariantSpec {
   readonly track?: SlidingTrackGeometry;
 }
 
-/** How a sliding door gear carries its leaves and the room its tracks take, millimetres. */
+/** A groove a sliding gear's track is let into, one per track, millimetres: across the board and into it. */
+export interface TrackGroove { readonly widthMm: number; readonly depthMm: number }
+
+/**
+ * How a sliding door gear carries its leaves and the room its tracks take, millimetres. The gears here are concealed, as a
+ * fitted wardrobe's are: each track is let into a groove routed in the top's underside and the base's top face, flush with
+ * the board, so with the doors shut nothing of the gear shows, and the leaves stand between the top and base with only a
+ * running gap above and below.
+ */
 export interface SlidingTrackGeometry {
   /** What carries the leaves' weight: rollers on a track on the base ('bottom'), or hangers in the head track ('top'). */
   readonly carriage: 'bottom' | 'top';
   readonly tracks: 2 | 3;
-  /** Depth one track takes from the front: the distance between neighbouring leaves' planes. */
+  /** Depth one track takes from the front: the distance between neighbouring leaves' planes (and their grooves' centres). */
   readonly laneMm: number;
-  /** Height of the head track under the top. */
+  /** How far the head track stands below the top's underside: 0 when it is let into a groove flush with it. */
   readonly headMm: number;
-  /** Height of the bottom track (or the guide of a top-hung gear) on the base. */
+  /** How far the bottom track (or a top-hung gear's guide) stands above the base: 0 when it is let in flush. */
   readonly floorMm: number;
-  /** From the underside of the top down to a leaf's top edge. */
+  /** From the underside of the top down to a leaf's top edge: the gap its guide (or hangers) run in. */
   readonly leafTopMm: number;
-  /** From the base board's top face up to a leaf's bottom edge. */
+  /** From the base board's top face up to a leaf's bottom edge: the gap its rollers (or guide) run in. */
   readonly leafBottomMm: number;
+  /** The groove each track is let into under the top, and on the base. */
+  readonly headGroove: TrackGroove;
+  readonly floorGroove: TrackGroove;
+  /** The least board a groove leaves under it, so the top and base keep their strength. */
+  readonly minBoardUnderMm: number;
 }
 
 /** An aluminium sliding door frame: the profiles round an infill (board, mirror or glass), millimetres. */

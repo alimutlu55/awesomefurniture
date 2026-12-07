@@ -6,16 +6,16 @@
  * (`SLIDING_TRACK_ENTRY` and its variants, `SLIDING_PROFILE_ENTRY`), never written here.
  *
  * How it is built (centimetres, x from the left outer face, y from the floor, z from the back):
- * - The tracks sit inside the carcass at its front: the head track under the top, the bottom track (or a top-hung gear's
- *   guide) on the base. Each track takes one lane of depth from the front; partitions, shelves and fittings stop behind
- *   the lanes (`slidingDepth`), so the leaves pass in front of them.
+ * - The tracks sit inside the carcass at its front, each let into a groove routed in the top's underside and the base's top
+ *   face, flush (`trackGrooves`), so with the doors shut nothing of the gear shows. Each track takes one lane of depth from
+ *   the front; partitions, shelves and fittings stop behind the lanes (`slidingDepth`), so the leaves pass in front of them.
  * - The leaves run between the sides, a reveal clear of each. Neighbours on different tracks overlap so no gap shows.
  *   On two tracks they alternate back, front, back…; on three each of the three leaves has its own track.
  * - A leaf is a board (a slab in the front's decor) or an aluminium frame round an infill: a board, a mirror or glass,
  *   in one panel or several split by transoms.
  */
-import { SLIDING_PROFILE_ENTRY, SLIDING_TRACK_ENTRY } from '../hardware/hinges-hardware';
-import type { SlidingTrackGeometry } from '../hardware/hardware-types';
+import { SLIDING_PROFILE_ENTRY, SLIDING_TRACK_ENTRY } from '../hardware/sliding-hardware';
+import type { SlidingTrackGeometry, TrackGroove } from '../hardware/hardware-types';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import { PANEL } from './catalog.js';
@@ -83,8 +83,8 @@ export const frameFinish = (key: string | undefined) => FRAME_FINISHES.find(f =>
 /** How the leaves are carried: rollers on a bottom track, or hangers in the head track. */
 export type SlidingCarriage = SlidingTrackGeometry['carriage'];
 export const SLIDING_CARRIAGES: readonly { readonly key: SlidingCarriage; readonly name: string; readonly use: string }[] = [
-  { key: 'bottom', name: 'Bottom-running', use: 'Rollers on a track on the base carry the leaves; the head track guides them. Heavier leaves, nothing hangs from the top.' },
-  { key: 'top', name: 'Top-hung', use: 'Hangers in the head track carry the leaves; a low guide on the base keeps them plumb. Easier to clean under, the top carries the weight.' },
+  { key: 'bottom', name: 'Bottom-running', use: 'Rollers on a track let into the base carry the leaves; a groove under the top guides them. Heavier leaves, nothing hangs from the top.' },
+  { key: 'top', name: 'Top-hung', use: 'Hangers in a track let into the top carry the leaves; a guide in a groove in the base keeps them plumb. The top carries the weight.' },
 ];
 /** How a leaf is made. */
 export type SlidingLeafBuild = 'aluminium' | 'board';
@@ -105,11 +105,17 @@ export interface SlidingSystem {
   readonly lengthsMm: readonly number[];
   /** Centimetres. */
   readonly lane: number; readonly head: number; readonly floor: number; readonly leafTop: number; readonly leafBottom: number;
+  /** The groove each track is let into under the top and in the base (`w` across the board, `depth` into it), and the
+   * least board one may leave under it. Centimetres. */
+  readonly grooves: { readonly head: TrackGrooveCm; readonly floor: TrackGrooveCm; readonly minBoard: number };
 }
+export interface TrackGrooveCm { readonly w: number; readonly depth: number }
+const grooveCm = (g: TrackGroove): TrackGrooveCm => ({ w: g.widthMm / 10, depth: g.depthMm / 10 });
 export const SLIDING_SYSTEMS: readonly SlidingSystem[] = (SLIDING_TRACK_ENTRY.variants ?? []).filter(v => v.track).map(v => ({
   key: v.key, name: v.name, use: v.use ?? '', carriage: v.track!.carriage, tracks: v.track!.tracks, loadKg: v.loadKg ?? 50,
   lengthsMm: v.sizesMm ?? SLIDING_TRACK_ENTRY.sizesMm,
   lane: v.track!.laneMm / 10, head: v.track!.headMm / 10, floor: v.track!.floorMm / 10, leafTop: v.track!.leafTopMm / 10, leafBottom: v.track!.leafBottomMm / 10,
+  grooves: { head: grooveCm(v.track!.headGroove), floor: grooveCm(v.track!.floorGroove), minBoard: v.track!.minBoardUnderMm / 10 },
 }));
 export const slidingSystem = (carriage: SlidingCarriage, tracks: SlidingTracks): SlidingSystem =>
   SLIDING_SYSTEMS.find(s => s.carriage === carriage && s.tracks === tracks) ?? SLIDING_SYSTEMS[0]!;
@@ -186,10 +192,30 @@ export interface SlidingLeaf {
  * so each meets its neighbour in front of it), one each on three (the left leaf at the back). */
 export const trackOf = (index: number, tracks: number) => tracks === 3 ? 2 - index : (index % 2 === 0 ? 1 : 0);
 
-/** Where the leaves' faces start and end up the front: above the bottom track, into or under the head track. */
+/** Where the leaves' faces start and end up the front: their running gaps above the base and under the top, the tracks
+ * being let into both. */
 export function slidingHeights(design: Pick<EditorDesign, 'h' | 'w' | 'fronts' | 'product'>, setup = slidingSetup(design)) {
   const floor = interiorFloorOf(design), top = design.h - PANEL;
   return { y0: floor + setup.system.leafBottom, y1: top - setup.system.leafTop, floor, top };
+}
+
+/** One groove a track is let into: under the top ('head') or in the base ('floor'), for track `track` (0 the front one),
+ * across the run between the sides, `z0`–`z1` from the back, `depth` into the board. Centimetres. */
+export interface TrackGrooveCut { readonly at: 'head' | 'floor'; readonly track: number; readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number; readonly depth: number }
+/** The grooves routed for a sliding front's tracks: one under the top and one in the base for each track, centred on its
+ * leaves' plane and running the width between the sides (the track is cut to the run and pressed in). None when the
+ * doors do not slide. */
+export function trackGrooves(design: Pick<EditorDesign, 'w' | 'd' | 'doors' | 'fronts' | 'product'>): TrackGrooveCut[] {
+  if (!slides(design)) return [];
+  const { system } = slidingSetup(design), out: TrackGrooveCut[] = [];
+  for (let track = 0; track < system.tracks; track++) {
+    const z = design.d - (track + .5) * system.lane;
+    for (const at of ['head', 'floor'] as const) {
+      const g = system.grooves[at];
+      out.push({ at, track, x0: PANEL, x1: design.w - PANEL, z0: z - g.w / 2, z1: z + g.w / 2, depth: g.depth });
+    }
+  }
+  return out;
 }
 
 /** The leaves of a design with sliding doors (none otherwise), from the left. */
@@ -252,6 +278,8 @@ export function slidingProblem(design: SlidingDesign, change: SlidingFronts = {}
   const setup = slidingSetup(design, change), { y0, y1 } = slidingHeights(design, setup);
   if (y1 - y0 > SLIDING_LIMITS.leafHeight + 1e-9) return `A sliding leaf is ${SLIDING_LIMITS.leafHeight} cm tall at most; these would be ${round(y1 - y0)} cm. Make the piece lower.`;
   if (y1 - y0 < 30) return 'This piece is too low for sliding doors.';
+  const g = setup.system.grooves, deepest = Math.max(g.head.depth, g.floor.depth);
+  if (PANEL - deepest < g.minBoard - 1e-9) return `The tracks are let into ${round(deepest * 10)} mm grooves in the top and base: they need boards at least ${round((deepest + g.minBoard) * 10)} mm thick.`;
   const leaves = change.leaves ?? design.fronts?.sliding?.leaves;
   if (leaves !== undefined && !counts.includes(leaves)) {
     const each = slidingLeafWidth(x1 - x0, leaves);

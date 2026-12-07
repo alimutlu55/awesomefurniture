@@ -1,9 +1,9 @@
-import { boresClash, meantToMeet } from './bore-clearance';
+import { boreMeetsGroove, boresClash, meantToMeet } from './bore-clearance';
 import { boreMaterial } from './bore-material';
 import type { DrawerBox } from './drawer-box';
 import type { Board } from '../drawings/cabinet-boards';
 import { hardware } from '../hardware/hardware-registry';
-import { type Axis, type Fitting, type FittingKind, type Hole, type HoleKind, hi, lo } from './make-joints';
+import { type Axis, type Fitting, type FittingKind, type Groove, type Hole, type HoleKind, hi, lo } from './make-joints';
 import { thinAxis, tiltOf } from './make-measures';
 import { type BuildSequence, STAGES, type Stage } from './make-sequence';
 
@@ -147,8 +147,10 @@ export function buyList(fittings: readonly Fitting[]): BuyLine[] {
 /** What must not be drilled as set out: two bores running into each other anywhere inside the board (side by side,
  * crossing at a right angle, or end to end from both faces), a hole too near an edge, or a blind hole breaking out of
  * the far face. Millimetres. */
-export interface Finding { readonly board: number; readonly kind: 'clash' | 'edge' | 'breakout' | 'meet'; readonly a: FlatHole; readonly b?: FlatHole; readonly gap: number }
-export function drillingChecks(boards: readonly Board[], holes: readonly Hole[]): Finding[] {
+/** A drilling finding: two bores that clash or meet, one too near an edge, one breaking out, or one running into a
+ * sliding track's groove (`groove`). */
+export interface Finding { readonly board: number; readonly kind: 'clash' | 'edge' | 'breakout' | 'meet' | 'groove'; readonly a: FlatHole; readonly b?: FlatHole; readonly gap: number }
+export function drillingChecks(boards: readonly Board[], holes: readonly Hole[], grooves: readonly Groove[] = []): Finding[] {
   const out: Finding[] = [];
   boards.forEach((board, i) => {
     const own = holes.filter(h => h.board === i), mine = flatHoles(board, own), L = board.cut.length * 10, W = board.cut.width * 10, T = board.cut.thickness * 10;
@@ -165,6 +167,8 @@ export function drillingChecks(boards: readonly Board[], holes: readonly Hole[])
       const hit = boresClash(board, own[p]!, own[q]!);
       if (hit) out.push({ board: i, kind: hit.kind, a: mine[p]!, b: mine[q]!, gap: Math.round(hit.gap * 10) / 10 });
     }
+    // A bore that runs into a track's groove, or leaves too little board beside it.
+    own.forEach((h, k) => { for (const g of grooves) { const gap = boreMeetsGroove(board, h, g); if (gap !== null) out.push({ board: i, kind: 'groove', a: mine[k]!, gap: Math.round(gap * 10) / 10 }); } });
   });
   return out;
 }

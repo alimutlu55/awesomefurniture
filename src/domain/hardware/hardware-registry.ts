@@ -16,7 +16,8 @@ import type {
   HardwareCategory,
   HardwareEntry,
 } from './hardware-types';
-import { HINGE_ENTRY, PLATE_ENTRY, SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY, SLIDING_TRACK_ENTRY } from './hinges-hardware';
+import { HINGE_ENTRY, PLATE_ENTRY } from './hinges-hardware';
+import { SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY, SLIDING_TRACK_ENTRY } from './sliding-hardware';
 import {
   APPLIANCE_KIT_ENTRY,
   CABINET_LED_ENTRY,

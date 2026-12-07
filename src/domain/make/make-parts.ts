@@ -6,6 +6,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { assemblySteps, buyList, drillingChecks, drillingSignature, type BuyLine, type Finding, type Step } from './make-assembly';
 import { type Construction, constructionOf } from './make-construction';
 import { frontHardware, frontMotions, type Motion } from './make-hardware';
+import { slidingTrackGrooves } from './make-sliding';
 import { type DrawerBox, drawerBoxes, drawerBoxJoints } from './drawer-box';
 import { fixingScrews } from './make-fixings';
 import { backFixing, findJoints, type Fitting, type Groove, type Hole, jointFittings } from './make-joints';
@@ -108,7 +109,9 @@ export function makePlacedPiece(piece: PlacedPiece, pieces: readonly PlacedPiece
   // The order it is built in, and the connector each joint can be made with in that order (make-sequence.ts).
   const sequence = buildSequence(boards, carcass, box.drawers, construction), choices = chooseConnectors(boards, carcass, sequence, construction);
   const chosen = new Map(choices.map(c => [c.joint, c.system]));
-  const joints = jointFittings(boards, carcass, construction, j => chosen.get(j));
+  // A sliding front's tracks are let into grooves in the top and base: the connectors there keep clear of them.
+  const tracks = slidingTrackGrooves(piece, boards);
+  const joints = jointFittings(boards, carcass, construction, j => chosen.get(j), tracks);
   const back = backFixing(boards, construction);
   // The fittings in one list: the carcass joints, the back's, the drawer boxes', then the hardware; holes name them by place.
   const before = joints.fittings.length + back.fittings.length, shift = before + box.fittings.length;
@@ -127,8 +130,8 @@ export function makePlacedPiece(piece: PlacedPiece, pieces: readonly PlacedPiece
     ...hardware.holes.map(h => h.of === undefined ? h : { ...h, of: h.of + shift })];
   const { w, h, d } = piece.design;
   return {
-    piece, parts: makeParts(boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves], fittings,
-    steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings), findings: drillingChecks(boards, holes), motions: frontMotions(piece, pieces, boards),
+    piece, parts: makeParts(boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
+    steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings), findings: drillingChecks(boards, holes, tracks), motions: frontMotions(piece, pieces, boards),
     drawers: box.drawers, sequence, joints: choices,
   };
 }
