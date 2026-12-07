@@ -204,15 +204,14 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             // Rails hang only across the part of the fitting where garments clear the top.
             // A rail run front to back is as long as the depth fittings have (behind sliding doors' tracks, less than the
             // piece's): 2 cm short of the piece's depth otherwise, as before.
-            const room = fittingDepthOf(getRenderDesign()), reach = room.depth + 2;
+            const behindTracks = slides(getRenderDesign()), room = behindTracks ? fittingDepthOf(getRenderDesign()) : null, reach = room ? room.depth + 2 : d;
             const ry = y + coreH - RAIL_DROP, front = !!it.front, len = front ? reach - 8 : Math.max(4, coreW - 3), r = new THREE.Mesh(new THREE.CylinderGeometry(RAIL_RADIUS, RAIL_RADIUS, len, 12), ma);
             r.rotation[front ? 'x' : 'z'] = Math.PI / 2;
             // Behind sliding doors the leaves run inside the piece: rail and garments are centred in the depth left behind
             // the tracks, and a garment (its turn on the hanger, sleeves and hem standing out about 1.45 times its shoulders)
             // drawn no deeper than that depth. Otherwise centred in the piece, as before.
-            const behindTracks = slides(getRenderDesign());
-            const gz = behindTracks ? Math.min(42, (room.depth - 2) / GARMENT_SPREAD) : Math.min(reach - 14, 42);
-            const shift = behindTracks ? (room.z0 + room.z1) / 2 - d / 2 : 0;
+            const gz = room ? Math.min(42, (room.depth - 2) / GARMENT_SPREAD) : Math.min(reach - 14, 42);
+            const shift = room ? (room.z0 + room.z1) / 2 - d / 2 : 0;
             r.position.set(coreX, ry, shift);
             r.castShadow = true;
             group.add(r);
@@ -235,7 +234,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             if (k === 'lift') {
                 [-1, 1].forEach(side => box(1.8, Math.min(45, coreH / 2), 2, coreX + side * (coreW / 2 - 4), ry - 20, 1, mh));
                 // The pull rod and handle stand at the front of the space: behind sliding doors' tracks, not through the leaves.
-                const rodZ = Math.min(d / 2 - 7, room.z1 - d / 2 - 2);
+                const rodZ = room ? Math.min(d / 2 - 7, room.z1 - d / 2 - 2) : d / 2 - 7;
                 box(1.2, Math.min(65, coreH - 12), 1.2, coreX, ry - Math.min(65, coreH - 12) / 2, rodZ, mh);
                 box(12, 2, 2, coreX, ry - Math.min(65, coreH - 12), rodZ, mh);
             }

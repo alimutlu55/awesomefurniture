@@ -46,7 +46,7 @@ test('default fronts: the leaves are where they were (slab, full overlay, 2 mm),
   for (const [got, want, what] of [[a!.x0, .1, 'left'], [a!.x1, partition - .1, 'seam'], [b!.x0, partition + .1, 'seam'], [b!.x1, 199.9, 'right'], [a!.y0, PLINTH + .2, 'bottom']] as const)
     assert.ok(Math.abs(got - want) < .01, `${what}: ${got} ≠ ${want}`);
   const fit = doorFit(plain.state);
-  assert.deepEqual({ ...fit }, { reveal: .2, inset: false, showing: 0, standoff: DOOR.standoff, inside: 0 });
+  assert.deepEqual({ ...fit }, { reveal: .2, inset: false, showing: 0, standoff: DOOR.standoff, inside: 0, partitions: 0 });
   close(doorTop(plain.state, 10, 20)[0]!.y, plain.state.h - .2, 'one reveal under the top');
 });
 
