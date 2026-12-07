@@ -1,14 +1,14 @@
 # Business studios
 
 FurniDraw will serve many woodwork businesses from one app. A **business profile** is the configuration one business
-enters: its construction numbers, the materials and accessories it offers, the ways of building it allows, and its
-name, logo and colour. Everything that differs between businesses is configuration, never code written for one
+enters for its studio settings, construction numbers and libraries. It will also hold the studio’s construction
+methods and feature choices as those registries arrive. Everything that differs between businesses is configuration, never code written for one
 business. The full plan is [multi-tenant-tasks.md](multi-tenant-tasks.md); the background is
 [multi-tenant-investigation.md](multi-tenant-investigation.md).
 
 ## The five frameworks
 
-Each is a registry in code, saved in the profile and edited by a generated admin. The parameter and collection registries are built so far.
+The profile follows the registries and field descriptors in code. The admin will draw its forms from those same sources.
 
 | What differs between businesses | Framework | Built |
 |---|---|---|
@@ -16,4 +16,41 @@ Each is a registry in code, saved in the profile and edited by a generated admin
 | A library: materials, finishes, hardware, handles, interior fittings, unit types, presets, furniture kinds | **Collection registry** (`src/domain/catalog/`, [adding-a-collection.md](adding-a-collection.md)) | B02 (fifteen libraries registered; own items and the other hardware in B19–B24) |
 | A way of building: joint method, back fixing, base, edge banding, drawer system, carcass layout | **Method registry** | Not yet (B26–B31) |
 | A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check | **Feature registry** | Not yet (B45, B46) |
-| Who the studio is: name, logo, accent colour | **Profile `studio` section** | Not yet (B03, B36) |
+| Who the studio is: name, logo, accent colour, default units and language | **Profile `studio` section** | B03 (shown in the editor in B36) |
+
+## The profile
+
+A version 1 profile needs only `{ "schemaVersion": 1 }`. Each section may be omitted to inherit the platform choices.
+The directory supplies the business identity and the namespace for its own items, so a profile can be copied to
+another business. Methods and features gain sections when their registries arrive in B26 and B45.
+
+| Section | Source and choices |
+|---|---|
+| `studio` | `STUDIO_FIELDS` in `src/domain/catalog/business-profile.ts`. If supplied, it needs a name. The logo is an `asset:` reference. Accent colour, default length unit and default language are optional. Choices come from `LENGTH_UNITS` and `APP_LANGUAGES`. |
+| `parameters` | Parameters with the `business` level in `PARAMETERS`. A workshop standard can have one range and a default per kind whose new piece uses it. Values use the parameter's registered unit and must fit its platform range and step. |
+| `collections` | Entries in `COLLECTIONS`. Each uses `CollectionChoice` for selections, own item values, defaults by slot and kind, and retired IDs. |
+
+`business-profile-codec.ts` checks the version, shape and field values, reporting the field paths. JSON is limited
+to 2 MB in UTF-8 because item details and images are fetched separately. B04 resolves what the choices refer to
+and whether a collection default is offered. B05 installs the resolved catalog and stamps new pieces with the
+chosen defaults. B36 uses the studio settings when opening the editor. B42 uses the descriptors to build the admin form.
+
+```json
+{
+  "schemaVersion": 1,
+  "studio": {
+    "name": "Atelier du Bois",
+    "lengthUnit": "mm",
+    "language": "fr"
+  },
+  "parameters": {
+    "plinthHeight": {
+      "min": 10,
+      "max": 16,
+      "defaults": { "kitchen": 12 }
+    }
+  }
+}
+```
+
+[The three sample profiles](../tests/fixtures/businesses/README.md) cover business settings and collection selections.

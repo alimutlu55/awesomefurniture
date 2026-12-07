@@ -10,6 +10,10 @@ follow from that entry. The plan is [multi-tenant-tasks.md](multi-tenant-tasks.m
 **The rule:** a list a company could narrow or extend is a collection, never a new hand-written list. A collection
 **reads** today's registry (`items: () => HINGES`): it never retypes an id, a label, a colour or a default.
 
+A collection added to `COLLECTIONS` becomes an optional key in the profile's `collections` section without a codec
+edit. Its slots and own item descriptors supply the accepted structure. When an own item references another
+collection, the codec checks the field's type and the resolver checks the referenced item.
+
 ## Where things are
 
 | File | Holds |
@@ -101,7 +105,7 @@ ownItem: {
 Fields are descriptors: `text` (plain, no markup), `code` (`[A-Za-z0-9._-]`), `choice` (the ids of another collection,
 or a fixed list for platform geometry only: a list a business could extend is a collection), `colour` (`#rrggbb`),
 `asset` (`asset:` and a relative path, never a URL), and `number` (in range and on its step from the minimum). `checkField(descriptor, value, lookup)` is the only
-place these rules live: the domain has no zod, so B03's codec calls it rather than restating the rules.
+place these rules live: the domain has no zod, and the business profile codec calls it.
 
 ## Hardware variants mean three different things
 

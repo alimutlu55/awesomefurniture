@@ -69,6 +69,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Wall paint: the makers' colours (Flügger, Jotun, Tikkurila, Farrow & Ball, Dulux), their families, search, Popular, the wall paint panel | Data from `scripts/paints/` (harvest, then `build-paint-data.cjs`) into `src/domain/studio/paints/data/`; `paints/paint-catalogue.ts`, `paint-family.ts`; `StudioWall.paint` via `paintWalls` (`studio-paint.ts`); panel `presentation/editor/studio-paint-panel.ts` in the Finish panel's layout. See [docs/wall-paints.md](docs/wall-paints.md) |
 | The welcome, assembly animation, moods (looks, time of day), fit reveal | `src/presentation/experience/` and `viewport/assembly-motion.ts`, `scene-looks.ts`, `daylight.ts`, `workshop-lens.ts`. Never saved in a project. See [docs/experience.md](docs/experience.md) |
 | A library a business could narrow or extend (materials, finishes, handles, hinges, fittings, units, presets, kinds, categories) | One `defineCollection` next to the registry it reads, gathered in `src/domain/catalog/collections.ts`; a business's choices go through `resolveCollection`. See [docs/adding-a-collection.md](docs/adding-a-collection.md) |
+| A studio profile field (name, logo, accent, default length unit or language) | `STUDIO_FIELDS` in `src/domain/catalog/business-profile.ts`. See [docs/business-studios.md](docs/business-studios.md#the-profile) |
 | Anything else | [docs/extending-editor.md](docs/extending-editor.md) |
 
 Never copy registry contents (hardware keys, kind names, possession keys, purpose labels, furniture kinds, kitchen
