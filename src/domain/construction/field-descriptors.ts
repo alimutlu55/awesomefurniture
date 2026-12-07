@@ -21,3 +21,86 @@ export function numberField(parameter: Parameter, range?: ParameterRange): Numbe
 
 export const pieceNumberField = (parameter: Parameter, design: ParameterDesign): NumberFieldDescriptor =>
   numberField(parameter, parameter.range ? parameter.range(design, parameter.platform) : undefined);
+
+/**
+ * The other kinds of field a business enters: text, a code, a choice, a colour, a picture. Each is checked by
+ * `checkField`, the only place these rules live. The domain imports no packages, so the profile codec (zod, in
+ * infrastructure) calls `checkField` and never restates a rule. See docs/adding-a-collection.md.
+ */
+interface FieldBase {
+  readonly key: string;
+  readonly label: string;
+  readonly help?: string | undefined;
+  /** A missing value is fine (a texture a material may do without). Default: the field is required. */
+  readonly optional?: boolean | undefined;
+}
+
+/** Plain text a person reads: a name, a description. No markup, no control characters. */
+export interface TextFieldDescriptor extends FieldBase { readonly kind: 'text'; readonly maxLength: number }
+/** A product code or an item's own id: letters, digits, `.`, `_` and `-`. */
+export interface CodeFieldDescriptor extends FieldBase { readonly kind: 'code'; readonly maxLength: number }
+/**
+ * One of a list. `from` is either the ids of another collection (optionally the ones a slot accepts), or a fixed list
+ * of values for platform geometry only (a grain direction). A list a business could extend is a collection, never a
+ * fixed choice.
+ */
+export interface ChoiceFieldDescriptor extends FieldBase {
+  readonly kind: 'choice';
+  readonly from: { readonly collection: string; readonly slot?: string | undefined }
+    | { readonly options: readonly { readonly value: string; readonly label: string }[] };
+}
+/** A colour as `#rrggbb`. */
+export interface ColourFieldDescriptor extends FieldBase { readonly kind: 'colour' }
+/** A picture or texture, as an `asset:` reference to a stored file (never a URL). */
+export interface AssetFieldDescriptor extends FieldBase { readonly kind: 'asset' }
+
+export type FieldDescriptor = NumberFieldDescriptor | TextFieldDescriptor | CodeFieldDescriptor | ChoiceFieldDescriptor
+  | ColourFieldDescriptor | AssetFieldDescriptor;
+
+/** Something wrong with a value, and where: a path such as `own[0].colour`. */
+export interface FieldProblem { readonly path: string; readonly message: string }
+
+/** Whether `id` is a known item of a collection (and, when a slot is named, one that slot accepts). */
+export type CollectionLookup = (collection: string, id: string, slot?: string) => boolean;
+
+export const CODE_PATTERN = /^[A-Za-z0-9._-]+$/;
+const COLOUR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+const ASSET_PATTERN = /^asset:[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*$/;
+const MAX_ASSET_LENGTH = 200;
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/;
+
+/** The problems with `value` for this field; none when it is good. `path` names the value in messages (default: the field's key). */
+export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: CollectionLookup, path: string = descriptor.key): FieldProblem[] {
+  const problem = (message: string): FieldProblem[] => [{ path, message }];
+  if (value === undefined || value === null) {
+    return descriptor.kind !== 'number' && descriptor.optional ? [] : problem('is required');
+  }
+  switch (descriptor.kind) {
+    case 'number':
+      if (typeof value !== 'number' || !Number.isFinite(value)) return problem('must be a number');
+      return value < descriptor.min || value > descriptor.max ? problem(`must be between ${descriptor.min} and ${descriptor.max}`) : [];
+    case 'text':
+      if (typeof value !== 'string') return problem('must be text');
+      if (value.trim() === '') return problem('must not be empty');
+      if (value.length > descriptor.maxLength) return problem(`must be at most ${descriptor.maxLength} characters`);
+      if (/[<>]/.test(value)) return problem('must be plain text: no < or >');
+      return CONTROL_CHARACTERS.test(value) ? problem('must not contain control characters') : [];
+    case 'code':
+      if (typeof value !== 'string' || value === '') return problem('must be a code of letters, digits, . _ and -');
+      if (value.length > descriptor.maxLength) return problem(`must be at most ${descriptor.maxLength} characters`);
+      return CODE_PATTERN.test(value) ? [] : problem('may only contain letters, digits, . _ and -');
+    case 'colour':
+      return typeof value === 'string' && COLOUR_PATTERN.test(value) ? [] : problem('must be a colour like #1a2b3c');
+    case 'asset':
+      if (typeof value !== 'string' || !value.startsWith('asset:')) return problem('must be an asset: reference, never a URL');
+      if (value.length > MAX_ASSET_LENGTH) return problem(`must be at most ${MAX_ASSET_LENGTH} characters`);
+      return ASSET_PATTERN.test(value) && !value.includes('..') ? [] : problem('must be asset: and a relative path of a-z, 0-9, / _ . -');
+    case 'choice': {
+      if (typeof value !== 'string') return problem('must be one of the choices');
+      const from = descriptor.from;
+      if ('options' in from) return from.options.some(option => option.value === value) ? [] : problem(`must be one of: ${from.options.map(o => o.value).join(', ')}`);
+      return lookup(from.collection, value, from.slot) ? [] : problem(`is not ${from.slot ? `an accepted ${from.slot} item` : 'an item'} of ${from.collection}`);
+    }
+  }
+}
