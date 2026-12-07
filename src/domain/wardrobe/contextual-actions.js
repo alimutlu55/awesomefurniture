@@ -5,10 +5,8 @@ import { MAX_LEAVES } from './front-styles';
 /** @param {import('../furniture/furniture').FurnitureModule} module */
 const toolsOf = module => [...(module.autoDesign ? [['auto', 'Auto design']] : []), ['add-item', 'Add'], ['resize', 'Size'],
     ...(module.sketch ? [['sketch', 'Sketch', 'Redraw it as a sketch']] : []), ['make', 'Make', 'Make: every part, measured'], ['drawings', 'Drawings'], ['more', 'More']];
-/** More: the piece's finish (its boards), its doors and handles (where its doors are laid out and drawn too), and its sections; Open doors swings its doors to their
- * hinges' angle and pulls its drawers out, and closes them again. */
-const menusOf = () => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ['sections', 'Sections'], ['open-doors', 'Open doors'], ['duplicate', 'Duplicate'], ['reset', 'Reset'],
-    ['remove', 'Remove']] });
+/** More: the piece's finish (its boards), its doors and handles (where its doors are laid out and drawn too, and opened and closed). */
+const menusOf = () => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ['duplicate', 'Duplicate'], ['reset', 'Reset'], ['remove', 'Remove']] });
 const actions = {
     // Nothing selected in Furniture: Add opens one sheet with a tab per kind of furniture; a piece is selected by tapping it.
     none: [['add', 'Add'], ['more', 'More']],
