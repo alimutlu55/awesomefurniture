@@ -40,7 +40,7 @@ Each can be planned separately when a business asks for it.
 
 ## How everything becomes configurable
 
-Four frameworks carry everything that differs between businesses. Each is a registry in code, read through the
+Five frameworks carry everything that differs between businesses. Each is a registry in code, read through the
 installed catalog, saved in the business profile, edited by a generated admin form and covered by certification.
 
 | What differs between businesses | Framework | A business does | Built in |
@@ -48,6 +48,7 @@ installed catalog, saved in the business profile, edited by a generated admin fo
 | A number: board, back, front and shelf thickness, plinth or leg height, setbacks, reveals and gaps, rail drop, drilling line, worktop thickness, end panels, unit heights and depths, wall unit height, size limits, stock sheet, kerf, trim | **Parameter registry** | Sets a default and narrows the range | B01, B07, B08–B17 |
 | A library: materials and their stock thicknesses, material families, handle and accessory finishes, front styles and profiles, glass, hardware of every type, handles, interior fittings, kitchen unit types, presets, appliances, furniture kinds, categories | **Collection registry** | Chooses what is offered, adds its own items, sets defaults, retires items | B02, B18–B25, B33 |
 | A way of building: joint method, back fixing, base (plinth, legs), edge banding, drawer system, carcass layout | **Method registry** | Allows some methods, picks the default | B26–B31 |
+| A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check... | **Feature registry** | Turns each one on for its clients, its own staff, or both, within what its agreement includes | B45, B46 |
 | Who the studio is: name, logo, accent colour | **Profile `studio` section** | Fills it in | B03, B36 |
 
 The **admin** (B42) draws its forms and its spreadsheet import from these registries, and **certification** (B32) runs
@@ -148,6 +149,27 @@ version handling (`project-codec.ts:247`: unknown versions are rejected, never r
 names of its offered items. Item details, pictures and textures load per collection when first needed, so a library of
 thousands of materials does not slow the first paint.
 
+**D12. Features are switched in one place, at three layers, for two audiences.** Today a tool appears when its
+furniture kind supports it (`autoDesign` and `sketch` on the furniture module, `furniture-module.ts:27`, read by
+`toolsOf` in `contextual-actions.js`), and paid uses are counted by credits (`CREDIT_FEATURES`: AI image, technical
+drawings, `credit-catalog.ts:42`); nothing switches a feature per business. So:
+- a **feature registry** declares each feature once: key, label, help, the features it needs (assembly needs Make), the
+  furniture kinds it applies to (still asked from the module, as today), whether it costs the platform money per use,
+  and its default for a new business;
+- a feature is on for a piece only when all three layers allow it: the **platform** (it exists and applies to this
+  kind), the business's **agreement** (set by the operator, never by the business; B39) and the business's **choice**;
+- the choice is per **audience**: the business's clients, its own signed-in staff, or both. A workshop can design with
+  Make and drawings in-house while its clients only design;
+- every surface asks the registry and nothing else: toolbar actions, menus, panels (not mounted when off), keyboard
+  shortcuts, deep links and starter links, the agent API, and **the server**, which refuses a feature's endpoint for a
+  business that does not have it (today `/api/design-images`, `api-router.ts:32`) and never trusts the page;
+- a design keeps everything a switched-off feature made (a sketch, a room): it is kept, shown, and saved back unchanged,
+  never stripped.
+
+How paid features are paid for on a business's studio (credits, an allowance, the business paying) is a commercial
+decision outside this plan. Until it is made, features that cost the platform money per use (AI images) are off for
+every business, and the credit rules do not change.
+
 ---
 
 ## Rules for every task
@@ -209,6 +231,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M |
 | B07 | Limits between settings from the hardware | 1 | B06 | M |
+| B45 | Feature registry and switches | 1 | B05 | M |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L |
 | B09 | Board thickness: drawings, Make, sketch, commands, studio | 2 | B08 | L |
 | B10 | Board thickness: viewport and editor | 2 | B09 | L |
@@ -240,6 +263,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B36 | Studio opens as the business | 6 | B35 | M |
 | B37 | Database: businesses, addresses, members, profiles | 6 | B32 | M |
 | B38 | Directory from the database; designs belong to their business | 6 | B36, B37 | M |
+| B46 | The server enforces features per business | 6 | B38, B45 | S |
 | B39 | Operator: create and manage businesses | 7 Self-service | B38 | M |
 | B40 | Business admin: sign-in and members | 7 | B39 | M |
 | B41 | Drafts: preview, certify, publish, roll back | 7 | B40 | M |
@@ -248,13 +272,14 @@ placeholders chosen so that every framework is exercised with values other than 
 | B44 | Acceptance: two businesses side by side | 8 | all | M |
 
 **Milestones.**
-- **M1 Frameworks** (B01–B07): no visible change; every later task builds on them.
+- **M1 Frameworks** (B01–B07, B45): no visible change; every later task builds on them.
 - **M2 Pilot** (M1 + B18, B19, B21, B35, B36): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
 - **M3 Construction** (Parts 2 and 4): every dimension and method configurable.
 - **M4 Self-service** (Parts 5–7) and **M5 Acceptance** (B44).
 
-Parts 2, 3 and 4 can run in parallel after M1, as their dependencies allow.
+Parts 2, 3 and 4 can run in parallel after M1, as their dependencies allow. Task ids are stable: a task added later
+takes the next free number and is listed in the part where it belongs.
 
 ---
 
@@ -488,6 +513,44 @@ The detailed handoff is [handoffs/B01-parameter-registry.md](handoffs/B01-parame
 - [ ] The editor's ranges are unchanged on the public app (a test compares them for every unit and preset).
 
 **Verify.** `parameters.test.ts`, `hardware.test.ts`, `make-construction.test.ts`.
+
+### B45 Feature registry and switches
+
+**Size** M · **Depends on** B05
+
+**Goal.** A business turns features on or off for its clients and its staff without code, and a feature added later is
+switchable everywhere with no other change (D12).
+
+**Do.**
+- First list what is a feature, **from the code**: every toolbar action, menu entry, panel, mode and endpoint, each
+  either assigned to a feature or classified as **core** (always on: Add, Size, Undo, Finish...) with a reason. Write the
+  list into `docs/business-studios.md`. Expected candidates, to confirm: Auto design, Sketch, Make, assembly, technical
+  drawings, AI images, Studio rooms (walls, fixtures, furnishings, wall paints), the Design check, the welcome and
+  moods, sharing, saving to an account.
+- `src/domain/features/feature-registry.ts`: `defineFeature({ key, label, help, requires, appliesTo, costsPerUse,
+  defaultFor: { clients, staff } })`. `appliesTo` reads the furniture module's capabilities, so `autoDesign` and
+  `sketch` on the module stay the platform layer.
+- The profile gains `features` (per feature: `clients` and `staff` on or off), derived from the registry (B03's codec
+  takes it without hand edits); the catalog gains `agreement` (features the operator allows; all of them for the public
+  app). `featureOn(catalog, key, audience, piece?)` resolves platform, agreement, choice and `requires`.
+- Every surface asks `featureOn`: `contextual-actions.js` (`toolsOf` and the menus), panel and binding mounts (a feature
+  that is off is not mounted, so it has no listeners), keyboard shortcuts, deep links and starter links, the agent API.
+  The audience comes from the session: staff are the business's signed-in members (B40); until then everyone is a
+  client.
+- Designs keep what a switched-off feature made (D12): a test opens a design with a sketch and a room under a profile
+  with Sketch and Studio off, and saves it back unchanged.
+- An architecture rule: an action key in `contextual-actions.js` or a mounted panel that is neither a feature's surface
+  nor classified as core fails.
+
+**Acceptance criteria.**
+- [ ] `tests/architecture/features.test.ts` walks every feature: off, no surface reaches it (toolbar, menus, shortcuts,
+      deep links, agent API); on, every surface does.
+- [ ] Under `minimal` with Sketch and Auto design off, the wardrobe toolbar shows neither, and `?tool=sketch` does not
+      open it. Under `joinery`, Make and drawings are on for staff only.
+- [ ] A test-only feature added to the registry is switchable on every surface with no other code.
+- [ ] The public app shows exactly today's tools (a test compares the toolbar for every selection).
+
+**Verify.** New test, `scripts/check-add-item-flow.cjs`, `npm run typecheck:editor`, `npm run check:architecture`.
 
 ---
 
@@ -1102,6 +1165,20 @@ addresses or audit; a non-member reads nothing.
 **Verify.** `supabase/tests/session_access.sql` (extended), `automatic-session.test.ts`, `design-link.test.ts`,
 `scripts/check-design-workspace.cjs`.
 
+### B46 The server enforces features per business
+
+**Size** S · **Depends on** B38, B45
+
+**Do.** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
+feature is off for that business and the caller's audience (`/api/design-images` today; any later one). The check
+uses the same registry (`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code).
+
+**Acceptance criteria.**
+- [ ] A request for an AI image on a business without that feature is refused with 403, whatever the page sends.
+- [ ] The public app's endpoints behave as today.
+
+**Verify.** `cloudflare-production.test.ts`, new `feature-endpoints.test.ts`.
+
 ---
 
 ## Part 7: Businesses manage it themselves
@@ -1111,8 +1188,8 @@ addresses or audit; a non-member reads nothing.
 **Size** M · **Depends on** B38
 
 **Do.** An operator page (`admin.html`, a Vite entry, on FurniDraw's own host, for operators only): create a business
-(id, name, address), invite its first owner by email, suspend and resume it, see its profile versions and
-certification, and import supplier libraries (B22, B25). Every action goes through checked database functions and the
+(id, name, address), invite its first owner by email, set the features its agreement includes (D12), suspend and resume
+it, see its profile versions and certification, and import supplier libraries (B22, B25). Every action goes through checked database functions and the
 audit.
 
 **Acceptance criteria.**
@@ -1161,12 +1238,14 @@ to the admin.
 - **Libraries**: one list editor per collection: search and filter, offered on or off by item or by supplier library,
   defaults per slot, retire, a form for own items generated from the collection's fields, and spreadsheet import and
   export (B25).
+- **Features**: each feature the agreement includes, on or off for clients and for staff, with its label, help and the
+  features it needs; features outside the agreement are shown as not included, never as switches.
 - **Studio**: name, logo and accent colour (checked for readable contrast).
 - A live preview of a sample piece from the draft where the section has one.
 
 **Acceptance criteria.**
-- [ ] A test-only parameter, collection and method family, registered in a test, appear in the admin, save to a draft,
-      import from a sheet and certify, **with no admin code**.
+- [ ] A test-only parameter, collection, method family and feature, registered in a test, appear in the admin, save
+      to a draft and certify (collections also import from a sheet), **with no admin code**.
 - [ ] An admin switches to dowels, 19 mm stock and legs, imports 50 own materials from a sheet, adds an own hinge with
       its datasheet values, previews a kitchen unit in Make, certifies and publishes; clients' new pieces use them.
 - [ ] A value outside the limits cannot be saved, and the message names what limits it.
@@ -1211,6 +1290,7 @@ and update `CLAUDE.md`.
    only `alpha`'s materials, accessories and presets, and Make, the cutting list and the drawings show `alpha`'s
    construction and codes.
 5. A client on `beta`'s address sees only kitchens, only `beta`'s choices and widths, and cam joints on a plinth in Make.
+   `alpha` has switched Make and drawings to staff only: its client sees neither, and its signed-in staff see both.
 6. `alpha` changes its default plinth to legs at 150 mm and publishes; the client's existing kitchen is unchanged, a new
    one uses 150 mm legs.
 7. `alpha`'s client's shared design does not open on `beta`'s address or on furnidraw.com, and each business's members
