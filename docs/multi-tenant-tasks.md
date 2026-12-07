@@ -33,8 +33,10 @@ isolation) apply here. Its sections on prices, journeys and integrations do not:
 
 Not asked for in the request, so not planned: prices, quotes and taxes; how a business receives its clients'
 designs (clients can use today's Share link); new languages; custom domains and embedding on a business's own site;
-analytics per business; changes to credits and paid features; collaboration, approvals, API, webhooks, CNC exports.
-Each can be planned separately when a business asks for it.
+analytics per business; changes to credits and paid features; collaboration, approvals, API, webhooks, CNC exports;
+a business's own kitchen clearance standard in the drawings (today NKBA or a 900 mm reference, `view-policy.ts`);
+translations of a business's own item names (they show as the business enters them, in every language; the
+platform's own names stay translated). Each can be planned separately when a business asks for it.
 
 ---
 
@@ -49,7 +51,7 @@ installed catalog, saved in the business profile, edited by a generated admin fo
 | A library: materials and their stock thicknesses, material families, handle and accessory finishes, front styles and profiles, glass, hardware of every type, handles, interior fittings, kitchen unit types, presets, appliances, furniture kinds, categories | **Collection registry** | Chooses what is offered, adds its own items, sets defaults, retires items | B02, B18–B25, B33 |
 | A way of building: joint method, back fixing, base (plinth, legs), edge banding, drawer system, carcass layout | **Method registry** | Allows some methods, picks the default | B26–B31 |
 | A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check... | **Feature registry** | Turns each one on for its clients, its own staff, or both, within what its agreement includes | B45, B46 |
-| Who the studio is: name, logo, accent colour | **Profile `studio` section** | Fills it in | B03, B36 |
+| Who the studio is: name, logo, accent colour, default length unit and language | **Profile `studio` section** | Fills it in | B03, B36 |
 
 The **admin** (B42) draws its forms and its spreadsheet import from these registries, and **certification** (B32) runs
 their combinations, so a parameter, collection or method added later appears in both with no admin or certification
@@ -256,6 +258,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B23 | Interior fittings, unit types and presets | 3 | B18 | L | — |
 | B24 | Furniture kinds and categories | 3 | B23 | S | — |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | — |
+| B47 | Appliances and their models | 3 | B23 | M | — |
 | B26 | Method registry kit and joint methods: domain | 4 Construction methods | B06 | L | — |
 | B27 | Joint methods: editor and 3D | 4 | B26 | M | — |
 | B28 | Base methods: plinth, legs | 4 | B11, B27 | M | — |
@@ -263,7 +266,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B30 | Drawer systems | 4 | B21, B27 | L | — |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | — |
 | B32 | Certification, and the live check reads the piece | 4 | B17, B19–B24, B28–B31 | M | — |
-| B33 | Laundry rooms | 5 Kitchen, laundry, dressing | B32 | L | — |
+| B33 | Laundry rooms | 5 Kitchen, laundry, dressing | B32, B47 | L | — |
 | B34 | Dressings | 5 | B32 | S | — |
 | B35 | The business from the address (file directory) | 6 Many businesses | B05 | M | — |
 | B36 | Studio opens as the business | 6 | B35 | M | — |
@@ -307,6 +310,11 @@ before at least one sheet is in.
   short gap list: each value mapped to a parameter, collection or method of this plan, or marked **not covered**.
 - Every *not covered* item becomes a change to this plan in the same pull request: a new parameter, item field or
   method, in the task where it belongs.
+- **Open question to settle from the sheets: solid wood.** Today a material is made on chipboard, MDF, HDF, compact or
+  glass (`engine/physics/substrate.ts`); there is no solid wood or plywood. Plywood behaves as a sheet board and is added
+  in B19. Solid wood is not one more entry: it moves with humidity, takes no edge banding and its strength depends on
+  the grain, which touches Make, the cutting list and the load checks. Record, per business, which parts (if any) are
+  solid wood. If carcass parts are, plan a task for it; if only fronts or worktops are, B19's materials may be enough.
 
 **Acceptance criteria.**
 - [ ] At least one real sheet is turned into a fixture and a gap list.
@@ -423,7 +431,8 @@ The detailed handoff is [handoffs/B01-parameter-registry.md](handoffs/B01-parame
 **Do.**
 - `src/domain/catalog/business-profile.ts`: a profile with `schemaVersion: 1` and four sections, each **derived from a
   registry**, never hand-listed:
-  - `studio`: name, logo (`asset:` reference), accent colour;
+  - `studio`: name, logo (`asset:` reference), accent colour, the default length unit (`LENGTH_UNITS`) and the default
+    language (one of the app's existing languages, `APP_LANGUAGES`);
   - `parameters`: per parameter key with the `business` level, a default and a range;
   - `collections`: per collection key, `allow` (ids, globs or layers), `own` items, `defaults` per slot and furniture
     kind (`defaults[slot][kind]`, B02), `retired`;
@@ -804,8 +813,14 @@ parameters or are classified as fixed with a reason. **Refresh the `wardrobe-pla
   (`designer-palettes.ts`: a palette whose materials are not all offered is hidden). New pieces use the zone defaults
   (`defaultMaterials` in `configured-materials.ts`, `default-design.ts`, `kitchen-design.ts`).
 - **Own materials** in the collection's fields: name, code, supplier as free text (`BoardManufacturer` stays for
-  platform data), construction, stocks, grain direction, appearance values, texture and swatch as `asset:` references.
+  platform data), construction, stocks, grain direction, appearance values, texture and swatch as `asset:` references,
+  and a short description of how it looks for AI images (today's `aiPromptDescriptor`, read by `decor-prompt-manifest.ts`
+  and `configuration-summary.ts`; without it an own material has no description in an AI image).
   `asset:` references resolve only against the business's asset location (a catalog field; tests use a fixture folder).
+- **Substrates.** A material's `construction` maps to the substrate the load checks use (`BY_CONSTRUCTION`, `SUBSTRATES`
+  in `engine/physics/substrate.ts`: chipboard, MDF, HDF, compact, glass). Make the substrates a platform list an own
+  material's construction points at, and add **plywood** with sourced density and stiffness. Solid wood waits for B00's
+  answer.
 - Item details and textures load per collection when first needed (D11).
 
 **Acceptance criteria.**
@@ -827,6 +842,9 @@ styles and profiles (`FRONT_STYLES`, `frontProfile` in `materials-schema.ts:14`)
 glass styles, material families (`DecorCategory`, `MATERIAL_FAMILIES`). Own items: a finish by name, code and colour or
 texture; a front profile by name, code and the platform profile geometry it uses; a family by name. The pickers show only
 offered items.
+- Sliding doors: what carries the leaves (`SLIDING_CARRIAGES`), how a leaf is built (`SLIDING_LEAF_BUILDS`: board or
+  aluminium frame) and how it is split (`PANEL_LAYOUTS`), all in `sliding-doors.ts`, become collections, so a business
+  without aluminium frames does not offer them.
 - Found in B02: glass is materials (`category: 'glass_mirror'`, `glassStyle` on 4 decors); decide whether glass styles
   need a collection of their own or stay a filter over materials. The trouser rack's steel (`trouser-renderer.ts:63`,
   `#b4b8bd`) differs from `ACCESSORY_FINISH_CATALOG`'s (`#b9bdc2`): decide whether the darker render is on purpose,
@@ -850,7 +868,9 @@ offered items.
 - **First declare what each entry's variants are** (found in B02): **alternatives** a person or a rule picks between
   (hinges, handles, sliding gear, possibly the drawer lock); **parts of one set** (the cargo mechanism: frame, baskets,
   bracket, screw); or **sizes chosen by the code** for a job (screws, dowels, nails, confirmat, bolt). Only alternatives
-  get an allow list and a default; parts and sizes are allowed or replaced as a whole product. Register the hardware
+  get an allow list and a default; parts and sizes are allowed or replaced as a whole product. A set can hold
+  alternatives too: the cargo pull-out's basket is wire or solid (`basketStyle`, saved per fitting), so the declaration
+  is per variant group, not per entry. Register the hardware
   collections from that declaration, never from a hand list (B02 registered `handles`, `hinges`, `sliding-systems`).
 - Hinges are chosen by rule (`hingeFor`: glass, zero protrusion, tight side, the kitchen corner); decide what a business
   that does not offer a hinge the rule wants gets, and say it in the docs.
@@ -911,10 +931,14 @@ offered items.
 - **Own presets as data**: a furniture kind, sizes inside the parameter ranges, fittings by bay or section, fronts and
   defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B32).
 - Own unit types: a platform unit type with the business's name, code and default sizes and fittings.
+- **The Sketch catalogue** (`SKETCH_CATALOG`, `sketch/sketch-catalog.ts`: ready-made sketches such as "Two-door wardrobe ·
+  100 cm") is a collection too, and hides any sketch whose kind or fittings the business does not offer. A business's
+  own presets can open in Sketch where their kind allows it.
 
 **Acceptance criteria.**
 - [ ] `joinery`'s own preset appears in Add furniture, opens as designed and passes the live check.
 - [ ] `minimal` offers only its fittings in Add item; a design using another fitting still opens.
+- [ ] `kitchen-studio`'s Sketch catalogue shows no wardrobe.
 
 **Verify.** `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`, `scripts/check-add-item-flow.cjs`.
 
@@ -925,9 +949,13 @@ offered items.
 **Do.** Furniture kinds (`FURNITURE`) and categories (`FURNITURE_CATEGORIES`, `ROOMS`) as collections: the business
 offers kinds and categories, renames categories and places its own presets in them. The Add sheet
 (`furniture-catalog.ts`) hides empty categories.
+Wardrobe shapes (`SHAPE_TEMPLATES`: regular, sloped, stepped, under-stairs, recessed, attic, around a window, custom) are a
+collection too: a business that does not build attic or under-stairs pieces does not offer them, and the starter links
+(`STARTER_WARDROBE_SHAPES`, `project/starter-design.ts`) offer only offered shapes. A saved shaped design still opens.
 
 **Acceptance criteria.**
 - [ ] `kitchen-studio` offers kitchens only; `minimal` dressings only; `joinery` uses its own category names.
+- [ ] `minimal` offers only the regular shape; a design saved as sloped still opens and shows its shape.
 - [ ] `furniture-taxonomy.test.ts` passes for every fixture.
 
 **Verify.** `furniture-taxonomy.test.ts`, `scripts/check-add-item-flow.cjs`.
@@ -951,6 +979,36 @@ not item by item.
 - [ ] A test-only collection gets import and export with no other code.
 
 **Verify.** New `collection-sheet.test.ts`.
+
+### B47 Appliances and their models
+
+**Size** M · **Depends on** B23
+
+**Goal.** A kitchen is planned around the appliances a business sells. Today the seven kitchen appliances (sink, hob,
+oven, fridge, microwave, dishwasher, hood) are fittings with the `appliance` trait and one size range each
+(`wardrobe/fittings.ts`, around line 196: the oven 58–60 cm high and 55–57 cm wide). A business cannot say which models
+it fits or give their niche sizes.
+
+**Do.**
+- An `appliances` collection over the fittings that have the `appliance` trait (asked with `hasTrait`, never listed).
+- **Appliance models**: a collection per appliance of models with name, code, supplier, picture and the sizes the housing
+  needs (width, height, depth, and the niche where it differs), each inside its appliance's platform range (the fitting's
+  `min`, `max`, `minWidth`, `maxWidth`, `minDepth`). Platform models: none; without a model an appliance behaves as
+  today. Own and supplier models (B22) are data.
+- A model chosen for an appliance sets its housing: the unit's sizes and the fitting's height (`kitchen-fit.ts`,
+  `kitchen-design.ts`); a model that does not fit the unit is refused with the size named. The model is saved on the
+  fitting by id and shows by name in the Cabinets panel, the drawings (`plan-symbols.ts`, `appliance-details.ts`) and
+  Make's lists.
+- The business allows appliances and models and picks a default model per appliance (a slot per appliance).
+- Not here: cut-outs for sinks and hobs in the worktop (a known gap of the platform, `CLAUDE.md`).
+
+**Acceptance criteria.**
+- [ ] `joinery`'s own oven model, 59.5 × 59.5 cm, sets its housing; a model outside the oven's range is refused.
+- [ ] Without a model every kitchen preset and golden design is unchanged.
+- [ ] The model's name appears in the Cabinets panel, the drawings and Make.
+
+**Verify.** `fittings.test.ts`, `kitchen-fit.test.ts`, `appliance-drawings.test.ts`, `kitchen-registries.test.ts`, new
+`appliance-models.test.ts`.
 
 ---
 
@@ -1094,17 +1152,17 @@ read by every hardware hole pattern.
 
 ### B33 Laundry rooms
 
-**Size** L · **Depends on** B32
+**Size** L · **Depends on** B32, B47
 
 **Goal.** Clients can design a laundry room. Today the platform has a pull-out laundry basket but no washing machine or
 dryer.
 
 **Do.**
-- An `appliances` collection (the dishwasher and fridge housings join it): a washing machine and a tumble dryer as
-  platform entries with width, height and depth as fields, the `appliance` trait, and the housings they go in: under the
+- A washing machine and a tumble dryer join B47's appliances: platform entries
+  with width, height and depth as fields, the `appliance` trait, and the housings they go in: under the
   worktop in a base unit, and a stacked tower in a tall unit (dryer on the washer, with a shelf or pull-out between).
-  Follow how the dishwasher and fridge housing are built (`kitchen-design.ts`, `kitchen-fit.ts`). A business adds its
-  own appliance models (or a supplier library's) with their sizes inside the platform's ranges, and the housing follows.
+  Follow how the dishwasher and fridge housing are built (`kitchen-design.ts`, `kitchen-fit.ts`). Appliance models and
+  housings that follow a model come from B47, unchanged.
 - Their 3D models (`kitchen-fitting-renderer.ts`), drawing symbols (`plan-symbols.ts`, `appliance-details.ts`), Make
   (the housing, no boards for the appliance), the cards in the Cabinets panel.
 - Laundry presets as data (B23): washer under the worktop, washer and dryer side by side, stacked tower, tall cleaning
@@ -1170,6 +1228,9 @@ domain is enough for the pilot).
   tokens (`--acc` in `editor.css`); page title, favicon and `manifest.json` name follow. FurniDraw's marketing pages are
   served only on FurniDraw's own hosts; a business's `/` opens its studio.
 - The Design check's "build it three ways" quotes are hidden on a business's studio (D9).
+- A client's first visit uses the business's default length unit and language; a client's own later choice still wins
+  (today both are a per-browser choice, `length-unit-state.ts`, `i18n/language.ts`). The PDF's producer
+  (`pdf-writer.ts:66`) names the business.
 
 **Acceptance criteria.**
 - [ ] `joinery.localhost:5173/editor/` opens with its name, logo and colour, settings, libraries and methods, with no
