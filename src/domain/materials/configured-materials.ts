@@ -3,8 +3,14 @@ import { decorCatalog, getDecor, type TargetZone } from './decor-catalog';
 import { HANDLE_FINISHES, type HandleFinish, type HandleKind, type HandleSize } from '../wardrobe/handles';
 // Handle finishes, kinds and sizes are the handle registry's (domain/wardrobe/handles.ts).
 export { HANDLE_FINISHES, type HandleFinish };
-export const ACCESSORY_FINISHES = ['matte_black', 'brushed_steel', 'anodized_champagne'] as const;
-export type AccessoryFinish = typeof ACCESSORY_FINISHES[number];
+/** The metals of the interior fittings (rails, brackets), and the colour their swatch and the 3D view give each. */
+export const ACCESSORY_FINISH_CATALOG = [
+  { key: 'matte_black', name: 'Black', colour: '#242426' },
+  { key: 'brushed_steel', name: 'Steel', colour: '#b9bdc2' },
+  { key: 'anodized_champagne', name: 'Champagne', colour: '#c2b69c' },
+] as const;
+export type AccessoryFinish = typeof ACCESSORY_FINISH_CATALOG[number]['key'];
+export const ACCESSORY_FINISHES = ACCESSORY_FINISH_CATALOG.map(f => f.key) as unknown as readonly [AccessoryFinish, ...AccessoryFinish[]];
 export interface ConfiguredMaterialsState {
   carcassDecorId: string;
   frontDecorId: string;
