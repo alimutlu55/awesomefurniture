@@ -19,7 +19,7 @@ Background, in this order:
 3. `docs/handoffs/B01-parameter-registry.md` and what B01 built (`src/domain/construction/`): follow its style.
 4. This handoff. Where it is more precise than the plan, follow this handoff.
 
-**Verify, don't assume.** Every fact below was read from the code on the B01 branch (`0174406`), but code moves. Before
+**Verify, don't assume.** Every fact below was read from the code at B01's merge (`0174406`), but code moves. Before
 you register a library, read it. If the code disagrees with this handoff, follow the code, write down the difference,
 and report it.
 
@@ -27,10 +27,10 @@ and report it.
 
 ## Branch and precondition
 
-- B02 needs B01 (pull request #44: it extends B01's `field-descriptors.ts`). If #44 is merged into
-  `claude/furnidraw-multitenant-saas-kchlnn`, start from that branch:
+- B02 needs B01 (it extends B01's `field-descriptors.ts`). B01 is merged into `develop` and into the plan branch, so
+  start from the plan branch:
   `git fetch origin claude/furnidraw-multitenant-saas-kchlnn && git checkout -b claude/biz-B02-collection-registry FETCH_HEAD`.
-  If it is not merged yet, start from `claude/biz-b01-parameter-registry-da3434` instead and say so in your report.
+  Check that `src/domain/construction/parameter-registry.ts` exists before you begin.
 - Commit on `claude/biz-B02-collection-registry` and push there. Never push to `develop` or `main`. Open a pull request
   only if you are asked to.
 
@@ -46,7 +46,7 @@ registry in this task. These must pass **without re-recording**:
 
 **No copies.** A collection *reads* today's registry. It never retypes an id, a label, a colour or a default.
 
-## What exists today (verified on the B01 branch)
+## What exists today (verified at B01's merge)
 
 | Library | Where | Items, and their id | Label | Picture | What a new piece gets today |
 |---|---|---|---|---|---|

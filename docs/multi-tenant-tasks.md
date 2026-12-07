@@ -178,7 +178,10 @@ business paying, an allowance) are not planned; when one is, it is another featu
 ## Rules for every task
 
 1. **One task at a time, in order.** A task starts when everything in its *Depends on* is merged. Each task is one pull
-   request on a branch `claude/biz-<task id>-<short-name>`. Never push to `develop` or `main`.
+   request on a branch `claude/biz-<task id>-<short-name>`. Never push to `develop` or `main`: the owner merges a
+   finished task into `develop`, `develop` is then merged into the plan branch (`claude/furnidraw-multitenant-saas-kchlnn`),
+   and the next task starts from the plan branch, which holds both the code and the plan. The Overview's *Status* column
+   and each task's *Status* line are updated when a task is merged.
 2. **The public app must not change.** It is the business `furnidraw`, whose profile is generated from today's
    registries, and every parameter's fallback equals today's value. Unless a task says *behaviour change*, these stay
    green **without re-recording**: `tests/architecture/golden.test.ts`, the hashes in
@@ -224,55 +227,55 @@ placeholders chosen so that every framework is exercised with values other than 
 
 ## Overview
 
-| ID | Task | Part | Depends on | Size |
-|---|---|---|---|---|
-| B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) |
-| B01 | Parameter registry and piece construction | 1 Frameworks | — | M |
-| B02 | Collection registry | 1 | B01 | M |
-| B03 | Business profile generated from the registries | 1 | B01, B02 | M |
-| B04 | `resolveCatalog` and profile migrations | 1 | B03 | M |
-| B05 | Install the catalog; stamp new pieces | 1 | B04 | L |
-| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M |
-| B07 | Limits between settings from the hardware | 1 | B06 | M |
-| B45 | Feature registry and switches | 1 | B05 | M |
-| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L |
-| B09 | Board thickness: drawings, Make, sketch, commands, studio | 2 | B08 | L |
-| B10 | Board thickness: viewport and editor | 2 | B09 | L |
-| B11 | Plinth and base height | 2 | B07 | M |
-| B12 | Backs, setbacks and the groove lip | 2 | B07 | M |
-| B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M |
-| B14 | Interior: rail drop, fitting sizes, shelf thickness | 2 | B07 | M |
-| B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M |
-| B16 | Stock sheet | 2 | B06 | S |
-| B17 | Auto design reads the piece construction | 2 | B10–B15 | M |
-| B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M |
-| B19 | Materials and their stock thicknesses | 3 | B18 | L |
-| B20 | Finishes, front styles, glass and material families | 3 | B18 | M |
-| B21 | Hardware: every type with variants, own products with geometry | 3 | B18 | L |
-| B22 | Supplier libraries | 3 | B19, B21 | M |
-| B23 | Interior fittings, unit types and presets | 3 | B18 | L |
-| B24 | Furniture kinds and categories | 3 | B23 | S |
-| B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M |
-| B26 | Method registry kit and joint methods: domain | 4 Construction methods | B06 | L |
-| B27 | Joint methods: editor and 3D | 4 | B26 | M |
-| B28 | Base methods: plinth, legs | 4 | B11, B27 | M |
-| B29 | Edge banding | 4 | B19, B27 | M |
-| B30 | Drawer systems | 4 | B21, B27 | L |
-| B31 | Carcass layout and drilling line | 4 | B27 | M |
-| B32 | Certification, and the live check reads the piece | 4 | B17, B19–B24, B28–B31 | M |
-| B33 | Laundry rooms | 5 Kitchen, laundry, dressing | B32 | L |
-| B34 | Dressings | 5 | B32 | S |
-| B35 | The business from the address (file directory) | 6 Many businesses | B05 | M |
-| B36 | Studio opens as the business | 6 | B35 | M |
-| B37 | Database: businesses, addresses, members, profiles | 6 | B32 | M |
-| B38 | Directory from the database; designs belong to their business | 6 | B36, B37 | M |
-| B46 | The server enforces features per business | 6 | B38, B45 | S |
-| B39 | Operator: create and manage businesses | 7 Self-service | B38 | M |
-| B40 | Business admin: sign-in and members | 7 | B39 | M |
-| B41 | Drafts: preview, certify, publish, roll back | 7 | B40 | M |
-| B42 | Admin generated from the registries | 7 | B41, B25 | L |
-| B43 | Pictures and textures | 7 | B41 | M |
-| B44 | Acceptance: two businesses side by side | 8 | all | M |
+| ID | Task | Part | Depends on | Size | Status |
+|---|---|---|---|---|---|
+| B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | — |
+| B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `develop`, 2026-12-07) |
+| B02 | Collection registry | 1 | B01 | M | Handoff ready |
+| B03 | Business profile generated from the registries | 1 | B01, B02 | M | — |
+| B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | — |
+| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | — |
+| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | — |
+| B07 | Limits between settings from the hardware | 1 | B06 | M | — |
+| B45 | Feature registry and switches | 1 | B05 | M | — |
+| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
+| B09 | Board thickness: drawings, Make, sketch, commands, studio | 2 | B08 | L | — |
+| B10 | Board thickness: viewport and editor | 2 | B09 | L | — |
+| B11 | Plinth and base height | 2 | B07 | M | — |
+| B12 | Backs, setbacks and the groove lip | 2 | B07 | M | — |
+| B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M | — |
+| B14 | Interior: rail drop, fitting sizes, shelf thickness | 2 | B07 | M | — |
+| B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
+| B16 | Stock sheet | 2 | B06 | S | — |
+| B17 | Auto design reads the piece construction | 2 | B10–B15 | M | — |
+| B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | — |
+| B19 | Materials and their stock thicknesses | 3 | B18 | L | — |
+| B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
+| B21 | Hardware: every type with variants, own products with geometry | 3 | B18 | L | — |
+| B22 | Supplier libraries | 3 | B19, B21 | M | — |
+| B23 | Interior fittings, unit types and presets | 3 | B18 | L | — |
+| B24 | Furniture kinds and categories | 3 | B23 | S | — |
+| B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | — |
+| B26 | Method registry kit and joint methods: domain | 4 Construction methods | B06 | L | — |
+| B27 | Joint methods: editor and 3D | 4 | B26 | M | — |
+| B28 | Base methods: plinth, legs | 4 | B11, B27 | M | — |
+| B29 | Edge banding | 4 | B19, B27 | M | — |
+| B30 | Drawer systems | 4 | B21, B27 | L | — |
+| B31 | Carcass layout and drilling line | 4 | B27 | M | — |
+| B32 | Certification, and the live check reads the piece | 4 | B17, B19–B24, B28–B31 | M | — |
+| B33 | Laundry rooms | 5 Kitchen, laundry, dressing | B32 | L | — |
+| B34 | Dressings | 5 | B32 | S | — |
+| B35 | The business from the address (file directory) | 6 Many businesses | B05 | M | — |
+| B36 | Studio opens as the business | 6 | B35 | M | — |
+| B37 | Database: businesses, addresses, members, profiles | 6 | B32 | M | — |
+| B38 | Directory from the database; designs belong to their business | 6 | B36, B37 | M | — |
+| B46 | The server enforces features per business | 6 | B38, B45 | S | — |
+| B39 | Operator: create and manage businesses | 7 Self-service | B38 | M | — |
+| B40 | Business admin: sign-in and members | 7 | B39 | M | — |
+| B41 | Drafts: preview, certify, publish, roll back | 7 | B40 | M | — |
+| B42 | Admin generated from the registries | 7 | B41, B25 | L | — |
+| B43 | Pictures and textures | 7 | B41 | M | — |
+| B44 | Acceptance: two businesses side by side | 8 | all | M | — |
 
 **Milestones.**
 - **M1 Frameworks** (B01–B07, B45): no visible change; every later task builds on them.
@@ -316,6 +319,14 @@ before at least one sheet is in.
 ### B01 Parameter registry and piece construction
 
 **Size** M · **Depends on** —
+
+**Status: done.** Pull request #44, merged into `develop` on 2026-12-07 (`0174406`) and into the plan branch. Built:
+`src/domain/construction/` (`parameter-registry.ts`, `parameters.ts`, `piece-construction.ts`, `field-descriptors.ts`),
+`domain/kitchen/kitchen-parameters.ts`, `domain/make/board-parameters.ts`,
+`infrastructure/serialization/parameter-schema.ts`, `tests/architecture/parameters.test.ts` with its fixtures,
+`docs/adding-a-parameter.md`, `docs/business-studios.md`. The *As built* notes below record where it differs from this
+section. Follow-ups, assigned: `carcass.ts`'s accessors read the registry and board `appliesTo` asks `isKitchen` (B08);
+`docs/business-studios.md` lists four frameworks where the plan has five (B02).
 
 **Goal.** One way to declare any dimension a business may choose, so that the profile, the design, the editor fields,
 the admin and certification all follow from one declaration; and one resolved construction per piece (D1, D2). It
