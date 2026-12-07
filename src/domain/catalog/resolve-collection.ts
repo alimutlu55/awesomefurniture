@@ -60,6 +60,7 @@ const matcher = (pattern: string): ((id: string) => boolean) => {
   return id => expression.test(id);
 };
 
+/** Freezes what this module made (the defaults). Never an item: an own item may be built from platform objects that must stay as they are. */
 function deepFreeze<V>(value: V): V {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
@@ -103,7 +104,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
         if (collection.idOf(item) !== full) { add(at, 'the item was not built with the id it was given'); return; }
         const found = definition.check?.(item) ?? [];
         for (const p of found) add(p.path ? `${at}.${p.path}` : at, p.message);
-        if (found.length === 0) own.push({ id: full, label: collection.labelOf(item), picture: collection.pictureOf?.(item), layer: 'own', item: deepFreeze(item) });
+        if (found.length === 0) own.push({ id: full, label: collection.labelOf(item), picture: collection.pictureOf?.(item), layer: 'own', item: Object.freeze(item) });
       } catch (error) {
         add(at, error instanceof Error ? error.message : 'could not be built');
       }

@@ -156,7 +156,7 @@ test('the real collections resolve unchanged: everything offered, known and defa
 
 // ----- The four operations, on a collection of their own. ----------------------------------------------------------------
 
-interface Thing { id: string; name: string; colour: string; tag: 'ok' | 'no'; layer: 'platform' | 'supplier:maker'; grain?: string; code?: string; material?: string; thickness?: number; texture?: string }
+interface Thing { id: string; name: string; colour: string; tag: 'ok' | 'no'; layer: 'platform' | 'supplier:maker'; grain?: string; code?: string; material?: string; thickness?: number; texture?: string; source?: Thing }
 const THINGS: readonly Thing[] = [
   { id: 'egger-a', name: 'Alpha', colour: '#111111', tag: 'ok', layer: 'platform' },
   { id: 'egger-b', name: 'Beta', colour: '#222222', tag: 'ok', layer: 'platform' },
@@ -185,7 +185,7 @@ const things = defineCollection<Thing, 'things'>({
   ownItem: {
     fields: OWN_FIELDS,
     build: (v, id) => ({ id, name: v['name'] as string, colour: v['colour'] as string, tag: 'ok', layer: 'platform',
-      grain: v['grain'] as string, code: v['code'] as string, material: v['material'] as string, thickness: v['thickness'] as number,
+      source: THINGS[0]!, grain: v['grain'] as string, code: v['code'] as string, material: v['material'] as string, thickness: v['thickness'] as number,
       ...(v['texture'] ? { texture: v['texture'] as string } : {}) }),
     check: item => item.thickness === 33 ? [{ path: 'thickness', message: 'is not a stock thickness' }] : [],
   },
@@ -247,6 +247,9 @@ test('own items: namespaced, known and offered after the platform\'s, in the ord
   assert.deepEqual(entry.picture, { colour: '#aabbcc' });
   assert.equal(entry.item.id, 'b:acme:mine');
   assert.ok(Object.isFrozen(entry) && Object.isFrozen(entry.item) && Object.isFrozen(r.offered) && Object.isFrozen(r.known));
+  // An own item built from a platform item must not freeze the platform's object.
+  assert.equal(entry.item.source, THINGS[0]);
+  assert.ok(!Object.isFrozen(THINGS[0]));
   // Another business gets another namespace.
   const other = resolveCollection(things, { own: [GOOD_OWN] }, { business: 'zeta', lookup });
   assert.ok(other.ok && other.collection.isKnown('b:zeta:mine') && !other.collection.isKnown('b:acme:mine'));
@@ -320,10 +323,11 @@ test('field descriptors: each kind accepts a good value and refuses bad ones, wi
   const text: FieldDescriptor = { kind: 'text', key: 'name', label: 'Name', maxLength: 10 };
   assert.deepEqual(field(text, 'Oak & ash'), []);
   assert.deepEqual(field(text, '<script>'), [{ path: 'name', message: 'must be plain text: no < or >' }]);
-  assert.deepEqual(field(text, 'a\u0007b', 'own[0].name'), [{ path: 'own[0].name', message: 'must not contain control characters' }]);
+  assert.deepEqual(field(text, 'a\u0007b', 'own[0].name'), [{ path: 'own[0].name', message: 'must not contain control or text-direction characters' }]);
   assert.equal(field(text, 'x'.repeat(11)).length, 1);
   assert.equal(field(text, '  ').length, 1);
   assert.equal(field(text, 4).length, 1);
+  for (const bad of ['a\u202eb', 'a\u2066b', 'a\u200fb', 'a\u061cb']) assert.equal(field(text, bad).length, 1, 'text direction ' + bad.charCodeAt(1).toString(16));
   assert.equal(field(text, undefined)[0]?.message, 'is required');
   const code: FieldDescriptor = { kind: 'code', key: 'code', label: 'Code', maxLength: 8 };
   assert.deepEqual(field(code, 'H1318_ST.9-a'.slice(0, 8)), []);
@@ -346,5 +350,8 @@ test('field descriptors: each kind accepts a good value and refuses bad ones, wi
   assert.deepEqual(field(optional, undefined), []);
   const number: FieldDescriptor = { kind: 'number', key: 'thickness', label: 'T', unit: 'mm', min: 10, max: 40, step: 1 };
   assert.deepEqual(field(number, 18), []);
-  for (const bad of [9, 41, NaN, '18', undefined]) assert.equal(field(number, bad).length, 1, String(bad));
+  for (const bad of [9, 41, NaN, '18', undefined, 18.37, 18.5]) assert.equal(field(number, bad).length, 1, String(bad));
+  const tenths: FieldDescriptor = { kind: 'number', key: 'plinth', label: 'P', unit: 'cm', min: 1, max: 15, step: .1 };
+  for (const good of [1, 1.3, 3.3, 7.7, 14.7, 15]) assert.deepEqual(field(tenths, good), [], String(good));
+  for (const bad of [3.35, 1.05, 14.99]) assert.equal(field(tenths, bad).length, 1, String(bad));
 });

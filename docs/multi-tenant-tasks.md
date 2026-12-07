@@ -395,7 +395,7 @@ beyond this section: a collection takes an optional `layerOf` (how an item becom
 `resolveCollection` takes an optional `lookup` that answers choice fields from other collections (B04 supplies it);
 `known` holds every platform **and supplier** item, `offered` only the platform layer unless `allow` names a supplier
 layer or id; own items are referred to by their full id (`b:<business>:<id>`) in `defaults` and `retired`; the result is
-frozen but the platform's items are the registry's own objects and are left as they are; a number field has no
+frozen, an own item at its top level only, and the platform's items are the registry's own objects and are left as they are; a number field has no
 `optional` flag (the other kinds may). B03's codec calls `checkField`, never restating its rules.
 
 **Goal.** One way to declare any library a business may narrow or extend, with the same operations everywhere:
