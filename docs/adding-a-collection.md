@@ -59,8 +59,8 @@ problem, each with a path** (`allow[2]`, `own[0].colour`, `defaults.fronts.kitch
 
 The result has `known` (every platform and supplier item whatever `allow` says, plus the business's own items),
 `offered` (allowed items plus own items, minus retired: registry order, then own order), `get(id)`, `isKnown`,
-`isOffered` and `defaultFor(slot, kind)`. Its own structure is frozen; the platform's items are the registry's objects
-and are left as they are. Own items are always referred to by their full id (`b:acme:oak`).
+`isOffered` and `defaultFor(slot, kind)`. Its own structure is frozen, and an own item at its top level only: the platform's items are the registry's objects
+and are left as they are, and an own item may be built from them. Own items are always referred to by their full id (`b:acme:oak`).
 
 ## Slots, and why defaults are per furniture kind
 
@@ -100,7 +100,7 @@ ownItem: {
 
 Fields are descriptors: `text` (plain, no markup), `code` (`[A-Za-z0-9._-]`), `choice` (the ids of another collection,
 or a fixed list for platform geometry only: a list a business could extend is a collection), `colour` (`#rrggbb`),
-`asset` (`asset:` and a relative path, never a URL), and `number`. `checkField(descriptor, value, lookup)` is the only
+`asset` (`asset:` and a relative path, never a URL), and `number` (in range and on its step from the minimum). `checkField(descriptor, value, lookup)` is the only
 place these rules live: the domain has no zod, so B03's codec calls it rather than restating the rules.
 
 ## Hardware variants mean three different things

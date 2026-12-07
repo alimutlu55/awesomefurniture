@@ -67,8 +67,9 @@ export const CODE_PATTERN = /^[A-Za-z0-9._-]+$/;
 const COLOUR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 const ASSET_PATTERN = /^asset:[a-z0-9_.-]+(?:\/[a-z0-9_.-]+)*$/;
 const MAX_ASSET_LENGTH = 200;
+// Control characters, and the ones that reverse or isolate text direction (a name must display as typed).
 // eslint-disable-next-line no-control-regex
-const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/;
+const HIDDEN_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 
 /** The problems with `value` for this field; none when it is good. `path` names the value in messages (default: the field's key). */
 export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: CollectionLookup, path: string = descriptor.key): FieldProblem[] {
@@ -79,13 +80,16 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
   switch (descriptor.kind) {
     case 'number':
       if (typeof value !== 'number' || !Number.isFinite(value)) return problem('must be a number');
-      return value < descriptor.min || value > descriptor.max ? problem(`must be between ${descriptor.min} and ${descriptor.max}`) : [];
+      if (value < descriptor.min || value > descriptor.max) return problem(`must be between ${descriptor.min} and ${descriptor.max}`);
+      // On the step's grid from the minimum, with room for the rounding of 0.1 cm steps.
+      return Math.abs((value - descriptor.min) / descriptor.step - Math.round((value - descriptor.min) / descriptor.step)) > 1e-6
+        ? problem(`must be a multiple of ${descriptor.step} from ${descriptor.min}`) : [];
     case 'text':
       if (typeof value !== 'string') return problem('must be text');
       if (value.trim() === '') return problem('must not be empty');
       if (value.length > descriptor.maxLength) return problem(`must be at most ${descriptor.maxLength} characters`);
       if (/[<>]/.test(value)) return problem('must be plain text: no < or >');
-      return CONTROL_CHARACTERS.test(value) ? problem('must not contain control characters') : [];
+      return HIDDEN_CHARACTERS.test(value) ? problem('must not contain control or text-direction characters') : [];
     case 'code':
       if (typeof value !== 'string' || value === '') return problem('must be a code of letters, digits, . _ and -');
       if (value.length > descriptor.maxLength) return problem(`must be at most ${descriptor.maxLength} characters`);

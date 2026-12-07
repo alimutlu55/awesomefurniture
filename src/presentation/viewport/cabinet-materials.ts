@@ -57,7 +57,7 @@ export function createCabinetMaterials(resources: Resources, design: Pick<Editor
   const hardwareColor = HANDLE_FINISH_DEFS.find(f => f.key === materials.handleFinish)!.colour;
   const hardware = resources.M(hardwareColor,
     { metalness: materials.handleFinish === 'matte_black' ? .35 : .8, roughness: materials.handleFinish === 'matte_black' ? .75 : .4 });
-  const accessoryColor = ACCESSORY_FINISH_CATALOG.find(f => f.key === materials.internalAccessoryFinish)!.colour;
+  const accessoryColor = ACCESSORY_FINISH_CATALOG.find(f => f.key === materials.internalAccessoryFinish)?.colour;
   const accessory = resources.M(accessoryColor, { metalness: .8, roughness: .4 });
   return { panel, front, door, back, drawer, plinth, hardware, accessory, owned: [...new Set([panel, front, door, back, drawer, plinth, hardware, accessory])] };
 }
