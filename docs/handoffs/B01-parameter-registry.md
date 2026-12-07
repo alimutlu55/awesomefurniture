@@ -13,8 +13,14 @@ and certification all follow from that one declaration.
 Background, in this order:
 1. `CLAUDE.md`: commands, layers, guards, how we work.
 2. `docs/multi-tenant-tasks.md`: the plan. Read "What this delivers", "How everything becomes configurable",
-   "Rules for every task" and the B01 section. Skim the rest so you know what B02–B16 expect from your registry.
+   "Decisions" (D1–D3 shape this task), "Rules for every task" and the B01 section. Skim the rest so you know what
+   B02–B17 expect from your registry.
 3. This handoff. Where it is more precise than the plan, follow this handoff.
+
+**Verify, don't assume.** Every fact below was read from the code at the plan's commit, but code moves. Before you change a
+reader, read it. If the code disagrees with this handoff, follow the code, write down the difference, and report it.
+
+**Set up.** The container may start without dependencies: run `npm ci` first.
 
 ## Branch
 
@@ -63,13 +69,16 @@ The types and the lookup functions, with no entries in this file:
 defineParameter({
   key,            // 'plinthHeight', 'carcassThickness'...
   unit,           // 'cm' | 'mm': the unit the value is SAVED in today. Kitchen settings 'cm', board stock 'mm'.
-  platform,       // { min, max, step }: what can be built at all. step .1 for cm settings, 1 for mm.
+  platform,       // { min, max, step }: what the saved format and the domain accept today. step .1 for cm, 1 for mm.
+  levels,         // where it may be set: ('business' | 'piece' | 'part')[] (plan, D1). Twelve entries here: 'piece';
+                  // shelfThickness also 'part' (a shelf's or divider's thicknessMm). 'business' is used from B05 on.
   saved,          // (design) => number | undefined: the value the design saved, read where it is saved today.
   fallback,       // (design) => number: today's value when nothing is saved (may depend on the unit, the material...).
   range?,         // (design, platformRange) => { min, max }: narrowing for one piece (upTo, plinth heights).
   appliesTo,      // (design) => boolean: whether the setting exists for this piece (today's field visibility).
   group,          // 'kitchen' | 'boards' for now. Later tasks add groups.
   label,          // the field's label today, word for word.
+  field?,         // false for a saved setting that has no editor field today (endPanelThickness). Default true.
   help?,
 })
 ```
@@ -84,7 +93,20 @@ defineParameter({
   today's reader mixes the saved value and the fallback in one function, split it carefully, or keep
   `fallback` = the reader's own default branch. The equivalence test below proves it.
 
-### 2. The entries
+### 2. `src/domain/construction/piece-construction.ts`
+
+`pieceConstruction(design)` returns every applicable parameter's value for the piece in one frozen object
+(`{ plinthHeight: 10, carcassThickness: 18, ... }`), using `param` for each. Later tasks pass this object down instead of
+reading constants (plan, D2).
+
+- **No cache keyed by the design object.** Editor states are changed in place (for example
+  `inspector-presenter.js:74`, `front-actions.ts:44`), so an identity cache would return stale values. Build the object
+  where work on a piece starts and pass it down. If a later task measures a real cost, it adds a cache with an explicit
+  key then.
+- Today's accessors in `carcass.ts` (`wardrobePanelThickness`, `wardrobeShelfThickness`, `plinthOf`) keep their
+  signatures. Do not move their callers in this task.
+
+### 3. The entries
 
 Keep them next to what they describe, imported into one list. For example, `src/domain/kitchen/kitchen-parameters.ts`
 holds the ten kitchen settings and `src/domain/make/board-parameters.ts` holds the board thicknesses. Then
@@ -94,9 +116,21 @@ holds the ten kitchen settings and `src/domain/make/board-parameters.ts` holds t
   `kitchenConstructionRange` becomes `plinthHeight`'s `range`. The visibility rules from `syncKitchenConstruction`
   become `appliesTo`. Move them as they are (including the existing `i.k === 'fridge'` test); do not add new kind
   comparisons.
-- **`carcassThickness`**: `construction.panelThicknessMm`, mm, 18–28 (`WARDROBE_STOCK_MAX_MM`), fallback 18 taken
-  from `PANEL` in `domain/wardrobe/catalog.js` (× 10, not retyped). It applies to wardrobes and storage pieces only,
-  because kitchens are fixed today (`wardrobePanelThickness`). B07 extends it to kitchens: **do not do that here**.
+- **`endPanelThickness` has no field.** It is an older "both sides" value: saved and loaded (`project-codec.ts:124`,
+  `editor-mapper.ts:50`), read by `sidePanelThickness` and `shared-panels.ts:40`, and accepted by
+  `setKitchenConstruction`, but the Size panel shows nine fields, not ten. Register it with `field: false`, so the
+  generated panel still shows the same nine fields.
+- **`carcassThickness`**: `construction.panelThicknessMm`, mm, label `Panel thickness`. Two ranges exist today and both
+  must survive:
+  - the saved format and `constructionOf` accept **18–40** (`project-codec.ts:56` uses `SHELF_THICKNESS_MM`;
+    `constructionOf` uses `validShelfThickness`). That is the platform range;
+  - setting the whole wardrobe's stock is limited to **28** (`WARDROBE_STOCK_MAX_MM`, `make-commands.ts:25`,
+    `wardrobe-shelf-thickness.ts:25`). That is the entry's `range`. (B07 later explains it from the hardware rules.)
+
+  Fallback 18, taken from `PANEL` in `domain/wardrobe/catalog.js` (× 10, not retyped). It applies to wardrobes and
+  storage pieces only, because kitchens are fixed today (`wardrobePanelThickness`). B08 extends it to kitchens: **do
+  not do that here**. The side effects of `setPanelThickness` (a back that nails cannot hold becomes grooved; part
+  overrides are cleared) stay in the command.
 - **`shelfThickness`**: `construction.shelfThicknessMm`, mm, 18–40, fallback today's (`wardrobeShelfThickness`
   without a part).
 - Keep `KITCHEN_CONSTRUCTION_LIMITS`, `kitchenConstructionRange`, `SHELF_THICKNESS_MM` and `validShelfThickness`
@@ -105,10 +139,10 @@ holds the ten kitchen settings and `src/domain/make/board-parameters.ts` holds t
 - The per-part override `thicknessMm` on a shelf or divider is **not** a parameter. It is a local override of
   `shelfThickness` and stays as it is, but its validity check (18–40) reads the `shelfThickness` entry's platform range.
 
-### 3. Consumers read the registry
+### 4. Consumers read the registry
 
 - `kitchen-construction-fields.ts`: build the fields by looping over the entries in group `kitchen`, in today's order
-  with today's labels, and use `param`, `parameterRange` and `appliesTo`. The two hand-written key lists,
+  with today's labels, skipping entries with `field: false`, and use `param`, `parameterRange` and `appliesTo`. The two hand-written key lists,
   `currentConstructionValue` and the visibility chain go away. Keep the slider stepping and `syncResizeFields` as they
   are. The generated DOM must be identical: same order, same attributes (`data-construction`, `aria-label`, `min`,
   `max`).
@@ -118,13 +152,13 @@ holds the ten kitchen settings and `src/domain/make/board-parameters.ts` holds t
   same transforms: raise an old value below min to min, and keep `cornerStrip` 0). Saved JSON is identical.
 - `wardrobe-shelf-thickness.ts`, `make-commands.ts`, `carcass.ts`: read min and max from the entries.
 
-### 4. Field descriptors, small
+### 5. Field descriptors, small
 
 `src/domain/construction/field-descriptors.ts`: only the **number** field descriptor (unit, min, max, step, label,
 help), produced from an entry by one function. `kitchen-construction-fields.ts` uses it to build the
-`sizeControlMarkup` arguments. B02 and B39 will add other descriptor kinds; do not build them now.
+`sizeControlMarkup` arguments. B02 and B42 will add other descriptor kinds; do not build them now.
 
-### 5. Guards and docs
+### 6. Guards and docs
 
 - Add `src/domain/construction/parameter-registry.ts` and the entry files to `REGISTRY_FILES` in
   `scripts/check-architecture.mjs` (line 24).
@@ -148,15 +182,19 @@ New `tests/architecture/parameters.test.ts`:
 1. **Every entry is sound.** It has a unique key, a label, and a unit. Its platform min is below its max. Its step
    divides the range. Its fallback is inside the platform range for every kitchen unit type in `KITCHEN_UNITS` and every
    piece preset in `PIECE_PRESETS` where `appliesTo` is true.
-2. **Equivalence with today.** For every kitchen unit type and preset, and a few wardrobes:
-   - `param(design, key)` equals what `currentConstructionValue` returned before the change (compute the expected
-     values with the old reader functions directly in the test);
-   - `parameterRange(design, key)` equals the old `kitchenConstructionRange`;
-   - `appliesTo` equals the old visibility rule.
-3. **Codec round trip.** A design with every parameter saved round-trips byte-identical. The old edge cases still hold:
+2. **Equivalence with today.** The old readers are deleted in commit 3, so record what they return **before** you
+   change anything: in commit 2, a small script writes `tests/fixtures/parameter-baseline.json` from today's code, for
+   every kitchen unit type, every preset and a few wardrobes (including one with `panelThicknessMm: 30` and one with a
+   shelf override). For each piece and key it records the current value (`currentConstructionValue` and the board
+   readers), the range (`kitchenConstructionRange`, and 18–28 / 18–40 for boards) and whether the field is visible
+   (`syncKitchenConstruction`'s rule). The test compares `param`, `parameterRange` and `appliesTo` with that file, and it
+   still runs after the old code is gone. Never re-record it in this task.
+3. **Piece construction.** `pieceConstruction(design)` equals `param` for every applicable key, is frozen, and after a
+   change made in place to the design (`state.w = ...`, `state.plinthHeight = ...`) a new call shows the new value.
+4. **Codec round trip.** A design with every parameter saved round-trips byte-identical. The old edge cases still hold:
    a front saved thinner than min opens at min, and `cornerStrip` 0 stays 0.
-4. **A new parameter costs one declaration.** A test-only entry in a test registry gets a field descriptor, a range, a
-   `param` value and a codec check with no other code.
+5. **A new parameter costs one declaration.** A test-only entry in a test registry gets a field descriptor, a range, a
+   `param` value, a place in `pieceConstruction` and a codec check with no other code.
 
 Run, in proportion (CLAUDE.md "How we work"):
 - `node --import tsx --test tests/architecture/parameters.test.ts tests/architecture/make-construction.test.ts tests/architecture/kitchen.test.ts tests/architecture/corner-joints.test.ts tests/architecture/installation-layout.test.ts tests/architecture/automatic-installation.test.ts tests/architecture/zero-separator-thickness.test.ts`
@@ -169,14 +207,18 @@ Run, in proportion (CLAUDE.md "How we work"):
 ## Acceptance criteria
 
 - [ ] `PARAMETERS` holds the ten kitchen settings, `carcassThickness` and `shelfThickness`. Each declares its unit,
-      platform range, step, where it is saved, its fallback from today's code, `appliesTo`, group and label.
+      platform range, step, levels, where it is saved, its fallback from today's code, `appliesTo`, group and label.
+- [ ] `endPanelThickness` loads, saves and is accepted by the command as today, and has no field.
+- [ ] A wardrobe saved with 30 mm stock opens as 30 mm; the Size field still refuses more than 28 mm with today's message.
+- [ ] `pieceConstruction` exists, with no identity cache, and nothing outside its test calls it yet.
 - [ ] No range number for these settings exists outside the registry entries (grep for `30`, `150`, `270`, `40`, `28`
       near those keys and check).
 - [ ] `kitchen-construction-fields.ts` contains no hand-written key list, label list or visibility chain.
 - [ ] Saved designs are byte-identical after load and save. Golden, baseline hash, buildability, assembly-plan and engine
       tests pass without re-recording.
 - [ ] The kitchen Size panel looks and behaves the same: same fields, order, ranges, messages and slider behaviour.
-- [ ] `parameters.test.ts` covers soundness, equivalence, codec and the test-only parameter.
+- [ ] `parameters.test.ts` covers soundness, equivalence against `parameter-baseline.json`, piece construction, codec and
+      the test-only parameter.
 - [ ] `npm run check` passes.
 - [ ] Docs: `docs/adding-a-parameter.md`, the start of `docs/business-studios.md`, the `CLAUDE.md` row, and the plan
       corrected where needed.
@@ -185,7 +227,8 @@ Run, in proportion (CLAUDE.md "How we work"):
 
 Use small commits in this order. Each commit builds and its tests pass:
 1. Move or rename only, if any (no behaviour change).
-2. Add the registry and the entries, with the soundness and equivalence tests.
+2. Record `parameter-baseline.json` from today's code; add the registry, the entries and `pieceConstruction`, with their
+   tests.
 3. Switch the consumers (fields, command, codec, thickness field) to the registry.
 4. Add the guards, docs and `CLAUDE.md` row.
 
@@ -194,11 +237,12 @@ Commit messages say what changed and why, in plain words. They must not contain 
 ## Not in this task
 
 - No new parameters beyond the twelve listed. Board thickness for kitchens, plinth for wardrobes, backs, fronts and the
-  rest come in B07–B15.
-- No business profile, catalog, collection registry or admin (B02–B05, B39).
+  rest come in B08–B16. Limits that come from the hardware (why 28 mm) come in B07.
+- No business profile, catalog, collection registry or admin (B02–B05, B42). No stamping of new pieces (B05).
 - No storage change: no `construction.params` field yet. It arrives with the first parameter that has no saved field
   today.
-- No change to `wardrobe-planner.js` (B16).
+- No change to `wardrobe-planner.js` (B17).
+- Do not move callers of `PANEL` or the `carcass.ts` accessors to `pieceConstruction` (B08–B10).
 
 ## When you finish
 
