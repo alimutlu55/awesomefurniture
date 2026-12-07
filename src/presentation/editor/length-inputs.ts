@@ -4,7 +4,8 @@ import { currentLengthUnit, onLengthUnitChange } from './length-unit-state';
 /** Number fields that hold a length keep working in centimetres for the rest of the editor: `value`, `valueAsNumber`,
  * `min`, `max` and `step` read and write centimetres, while the field itself shows and takes the unit the person
  * chose. That is the only place a field meets units, so panels, studio and shape fields need no change of their own.
- * A field is a length field when its label shows a unit next to it (`<small>cm</small>`). */
+ * A field follows the display preference when its label shows a unit (`<small>cm</small>`). Fields that take
+ * stock measurements in a fixed unit declare that with `data-fixed-unit`. */
 const ADOPTED = Symbol('lengthInput');
 const NATIVE = Object.getOwnPropertyDescriptors(HTMLInputElement.prototype);
 interface Adopted { show(unit: LengthUnit): void }
@@ -14,7 +15,7 @@ const unitLabel = (input: HTMLInputElement) => {
   const tag = input.parentElement?.querySelector<HTMLElement>('small');
   return tag && /^(cm|mm|in)$/.test(tag.textContent?.trim() ?? '') ? tag : null;
 };
-export const isLengthField = (input: HTMLInputElement) => input.type === 'number' && !!unitLabel(input);
+export const isLengthField = (input: HTMLInputElement) => input.type === 'number' && !input.hasAttribute('data-fixed-unit') && !!unitLabel(input);
 
 /** Makes one field a length field. The text already in it is centimetres (it was just built by the panel). */
 export function adoptLengthInput(input: HTMLInputElement): void {

@@ -44,11 +44,6 @@ svg.kitchen-art{filter:none}
 /* The existing outline controls and dimensions share Size. Other furniture keeps its size fields. */
 .cabinet-shape-controls{display:none}
 #left[data-shaped] #sliders,#left:not([data-shaped]) #wardrobe-size-drawing{display:none}
-#pop2:is([data-add-context],:has([data-category]:not([data-category="shelves"])[aria-pressed="true"])) .add-shelf-stock{display:none}
-#pop2 .add-shelf-stock label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mute);font-size:13px}
-@media (max-width:900px){
- #app.adding:has(#pop2:not([data-add-context]):not(:has([data-category]:not([data-category="shelves"])[aria-pressed="true"])) .add-shelf-stock:not([hidden])){--catalog-height:min(260px,48vh)}
-}
 /* Add furniture: the chosen kind's tab stays dark under the pointer. */
 #pop2 .mobile-add-categories button[aria-pressed="true"]:hover{background:var(--ink);color:var(--panel)}
 :host([data-theme="dark"]) #pop2 .mobile-add-categories button[aria-pressed="true"]:hover{background:#fff;color:#181c24}

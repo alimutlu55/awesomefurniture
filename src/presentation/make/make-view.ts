@@ -383,7 +383,7 @@ export function createMakeView(ports: MakeViewPorts) {
   }
   lifetime.observe(new MutationObserver(() => { if (st.panel !== 'closed' && !panel.classList.contains('show')) { st.panel = 'closed'; filming(); pressed(); } }),
     panel, { attributes: true, attributeFilter: ['class'] });
-  bindMakeInput({ dom, lifetime, resources, app, panel, st, player, studio, showFilm, studioAction, select, step, leaveStudio, close, historyChanged, construct, toast: ports.toast,
+  bindMakeInput({ dom, lifetime, resources, app, panel, st, player, studio, showFilm, studioAction, select, step, leaveStudio, close, historyChanged, construct,
     note: n => ports.note?.(n), film: filmFacts });
   // Changing between Studio and Furniture leaves Make.
   listen(dom.$('#view-modes'), 'click', () => close('view_mode'), true);

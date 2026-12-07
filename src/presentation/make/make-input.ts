@@ -2,7 +2,7 @@ import type { AssemblyExit, MakeExit } from '../../domain/analytics/analytics-ev
 import type { FilmFacts, MakeNote } from '../../application/analytics/make-usage';
 import type { MakePlayer } from './make-player';
 import type { MakeViewPorts } from './make-view.ports';
-import { BACK_FIXINGS, JOINT_SYSTEMS, validShelfThickness } from '../../domain/make/make-construction';
+import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 
 type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 interface Host {
@@ -22,7 +22,6 @@ interface Host {
   close(exit?: MakeExit): void;
   historyChanged(e: Event): void;
   construct(change: Parameters<MakeViewPorts['setConstruction']>[1]): boolean;
-  toast(message: string): void;
   /** Product analytics: a note of what was done, and where the assembly film stands. */
   note(note: MakeNote): void;
   film(): FilmFacts;
@@ -52,15 +51,6 @@ export function bindMakeInput(host: Host) {
     const joints = JOINT_SYSTEMS.find(v => v === choice?.joints), back = BACK_FIXINGS.find(v => v === choice?.back);
     if (joints && host.construct({ joints })) host.note({ kind: 'construction', setting: 'joints', value: joints });
     if (back && host.construct({ back })) host.note({ kind: 'construction', setting: 'back', value: back });
-  });
-  listen(panel, 'submit', e => {
-    const form = e.target as HTMLFormElement;
-    if (!form.matches('[data-shelf-thickness]')) return;
-    e.preventDefault();
-    const input = form.elements.namedItem('thickness') as HTMLInputElement, mm = input.valueAsNumber;
-    if (!validShelfThickness(mm) || mm === Number(input.defaultValue)) return;
-    if (host.construct({ shelfThicknessMm: mm })) host.note({ kind: 'construction', setting: 'shelf_thickness_mm', value: String(mm) });
-    else host.toast('That shelf thickness does not fit the current layout');
   });
   // The page hidden or shown while Make is open: a visit is summed up before the page may close. On the window, while
   // capturing, so it is queued before the analytics client sends its queue for the same event.

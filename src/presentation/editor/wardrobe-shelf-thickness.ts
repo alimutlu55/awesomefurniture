@@ -11,20 +11,19 @@ type Ports = Pick<BindCabinetDimensionsPorts, 'dom' | 'model' | 'lifetime'> & {
   report(message: string): void;
 };
 
-/** The shelf catalogue and Size panels edit the same stock choice. */
+/** The wardrobe and shelf Size panels edit the same stock choice. */
 export function bindWardrobeShelfThickness({ dom, model, lifetime, apply, changed, report }: Ports) {
   const { min, max } = SHELF_THICKNESS_MM;
-  const add = dom.$('#pop2').querySelector('.mobile-add-categories')!;
-  const fields = [dom.$('#sliders'), add, dom.$('#pop3').querySelector('.item-size-pair')!, dom.$('#pop4').querySelector('.item-size-pair')!]
+  const fields = [dom.$('#sliders'), dom.$('#pop3').querySelector('.item-size-pair')!, dom.$('#pop4').querySelector('.item-size-pair')!]
     .map((anchor, index) => {
       const row = dom.document.createElement('div');
-      const inspector = index >= 2;
-      row.className = inspector ? 'item-size-pair' : index === 1 ? 'add-shelf-stock' : 'wardrobe-shelf-stock';
+      const inspector = index > 0;
+      if (inspector) row.className = 'item-size-pair';
       row.hidden = true;
       const label = inspector ? 'Shelf thickness for this wardrobe' : 'Shelf thickness';
       const [rowClass, fieldClass] = inspector ? ['item-size-label', 'item-size-field'] : ['size-row', 'size-field'];
       row.innerHTML = `<label class="${rowClass}"><span>${label}</span><span class="${fieldClass}">`
-        + `<input type="number" step="1" min="${min}" max="${max}" inputmode="numeric" aria-label="${label} (mm)"><small>mm</small></span></label>`;
+        + `<input type="number" data-fixed-unit="mm" step="1" min="${min}" max="${max}" inputmode="numeric" aria-label="${label} (mm)"><small>mm</small></span></label>`;
       anchor.after(row);
       const input = row.querySelector('input')!;
       bindSizeNumber({ input, lifetime, commit: value => {
@@ -41,7 +40,7 @@ export function bindWardrobeShelfThickness({ dom, model, lifetime, apply, change
   function render() {
     const { state } = model.activeCabinet(), wardrobe = model.scene.wardrobes.length > 0 && !isKitchen(state);
     const item = state.secs[state.sel]?.[state.item], divider = state.dividers[state.divider];
-    const visible = [wardrobe, wardrobe, wardrobe && hasTrait(item?.k, 'openShelf'), wardrobe && divider?.orientation === 'horizontal'];
+    const visible = [wardrobe, wardrobe && hasTrait(item?.k, 'openShelf'), wardrobe && divider?.orientation === 'horizontal'];
     const mm = String(wardrobeShelfThickness(state) * 10);
     fields.forEach(({ row, input }, i) => { row.hidden = !visible[i]; input.value = mm; });
   }
