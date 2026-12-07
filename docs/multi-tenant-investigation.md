@@ -1,8 +1,9 @@
 # FurniDraw as a multi-tenant furniture platform: investigation
 
 Status: investigation only, nothing implemented. Written 2026-12-07 against `b66b64d`.
-The ordered work items with acceptance criteria are in [multi-tenant-tasks.md](multi-tenant-tasks.md); the product direction
-and the platform frameworks around tenancy are in [platform-foundations.md](platform-foundations.md).
+The plan is [multi-tenant-tasks.md](multi-tenant-tasks.md). It is scoped to what businesses asked for (their construction
+details, materials and accessories, for their clients to design kitchens, laundry rooms and dressings). Sections here on
+prices, journeys, integrations and admin beyond that are background, not planned work.
 Scope: the whole `src/` tree (about 80,000 lines of TypeScript and checked JavaScript), `supabase/migrations`,
 `wrangler.jsonc`, `public/_headers`, and the docs this repository keeps (`architecture.md`, `engine.md`,
 `furniture.md`, `supabase-architecture.md`, `product-strategy.md`, `credits.md`, `languages.md`).
