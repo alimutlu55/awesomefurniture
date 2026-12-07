@@ -148,7 +148,9 @@ export const SLIDING_PROFILE_ENTRY: HardwareEntry = {
   rules: {
     clearanceMm: {},
     boardThicknessMm: { min: 4, max: 10, standard: [4, 10] },
-    frameProfileMm: { stileMm: 44, railMm: 36, transomMm: 24, depthMm: 32, infillMm: { board: 10, glass: 4 }, engageMm: 8 },
+    // A slim frame, as current systems are (Raumplus S1200, IKEA PAX frames): a 19 mm face on the handle profiles and
+    // rails (19 mm straight frame profile, Technik für Möbel aluminium profile catalogue), a 12 mm transom.
+    frameProfileMm: { stileMm: 19, railMm: 19, transomMm: 12, depthMm: 32, infillMm: { board: 10, glass: 4 }, engageMm: 8 },
     costEur: 11,
   },
   drilling: [],
