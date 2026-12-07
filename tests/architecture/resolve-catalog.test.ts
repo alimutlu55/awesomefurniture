@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { defineCollection } from '../../src/domain/catalog/collection-registry';
+import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
+import { defineCollection, platformEntries } from '../../src/domain/catalog/collection-registry';
+import { COLLECTIONS, collection } from '../../src/domain/catalog/collections';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { resolveCatalog, type CatalogResult } from '../../src/domain/catalog/resolve-catalog';
+import { PARAMETERS } from '../../src/domain/construction/parameters';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
 import { FURNITURE, type FurnitureModule } from '../../src/domain/furniture/furniture';
 
@@ -25,4 +32,217 @@ test('resolveCollection reads the defaults of a supplied furniture kind', () => 
   const resolved = resolveCollection(thirdKindCollection, {}, { business: 'biz', kinds: [...FURNITURE, thirdKind] });
   assert.ok(resolved.ok);
   assert.equal(resolved.collection.defaultFor('piece', thirdKind.key), '97');
+});
+
+const empty = { schemaVersion: 1 } as const;
+
+function catalogOf(result: CatalogResult) {
+  if (!result.ok) assert.fail(JSON.stringify(result.problems));
+  return result.catalog;
+}
+
+function paths(result: CatalogResult) {
+  assert.ok(!result.ok);
+  return result.problems.map(problem => problem.path);
+}
+
+test('the public profile uses all platform entries and defaults and is cached on first use', () => {
+  const catalog = platformCatalog();
+  assert.strictEqual(platformCatalog(), catalog);
+  const business = catalogOf(resolveCatalog(empty, { business: 'biz' }));
+  for (const entry of COLLECTIONS) {
+    const expected = platformEntries<unknown>(entry);
+    for (const result of [catalog, business]) {
+      const resolved = result.collections.get(entry.key);
+      assert.deepEqual(resolved.known.map(item => item.id), expected.map(item => item.id), entry.key);
+      assert.deepEqual(resolved.offered.map(item => item.id), expected.filter(item => item.layer === 'platform').map(item => item.id), entry.key);
+      for (const module of FURNITURE) for (const slot of entry.slots) {
+        const expectedDefault = slot.kinds(module.key) ? slot.platformDefault(module.newDesign()) : undefined;
+        assert.equal(resolved.defaultFor(slot.key, module.key), expectedDefault, `${entry.key}.${slot.key}.${module.key}`);
+      }
+    }
+  }
+  for (const parameter of PARAMETERS) {
+    const { min, max } = parameter.platform;
+    for (const result of [catalog, business]) {
+      const resolved = result.parameters.get(parameter.key);
+      assert.equal(resolved.key, parameter.key);
+      assert.equal(resolved.parameter, parameter);
+      assert.deepEqual(resolved.range, { min, max });
+      for (const module of FURNITURE) assert.equal(resolved.defaultFor(module.key), undefined);
+    }
+  }
+});
+
+function fixture(business: string) {
+  const json = readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8');
+  return catalogOf(resolveCatalog(deserializeBusinessProfile(json), { business }));
+}
+
+test('business fixtures resolve to their own offers and workshop defaults', () => {
+  const minimal = fixture('minimal');
+  const offers = [
+    ['materials', ['kronospan-k7166-bs', 'kronospan-k7166-bs-backing-6']],
+    ['handle-finishes', ['matte_black']], ['front-styles', ['shaker']], ['handles', ['knob']],
+    ['furniture-kinds', ['wardrobe']],
+  ] as const;
+  for (const [key, ids] of offers) {
+    assert.deepEqual(minimal.collections.get(key).offered.map(item => item.id).sort(), [...ids].sort(), key);
+  }
+  assert.deepEqual(minimal.collections.get('materials').known.map(item => item.id), platformEntries<unknown>(collection('materials')).map(item => item.id));
+
+  const joinery = fixture('joinery');
+  assert.ok(joinery.collections.get('materials').isKnown('kronospan-5981-bs'));
+  assert.ok(!joinery.collections.get('materials').isOffered('kronospan-5981-bs'));
+  const plinth = joinery.parameters.get('plinthHeight');
+  assert.deepEqual(plinth.range, { min: 10, max: 16 });
+  assert.equal(plinth.defaultFor('kitchen'), 12);
+  assert.equal(plinth.defaultFor('wardrobe'), undefined);
+
+  const kitchen = fixture('kitchen-studio');
+  assert.deepEqual(kitchen.collections.get('kitchen-units').offered.map(item => item.id).sort(), ['base', 'tall', 'upper']);
+  assert.deepEqual(kitchen.collections.get('kitchen-presets').offered.map(item => item.id).sort(), ['base', 'drawers', 'tall', 'upper']);
+});
+
+test('refusals report every section problem with its full path', () => {
+  assert.deepEqual(paths(resolveCatalog({
+    ...empty,
+    studio: { name: '<name>' },
+    parameters: { plinthHeight: { max: 31 }, fridgeSplit: {} },
+    collections: { invented: {} },
+  }, { business: 'bad id' })), ['business', 'studio.name', 'parameters.plinthHeight.max', 'parameters.fridgeSplit', 'collections.invented']);
+
+  assert.deepEqual(paths(resolveCatalog({
+    ...empty,
+    collections: { materials: {
+      allow: ['no-such-item'], defaults: { fronts: { kitchen: 'egger-w1100-st9' } }, retired: ['invented'],
+    } },
+  }, { business: 'biz' })).filter(path => ['collections.materials.allow[0]', 'collections.materials.retired[0]',
+    'collections.materials.defaults.fronts.kitchen'].includes(path)),
+  ['collections.materials.allow[0]', 'collections.materials.retired[0]', 'collections.materials.defaults.fronts.kitchen']);
+});
+
+test('the business id is reported only once even when collections run', () => {
+  assert.deepEqual(paths(resolveCatalog(empty, { business: 'bad id' })), ['business']);
+});
+
+test('direct callers get shape and unknown-key problems rather than exceptions', () => {
+  const invalid = {
+    ...empty,
+    studio: { name: 'Studio', unknown: true },
+    parameters: { plinthHeight: { defaults: null } },
+    collections: { materials: { allow: 'all', defaults: { fronts: null } } },
+    unknown: true,
+  } as unknown as BusinessProfile;
+  assert.deepEqual(paths(resolveCatalog(invalid, { business: 'biz' })), [
+    'unknown', 'studio.unknown', 'parameters.plinthHeight.defaults', 'collections.materials.allow', 'collections.materials.defaults.fronts',
+  ]);
+});
+
+const available = { id: 'plain', allowed: true };
+const restricted = { id: 'restricted', allowed: false };
+const a = defineCollection({
+  key: 'a', label: 'A', items: () => [available, restricted],
+  idOf: item => item.id, labelOf: item => item.id,
+  slots: [{ key: 'finish', label: 'Finish', kinds: () => true, platformDefault: () => undefined, accepts: item => item.allowed }],
+  ownItem: {
+    fields: [{ key: 'name', kind: 'text', label: 'Name', maxLength: 20 }],
+    build: (_, id) => ({ id, allowed: true }),
+    check: item => item.id.endsWith(':broken') ? [{ path: 'name', message: 'invalid finish name' }] : [],
+  },
+});
+
+function referTo<const Key extends string>(key: Key, target: string, slot = 'finish') {
+  return defineCollection({
+    key, label: key, items: () => [],
+    idOf: (item: { id: string }) => item.id, labelOf: item => item.id,
+    ownItem: {
+      fields: [{ key: 'finish', kind: 'choice', label: 'Finish', from: { collection: target, slot } }],
+      build: (_, id) => ({ id }),
+    },
+  });
+}
+
+const b = referTo('b', 'a');
+
+function withFinish(finish: string, id = 'x') {
+  return { ...empty, collections: {
+    a: { own: [{ id, name: 'Oak' }], retired: ['plain'] },
+    b: { own: [{ id: 'pull', finish }] },
+  } };
+}
+
+test('dependent collections can use own items and retired platform items in any registry order', () => {
+  for (const collections of [[a, b], [b, a]]) {
+    for (const finish of ['b:biz:x', 'plain']) {
+      const { collections: resolved } = catalogOf(resolveCatalog(withFinish(finish), { business: 'biz', registries: { collections } }));
+      assert.ok(resolved.get('b').isOffered('b:biz:pull'));
+      assert.ok(resolved.get('a').isKnown('plain'));
+      assert.ok(!resolved.get('a').isOffered('plain'));
+    }
+  }
+});
+
+test('dependent lookups reject an unknown id, an unacceptable item or an unknown slot', () => {
+  for (const [finish, dependent] of [['unknown', b], ['restricted', b], ['plain', referTo('b', 'a', 'unknown')]] as const) {
+    assert.deepEqual(paths(resolveCatalog(withFinish(finish), { business: 'biz', registries: { collections: [dependent, a] } })),
+      ['collections.b.own[0].finish']);
+  }
+});
+
+test('a failed own item retains its requested id for dependent lookups', () => {
+  const options = { business: 'biz', registries: { collections: [b, a] } };
+  assert.deepEqual(paths(resolveCatalog(withFinish('b:biz:broken', 'broken'), options)), ['collections.a.own[0].name']);
+  assert.deepEqual(paths(resolveCatalog(withFinish('unknown', 'broken'), options)), ['collections.a.own[0].name', 'collections.b.own[0].finish']);
+});
+
+test('collection dependencies reject missing targets, self-references and cycles', () => {
+  for (const [collections, message] of [
+    [[referTo('a', 'missing')], /a.*missing/],
+    [[referTo('a', 'a')], /a.*a/],
+    [[referTo('a', 'b'), b], /a.*b.*a/],
+  ] as const) {
+    assert.throws(() => resolveCatalog(empty, { business: 'biz', registries: { collections } }), message);
+  }
+  assert.doesNotThrow(platformCatalog);
+});
+
+test('catalog-owned data is frozen and borrowed objects are left alone', () => {
+  const profile = { ...empty, studio: { name: 'Studio' }, parameters: { plinthHeight: { defaults: { kitchen: 12 } } } };
+  const catalog = catalogOf(resolveCatalog(profile, { business: 'biz' }));
+  const materials = catalog.collections.get('materials');
+  const material = materials.known[0]!;
+  const plinth = catalog.parameters.get('plinthHeight');
+  const source = collection('materials').items()[0]!;
+  assert.equal(material.item, source);
+  assert.equal(material.item.id, material.id);
+  assert.equal(plinth.parameter.platform, PARAMETERS.find(parameter => parameter.key === 'plinthHeight')?.platform);
+  for (const value of [catalog, catalog.studio, catalog.parameters, catalog.collections, plinth, plinth.range,
+    materials, materials.offered, materials.known, material, material.picture]) {
+    assert.ok(Object.isFrozen(value));
+  }
+  for (const value of [profile, profile.studio, profile.parameters.plinthHeight.defaults, source, plinth.parameter.platform]) {
+    assert.ok(!Object.isFrozen(value));
+  }
+  assert.notStrictEqual(catalog.studio, profile.studio);
+  profile.parameters.plinthHeight.defaults.kitchen = 16;
+  assert.equal(plinth.defaultFor('kitchen'), 12);
+});
+
+test('catalog lookups use collection keys, item ids and every parameter key', () => {
+  const { collections, parameters } = platformCatalog();
+  const materials = collections.get('materials');
+  const entry = materials.known[0]!;
+  assert.strictEqual(materials.get(entry.id), entry);
+  assert.equal(materials.get('unknown'), undefined);
+  assert.throws(() => collections.get('unknown'), /Unknown collection unknown/);
+  assert.throws(() => parameters.get('unknown'), /Unknown parameter unknown/);
+  assert.equal(parameters.get('fridgeSplit').key, 'fridgeSplit');
+});
+
+test('the catalog passes supplied kinds through to collection defaults', () => {
+  const catalog = catalogOf(resolveCatalog(empty, {
+    business: 'biz', registries: { kinds: [...FURNITURE, thirdKind], collections: [thirdKindCollection] },
+  }));
+  assert.equal(catalog.collections.get(thirdKindCollection.key).defaultFor('piece', thirdKind.key), '97');
 });

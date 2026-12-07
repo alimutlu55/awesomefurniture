@@ -53,6 +53,8 @@ export type ResolveResult<T> =
 export const OWN_ID_FIELD: CodeFieldDescriptor = { kind: 'code', key: 'id', label: 'Id', maxLength: 40 };
 const BUSINESS_FIELD: CodeFieldDescriptor = { kind: 'code', key: 'business', label: 'Business', maxLength: 40 };
 
+export const checkBusinessId = (id: string) => checkField(BUSINESS_FIELD, id, () => false);
+
 export const ownItemId = (business: string, id: string) => `b:${business}:${id}`;
 
 const matcher = (pattern: string): ((id: string) => boolean) => {
@@ -70,13 +72,18 @@ function deepFreeze<V>(value: V): V {
   return value;
 }
 
+function freezeEntry<T>(entry: CollectionEntry<T>): CollectionEntry<T> {
+  const picture = entry.picture && Object.freeze({ ...entry.picture });
+  return Object.freeze({ ...entry, picture });
+}
+
 export function resolveCollection<T>(collection: Collection<T>, choice: CollectionChoice, options: ResolveOptions): ResolveResult<T> {
   const problems: FieldProblem[] = [];
   const add = (path: string, message: string) => { problems.push({ path, message }); };
   const lookup = options.lookup ?? (() => false);
-  problems.push(...checkField(BUSINESS_FIELD, options.business, lookup));
+  problems.push(...checkBusinessId(options.business));
 
-  const platform = platformEntries(collection);
+  const platform = platformEntries(collection).map(freezeEntry);
 
   // Own items: checked field by field, then by the collection's own rules.
   const own: CollectionEntry<T>[] = [];
@@ -105,7 +112,10 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
         if (collection.idOf(item) !== full) { add(at, 'the item was not built with the id it was given'); return; }
         const found = definition.check?.(item) ?? [];
         for (const p of found) add(p.path ? `${at}.${p.path}` : at, p.message);
-        if (found.length === 0) own.push({ id: full, label: collection.labelOf(item), picture: collection.pictureOf?.(item), layer: 'own', item: Object.freeze(item) });
+        if (found.length === 0) {
+          own.push(freezeEntry({ id: full, label: collection.labelOf(item), picture: collection.pictureOf?.(item),
+            layer: 'own', item: Object.freeze(item) }));
+        }
       } catch (error) {
         add(at, error instanceof Error ? error.message : 'could not be built');
       }
@@ -113,7 +123,6 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   }
 
   const known = [...platform, ...own];
-  for (const entry of known) Object.freeze(entry);
   const byId = new Map(known.map(entry => [entry.id, entry] as const));
 
   // Allow: ids, globs and layers over the platform's items. An entry that matches nothing is a typo, never an empty list.
@@ -162,15 +171,15 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       else if (slot.accepts && !slot.accepts(byId.get(id)!.item)) add(at, `the ${slotKey} slot does not accept "${id}"`);
     }
   }
-  const defaults: Record<string, Record<string, string>> = {};
+  const defaults: Record<string, Record<string, string>> = Object.create(null);
   for (const slot of collection.slots) {
     for (const kind of kinds) {
       if (!slot.kinds(kind)) continue;
       const business = chosen[slot.key]?.[kind], platformId = business === undefined ? slot.platformDefault(newDesign(kind)) : undefined;
-      if (business !== undefined) { (defaults[slot.key] ??= {})[kind] = business; continue; }
+      if (business !== undefined) { (defaults[slot.key] ??= Object.create(null))[kind] = business; continue; }
       if (platformId === undefined) continue;
       if (!offeredIds.has(platformId)) add(`defaults.${slot.key}.${kind}`, `the platform default ${platformId} is not offered; choose one`);
-      else (defaults[slot.key] ??= {})[kind] = platformId;
+      else (defaults[slot.key] ??= Object.create(null))[kind] = platformId;
     }
   }
 
