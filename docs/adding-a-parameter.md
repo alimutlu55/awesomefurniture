@@ -2,8 +2,8 @@
 
 A **parameter** is a construction number a woodwork business could choose differently: a board thickness, the plinth
 height, a front's thickness, the allowance at a corner. It is declared **once**, as one entry in the parameter
-registry, and the saved design, the editor field, the project codec and (in later tasks) the business profile, the
-admin form and certification all follow from that entry. The plan is [multi-tenant-tasks.md](multi-tenant-tasks.md);
+registry, and the saved design, the editor field, the project codec and the business profile follow from that entry. The admin
+form and certification will use it as well. The plan is [multi-tenant-tasks.md](multi-tenant-tasks.md);
 the overview is [business-studios.md](business-studios.md).
 
 **The rule:** a new construction number is declared here, never as a loose constant. If a value could be different in
@@ -24,7 +24,7 @@ another company's workshop, it is a parameter. (Maths, physics, unit conversions
 
 ```ts
 export const WORKTOP_THICKNESS = defineParameter({
-  key: 'worktopThickness', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Worktop thickness', belowMin: 'raise',
+  key: 'worktopThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Worktop thickness', belowMin: 'raise',
   platform: { min: 1, max: 15, step: .1 },
   saved: d => d.worktopThickness,
   fallback: d => worktopThickness({ ...d, worktopThickness: undefined }),
@@ -39,7 +39,7 @@ Then add it to the list in its entry file and, if it is a new file, to `paramete
 | `key` | The permanent name. A saved business profile will use it, so it is never renamed without a profile migration. |
 | `unit` | The unit the value is **saved** in today: `cm` for the kitchen settings, `mm` for board stock. Convert with `toMillimetres` / `fromMillimetres`. |
 | `platform` | `{ min, max, step }`: what the saved format and the domain accept. A business may choose only inside it. |
-| `levels` | Where it may be set: `business` (from B05), `piece`, `part` (a shelf's or divider's own value). |
+| `levels` | Where it may be set: `business` (a profile default, applied to new pieces from B05), `piece`, `part` (a shelf's or divider's own value). |
 | `saved` | The value the design saved, read **where it is saved today** (`undefined` when none). Do not add a design field for a new parameter without a reason; the plan keeps new ones in `construction.params` from B08. |
 | `fallback` | The value when nothing is saved. **A call to today's function**, never a retyped number. Where an old reader mixed the two, split it (`saved` reads the field; `fallback` calls the reader with the field cleared). |
 | `range` | Narrows the platform range for one piece (a grille no wider than the unit; the heights a unit is made in). Optional. |
@@ -50,9 +50,21 @@ Then add it to the list in its entry file and, if it is a new file, to `paramete
 
 `param(design, key)` is `saved ?? fallback`. A business's default will sit between the two (B05); that change touches only `param`.
 
+## When to add the business level
+
+Use `business` when the setting is a workshop standard and applies to a new piece of at least one furniture kind.
+Plinth height, corner allowance, front thickness and worktop thickness are workshop standards. Carcass and shelf
+thickness describe the board stock a workshop buys. The profile takes one range and defaults by furniture kind.
+
+Keep left and right panel thickness at piece level. A value of zero means the panel is absent, so a positive default
+would add panels to every new unit. The legacy `endPanelThickness` controls both sides and has no editor field.
+Ventilation width and height depend on the unit they fit into. `fridgeSplit` depends on the fitted fridge. The plan
+revisits end panels and ventilation in B15 and gives fridge dimensions to appliance models in B47.
+
 ## What follows from the entry
 
 - **The editor field**: `numberField(parameter)` gives the descriptor; the kitchen Size panel loops over the `kitchen` group, so a new kitchen entry with a field appears there, in order, with its range and visibility.
+- **The business profile** accepts entries with the `business` level automatically. The codec uses `numberField(parameter)` and declines out-of-range values.
 - **The saved file**: `parameterSchema(parameter)` gives the codec's rule for the value.
 - **The piece's construction**: `pieceConstruction(design)` includes it where `appliesTo` is true.
 - **The command that changes it** keeps its own effects (what else moves when the value does). The range check reads `parameterRange`.

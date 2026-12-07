@@ -444,9 +444,9 @@ frozen, an own item at its top level only, and the platform's items are the regi
 **Do.**
 - `src/domain/catalog/business-profile.ts`: a profile with `schemaVersion: 1` and three optional sections, each
   **derived from a registry**, never hand-listed:
-  - `studio`: name, logo (`asset:` reference), accent colour, the default length unit (`LENGTH_UNITS`) and the default
-    language (one of the app's existing languages, `APP_LANGUAGES`, moved to the domain first), declared as field
-    descriptors so the admin draws them;
+  - `studio`: fields declared in `STUDIO_FIELDS` for the generated admin. A name is required when the section is
+    present. Logo (`asset:` reference), accent colour, default length unit (`LENGTH_UNITS`) and default language
+    (`APP_LANGUAGES`, moved to the domain) are optional;
   - `parameters`: per parameter with the `business` level, one range (`min`, `max`) and defaults **per furniture kind**
     (`defaults[kind]`), accepted only for kinds whose new piece the parameter applies to;
   - `collections`: per collection key, B02's `CollectionChoice` (`allow`, `own`, `defaults[slot][kind]`, `retired`).
@@ -459,13 +459,13 @@ frozen, an own item at its top level only, and the platform's items are the regi
 - `src/infrastructure/serialization/business-profile-codec.ts`: zod, strict, generated from the registries in the style
   of `project-codec.ts`. It checks **shape and field values**: unknown keys, types, platform range and step, plain
   text, `#rrggbb`, `asset:` references, an own item on a collection that takes none, slots and kinds that do not exist.
-  Value rules are domain checks (`checkField` and the section checks), never restated in zod. **Meaning** (an `allow`
-  entry that matches nothing, a default not offered, an unknown retired id) is `resolveCollection`'s, called by B04.
+  Value rules come from `checkField` and the domain section checks. The codec caps JSON at 2 MB in UTF-8 (D11).
+  B04 calls `resolveCollection` to match allow entries, check whether a default is offered and look up retired IDs.
 - The placeholder fixtures in `tests/fixtures/businesses/` with a README; values for things registered later are added
-  by the task that registers them.
+  by the task that registers them. `minimal` uses wardrobes until dressings are registered in B34.
 
 **Acceptance criteria.**
-- [ ] The fixtures parse, resolve and round-trip.
+- [ ] The fixtures parse, resolve and round-trip byte for byte.
 - [ ] Unknown keys, HTML, raw URLs, bad colours, a value outside the platform range or off its step, a kind a parameter
       does not apply to and a wrong `schemaVersion` fail, each with the field's path.
 - [ ] Registering a test-only parameter or collection makes it valid in a profile with no codec change.
@@ -478,10 +478,11 @@ frozen, an own item at its top level only, and the platform's items are the regi
 
 **Do.**
 - `src/domain/catalog/platform-defaults.ts`: the public app as a profile, generated from the registries.
-- `src/domain/catalog/resolve-catalog.ts`: `resolveCatalog(profile)` applies a profile to the platform, generically:
-  ranges intersect (outside the platform's is an error, never clamped); each collection goes through B02's
-  `resolveCollection` (allow, own items as `b:<business>:<id>`, defaults per slot and kind, retire), whose rules are not
-  repeated here; a parameter default must be in range.
+- `src/domain/catalog/resolve-catalog.ts`: `resolveCatalog(profile, { business })` applies a profile to the platform, generically:
+  the business identity comes from the caller and supplies the namespace for own items. Apply the validated
+  ranges and per-kind defaults, reusing `checkParameterChoice` for any direct domain caller's validation. Each
+  collection goes through B02's `resolveCollection` for allow, own items as `b:<business>:<id>`, defaults per slot
+  and kind, and retire.
 - **Known** items (everything that resolves, so saved designs keep opening) and **offered** items (what clients pick),
   in every collection.
 - **Profile migrations (D10).** `src/infrastructure/serialization/business-profile-migrations.ts`: a chain from each
@@ -489,7 +490,7 @@ frozen, an own item at its top level only, and the platform's items are the regi
   fixture through the chain. `docs/adding-a-parameter.md` and `adding-a-collection.md` explain how to rename a key.
 
 **Acceptance criteria.**
-- [ ] `resolveCatalog({ schemaVersion: 1 })` equals the registries item for item and parameter for parameter.
+- [ ] Resolving `{ "schemaVersion": 1 }` equals the registries item for item and parameter for parameter.
 - [ ] Each fixture resolves; `minimal` offers only what it allows.
 - [ ] Widening, an unknown id, a default not offered and an own item that fails its checks each fail with a path.
 - [ ] A test renames a parameter key; an older profile using the old key migrates and resolves the same.
