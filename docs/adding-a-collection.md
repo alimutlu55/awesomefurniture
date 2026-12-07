@@ -1,0 +1,143 @@
+# Adding a collection
+
+A **collection** is a library a woodwork business could narrow or extend: materials, finishes, handles, hinges, interior
+fittings, kitchen unit types, presets, furniture kinds, categories. It is declared **once**, as one `defineCollection`
+next to the registry it reads, and the business profile, the catalog, the pickers, the admin form and certification
+follow from that entry. The plan is [multi-tenant-tasks.md](multi-tenant-tasks.md); the overview is
+[business-studios.md](business-studios.md). Say **collection registry** to keep it apart from `collectionDecors`
+(`domain/materials/decor-collection.ts`), which is a wider set of decors and unrelated.
+
+**The rule:** a list a company could narrow or extend is a collection, never a new hand-written list. A collection
+**reads** today's registry (`items: () => HINGES`): it never retypes an id, a label, a colour or a default.
+
+## Where things are
+
+| File | Holds |
+|---|---|
+| `src/domain/catalog/collection-registry.ts` | The types, `defineCollection`, `collectionRegistry`. No entries. |
+| `src/domain/catalog/resolve-collection.ts` | `resolveCollection(collection, choice, { business })`: the four operations on one collection. |
+| `src/domain/catalog/collections.ts` | Gathers the entries into `COLLECTIONS`; exports `collection(key)`. Registry modules never import it. |
+| `src/domain/materials/material-collections.ts`, `wardrobe/front-collections.ts`, `kitchen/kitchen-collections.ts`, `furniture/furniture-collections.ts` | The entries, next to what they describe. |
+| `src/domain/construction/field-descriptors.ts` | The field kinds (number, text, code, choice, colour, asset) and `checkField`, the only place their rules live. |
+
+## Declaring one
+
+```ts
+export const HINGES_COLLECTION = defineCollection({
+  key: 'hinges', label: 'Hinges',
+  items: () => HINGES,                       // the registry's own objects, in its order
+  idOf: hinge => hinge.key,                  // the id designs already save
+  labelOf: hinge => hinge.name,              // today's name, word for word
+  slots: [{ key: 'doors', label: 'Doors', kinds: everyKind, platformDefault: () => DEFAULT_HINGE }],
+});
+```
+
+| Field | Meaning |
+|---|---|
+| `key` | The permanent name, kebab-case. A saved business profile uses it: see "Renaming a key". |
+| `items` | Reads today's registry. Never a copy, never filtered into a new literal. |
+| `idOf`, `labelOf`, `pictureOf` | The id designs save; today's name; a `{ colour: '#rrggbb' }` or `{ image }` where the registry has one. |
+| `layerOf` | Optional. `platform` (default), or `supplier:<name>` for a maker's shared library (B22). |
+| `slots` | Where a business may choose a default. Absent: no defaults (fittings, units...). |
+| `ownItem` | How a business describes an item of its own. Absent: none yet. |
+
+Every item is presented as `{ id, label, picture?, layer, item }`. `item` is the registry's own object, the same
+reference. `layer` is `platform`, `supplier:<name>` or `own`.
+
+## The four operations
+
+`resolveCollection(collection, choice, { business, lookup? })` is pure. It returns the resolved collection or **every
+problem, each with a path** (`allow[2]`, `own[0].colour`, `defaults.fronts.kitchen`). A business profile (B03) holds
+`choice`; B04's `resolveCatalog` calls this once per collection and never repeats its rules.
+
+| Operation | `choice` | Rule |
+|---|---|---|
+| **Allow** | `allow`: ids, globs (`egger-*`) or layers (`layer:platform`, `layer:supplier:egger`) | Absent: every platform item. An entry that matches nothing is a problem (a typo never empties a list). An explicit empty list offers no platform item. |
+| **Add own** | `own`: values for the collection's own-item fields, each with an `id` | Refused where the collection has no `ownItem`. Each value is checked field by field, then by `check`. Ids follow the code pattern, are unique, and become `b:<business>:<id>`. The business name is a parameter; nothing in `src/` compares it. |
+| **Default** | `defaults[slot][kind]` | The slot must exist and apply to the kind; the item must be offered and accepted by the slot. Where the business sets none, the platform default applies, and if the business does not offer it that is a problem (`defaults.fronts.kitchen: the platform default egger-w1100-st9 is not offered; choose one`). A slot with no platform default has none unless the business sets one. |
+| **Retire** | `retired`: ids | Each id must be known. A retired item stays known (saved designs keep opening), is not offered, and cannot be a default. |
+
+The result has `known` (every platform and supplier item whatever `allow` says, plus the business's own items),
+`offered` (allowed items plus own items, minus retired: registry order, then own order), `get(id)`, `isKnown`,
+`isOffered` and `defaultFor(slot, kind)`. Its own structure is frozen; the platform's items are the registry's objects
+and are left as they are. Own items are always referred to by their full id (`b:acme:oak`).
+
+## Slots, and why defaults are per furniture kind
+
+A slot is a place a default applies: `{ key, label, kinds, accepts?, platformDefault }`.
+
+- `kinds(kind)`: whether the slot exists for a furniture kind (a worktop slot only for kitchens). Ask the registry
+  (`boardFinishGroups`), never a list.
+- `accepts(item)`: whether an item may fill it (a decor whose `allowedZones` includes the zone).
+- `platformDefault(design)`: the id today's code gives a new piece, **read from a new piece of that kind**
+  (`FurnitureModule.newDesign()`), through today's readers (`resolveMaterials`, `resolveFronts`, `resolveHandle`). It is
+  `undefined` where the slot follows another (backing, drawers and backsplash follow the carcass).
+
+Defaults are per kind in every slot because the platform's already differ: a new wardrobe is Oak, a new kitchen unit
+White. A business will want kitchen and dressing defaults apart, so a profile has one shape: `defaults[slot][kind]`.
+`newDesign()` of the kitchen module is the first unit type's; `collections.test.ts` checks every unit type and preset
+starts with the same materials, handles and fronts.
+
+## Layers
+
+Three layers (plan D8): **platform** items (today's registries), **supplier** libraries (a maker's products, entered once
+by the platform for every business, from B22) and a business's **own** items. A business picks from the first two and
+adds only what is truly its own.
+
+## Adding own items to a collection (`ownItem`)
+
+No real collection declares `ownItem` yet. The task that builds a library's own items adds it:
+B19 materials and stocks, B20 finishes and front profiles, B21 hardware and handles, B23 presets and unit types, B24
+categories.
+
+```ts
+ownItem: {
+  fields: [{ kind: 'text', key: 'name', label: 'Name', maxLength: 40 }, { kind: 'colour', key: 'colour', label: 'Colour' }],
+  build: (values, id) => ({ key: id, name: values.name, colour: values.colour }), // the same type as the platform's items
+  check: item => problemsFoundByTheDomainsOwnRules(item),                         // { path, message }[]
+}
+```
+
+Fields are descriptors: `text` (plain, no markup), `code` (`[A-Za-z0-9._-]`), `choice` (the ids of another collection,
+or a fixed list for platform geometry only: a list a business could extend is a collection), `colour` (`#rrggbb`),
+`asset` (`asset:` and a relative path, never a URL), and `number`. `checkField(descriptor, value, lookup)` is the only
+place these rules live: the domain has no zod, so B03's codec calls it rather than restating the rules.
+
+## Hardware variants mean three different things
+
+This is why there is no collection for every `HARDWARE` entry. Variants are:
+
+- **alternatives** a person or a rule chooses between: hinges, handles, sliding gear. A business "default" makes sense
+  only for these;
+- **parts of one set**: the cargo mechanism's frame, two baskets, a front bracket and a locking screw;
+- **sizes or uses chosen by the code**: dowels (standard, short for the sloped roof joint, expanding through a drawer
+  back), screws (each for one job), nails, confirmat, bolt.
+
+Deciding what each entry's variants are, and giving the rest of the hardware its collections, is B21's job.
+
+## Not registered here
+
+- The other hardware (connectors, screws, dowels, runners, legs, brackets, mechanisms...): B21 first decides what each
+  entry's variants are.
+- Glass: glass is materials (`category: 'glass_mirror'`, `glassStyle`); whether glass styles need a collection is B20's call.
+- Material families (`MATERIAL_FAMILIES`): derived from materials; B20.
+- Front reveals (`FRONT_REVEALS_MM`): a number, so a parameter (B13).
+- Possessions and purposes: what people own and the planner's vocabulary, not a business's library.
+- Wall paints, fixtures and furnishings: Studio rooms, outside the businesses' request.
+
+The trouser rack's steel (`#b4b8bd`, `trouser-renderer.ts`) differs from the accessory catalog's `#b9bdc2`; B20 decides
+whether that is a darker render on purpose.
+
+## Renaming a key
+
+A collection key, a slot key and an item id become **permanent once a business saves them** (plan D10). To rename or
+retire one, add a profile migration (B04, `business-profile-migrations.ts`) that maps the old key to the new one, and
+keep the old id loading in saved designs. Never rename a key in place.
+
+## Tests that walk it
+
+`tests/architecture/collections.test.ts`: every collection is sound (unique keys and ids, a label, a layer, pictures that
+are colours or image paths); each reads its registry's own objects in its order; every slot's platform default is an
+item the slot accepts and equals what today's creators give a new piece of every kind and kitchen unit; the real
+collections resolve unchanged; and a test-only collection exercises allow, own items (every field kind), defaults and
+retire with every failure carrying its path. `accessory-finishes.test.ts` keeps the accessory swatches' markup.
