@@ -143,9 +143,9 @@ is what is built and checked. Prices are outside this plan, so a business's cons
 On a business's studio those three-way quotes are hidden, because they would show methods the business does not offer
 (B36).
 
-**D10. Saved profiles survive platform changes.** A parameter, collection or method key becomes permanent once a
-business saves it. Renaming, splitting or retiring a key needs a profile migration, kept like the project codec's
-version handling (`project-codec.ts:247`: unknown versions are rejected, never reset).
+**D10. Saved profiles survive platform changes.** A key stays reserved once a business saves it. Renamed parameter,
+collection and slot keys are retained in `formerKeys`. Splits, unit or meaning changes and structural changes use
+the profile version chain. Unknown versions are rejected. Profile section keys are permanent.
 
 **D11. Settings and items reach the browser in two parts.** The page receives the business's settings and the ids and
 names of its offered items. Item details, pictures and textures load per collection when first needed, so a library of
@@ -184,8 +184,8 @@ business paying, an allowance) are not planned; when one is, it is another featu
    finished task into `develop`, `develop` is then merged into the plan branch (`claude/furnidraw-multitenant-saas-kchlnn`),
    and the next task starts from the plan branch, which holds both the code and the plan. The Overview's *Status* column
    and each task's *Status* line are updated when a task is merged.
-2. **The public app must not change.** It is the business `furnidraw`, whose profile is generated from today's
-   registries, and every parameter's fallback equals today's value. Unless a task says *behaviour change*, these stay
+2. **The public app must stay the same.** Its version-only profile resolves against today's registries, and each
+   parameter keeps its existing fallback. Unless a task says *behaviour change*, these stay
    green **without re-recording**: `tests/architecture/golden.test.ts`, the hashes in
    `tests/fixtures/editor-baseline.json`, `buildability.test.ts`, `assembly-plan.test.ts`, `engine.test.ts`. A task
    that must refresh a hash says so and why.
@@ -508,18 +508,18 @@ into a registry before B26 and B45 add theirs.
   - Collections: each goes through B02's `resolveCollection` (allow, own items as `b:<business>:<id>`, defaults per
     slot and kind, retire), whose rules are not repeated.
 - **Own items that point at another collection** (choice fields): the catalog supplies the lookup.
-  - It answers from the other collection's resolved items, known rather than offered.
-  - Collections resolve in the order their declarations require; a cycle or unknown target is a registry error.
+  - It answers from the other collection's known items and checks the target slot's acceptance rule if named.
+  - Collections resolve in the order their declarations require. A cycle, self-reference or unknown target is a
+    registry error. If a target fails to resolve, dependent lookups can still find platform items and requested own IDs.
 - **Known** items (everything that resolves, so saved designs keep opening) and **offered** items (what clients pick),
   in every collection.
-- **No platform-defaults profile.** The public app is `{ "schemaVersion": 1 }`; `platformCatalog()` resolves it once,
-  on first use.
-  - A per-kind list of parameter defaults would be wrong: today's fallbacks are per piece (a wall unit has no plinth;
-    front thickness follows the front material).
-  - A parameter with no business default has none in the catalog, meaning "use the fallback".
+- **Public catalog.** `platformCatalog()` resolves `{ "schemaVersion": 1 }` on first use and caches it. That profile
+  inherits all registry choices. Parameter defaults stay per piece, so `defaultFor(kind)` returns `undefined` when the
+  piece should use the registered fallback. A wall unit has no plinth, and front thickness follows the front material.
 - **Profile migrations (D10).** `src/infrastructure/serialization/business-profile-migrations.ts`:
   - a chain from each schema version to the next (empty today), run by the codec before its schema;
-  - a renamed parameter, collection or slot key declared once on its entry (`formerKeys`) and kept for good;
+  - a renamed parameter, collection or slot key declared once on its entry (`formerKeys`) and kept permanently,
+    with conflicts reported at the former key's path;
   - a split, a unit change or a change of meaning is a version step.
   `docs/adding-a-parameter.md` and `adding-a-collection.md` explain how to rename a key.
 
@@ -529,12 +529,12 @@ into a registry before B26 and B45 add theirs.
 - [ ] Resolving `{ "schemaVersion": 1 }` equals the registries item for item and parameter for parameter.
 - [ ] Each fixture resolves; `minimal` offers only what it allows.
 - [ ] Widening, an unknown id, a default not offered and an own item that fails its checks each fail with a path.
-- [ ] A test renames a parameter key; an older profile using the old key migrates and resolves the same.
-- [ ] The catalog's own parts are frozen (not the registries' objects or platform items, which B02 leaves as they
-      are), with lookups by key and id.
+- [ ] A profile using former parameter, collection and slot keys migrates and resolves like one with current keys.
+- [ ] The catalog freezes the objects it creates and leaves registry objects, platform items and the caller's profile
+      untouched. Lookups work by key and item ID.
 
-**Verify.** New `resolve-catalog.test.ts`, `business-profile-migrations.test.ts`; typecheck, architecture, boundaries;
-`npm run check` once.
+**Verify.** New `profile-sections.test.ts`, `resolve-catalog.test.ts` and `business-profile-migrations.test.ts`.
+Run the typecheck, architecture and boundary checks, then `npm run check` once.
 
 ### B05 Install the catalog; stamp new pieces
 
@@ -649,10 +649,10 @@ switchable everywhere with no other change (D12).
 - `src/domain/features/feature-registry.ts`: `defineFeature({ key, label, help, requires, appliesTo, costsPerUse,
   defaultFor: { clients, staff } })`. `appliesTo` reads the furniture module's capabilities, so `autoDesign` and
   `sketch` on the module stay the platform layer.
-- The profile gains `features` (per feature: `clients` and `staff` on or off), derived from the registry: one entry in
-  `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04), with no edit to the codec, the catalog or the
-  migrations; the catalog gains `agreement` (features the operator allows; all of them for the public
-  app). `featureOn(catalog, key, audience, piece?)` resolves platform, agreement, choice and `requires`.
+- Add the `features` profile section in `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04).
+  Each feature has `clients` and `staff` switches. The catalog also gains `agreement`, the features the operator
+  allows, with all features available in the public app. `featureOn(catalog, key, audience, piece?)` resolves the
+  platform rules, agreement, business choice and `requires`.
 - Every surface asks `featureOn`: `contextual-actions.js` (`toolsOf` and the menus), panel and binding mounts (a feature
   that is off is not mounted, so it has no listeners), keyboard shortcuts, deep links and starter links, the agent API.
   The audience comes from the session: staff are the business's signed-in members (B40); until then everyone is a
@@ -1106,8 +1106,8 @@ ten files.
 - `back` family: nailed and grooved, from `BACK_FIXINGS`, with the groove lip as the grooved method's parameter.
 - `JOINT_SYSTEMS` and `BACK_FIXINGS` stop being literal unions; the registry is in `REGISTRY_FILES`. `BUILDER_PROFILES`
   keep naming methods by key (D9).
-- The profile gains `methods` (per family: the methods a business offers and its default), derived from the method
-  registry: one entry in `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04).
+- Add the `methods` profile section in `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04).
+  Derive the offered methods and default for each family from the method registry.
 - `docs/adding-a-construction-method.md`.
 
 **Acceptance criteria.**

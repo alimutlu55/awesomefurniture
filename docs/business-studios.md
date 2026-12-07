@@ -30,10 +30,9 @@ another business. Methods and features gain sections when their registries arriv
 | `parameters` | Parameters with the `business` level in `PARAMETERS`. A workshop standard can have one range and a default per kind whose new piece uses it. Values use the parameter's registered unit and must fit its platform range and step. |
 | `collections` | Entries in `COLLECTIONS`. Each uses `CollectionChoice` for selections, own item values, defaults by slot and kind, and retired IDs. |
 
-`business-profile-codec.ts` checks the version, shape and field values, reporting the field paths. JSON is limited
-to 2 MB in UTF-8 because item details and images are fetched separately. B04 resolves what the choices refer to
-and whether a collection default is offered. B05 installs the resolved catalog and stamps new pieces with the
-chosen defaults. B36 uses the studio settings when opening the editor. B42 uses the descriptors to build the admin form.
+`business-profile-codec.ts` limits JSON to 2 MB in UTF-8. It migrates the input to the current version and keys,
+then checks the shape and field values. Problems carry their field paths. B36 uses the studio settings when opening
+the editor. B42 uses the field descriptors to build the admin form.
 
 ```json
 {
@@ -54,3 +53,30 @@ chosen defaults. B36 uses the studio settings when opening the editor. B42 uses 
 ```
 
 [The three sample profiles](../tests/fixtures/businesses/README.md) cover business settings and collection selections.
+
+## Adding a section
+
+Add one entry in `src/domain/catalog/profile-sections.ts` and its shape schema in
+`PROFILE_SECTION_SCHEMAS` in `business-profile-codec.ts`. The entry supplies `check`, `resolve` and optional
+`renames`. Use paths relative to the section. The codec, catalog and migration runner walk the registry, and
+`BusinessProfile` and `Catalog` derive their section types from it. Keep section keys permanent.
+
+## The catalog
+
+`resolveCatalog(profile, { business })` resolves a profile against the registries. It returns a catalog or problems
+at full paths such as `collections.materials.defaults.fronts.kitchen`. B05 installs the catalog and applies its
+choices when creating new pieces.
+
+- `catalog.collections.get(key).known` includes platform and supplier items and the business's own items, including
+  retired items. Saved designs can still find them with `get(id)`. `offered` contains what clients can pick.
+- `defaultFor(slot, kind)` gives the offered item a new piece starts with. If the business leaves a default unset,
+  the slot reads its platform default from a new piece of that kind.
+- An own item's choice field may reference another collection. That collection resolves first. Lookups use known
+  items, including retired ones, and enforce the target slot's acceptance rule when the field names a slot.
+- `catalog.parameters.get(key)` gives the range for every registered parameter. For business-level parameters,
+  a profile may narrow either bound and set per-kind defaults. `defaultFor(kind)` returns `undefined` when the piece
+  should use the parameter's fallback.
+- `platformCatalog()` resolves the version-only profile on first use and returns that same catalog on later calls.
+
+The catalog freezes its studio copy, resolved parameter ranges and defaults, collection wrappers and lists, and the
+entries in those lists. Registry objects, platform items and the caller's profile retain their original mutability.
