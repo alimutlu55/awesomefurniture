@@ -580,6 +580,12 @@ at the defaults.
   `wardrobePanelThickness` (`carcass.ts`) stops returning `PANEL` for kitchens.
 - Move `PANEL` out of `src/domain/` (geometry and wardrobe rules, wardrobe, kitchen, furniture, Make's readers,
   `pieceBoards`, engine `buildModel`), outside the planner.
+- **One source for board thickness.** After B01 the board entries (`make/board-parameters.ts`) and the `carcass.ts`
+  accessors (`wardrobePanelThickness`, `wardrobeShelfThickness`, `wardrobeItemThickness`) each hold the same fallback
+  logic; B01's baseline test proves they agree today. Make the accessors read the registry, so the logic lives once.
+  This needs the import cycle B01 avoided (`kitchen-parameters.ts` imports `plinthOf` from `carcass.ts`) broken first,
+  for example by moving `plinthOf` next to the kitchen entries. In the same change, the board entries' `appliesTo` asks
+  the furniture module (`isKitchen`) instead of comparing `product !== 'kitchen'`.
 
 **Acceptance criteria.**
 - [ ] `PANEL` ratchet is zero in `src/domain/` outside the planner.
