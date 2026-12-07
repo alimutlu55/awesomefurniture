@@ -1,5 +1,6 @@
 import { isKitchen } from '../../domain/furniture/furniture';
-import { type Construction, constructionOf, DEFAULT_CONSTRUCTION, validShelfThickness, WARDROBE_STOCK_MAX_MM } from '../../domain/make/make-construction';
+import { type Construction, constructionOf, DEFAULT_CONSTRUCTION, validShelfThickness } from '../../domain/make/make-construction';
+import { parameterRange } from '../../domain/construction/parameters';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
 import { fitPanelThickness, type ThicknessTarget } from './panel-thickness';
@@ -22,7 +23,7 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
       if (!cabinet || isKitchen(cabinet.state) || !validShelfThickness(mm)) return false;
       const state = cabinet.state, candidate = structuredClone(state);
       if (target.kind === 'wardrobe') {
-        if (mm > WARDROBE_STOCK_MAX_MM) return false;
+        if (mm > parameterRange(state, 'carcassThickness').max) return false;
         const { joints, back } = constructionOf(state);
         candidate.construction = { joints, back, panelThicknessMm: mm };
         if (!supportsNailedBack(candidate)) candidate.construction = { ...candidate.construction, back: 'grooved' };
