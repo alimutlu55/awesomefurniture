@@ -8,11 +8,12 @@ import type { ProjectDocument } from '../../domain/project/project';
 import type { StoredProject } from '../../application/ports/project-repository';
 import { POSSESSIONS, possession } from '../../domain/wardrobe/possessions';
 import { PIECE_ENVELOPE, withinPieceEnvelope } from '../../domain/furniture/piece-envelope';
-import { KITCHEN_CONSTRUCTION_LIMITS, type KitchenConstructionKey } from '../../domain/kitchen/construction-limits';
+import { parameter, type ParameterKey } from '../../domain/construction/parameters';
+import { parameterSchema } from './parameter-schema';
 import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-limits';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
-import { BACK_FIXINGS, JOINT_SYSTEMS, SHELF_THICKNESS_MM } from '../../domain/make/make-construction';
+import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
@@ -43,17 +44,15 @@ const purposeEnum = z.enum(ALL_PURPOSES as unknown as [string, ...string[]]) as 
 // No one owns more of a thing than its possession allows (the same limit as the inventory fields).
 const needCount = (max: number, required: boolean) => required ? count.max(max) : count.max(max).optional();
 const needsSchema = z.strictObject(Object.fromEntries(POSSESSIONS.map(p => [p.key, needCount(p.need.max, p.engine === 'bespoke')]))) as unknown as z.ZodType<Needs>;
-/** A kitchen construction setting: never beyond what can be built. Older designs saved thinner fronts or worktops than
- * any real board; they open at the thinnest real one. A corner strip of 0 is "not set" (the usual 4 cm), and stays so. */
-const construction = (key: KitchenConstructionKey) => {
-  const { min, max } = KITCHEN_CONSTRUCTION_LIMITS[key];
-  return finite.min(0).max(max).transform(v => key === 'cornerStrip' && v === 0 ? v : Math.max(min, v)).optional();
-};
+/** A construction setting: never beyond what can be built, as its registry entry says (domain/construction). Older designs
+ * saved thinner fronts or worktops than any real board; they open at the thinnest real one. A corner strip of 0 is "not
+ * set" (the usual 4 cm), and stays so. */
+const construction = (key: ParameterKey) => parameterSchema(parameter(key));
 /** One length inside a piece: no longer than the largest piece. */
 const pieceLength = (axis: 'w' | 'h') => finite.max(PIECE_ENVELOPE[axis][1]);
 const reach = finite.min(MIN_REACH).max(MAX_REACH);
 const name = z.string().trim().min(1).max(120);
-const panelThicknessMm = z.number().int().min(SHELF_THICKNESS_MM.min).max(SHELF_THICKNESS_MM.max).optional();
+const panelThicknessMm = construction('shelfThickness');
 const editorItem = z.strictObject({
   id:id.optional(),
   thicknessMm: panelThicknessMm,
@@ -116,7 +115,7 @@ const wardrobe = z.strictObject({
   rotation: finite,
   finish: z.enum(['Oak', 'White', 'Walnut', 'Graphite', 'Sage']),
   construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
-    shelfThicknessMm: panelThicknessMm, panelThicknessMm }).optional(),
+    shelfThicknessMm: construction('shelfThickness'), panelThicknessMm: construction('carcassThickness') }).optional(),
   materials: materialsSchema.optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
   fridgeSplit: construction('fridgeSplit'),
   leftPanelThickness: construction('leftPanelThickness'),
