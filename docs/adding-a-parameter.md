@@ -36,7 +36,7 @@ Then add it to the list in its entry file and, if it is a new file, to `paramete
 
 | Field | Meaning |
 |---|---|
-| `key` | The permanent name. A saved business profile will use it, so it is never renamed without a profile migration. |
+| `key` | The name saved in business profiles. Keep every previously used name in `formerKeys` after a rename. |
 | `unit` | The unit the value is **saved** in today: `cm` for the kitchen settings, `mm` for board stock. Convert with `toMillimetres` / `fromMillimetres`. |
 | `platform` | `{ min, max, step }`: what the saved format and the domain accept. A business may choose only inside it. |
 | `levels` | Where it may be set: `business` (a profile default, applied to new pieces from B05), `piece`, `part` (a shelf's or divider's own value). |
@@ -71,6 +71,14 @@ revisits end panels and ventilation in B15 and gives fridge dimensions to applia
 
 `pieceConstruction` is not cached by design identity: editor states are changed in place, so build it where work on a
 piece starts and pass it down.
+
+## Renaming a key
+
+Add the old key to the parameter's `formerKeys` and keep it there permanently. The profile codec moves the value
+to the current key. If both keys are present, loading reports the collision at the former key.
+
+For a split, a new unit or a change in meaning, add a version step to `PROFILE_MIGRATIONS` in
+`business-profile-migrations.ts` and test how it transforms an old profile.
 
 ## Tests that walk it
 

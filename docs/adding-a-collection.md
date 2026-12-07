@@ -50,7 +50,7 @@ reference. `layer` is `platform`, `supplier:<name>` or `own`.
 
 ## The four operations
 
-`resolveCollection(collection, choice, { business, lookup? })` is pure. It returns the resolved collection or **every
+`resolveCollection(collection, choice, { business, lookup?, kinds? })` is pure. It returns the resolved collection or **every
 problem, each with a path** (`allow[2]`, `own[0].colour`, `defaults.fronts.kitchen`). A business profile (B03) holds
 `choice`; B04's `resolveCatalog` calls this once per collection and never repeats its rules.
 
@@ -134,9 +134,12 @@ whether that is a darker render on purpose.
 
 ## Renaming a key
 
-A collection key, a slot key and an item id become **permanent once a business saves them** (plan D10). To rename or
-retire one, add a profile migration (B04, `business-profile-migrations.ts`) that maps the old key to the new one, and
-keep the old id loading in saved designs. Never rename a key in place.
+Add the old collection or slot key to the entry's `formerKeys` and keep it there permanently. The profile codec
+moves the value to the current key. If both keys are present, loading reports the collision at the former key.
+
+For a split, a new unit or a change in meaning, add a version step to `PROFILE_MIGRATIONS` in
+`business-profile-migrations.ts` and test how it transforms an old profile. Item IDs are stored in saved designs.
+An item ID rename needs its own compatibility handling for profiles and designs.
 
 ## Tests that walk it
 
