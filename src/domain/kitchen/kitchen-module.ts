@@ -1,6 +1,6 @@
 import type { FurnitureModule } from '../furniture/furniture-module';
 import { fitting, KITCHEN_MENU_KINDS } from '../wardrobe/fittings';
-import { kitchenUnit } from './kitchen-units';
+import { kitchenUnit, KITCHEN_UNITS } from './kitchen-units';
 import { createKitchenDesign, duplicateKitchenDesign, isCoverUnit } from './kitchen-design';
 
 /** Kitchen cabinets: modular base, wall and tall units that share a worktop and plinth along a run.
@@ -13,6 +13,7 @@ export const KITCHEN_MODULE: FurnitureModule = {
   },
   allows: (kind, design) => (fitting(kind)?.kitchen?.units as readonly string[] | undefined)?.includes(kitchenUnit(design.unit).key) ?? false,
   fittingKinds: design => KITCHEN_MENU_KINDS.filter(k => KITCHEN_MODULE.allows(k, design)),
+  newDesign: () => createKitchenDesign(KITCHEN_UNITS[0].key),
   duplicate: duplicateKitchenDesign,
   reset: design => {
     const unit = design.unit ?? 'base', empty = createKitchenDesign(unit, unit);
