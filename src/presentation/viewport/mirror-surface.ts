@@ -29,7 +29,11 @@ export function addMirror(outline: readonly Point2[], depth: number, z: number, 
     if (reflecting) return;
     // The whole room, walls the view lowers included (studio-renderer.ts), so the mirror never shows the room cut open.
     const restore = (args[1].userData.wholeRoom as (() => () => void) | undefined)?.();
-    reflecting = true; try { renderReflection(...args); } finally { reflecting = false; restore?.(); }
+    // The view clears to a transparent canvas over the page's backdrop; the reflection has no page behind it, so it clears
+    // to the backdrop's colour, opaque, or what stands round the piece would reflect as black.
+    const renderer = args[0], alpha = renderer.getClearAlpha();
+    renderer.setClearAlpha(1);
+    reflecting = true; try { renderReflection(...args); } finally { reflecting = false; renderer.setClearAlpha(alpha); restore?.(); }
   };
   (mirror.material as THREE.Material).addEventListener('dispose', () => mirror.getRenderTarget().dispose());
   parent.add(mirror);
