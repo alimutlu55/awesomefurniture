@@ -1,3 +1,4 @@
+import { checkFormerKeys } from './former-keys';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 /**
@@ -19,6 +20,7 @@ export type ParameterDesign = EditorDesign;
 
 export interface ParameterDefinition<Key extends string = string> {
   readonly key: Key;
+  readonly formerKeys?: readonly string[];
   readonly unit: ParameterUnit;
   /** What the saved format and the domain accept. A business may only choose inside it. */
   readonly platform: PlatformRange;
@@ -59,6 +61,7 @@ export const fromMillimetres = (mm: number, unit: ParameterUnit) => unit === 'mm
 export function parameterRegistry<const List extends readonly Parameter[]>(list: List) {
   const keys = list.map(p => p.key);
   if (new Set(keys).size !== keys.length) throw new Error('Two parameters share a key');
+  checkFormerKeys('Parameters', list);
   type Key = List[number]['key'];
   const parameter = (key: Key): Parameter<Key> => {
     const found = list.find(p => p.key === key);
