@@ -3,6 +3,9 @@
 The design behind these tasks is [multi-tenant-investigation.md](multi-tenant-investigation.md). Read it before the
 first task. Section numbers below (§4.2, §5.3, ...) refer to it.
 
+**Order of work:** follow the master order in [platform-foundations.md](platform-foundations.md) §5, which interleaves
+these tasks with the platform frameworks (F2–F16). T07 depends on F2.1, T32 is built on F12, and T29 is replaced by F11.3.
+
 An agent takes **one task at a time, in order**. A task may start only when every task in its *Depends on* line is
 done and merged. Each task is about one pull request. Sizes: **S** up to 2 days, **M** up to a week, **L** more than a
 week (split it into commits that each keep the build green).
