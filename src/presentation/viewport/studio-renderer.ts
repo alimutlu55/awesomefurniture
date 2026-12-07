@@ -120,7 +120,7 @@ export function createStudioRenderer(scene: THREE.Scene) {
   }
 
   /** A mirror reflects the room as it stands, not as the view cuts it open: while it renders its reflection every wall
-   * stands full height and the ceiling closes the room (front-surface.ts), then the view's lowered walls come back. */
+   * stands full height and the ceiling closes the room (mirror-surface.ts), then the view's lowered walls come back. */
   scene.userData.wholeRoom = () => {
     const lifts = walls.map(v => v.lift), roof = ceiling?.visible;
     for (const view of walls) setLift(view, 1);
