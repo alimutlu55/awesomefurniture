@@ -1,6 +1,7 @@
 import { resolveMaterials, ACCESSORY_FINISHES, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
 import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import { slides, slidingPull } from '../../domain/wardrobe/sliding-doors';
 
 /** How each handle style is drawn on its card (width × height in px, round for a knob); others draw as a bar. */
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
@@ -73,6 +74,16 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
       mark(b, !h.none && b.dataset.handleKind === h.kind.key);
     }
     mark($('[data-handle-none]'), h.none);
+    // Sliding leaves pass each other: only a flush pull is offered, and the one they carry is shown on.
+    const slid = slides(design), pull = slid ? slidingPull(design) : null;
+    for (const b of all<HTMLButtonElement>('[data-handle-kind]')) {
+      const kind = HANDLES.find(k => k.key === b.dataset.handleKind);
+      b.disabled = slid && (kind?.projectionMm ?? 0) > 0;
+      b.title = b.disabled ? 'Sliding doors pass each other: they take a flush pull' : '';
+      if (pull) mark(b, b.dataset.handleKind === pull.kind.key);
+    }
+    $<HTMLButtonElement>('[data-handle-none]').disabled = slid;
+    if (slid) mark($('[data-handle-none]'), false);
     for (const b of all('[data-handle-finish]')) mark(b, !h.none && b.dataset.handleFinish === h.finish);
     for (const b of all('[data-accessory-finish]')) mark(b, b.dataset.accessoryFinish === m.internalAccessoryFinish);
     // Sizes the chosen handle comes in; none for push to open or a handle made in one size.

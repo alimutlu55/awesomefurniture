@@ -197,13 +197,39 @@
 .hp-doors:has(.dm-panel:not([hidden])) [data-d="none"] { display:none; }
 .dm-draw { display:flex; align-items:center; justify-content:center; height:40px; min-height:40px; padding:0 14px; border:0; border-radius:20px;
   background:#fff; box-shadow:inset 0 0 0 1px #0002; color:#2a2722; font:600 13px -apple-system,system-ui,sans-serif; cursor:pointer; }
-/* Sliding doors (sliding-doors-panel.ts): the Sliding card makes the doors' grid four wide. */
-.hp-doors .door-grid:has([data-d-sliding]:not([hidden])) { grid-template-columns:repeat(4,1fr); }
-.sd { display:grid; gap:8px; margin-top:10px; }
-.sd .door-hang-seg { flex-wrap:wrap; }
-.sd .hp-dots { display:flex; flex-wrap:wrap; gap:6px; }
-.sd-leaves { display:grid; gap:6px; }
-.sd-access { display:grid; gap:6px; font-size:12px; color:var(--mute); }
-.sd-access p { margin:0; line-height:1.4; }
+/* Sliding doors (sliding-doors-panel.ts): the Sliding card beside the door kinds, a fourth column while None is shown
+   (the rule above hides None while the door layouts are shown); then the settings as cards, the front to pick on, swatches. */
+.hp-doors:not(:has(.dm-panel:not([hidden]))) .door-grid:has([data-d-sliding]:not([hidden])) { grid-template-columns:repeat(4,1fr); }
+.sd { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:12px; min-width:0; }
+.sd[hidden], .sd [hidden] { display:none; }
+.sd h5 { display:flex; align-items:baseline; gap:6px; margin:6px 0 -2px; font:700 12.5px -apple-system,system-ui,sans-serif; color:#2a2722; }
+.sd h5 small { font-weight:500; color:var(--mute,#7d725f); }
+.sd .dm-layouts { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; overflow:visible; }
+.sd .dm-layout { min-width:0; }
+.sd .dm-layout.on, .sd .dm-layout.on:is(:hover,:focus) { background:#fff; color:#0a64c8; box-shadow:inset 0 0 0 2px #0a84ff; }
+.sd .dm-layout:disabled { opacity:.4; }
+.sd .dm-layout small { display:block; margin-top:2px; font-weight:500; color:var(--mute,#7d725f); }
+.sd .dm-layout[aria-pressed="true"] small { color:inherit; }
+.sd-front { display:flex; gap:2px; height:120px; padding:6px; border-radius:12px; background:#e9e4da; box-shadow:inset 0 0 0 1px #0000001a; }
+.sd-leaf { display:flex; flex-direction:column; flex:1 1 0; min-width:0; gap:0; border-radius:2px; box-shadow:0 0 0 1px #77736c66; }
+.sd-leaf.fore { position:relative; z-index:1; box-shadow:0 0 0 1px #77736c99, 0 2px 6px #0003; }
+.sd-leaf.framed { gap:3px; padding:3px; background:#3a3a3c; }
+.sd-part { flex:1 1 0; min-height:0; min-width:0; padding:0; border:0; border-radius:1px; background-size:cover; background-position:center; cursor:pointer; }
+.sd-part.on { outline:3px solid #0a84ff; outline-offset:-3px; }
+.sd-part:focus-visible { outline:3px solid #0a84ff; outline-offset:-3px; }
+.sd .hp-dots { display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:8px; }
+.sd .hp-dot > i { background-size:cover; background-position:center; }
+.sd .hp-dot.on { background:none; color:#2a2722; }
+.sd .hp-dot.on > i { box-shadow:inset 0 0 0 1px #0002, 0 0 0 2px #fff, 0 0 0 4px #383c30; }
+.sd-gear { border-radius:12px; background:#0000000a; padding:0 10px; }
+.sd-gear summary { display:flex; align-items:baseline; gap:8px; min-height:40px; padding:10px 0; cursor:pointer; list-style:none; font-size:12.5px; }
+.sd-gear summary::-webkit-details-marker { display:none; }
+.sd-gear summary::after { content:"›"; margin-left:auto; transition:transform .15s; color:var(--mute,#7d725f); }
+.sd-gear[open] summary::after { transform:rotate(90deg); }
+.sd-gear summary small { min-width:0; color:var(--mute,#7d725f); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sd-gear .door-hang-seg { flex-wrap:wrap; }
+.sd-note { margin:4px 0 10px; font-size:12px; line-height:1.4; color:var(--mute,#7d725f); }
+.sd-access { display:grid; gap:6px; font-size:12px; }
 .sd-blocked { display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; border-radius:12px; background:#f6e7d8; color:var(--ink); }
-.sd-blocked p { flex-basis:100%; }
+.sd-blocked p { flex-basis:100%; margin:0; line-height:1.4; }
+.hp .mp-handle:disabled { opacity:.38; cursor:not-allowed; }
