@@ -166,9 +166,12 @@ drawings, `credit-catalog.ts:42`); nothing switches a feature per business. So:
 - a design keeps everything a switched-off feature made (a sketch, a room): it is kept, shown, and saved back unchanged,
   never stripped.
 
-How paid features are paid for on a business's studio (credits, an allowance, the business paying) is a commercial
-decision outside this plan. Until it is made, features that cost the platform money per use (AI images) are off for
-every business, and the credit rules do not change.
+**Credits are a feature too** (decided 2026-12-07). On a business's studio, paid features work exactly as on the
+public app: clients buy credits and spend them, with today's prices, packs and rules. Credits themselves (the wallet,
+buying packs, spending) are a feature in the registry, switched per business like any other. The paid features (AI
+images, technical drawings) declare `requires: credits`, so a business with credits switched off has no paid features
+and nothing on its studio asks a client to pay. The wallet stays per account, as today. Other ways of paying (the
+business paying, an allowance) are not planned; when one is, it is another feature, not a change to these.
 
 ---
 
@@ -525,8 +528,12 @@ switchable everywhere with no other change (D12).
 - First list what is a feature, **from the code**: every toolbar action, menu entry, panel, mode and endpoint, each
   either assigned to a feature or classified as **core** (always on: Add, Size, Undo, Finish...) with a reason. Write the
   list into `docs/business-studios.md`. Expected candidates, to confirm: Auto design, Sketch, Make, assembly, technical
-  drawings, AI images, Studio rooms (walls, fixtures, furnishings, wall paints), the Design check, the welcome and
-  moods, sharing, saving to an account.
+  drawings, AI images, credits (the wallet, buying, spending), Studio rooms (walls, fixtures, furnishings, wall paints),
+  the Design check, the welcome and moods, sharing, saving to an account.
+- **Credits (D12).** The `credits` feature covers the wallet, the buy sheet and every place a price or balance is shown
+  (`src/presentation/credits/`, `design-image-credits.ts`). AI images and technical drawings `require` it. With credits
+  on, everything works and is charged exactly as on the public app; with credits off, the wallet and both paid features
+  are gone. Default for a new business: on, as on the public app.
 - `src/domain/features/feature-registry.ts`: `defineFeature({ key, label, help, requires, appliesTo, costsPerUse,
   defaultFor: { clients, staff } })`. `appliesTo` reads the furniture module's capabilities, so `autoDesign` and
   `sketch` on the module stay the platform layer.
@@ -547,6 +554,8 @@ switchable everywhere with no other change (D12).
       deep links, agent API); on, every surface does.
 - [ ] Under `minimal` with Sketch and Auto design off, the wardrobe toolbar shows neither, and `?tool=sketch` does not
       open it. Under `joinery`, Make and drawings are on for staff only.
+- [ ] Under `kitchen-studio` with credits off, no wallet, price, AI image or paid drawing appears anywhere; switching
+      credits on brings them back, charged as on the public app.
 - [ ] A test-only feature added to the registry is switchable on every surface with no other code.
 - [ ] The public app shows exactly today's tools (a test compares the toolbar for every selection).
 
@@ -1170,11 +1179,16 @@ addresses or audit; a non-member reads nothing.
 **Size** S · **Depends on** B38, B45
 
 **Do.** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
-feature is off for that business and the caller's audience (`/api/design-images` today; any later one). The check
-uses the same registry (`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code).
+feature is off for that business and the caller's audience: `/api/design-images`, and the credit endpoints
+`/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
+(`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code). **Payment webhooks**
+(`/api/payments/<provider>/webhook`) are exempt: the payment provider calls them on FurniDraw's own host, for a payment
+that was already allowed at checkout.
 
 **Acceptance criteria.**
-- [ ] A request for an AI image on a business without that feature is refused with 403, whatever the page sends.
+- [ ] A request for an AI image, a checkout or a spend on a business without that feature is refused with 403,
+      whatever the page sends.
+- [ ] A payment completed before a business switched credits off is still credited by its webhook.
 - [ ] The public app's endpoints behave as today.
 
 **Verify.** `cloudflare-production.test.ts`, new `feature-endpoints.test.ts`.
@@ -1291,6 +1305,8 @@ and update `CLAUDE.md`.
    construction and codes.
 5. A client on `beta`'s address sees only kitchens, only `beta`'s choices and widths, and cam joints on a plinth in Make.
    `alpha` has switched Make and drawings to staff only: its client sees neither, and its signed-in staff see both.
+   `beta` has switched credits off: its clients see no wallet, no prices and no AI image. `alpha` keeps credits on, and
+   its client buys a pack and makes an AI image as on furnidraw.com.
 6. `alpha` changes its default plinth to legs at 150 mm and publishes; the client's existing kitchen is unchanged, a new
    one uses 150 mm legs.
 7. `alpha`'s client's shared design does not open on `beta`'s address or on furnidraw.com, and each business's members
