@@ -298,7 +298,10 @@
  #pop2 .mobile-add-categories{
   display:flex!important;
   gap:6px!important;
-  overflow-x:auto!important;
+  /* A mouse cannot swipe a hidden scrollbar: let the chips wrap so every category shows. */
+  flex-wrap:wrap!important;
+  overflow:visible!important;
+  row-gap:8px!important;
   padding:0 0 12px 0!important;
   margin-bottom:6px!important;
   border-bottom:1px solid rgba(0,0,0,0.04)!important;
