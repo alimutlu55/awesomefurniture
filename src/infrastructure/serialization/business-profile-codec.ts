@@ -8,15 +8,18 @@ import {
 import { OWN_ID_FIELD } from '../../domain/catalog/resolve-collection';
 import type { FieldDescriptor, FieldProblem } from '../../domain/construction/field-descriptors';
 import type { FurnitureModule } from '../../domain/furniture/furniture';
+import { CURRENT_PROFILE_VERSION, migrateBusinessProfile } from './business-profile-migrations';
 
 /** Profiles hold settings and ids. Item details and images are loaded separately (plan D11). */
 export const MAX_BUSINESS_PROFILE_BYTES = 2_000_000;
 
+function problemIssue({ path, message }: FieldProblem) {
+  const segments = path.split(/[.\[\]]+/).filter(Boolean).map(segment => /^\d+$/.test(segment) ? Number(segment) : segment);
+  return { code: 'custom' as const, path: segments, message };
+}
+
 function reportProblems(context: z.RefinementCtx, problems: readonly FieldProblem[]) {
-  for (const { path, message } of problems) {
-    const segments = path.split(/[.\[\]]+/).filter(Boolean).map(segment => /^\d+$/.test(segment) ? Number(segment) : segment);
-    context.addIssue({ code: 'custom', path: segments, message });
-  }
+  for (const problem of problems) context.addIssue(problemIssue(problem));
 }
 
 function fieldObject(fields: readonly FieldDescriptor[]) {
@@ -86,7 +89,7 @@ type ProfileSchema<Profile> = z.ZodType<Profile> & Pick<z.ZodObject, 'shape'>;
 export function businessProfileSchema(registries?: ProfileRegistries): ProfileSchema<BusinessProfile>;
 export function businessProfileSchema<const Sections extends readonly AnyProfileSection[]>(
   registries: ProfileRegistries, sections: Sections, schemas: SectionSchemas<Sections[number]['key']>,
-): ProfileSchema<{ readonly schemaVersion: 1 } & ProfileChoices<Sections>>;
+): ProfileSchema<{ readonly schemaVersion: typeof CURRENT_PROFILE_VERSION } & ProfileChoices<Sections>>;
 export function businessProfileSchema(
   registries: ProfileRegistries = {},
   sections: readonly AnyProfileSection[] = PROFILE_SECTIONS,
@@ -102,7 +105,7 @@ export function businessProfileSchema(
       : built.superRefine((choice, refinement) => reportProblems(refinement, check(choice)));
     return [section.key, checked.optional()];
   }));
-  return z.strictObject({ schemaVersion: z.literal(1, { error: 'unknown profile version' }), ...fields });
+  return z.strictObject({ schemaVersion: z.literal(CURRENT_PROFILE_VERSION, { error: 'unknown profile version' }), ...fields });
 }
 
 const platformSchema = businessProfileSchema();
@@ -125,7 +128,9 @@ export function parseBusinessProfile(value: unknown): BusinessProfile {
 }
 
 function parseProfileValue(value: unknown): BusinessProfile {
-  const result = platformSchema.safeParse(value);
+  const migrated = migrateBusinessProfile(value);
+  if (!migrated.ok) throw new z.ZodError(migrated.problems.map(problemIssue));
+  const result = platformSchema.safeParse(migrated.value);
   if (result.success) return result.data;
   // Zod reports extra keys at their containing object. Give each key its own field path.
   throw new z.ZodError(result.error.issues.flatMap<z.ZodIssue>(issue => issue.code === 'unrecognized_keys'
