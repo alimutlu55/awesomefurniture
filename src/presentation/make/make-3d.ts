@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createPaxAssembly3d } from './pax-assembly-3d';
 import type { Board } from '../../domain/drawings/cabinet-boards';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
@@ -94,7 +95,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   // The film of the assembly at one moment, or null when it is not playing.
   let film: MakeFilm | null = null;
   const fittings = createMakeFittings(MAKE_LAYER), play = createMakePlay(MAKE_LAYER), visibility = createAssemblyVisibility();
-  let blocked = new Set<number>();
+  let blocked = new Set<number>(), pax: ReturnType<typeof createPaxAssembly3d> | null = null;
 
   const decor = (id: string) => {
     let m = decorMaterials.get(id);
@@ -111,7 +112,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   };
   /** Gives every board the materials for the look, the part picked and whether fronts are solid. */
   function paint() {
-    contact.visible = boards.length > 0 && look === 'material';
+    contact.visible = (boards.length > 0 || !!pax) && look === 'material';
     const left: number[] = [];
     for (const b of boards) {
       // During the film a panel standing between the camera and the hardware going in is see-through while it is in the
@@ -194,6 +195,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   function clear() {
     fittings.clear(); play.clear(); visibility.clear(); blocked.clear();
     for (const b of boards) { b.face.geometry.dispose(); b.edges.geometry.dispose(); }
+    pax?.dispose(); pax = null;
     group.clear();
     group.add(mat);
     boards = [];
@@ -205,6 +207,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     show(piece: MakePiece, pose: { x: number; y: number; z: number; angle: number }) {
       clear();
       selected = null; amount = 0; open = 0; film = null; size = piece.size;
+      if (piece.pax) { pax = createPaxAssembly3d(piece.pax, MAKE_LAYER); group.add(pax.root); pax.show(0, 0); }
       const top = Math.max(...piece.boards.map(b => b.y1));
       for (const part of piece.parts) part.boards.forEach((board, k) => {
         const { geometry, centre } = boardGeometry(board, piece.size);
@@ -260,6 +263,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       if (!film) blocked.clear();
       fittings.only(next?.hole ?? null, next?.item ?? null, next?.seen);
       play.show(next);
+      if (next?.pax) pax?.show(next.pax.chapter, next.pax.progress);
       place(); paint();
     },
     /** Re-evaluate after the camera and board transforms, including paused orbiting and scrubbing. */
@@ -288,6 +292,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     /** Bounds of the actual transformed meshes, including parts paused mid-flight. */
     currentExtent(n: number | null = null) {
       group.updateMatrixWorld(true);
+      if (pax) return pax.visibleExtent();
       const box = new THREE.Box3();
       for (const b of boards) if (n === null || b.part.n === n) box.union(new THREE.Box3().setFromObject(b.face));
       return box;

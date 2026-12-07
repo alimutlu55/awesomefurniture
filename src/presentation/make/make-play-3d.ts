@@ -16,6 +16,7 @@ import {
 
 /** The film of the assembly at one moment: where each board is, which holes and fittings show, what is moving. */
 export interface MakeFilm {
+  readonly pax?: { readonly chapter: number; readonly progress: number };
   /** A board: 0 lying where it waits, 1 in place. */
   arrive(board: number): number;
   /** Where a board waits, lying flat on the floor in front of the piece. */

@@ -1,3 +1,5 @@
+import { PAX_CHAPTERS } from '../../domain/make/pax-assembly';
+import { paxGuidance, paxOverview } from './pax-assembly-studio';
 import { assemblyStageSpec } from '../../domain/hardware/hardware-registry';
 import type { AssemblyPlan } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
@@ -89,7 +91,7 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
   const root = doc.createElement('section');
   root.className = 'assembly-studio'; root.hidden = true;
   root.setAttribute('aria-label', 'Assembly Studio');
-  root.innerHTML = `<header class="as-header">${button('exit', 'Return to Furniture', 'back')}<div><b>Assembly Studio</b><span class="as-mode-label">PLAYBACK</span></div>${button('fit', 'Frame assembly', 'fit')}</header>
+  root.innerHTML = `<header class="as-header">${button('exit', 'Return to Furniture', 'back')}<div><b class="as-title">Assembly Studio</b><span class="as-mode-label">PLAYBACK</span></div>${button('fit', 'Frame assembly', 'fit')}</header>
     <div class="as-explore-hint" hidden>Drag to orbit · Pinch to zoom and pan · Tap a part</div>
     <div class="as-inspector" hidden></div>
     <div class="as-bottom">
@@ -145,7 +147,8 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
     /** `written` is the piece's assembly plan: the step on screen is written out from it in the guidance. */
     load(piece: MakePiece, player: MakePlayer, written: AssemblyPlan | null = null) {
       showing = ''; selection = ''; chapters = false; guide = false; plan = written;
-      q('.as-plan-overview').innerHTML = plan ? overviewMarkup(plan) : '';
+      text('.as-title', piece.pax ? 'PAX sliding doors' : 'Assembly Studio');
+      q('.as-plan-overview').innerHTML = piece.pax ? paxOverview(piece.pax) : plan ? overviewMarkup(plan) : '';
       q('.as-chapters').hidden = true; q('.as-guide').hidden = true; q('.as-inspector').hidden = true;
       root.querySelectorAll('[aria-expanded]').forEach(e => e.setAttribute('aria-expanded', 'false'));
       speed.value = String(player.speed);
@@ -154,14 +157,14 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
       q('.as-markers').innerHTML = player.starts.map(t => `<i style="left:${t / player.duration * 100}%"></i>`).join('');
       const isCargo = piece.fittings.some(f => f.size?.includes('cargo'));
       q('.as-chapter-list').innerHTML = piece.steps.map((step, k) => {
-        const preview = chapterPreview(piece, k);
+        const preview = piece.pax ? '' : chapterPreview(piece, k);
         const itemNames = step.fittings.map(f => hardwareDisplay(f).name);
         const extra = itemNames.length > 2 ? ` +${itemNames.length - 2}` : '';
         const itemPill = itemNames.length
           ? `<span class="as-chapter-items" style="display:block;font-size:10.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(itemNames.slice(0, 2).join(', '))}${extra}</span>`
           : '';
-        return `<button type="button" class="as-chapter" data-studio="chapter" data-value="${k}"><span class="as-preview">${preview}</span>
-          <small>${String(k + 1).padStart(2, '0')} · ${time(player.starts[k] ?? 0)}</small><b>${stageName(step.stage, isCargo)}</b>${itemPill}</button>`;
+        return `<button type="button" class="as-chapter" data-studio="chapter" data-value="${k}">${piece.pax ? '' : `<span class="as-preview">${preview}</span>`}
+          <small>${String(k + 1).padStart(2, '0')} · ${time(player.starts[k] ?? 0)}</small><b>${piece.pax ? PAX_CHAPTERS[k]!.title : stageName(step.stage, isCargo)}</b>${itemPill}</button>`;
       }).join('');
       wake();
     },
@@ -180,7 +183,7 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
       text('[data-studio="mode"] span', modeLabel);
       q('[data-studio="reverse"]').setAttribute('aria-pressed', String(player.rate < 0));
       const isCargo = piece.fittings.some(f => f.size?.includes('cargo'));
-      const title = stageName(step.stage, isCargo);
+      const title = piece.pax ? PAX_CHAPTERS[player.head.step]!.title : stageName(step.stage, isCargo);
       const play = q('[data-studio="play"]');
       if (play.dataset.playing !== String(player.playing)) { play.dataset.playing = String(player.playing); play.innerHTML = icon(paused ? 'play' : 'pause');
         play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); play.title = paused ? 'Play' : 'Pause'; }
@@ -191,6 +194,11 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
       text('.as-step-count', `${player.head.step + 1} / ${piece.steps.length}`);
       text('.as-step-title', `${String(player.head.step + 1).padStart(2, '0')}. ${title}`);
       root.querySelectorAll<HTMLElement>('.as-chapter').forEach(el => el.setAttribute('aria-current', String(Number(el.dataset.value) === player.head.step)));
+      if (piece.pax) {
+        q('.as-drawer-caption').hidden = true;
+        if (showing !== title) { showing = title; q('.as-guide-content').innerHTML = paxGuidance(player.head.step); }
+        return;
+      }
       const fixing = player.fixing(), adjusting = player.adjusting();
       const phase = fixing ? 'fix' : player.head.drill < 1 ? 'drill' : player.head.place < 1 ? 'place' : player.head.hang < 1 ? 'hang'
         : adjusting ? 'adjust' : 'complete';

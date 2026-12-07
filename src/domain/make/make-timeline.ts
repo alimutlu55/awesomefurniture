@@ -1,3 +1,4 @@
+import { PAX_CHAPTERS } from './pax-assembly';
 import { onPulloutFrame } from '../kitchen/cargo-pullout';
 import { HARDWARE, HINGE_ENTRY } from '../hardware/hardware-registry';
 import type { FittingKind } from './make-joints';
@@ -120,7 +121,7 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
     // More boards take longer to bring in, each in its turn.
     const count = piece.fittings.filter(f => f.runner).length;
     const baskets = s.items.filter(i => piece.fittings[i]!.size?.startsWith('cargo basket:')).length;
-    const placing = s.stage === 'cargo-baskets' ? 1.5 + baskets * 6 : s.stage === 'drawers' ? Math.max(6, (piece.drawers?.length ?? 0) * INSTALL_EACH)
+    const placing = piece.pax ? PAX_CHAPTERS[k]!.seconds : s.stage === 'cargo-baskets' ? 1.5 + baskets * 6 : s.stage === 'drawers' ? Math.max(6, (piece.drawers?.length ?? 0) * INSTALL_EACH)
       : turn ? turn * s.boards.length : s.stage === 'cargo-frame' ? 6 : s.stage === 'drawer-test' ? count * 6
       : s.boards.length ? Math.min(7, PLACE + .45 * (s.boards.length - 1)) : 0;
     // Each joint in its turn, its screws going in one after another.

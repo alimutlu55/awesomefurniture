@@ -1,3 +1,4 @@
+import type { PaxLayout } from './pax-assembly';
 import type { Board, BoardStock } from '../drawings/cabinet-boards';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
 import { pieceBoards } from '../drawings/unit-detail';
@@ -33,6 +34,8 @@ export interface MakePart {
   readonly ids: readonly number[];
 }
 export interface MakePiece {
+  /** Optional purchased-kit installation viewed separately from this project's fabrication. */
+  readonly pax?: PaxLayout;
   readonly piece: PlacedPiece;
   readonly parts: readonly MakePart[];
   readonly size: { readonly w: number; readonly h: number; readonly d: number };

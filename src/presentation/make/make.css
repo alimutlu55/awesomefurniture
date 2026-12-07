@@ -196,3 +196,5 @@
 .make-estimate-way small{grid-column:1;font-size:11px;color:var(--mute)}
 .make-estimate-way b{grid-column:2;grid-row:1/span 2;font-size:15px;font-weight:700;letter-spacing:-.3px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .make-estimate-note{margin:6px 0 0;font-size:11px;color:var(--mute)}
+.make-pax-size{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.make-pax-size select{min-height:44px;background:var(--seg);color:var(--ink);border:0;border-radius:10px;padding:0 10px;font:inherit}

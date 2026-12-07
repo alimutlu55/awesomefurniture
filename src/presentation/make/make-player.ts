@@ -31,6 +31,7 @@ export function createMakePlayer() {
       piece = next; floor = at; tl = assemblyTimeline(next, { lying }); staged = stagingLayout(next, floor, tl.raise ? next.size.h : 0);
       t = Math.min(t, tl.duration); playing = false; rate = 1; stopAt = null;
     },
+    get piece() { return piece; },
     get timeline() { return tl; },
     get staged() { return staged; },
     get time() { return t; },
@@ -88,6 +89,7 @@ export function createMakePlayer() {
       if (!piece || !tl) return null;
       const line = tl, ph = head(), fittings = piece.fittings;
       return {
+        ...(piece.pax ? { pax: { chapter: ph.step, progress: ph.place } } : {}),
         arrive: board => arrivalAt(line, ph, board),
         stage: board => staged[board]!,
         now: board => line.boardStep[board] === ph.step,

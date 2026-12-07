@@ -6,6 +6,7 @@ import { cutWithBand, type MakePiece } from '../../domain/make/make-parts';
 import type { LengthText } from './make-marks';
 import type { MakePlayer } from './make-player';
 import { cuttingTab, hardwareDisplay, hardwareTab, fittingIcon, type PanelTab, tabsHtml } from './make-panel-tabs';
+import { paxKitPicker } from './pax-assembly-studio';
 import { drillingSummary, partDrilling, partSheetSvg, partTileSvg } from './make-sheet';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -32,7 +33,7 @@ export function pieceTabs(view: PanelView) {
   const body = view.tab === 'hardware' ? hardwareTab(view.piece)
     : view.tab === 'cutting' ? cuttingTab(view.cut(), view.material) : partsList(view);
   return tabsHtml(view.tab) + '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'
-    + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>' + body;
+    + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>' + (!view.piece.piece.design.product ? paxKitPicker() : '') + body;
 }
 
 /** The parts of the piece, one row each: its shape to scale, number, name, how many, and its size. */
