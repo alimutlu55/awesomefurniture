@@ -20,6 +20,7 @@ import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import { PANEL } from './catalog.js';
 import { interiorFloorOf } from './carcass';
+import { HANDLE_FINISHES, HANDLES, resolveHandle, type HandleSize } from './handles';
 import { MAX_SLIDING_LEAVES, type SlidingFronts, type SlidingTracks } from './front-styles';
 import { isRegularShape } from './shape/wardrobe-shape';
 import type { EditorDesign } from './editor-design';
@@ -70,15 +71,18 @@ export function profileCuts(leaf: SlidingLeaf): { name: string; length: number; 
     ...(transoms ? [{ name: 'Transom', length: across, qty: transoms }] : [])];
 }
 
-/** The aluminium finishes a frame is anodised or painted in, and the colour the 3D view gives each. */
-export const FRAME_FINISHES = [
-  { key: 'silver', name: 'Silver anodised', colour: '#c9ccce' },
-  { key: 'black', name: 'Matte black', colour: '#26272a' },
-  { key: 'champagne', name: 'Champagne', colour: '#c2b69c' },
-  { key: 'white', name: 'White', colour: '#ecebe7' },
-] as const;
-export type FrameFinish = typeof FRAME_FINISHES[number]['key'];
-export const frameFinish = (key: string | undefined) => FRAME_FINISHES.find(f => f.key === key) ?? FRAME_FINISHES[0];
+/**
+ * The pull on a sliding leaf, from the handle registry (handles.ts): the design's own handle when it lies flush (a recessed
+ * or profile pull), else the registry's recessed pull in the design's finish — a handle standing proud would catch the
+ * leaf passing in front of it. Push-to-open does not work on a sliding leaf, so it gets the recessed pull too.
+ */
+export function slidingPull(design: Pick<EditorDesign, 'materials' | 'doors'>): ReturnType<typeof resolveHandle> {
+  const chosen = resolveHandle(resolveMaterials(design));
+  if (!chosen.none && chosen.kind.projectionMm === 0) return chosen;
+  const kind = HANDLES.find(h => h.projectionMm === 0 && h.fixing === 'none' && h.sizes.length > 1) ?? chosen.kind;
+  const sizes = kind.sizes as readonly HandleSize[], size = chosen.size !== undefined && sizes.includes(chosen.size) ? chosen.size : sizes[Math.min(1, sizes.length - 1)];
+  return { ...chosen, kind, size, finish: chosen.none ? HANDLE_FINISHES[0] : chosen.finish, none: false };
+}
 
 /** How the leaves are carried: rollers on a bottom track, or hangers in the head track. */
 export type SlidingCarriage = SlidingTrackGeometry['carriage'];
@@ -151,13 +155,12 @@ export interface SlidingSetup {
   readonly system: SlidingSystem;
   readonly leaves: number;
   readonly build: SlidingLeafBuild;
-  readonly finish: FrameFinish;
   readonly softClose: boolean;
 }
 export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'>, change: SlidingFronts = {}): SlidingSetup {
   const set = { ...design.fronts?.sliding, ...change }, leaves = set.leaves ?? autoSlidingLeaves(design);
   const tracks: SlidingTracks = set.tracks === 3 && leaves === 3 ? 3 : 2;
-  return { system: slidingSystem(set.carriage ?? 'bottom', tracks), leaves, build: set.build ?? 'board', finish: frameFinish(set.finish).key, softClose: set.softClose ?? true };
+  return { system: slidingSystem(set.carriage ?? 'bottom', tracks), leaves, build: set.build ?? 'board', softClose: set.softClose ?? true };
 }
 
 /** How deep a leaf is front to back: an aluminium frame's profile, or the board. */

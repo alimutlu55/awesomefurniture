@@ -1,5 +1,4 @@
 import { makePlacedPiece } from '../make/make-parts';
-import { RECESSED_PULL } from '../make/make-sliding';
 import {
   APPLIANCE_KIT_ENTRY,
   BOLT_ENTRY,
@@ -31,7 +30,8 @@ import { HINGES } from '../wardrobe/hinges';
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
-import { handleLabel, resolveHandle } from '../wardrobe/handles';
+import { handleFittingSize, handleLabel, resolveHandle } from '../wardrobe/handles';
+import { slides, slidingPull } from '../wardrobe/sliding-doors';
 import { madeStyle } from '../wardrobe/front-styles';
 import { fitting, FITTING_HARDWARE, type FittingHardware } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -120,7 +120,9 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
     };
     for (const line of makePlacedPiece(p,pieces)?.buy ?? []) {
       const def = line.kind === 'hinge' ? HINGES.find(h=>h.size===line.size) : undefined;
-      const size = line.kind === 'handle' && line.size === RECESSED_PULL ? line.size : line.kind === 'handle' ? handleLabel(resolveHandle(resolveMaterials(d)))
+      // A sliding leaf's pull is its own handle when the design's stands proud (sliding-doors.ts slidingPull).
+      const size = line.kind === 'handle' && slides(d) && line.size === handleFittingSize(slidingPull(d)) ? handleLabel(slidingPull(d))
+        : line.kind === 'handle' ? handleLabel(resolveHandle(resolveMaterials(d)))
         : line.kind === 'slidingProfile' ? line.size + ' mm long'
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
       let name = def?.name ?? names[line.kind];

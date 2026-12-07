@@ -74,6 +74,11 @@ export function handleCentres(kind: HandleDef, size: HandleSize | undefined, len
 }
 
 /** How a handle is named on a list: "Bar handle 128 mm · brushed brass". */
+/** A handle as Make sizes it on a fitting and the buy list: a bar by its centres ("128"), another by its name and size
+ * ("Recessed pull 128", "Profile pull full height"). */
+export const handleFittingSize = (handle: Pick<ReturnType<typeof resolveHandle>, 'kind' | 'size'>) => handle.kind.key === 'bar' ? String(handle.size)
+  : handle.kind.name + (handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ' ' + handle.size);
+
 export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ` ${handle.size} mm`;
   return handle.kind.name + size + ' · ' + handle.finish.replaceAll('_', ' ');

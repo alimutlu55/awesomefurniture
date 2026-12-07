@@ -2,13 +2,14 @@ import type { Board } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { isKitchen } from '../furniture/furniture';
 import { PANEL } from '../wardrobe/catalog.js';
-import { profileCuts, slides, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../wardrobe/sliding-doors';
+import { handleFittingSize, handlePlacement } from '../wardrobe/handles';
+import { profileCuts, slides, slidingPull, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import type { Fitting, Groove } from './make-joints';
 import type { Vec3 } from './make-measures';
 
 /**
  * Sliding doors in Make (domain/wardrobe/sliding-doors.ts): the grooves routed for their tracks, the gear, dampers,
- * frame profiles and pulls they are bought and fitted with, and how their leaves run when the piece is shown open.
+ * frame profiles and pulls (the handle registry's, sliding-doors.ts slidingPull) they are bought and fitted with, and how their leaves run when the piece is shown open.
  */
 
 /** The boards of one sliding leaf: the leaf board, or the infill panels its frame holds. */
@@ -18,12 +19,12 @@ export const leafBoards = (boards: readonly Board[], leaf: SlidingLeaf) => board
  * Sliding doors (sliding-doors.ts): each track let into a groove routed under the top and in the base (trackGrooves),
  * flush, pressed and glued in, nothing screwed or drilled; a soft-close damper at each end of every leaf's run; each
  * aluminium leaf's frame as the lengths of profile it is cut from (sized in millimetres, so its price follows its length);
- * a board leaf's pull routed into it, nothing drilled.
+ * a board leaf's flush pull from the handle registry.
  */
 export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], grooves: Groove[], fittings: Fitting[]) {
   const { design } = piece;
   if (isKitchen(design) || !slides(design)) return;
-  const setup = slidingSetup(design), leaves = slidingLeaves(design), { x0, x1 } = slidingSpan(design);
+  const setup = slidingSetup(design), leaves = slidingLeaves(design), { x0, x1 } = slidingSpan(design), pull = slidingPull(design);
   const z = design.d - slidingDepth(design) / 2, run = Math.round((x1 - x0) * 10);
   const sold = setup.system.lengthsMm.find(l => l >= run) ?? setup.system.lengthsMm.at(-1) ?? run;
   const under = (x: number) => boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
@@ -38,9 +39,11 @@ export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], gr
       const upright = cut.name === 'Handle profile', at: Vec3 = upright ? [k ? leaf.x1 : leaf.x0, (leaf.y0 + leaf.y1) / 2, leaf.z] : [(leaf.x0 + leaf.x1) / 2, k ? leaf.y1 : leaf.y0, leaf.z];
       fittings.push({ kind: 'slidingProfile', at, axis: upright ? 1 : 0, boards: mine, size: String(Math.round(cut.length * 10)) });
     }
+    // A board leaf's pull (sliding-doors.ts slidingPull: flush, from the handle registry), where the 3D view draws it; an
+    // aluminium leaf's upright profile is its grip.
     if (leaf.build === 'board' && mine.length) {
-      const b = boards[mine[0]!]!;
-      fittings.push({ kind: 'handle', at: [leaf.grip === 'left' ? b.x0 + 4 : b.x1 - 4, (b.y0 + b.y1) / 2, b.z1], axis: 2, boards: [mine[0]!], size: RECESSED_PULL });
+      const b = boards[mine[0]!]!, at = handlePlacement({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull);
+      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [mine[0]!], size: handleFittingSize(pull) });
     }
   }
 }
@@ -57,8 +60,6 @@ export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[]
     return [{ board: i, lo: [x0, y0, z0], hi: [x1, y1, z1], kind: 'groove' }];
   }));
 }
-/** The pull on a board sliding leaf: routed into its face, flush, so the leaf passing in front of it clears it. */
-export const RECESSED_PULL = 'Recessed pull, routed';
 
 /** The leaves' boards and how far each runs along its track when the piece is shown open (cm, negative: to the left):
  * each as far as it goes to show what is behind it. */

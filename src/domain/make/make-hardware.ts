@@ -28,7 +28,7 @@ import { fitting, FITTING_HARDWARE_KEYS, type FittingHardware } from '../wardrob
 import { plinthOf } from '../wardrobe/carcass';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { hinge as hingeOf, hingeClashes, hingeFor, hingeStationsClear } from '../wardrobe/hinges';
-import { handlePlacement, resolveHandle } from '../wardrobe/handles';
+import { handleFittingSize, handlePlacement, resolveHandle } from '../wardrobe/handles';
 import { boreIsClear } from './bore-clearance';
 import { completeDrawerHardware } from './drawer-installation';
 import { connectorStations, type Fitting, type Groove, type Hole } from './make-joints';
@@ -147,8 +147,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       const at = handlePlacement({ ...b, door: f?.opens === 'side', hinge: f?.hinge }, handle), back = at.back, z = back ? b.z0 : b.z1;
       const holeSpec = back ? HANDLE_BACK_HOLE : HANDLE_THROUGH_HOLE;
       if (!glass(b)) for (const [x, y] of at.screws) holes.push({ board: i, kind: 'handle', at: [x, y, z], axis: 2, sign: back ? 1 : -1, d: holeSpec.dMm, depth: holeSpec.depthMm, of: fittings.length });
-      const size = handle.kind.key === 'bar' ? String(handle.size) : handle.kind.name + (handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ' ' + handle.size);
-      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size });
+      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size: handleFittingSize(handle) });
     }
   });
   // Cargo pull-out hardware: GTV Cargo Movix 150/200 runners (374 mm vertical spacing), 4 slide brackets + M4×6 locking screws,

@@ -43,7 +43,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     if (design.doors === 'none')
         return pivots;
     // Sliding doors run across the whole front on their tracks (sliding-door-renderer.ts).
-    if (slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, resources, panel)];
+    if (slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware)];
     const build = panelBuilder(box, prism), fit = doorFit(design), chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
     const material = design.doors === 'glass' && !panel.userData.glassStyle ? resources.M('#a9d4f0', { transparent: true, opacity: .28, roughness: .1 }) : panel;
     // A leaf in its own decor (a glass or mirror leaf among wood ones): one material per decor, owned by the group.

@@ -1,26 +1,32 @@
 import { Group } from 'three';
 import type { Material, Object3D } from 'three';
 import type { EditorState } from '../../application/projects/editor-scene';
-import type { BoxBuilder } from './frame-geometry';
+import { panelBuilder, type BoxBuilder, type PrismBuilder } from './frame-geometry';
 import { createDecorMaterial } from './cabinet-materials';
+import { decorateFront, frameMetal } from './front-surface';
+import { addMirror, isMirror } from './mirror-surface';
+import { handleMesh } from './hardware';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
-import { FRAME, frameFinish, infillRects, slidingHeights, slidingLeaves, slidingOpenShift, slidingSetup } from '../../domain/wardrobe/sliding-doors';
+import { handlePlacement } from '../../domain/wardrobe/handles';
+import { FRAME, infillRects, slidingHeights, slidingLeaves, slidingOpenShift, slidingPull, slidingSetup } from '../../domain/wardrobe/sliding-doors';
 
 type Resources = Parameters<typeof createDecorMaterial>[0];
 
-/** How deep a routed pull reads on a board leaf, and its size on the face, centimetres. */
-const PULL = { w: 2.4, h: 24, inset: 4 } as const;
+/** A rectangle's outline, anticlockwise, in a leaf's own frame. */
+const rect = (x0: number, x1: number, y0: number, y1: number) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
 
 /**
  * Sliding doors in the 3D view (domain/wardrobe/sliding-doors.ts): each leaf on its track (the tracks themselves are let
- * into the top and base and do not show): an aluminium frame in its finish round panels in their decors
- * (a mirror band, glass), or a board leaf with its pull routed in. Each leaf is a pivot that runs along x when the piece
- * is shown open (`userData.slideX`, cm, from `userData.restX`), as far as slidingOpenShift says it goes.
+ * into the top and base and do not show), drawn with the parts a hinged door is: its board as panelBuilder makes it, a
+ * glass or mirror decor as decorateFront and the mirror (mirror-surface.ts) draw it, the pull from the handle registry
+ * (handleMesh, where handlePlacement puts it) and an aluminium leaf's frame in the fronts' frame metal (frameMetal).
+ * Each leaf is a pivot that runs along x when the piece is shown open (`userData.slideX`, cm, from `userData.restX`), as
+ * far as slidingOpenShift says it goes.
  */
-export function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, resources: Resources, panel: Material): Object3D[] {
-    const setup = slidingSetup(design), leaves = slidingLeaves(design), shift = slidingOpenShift(leaves);
-    const { y0: leafBottom, y1: leafTop } = slidingHeights(design, setup);
+export function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material): Object3D[] {
+    const setup = slidingSetup(design), leaves = slidingLeaves(design), shift = slidingOpenShift(leaves), build = panelBuilder(box, prism);
+    const { y0: leafBottom, y1: leafTop } = slidingHeights(design, setup), pull = slidingPull(design);
     const owned = ((group.userData.ownedMaterials ??= []) as Material[]);
     const own = new Map<string, Material>();
     // The fronts' own decor is the doors' material, as a hinged door has it; another (a glass, a mirror) its own.
@@ -31,37 +37,38 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
         if (!m) { m = createDecorMaterial(resources, getDecor(id)); own.set(id, m); owned.push(m); }
         return m;
     };
-    const metal = resources.M(frameFinish(setup.finish).colour, { metalness: .55, roughness: .38 });
+    const metal = frameMetal(panel);
     owned.push(metal);
-    const shade = resources.M('#141210', { roughness: .9 });
-    owned.push(shade);
-    // No track is drawn: each is let into a groove in the top and base, flush (sliding-doors.ts trackGrooves), so the
-    // leaves close the front from top to base with only their running gaps, as a fitted wardrobe's do.
     const pivots: Object3D[] = [];
     leaves.forEach((leaf, k) => {
         const pivot = new Group(), w = leaf.x1 - leaf.x0, mid = (leaf.x0 + leaf.x1) / 2;
         pivot.position.set(mid - design.w / 2, 0, leaf.z - design.d / 2);
         const at = (x: number) => x - mid;
         if (leaf.build === 'aluminium') {
-            // Two upright handle profiles, the top and bottom rails between them, a transom at each split.
+            // Two upright handle profiles, the top and bottom rails between them, a transom at each split: the frame is the grip.
             for (const x of [leaf.x0 + FRAME.stile / 2, leaf.x1 - FRAME.stile / 2]) box(FRAME.stile, leafTop - leafBottom, FRAME.depth, at(x), (leafBottom + leafTop) / 2, 0, metal, pivot);
             const across = w - 2 * FRAME.stile;
             box(across, FRAME.rail, FRAME.depth * .9, 0, leafBottom + FRAME.rail / 2, 0, metal, pivot);
             box(across, FRAME.rail, FRAME.depth * .9, 0, leafTop - FRAME.rail / 2, 0, metal, pivot);
             leaf.panels.slice(1).forEach(p => box(across, FRAME.transom, FRAME.depth * .8, 0, p.y0, 0, metal, pivot));
-            // Each panel's infill in the opening it shows (the part in the channels is hidden by the frame).
+            // Each panel's infill in the opening it shows (the part in the channels is hidden by the frame); a mirror
+            // panel is the hinged doors' mirror, reflecting the room.
             for (const r of infillRects(leaf)) {
-                const glass = getDecor(r.decorId).category === 'glass_mirror', t = glass ? FRAME.infill.glass : FRAME.infill.board;
-                const ry0 = r.y0 + FRAME.engage, ry1 = r.y1 - FRAME.engage, rx0 = r.x0 + FRAME.engage, rx1 = r.x1 - FRAME.engage;
-                const face = box(rx1 - rx0, ry1 - ry0, t, at((rx0 + rx1) / 2), (ry0 + ry1) / 2, 0, decor(r.decorId), pivot);
+                const m = decor(r.decorId), glass = getDecor(r.decorId).category === 'glass_mirror', t = glass ? FRAME.infill.glass : FRAME.infill.board;
+                const outline = rect(at(r.x0 + FRAME.engage), at(r.x1 - FRAME.engage), r.y0 + FRAME.engage, r.y1 - FRAME.engage);
+                const face = build(outline, t, 0, m, pivot);
                 face.castShadow = face.receiveShadow = true;
+                if (isMirror(m)) addMirror(outline, t, 0, m, pivot);
             }
         } else {
-            const face = box(w, leafTop - leafBottom, leaf.depth, 0, (leafBottom + leafTop) / 2, 0, decor(leaf.decorId), pivot);
+            // A board leaf as a hinged door's slab is built, glass or mirror as decorateFront draws them, and its pull.
+            const m = decor(leaf.decorId), outline = rect(-w / 2, w / 2, leafBottom, leafTop);
+            const face = build(outline, leaf.depth, 0, m, pivot);
             face.castShadow = face.receiveShadow = true;
-            // The routed pull: a dark slot near the grip edge, flush with the face.
-            const px = leaf.grip === 'left' ? leaf.x0 + PULL.inset : leaf.x1 - PULL.inset;
-            box(PULL.w, PULL.h, .2, at(px), (leafBottom + leafTop) / 2, leaf.depth / 2 + .02, shade, pivot);
+            decorateFront(outline, leaf.depth, 0, m, pivot);
+            const grip = handleMesh(pull, leafTop - leafBottom, hardware, true);
+            const place = handlePlacement({ x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull);
+            if (grip) { grip.position.set(at(place.x), place.y, leaf.depth / 2); pivot.add(grip); }
         }
         pivot.userData.sliding = leaf.index;
         pivot.userData.restX = pivot.position.x;

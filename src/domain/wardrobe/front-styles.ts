@@ -117,8 +117,6 @@ export interface SlidingFronts {
   readonly carriage?: 'bottom' | 'top' | undefined;
   /** How a leaf is made: a frameless board ('board', the default) or an aluminium frame round its infill ('aluminium'). */
   readonly build?: 'aluminium' | 'board' | undefined;
-  /** An aluminium frame's finish (sliding-doors.ts FRAME_FINISHES); absent: silver. */
-  readonly finish?: string | undefined;
   /** Soft-close dampers at each end of every leaf's run; absent: true. */
   readonly softClose?: boolean | undefined;
   /** An aluminium leaf split into panels by transoms, keyed by its place from the left: the transoms' heights from the
@@ -244,7 +242,6 @@ function savedSliding(sliding: SlidingFronts): SlidingFronts {
     ...(decors.length ? { decors: Object.fromEntries(decors) } : {}),
     ...(sliding.carriage === undefined || sliding.carriage === 'bottom' ? {} : { carriage: sliding.carriage }),
     ...(sliding.build === undefined || sliding.build === 'board' ? {} : { build: sliding.build }),
-    ...(sliding.finish === undefined || sliding.finish === 'silver' ? {} : { finish: sliding.finish }),
     ...(sliding.softClose === false ? { softClose: false } : {}),
     ...(panels.length ? { panels: Object.fromEntries(panels) } : {}),
   };

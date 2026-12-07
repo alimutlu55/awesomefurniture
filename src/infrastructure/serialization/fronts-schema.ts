@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { DOOR_JOINS, FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, MAX_SLIDING_LEAVES, SLIDING_TRACKS, type DesignFronts } from '../../domain/wardrobe/front-styles';
 import { HINGES } from '../../domain/wardrobe/hinges';
-import { FRAME_FINISHES } from '../../domain/wardrobe/sliding-doors';
 
 /**
  * A cabinet's fronts, as saved in a project and written in a design spec. The allowed values come from the front
@@ -28,8 +27,6 @@ const sliding = z.strictObject({
   decors: z.record(z.string(), z.string()).describe('A leaf\'s own front decor id (a mirror leaf), keyed by its place from the left: "0", "1", …').optional(),
   carriage: z.enum(['bottom', 'top']).describe('What carries the leaves: "bottom" (rollers on a bottom track, the default) or "top" (hung from the head track)').optional(),
   build: z.enum(['aluminium', 'board']).describe('How a leaf is made: "board" (a frameless slab, the default) or "aluminium" (a frame round its infill)').optional(),
-  finish: z.enum(FRAME_FINISHES.map(f => f.key) as [string, ...string[]], oneOf('frame finish', FRAME_FINISHES.map(f => f.key)))
-    .describe('The aluminium frame\'s finish: ' + FRAME_FINISHES.map(f => `"${f.key}" (${f.name})`).join(', ')).optional(),
   softClose: z.boolean().describe('Soft-close dampers on every leaf (left out: true)').optional(),
   panels: z.record(z.string(), z.strictObject({
     at: z.array(z.number().positive()).describe('Transom heights from the leaf\'s bottom edge, cm'),
