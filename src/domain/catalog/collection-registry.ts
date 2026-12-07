@@ -1,3 +1,4 @@
+import { checkFormerKeys } from '../construction/former-keys';
 import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { FurnitureKind } from '../furniture/furniture-module';
@@ -23,6 +24,7 @@ export type ItemPicture = { readonly colour: string } | { readonly image: string
  */
 export interface CollectionSlot<T> {
   readonly key: string;
+  readonly formerKeys?: readonly string[];
   readonly label: string;
   /** Whether the slot exists for a kind of furniture (a worktop slot only for kitchens). */
   kinds(kind: FurnitureKind): boolean;
@@ -45,6 +47,7 @@ export interface OwnItemDefinition<T> {
 export interface CollectionDefinition<T, Key extends string = string> {
   /** 'materials', 'handle-finishes': kebab-case and permanent once a business saves it (docs/adding-a-collection.md). */
   readonly key: Key;
+  readonly formerKeys?: readonly string[];
   /** For the admin. */
   readonly label: string;
   /** Reads today's registry: the registry's own objects in its order, never a copy. */
@@ -83,6 +86,7 @@ export function defineCollection<T, const Key extends string>(definition: Collec
   const slots = definition.slots ?? [], slotKeys = slots.map(slot => slot.key);
   if (new Set(slotKeys).size !== slotKeys.length) throw new Error(`Collection ${key}: two slots share a key`);
   for (const slot of slots) if (!KEY_PATTERN.test(slot.key)) throw new Error(`Collection ${key}: slot ${slot.key} must be kebab-case`);
+  checkFormerKeys(`Collection ${key} slots`, slots);
   const ownKeys = definition.ownItem?.fields.map(field => field.key) ?? [];
   if (new Set(ownKeys).size !== ownKeys.length || ownKeys.includes('id')) throw new Error(`Collection ${key}: own item fields must be unique and not 'id'`);
   const layerOf = definition.layerOf ?? (() => 'platform' as const);
@@ -97,6 +101,7 @@ export type AnyCollection = Collection<any, string>;
 export function collectionRegistry<const List extends readonly AnyCollection[]>(list: List) {
   const keys = list.map(c => c.key);
   if (new Set(keys).size !== keys.length) throw new Error('Two collections share a key');
+  checkFormerKeys('Collections', list);
   type Key = List[number]['key'];
   const collection = (key: Key): List[number] => {
     const found = list.find(c => c.key === key);
