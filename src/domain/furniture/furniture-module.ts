@@ -37,6 +37,8 @@ export interface FurnitureModule {
   allows(kind: string, design: FurnitureDesign): boolean;
   /** The kinds Add item offers, in menu order. */
   fittingKinds(design: FurnitureDesign): readonly FittingKind[];
+  /** A new piece of this kind, as today's creator makes it. The collections read their platform defaults from it (domain/catalog). */
+  newDesign(): EditorDesign;
   /** The design a duplicate starts from. */
   duplicate<T extends EditorDesign>(design: T): T;
   /** Reset defaults for this kind of furniture. The scene keeps its existing size and shape. */

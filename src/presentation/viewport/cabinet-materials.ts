@@ -3,7 +3,7 @@ import { HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
 import { frontStyle, resolveFronts } from '../../domain/wardrobe/front-styles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { getDecor, type BoardDecorSKU } from '../../domain/materials/decor-catalog';
-import { resolveMaterials, type LegacyFinish } from '../../domain/materials/configured-materials';
+import { resolveMaterials, ACCESSORY_FINISH_CATALOG, type LegacyFinish } from '../../domain/materials/configured-materials';
 import type { createViewportResources } from './viewport-resources.js';
 import { applyBoardColorRendering } from './board-color-rendering';
 import { applyMaterialRelief } from './material-relief';
@@ -57,7 +57,7 @@ export function createCabinetMaterials(resources: Resources, design: Pick<Editor
   const hardwareColor = HANDLE_FINISH_DEFS.find(f => f.key === materials.handleFinish)!.colour;
   const hardware = resources.M(hardwareColor,
     { metalness: materials.handleFinish === 'matte_black' ? .35 : .8, roughness: materials.handleFinish === 'matte_black' ? .75 : .4 });
-  const accessoryColor = { matte_black: '#242426', brushed_steel: '#b9bdc2', anodized_champagne: '#c2b69c' }[materials.internalAccessoryFinish];
+  const accessoryColor = ACCESSORY_FINISH_CATALOG.find(f => f.key === materials.internalAccessoryFinish)?.colour;
   const accessory = resources.M(accessoryColor, { metalness: .8, roughness: .4 });
   return { panel, front, door, back, drawer, plinth, hardware, accessory, owned: [...new Set([panel, front, door, back, drawer, plinth, hardware, accessory])] };
 }

@@ -233,7 +233,7 @@ placeholders chosen so that every framework is exercised with values other than 
 |---|---|---|---|---|---|
 | B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | — |
 | B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `develop`, 2026-12-07) |
-| B02 | Collection registry | 1 | B01 | M | Handoff ready |
+| B02 | Collection registry | 1 | B01 | M | Built (pull request pending) |
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | — |
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | — |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | — |
@@ -384,6 +384,19 @@ The detailed handoff is [handoffs/B01-parameter-registry.md](handoffs/B01-parame
 ### B02 Collection registry
 
 **Size** M · **Depends on** B01 (it extends `field-descriptors.ts`) · Handoff: `docs/handoffs/B02-collection-registry.md`
+
+**Status: built, pull request pending.** `src/domain/catalog/` (`collection-registry.ts`, `resolve-collection.ts`,
+`collections.ts`), the entries next to their registries (`materials/material-collections.ts`,
+`wardrobe/front-collections.ts`, `kitchen/kitchen-collections.ts`, `furniture/furniture-collections.ts`),
+`field-descriptors.ts` extended (text, code, choice, colour, asset, `checkField`), `FurnitureModule.newDesign`,
+`ACCESSORY_FINISH_CATALOG` in `configured-materials.ts`, `tests/architecture/collections.test.ts` and
+`accessory-finishes.test.ts`, `docs/adding-a-collection.md`; `docs/business-studios.md` lists five frameworks. As built,
+beyond this section: a collection takes an optional `layerOf` (how an item becomes `supplier:<name>`, used from B22);
+`resolveCollection` takes an optional `lookup` that answers choice fields from other collections (B04 supplies it);
+`known` holds every platform **and supplier** item, `offered` only the platform layer unless `allow` names a supplier
+layer or id; own items are referred to by their full id (`b:<business>:<id>`) in `defaults` and `retired`; the result is
+frozen, an own item at its top level only, and the platform's items are the registry's own objects and are left as they are; a number field has no
+`optional` flag (the other kinds may). B03's codec calls `checkField`, never restating its rules.
 
 **Goal.** One way to declare any library a business may narrow or extend, with the same operations everywhere:
 **allow**, **add own**, **default** per slot, **retire**; and the three layers of D8.

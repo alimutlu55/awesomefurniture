@@ -68,12 +68,13 @@ Details: [docs/architecture.md](docs/architecture.md).
 | The Finish panel (the boards: parts with their finishes, real samples by type), Doors & handles (door style, handles as pictures, colours, fittings' metal) and Select, which picks the pieces that take the shown finish | `application/commands/paint-commands.ts` (`PaintChange`; one undo step each; each piece keeps its own rules) the panels `presentation/editor/material-panel.ts` and `handles-panel.ts` (bound in `decor-picker.ts`, Select wired in `bindings/cabinet.js`), picking pieces `piece-picker.ts`, fed taps by `bindings/canvas.js`. See [docs/decor-catalog.md](docs/decor-catalog.md) |
 | Wall paint: the makers' colours (Flügger, Jotun, Tikkurila, Farrow & Ball, Dulux), their families, search, Popular, the wall paint panel | Data from `scripts/paints/` (harvest, then `build-paint-data.cjs`) into `src/domain/studio/paints/data/`; `paints/paint-catalogue.ts`, `paint-family.ts`; `StudioWall.paint` via `paintWalls` (`studio-paint.ts`); panel `presentation/editor/studio-paint-panel.ts` in the Finish panel's layout. See [docs/wall-paints.md](docs/wall-paints.md) |
 | The welcome, assembly animation, moods (looks, time of day), fit reveal | `src/presentation/experience/` and `viewport/assembly-motion.ts`, `scene-looks.ts`, `daylight.ts`, `workshop-lens.ts`. Never saved in a project. See [docs/experience.md](docs/experience.md) |
+| A library a business could narrow or extend (materials, finishes, handles, hinges, fittings, units, presets, kinds, categories) | One `defineCollection` next to the registry it reads, gathered in `src/domain/catalog/collections.ts`; a business's choices go through `resolveCollection`. See [docs/adding-a-collection.md](docs/adding-a-collection.md) |
 | Anything else | [docs/extending-editor.md](docs/extending-editor.md) |
 
 Never copy registry contents (hardware keys, kind names, possession keys, purpose labels, furniture kinds, kitchen
 units, fixture kinds, credit prices) into another file. Ask the registry: `HARDWARE` / `hardware(key)`, `FITTINGS`, `hasTrait(kind, trait)`, `POSSESSIONS`,
 `PURPOSES`, `FURNITURE` / `furnitureModule(design)`, `KITCHEN_UNITS`, `FIXTURES`, `CREDIT_FEATURES` / `CREDIT_PACKS`,
-`RULE_PACKS`, `BUILDER_PROFILES`.
+`RULE_PACKS`, `BUILDER_PROFILES`, `COLLECTIONS`.
 
 ## Guards that must stay green
 

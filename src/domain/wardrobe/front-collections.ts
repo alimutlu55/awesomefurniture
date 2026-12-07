@@ -1,0 +1,50 @@
+import { defineCollection, everyKind } from '../catalog/collection-registry';
+import { resolveMaterials } from '../materials/configured-materials';
+import { FITTINGS } from './fittings';
+import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts } from './front-styles';
+import { HANDLES, resolveHandle } from './handles';
+import { DEFAULT_HINGE, HINGES } from './hinges';
+import { SLIDING_SYSTEMS } from './sliding-doors';
+
+/** The libraries of a piece's fronts and fittings, each reading the registry that owns it. */
+export const FRONT_STYLES_COLLECTION = defineCollection({
+  key: 'front-styles', label: 'Front styles',
+  items: () => FRONT_STYLES,
+  idOf: style => style.key, labelOf: style => style.name,
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).style }],
+});
+
+export const FRONT_OVERLAYS_COLLECTION = defineCollection({
+  key: 'front-overlays', label: 'Front overlays',
+  items: () => FRONT_OVERLAYS,
+  idOf: overlay => overlay.key, labelOf: overlay => overlay.name,
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).overlay }],
+});
+
+export const HANDLES_COLLECTION = defineCollection({
+  key: 'handles', label: 'Handles',
+  items: () => HANDLES,
+  idOf: handle => handle.key, labelOf: handle => handle.name,
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveHandle(resolveMaterials(design)).kind.key }],
+});
+
+export const HINGES_COLLECTION = defineCollection({
+  key: 'hinges', label: 'Hinges',
+  items: () => HINGES,
+  idOf: hinge => hinge.key, labelOf: hinge => hinge.name,
+  // The hinge a door takes when no rule picks another: glass, zero-protrusion, 155° and the kitchen corner unit are chosen by rule.
+  slots: [{ key: 'doors', label: 'Doors (when no rule picks another hinge)', kinds: everyKind, platformDefault: () => DEFAULT_HINGE }],
+});
+
+/** Chosen by carriage and track count today (`slidingSystem`), not by key: no slot until B21 decides. */
+export const SLIDING_SYSTEMS_COLLECTION = defineCollection({
+  key: 'sliding-systems', label: 'Sliding systems',
+  items: () => SLIDING_SYSTEMS,
+  idOf: system => system.key, labelOf: system => system.name,
+});
+
+export const FITTINGS_COLLECTION = defineCollection({
+  key: 'fittings', label: 'Interior fittings',
+  items: () => FITTINGS,
+  idOf: fitting => fitting.key, labelOf: fitting => fitting.name,
+});

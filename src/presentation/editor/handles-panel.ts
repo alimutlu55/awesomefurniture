@@ -1,4 +1,4 @@
-import { resolveMaterials, ACCESSORY_FINISHES, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
+import { resolveMaterials, ACCESSORY_FINISH_CATALOG, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
 import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { slides, slidingPull } from '../../domain/wardrobe/sliding-doors';
@@ -6,11 +6,6 @@ import { slides, slidingPull } from '../../domain/wardrobe/sliding-doors';
 /** How each handle style is drawn on its card (width × height in px, round for a knob); others draw as a bar. */
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
   bar: [40, 6], knob: [12, 12, true], edge: [54, 4], recessed: [30, 10], profile: [60, 3], full: [6, 52],
-};
-/** The interior fittings' metals (rails, brackets), as their swatch shows them. */
-export const ACCESSORY_LOOKS: Record<AccessoryFinish, { name: string; colour: string }> = {
-  matte_black: { name: 'Black', colour: '#242426' }, brushed_steel: { name: 'Steel', colour: '#b9bdc2' },
-  anodized_champagne: { name: 'Champagne', colour: '#c2b69c' },
 };
 /** The colour a handle takes when it comes back from push to open. */
 const FIRST_COLOUR = HANDLE_FINISH_DEFS.find(f => f.key !== PUSH_TO_OPEN)!.key;
@@ -43,8 +38,8 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
       .map(f => dot('handle-finish', f.key, f.colour, f.name)).join('')}</div></section>
     <section class="mp-row" data-row="size"><h4>Size</h4><div class="hp-chips"></div></section>
     <div class="hp-hang"></div>
-    <section class="mp-row" data-row="fittings"><h4>Fittings inside</h4><div class="hp-dots">${ACCESSORY_FINISHES
-      .map(f => dot('accessory-finish', f, ACCESSORY_LOOKS[f].colour, ACCESSORY_LOOKS[f].name)).join('')}</div></section>`;
+    <section class="mp-row" data-row="fittings"><h4>Fittings inside</h4><div class="hp-dots">${ACCESSORY_FINISH_CATALOG
+      .map(f => dot('accessory-finish', f.key, f.colour, f.name)).join('')}</div></section>`;
   const $ = <T extends Element>(s: string) => panel.querySelector<T>(s)!;
   const all = <T extends HTMLElement>(s: string) => [...panel.querySelectorAll<T>(s)];
   let design: EditorDesign | null = null, sizesShown = '';
