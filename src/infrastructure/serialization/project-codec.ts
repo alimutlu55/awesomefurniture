@@ -12,7 +12,9 @@ import { KITCHEN_CONSTRUCTION_LIMITS, type KitchenConstructionKey } from '../../
 import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-limits';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
-import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../domain/make/make-construction';
+import { BACK_FIXINGS, JOINT_SYSTEMS, SHELF_THICKNESS_MM } from '../../domain/make/make-construction';
+import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS } from '../../domain/wardrobe/fittings';
@@ -110,7 +112,8 @@ const wardrobe = z.strictObject({
   position: z.strictObject({ x: finite, y: nonnegative, z: finite }),
   rotation: finite,
   finish: z.enum(['Oak', 'White', 'Walnut', 'Graphite', 'Sage']),
-  construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS) }).optional(),
+  construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
+    shelfThicknessMm: z.number().int().min(SHELF_THICKNESS_MM.min).max(SHELF_THICKNESS_MM.max).optional() }).optional(),
   materials: materialsSchema.optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
   fridgeSplit: construction('fridgeSplit'),
   leftPanelThickness: construction('leftPanelThickness'),
@@ -175,10 +178,12 @@ const wardrobe = z.strictObject({
     section.dividers.forEach(d=>{
       const hint=d.editorDivider;
       if(!hint)return;
-      const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-1.8/2;
-      const y=hint.orientation==='horizontal'?hint.y!-1.8/2:hint.y0!;
+      const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-PANEL/2;
+      const y=hint.orientation==='horizontal'?hint.y!-PANEL/2:hint.y0!;
       const length=hint.orientation==='horizontal'?hint.x1!-hint.x0!:hint.y1!-hint.y0!;
-      if((hint.id!==undefined&&hint.id!==d.id) || hint.i!==i || hint.orientation!==d.orientation || !close(x,d.x) || !close(y,d.y) || !close(length,d.length) || !close(d.thickness,1.8)) fail('Divider layout intent disagrees with the canonical divider.');
+      const thickness=hint.orientation==='horizontal'?wardrobeShelfThickness(cabinet):PANEL;
+      if((hint.id!==undefined&&hint.id!==d.id) || hint.i!==i || hint.orientation!==d.orientation
+        || !close(x,d.x) || !close(y,d.y) || !close(length,d.length) || !close(d.thickness,thickness)) fail('Divider layout intent disagrees with the canonical divider.');
     });
   });
 });

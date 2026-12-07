@@ -10,6 +10,7 @@ import { createStudio } from '../../domain/studio/studio-templates';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { MODS, PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
 
 /** A fitting saved without a purpose takes its kind's starting purpose from the fittings registry. */
@@ -64,7 +65,8 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene): Pr
       id:d.id??`${prefix}/section/${i}/divider/${j}`,orientation:d.orientation,
       x:d.orientation==='horizontal'?d.x0!:d.x!-PANEL/2,
       y:d.orientation==='horizontal'?d.y!-PANEL/2:d.y0!,
-      length:d.orientation==='horizontal'?d.x1!-d.x0!:d.y1!-d.y0!,thickness:PANEL,
+      length:d.orientation==='horizontal'?d.x1!-d.x0!:d.y1!-d.y0!,
+      thickness:d.orientation==='horizontal'?wardrobeShelfThickness(s):PANEL,
       editorDivider:structuredClone(d),
      })),
     };
@@ -89,7 +91,11 @@ export function projectToScene(project: ProjectDocument): EditorScene | undefine
   const {budget: _budget,...profile}=w.preferences;
   const secs=w.sections.map(s=>s.items.map(fromCanonical));
   while(secs.length<6)secs.push([]);
-  const dividers:EditorDivider[]=w.sections.flatMap((s,i)=>s.dividers.map(d=>d.editorDivider?structuredClone(d.editorDivider):d.orientation==='horizontal'?{i,orientation:d.orientation,x0:d.x,x1:d.x+d.length,y:d.y+d.thickness/2}:{i,orientation:d.orientation,x:d.x+d.thickness/2,y0:d.y,y1:d.y+d.length}));
+  const dividers:EditorDivider[]=w.sections.flatMap((s,i)=>s.dividers.map(d=>{
+   if(d.editorDivider)return structuredClone(d.editorDivider);
+   if(d.orientation==='vertical')return {i,orientation:d.orientation,x:d.x+d.thickness/2,y0:d.y,y1:d.y+d.length};
+   return {i,orientation:d.orientation,x0:d.x,x1:d.x+d.length,y:d.y+(w.construction?.shelfThicknessMm===undefined?d.thickness:PANEL)/2};
+  }));
   const state:EditorState={
    w:w.dimensions.width,h:w.dimensions.height,d:w.dimensions.depth,n:w.sections.length,
    wt:layout?structuredClone(layout.weights):w.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),

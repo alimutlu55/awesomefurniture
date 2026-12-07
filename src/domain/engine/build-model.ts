@@ -45,7 +45,8 @@ export interface BuildOptions {
 /** The scene as a builder would build it with `construction` (or each piece's own). */
 function lowered(input: DrawingInput, construction: Construction | undefined): DrawingInput {
   if (!construction) return input;
-  return { ...input, pieces: input.pieces.map(p => ({ ...p, design: { ...p.design, construction } })) };
+  const { joints, back } = construction;
+  return { ...input, pieces: input.pieces.map(p => ({ ...p, design: { ...p.design, construction: { ...p.design.construction, joints, back } } })) };
 }
 
 /** One placed piece taken down to its parts, its contents and its loads; null for a fixture (a sink, a hob). */

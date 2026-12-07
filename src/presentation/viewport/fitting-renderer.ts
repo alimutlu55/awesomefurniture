@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
-import { backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, interiorFloorOf, RAIL_DROP, RAIL_RADIUS } from '../../domain/wardrobe/carcass';
+import { backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, interiorFloorOf, RAIL_DROP, RAIL_RADIUS, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { drawerMechanism, drawerTravel } from '../../domain/wardrobe/drawer-mechanism';
 import { drawerExtension } from '../../domain/wardrobe/drawer-runners';
 import { drawerSlide, travelling } from './drawer-slide';
@@ -78,7 +78,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
      * the core rectangle; shelf contents that would touch the top are left out. */
-    function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans = [{x0:0,x1:sw}], bottomSpans = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?PANEL:0}], ceiling = h - PANEL, cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
+    const shelf = wardrobeShelfThickness(design);
+    function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans = [{x0:0,x1:sw}], bottomSpans = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?shelf:0}], ceiling = h - PANEL, cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
         if (kitchen) {
             kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + PANEL, right: getRenderDesign().w / 2 - PANEL });
             return;
@@ -97,10 +98,10 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             if (y + hh >= ceiling - .05) {
                 return;
             }
-            for (const span of topSpans) slab(span.x1-span.x0, PANEL, board.depth, cx-sw/2+(span.x0+span.x1)/2, y + hh - PANEL / 2, board.centre, P);
+            for (const span of topSpans) slab(span.x1-span.x0, shelf, board.depth, cx-sw/2+(span.x0+span.x1)/2, y + hh - shelf / 2, board.centre, P);
         };
         deck();
-        if(!hasTrait(k,'hanging')&&y>interiorFloorOf(getRenderDesign())+.05)for(const span of bottomSpans)slab(span.x1-span.x0,PANEL,board.depth,cx-sw/2+(span.x0+span.x1)/2,y+PANEL/2,board.centre,P);
+        if(!hasTrait(k,'hanging')&&y>interiorFloorOf(getRenderDesign())+.05)for(const span of bottomSpans)slab(span.x1-span.x0,shelf,board.depth,cx-sw/2+(span.x0+span.x1)/2,y+shelf/2,board.centre,P);
         const riseAt=(x0=0,x1=sw)=>Math.max(0,...support.filter(span=>span.x1>x0+.01&&span.x0<x1-.01).map(span=>span.rise));
         const base=y+riseAt();
         if (k === 'drawer' || k === 'sdrawer') {
@@ -109,7 +110,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             // A drawer stack's own side within the drawer's width (shared-board-spans.ts) takes its room from the box.
             const inL = sides.some(s => s.x0 < sw / 2) ? PANEL : 0, inR = sides.some(s => s.x0 >= sw / 2) ? PANEL : 0;
             const capped = y + hh < ceiling - .05 && topSpans.length > 0, floor = base;
-            const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? PANEL : 0),
+            const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
                 frontY1: front!.y1, frontBack: front!.centre - PANEL / 2, rear: backFaceOf(design) - d / 2 });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
             slab(sw - .4, front!.y1 - front!.y0, PANEL, cx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
@@ -123,7 +124,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         }
         else if (['shelf', 'folded', 'seasonal', 'shoe', 'basket'].includes(k)) {
             if (k === 'shoe') {
-                const pairs = Math.max(1, WardrobePlanner.geo.shoePairs(sw)), sh = Math.min(9, hh - PANEL - 1);
+                const pairs = Math.max(1, WardrobePlanner.geo.shoePairs(sw)), sh = Math.min(9, hh - shelf - 1);
                 for (let j = 0; j < pairs; j++) {
                     for (let q = 0; q < 2; q++) {
                         const px = cx - (pairs - 1) * WardrobePlanner.geo.shoeW() / 2 + j * WardrobePlanner.geo.shoeW() + (q ? 5 : -5);
@@ -170,7 +171,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
                 for(const position of packing.positions){
                     const bx=cx+position.x,bz=position.z;
                     const rise=riseAt(sw/2+position.x-size.width/2,sw/2+position.x+size.width/2);
-                    if(size.height>hh-PANEL-rise+.01)continue;
+                    if(size.height>hh-shelf-rise+.01)continue;
                     if(!clears(bx-size.width/2,bx+size.width/2,y+rise+size.height))continue;
                     // A linen storage box with a cut-out handle in its front.
                     box(size.width,size.height,size.depth,bx,y+rise+size.height/2,bz,cloth('#b7aa91'));

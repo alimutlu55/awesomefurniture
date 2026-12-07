@@ -6,7 +6,7 @@ import { defaultMaterials, resolveMaterials } from '../materials/configured-mate
 import { fitsStock } from '../make/stock-sheet';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { PANEL } from '../wardrobe/catalog.js';
-import { BACK_PANEL, backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, partitionDepth, plinthOf } from '../wardrobe/carcass';
+import { BACK_PANEL, backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, partitionDepth, plinthOf, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
 import { doorFit, doorTop, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
 import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
@@ -103,8 +103,8 @@ const near = (lines: readonly number[], x: number) => lines.some(v => Math.abs(v
 export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWidth[] = []): Board[] {
   const slab = installationSlab(design);
   if (slab) return [slab];
-  const shelfThickness = design.materials ? PANEL : KITCHEN_SHELF.thickness;
   const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: Board[] = [];
+  const shelfThickness = kitchen ? (design.materials ? PANEL : KITCHEN_SHELF.thickness) : wardrobeShelfThickness(design);
   const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = partitionDepth(d), inside = frontInside(design), fit = fittingDepth(d, inside, backFaceOf(design));
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + PANEL;
   const lines = partitionLines(widths), materials = resolveMaterials(design), carcass = materials.carcassDecorId;
@@ -160,7 +160,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       });
     } else {
       const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), shared = sectionDividerBoards(rects, iy);
-      const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k })), iy, (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy));
+      const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k })), iy,
+        (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness);
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!, front = fitting(it.k)?.innerFront ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, inside) : null;
         // The boards over and under a drawer stop behind its front (carcass.ts).

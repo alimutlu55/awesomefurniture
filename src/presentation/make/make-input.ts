@@ -2,6 +2,7 @@ import type { AssemblyExit, MakeExit } from '../../domain/analytics/analytics-ev
 import type { FilmFacts, MakeNote } from '../../application/analytics/make-usage';
 import type { MakePlayer } from './make-player';
 import type { MakeViewPorts } from './make-view.ports';
+import { BACK_FIXINGS, JOINT_SYSTEMS, validShelfThickness } from '../../domain/make/make-construction';
 
 type Target = Pick<EventTarget, 'addEventListener' | 'removeEventListener'>;
 interface Host {
@@ -9,6 +10,7 @@ interface Host {
   readonly lifetime: MakeViewPorts['lifetime'];
   readonly resources: MakeViewPorts['resources'];
   readonly app: HTMLElement;
+  readonly panel: HTMLElement;
   readonly st: { readonly piece: unknown; readonly studio: boolean; readonly explore: boolean; readonly filming: boolean; readonly selected: number | null };
   readonly player: MakePlayer;
   readonly studio: { wake(): void };
@@ -19,6 +21,8 @@ interface Host {
   leaveStudio(back?: boolean, exit?: AssemblyExit): void;
   close(exit?: MakeExit): void;
   historyChanged(e: Event): void;
+  construct(change: Parameters<MakeViewPorts['setConstruction']>[1]): boolean;
+  toast(message: string): void;
   /** Product analytics: a note of what was done, and where the assembly film stands. */
   note(note: MakeNote): void;
   film(): FilmFacts;
@@ -26,7 +30,7 @@ interface Host {
 
 /** Make's own pointer, history, page and keyboard handling while it is open, registered with the editor's lifetime. */
 export function bindMakeInput(host: Host) {
-  const { dom, lifetime, resources, app, st, player, studio } = host;
+  const { dom, lifetime, resources, app, panel, st, player, studio } = host;
   const listen = lifetime.listen as (target: Target, event: string, handler: (e: Event) => void, options?: boolean | AddEventListenerOptions) => void;
   // Looking around while the film plays: the camera is the person's until they ask the director back (Follow).
   for (const type of ['pointerdown', 'wheel']) listen(resources.cv, type, e => {
@@ -43,6 +47,21 @@ export function bindMakeInput(host: Host) {
   listen(app, 'pointerdown', e => held(e)?.classList.add('on'), true);
   for (const type of ['click', 'pointercancel']) listen(app, type, e => { const b = held(e); if (b) lifetime.frame(() => b.classList.remove('on')); }, true);
   listen(dom.window, 'popstate', host.historyChanged, true);
+  listen(panel, 'click', e => {
+    const choice = (e.target as Element).closest<HTMLElement>('[data-joints],[data-back]')?.dataset;
+    const joints = JOINT_SYSTEMS.find(v => v === choice?.joints), back = BACK_FIXINGS.find(v => v === choice?.back);
+    if (joints && host.construct({ joints })) host.note({ kind: 'construction', setting: 'joints', value: joints });
+    if (back && host.construct({ back })) host.note({ kind: 'construction', setting: 'back', value: back });
+  });
+  listen(panel, 'submit', e => {
+    const form = e.target as HTMLFormElement;
+    if (!form.matches('[data-shelf-thickness]')) return;
+    e.preventDefault();
+    const input = form.elements.namedItem('thickness') as HTMLInputElement, mm = input.valueAsNumber;
+    if (!validShelfThickness(mm) || mm === Number(input.defaultValue)) return;
+    if (host.construct({ shelfThicknessMm: mm })) host.note({ kind: 'construction', setting: 'shelf_thickness_mm', value: String(mm) });
+    else host.toast('That shelf thickness does not fit the current layout');
+  });
   // The page hidden or shown while Make is open: a visit is summed up before the page may close. On the window, while
   // capturing, so it is queued before the analytics client sends its queue for the same event.
   listen(dom.window, 'visibilitychange', () => {

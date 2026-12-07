@@ -1,4 +1,5 @@
 import { PANEL as T } from '../../wardrobe/catalog.js';
+import { wardrobeShelfThickness } from '../../wardrobe/carcass';
 import { fittingDepthOf } from '../../wardrobe/door-layout';
 import { MIN_CUT_BOARD } from '../../wardrobe/shape/angle-cut';
 import { shelfContact, uprightContact } from './board-contact.js';
@@ -13,9 +14,13 @@ const MIN_DIVIDER = 15;
 export function createDividersRules(ctx, deps) {
     const { getDesign } = ctx;
     const { ceilingIn, ceilingTop, clearSpans, computeLayout, widths } = deps;
+    const shelfThickness = () => wardrobeShelfThickness(getDesign());
 
     function dividerRect(d) {
-        return d.orientation === 'horizontal' ? { x0: d.x0, x1: d.x1, y0: d.y - T / 2, y1: d.y + T / 2 } : { x0: d.x - T / 2, x1: d.x + T / 2, y0: d.y0, y1: d.y1 };
+        if (d.orientation !== 'horizontal') return { x0: d.x - T / 2, x1: d.x + T / 2, y0: d.y0, y1: d.y1 };
+        // Keep the underside on the dividers that carry it, including in older designs.
+        const y0 = d.y - T / 2;
+        return { x0: d.x0, x1: d.x1, y0, y1: y0 + shelfThickness() };
     }
     /** The part of a board that is built: a shelf under a sloped top is cut to the longest stretch that clears
      * it, a divider to the top above it. Its outline, handle and measurements follow this, not the stored extent. */
@@ -124,10 +129,11 @@ export function createDividersRules(ctx, deps) {
         }
         const a = dividerBounds(d), next = { ...d, roofFit: false, area: { ...a }, orientation };
         if (orientation === 'horizontal') {
-            if (a.y1 - a.y0 < T + 30) {
+            const thickness = shelfThickness();
+            if (a.y1 - a.y0 < thickness + 30) {
                 return null;
             }
-            Object.assign(next, { x0: a.x0, x1: a.x1, y: (a.y0 + a.y1) / 2 });
+            Object.assign(next, { x0: a.x0, x1: a.x1, y: (a.y0 + a.y1 - thickness + T) / 2 });
         }
         else {
             if (a.x1 - a.x0 < T + 50) {
@@ -151,7 +157,8 @@ export function createDividersRules(ctx, deps) {
         if (!d) {
             return null;
         }
-        const hor = d.orientation === 'horizontal', key = hor ? 'y' : 'x', a = dividerBounds(d), lo = (hor ? a.y0 : a.x0) + T / 2, hi = (hor ? a.y1 : a.x1) - T / 2, GAP = 3, bw = widths()[d.i];
+        const hor = d.orientation === 'horizontal', key = hor ? 'y' : 'x', a = dividerBounds(d), lo = (hor ? a.y0 : a.x0) + T / 2;
+        const hi = hor ? a.y1 + T / 2 - shelfThickness() : a.x1 - T / 2, GAP = 3, bw = widths()[d.i];
         const obs = computeLayout(d.i).map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).concat((getDesign().dividers || []).filter(q => q.i === d.i).map(dividerRect));
         const ok = v => {
             const r = dividerRect({ ...d, [key]: v });

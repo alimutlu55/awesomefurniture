@@ -1,5 +1,5 @@
 import { PANEL as T } from '../../domain/wardrobe/catalog.js';
-import { plinthOf } from '../../domain/wardrobe/carcass';
+import { plinthOf, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector'>;
@@ -35,7 +35,9 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         const horizontal = d.orientation === 'horizontal', key = horizontal ? 'y' : 'x', start = d[key];
         if (start === undefined)
             return false;
-        const lo = T / 2, hi = (horizontal ? rules.ceilingTop(d.i, 0, rules.widths()[d.i]!) : rules.widths()[d.i]!) - T / 2, end = Math.max(lo, Math.min(hi, value));
+        const width = rules.widths()[d.i]!, lo = T / 2;
+        const hi = horizontal ? rules.ceilingTop(d.i, 0, width) - wardrobeShelfThickness(getDesign()) + lo : width - lo;
+        const end = Math.max(lo, Math.min(hi, value));
         // Step by centimetres so nothing is jumped over; the last step is found exactly by halving.
         const steps = Math.max(1, Math.ceil(Math.abs(end - start)));
         let last = start, plan: ReturnType<typeof planMove> = null;
@@ -108,7 +110,8 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         if (!m) {
             return false;
         }
-        return !!moveDividerTo(index, side === 'before' ? m.low + value + T / 2 : m.high - value - T / 2);
+        const topOffset = m.hor ? m.height - T / 2 : T / 2;
+        return !!moveDividerTo(index, side === 'before' ? m.low + value + T / 2 : m.high - value - topOffset);
     }
     function addSpaceDivider() {
         const i = getDesign().sel, space = rules.sectionSpaceMeasurements(i);
@@ -133,7 +136,7 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         });
     }
     /** A shelf needs room for itself and its clearance on both sides. */
-    const shelfFits = (q: { w: number; h: number }) => (q.h - T) / 2 >= 15 && q.w >= 25;
+    const shelfFits = (q: { w: number; h: number }) => (q.h - wardrobeShelfThickness(getDesign())) / 2 >= 15 && q.w >= 25;
     function addShelfBoard() {
         const i = getDesign().sel;
         let space = rules.sectionSpaceMeasurements(i);
@@ -157,7 +160,9 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         }
         if (space.x0 === undefined || space.x1 === undefined)
             return;
-        const y = (space.y0 + space.y1) / 2 - plinthOf(getDesign()) - T, d = { i, orientation: ('horizontal' as const), x0: space.x0, x1: space.x1, y, area: { x0: space.x0, x1: space.x1, y0: space.y0 - plinthOf(getDesign()) - T, y1: space.y1 - plinthOf(getDesign()) - T } };
+        const floor = plinthOf(getDesign()) + T, y = (space.y0 + space.y1 - wardrobeShelfThickness(getDesign()) + T) / 2 - floor;
+        const d = { i, orientation: ('horizontal' as const), x0: space.x0, x1: space.x1, y,
+            area: { x0: space.x0, x1: space.x1, y0: space.y0 - floor, y1: space.y1 - floor } };
         run(() => {
             getDesign().dividers = (getDesign().dividers || []).concat(d);
             getDesign().item = -1;

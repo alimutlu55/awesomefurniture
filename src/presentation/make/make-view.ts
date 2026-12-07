@@ -33,8 +33,7 @@ type View = 'iso' | 'front' | 'side' | 'top';
 /**
  * Make: the selected wardrobe or cabinet taken down to its parts, inside the editor. Its boards replace the room in
  * the editor's own view (the editor's camera, gestures and light), measurements are written over them, the bottom
- * toolbar holds Make's tools, and a part's sizes and drawing open in the editor's own panel. Make reads the design and
- * never changes it; Done (or Escape, or Studio | Furniture) puts the editor back as it was.
+ * toolbar holds Make's tools, and a part's sizes and drawing open in the editor's own panel.
  */
 export function createMakeView(ports: MakeViewPorts) {
   const { dom, lifetime, resources } = ports, doc = dom.document;
@@ -358,7 +357,6 @@ export function createMakeView(ports: MakeViewPorts) {
       if (price) ports.openPrice?.(); else ports.openDrawings();
     }
     else if (t.closest<HTMLElement>('[data-tab]')) { st.tab = t.closest<HTMLElement>('[data-tab]')!.dataset.tab as PanelTab; renderPanel(); ports.note?.({ kind: 'tab', tab: st.tab }); }
-    else if (t.closest<HTMLElement>('[data-joints],[data-back]')) construct(t.closest<HTMLElement>('[data-joints],[data-back]')!.dataset);
     else if (t.closest<HTMLElement>('[data-save]')) {
       const piece = st.piece!;
       const shots = () => picturesFor(piece, player, { renderer: resources.R, scene: resources.scene, layer: MAKE_LAYER, document: doc, make3d, camera: ports.camera },
@@ -366,12 +364,10 @@ export function createMakeView(ports: MakeViewPorts) {
       void gate.save(t.closest<HTMLElement>('[data-save]')!.dataset.save as 'pdf' | 'csv' | 'parts', view.ownerDocument, band, material, () => st.cut ??= cutLayout(piece.parts, undefined, band), shots);
     }
   });
-  function construct(choice: DOMStringMap) {
-    if (!st.piece) return;
-    const change = choice.joints ? { joints: choice.joints } : { back: choice.back };
-    if (!ports.setConstruction(st.id, change as Parameters<MakeViewPorts['setConstruction']>[1])) return;
-    ports.note?.(choice.joints ? { kind: 'construction', setting: 'joints', value: choice.joints } : { kind: 'construction', setting: 'back', value: choice.back ?? '' });
-    rebuild();
+  function construct(change: Parameters<MakeViewPorts['setConstruction']>[1]) {
+    if (!st.piece || !ports.setConstruction(st.id, change)) return false;
+    if (gate.shut) gate.passes(gate.shut.wanted);
+    rebuild(); return true;
   }
   /** Takes the piece apart again from the design as it is now, keeping the view, the tab and the part picked. */
   function rebuild() {
@@ -387,7 +383,7 @@ export function createMakeView(ports: MakeViewPorts) {
   }
   lifetime.observe(new MutationObserver(() => { if (st.panel !== 'closed' && !panel.classList.contains('show')) { st.panel = 'closed'; filming(); pressed(); } }),
     panel, { attributes: true, attributeFilter: ['class'] });
-  bindMakeInput({ dom, lifetime, resources, app, st, player, studio, showFilm, studioAction, select, step, leaveStudio, close, historyChanged,
+  bindMakeInput({ dom, lifetime, resources, app, panel, st, player, studio, showFilm, studioAction, select, step, leaveStudio, close, historyChanged, construct, toast: ports.toast,
     note: n => ports.note?.(n), film: filmFacts });
   // Changing between Studio and Furniture leaves Make.
   listen(dom.$('#view-modes'), 'click', () => close('view_mode'), true);

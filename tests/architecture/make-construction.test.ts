@@ -172,6 +172,7 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { createProject } from '../../src/domain/project/project';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
+import { buildModel } from '../../src/domain/engine/build-model';
 
 test('the joint system and back fixing are one undo step each, saved with the project', () => {
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] } }], activeWardrobe: 1, nextWardrobeId: 2 };
@@ -187,6 +188,52 @@ test('the joint system and back fixing are one undo step each, saved with the pr
   assert.deepEqual(restored.wardrobes[0]!.state.construction, { joints: 'cam', back: 'grooved' });
   commands.setConstruction(1, { joints: 'confirmat', back: 'nailed' });
   assert.equal(scene.wardrobes[0]!.state.construction, undefined, 'the defaults are not written down');
+});
+
+test('custom shelves save and reset in one step, retaining support joints and the builder quote stock', () => {
+  const design: EditorDesign = { ...createInitialDesign(), n: 1, doors: 'none', w: 76, secs: [[], [], [], [], [], []],
+    dividers: [
+      { i: 0, orientation: 'horizontal', y: 80.9, x0: 0, x1: 72.4 },
+      { i: 0, orientation: 'vertical', x: 30, y0: 0, y1: 80 },
+      { i: 0, orientation: 'vertical', x: 40, y0: 81.8, y1: 150 },
+    ] };
+  const state = { ...createEditorState(), ...design };
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const checkpoints: typeof state[] = [];
+  const commands = createMakeCommands(() => scene, () => { checkpoints.push(structuredClone(state)); });
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 15 }), false);
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 28 }), true);
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 28 }), false);
+  assert.equal(checkpoints.length, 1);
+  assert.equal(checkpoints[0]!.construction, undefined);
+  const saved = deserializeProject(serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene)));
+  assert.equal(saved.wardrobes[0]!.sections[0]!.dividers[0]!.thickness, 2.8);
+  const restored = projectToScene(saved)!.wardrobes[0]!.state;
+  assert.equal(restored.construction?.shelfThicknessMm, 28);
+  assert.equal(restored.dividers[1]!.y1, 80);
+  assert.equal(restored.dividers[2]!.y0, 82.8);
+  const { make: piece } = buildModel(input(restored), { construction: { joints: 'cam', back: 'grooved' } }).pieces[0]!;
+  const shelf = piece.boards.findIndex(b => b.name === 'Shelf');
+  assert.equal(Math.round(piece.boards[shelf]!.cut.thickness * 10), 28);
+  assert.equal(piece.construction.joints, 'cam');
+  assert.equal(findJoints(piece.boards).filter(j => j.face === shelf && piece.boards[j.edge]!.name === 'Divider').length, 2);
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 18 }), true);
+  assert.equal(state.construction, undefined);
+  assert.deepEqual(state.dividers, design.dividers);
+  assert.equal(checkpoints.length, 2);
+});
+
+test('thicker shelves cannot take away a drawer box that fit before', () => {
+  const design: EditorDesign = { ...createInitialDesign(), n: 1, w: 70, d: 60, h: 220, doors: 'none',
+    secs: [[{ k: 'sdrawer', h: 14, y: 30 }], [], [], [], [], []] };
+  const state = { ...createEditorState(), ...design };
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+  let checkpoints = 0;
+  const commands = createMakeCommands(() => scene, () => { checkpoints++; });
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 40 }), false);
+  assert.equal(checkpoints, 0);
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 28 }), true);
+  assert.equal(make(state).drawers.length, 1);
 });
 
 // The cut layout: every board on a stock sheet once, inside its trim, clear of every other by the saw kerf.

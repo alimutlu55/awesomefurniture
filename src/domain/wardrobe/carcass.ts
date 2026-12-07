@@ -18,6 +18,10 @@ export const BACK_REAR_LIP = .6;
 export const backFaceOf = (design: { construction?: Partial<Construction> | undefined }) => BACK_PANEL + (constructionOf(design).back === 'grooved' ? BACK_REAR_LIP : 0);
 export const PARTITION_SETBACK = .5;
 export const FITTING_SETBACK = 1.4;
+/** Wardrobe shelf stock, in centimetres. The carcass stock is independent of this setting. */
+export const wardrobeShelfThickness = (design: { product?: string | undefined; construction?: Partial<Construction> | undefined }) =>
+  design.product === 'kitchen' ? PANEL : (constructionOf(design).shelfThicknessMm ?? PANEL * 10) / 10;
+
 const RAW_SHELF_SPAN = typeof SHELF_PIN_ENTRY.rules.maxSpanMm === 'object' ? SHELF_PIN_ENTRY.rules.maxSpanMm : { 18: 800, 25: 1000 };
 /** The longest clear span between supports a shelf carries without bowing (decision D2), by board thickness: millimetres
  * of thickness to centimetres of span. */
@@ -27,7 +31,7 @@ export const SHELF_SPAN: Readonly<Record<number, number>> = Object.fromEntries(
 /** The span for a board `thickness` centimetres thick: the thickest listed board it is at least as thick as, or the
  * thinnest listed one. Centimetres. */
 export function shelfSpanFor(thickness: number): number {
-  const listed = Object.keys(SHELF_SPAN).map(Number).sort((a, b) => a - b), mm = Math.round(thickness * 10);
+  const listed = Object.keys(SHELF_SPAN).map(Number).sort((a, b) => a - b), mm = thickness * 10 + 1e-6;
   return SHELF_SPAN[[...listed].reverse().find(t => t <= mm) ?? listed[0]!]!;
 }
 /** The clear fitting depth a side-facing hanging rail needs for clothes on hangers (decision D3). Centimetres. */

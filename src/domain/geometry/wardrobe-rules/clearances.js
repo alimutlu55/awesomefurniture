@@ -1,7 +1,6 @@
-import { PANEL as T } from '../../wardrobe/catalog.js';
 import { hasTrait } from '../../wardrobe/fittings';
-import { interiorFloorOf, RAIL_DROP } from '../../wardrobe/carcass';
-import { fittingPanels, sectionDividerBoards } from '../shared-board-spans';
+import { interiorFloorOf, RAIL_DROP, wardrobeShelfThickness } from '../../wardrobe/carcass';
+import { fittingPanels, sectionDividerBoards, sectionUprights } from '../shared-board-spans';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
@@ -20,7 +19,7 @@ export function createClearanceRules(ctx, deps) {
     const { getDesign } = ctx;
     /** Where the clear interior starts: the top of the base board (the floor of a wall unit is its lower edge). */
     const floor = () => interiorFloorOf(getDesign());
-    const { ceilingIn, ceilingTop, ceilingOutline, computeLayout, sectionDividers, dividerRect, clampDivider, itemFit } = deps;
+    const { ceilingIn, ceilingTop, ceilingOutline, computeLayout, widths, sectionDividers, dividerRect, clampDivider, itemFit } = deps;
     const round = v => Math.round(v * 100) / 100;
     /** Everything fixed in a section: fittings (layout) and shelf boards and dividers, as section rects.
      * @returns {(Rect & { to: Limit })[]} */
@@ -85,9 +84,11 @@ export function createClearanceRules(ctx, deps) {
     function netOpening(i, j) {
         const sec = getDesign().secs[i], layout = computeLayout(i), q = layout[j];
         if (!sec?.[j] || !q || !hasTrait(sec[j].k, 'openShelf')) return null;
-        const shared = sectionDividerBoards(sectionDividers(i).map(d => ({ ...dividerRect(d), orientation: d.orientation })), floor());
-        const panels = fittingPanels(layout.map((q, index) => ({ ...q, k: sec[index].k })), floor(), (x0, x1) => floor() + ceilingTop(i, x0, x1), shared)[j];
-        const top = panels.top.length ? T : 0, rise = Math.max(0, ...panels.support.map(s => s.rise));
+        const rects = sectionDividers(i).map(d => ({ ...dividerRect(d), orientation: d.orientation }));
+        const shared = sectionDividerBoards(rects, floor()), thickness = wardrobeShelfThickness(getDesign());
+        const panels = fittingPanels(layout.map((q, index) => ({ ...q, k: sec[index].k })), floor(),
+            (x0, x1) => floor() + ceilingTop(i, x0, x1), shared, sectionUprights(widths()[i], rects, floor()), thickness)[j];
+        const top = panels.top.length ? thickness : 0, rise = Math.max(0, ...panels.support.map(s => s.rise));
         return { y0: q.y0 + rise, y1: q.y1 - top, h: round(Math.max(0, q.y1 - top - q.y0 - rise)), pitch: sec[j].h };
     }
     /** Where a free space under a sloped top is tallest, so its height ruler stands there and stays under the top.

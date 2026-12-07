@@ -60,6 +60,7 @@ import { createPlannerState } from './planner-state.js';
 import { createShellState } from './shell-state.js';
 import { createShapeInspector } from './shape-inspector';
 import { createWardrobeSizeEditor } from './wardrobe-size-editor';
+import { bindWardrobeShelfThickness } from './wardrobe-shelf-thickness';
 import { mountExperience } from '../experience/experience';
 import { createMakeView } from '../make/make-view';
 import { createSketchWiring } from '../sketch/sketch-wiring';
@@ -234,17 +235,21 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         cameraPort.connect(createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }));
         renderingPort.connect(createCabinetRenderer({ dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, resources, model, commands, settings, lifetime, shapeInspector, studioEditor: room.editor, kitchenArray }));
         interactionsPort.connect(createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, room: room.room }));
+        const makeCommands = createMakeCommands(() => model.scene, historyActions.checkpoint);
+        const shelfStock = bindWardrobeShelfThickness({ dom, model, lifetime, apply: (id, mm) => makeCommands.setConstruction(id, { shelfThicknessMm: mm }),
+            changed: () => inspector.update(true), report: message => shell.toast(message) });
         inspectorPort.connect(createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
-            renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history, shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); } },
+            renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history,
+            shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); shelfStock.render(); } },
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             studioPanel, kitchenPanel, roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } }));
         plannerPort.connect(createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
         // is the paid one (bound below).
-        const makeCommands = createMakeCommands(() => model.scene, historyActions.checkpoint), pieceQuotes = createPieceQuotes();
+        const pieceQuotes = createPieceQuotes();
         const make = createMakeView({ dom, lifetime, resources, camera, scene: () => model.scene, openDrawings: () => drawings.open(), toast: message => shell.toast(message),
-            setConstruction: (id, change) => makeCommands.setConstruction(id, change),
+            setConstruction: (id, change) => { const changed = makeCommands.setConstruction(id, change); if (changed) rendering.build(); return changed; },
             note: createMakeUsage({ track, product: () => furnitureKind(model.activeCabinet().state) }).note,
             estimate: id => pieceQuotes(model.scene, id, currency),
             openPrice: () => { make.act('make-done'); insight.open('price'); }, pay: async () => !credits || await credits.charge('technical-drawings'),

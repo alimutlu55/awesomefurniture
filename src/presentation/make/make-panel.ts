@@ -1,4 +1,6 @@
-import type { AssemblyGate } from '../../domain/engine/assembly-gate';
+import { findingRule, type AssemblyGate } from '../../domain/engine/assembly-gate';
+import { isKitchen } from '../../domain/furniture/furniture';
+import { SHELF_THICKNESS_MM } from '../../domain/make/make-construction';
 import type { Quote } from '../../domain/engine/catalog/quote';
 import { hours, money } from '../insight/insight-markup';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
@@ -11,6 +13,15 @@ import { drillingSummary, partDrilling, partSheetSvg, partTileSvg } from './make
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const BANDS = [0, .4, 1, 2] as const;
+
+function shelfThicknessForm(piece: MakePiece): string {
+  if (isKitchen(piece.piece.design) || !piece.boards.some(b => b.name === 'Shelf')) return '';
+  const { min, max, default: standard } = SHELF_THICKNESS_MM;
+  const value = piece.construction.shelfThicknessMm ?? standard;
+  return '<form class="make-line make-shelf-thickness" data-shelf-thickness>'
+    + `<label for="make-shelf-mm">Shelf thickness (mm)</label><input id="make-shelf-mm" type="number" name="thickness" inputmode="numeric" min="${min}" max="${max}" step="1" value="${value}" required>`
+    + '<button type="submit">Apply</button></form>';
+}
 
 /** What the panel shows: every part, or one part with its drawing. */
 export interface PanelView {
@@ -102,6 +113,7 @@ export function gateView(gate: AssemblyGate, piece: MakePiece, wanted: 'assembly
   return `<div class="make-gate" role="alert"><b>Not ready ${wanted === 'assembly' ? 'to assemble' : 'to save'}</b>`
     + `<p>${n === 1 ? 'One thing' : n + ' things'} must be fixed first. Only a piece that can be built exactly as set out `
     + `${wanted === 'assembly' ? 'opens in Assembly' : 'is saved as drawings or a cut list'}, so nothing is cut, drilled or ordered wrongly.</p></div>`
+    + (gate.blockers.some(f => findingRule(f) === 'manufacturing:shelf-span') ? shelfThicknessForm(piece) : '')
     + `<div class="make-rows">${rows}</div>`
     + '<div class="make-line make-steps"><button type="button" data-gate-check>Design check</button><button type="button" data-gate-retry>Check again</button></div>';
 }

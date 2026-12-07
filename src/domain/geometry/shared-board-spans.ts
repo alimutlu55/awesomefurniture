@@ -14,11 +14,11 @@ export function sectionDividerBoards(dividers: readonly { orientation?: 'horizon
  * Frame ceilings and explicit shelves own shared boundaries. Centimetres. */
 /** A ceiling is a flat height or, under a shaped top, the highest underside over a span. */
 export type Ceiling=number|((x0:number,x1:number)=>number);
-export function fittingBoardSpans(top:Pick<BoardRect,'x0'|'x1'> & {y1:number},ceiling:Ceiling,boards:readonly BoardRect[]) {
+export function fittingBoardSpans(top:Pick<BoardRect,'x0'|'x1'> & {y1:number},ceiling:Ceiling,boards:readonly BoardRect[],thickness=PANEL) {
  if(top.y1>=(typeof ceiling==='number'?ceiling:ceiling(top.x0,top.x1))-.05)return [];
  let spans=[{x0:top.x0,x1:top.x1}];
  for(const board of boards){
-  if(board.y0>top.y1+.06||board.y1<=top.y1-PANEL+.01)continue;
+  if(board.y0>top.y1+.06||board.y1<=top.y1-thickness+.01)continue;
   spans=spans.flatMap(span=>{
    if(board.x1<=span.x0+.01||board.x0>=span.x1-.01)return [span];
    const pieces=[];
@@ -90,7 +90,9 @@ export function drawerStackSides(items:readonly Fitted[],panels:readonly {top:re
   const low=st[0]!,high=st.at(-1)!,first=items[low]!,y0=first.y0,y1=items[high]!.y1;
   for(const edge of ['x0','x1'] as const){
    if(standing(first[edge],y0,y1))continue;
-   const x0=edge==='x0'?first.x0:first.x1-PANEL,below=panels[low]!.bottom.length?PANEL:0,above=panels[high]!.top.length?PANEL:0;
+   const x0=edge==='x0'?first.x0:first.x1-PANEL;
+   const bottom=panels[low]!.bottom[0],top=panels[high]!.top[0];
+   const below=bottom?bottom.y1-bottom.y0:0,above=top?top.y1-top.y0:0;
    sides.push({owner:high,side:{x0,x1:x0+PANEL,y0:y0+below,y1:y1-above}});
   }
  }
@@ -100,23 +102,23 @@ export function drawerStackSides(items:readonly Fitted[],panels:readonly {top:re
 /** Top boards own touching boundaries before bottom boards. Hanging rails need
  * no bottom board. Explicit boards and the cabinet frame take precedence. With `uprights`, a drawer stack with no upright
  * at an edge gets a side there (`side`, on the stack's top drawer), and the boards inside the stack stop at it. */
-export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceiling,explicit:readonly BoardRect[],uprights?:SectionUprights) {
+export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceiling,explicit:readonly BoardRect[],uprights?:SectionUprights,thickness=PANEL) {
  const owners=[...explicit],stacks=drawerStacks(items),fronts=stackFrontSpans(items,stacks);
  // Inside a stack of drawers no board: only under its lowest drawer and over its highest.
  const notTop=new Set(stacks.flatMap(st=>st.slice(0,-1))),notBottom=new Set(stacks.flatMap(st=>st.slice(1)));
  const result=items.map((_,j)=>({top:[] as BoardRect[],bottom:[] as BoardRect[],support:[] as (Pick<BoardRect,'x0'|'x1'> & {rise:number})[],side:[] as BoardRect[],front:fronts[j]!}));
  items.forEach((item,index)=>{
   if(notTop.has(index))return;
-  for(const span of fittingBoardSpans(item,ceiling,owners)){
-   const panel={...span,y0:item.y1-PANEL,y1:item.y1};
+  for(const span of fittingBoardSpans(item,ceiling,owners,thickness)){
+   const panel={...span,y0:item.y1-thickness,y1:item.y1};
    result[index]!.top.push(panel);owners.push(panel);
   }
  });
  items.forEach((item,index)=>{
   if(hasTrait(item.k,'hanging')||notBottom.has(index))return;
   const mirrored=owners.map(board=>({...board,y0:-board.y1,y1:-board.y0}));
-  for(const span of fittingBoardSpans({...item,y1:-item.y0},-floor,mirrored)){
-   const panel={...span,y0:item.y0,y1:item.y0+PANEL};
+  for(const span of fittingBoardSpans({...item,y1:-item.y0},-floor,mirrored,thickness)){
+   const panel={...span,y0:item.y0,y1:item.y0+thickness};
    result[index]!.bottom.push(panel);owners.push(panel);
   }
  });
@@ -128,7 +130,7 @@ export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceili
   for(const r of result){r.top=r.top.flatMap(cut);r.bottom=r.bottom.flatMap(cut);}
  }
  items.forEach((item,index)=>{
-  result[index]!.support=owners.filter(board=>board.y0<=item.y0+.06&&board.y1>=item.y0-.06&&board.y1<=item.y0+PANEL+.06&&board.x1>item.x0+.01&&board.x0<item.x1-.01)
+  result[index]!.support=owners.filter(board=>board.y0<=item.y0+.06&&board.y1>=item.y0-.06&&board.y1<=item.y0+thickness+.06&&board.x1>item.x0+.01&&board.x0<item.x1-.01)
    .map(board=>({x0:Math.max(item.x0,board.x0),x1:Math.min(item.x1,board.x1),rise:Math.max(0,board.y1-item.y0)}));
  });
  return result;

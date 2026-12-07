@@ -4,6 +4,8 @@ import { validateForManufacture } from '../../src/domain/drawings/manufacturing-
 import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
 import { shelfSpan } from '../../src/domain/drawings/manufacturing-rules/shelf-span';
 import { SHELF_SPAN, shelfSpanFor } from '../../src/domain/wardrobe/carcass';
+import { assemblyGate, findingRule } from '../../src/domain/engine/assembly-gate';
+import { inspect } from '../../src/domain/engine/inspect';
 import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
 import { PANEL } from '../../src/domain/wardrobe/catalog.js';
 import type { EditorItem } from '../../src/domain/wardrobe/editor-design';
@@ -31,6 +33,18 @@ test('an 80 cm bay passes; a 100 cm bay is within a 25 mm board, which is the fi
   assert.deepEqual(spans(alone(bay(80, shelves(3)))), []);
   const found = spans(alone(bay(100, shelves(1))));
   assert.deepEqual(found.map(f => [f.measured, f.fix]), [[964, 'Use 25 mm board']]);
+});
+
+test('a 973 mm shelf clears the span blocker starting at 25 mm, including custom stock above that', () => {
+  for (const [thickness, limit] of [[18, 800], [24, 800], [25, 1000], [28, 1000]] as const) {
+    const input = alone(bay(100.9, shelves(6), { construction: { joints: 'confirmat', back: 'nailed', shelfThicknessMm: thickness } }));
+    const inspected = inspect(input, { profiles: [] }), piece = inspected.model.pieces[0]!;
+    const found = assemblyGate(inspected.evaluation, piece.piece.id).blockers.filter(f => findingRule(f) === 'manufacturing:shelf-span');
+    assert.deepEqual(found.map(f => [f.measured?.value, f.limit?.value]), limit < 973 ? Array.from({ length: 6 }, () => [973, limit]) : []);
+    assert.equal(piece.make.parts.filter(p => p.name === 'Shelf').flatMap(p => p.boards).length, 6);
+    for (const part of piece.make.parts.filter(p => p.name === 'Shelf')) assert.equal(Math.round(part.cut.thickness * 10), thickness);
+    for (const part of piece.make.parts.filter(p => p.name === 'Side')) assert.equal(Math.round(part.cut.thickness * 10), 18);
+  }
 });
 
 test('a divider standing under a long shelf supports it', () => {

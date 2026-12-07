@@ -10,7 +10,7 @@ import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardro
 import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
 import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
-import { backFaceOf, besideInnerFrontDepth, fittingDepth, interiorFloorOf, partitionDepthOf, plinthOf } from '../../domain/wardrobe/carcass';
+import { backFaceOf, besideInnerFrontDepth, fittingDepth, interiorFloorOf, partitionDepthOf, plinthOf, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -179,10 +179,10 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             ho.renderOrder = 9;
             renderState.Gr.add(ho);
             renderState.outs[i] = ho;
-            const lay = geometry.computeLayout(i);
-            const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), sharedBoards = sectionDividerBoards(rects, iy);
-            const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: getRenderDesign().secs[i][j].k })), iy, (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sharedBoards, sectionUprights(sw, rects, iy));
-            /** Boxes cut to the top: front outline clipped, depth kept. Cabinet-centred x. */
+            const lay = geometry.computeLayout(i), thickness = wardrobeShelfThickness(getRenderDesign());
+            const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation }));
+            const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: getRenderDesign().secs[i][j].k })), iy,
+                (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), sectionDividerBoards(rects, iy), sectionUprights(sw, rects, iy), thickness);
             const slabIn = (bx, w0, h0, dep, cx0, cy0, z, m, g) => {
                 let last = null;
                 for (const poly of geometry.cutOutline(i, cx0 - w0 / 2 - bx, cx0 + w0 / 2 - bx, cy0 - h0 / 2, cy0 + h0 / 2)) {

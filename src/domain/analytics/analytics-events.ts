@@ -90,7 +90,7 @@ export interface AnalyticsEventMap {
   // Make (one visit: make_opened, what happened inside it, then make_closed with the whole visit summed up)
   make_opened: { product: Product; part_count: number; finding_count: number };
   make_closed: MakeVisitSummary;
-  make_construction_changed: { setting: 'joints' | 'back' | 'edge_band_mm'; value: string };
+  make_construction_changed: { setting: 'joints' | 'back' | 'edge_band_mm' | 'shelf_thickness_mm'; value: string };
   make_export_saved: { format: MakeExportFormat; part_count: number };
   make_export_stopped: { format: MakeExportFormat; reason: 'gate_blocked' | 'not_paid' | 'piece_changed' | 'failed' };
   make_tab_viewed: { tab: 'parts' | 'hardware' | 'cutting' };

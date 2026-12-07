@@ -72,9 +72,10 @@ export function createAttachmentRules(ctx, deps) {
             const want = filling ? (run.hiPart ? undefined : full) : run.lo + length;
             return { ...d, y0: run.lo, y1, want, roofFit: filling && !run.hiPart, area: { x0: across.lo, x1: across.hi, y0: run.lo, y1 } };
         }
-        const mid = (b) => (b.x0 + b.x1) / 2, was = gap(i, 'x', [before.y - T / 2, before.y + T / 2], mid(before), old, self);
+        const mid = (b) => (b.x0 + b.x1) / 2, oldRect = dividerRect(before), rect = dividerRect(d);
+        const was = gap(i, 'x', [oldRect.y0, oldRect.y1], mid(before), old, self);
         const left = was && near(before.x0, was.lo), right = was && near(before.x1, was.hi);
-        const run = gap(i, 'x', [d.y - T / 2, d.y + T / 2], left ? d.x0 + .5 : right ? d.x1 - .5 : mid(d), all, self);
+        const run = gap(i, 'x', [rect.y0, rect.y1], left ? d.x0 + .5 : right ? d.x1 - .5 : mid(d), all, self);
         // A part reaching into its length is in the way.
         if (!run || (run.loPart && run.lo > d.x0 + .01) || (run.hiPart && run.hi < d.x1 - .01)) return null;
         const length = d.x1 - d.x0;
