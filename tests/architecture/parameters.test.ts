@@ -36,8 +36,11 @@ test('parameters · the registry holds the twelve settings, once each, in a stab
   assert.equal(parameter('plinthHeight').key, 'plinthHeight');
   assert.throws(() => parameter('nothing' as never), /Unknown parameter/);
   assert.throws(() => parameterRegistry([PARAMETERS[0], PARAMETERS[0]] as const), /share a key/);
-  assert.deepEqual(parameter('shelfThickness').levels, ['piece', 'part']);
-  for (const p of PARAMETERS) if (p.key !== 'shelfThickness') assert.deepEqual(p.levels, ['piece'], p.key);
+  const business = ['plinthHeight', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness'];
+  for (const p of PARAMETERS) {
+    const levels = [...(business.includes(p.key) ? ['business'] : []), 'piece', ...(p.key === 'shelfThickness' ? ['part'] : [])];
+    assert.deepEqual(p.levels, levels, p.key);
+  }
 });
 
 test('parameters · every entry is sound', () => {

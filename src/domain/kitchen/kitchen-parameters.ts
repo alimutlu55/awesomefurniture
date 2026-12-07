@@ -19,7 +19,7 @@ const cabinet = (d: ParameterDesign) => d.product === 'kitchen' && !isFixture(d)
 const hasFridge = (d: ParameterDesign) => d.secs.flat().some(i => i.k === 'fridge');
 
 export const PLINTH_HEIGHT = defineParameter({
-  key: 'plinthHeight', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Plinth height', belowMin: 'raise',
+  key: 'plinthHeight', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Plinth height', belowMin: 'raise',
   /** 0 is no plinth (legs or a wall unit); kitchen plinths are 10–15 cm, adjustable legs reach 30 cm. */
   platform: { min: 0, max: 30, step: CM },
   saved: d => d.product === 'kitchen' && kitchenUnit(d.unit).plinth ? d.plinthHeight : undefined,
@@ -33,7 +33,7 @@ export const PLINTH_HEIGHT = defineParameter({
 });
 
 export const CORNER_STRIP = defineParameter({
-  key: 'cornerStrip', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Corner allowance', belowMin: 'raise', zeroMeansUnset: true,
+  key: 'cornerStrip', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Corner allowance', belowMin: 'raise', zeroMeansUnset: true,
   /** The corner allowance: at least a millimetre of strip, at most a 30 cm blind corner. A saved 0 is "not set". */
   platform: { min: .1, max: 30, step: CM },
   saved: d => d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : undefined,
@@ -67,7 +67,7 @@ export const END_PANEL_THICKNESS = defineParameter({
 });
 
 export const FRONT_THICKNESS = defineParameter({
-  key: 'frontThickness', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Front thickness', belowMin: 'raise',
+  key: 'frontThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Front thickness', belowMin: 'raise',
   /** The thinnest front is 4 mm glass; 5 cm is a framed or solid-wood door. */
   platform: { min: .4, max: 5, step: CM },
   saved: d => d.frontThickness,
@@ -76,7 +76,7 @@ export const FRONT_THICKNESS = defineParameter({
 });
 
 export const WORKTOP_THICKNESS = defineParameter({
-  key: 'worktopThickness', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Worktop thickness', belowMin: 'raise',
+  key: 'worktopThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Worktop thickness', belowMin: 'raise',
   /** The thinnest worktop is 10 mm compact laminate; 15 cm is a mitred stone apron. */
   platform: { min: 1, max: 15, step: CM },
   saved: d => d.worktopThickness,
