@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "collections": {
+    "materials": {
+      "allow": [
+        "kronospan-k7166-bs",
+        "kronospan-k7166-bs-backing-6"
+      ],
+      "defaults": {
+        "carcass": {
+          "wardrobe": "kronospan-k7166-bs",
+          "kitchen": "kronospan-k7166-bs"
+        },
+        "fronts": {
+          "wardrobe": "kronospan-k7166-bs",
+          "kitchen": "kronospan-k7166-bs"
+        },
+        "backing": {
+          "wardrobe": "kronospan-k7166-bs-backing-6"
+        },
+        "drawers": {
+          "wardrobe": "kronospan-k7166-bs"
+        }
+      }
+    },
+    "handle-finishes": {
+      "allow": [
+        "matte_black"
+      ],
+      "defaults": {
+        "handles": {
+          "wardrobe": "matte_black",
+          "kitchen": "matte_black"
+        }
+      }
+    },
+    "front-styles": {
+      "allow": [
+        "shaker"
+      ],
+      "defaults": {
+        "fronts": {
+          "wardrobe": "shaker",
+          "kitchen": "shaker"
+        }
+      }
+    },
+    "handles": {
+      "allow": [
+        "knob"
+      ],
+      "defaults": {
+        "fronts": {
+          "wardrobe": "knob",
+          "kitchen": "knob"
+        }
+      }
+    },
+    "furniture-kinds": {
+      "allow": [
+        "wardrobe"
+      ]
+    }
+  }
+}

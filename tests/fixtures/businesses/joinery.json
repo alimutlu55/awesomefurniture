@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "studio": {
+    "name": "Atelier du Bois",
+    "logo": "asset:studio/atelier-du-bois.png",
+    "accent": "#315d49",
+    "lengthUnit": "mm",
+    "language": "fr"
+  },
+  "parameters": {
+    "plinthHeight": {
+      "min": 10,
+      "max": 16,
+      "defaults": {
+        "kitchen": 12
+      }
+    },
+    "frontThickness": {
+      "min": 1.8,
+      "max": 2.6,
+      "defaults": {
+        "kitchen": 2.2
+      }
+    },
+    "carcassThickness": {
+      "min": 19,
+      "max": 22,
+      "defaults": {
+        "wardrobe": 19
+      }
+    }
+  },
+  "collections": {
+    "materials": {
+      "allow": [
+        "egger-h3170-*",
+        "egger-u708-st9",
+        "kronospan-5981-bs"
+      ],
+      "defaults": {
+        "carcass": {
+          "wardrobe": "egger-h3170-st12",
+          "kitchen": "egger-u708-st9"
+        },
+        "fronts": {
+          "wardrobe": "egger-h3170-st12",
+          "kitchen": "egger-u708-st9"
+        }
+      },
+      "retired": [
+        "kronospan-5981-bs"
+      ]
+    }
+  }
+}
