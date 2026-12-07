@@ -1,0 +1,175 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { PARAMETERS, parameter, param, parameterRange, applies } from '../../src/domain/construction/parameters';
+import { defineParameter, fromMillimetres, parameterRegistry, toMillimetres } from '../../src/domain/construction/parameter-registry';
+import { pieceConstruction, pieceConstructionFor } from '../../src/domain/construction/piece-construction';
+import { numberField, pieceNumberField } from '../../src/domain/construction/field-descriptors';
+import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
+import { parseProject, serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createProject } from '../../src/domain/project/project';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
+import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { wardrobeShelfThickness } from '../../src/domain/wardrobe/carcass';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { CODEC_CASES, editorState, parameterDesigns } from '../fixtures/parameter-designs';
+
+/**
+ * The parameter registry (docs/adding-a-parameter.md). `parameter-baseline.json` and `parameter-saved.json` were recorded
+ * from the readers and the codec as they were before the registry existed; they are never re-recorded.
+ */
+type Entry = { value: number; range: { min: number; max: number }; visible: boolean | null };
+const baseline = JSON.parse(readFileSync('tests/fixtures/parameter-baseline.json', 'utf8')) as Record<string, Record<string, Entry> & { parts?: Record<string, number> }>;
+const savedBaseline = JSON.parse(readFileSync('tests/fixtures/parameter-saved.json', 'utf8')) as { saved: Record<string, string>; cases: Record<string, unknown> };
+const designs = parameterDesigns();
+const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} is not ${b}`);
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'),
+  { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+
+test('parameters · the registry holds the twelve settings, once each, in a stable order', () => {
+  assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
+    'frontThickness', 'worktopThickness', 'ventilationWidth', 'ventilationHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness']);
+  assert.equal(parameter('plinthHeight').key, 'plinthHeight');
+  assert.throws(() => parameter('nothing' as never), /Unknown parameter/);
+  assert.throws(() => parameterRegistry([PARAMETERS[0], PARAMETERS[0]] as const), /share a key/);
+  assert.deepEqual(parameter('shelfThickness').levels, ['piece', 'part']);
+  for (const p of PARAMETERS) if (p.key !== 'shelfThickness') assert.deepEqual(p.levels, ['piece'], p.key);
+});
+
+test('parameters · every entry is sound', () => {
+  const pieces: [string, EditorDesign][] = [
+    ...KITCHEN_UNIT_KEYS.map(u => ['unit ' + u, createKitchenDesign(u)] as [string, EditorDesign]),
+    ...PIECE_PRESETS.map(p => ['preset ' + p.id, { ...createEditorState(), ...p.size, piecePreset: p.id } as EditorDesign] as [string, EditorDesign]),
+    ['wardrobe', createEditorState()],
+  ];
+  for (const p of PARAMETERS) {
+    assert.ok(p.label.trim(), `${p.key}: a label`);
+    assert.ok(p.unit === 'cm' || p.unit === 'mm', `${p.key}: a unit`);
+    assert.ok(p.platform.min < p.platform.max, `${p.key}: min below max`);
+    const steps = (p.platform.max - p.platform.min) / p.platform.step;
+    assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, `${p.key}: its step divides the range`);
+    assert.ok(p.levels.length > 0, `${p.key}: a level`);
+    for (const [name, design] of pieces) {
+      if (!p.appliesTo(design)) continue;
+      const value = param(design, p.key);
+      assert.ok(value >= p.platform.min - 1e-9 && value <= p.platform.max + 1e-9, `${p.key} on ${name}: fallback ${value} is inside ${p.platform.min}–${p.platform.max}`);
+      const range = parameterRange(design, p.key);
+      assert.ok(range.min >= p.platform.min && range.max <= p.platform.max, `${p.key} on ${name}: the piece's range stays inside the platform's`);
+    }
+  }
+  assert.equal(PARAMETERS.some(p => applies(createEditorState(), p.key) && p.group === 'kitchen'), false, 'a wardrobe has no kitchen settings');
+});
+
+test('parameters · millimetres convert both ways', () => {
+  assert.equal(toMillimetres(1.8, 'cm'), 18); assert.equal(toMillimetres(30, 'mm'), 30);
+  assert.equal(fromMillimetres(38, 'cm'), 3.8); assert.equal(fromMillimetres(30, 'mm'), 30);
+  for (const cm of [.4, 1.8, 3.8, 12.5]) near(fromMillimetres(toMillimetres(cm, 'cm'), 'cm'), cm, 'round trip');
+});
+
+test('parameters · value, range and visibility equal what the readers gave before the registry', () => {
+  assert.deepEqual(Object.keys(baseline).sort(), Object.keys(designs).sort(), 'the same designs');
+  for (const [name, design] of Object.entries(designs)) {
+    for (const p of PARAMETERS) {
+      const was = baseline[name]![p.key]!;
+      near(param(design, p.key), was.value, `${name} · ${p.key} value`);
+      const range = parameterRange(design, p.key);
+      near(range.min, was.range.min, `${name} · ${p.key} range min`);
+      near(range.max, was.range.max, `${name} · ${p.key} range max`);
+      if (was.visible === null) assert.equal(p.field, false, `${p.key}: no field was shown`);
+      else assert.equal(applies(design, p.key), was.visible, `${name} · ${p.key} visibility`);
+    }
+    for (const [part, mm] of Object.entries(baseline[name]!.parts ?? {})) {
+      const item = design.secs.flat()[Number(part.replace('item', ''))];
+      if (part.startsWith('item')) near(Math.round(wardrobeShelfThickness(design, item) * 10), mm, `${name} · ${part}`);
+    }
+  }
+});
+
+test('parameters · the Size panel offers the same nine fields, and the old "both sides" panel has none', () => {
+  const fields = PARAMETERS.filter(p => p.group === 'kitchen' && p.field);
+  assert.deepEqual(fields.map(p => p.label), ['Plinth height', 'Corner allowance', 'Left panel', 'Right panel', 'Front thickness', 'Worktop thickness',
+    'Vent grille width', 'Vent grille height', 'Lower fridge door height']);
+  assert.equal(parameter('endPanelThickness').field, false);
+  const base = createKitchenDesign('base');
+  assert.deepEqual(numberField(parameter('frontThickness')), { kind: 'number', key: 'frontThickness', label: 'Front thickness', unit: 'cm', min: .4, max: 5, step: .1, help: undefined });
+  assert.equal(pieceNumberField(parameter('plinthHeight'), base).max, parameterRange(base, 'plinthHeight').max);
+});
+
+test('parameters · a wardrobe saved at 30 mm opens at 30 mm, and only the whole-wardrobe field is held to 28 mm', () => {
+  const wardrobe = designs['wardrobe:stock-30']!;
+  assert.equal(param(wardrobe, 'carcassThickness'), 30);
+  assert.equal(parameterRange(wardrobe, 'carcassThickness').max, 28);
+  assert.equal(parameter('carcassThickness').platform.max, 40);
+  assert.equal(parameterRange(wardrobe, 'shelfThickness').max, 40);
+  assert.equal(param(designs['wardrobe:shelf-25-stock-22']!, 'shelfThickness'), 25);
+  assert.equal(param(designs['wardrobe:shelf-18-stock-30']!, 'shelfThickness'), 30, 'a shelf saved at the default follows the stock');
+});
+
+test('pieceConstruction · every applicable value, frozen, read fresh after an in-place change', () => {
+  for (const [name, design] of Object.entries(designs)) {
+    const built = pieceConstruction(design);
+    assert.ok(Object.isFrozen(built), name);
+    const applicable = PARAMETERS.filter(p => applies(design, p.key)).map(p => p.key);
+    assert.deepEqual(Object.keys(built), applicable, `${name}: exactly the applicable settings`);
+    for (const key of applicable) assert.equal(built[key], param(design, key), `${name} · ${key}`);
+  }
+  const state = createKitchenDesign('base');
+  assert.equal(pieceConstruction(state).plinthHeight, 8);
+  state.plinthHeight = 12; state.w = 90;
+  assert.equal(pieceConstruction(state).plinthHeight, 12, 'a change in place shows in the next call');
+  const stock = createEditorState();
+  assert.equal(pieceConstruction(stock).carcassThickness, 18);
+  stock.construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 24 };
+  assert.equal(pieceConstruction(stock).carcassThickness, 24);
+  assert.equal(pieceConstruction(stock).shelfThickness, 24);
+});
+
+test('saved designs · written byte for byte as before, and reopened and written again unchanged', () => {
+  for (const [name, design] of Object.entries(designs)) {
+    const was = savedBaseline.saved[name];
+    let text: string;
+    try { text = serializeProject(documentOf(design)); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
+    assert.equal(createHash('sha256').update(text).digest('hex'), was, `${name}: the saved file changed`);
+    assert.equal(serializeProject(deserializeProject(text)), text, `${name}: a reopened file is written the same`);
+  }
+});
+
+test('saved designs · old values open as before: below the minimum is raised, a corner strip of 0 stays 0, out of range is refused', () => {
+  for (const c of CODEC_CASES) {
+    const doc = JSON.parse(JSON.stringify(documentOf(designs[c.on]!))) as Record<string, any>;
+    const [head, tail] = c.field.split('.');
+    if (tail) (doc.wardrobes[0].construction ??= { joints: 'confirmat', back: 'nailed' })[tail] = c.value; else doc.wardrobes[0][head!] = c.value;
+    let result: unknown;
+    try { const parsed = parseProject(doc).wardrobes[0] as Record<string, any>; result = { value: tail ? parsed.construction?.[tail] : parsed[head!] }; } catch { result = 'rejected'; }
+    assert.deepEqual(result, savedBaseline.cases[c.name], c.name);
+  }
+});
+
+test('a new parameter costs one declaration: a field, a range, a value, a place in the piece and a saved-file rule', () => {
+  const wallGap = defineParameter({
+    key: 'wallGap', unit: 'mm', platform: { min: 2, max: 10, step: 1 }, levels: ['piece'], group: 'boards', label: 'Gap to the wall',
+    saved: d => (d as EditorDesign & { wallGapMm?: number }).wallGapMm,
+    fallback: () => 4,
+    range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.w / 10) }),
+    appliesTo: d => d.product !== 'kitchen',
+  });
+  const registry = parameterRegistry([...PARAMETERS, wallGap] as const);
+  const wardrobe = { ...createEditorState(), w: 50 } as EditorDesign & { wallGapMm?: number };
+  assert.equal(registry.PARAMETERS.length, PARAMETERS.length + 1);
+  assert.deepEqual(numberField(wallGap), { kind: 'number', key: 'wallGap', label: 'Gap to the wall', unit: 'mm', min: 2, max: 10, step: 1, help: undefined });
+  assert.equal(registry.param(wardrobe, 'wallGap'), 4);
+  wardrobe.wallGapMm = 6;
+  assert.equal(registry.param(wardrobe, 'wallGap'), 6);
+  assert.deepEqual(registry.parameterRange(wardrobe, 'wallGap'), { min: 2, max: 5 });
+  const construction = pieceConstructionFor(registry.PARAMETERS, registry.param);
+  assert.equal(construction(wardrobe).wallGap, 6);
+  assert.equal(construction(createKitchenDesign('base')).wallGap, undefined, 'it does not apply to a kitchen unit');
+  const schema = parameterSchema(wallGap);
+  assert.equal(schema.parse(5), 5);
+  assert.equal(schema.parse(undefined), undefined);
+  for (const bad of [1, 11, 5.5]) assert.throws(() => schema.parse(bad), String(bad));
+});

@@ -1,11 +1,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {bindPageViewport}=require('../src/presentation/editor/page-viewport.ts');
-function fixture(){
+function fixture(coarse){
  const visual=Object.assign(new EventTarget(),{scale:1,width:390,height:844,offsetLeft:0,offsetTop:0});
  const root=Object.assign(new EventTarget(),{style:{},shadowRoot:{activeElement:null},keyboard:false,toggleAttribute(_name,on){this.keyboard=on}});
  let next=0;const frames=new Map();
- const view={visualViewport:visual,innerHeight:844,requestAnimationFrame(fn){frames.set(++next,fn);return next},cancelAnimationFrame(id){frames.delete(id)}};
+ const view={matchMedia:coarse===undefined?undefined:()=>({matches:coarse}),visualViewport:visual,innerHeight:844,requestAnimationFrame(fn){frames.set(++next,fn);return next},cancelAnimationFrame(id){frames.delete(id)}};
  const dispose=bindPageViewport(root,view);
  return {root,view,visual,dispose,frames};
 }
@@ -47,4 +47,11 @@ test('a focused size field scrolls inside its inspector, and disposal removes vi
  dispose();assert.equal(frames.size,0);
  visual.height=844;visual.dispatchEvent(new Event('resize'));visual.dispatchEvent(new Event('scroll'));
  assert.equal(root.style.height,'400px');
+});
+test('a desktop window that gets shorter while a size field is focused is not a keyboard',()=>{
+ const {root,visual,dispose}=fixture(false);
+ root.shadowRoot.activeElement={matches:()=>true,closest:()=>null};
+ Object.assign(visual,{height:400});visual.dispatchEvent(new Event('resize'));
+ assert.equal(root.keyboard,false);
+ dispose();
 });

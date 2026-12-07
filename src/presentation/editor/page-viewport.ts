@@ -24,7 +24,9 @@ export function bindPageViewport(root: HTMLElement, view: Window): () => void {
                 availableHeight = visual.height;
             } else if (!editing) availableHeight = Math.max(availableHeight, visual.height);
         }
-        const keyboard = !!visual && editing && Math.abs(visual.scale - 1) < .01 && visual.height < availableHeight - 100;
+        // Only a touch device has a software keyboard: on a desktop a shorter window must not turn the panel into a full-screen sheet.
+        const touch = view.matchMedia?.('(pointer: coarse)').matches ?? true;
+        const keyboard = touch && !!visual && editing && Math.abs(visual.scale - 1) < .01 && visual.height < availableHeight - 100;
         root.toggleAttribute('data-keyboard-open', keyboard);
         view.cancelAnimationFrame(frame);
         if (editing) frame = view.requestAnimationFrame(() => {

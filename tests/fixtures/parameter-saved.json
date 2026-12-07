@@ -1,0 +1,96 @@
+{
+ "saved": {
+  "unit:base": "54567b7fef63b3ee24cfd34f6db9dfb9b02528c77ca2aca99b99f67b1bf69a6d",
+  "unit:upper": "bc7c2eb5f7c4c90b40ea7902f1d932428713e124b1778a897156fef48d1bfb22",
+  "unit:tall": "d2819f9d751169c7fbc627dbb3ada7578b67cae1b28c65925a8fe7421cfa9c63",
+  "unit:filler": "8820ebc37ec7a967c0e240711f980673e480942aa8132938830baeb3e038ac40",
+  "unit:end-panel": "dd8f227dd049ee4d607cd894acddb5e2af04a6b8c627552dd3cdd565e67e7522",
+  "unit:sink-top": "eba02c9f39da0345025f82ec7730ea29d70913864cc21c98e4b56b8e479758c2",
+  "unit:hob-top": "a1778d83f9578bd7671fc847335432feeb221e9f6aee06548fb16536bbb3085a",
+  "unit:shelf": "1d1119074ef80806159886ff8681c07126189b18ca79d51a7d3f1fa64079e5bc",
+  "kitchen-preset:filler": "8820ebc37ec7a967c0e240711f980673e480942aa8132938830baeb3e038ac40",
+  "kitchen-preset:end-panel": "dd8f227dd049ee4d607cd894acddb5e2af04a6b8c627552dd3cdd565e67e7522",
+  "kitchen-preset:base": "bf6f2051eb951c867d2631fc8d53489bc5308c5cd53eb7255bae27dcd92a7d81",
+  "kitchen-preset:drawers": "71e6d92da9cff5786cbb7a45c2253683dca66a09a2ee6e9f9f7128bc033ade3d",
+  "kitchen-preset:oven-under": "f448fbe3f23dfde70d09f906f44a142956bb53954c3e806e240c086456c38095",
+  "kitchen-preset:sink-top": "eba02c9f39da0345025f82ec7730ea29d70913864cc21c98e4b56b8e479758c2",
+  "kitchen-preset:hob-top": "a1778d83f9578bd7671fc847335432feeb221e9f6aee06548fb16536bbb3085a",
+  "kitchen-preset:dishwasher": "89e669b6bf8a29fbb959fd3bad58756a020a3eeeb712d924738d7c3043fdce1b",
+  "kitchen-preset:fridge-under": "615c4e6ce24a592d8982832504f0d5c10edf64001a3dbdd6e7321ce98ff3ffc4",
+  "kitchen-preset:upper": "1d7814cbd412da0cca3c1a351c788e7fb7cad8ea1127f07a62fe0a74b396bbe6",
+  "kitchen-preset:shelf": "1d1119074ef80806159886ff8681c07126189b18ca79d51a7d3f1fa64079e5bc",
+  "kitchen-preset:lift": "c693743157d2078b88e05167eaf3f6cca6c43d5e1529156ee7fe66c75ede3f49",
+  "kitchen-preset:microwave": "d83e997544c20c6f3bb4c3f34118efa3acab2504c48e13f113c3b15165edf995",
+  "kitchen-preset:hood": "3112acf9130129a7676d9cf4ccacdf340f15c59dadcc0d4f91d05ec313d00b3b",
+  "kitchen-preset:cargo": "6177088bffa9b10ca4ca668fc0fed47dcebd0f0dc3544005296c91d88d93b7cd",
+  "kitchen-preset:corner": "f8b934273c15960c830a5cbadf974cf6e1d530b3973051ddc9fd6aef2e686562",
+  "kitchen-preset:tall": "55e64af08149bd20622bc8641d3c2e28aa5701ea3cc5ff3b45c5c66df9cc0649",
+  "kitchen-preset:cargo-tall": "5a8bd06005d69ee0ce346a310d1bad426763fe5379e8fa1f574a6009ef4d6841",
+  "kitchen-preset:fridge": "5f933cb1aff3980e06e5810e70650321ea0ac4af990fd5aa248beeedc265d39d",
+  "kitchen-preset:fridge-tall": "967864e4a1fe1276caf6cdc6b5cfbe3821fb12fe8b5d068984ef48337497fab2",
+  "kitchen-preset:oven-tower": "bfbced1bb69990d74692b6e42ac5a561c07587cc94399298e34eca98fe0e4571",
+  "kitchen-preset:larder": "bdb59e1256e7c7fac52f18205ffff52227c5530d370b985686988051ea674564",
+  "piece-preset:chest": "c75321f45f9bfed5704add9e8921e88ef16f8fcf0fb0110e6e7d6705ccd5c3f5",
+  "piece-preset:sideboard": "a767f27575e867c8ed5795e8a57e2625edecd3737a4e2a19394f44d6e6657f43",
+  "piece-preset:tv-unit": "761e6c8d40112b53bd4eb5010b3475ca046f479fcfb759e873b02418ac4b13c9",
+  "piece-preset:shoe-cabinet": "494d7b9a25f7c5bf688b2ae82c634cbadc3d7a203119703e6f26643240cc4e8e",
+  "kitchen:everything-saved": "98fe6f3d5e47e2af2491f6e530378aec7221c0c31bc3fb36f515c953b8da3d23",
+  "kitchen:legacy-end-panels": "96958bcb038d698064edf828c24658b8db0bd593cb2cf6a8c6404f88330fcb6d",
+  "kitchen:end-panels-both": "44dc040fc10b5b186750852b5428f23082f7de1711bfe008fd781ef36a8764cb",
+  "kitchen:corner-strip-zero": "586c58b4facdf7637d1227eac44f6de55481d5fb2068a8f7321f0bbd1589e7c3",
+  "kitchen:no-materials": "5347b95e7b319ca42e9a1533c8eed677779bb74556228a37285922e6043b9359",
+  "kitchen:thin-front": "2ea49720402319f8786bdae6fc180a3b8841e2fb95634263ce395d8a4e5b9956",
+  "kitchen:fridge-saved": "5311fd807d0cd7f43e331d54e4c4cc590e670a4806c21003b9b764927de02b2f",
+  "kitchen:wall-unit-stray-plinth": "65bbef1ee7fef01edb65e658a531150169f3a46dc7c514a391ed8f6af819e4e1",
+  "kitchen:stray-board-stock": "ceb2deede05deccf1c348aea86bd4081764c5ac5eb8383c103c778ec64cca046",
+  "wardrobe:default": "f3c03b36145c1ce556d0543771313e62fa2411eb7fbd87c4c675567fd11a69e1",
+  "wardrobe:stock-30": "ae91e79bed5de0a1f32496d4cbf66181d9e1824fe6834fbb57c5aa2f7f27bddf",
+  "wardrobe:stock-18-saved": "e9f5615245fa3be546c68af2edebb63f0d849f8faf14ca881b4d9cb867afd4a0",
+  "wardrobe:shelf-25": "57acca4449d9cdbf3017ca6c9f13c9caad2d639989d9454a7aa933e658d125c9",
+  "wardrobe:shelf-25-stock-22": "60a1e8be962bca494731e6f8f2610f10434d77aa7ce71e0886069556a09cd154",
+  "wardrobe:shelf-18-stock-30": "98c36d7a2a1e60b2760cd250827016d1c043ce4948d32c71e1780ebeecfff3bf",
+  "wardrobe:invalid-saved": "rejected",
+  "wardrobe:part-overrides": "7bc56e6aa79c05ae272632fedf916bc2577838c1b18dee1002c7190de54a5aaf"
+ },
+ "cases": {
+  "front thinner than any board": {
+   "value": 0.4
+  },
+  "worktop thinner than any board": {
+   "value": 1
+  },
+  "front at its minimum": {
+   "value": 0.4
+  },
+  "corner strip not set": {
+   "value": 0
+  },
+  "corner strip below its minimum": {
+   "value": 0.1
+  },
+  "plinth of zero": {
+   "value": 0
+  },
+  "plinth too tall": "rejected",
+  "negative panel": "rejected",
+  "panel too thick": "rejected",
+  "end panel at its maximum": {
+   "value": 10
+  },
+  "grille too wide": "rejected",
+  "fridge door at its maximum": {
+   "value": 270
+  },
+  "stock of 17 mm": "rejected",
+  "stock of 18 mm": {
+   "value": 18
+  },
+  "stock of 40 mm": "rejected",
+  "stock of 41 mm": "rejected",
+  "stock of 20.5 mm": "rejected",
+  "shelf of 25 mm": {
+   "value": 25
+  },
+  "shelf of 50 mm": "rejected"
+ }
+}

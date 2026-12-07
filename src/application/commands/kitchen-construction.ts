@@ -16,7 +16,8 @@ import { sharedEndPanels } from '../../domain/kitchen/shared-panels';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { interiorFloorOf } from '../../domain/wardrobe/carcass';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
-import { kitchenConstructionRange, type KitchenConstructionKey } from '../../domain/kitchen/construction-limits';
+import { parameterRange } from '../../domain/construction/parameters';
+import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 
 export function createKitchenConstructionCommands(getScene: () => EditorScene, checkpoint: () => void, report: (message: string) => void) {
   return {
@@ -25,7 +26,7 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
       const scene = getScene(), cabinet = scene.wardrobes.find(p => p.id === scene.activeWardrobe);
       if (!cabinet || cabinet.state.product !== 'kitchen' || !Number.isFinite(value)) return false;
       const next = structuredClone(cabinet), state = next.state, requested = Math.round(value * 10) / 10;
-      const range = kitchenConstructionRange(key, { w: state.w, h: state.h, plinth: plinthOf(state), heights: kitchenUnit(state.unit).sizes.h });
+      const range = parameterRange(state, key);
       if (requested < range.min - 1e-9 || requested > range.max + 1e-9) {
         notify('Choose ' + range.min + '–' + range.max + ' cm here: anything else cannot be built'
           + (key === 'plinthHeight' ? ' while the unit stays a height it is made in.' : '.'));
