@@ -1,0 +1,188 @@
+import { checkField, type CodeFieldDescriptor, type CollectionLookup, type FieldProblem } from '../construction/field-descriptors';
+import { FURNITURE } from '../furniture/furniture';
+import type { FurnitureKind } from '../furniture/furniture-module';
+import type { EditorDesign } from '../wardrobe/editor-design';
+import { platformEntries, type Collection, type CollectionEntry } from './collection-registry';
+
+/**
+ * The four operations a business has on one collection: **allow** some of the platform's items, **add own** items,
+ * choose a **default** per slot and furniture kind, **retire** items. Pure: it returns the resolved collection or every
+ * problem with its path. `resolveCatalog` (B04) calls it once per collection and never repeats these rules.
+ * See docs/adding-a-collection.md.
+ */
+
+/** What a business chose for one collection, as its profile holds it. */
+export interface CollectionChoice {
+  /** Ids, globs (`egger-*`) or layers (`layer:platform`, `layer:supplier:egger`). Absent: every platform item. */
+  readonly allow?: readonly string[] | undefined;
+  /** Values for the collection's own-item fields, each with an `id`. */
+  readonly own?: readonly Readonly<Record<string, unknown>>[] | undefined;
+  /** `defaults[slot][kind]`: the id the business wants a new piece of that kind to start with. */
+  readonly defaults?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  /** Ids no longer offered. They stay known, so saved designs keep opening. */
+  readonly retired?: readonly string[] | undefined;
+}
+
+export interface ResolveOptions {
+  /** The business's name: the namespace of its own items (`b:<business>:<id>`). Nothing compares it. */
+  readonly business: string;
+  /** Answers whether an id is a known item of another collection, for choice fields. Default: nothing is known. */
+  readonly lookup?: CollectionLookup | undefined;
+}
+
+export interface ResolvedCollection<T> {
+  readonly key: string;
+  /** Every platform item whatever `allow` says (so saved designs keep opening), and the business's own items. */
+  readonly known: readonly CollectionEntry<T>[];
+  /** The allowed platform items, then the business's own, minus the retired. Registry order, then own order. */
+  readonly offered: readonly CollectionEntry<T>[];
+  /** An item by id, offered or not. */
+  get(id: string): CollectionEntry<T> | undefined;
+  isKnown(id: string): boolean;
+  isOffered(id: string): boolean;
+  /** The id a new piece of this kind starts with in a slot; undefined where the slot has none. */
+  defaultFor(slot: string, kind: string): string | undefined;
+}
+
+export type ResolveResult<T> =
+  | { readonly ok: true; readonly collection: ResolvedCollection<T> }
+  | { readonly ok: false; readonly problems: readonly FieldProblem[] };
+
+/** An own item's id, before it is namespaced. */
+export const OWN_ID_FIELD: CodeFieldDescriptor = { kind: 'code', key: 'id', label: 'Id', maxLength: 40 };
+const BUSINESS_FIELD: CodeFieldDescriptor = { kind: 'code', key: 'business', label: 'Business', maxLength: 40 };
+
+export const ownItemId = (business: string, id: string) => `b:${business}:${id}`;
+
+const matcher = (pattern: string): ((id: string) => boolean) => {
+  const source = pattern.split('*').map(part => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
+  const expression = new RegExp(`^${source}$`);
+  return id => expression.test(id);
+};
+
+function deepFreeze<V>(value: V): V {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const inner of Object.values(value)) deepFreeze(inner);
+  }
+  return value;
+}
+
+export function resolveCollection<T>(collection: Collection<T>, choice: CollectionChoice, options: ResolveOptions): ResolveResult<T> {
+  const problems: FieldProblem[] = [];
+  const add = (path: string, message: string) => { problems.push({ path, message }); };
+  const lookup = options.lookup ?? (() => false);
+  problems.push(...checkField(BUSINESS_FIELD, options.business, lookup));
+
+  const platform = platformEntries(collection);
+
+  // Own items: checked field by field, then by the collection's own rules.
+  const own: CollectionEntry<T>[] = [];
+  const ownRequested = choice.own ?? [];
+  if (ownRequested.length > 0 && !collection.ownItem) add('own', 'this collection takes no items of its own');
+  else if (collection.ownItem) {
+    const definition = collection.ownItem, fieldKeys = new Set(definition.fields.map(f => f.key));
+    const seen = new Map<string, number>();
+    ownRequested.forEach((values, index) => {
+      const at = `own[${index}]`, before = problems.length;
+      if (values === null || typeof values !== 'object' || Array.isArray(values)) { add(at, 'must be an object of values'); return; }
+      const idProblems = checkField(OWN_ID_FIELD, values['id'], lookup, `${at}.id`);
+      problems.push(...idProblems);
+      const id = values['id'];
+      if (idProblems.length === 0 && typeof id === 'string') {
+        const earlier = seen.get(id);
+        if (earlier !== undefined) add(`${at}.id`, `is already used by own[${earlier}]`);
+        else seen.set(id, index);
+      }
+      for (const key of Object.keys(values)) if (key !== 'id' && !fieldKeys.has(key)) add(`${at}.${key}`, 'is not a field of this item');
+      for (const field of definition.fields) problems.push(...checkField(field, values[field.key], lookup, `${at}.${field.key}`));
+      if (problems.length > before) return;
+      const full = ownItemId(options.business, id as string);
+      try {
+        const item = definition.build(values, full);
+        if (collection.idOf(item) !== full) { add(at, 'the item was not built with the id it was given'); return; }
+        const found = definition.check?.(item) ?? [];
+        for (const p of found) add(p.path ? `${at}.${p.path}` : at, p.message);
+        if (found.length === 0) own.push({ id: full, label: collection.labelOf(item), picture: collection.pictureOf?.(item), layer: 'own', item: deepFreeze(item) });
+      } catch (error) {
+        add(at, error instanceof Error ? error.message : 'could not be built');
+      }
+    });
+  }
+
+  const known = [...platform, ...own];
+  for (const entry of known) Object.freeze(entry);
+  const byId = new Map(known.map(entry => [entry.id, entry] as const));
+
+  // Allow: ids, globs and layers over the platform's items. An entry that matches nothing is a typo, never an empty list.
+  let allowed: readonly CollectionEntry<T>[];
+  if (choice.allow === undefined) allowed = platform.filter(entry => entry.layer === 'platform');
+  else {
+    const hits = new Set<CollectionEntry<T>>();
+    choice.allow.forEach((entry, index) => {
+      const matches = entry.startsWith('layer:') ? (e: CollectionEntry<T>) => e.layer === entry.slice('layer:'.length)
+        : (e: CollectionEntry<T>) => matcher(entry)(e.id);
+      const matched = platform.filter(matches);
+      if (matched.length === 0) add(`allow[${index}]`, 'matches no item');
+      for (const e of matched) hits.add(e);
+    });
+    allowed = platform.filter(e => hits.has(e));
+  }
+
+  // Retire: known ids only. A retired item stays known and is not offered.
+  const retired = new Set<string>();
+  (choice.retired ?? []).forEach((id, index) => {
+    if (!byId.has(id)) add(`retired[${index}]`, `"${id}" is not an item of this collection`);
+    else retired.add(id);
+  });
+  const offered = [...allowed, ...own].filter(entry => !retired.has(entry.id));
+  const offeredIds = new Set(offered.map(entry => entry.id));
+
+  // Defaults per slot and furniture kind: the business's, else the platform's, which must itself be offered.
+  const kinds = FURNITURE.map(module => module.key);
+  const newDesigns = new Map<FurnitureKind, EditorDesign>();
+  const newDesign = (kind: FurnitureKind) => {
+    if (!newDesigns.has(kind)) newDesigns.set(kind, FURNITURE.find(module => module.key === kind)!.newDesign());
+    return newDesigns.get(kind)!;
+  };
+  const chosen = choice.defaults ?? {};
+  for (const [slotKey, perKind] of Object.entries(chosen)) {
+    const slot = collection.slots.find(s => s.key === slotKey);
+    if (!slot) { add(`defaults.${slotKey}`, 'no such slot in this collection'); continue; }
+    for (const [kind, id] of Object.entries(perKind)) {
+      const at = `defaults.${slotKey}.${kind}`;
+      if (!(kinds as readonly string[]).includes(kind)) add(at, 'is not a kind of furniture');
+      else if (!slot.kinds(kind as FurnitureKind)) add(at, `the ${slotKey} slot does not apply to ${kind}`);
+      else if (!byId.has(id)) add(at, `"${id}" is not an item of this collection`);
+      else if (retired.has(id)) add(at, `"${id}" is retired`);
+      else if (!offeredIds.has(id)) add(at, `"${id}" is not offered`);
+      else if (slot.accepts && !slot.accepts(byId.get(id)!.item)) add(at, `the ${slotKey} slot does not accept "${id}"`);
+    }
+  }
+  const defaults: Record<string, Record<string, string>> = {};
+  for (const slot of collection.slots) {
+    for (const kind of kinds) {
+      if (!slot.kinds(kind)) continue;
+      const business = chosen[slot.key]?.[kind], platformId = business === undefined ? slot.platformDefault(newDesign(kind)) : undefined;
+      if (business !== undefined) { (defaults[slot.key] ??= {})[kind] = business; continue; }
+      if (platformId === undefined) continue;
+      if (!offeredIds.has(platformId)) add(`defaults.${slot.key}.${kind}`, `the platform default ${platformId} is not offered; choose one`);
+      else (defaults[slot.key] ??= {})[kind] = platformId;
+    }
+  }
+
+  if (problems.length > 0) return { ok: false, problems };
+  const frozenDefaults = deepFreeze(defaults);
+  return {
+    ok: true,
+    collection: Object.freeze({
+      key: collection.key,
+      known: Object.freeze(known),
+      offered: Object.freeze(offered),
+      get: (id: string) => byId.get(id),
+      isKnown: (id: string) => byId.has(id),
+      isOffered: (id: string) => offeredIds.has(id),
+      defaultFor: (slot: string, kind: string) => frozenDefaults[slot]?.[kind],
+    }),
+  };
+}
