@@ -234,8 +234,10 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             }
             if (k === 'lift') {
                 [-1, 1].forEach(side => box(1.8, Math.min(45, coreH / 2), 2, coreX + side * (coreW / 2 - 4), ry - 20, 1, mh));
-                box(1.2, Math.min(65, coreH - 12), 1.2, coreX, ry - Math.min(65, coreH - 12) / 2, d / 2 - 7, mh);
-                box(12, 2, 2, coreX, ry - Math.min(65, coreH - 12), d / 2 - 7, mh);
+                // The pull rod and handle stand at the front of the space: behind sliding doors' tracks, not through the leaves.
+                const rodZ = Math.min(d / 2 - 7, room.z1 - d / 2 - 2);
+                box(1.2, Math.min(65, coreH - 12), 1.2, coreX, ry - Math.min(65, coreH - 12) / 2, rodZ, mh);
+                box(12, 2, 2, coreX, ry - Math.min(65, coreH - 12), rodZ, mh);
             }
         }
     }
