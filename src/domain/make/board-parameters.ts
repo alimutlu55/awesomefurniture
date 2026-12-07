@@ -23,7 +23,7 @@ const savedStock = (design: ParameterDesign, key: 'panelThicknessMm' | 'shelfThi
 };
 
 export const CARCASS_THICKNESS = defineParameter({
-  key: 'carcassThickness', unit: 'mm', platform: BOARD_MM, levels: ['piece'], group: 'boards', label: 'Panel thickness',
+  key: 'carcassThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'boards', label: 'Panel thickness',
   saved: d => savedStock(d, 'panelThicknessMm'),
   fallback: () => DEFAULT_BOARD_MM,
   range: (_, platform) => ({ min: platform.min, max: Math.min(platform.max, WARDROBE_STOCK_MAX_MM) }),
@@ -32,7 +32,7 @@ export const CARCASS_THICKNESS = defineParameter({
 
 /** A shelf or divider can set its own thickness (`thicknessMm`): a local override of this value, checked against the same range. */
 export const SHELF_THICKNESS = defineParameter({
-  key: 'shelfThickness', unit: 'mm', platform: BOARD_MM, levels: ['piece', 'part'], group: 'boards', label: 'Panel thickness',
+  key: 'shelfThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece', 'part'], group: 'boards', label: 'Panel thickness',
   // A shelf saved at the default thickness is not kept: the wardrobe's stock decides (make-construction.ts).
   saved: d => { const mm = savedStock(d, 'shelfThicknessMm'); return mm === DEFAULT_BOARD_MM ? undefined : mm; },
   fallback: d => CARCASS_THICKNESS.saved(d) ?? CARCASS_THICKNESS.fallback(d),
