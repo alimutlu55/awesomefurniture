@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PROFILE_SECTIONS, profileSection, profileSectionRegistry } from '../../src/domain/catalog/profile-sections';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { defineProfileSection, PROFILE_SECTIONS, profileSection, profileSectionRegistry } from '../../src/domain/catalog/profile-sections';
+import { z } from 'zod';
 import { businessProfileSchema, PROFILE_SECTION_SCHEMAS } from '../../src/infrastructure/serialization/business-profile-codec';
 
 test('the codec and profile sections use the same keys in registry order', () => {
@@ -27,4 +29,29 @@ test('a malformed choice does not suppress value problems in a sibling choice', 
   assert.deepEqual(result.error?.issues.map(issue => issue.path), [
     ['parameters', 'plinthHeight', 'max'], ['parameters', 'frontThickness', 'min'],
   ]);
+});
+
+test('a new profile section works in the codec and catalog via its entry and schema', () => {
+  const notes = defineProfileSection({
+    key: 'test-notes', label: 'Notes',
+    check: (choice: { text: string }) => choice.text.trim() ? [] : [{ path: 'text', message: 'must not be empty' }],
+    resolve: (choice, { business }) => ({ ok: true, value: choice && Object.freeze({ text: choice.text, business }) }),
+  });
+  const sections = [...PROFILE_SECTIONS, notes] as const;
+  const schema = businessProfileSchema({}, sections, {
+    ...PROFILE_SECTION_SCHEMAS, 'test-notes': () => z.strictObject({ text: z.string() }),
+  });
+  const valid = { schemaVersion: 1, 'test-notes': { text: 'Hello' } } as const;
+  assert.deepEqual(schema.parse(valid), valid);
+  const result = resolveCatalog(valid, { business: 'biz', sections });
+  assert.ok(result.ok);
+  assert.deepEqual(result.catalog['test-notes'], { text: 'Hello', business: 'biz' });
+
+  const invalid = { ...valid, 'test-notes': { text: ' ' } };
+  const parsed = schema.safeParse(invalid);
+  assert.ok(!parsed.success);
+  assert.deepEqual(parsed.error.issues.map(issue => issue.path), [['test-notes', 'text']]);
+  const resolved = resolveCatalog(invalid, { business: 'biz', sections });
+  assert.ok(!resolved.ok);
+  assert.deepEqual(resolved.problems.map(problem => problem.path), ['test-notes.text']);
 });
