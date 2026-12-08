@@ -258,7 +258,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15 | M | — |
-| B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | — |
+| B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Handoff ready |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | — |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
 | B21 | Hardware: every type with variants, own products with geometry | 3 | B18 | L | — |
@@ -1010,21 +1010,29 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
 
 **Size** M · **Depends on** B06 · **Run** `npm run check`
 
+**Handoff:** [docs/handoffs/B18-catalog-aware-designs.md](handoffs/B18-catalog-aware-designs.md).
+
 **Do.**
 - One generic catalog-aware check in the project codec (`project-codec.ts`, `materials-schema.ts`, `fronts-schema.ts`,
-  `design-spec-codec.ts`): every id belonging to a collection is validated against the **known** items of the catalog it
-  is given, not compiled lists. Kinds the code defines (fitting kinds as code, `unit`, `product`) stay compiled.
-- Designs record `catalog: { business, version }` (optional, with `PUBLIC_BUSINESS` as the default), round-tripped by
-  `editor-mapper.ts`.
+  `design-spec-codec.ts`): every id belonging to a collection (materials, handle and accessory finishes, handles,
+  hinges, front styles, overlays, piece presets, kitchen units) is validated through one `collectionId` helper against
+  the **known** items of the lookup it is given (`knownItems(catalog)`, passed in from `src/app`; infrastructure never
+  calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
+  fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B13; `joints`, `back` B26; `template`,
+  `shape` B24; `basketStyle` B21).
+- Designs record `catalog: { business, revision? }` (optional; absent means `PUBLIC_BUSINESS`, so public files stay byte
+  for byte), round-tripped by `editor-mapper.ts`. `revision` stays empty until B35/B38 supply one.
 - **Retire.** Retired items stay known and load, render and draw, but are not offered. A profile cannot drop an item an
-  earlier published version offered unless it retires it (pure check here; history arrives in B37).
-- A design from another business's catalog opens read-only with "Made with another studio", with *Make an editable
-  copy* that replaces unknown items with this business's defaults and lists each replacement.
+  earlier published version offered unless it retires it (pure `checkRetirement` here; B37/B41 call it on publish).
+- A design from another business's catalog, or one holding ids this catalog does not know, opens as an **editable copy**
+  under a new id: `adoptDesign` replaces each unknown item with this business's default and the editor lists each
+  replacement in one "Made with another studio" notice. The stored original is never changed. (Changed from read-only:
+  the editor has no read-only mode, and B38 keeps a shared design on its own business's host.)
 
 **Acceptance criteria.**
-- [ ] Every existing fixture and golden loads unchanged.
-- [ ] A design with a `b:joinery:` material saves and loads under `joinery`; under the public app it opens read-only and
-      the copy replaces it and says so.
+- [ ] Every existing fixture and golden loads and saves unchanged.
+- [ ] A design with a `b:joinery:` material (test-bound own item) saves and loads under `joinery`; under the public app
+      it opens as a copy that replaces it and says so, and the original is unchanged.
 - [ ] A retired item loads, renders and draws but is not offered.
 
 **Verify.** `npm run check`; `editor-migration.test.ts`, `fronts-saving.test.ts`, new `catalog-codec.test.ts`.
