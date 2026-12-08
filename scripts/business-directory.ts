@@ -1,14 +1,22 @@
 import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import { isValidBusinessId } from '../src/domain/business/business-host';
 import { resolveCatalog } from '../src/domain/catalog/resolve-catalog';
 import {
   BUSINESS_ASSETS_PREFIX,
+  createFileBusinessDirectory,
   type DirectoryFile,
   type DirectoryRecord,
 } from '../src/infrastructure/business/file-business-directory';
+import {
+  businessEditorPage,
+  businessManifest,
+  readPageStudio,
+  unavailablePage,
+} from '../src/infrastructure/business/business-page';
 import { parseBusinessProfile } from '../src/infrastructure/serialization/business-profile-codec';
+import { publicPaths } from './marketing-site';
 
 export const BUSINESSES_DIST_DIR = '_businesses';
 
@@ -161,6 +169,48 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
   return index;
 }
 
+const ASSET_MIME: Readonly<Record<string, string>> = {
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+};
+
+function safeDevAssetRelative(pathname: string): string | null {
+  let decoded: string;
+  try { decoded = decodeURIComponent(pathname.slice(BUSINESS_ASSETS_PREFIX.length)); } catch { return null; }
+  if (!decoded || decoded.startsWith('/') || decoded.includes('\\')) return null;
+  const parts = decoded.split('/');
+  if (parts.some(part => !part || part === '.' || part === '..')) return null;
+  return parts.join('/');
+}
+
+async function readDevSources(root: string): Promise<{
+  readonly index: DirectoryFile;
+  readonly profilePaths: ReadonlyMap<string, string>;
+  readonly assetDirs: ReadonlyMap<string, string>;
+}> {
+  const dirs = [resolve(root, 'businesses'), resolve(root, 'tests/fixtures/businesses')];
+  const businesses: DirectoryRecord[] = [];
+  const profilePaths = new Map<string, string>();
+  const assetDirs = new Map<string, string>();
+  for (const dir of dirs) {
+    const indexPath = resolve(dir, 'directory.json');
+    if (!(await exists(indexPath))) continue;
+    const parsed = JSON.parse(await readFile(indexPath, 'utf8')) as DirectoryFile;
+    for (const record of parsed.businesses) {
+      const profileKey = `${record.id}/profile.json`;
+      businesses.push({ ...record, profile: profileKey, assets: `${record.id}/assets/` });
+      profilePaths.set(profileKey, resolve(dir, record.profile));
+      assetDirs.set(record.id, resolve(dir, record.assets));
+    }
+  }
+  return { index: { businesses }, profilePaths, assetDirs };
+}
+
 export function businessDirectory(): Plugin {
   let root = resolve('.');
   let output = resolve('dist');
@@ -169,6 +219,105 @@ export function businessDirectory(): Plugin {
     configResolved(config) {
       root = config.root;
       output = resolve(config.root, config.build.outDir);
+    },
+    configureServer(server) {
+      const marketingPaths = new Set(publicPaths());
+      server.middlewares.use(async (request, response, next) => {
+        try {
+          const url = new URL(request.url ?? '/', 'http://local.test');
+          const path = url.pathname;
+          const host = request.headers.host ?? '';
+          const sources = await readDevSources(server.config.root);
+          const directory = createFileBusinessDirectory({
+            read: async rel => {
+              if (rel === 'index.json') return JSON.stringify(sources.index);
+              const file = sources.profilePaths.get(rel);
+              return file && (await exists(file)) ? readFile(file, 'utf8') : null;
+            },
+          });
+          const answer = await directory.byHost(host);
+
+          if (answer.kind === 'platform') {
+            if (path === '/_businesses' || path.startsWith('/_businesses/')
+              || path === '/business-assets' || path.startsWith(BUSINESS_ASSETS_PREFIX)) {
+              response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+              response.end('Not found');
+              return;
+            }
+            next();
+            return;
+          }
+
+          if (answer.kind === 'unknown') {
+            response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            response.end('Not found');
+            return;
+          }
+
+          if (answer.kind === 'unavailable') {
+            response.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
+            response.end(unavailablePage(answer.name));
+            return;
+          }
+
+          const { business } = answer;
+          if (path === '/api' || path.startsWith('/api/')
+            || path === '/_businesses' || path.startsWith('/_businesses/')) {
+            response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            response.end('Not found');
+            return;
+          }
+
+          if (path === '/robots.txt') {
+            response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+            response.end('User-agent: *\nDisallow: /\n');
+            return;
+          }
+
+          if (path === '/manifest.json') {
+            const raw = await readFile(resolve(server.config.root, 'public/manifest.json'), 'utf8');
+            const studio = readPageStudio(business.profile, business.assets);
+            response.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8' });
+            response.end(businessManifest(raw, studio));
+            return;
+          }
+
+          if (path.startsWith(BUSINESS_ASSETS_PREFIX)) {
+            const rel = safeDevAssetRelative(path);
+            const dir = sources.assetDirs.get(business.id);
+            const file = rel && dir ? resolve(dir, rel) : null;
+            if (!file || !dir || (!file.startsWith(dir + '/') && file !== dir) || !(await exists(file))) {
+              response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+              response.end('Not found');
+              return;
+            }
+            const bytes = await readFile(file);
+            response.writeHead(200, { 'Content-Type': ASSET_MIME[extname(file).toLowerCase()] ?? 'application/octet-stream' });
+            response.end(bytes);
+            return;
+          }
+
+          if (path === '/' || path === '/editor' || path === '/editor/' || path === '/editor.html') {
+            const raw = await readFile(resolve(server.config.root, 'editor.html'), 'utf8');
+            const transformed = await server.transformIndexHtml(request.url ?? '/editor.html', raw);
+            const studio = readPageStudio(business.profile, business.assets);
+            response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+            response.end(businessEditorPage(transformed, studio, business));
+            return;
+          }
+
+          const canonical = path.endsWith('/') ? path : `${path}/`;
+          if (path === '/sitemap.xml' || path === '/llms.txt' || marketingPaths.has(canonical)) {
+            response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            response.end('Not found');
+            return;
+          }
+
+          next();
+        } catch (error) {
+          next(error);
+        }
+      });
     },
     writeBundle: {
       sequential: true,
