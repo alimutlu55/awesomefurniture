@@ -2,7 +2,8 @@
 
 Collect one workshop’s actual cabinet specifications and turn them into a FurniDraw test profile.
 The profile shows which workshop choices the platform already handles, and the gap list assigns the
-rest to the right tasks. The first real construction sheet is the prerequisite for starting B08.
+rest to the right tasks. This handoff is for later, when the owner resumes workshop validation.
+B08 proceeds using sample profiles and automated tests.
 
 ## Before starting
 
@@ -65,6 +66,5 @@ needs, especially the stock choices B08 will use.
   `tests/architecture/resolve-catalog.test.ts` with `node --import tsx --test`.
 - Every uncovered value has a plan task or a documented reason it is outside scope. Report what
   still needs a workshop answer.
-- Once the first real sheet arrives, tell the B08 implementer which piece and confirmed board
-  stocks it describes. B00 is ready to mark done when the fixture, gap list and plan updates are
-  in place.
+- B00 is ready to mark done when the fixture, gap list and plan updates are in place. If the
+  workshop example adds a board-stock case beyond B08’s sample coverage, record it in the gap list.
