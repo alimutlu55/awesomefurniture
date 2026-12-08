@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { defineParameter } from '../../src/domain/construction/parameter-registry';
+import { PARAMETERS, param, parameterRange } from '../../src/domain/construction/parameters';
+import { shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { FURNITURE } from '../../src/domain/furniture/furniture';
+
+const entries = PARAMETERS.filter(entry => entry.levels.includes('business'));
+
+test('the business level requires an assignment', () => {
+  for (const entry of entries) {
+    assert.equal(typeof entry.assign, 'function', entry.key);
+    const { assign: _assign, ...missing } = entry;
+    assert.throws(() => defineParameter(missing), /the business level requires assign/);
+  }
+});
+
+test('business parameters round-trip across each applicable new piece without mutating it', () => {
+  for (const module of FURNITURE) {
+    const design = module.newDesign(), before = structuredClone(design);
+    for (const entry of entries.filter(entry => entry.appliesTo(design))) {
+      const { min, max } = parameterRange(design, entry.key);
+      const { step } = entry.platform;
+      const middle = Number((Math.round((min + max) / (2 * step)) * step).toFixed(6));
+      for (const value of [min, middle, max]) {
+        const label = `${module.key} ${entry.key} = ${value}`;
+        const updated = entry.assign!(design, value);
+        assert.ok(updated, label);
+        assert.notStrictEqual(updated, design, label);
+        assert.equal(param(updated, entry.key), value, label);
+        assert.deepEqual(design, before, label);
+        for (const other of PARAMETERS) {
+          if (other.key === entry.key) continue;
+          // Shelves without a saved thickness follow the carcass stock.
+          const expected = entry.key === 'carcassThickness' && other.key === 'shelfThickness' ? value : param(design, other.key);
+          assert.equal(param(updated, other.key), expected, `${label}: ${other.key}`);
+        }
+      }
+    }
+  }
+});
+
+test('a board stock too thick for the shape is refused without mutating the piece', () => {
+  const wardrobe = FURNITURE.find(module => module.key === 'wardrobe')!.newDesign();
+  const shape = { template: 'custom' as const, top: [{ x: 0, y: 120 }, { x: 54.8, y: 120 }, { x: 54.8, y: 140 }, { x: 60, y: 140 }] };
+  const design = { ...wardrobe, w: 60, h: 140, n: 1, shape };
+  assert.deepEqual(shapeProblems(shape, design.w, 1.8), []);
+  assert.ok(shapeProblems(shape, design.w, 2.8).length);
+  const entry = entries.find(entry => entry.key === 'carcassThickness')!;
+  const before = structuredClone(design);
+  assert.equal(entry.assign!(design, 28), null);
+  assert.deepEqual(design, before);
+});
+
+test('18 mm shelves are an explicit override when the carcass stock is thicker', () => {
+  const wardrobe = FURNITURE.find(module => module.key === 'wardrobe')!.newDesign();
+  const carcass = entries.find(entry => entry.key === 'carcassThickness')!;
+  const shelf = entries.find(entry => entry.key === 'shelfThickness')!;
+  for (const stock of [19, 25]) {
+    const design = carcass.assign!(wardrobe, stock);
+    assert.ok(design);
+    for (const value of [18, stock, 40]) {
+      const updated = shelf.assign!(design, value);
+      assert.ok(updated);
+      assert.equal(param(updated, 'shelfThickness'), value);
+      assert.equal(param(updated, 'carcassThickness'), stock);
+      assert.equal(updated.construction?.shelfThicknessMm, value === stock ? undefined : value);
+    }
+  }
+});

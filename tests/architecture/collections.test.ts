@@ -179,8 +179,8 @@ const things = defineCollection<Thing, 'things'>({
   layerOf: t => t.layer,
   slots: [
     // Wardrobes start with Alpha, kitchens with Beta; Gamma fills no slot.
-    { key: 'main', label: 'Main', kinds: everyKind, accepts: t => t.tag === 'ok', platformDefault: d => d.product === 'kitchen' ? 'egger-b' : 'egger-a' },
-    { key: 'trim', label: 'Trim', kinds: kind => kind === 'kitchen', platformDefault: () => undefined },
+    { key: 'main', label: 'Main', kinds: everyKind, accepts: t => t.tag === 'ok', platformDefault: d => d.product === 'kitchen' ? 'egger-b' : 'egger-a', assign: d => d },
+    { key: 'trim', label: 'Trim', kinds: kind => kind === 'kitchen', platformDefault: () => undefined, assign: d => d },
   ],
   ownItem: {
     fields: OWN_FIELDS,

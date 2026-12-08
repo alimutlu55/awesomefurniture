@@ -17,7 +17,7 @@ const sampleCollection = {
   key: 'surfaces', label: 'Surfaces',
   items: () => [{ id: 'plain' }], idOf: (item: { id: string }) => item.id, labelOf: (item: { id: string }) => item.id,
 };
-const sampleSlot = { key: 'sides', label: 'Sides', kinds: () => true, platformDefault: () => 'plain' };
+const sampleSlot = { key: 'sides', label: 'Sides', kinds: () => true, platformDefault: () => 'plain', assign: (design: import('../../src/domain/wardrobe/editor-design').EditorDesign) => design };
 const sampleParameter = parameter('plinthHeight');
 
 test('former keys cannot claim current keys or other former keys', () => {

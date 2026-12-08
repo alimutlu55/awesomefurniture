@@ -109,7 +109,7 @@ test('parameters · a wardrobe saved at 30 mm opens at 30 mm, and only the whole
   assert.equal(parameter('carcassThickness').platform.max, 40);
   assert.equal(parameterRange(wardrobe, 'shelfThickness').max, 40);
   assert.equal(param(designs['wardrobe:shelf-25-stock-22']!, 'shelfThickness'), 25);
-  assert.equal(param(designs['wardrobe:shelf-18-stock-30']!, 'shelfThickness'), 30, 'a shelf saved at the default follows the stock');
+  assert.equal(param(designs['wardrobe:shelf-18-stock-30']!, 'shelfThickness'), 18, 'an explicit shelf thickness can differ from the stock');
 });
 
 test('pieceConstruction · every applicable value, frozen, read fresh after an in-place change', () => {

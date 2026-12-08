@@ -340,3 +340,18 @@ test('glass doors hang on clamp hinges: nothing is drilled in them', async () =>
   assert.equal(qty(mp, 'hinge'), listed(glassy, /hinge/i), 'still as many hinges');
   assert.ok(mp.buy.some(b => b.kind === 'hinge' && b.size === 'glass'));
 });
+
+test('the editor saves and restores 18 mm shelves under thicker carcass stock', () => {
+  for (const stock of [19, 25]) {
+    const state = createEditorState();
+    const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+    const commands = createMakeCommands(() => scene, () => {});
+    assert.equal(commands.setPanelThickness(1, { kind: 'wardrobe' }, stock), true);
+    assert.equal(commands.setConstruction(1, { shelfThicknessMm: 18 }), true);
+    const saved = deserializeProject(serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene)));
+    assert.equal(saved.wardrobes[0]!.construction?.shelfThicknessMm, 18);
+    const restored = projectToScene(saved)!.wardrobes[0]!.state;
+    assert.equal(constructionOf(restored).shelfThicknessMm, 18);
+    assert.equal(constructionOf(restored).panelThicknessMm, stock);
+  }
+});

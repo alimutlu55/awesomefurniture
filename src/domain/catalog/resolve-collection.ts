@@ -43,6 +43,8 @@ export interface ResolvedCollection<T> {
   isOffered(id: string): boolean;
   /** The id a new piece of this kind starts with in a slot; undefined where the slot has none. */
   defaultFor(slot: string, kind: string): string | undefined;
+  /** Whether the profile chose this default. Inherited defaults already live on the new piece. */
+  hasBusinessDefault(slot: string, kind: string): boolean;
 }
 
 export type ResolveResult<T> =
@@ -158,6 +160,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     return newDesigns.get(kind)!;
   };
   const chosen = choice.defaults ?? {};
+  const businessDefaults: Record<string, Set<string>> = Object.create(null);
   for (const [slotKey, perKind] of Object.entries(chosen)) {
     const slot = collection.slots.find(s => s.key === slotKey);
     if (!slot) { add(`defaults.${slotKey}`, 'no such slot in this collection'); continue; }
@@ -165,6 +168,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       const at = `defaults.${slotKey}.${kind}`;
       if (!(kinds as readonly string[]).includes(kind)) add(at, 'is not a kind of furniture');
       else if (!slot.kinds(kind as FurnitureKind)) add(at, `the ${slotKey} slot does not apply to ${kind}`);
+      else if (!slot.assign) add(at, 'cannot be set on a piece yet');
       else if (!byId.has(id)) add(at, `"${id}" is not an item of this collection`);
       else if (retired.has(id)) add(at, `"${id}" is retired`);
       else if (!offeredIds.has(id)) add(at, `"${id}" is not offered`);
@@ -176,7 +180,11 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     for (const kind of kinds) {
       if (!slot.kinds(kind)) continue;
       const business = chosen[slot.key]?.[kind], platformId = business === undefined ? slot.platformDefault(newDesign(kind)) : undefined;
-      if (business !== undefined) { (defaults[slot.key] ??= Object.create(null))[kind] = business; continue; }
+      if (business !== undefined) {
+        (defaults[slot.key] ??= Object.create(null))[kind] = business;
+        (businessDefaults[slot.key] ??= new Set()).add(kind);
+        continue;
+      }
       if (platformId === undefined) continue;
       if (!offeredIds.has(platformId)) add(`defaults.${slot.key}.${kind}`, `the platform default ${platformId} is not offered; choose one`);
       else (defaults[slot.key] ??= Object.create(null))[kind] = platformId;
@@ -195,6 +203,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       isKnown: (id: string) => byId.has(id),
       isOffered: (id: string) => offeredIds.has(id),
       defaultFor: (slot: string, kind: string) => frozenDefaults[slot]?.[kind],
+      hasBusinessDefault: (slot: string, kind: string) => businessDefaults[slot]?.has(kind) ?? false,
     }),
   };
 }

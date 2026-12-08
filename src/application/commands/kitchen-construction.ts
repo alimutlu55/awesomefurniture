@@ -16,7 +16,7 @@ import { sharedEndPanels } from '../../domain/kitchen/shared-panels';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { interiorFloorOf } from '../../domain/wardrobe/carcass';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
-import { parameterRange } from '../../domain/construction/parameters';
+import { parameter, parameterRange } from '../../domain/construction/parameters';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 
 export function createKitchenConstructionCommands(getScene: () => EditorScene, checkpoint: () => void, report: (message: string) => void) {
@@ -25,22 +25,22 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
       const notify = (message: string) => { if (recordHistory) report(message); };
       const scene = getScene(), cabinet = scene.wardrobes.find(p => p.id === scene.activeWardrobe);
       if (!cabinet || cabinet.state.product !== 'kitchen' || !Number.isFinite(value)) return false;
-      const next = structuredClone(cabinet), state = next.state, requested = Math.round(value * 10) / 10;
-      const range = parameterRange(state, key);
+      const next = structuredClone(cabinet), requested = Math.round(value * 10) / 10;
+      const range = parameterRange(next.state, key);
       if (requested < range.min - 1e-9 || requested > range.max + 1e-9) {
         notify('Choose ' + range.min + '–' + range.max + ' cm here: anything else cannot be built'
           + (key === 'plinthHeight' ? ' while the unit stays a height it is made in.' : '.'));
         return false;
       }
-      if (key === 'plinthHeight') {
-        if (!kitchenUnit(state.unit).plinth) return false;
-        const delta = requested - plinthOf(state);
-        if (Math.abs(delta) < 1e-8) return false;
-        // Preserve carcass and fitting heights: only the support/plinth height and resulting worktop level change.
-        state.h += delta;
-        if (state.shape) state.shape = { ...state.shape, top: state.shape.top.map(p => ({ ...p, y: p.y + delta })),
-          ...(state.shape.back ? { back: state.shape.back.map(y => y + delta) } : {}) };
-      } else if (key === 'cornerStrip' && requested === state.cornerStrip) return false;
+      if (key === 'plinthHeight' && Math.abs(requested - plinthOf(next.state)) < 1e-8) return false;
+      if (key === 'cornerStrip' && requested === next.state.cornerStrip) return false;
+      const assign = parameter(key).assign;
+      if (assign) {
+        const updated = assign(next.state, requested);
+        if (!updated) return false;
+        Object.assign(next.state, updated);
+      }
+      const state = next.state;
       const oldTop = cabinet.state.h + worktopThickness(cabinet.state);
       const isSideKey = key === 'leftPanelThickness' || key === 'rightPanelThickness' || key === 'endPanelThickness';
       const oldSide = key === 'leftPanelThickness' ? sidePanelThickness(cabinet.state, -1)
@@ -51,7 +51,7 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
         state.rightPanelThickness = sidePanelThickness(state, 1);
         delete state.endPanelThickness;
       }
-      state[key] = requested;
+      if (!assign) state[key] = requested;
       if (key === 'leftPanelThickness' && state.endPanelSides) state.endPanelSides = state.endPanelSides.filter(s => s !== -1);
       if (key === 'rightPanelThickness' && state.endPanelSides) state.endPanelSides = state.endPanelSides.filter(s => s !== 1);
       if (state.endPanelSides && !state.endPanelSides.length) delete state.endPanelSides;

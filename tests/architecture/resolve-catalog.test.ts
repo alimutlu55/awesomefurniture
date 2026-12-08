@@ -36,7 +36,7 @@ test('resolveCollection reads the defaults of a supplied furniture kind', () => 
 
 const empty = { schemaVersion: 1 } as const;
 
-function catalogOf(result: CatalogResult) {
+function catalogOf<Catalog>(result: Extract<CatalogResult, { ok: false }> | { ok: true; catalog: Catalog }) {
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
   return result.catalog;
 }
@@ -235,7 +235,9 @@ test('catalog lookups use collection keys, item ids and every parameter key', ()
   const entry = materials.known[0]!;
   assert.strictEqual(materials.get(entry.id), entry);
   assert.equal(materials.get('unknown'), undefined);
+  // @ts-expect-error Unknown collection key
   assert.throws(() => collections.get('unknown'), /Unknown collection unknown/);
+  // @ts-expect-error Unknown parameter key
   assert.throws(() => parameters.get('unknown'), /Unknown parameter unknown/);
   assert.equal(parameters.get('fridgeSplit').key, 'fridgeSplit');
 });

@@ -12,8 +12,8 @@ export interface ResolvedParameter<Key extends string = string> {
   defaultFor(kind: string): number | undefined;
 }
 
-export interface ResolvedParameters {
-  get<const Key extends string>(key: Key): ResolvedParameter<Key>;
+export interface ResolvedParameters<Keys extends string = string> {
+  get<const Key extends Keys>(key: Key): ResolvedParameter<Key>;
 }
 
 export function checkParameters(choices: ParameterChoices, { registries }: ProfileSectionContext) {

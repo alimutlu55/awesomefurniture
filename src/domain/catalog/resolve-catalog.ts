@@ -1,3 +1,8 @@
+import { CURRENT_PROFILE_VERSION } from './business-profile';
+import type { COLLECTIONS } from './collections';
+import type { ResolvedCollections } from './collections-section';
+import type { ResolvedParameters } from './parameters-section';
+import type { ParameterKey } from '../construction/parameters';
 import type { FieldProblem } from '../construction/field-descriptors';
 import {
   PROFILE_SECTIONS, profileRegistries,
@@ -9,30 +14,45 @@ import { checkBusinessId } from './resolve-collection';
 type SectionValue<Section extends AnyProfileSection> =
   ReturnType<Section['resolve']> extends SectionResult<infer Value> ? Value : never;
 
-export type Catalog<Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS> =
+export type Catalog<
+  Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS,
+  Registries extends ProfileRegistries = Record<never, never>,
+> =
   { readonly business: string } & {
-    readonly [Section in Sections[number] as Section['key']]: SectionValue<Section>;
+    readonly [Section in Sections[number] as Section['key']]:
+      Section['key'] extends 'parameters' ? ResolvedParameters<'parameters' extends keyof Registries ? string : ParameterKey>
+      : Section['key'] extends 'collections' ? ResolvedCollections<'collections' extends keyof Registries ? string : typeof COLLECTIONS[number]['key']>
+      : SectionValue<Section>;
   };
 
-export type CatalogResult<Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS> =
-  | { readonly ok: true; readonly catalog: Catalog<Sections> }
+export type CatalogResult<
+  Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS,
+  Registries extends ProfileRegistries = Record<never, never>,
+> =
+  | { readonly ok: true; readonly catalog: Catalog<Sections, Registries> }
   | { readonly ok: false; readonly problems: readonly FieldProblem[] };
 
-interface ResolveCatalogOptions<Sections extends readonly AnyProfileSection[]> {
+interface ResolveCatalogOptions<Sections extends readonly AnyProfileSection[], Registries extends ProfileRegistries> {
   readonly business: string;
-  readonly registries?: ProfileRegistries;
+  readonly registries?: Registries;
   readonly sections?: Sections;
 }
 
-export function resolveCatalog<const Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS>(
+export function resolveCatalog<
+  const Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS,
+  const Registries extends ProfileRegistries = Record<never, never>,
+>(
   profile: { readonly schemaVersion: number } & NoInfer<ProfileChoices<Sections>>,
-  { business, registries, sections }: ResolveCatalogOptions<Sections>,
-): CatalogResult<Sections> {
+  { business, registries, sections }: ResolveCatalogOptions<Sections, Registries>,
+): CatalogResult<Sections, Registries> {
   const list = sections ?? PROFILE_SECTIONS;
   const context = { business, registries: profileRegistries(registries) };
   const problems = checkBusinessId(business);
   const values: unknown = profile;
   if (!isProfileRecord(values)) return { ok: false, problems: [...problems, objectProblem()] };
+  if (values['schemaVersion'] !== CURRENT_PROFILE_VERSION) {
+    problems.push({ path: 'schemaVersion', message: `must be ${CURRENT_PROFILE_VERSION}` });
+  }
   problems.push(...unexpectedKeys(values, ['schemaVersion', ...list.map(section => section.key)]));
 
   const parts: [string, unknown][] = [['business', business]];
@@ -44,10 +64,10 @@ export function resolveCatalog<const Sections extends readonly AnyProfileSection
       continue;
     }
     const result = section.resolve(choice, context);
-    if (result.ok) parts.push([section.key, result.value]);
+    if (result.ok === true) parts.push([section.key, result.value]);
     else problems.push(...prefixProblems(section.key, result.problems));
   }
 
   if (problems.length) return { ok: false, problems };
-  return { ok: true, catalog: Object.freeze(Object.fromEntries(parts)) as Catalog<Sections> };
+  return { ok: true, catalog: Object.freeze(Object.fromEntries(parts)) as Catalog<Sections, Registries> };
 }

@@ -1,7 +1,10 @@
-import { assertDecorZone, defaultMaterials, resolveMaterials, withBoardFinish, HANDLE_FINISHES, ACCESSORY_FINISHES, type HandleFinish, type AccessoryFinish } from '../../domain/materials/configured-materials';
+import {
+  assertDecorZone, defaultMaterials, resolveMaterials, withBoardFinish, withOwnBoardFinish, withHandleFinish, withAccessoryFinish, withHandle,
+  type HandleFinish, type AccessoryFinish,
+} from '../../domain/materials/configured-materials';
 import { getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { designerPalettes } from '../../domain/materials/designer-palettes';
-import { DEFAULT_HANDLE, HANDLE_KINDS, handleKind, handleSizeFits, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorState } from '../projects/editor-scene';
 import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
@@ -46,8 +49,7 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
      * choosing for one part never changes another. One undo step; false when nothing changes. */
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        const design = getDesign(), materials = { ...resolveMaterials(design), linkedDecors: false };
-        const next = withBoardFinish({ ...design, materials }, zone, id);
+        const design = getDesign(), next = withOwnBoardFinish(design, zone, id);
         if (!next || (JSON.stringify(next.materials) === JSON.stringify(design.materials) && next.doors === design.doors)) return false;
         run(() => { Object.assign(getDesign(), next); });
         return true;
@@ -72,22 +74,20 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         });
     }
     function setHandleFinish(finish: HandleFinish) {
-        if (!HANDLE_FINISHES.includes(finish)) return;
-        run(() => { getDesign().materials = { ...resolveMaterials(getDesign()), handleFinish: finish }; });
+        const next = withHandleFinish(getDesign(), finish);
+        if (next) run(() => { getDesign().materials = next.materials; });
     }
     /** The handle's kind and size: a size the kind does not come in becomes 128 mm where it comes in that, else its first;
      * the 128 mm bar every design starts with is not written down. One undo step. */
     function setHandle(kind: HandleKind, size?: HandleSize) {
-        if (!HANDLE_KINDS.includes(kind)) return false;
-        const sizes = handleKind(kind).sizes as readonly HandleSize[], next = handleSizeFits(kind, size) ? size : sizes.includes(DEFAULT_HANDLE.size) ? DEFAULT_HANDLE.size : sizes[0];
-        const { handleKind: _kind, handleSize: _size, ...rest } = resolveMaterials(getDesign());
-        const plain = kind === DEFAULT_HANDLE.kind && next === DEFAULT_HANDLE.size;
-        run(() => { getDesign().materials = { ...rest, ...(plain ? {} : { handleKind: kind, ...(next === undefined ? {} : { handleSize: next }) }) }; });
+        const next = withHandle(getDesign(), kind, size);
+        if (!next) return false;
+        run(() => { getDesign().materials = next.materials; });
         return true;
     }
     function setAccessoryFinish(finish: AccessoryFinish) {
-        if (!ACCESSORY_FINISHES.includes(finish)) return;
-        run(() => { getDesign().materials = { ...resolveMaterials(getDesign()), internalAccessoryFinish: finish }; });
+        const next = withAccessoryFinish(getDesign(), finish);
+        if (next) run(() => { getDesign().materials = next.materials; });
     }
     /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). Doors put on a piece that had none go on every space (as
      * joined); shaped one by one after (door-shaping.ts). */
