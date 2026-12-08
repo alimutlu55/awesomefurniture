@@ -12,7 +12,7 @@
  */
 import type { DecorCategory } from '../materials/decor-types';
 import type { KnownItems } from '../catalog/known-items';
-import { decorCatalog } from '../materials/decor-catalog';
+import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { HINGE_KINDS, type HingeKind } from './hinges';
 
 /** How a leaf sits on the carcass: what share of the side board's front edge it covers, and whether it sits inside the
@@ -162,7 +162,7 @@ export function frontsProblems(fronts: DesignFronts, bays?: number, known?: Know
   const style = known ? known.get('front-styles', styleKey)?.item : frontStyle(styleKey);
   const hasOverlay = (key: string) => known ? known.has('front-overlays', key) : Boolean(frontOverlay(key));
   const hasHinge = (key: string) => known ? known.has('hinges', key) : (HINGE_KINDS as readonly string[]).includes(key);
-  const findDecor = (id: string) => known ? known.get('materials', id)?.item : decorCatalog.find(d => d.id === id);
+  const lookupDecor = (id: string) => known ? known.get('materials', id)?.item : findDecor(id);
   if (!style) problems.push(`Unknown front style "${fronts.style}": use ${list(FRONT_STYLES.map(s => s.key))}.`);
   if (fronts.overlay !== undefined && !hasOverlay(fronts.overlay)) problems.push(`Unknown front overlay "${fronts.overlay}": use ${list(FRONT_OVERLAYS.map(o => o.key))}.`);
   else if (style && fronts.overlay !== undefined && !(known && !frontOverlay(fronts.overlay)) && !(style.overlays as readonly string[]).includes(fronts.overlay)) {
@@ -184,12 +184,12 @@ export function frontsProblems(fronts: DesignFronts, bays?: number, known?: Know
     if (at.leaf !== undefined && at.leaf >= MAX_LEAVES) problems.push(`"${key}": an opening has at most ${MAX_LEAVES} leaves.`);
     if (leaf.hingeKind !== undefined && !hasHinge(leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${list(HINGE_KINDS)}.`);
     if (leaf.decor !== undefined) {
-      const decor = findDecor(leaf.decor);
+      const decor = lookupDecor(leaf.decor);
       if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`"${key}": "${leaf.decor}" is not a front decor.`);
       else if (style && !(style.decors as readonly string[]).includes(decor.category)) problems.push(`"${key}": a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
     }
   }
-  if (fronts.sliding) problems.push(...slidingProblems(fronts.sliding, style, findDecor));
+  if (fronts.sliding) problems.push(...slidingProblems(fronts.sliding, style, lookupDecor));
   return problems;
 }
 
@@ -198,7 +198,7 @@ export function frontsProblems(fronts: DesignFronts, bays?: number, known?: Know
 function slidingProblems(
   sliding: SlidingFronts,
   style: FrontStyleDef | undefined,
-  findDecor: (id: string) => (typeof decorCatalog)[number] | undefined,
+  findDecor: (id: string) => BoardDecorSKU | undefined,
 ): string[] {
   const problems: string[] = [];
   if (sliding.leaves !== undefined && (!Number.isInteger(sliding.leaves) || sliding.leaves < 2 || sliding.leaves > MAX_SLIDING_LEAVES))
@@ -293,6 +293,6 @@ export function withFrontOverlay<D extends FrontDesign>(design: D, id: string): 
 export function madeStyle(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined; frontDecorId?: string | undefined } | undefined; doors?: string | undefined },
   decorId?: string | undefined): FrontStyleDef {
   const style = frontStyle(resolveFronts(design).style)!, id = decorId ?? design.materials?.frontDecorId;
-  const decor = id === undefined ? undefined : decorCatalog.find(d => d.id === id);
+  const decor = id === undefined ? undefined : findDecor(id);
   return design.doors !== 'glass' && decor && (style.decors as readonly string[]).includes(decor.category) ? style : frontStyle(DEFAULT_FRONT.style)!;
 }
