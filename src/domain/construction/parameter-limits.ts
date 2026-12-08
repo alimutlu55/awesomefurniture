@@ -1,6 +1,8 @@
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind } from '../kitchen/kitchen-units';
-import { FIXED_PANEL_SCREW } from '../hardware/fixed-panel-screw';
+import { fixedPanelScrew } from '../hardware/fixed-panel-screw';
+import { SCREW_ENTRY } from '../hardware/hardware-registry';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { pieceHardware, hasGlassFronts } from '../hardware/piece-hardware';
 import type { HardwareEntry, MountTarget } from '../hardware/hardware-types';
 import type { ParameterDefinition, ParameterDesign, ParameterRange } from './parameter-types';
@@ -18,12 +20,16 @@ export function thicknessLimitText({ min, max }: ThicknessLimit): string {
   return Number.isFinite(max) ? `${min}–${max} mm` : `at least ${min} mm`;
 }
 
-/** The entries with the tightest bounds, in piece order when entries tie. */
-export function hardwareThicknessLimits(entries: readonly HardwareEntry[], boards: readonly MountTarget[], fixedPanel = false) {
+/** The carcass board a fixed panel's screw passes through first: the piece's own stock, whole millimetres. */
+export const fixedPanelThroughMm = (design: ParameterDesign) => Math.round(wardrobePanelThickness(design) * 10);
+
+/** The entries with the tightest bounds, in piece order when entries tie. `fixedPanelThroughMm`, for a screwed-on
+ * fixed panel: the carcass board its screw passes through first. */
+export function hardwareThicknessLimits(entries: readonly HardwareEntry[], boards: readonly MountTarget[], fixedPanelThroughMm?: number) {
   const limits: ThicknessLimit[] = entries
     .filter(entry => entry.mountsOn.some(role => boards.includes(role)))
     .map(entry => ({ key: entry.key, ...entry.rules.boardThicknessMm }));
-  if (fixedPanel && entries.some(entry => entry.key === FIXED_PANEL_SCREW.key)) limits.push(FIXED_PANEL_SCREW);
+  if (fixedPanelThroughMm !== undefined && entries.some(entry => entry.key === SCREW_ENTRY.key)) limits.push(fixedPanelScrew(fixedPanelThroughMm));
   let lower: ThicknessLimit | undefined, upper: ThicknessLimit | undefined;
   for (const limit of limits) {
     if (limit.min > (lower?.min ?? -Infinity)) lower = limit;
@@ -48,7 +54,7 @@ export function parameterHardwareLimits(
   if (!boards.length) return hardwareThicknessLimits([], []);
   const fixedPanel = kitchenFront && !noFrontStock
     && (installation === 'filler' || !!fronts?.some(front => front.opens === 'fixed'));
-  return hardwareThicknessLimits(hardwareFor(design, layout), boards, fixedPanel);
+  return hardwareThicknessLimits(hardwareFor(design, layout), boards, fixedPanel ? fixedPanelThroughMm(design) : undefined);
 }
 
 export function rangeForParameter(

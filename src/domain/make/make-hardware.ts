@@ -1,4 +1,4 @@
-import { FIXED_PANEL_SCREW } from '../hardware/fixed-panel-screw';
+import { FIXED_PANEL_SCREW_SIZE } from '../hardware/fixed-panel-screw';
 import type { Board } from '../drawings/cabinet-boards';
 import { innerFrontBehindDoor, isFrontBoard, piecefronts, type Front } from '../drawings/fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
@@ -317,18 +317,18 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const f = b.stock === 'front' ? frontOf(fronts, b) : undefined;
     if (f?.label && (f.opens === 'side' || f.opens === 'down')) fittings.push({ kind: 'applianceKit', at: centre(b), axis: 2, boards: [i], size: APPLIANCE_KIT_ENTRY.display.listLine.defaultSpec });
     // A front that does not open (a blind corner panel, a filler cover) is screwed on from inside the carcass.
-    else if (f?.opens === 'fixed') for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: FIXED_PANEL_SCREW.sizeLabel, purpose: 'front-fixing' });
+    else if (f?.opens === 'fixed') for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: FIXED_PANEL_SCREW_SIZE, purpose: 'front-fixing' });
     else if (b.name === 'Hinge spacer') {
       const { left, right } = uprightsAround(boards, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, h);
       const host = left && Math.abs(b.x0 - left.b.x1) < .1 ? left : right && Math.abs(right.b.x0 - b.x1) < .1 ? right : undefined;
-      if (host) for (const z of [b.z0 + 5, b.z1 - 5]) fittings.push({ kind: 'screw', at: [host === left ? b.x0 : b.x1, (b.y0 + b.y1) / 2, z], axis: 0, boards: [i, host.i], size: FIXED_PANEL_SCREW.sizeLabel, purpose: 'front-fixing' });
+      if (host) for (const z of [b.z0 + 5, b.z1 - 5]) fittings.push({ kind: 'screw', at: [host === left ? b.x0 : b.x1, (b.y0 + b.y1) / 2, z], axis: 0, boards: [i, host.i], size: FIXED_PANEL_SCREW_SIZE, purpose: 'front-fixing' });
     }
   });
   // A filler strip or an end panel is one board, screwed on from inside the cabinet beside it; a wall shelf stands on
   // brackets, one at each end and one more every 800 mm.
   if (installationKind(design) && boards.length === 1) {
     const slab = boards[0]!, axis = ({ x: 0, y: 1, z: 2 } as const)[thinAxis(slab)];
-    for (const at of fixedPanelStations(slab)) fittings.push({ kind: 'screw', at, axis, boards: [0], size: FIXED_PANEL_SCREW.sizeLabel, purpose: 'front-fixing' });
+    for (const at of fixedPanelStations(slab)) fittings.push({ kind: 'screw', at, axis, boards: [0], size: FIXED_PANEL_SCREW_SIZE, purpose: 'front-fixing' });
   }
   if (piece.fixture === 'shelf' && boards.length === 1) {
     const b = boards[0]!, count = 2 + Math.floor((Math.round((b.x1 - b.x0) * 10) - 1) / (SHELF_BRACKET_ENTRY.rules.maxSpacingMm ?? 800)), inset = Math.min(5, (b.x1 - b.x0) / 4);

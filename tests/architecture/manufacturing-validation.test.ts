@@ -1,3 +1,9 @@
+import { fixedPanelThroughMm, hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
+import { fromMillimetres } from '../../src/domain/construction/parameter-units';
+import { parameterRange } from '../../src/domain/construction/parameters';
+import { FIXED_PANEL_SCREW_SIZE, fixedPanelScrew } from '../../src/domain/hardware/fixed-panel-screw';
+import { SCREW_ENTRY } from '../../src/domain/hardware/hardware-registry';
+import { MIN_WALL } from '../../src/domain/make/bore-clearance';
 import { drawerBoxes } from '../../src/domain/make/drawer-box';
 import { hardwareThicknessFindings } from '../../src/domain/drawings/manufacturing-rules/hardware-thickness';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
@@ -127,4 +133,14 @@ test('fixed panels check for screw breakthrough while hinged boards use the hing
   assert.deepEqual(thicknessFindings({ ...filler, frontThickness: 1.4 }), []);
   assert.deepEqual(thicknessFindings({ ...filler, frontThickness: 3 }), []);
   assert.deepEqual(thicknessFindings({ ...createKitchenDesign('base'), frontThickness: 2.7 }), []);
+});
+
+test('the fixed-panel minimum follows the carcass board the screw passes through', () => {
+  const filler = createKitchenDesign('filler');
+  const through = fixedPanelThroughMm(filler);
+  const screw = SCREW_ENTRY.variants!.find(variant => variant.sizeLabel === FIXED_PANEL_SCREW_SIZE)!.sizesMm![0]!;
+  assert.equal(fixedPanelScrew(through).min, screw - through + MIN_WALL);
+  assert.equal(fixedPanelScrew(25).min, screw - 25 + MIN_WALL, 'a thicker carcass leaves less screw in the panel');
+  assert.equal(hardwareThicknessLimits([SCREW_ENTRY], [], 25).min, screw - 25 + MIN_WALL);
+  assert.equal(parameterRange(filler, 'frontThickness').min, fromMillimetres(screw - through + MIN_WALL, 'cm'));
 });
