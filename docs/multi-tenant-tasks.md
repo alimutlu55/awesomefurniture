@@ -193,7 +193,8 @@ business paying, an allowance) are not planned; when one is, it is another featu
 4. **No new hardcoded construction value or closed list.** A number a woodwork company could choose differently is a
    registered parameter; a list a company could narrow or extend is a registered collection; a way of building is a
    registered method. B06's coverage guard enforces this; a constant that is truly not a company's choice (maths,
-   physics, a unit conversion, a proven platform limit) is classified as such with a reason.
+   physics, a unit conversion, a proven platform limit, or not a construction choice at all, such as an animation
+   timing) is classified as such with a reason.
 5. **Registries stay the source.** Never copy registry contents into profiles, fixtures or code. Generate them.
 6. **Choose and narrow, never widen.** A business picks values inside the platform's proven range, offers a subset of
    platform and supplier items, adds own items described in a collection's fields, and allows a subset of methods. A
@@ -236,8 +237,8 @@ placeholders chosen so that every framework is exercised with values other than 
 | B02 | Collection registry | 1 | B01 | M | Done (in `develop`, 2026-12-07) |
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `develop`, 2026-12-07) |
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
-| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Handoff ready |
-| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | — |
+| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08) |
+| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Handoff ready |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | — |
 | B45 | Feature registry and switches | 1 | B05 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
@@ -552,6 +553,11 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
 
 **Size** L · **Depends on** B04 · **Run** `npm run check` · Handoff: `docs/handoffs/B05-install-and-stamp.md`
 
+**Status: done.** Pull request #48, merged into `develop` on 2026-12-08 (`0964b9d`) and into the plan branch. Left for
+B06: `stampNewPiece` still compares `catalog.business === PUBLIC_BUSINESS` (redundant: the public profile has no explicit
+defaults), and it skips every parameter for a standalone filler or end panel, so a filler added first stands lower than
+the business's units beside it. B06 removes both.
+
 **As built.**
 - B04's notes:
   - `resolveCatalog` refuses any version but the current one;
@@ -577,8 +583,8 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
     defaults that fall outside the piece's range or that the piece cannot take;
   - applies to new wardrobes and kitchen units. Reset stamps their fresh defaults and keeps the piece's dimensions;
   - copies keep the source's settings. Corner covers, fillers and end panels also keep their neighbour's settings
-    where applicable. Standalone fillers and end panels take business finish defaults without explicit
-    construction overrides;
+    where applicable. Standalone fillers and end panels take business finish defaults; B06 lets them take parameter
+    defaults too;
   - does nothing on the public app.
   A source scan classifies calls to the creation primitives and identifies copies and validation-only calls.
 - **Shelf thickness** (*behaviour change*): a saved shelf thickness is dropped only when it equals the piece's own board
@@ -600,23 +606,31 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
 
 ### B06 Guards: no business code, nothing left hardcoded
 
-**Size** M · **Depends on** B05
+**Size** M · **Depends on** B05 · Handoff: `docs/handoffs/B06-guards.md`
 
-**Do.** Extend `scripts/check-architecture.mjs` and add `tests/architecture/configurability.test.ts`:
+**Do.** Extend `scripts/check-architecture.mjs` and `scripts/check-boundaries.mjs`, and add
+`tests/architecture/configurability.test.ts`. Everything that may only go down is recorded in
+`scripts/architecture-baseline.json`, the one ratchet store. First, B05's two leftovers: remove the public-business check
+from `stampNewPiece` (refactor), and let standalone fillers and end panels take parameter defaults (*behaviour change*,
+businesses only).
 - **No business code.** Fail on comparisons with a business id or slug in `src/`; `b:<business>:` ids outside
   `src/domain/catalog/`; `installCatalog` calls outside `src/app/`, `planner-worker.ts` and `spec-worker.ts`; `activeCatalog()` in
-  `src/infrastructure/` and Worker code (`src/app/worker.ts`, `api-router.ts`), which serve many businesses and receive
-  the catalog as a parameter.
+  `src/infrastructure/`; and `active-catalog.ts` reachable by import from the server Worker (`src/app/worker.ts`, which
+  imports `api-router.ts`), which serves many businesses and receives the catalog as a parameter. Comparing two
+  businesses (a saved design's with the open studio's) is allowed.
 - **Constants ratchet.** The guard **counts, when it is created**, per file, the non-import lines naming each construction
   constant Part 2 turns into a parameter, and stores the counts in `scripts/architecture-baseline.json`: `PANEL`,
   `PLINTH`, `BACK_PANEL`, `BACK_REAR_LIP`, `PARTITION_SETBACK`, `FITTING_SETBACK`, `INNER_FRONT_GAP`,
   `INNER_FRONT_REVEAL`, `DOOR`, `RAIL_DROP`, `MIN_HANGING_DEPTH`, `SYSTEM_LINE`, `FRONT_REVEALS_MM`, `STOCK`, and the
-  literals in `wardrobe-planner.js` line 14. (At this plan's commit, `PANEL` is named on about 140 such lines in 66
-  files, including five files of `domain/planner`.) A count may only go down; Part 2 brings each to zero.
+  literals in `wardrobe-planner.js` line 14 (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`, and its own `RAIL_DROP`). Names are
+  counted as code tokens, not in comments, strings or imports: at B05's merge `PANEL` is on 132 lines in 58 files. A
+  count may only go down; Part 2 brings each to zero.
 - **Coverage.** Every exported number, or object of numbers, in the construction modules (`domain/wardrobe/carcass.ts`,
   `catalog.js`, `front-styles.ts`, `domain/kitchen/`, `domain/make/`, `domain/furniture/`, `domain/planner/`,
   `hardware/*` rules) is either a parameter's fallback source or listed in `scripts/fixed-constants.json` with a reason
-  (`maths`, `physics`, `unit`, `platform-proven-limit`). A new exported constant fails until it is one or the other.
+  (`maths`, `physics`, `unit`, `platform-proven-limit`, `not-construction`, or `planned` with the task that turns it
+  into a parameter or method rule). At B05's merge there are 54 such exports in 22 files. A new exported constant fails
+  until it is one or the other; a `planned` entry may only be removed.
 - **Closed lists.** A `z.enum` or literal union over items of a registered collection or methods, in
   `src/infrastructure/serialization/` or `src/domain/`, fails (ratchet: `frontProfile` in `materials-schema.ts:14`,
   `BoardManufacturer`, `DecorCategory`, the finish enums, `JOINT_SYSTEMS`, `BACK_FIXINGS`, and the others found). Lists
@@ -938,7 +952,8 @@ parameters or are classified as fixed with a reason. **Refresh the `wardrobe-pla
 styles and profiles (`FRONT_STYLES`, `frontProfile` in `materials-schema.ts:14`), front overlays (`FRONT_OVERLAYS`),
 glass styles, material families (`DecorCategory`, `MATERIAL_FAMILIES`). Own items: a finish by name, code and colour or
 texture; a front profile by name, code and the platform profile geometry it uses; a family by name. The pickers show only
-offered items, and known-item lookups for finishes, front styles and overlays ask `activeCatalog()`.
+offered items, and every lookup by id (finishes, front styles, overlays, glass styles, families) asks
+`activeCatalog()`'s known items.
 - Sliding doors: what carries the leaves (`SLIDING_CARRIAGES`), how a leaf is built (`SLIDING_LEAF_BUILDS`: board or
   aluminium frame) and how it is split (`PANEL_LAYOUTS`), all in `sliding-doors.ts`, become collections, so a business
   without aluminium frames does not offer them.
