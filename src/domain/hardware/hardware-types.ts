@@ -358,6 +358,10 @@ export interface HardwareEntry {
   readonly sizesMm: readonly number[];
   readonly variants?: readonly HardwareVariantSpec[];
   readonly defaultVariant?: string;
+  /** How its variants are chosen: alternatives a person or a rule picks between; parts of one set; sizes the code picks. */
+  readonly variantChoice?: 'alternatives' | 'parts' | 'sizes';
+  /** Alternatives inside a set (the cargo pull-out's wire or solid basket). */
+  readonly alternativeGroups?: readonly { readonly key: string; readonly variants: readonly string[] }[];
   readonly rules: HardwareRulesSpec;
   readonly drilling: readonly HolePatternSpec[];
   readonly fixings: readonly FixingSpec[];

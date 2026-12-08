@@ -12,6 +12,8 @@ export const CARGO_MECHANISM_ENTRY: HardwareEntry = {
   mountsOn: ['side', 'base', 'top', 'front'],
   sizesMm: [450, 500],
   defaultVariant: 'frame',
+  variantChoice: 'parts',
+  alternativeGroups: [{ key: 'basket', variants: ['wire-basket', 'solid-basket'] }],
   variants: [
     { key: 'frame', name: 'Cargo pull-out frame', sizeLabel: 'vertical steel chassis + 4 slide brackets (2–3 pręt)', loadKg: 15 },
     { key: 'wire-basket', name: 'Cargo storage basket, wire', sizeLabel: 'clip-on basket + wire separator (Separatory)', loadKg: 15 },
