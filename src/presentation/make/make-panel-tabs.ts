@@ -69,7 +69,7 @@ const BACK_LABELS: Record<typeof BACK_FIXINGS[number], string> = { nailed: 'Nail
 const FINDINGS = { clash: 'Holes overlap', edge: 'Near the edge', breakout: 'Through the face', meet: 'Holes meet', groove: 'Into a track groove' } as const;
 
 /** How it goes together (joints, back), whether the drilling checks out, and everything to buy, counted. */
-export function hardwareTab(piece: MakePiece) {
+export function hardwareTab(piece: MakePiece, allowAssembly = true) {
   const seg = (label: string, key: string, values: readonly string[], labels: Record<string, string>, now: string) =>
     `<div class="make-line"><span>${label}</span><span class="unit-seg" role="group" aria-label="${label}">${values
       .map(v => `<button type="button" data-${key}="${v}" aria-pressed="${now === v}">${labels[v]}</button>`).join('')}</span></div>`;
@@ -84,9 +84,11 @@ export function hardwareTab(piece: MakePiece) {
     + `<div class="make-rows">${checks}</div>`
     + `<div class="make-rows">${piece.buy.map(b => {
       const disp = hardwareDisplay(b);
-      return `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">`
-        + `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
-        + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b></button>`;
+      const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
+        + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
+      return allowAssembly
+        ? `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">${inner}</button>`
+        : `<div class="make-row make-buy">${inner}</div>`;
     }).join('')}</div>`;
 }
 
@@ -100,7 +102,7 @@ export const STAGE_NAMES: Record<Stage, string> = {
   'sliding-adjust': 'Align sliding leaves', 'sliding-test': 'Test sliding travel',
 };
 /** Every stock sheet, its parts drawn on it to scale and numbered, how much of it is used; then the banding to buy. */
-export function cuttingTab(layout: CutLayout, material: (decorId: string) => string) {
+export function cuttingTab(layout: CutLayout, material: (decorId: string) => string, allowDrawings = true) {
   const W = 360, s = W / STOCK.length, H = STOCK.width * s, count = new Map<string, number>();
   const sheets = layout.sheets.map(sheet => {
     const key = sheet.decorId + sheet.thickness, k = (count.get(key) ?? 0) + 1, of = layout.sheets.filter(x => x.decorId + x.thickness === key).length;
@@ -116,6 +118,8 @@ export function cuttingTab(layout: CutLayout, material: (decorId: string) => str
   }).join('');
   const oversize = layout.oversize.length ? `<p class="make-sub">Longer than a sheet: ${[...new Set(layout.oversize)].join(', ')}</p>` : '';
   const band = layout.band.map(b => `<div class="make-line"><span><span>Edge banding</span> · <span translate="no">${esc(material(b.decorId))}</span></span><b>${b.metres} m</b></div>`).join('');
-  return `<p class="make-sub" translate="no">${STOCK.length} × ${STOCK.width} mm · ✂ ${STOCK.kerf} mm</p>${sheets}${oversize}${band}`
-    + '<div class="make-line make-steps"><button type="button" data-save="csv">Cut list</button><button type="button" data-save="pdf">Drawings</button></div>';
+  const exportButtons = allowDrawings
+    ? '<div class="make-line make-steps"><button type="button" data-save="csv">Cut list</button><button type="button" data-save="pdf">Drawings</button></div>'
+    : '';
+  return `<p class="make-sub" translate="no">${STOCK.length} × ${STOCK.width} mm · ✂ ${STOCK.kerf} mm</p>${sheets}${oversize}${band}${exportButtons}`;
 }

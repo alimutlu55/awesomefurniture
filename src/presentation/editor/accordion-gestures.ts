@@ -30,7 +30,7 @@ export function bindAccordionGestures(ports: Ports) {
         // Add labels and measurements let a second finger through to the model (the first one decides what it does).
         if (control && !control.matches('.lbl.add,.measurement-badge')) return null;
         if (selectionState.viewMode !== 'furniture' || selectionState.shapeEditing || selectionState.editingSize
-            || app.matches('.props-open,.auto-design-open,.adding') || room.surface.dragging() || !model.scene.wardrobes.length) return null;
+            || app.matches('.props-open,.auto-design-open,.adding') || room?.surface.dragging() || !model.scene.wardrobes.length) return null;
         const hit = picking.cast(e, renderState.allHits), data = hit?.object.userData;
         const cabinet = model.scene.wardrobes.find(c => c.id === data?.wardrobe);
         if (!hit || !cabinet || typeof data?.i !== 'number') return null;

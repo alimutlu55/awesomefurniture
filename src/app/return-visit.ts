@@ -12,10 +12,10 @@ import type { SessionPlatform } from './session-bootstrap';
  * the card only with `?return=1`, as with the welcome; `?return=0` never shows it.
  */
 export function returnVisitFor(url: URL, session: Pick<SessionPlatform, 'draft' | 'user' | 'handover' | 'sharedSession'>,
-  visits: VisitHistory, starter: boolean, automated = !!navigator.webdriver): Omit<ReturnVisit, 'designName'> | null {
+  visits: VisitHistory, starter: boolean, automated = !!navigator.webdriver, allowDesignLink = true): Omit<ReturnVisit, 'designName'> | null {
   const asked = url.searchParams.get('return');
   if (asked === '0' || (automated && asked !== '1')) return null;
-  const linked = /(?:^#|&)(?:design|spec)=/.test(url.hash);
+  const linked = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
   const own = !linked && !starter && !session.sharedSession && url.searchParams.get('view') !== 'designs' && session.handover.status !== 'offer';
   const awayMs = asked === '1' ? Math.max(visits.visit.awayMs ?? 0, 86_400_000) : visits.visit.awayMs;
   const prompt = returnPrompt({ awayMs, resumable: own && hasDesignWork(session.draft.document),

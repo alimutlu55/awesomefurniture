@@ -14,6 +14,8 @@ import { noopAnalytics, type AnalyticsPort } from '../application/analytics/anal
 import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
+import type { FeaturesPort } from '../domain/features/feature-on';
+import { appFeatures } from './audience';
 
 interface WorkspaceOptions {
   root: HTMLElement;
@@ -27,10 +29,11 @@ interface WorkspaceOptions {
   returnVisit?: Omit<ReturnVisit, 'designName'> | null;
   /** A guest who may be offered an account once, in the first design this visit opens. */
   keepWork?: KeepWorkOffer | null;
+  features?: FeaturesPort;
 }
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
-export function createDesignWorkspace({ root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics, returnVisit = null, keepWork = null }: WorkspaceOptions) {
+export function createDesignWorkspace({ root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics, returnVisit = null, keepWork = null, features = appFeatures(platform) }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
   let sessions: ReturnType<typeof connectSessions> | null = null;
@@ -43,15 +46,15 @@ export function createDesignWorkspace({ root, platform, changed, initialLink, ch
   const initialStarterUrl = starterDesignFromUrl(new URL(location.href)) ? location.href : null;
   let firstWork = false;
   const previewCache = new Map<string, string>();
-  const credits = createCreditPlatform(platform, {
+  const credits = features.panel('credits') ? createCreditPlatform(platform, {
     designId: () => currentId,
     saveDesignForPass: () => ordered(async () => {
       if (!initialStarterUrl || current.draft.document.id !== platform.draft.document.id) return true;
       return !!sessions && await sessions.save(true);
     }),
-  }, checkout);
+  }, checkout) : undefined;
   // Signing out erases this browser's copy of the designs, so everything open is saved to the account first.
-  const account = createAccountPlatform(platform, { save: () => ordered(async () => sessions ? sessions.save() : true) });
+  const account = features.panel('account') ? createAccountPlatform(platform, { save: () => ordered(async () => sessions ? sessions.save() : true) }) : undefined;
   const transition = createLoadingState(root);
   const libraryAction = (action: AnalyticsEventMap['design_library_action']['action']) =>
     analytics.track('design_library_action', { action, local_only: !platform.repository });
@@ -118,7 +121,7 @@ export function createDesignWorkspace({ root, platform, changed, initialLink, ch
     analytics.setDesign(design.draft.document.id);
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
-      root, initialScene:projectToScene(design.draft.document), credits, account, analytics,
+      root, initialScene:projectToScene(design.draft.document), credits, account, analytics, features,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;
@@ -134,10 +137,10 @@ export function createDesignWorkspace({ root, platform, changed, initialLink, ch
           finally { transition.stop(); }
         });
       },
-      shareLink: async () => {
+      shareLink: features.panel('share') ? async () => {
         if (!connection) throw new Error('Your design is still opening. Try again.');
         const url = await connection.share(); currentId = connection.id; route('editor', true); return url;
-      },
+      } : undefined,
     });
     mounted = editor; current = design; currentId = design.draft.document.id; changed(editor);
     unbindViewport = bindPageViewport(root, window);

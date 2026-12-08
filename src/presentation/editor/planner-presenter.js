@@ -13,9 +13,10 @@ import { planInBackground } from './planner-worker-client';
 import { createLoadingState, createLoadingPlaceholder } from '../components/loading-state';
 /** wizard presentation behavior; the view ports provide transient UI state and application commands. */
 /** @param {import('./planner-presenter.ports').CreatePlannerPresenterPorts} ports */
-export function createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {} }) {
+export function createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {}, allowAutoDesign = piece => furnitureModule(piece).autoDesign }) {
     const kitchenPlan = createKitchenPlan({ $: dom.$, model });
     const { $, document } = dom;
+    const wizardEl = () => document.querySelector(dom.selector('#wizard'));
     let ideasLoading;
     lifetime?.cleanup?.(() => ideasLoading?.stop());
     const planned = k => Math.ceil((model.activeCabinet().state.profile.needs[k] || 0) * (1 + (model.activeCabinet().state.profile.growth ?? 15) / 100) - 1e-9);
@@ -120,7 +121,8 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
                     if (plannerState.pendingKey !== key) return;
                     plannerState.pendingKey = null;
                     if (result) plannerService.store(cfg, result);
-                    if (!$('#wizard').hidden) showIdeas(cfg);
+                    const wizard = wizardEl();
+                    if (wizard && !wizard.hidden) showIdeas(cfg);
                 });
                 return;
             }
@@ -149,6 +151,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
     /** Plans the current wardrobe's ideas in the background while the page is idle, a moment after it last
      * changed, so Auto design usually opens with them ready. */
     function prewarm() {
+        if (!allowAutoDesign(model.activeCabinet().state)) return;
         if (!lifetime?.timeout || !plannerService?.store) return;
         lifetime.cancelTimeout(plannerState.prewarmTimer);
         plannerState.prewarmTimer = lifetime.timeout(() => {
@@ -161,10 +164,12 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
     function openWizard() {
         shell.closeDD();
         // Auto design plans wardrobes; a kitchen cabinet is filled with Add item.
-        if (!furnitureModule(model.activeCabinet().state).autoDesign) {
+        if (!allowAutoDesign(model.activeCabinet().state)) {
+            if (furnitureModule(model.activeCabinet().state).autoDesign) return;
             shell.toast('Auto design plans wardrobes. Fill a cabinet with Add item, in the space you select.');
             return;
         }
+        if (!wizardEl()) return;
         plannerState.wizardTrigger = document.activeElement;
         inspector.hidePop();
         $('#app').classList.remove('props-open');
@@ -197,6 +202,8 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         $('#close-wizard').focus({ preventScroll: true }); // the sheet is still sliding in: Safari would scroll the whole editor to it
     }
     function closeWizard() {
+        const wizard = wizardEl();
+        if (!wizard) return;
         ideasLoading?.stop();
         lifetime.cancelFrame(plannerState.openRaf);
         lifetime.cancelTimeout(plannerState.openTimer);
@@ -207,11 +214,11 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
             plannerState.ideasTimer = null;
             commands.setPreferences(readPreferences());
         }
-        animateMobileSheetClose($('#wizard').querySelector('.wizard-shell'));
-        $('#wizard').hidden = true;
+        animateMobileSheetClose(wizard.querySelector('.wizard-shell'));
+        wizard.hidden = true;
         $('#app').classList.remove('auto-design-open');
         $('#app').inert = false;
-        (plannerState.wizardTrigger || $('#launch-wizard')).focus();
+        (plannerState.wizardTrigger || document.querySelector(dom.selector('#launch-wizard')))?.focus();
     }
     function storedNow(a) {
         const rows = /** @type {[string, number][]} */ (POSSESSION_KEYS.map(k => [PURPOSE[k], Math.floor(a.capacities[k] ?? 0)])).concat([['Seasonal boxes', Math.floor(a.capacities.seasonalBoxes)]]).filter(r => r[1] > 0);
@@ -219,7 +226,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
     }
     function planUI(a) {
         prewarm();
-        $('#empty-scene').hidden = geometry.stats().mods > 0 || plannerState.emptyDismissed || !furnitureModule(model.activeCabinet().state).autoDesign;
+        $('#empty-scene').hidden = geometry.stats().mods > 0 || plannerState.emptyDismissed || !allowAutoDesign(model.activeCabinet().state);
         // A kitchen cabinet's Storage is what its kitchen holds, not a wardrobe's capacity.
         if (isKitchen(model.activeCabinet().state)) { kitchenPlan.render(); return; }
         $('#plan-title').textContent = model.activeCabinet().state.proposal?.title || (geometry.stats().mods ? 'Custom wardrobe' : 'Make it yours');
@@ -237,7 +244,8 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
     /** A settings change makes the current ideas stale. While the reach slider is being dragged only its
      * label moves; ideas are recalculated once, when the user lets go (the change event). */
     function markIdeasDirty(event) {
-        if ($('#wizard').hidden) {
+        const wizard = wizardEl();
+        if (!wizard || wizard.hidden) {
             return;
         }
         lifetime.cancelTimeout(plannerState.ideasTimer);

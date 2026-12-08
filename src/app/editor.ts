@@ -19,6 +19,7 @@ import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
+import { appFeatures } from './audience';
 import '../presentation/components/loading-state.css';
 
 const root=document.querySelector<HTMLElement>('#editor-root');
@@ -42,27 +43,29 @@ let summarized=0;
 const summarize=()=>{if(Date.now()-summarized<2000)return;summarized=Date.now();analytics.track('editor_session_summary',tally.summary(editor?.scene()??null,Date.now()));analytics.flush();visits.touch();};
 const onPageHidden=()=>{if(document.visibilityState==='hidden')summarize();};
 document.addEventListener('visibilitychange',onPageHidden);
-const agents=createAgentApi(()=>editor,location,analytics.track);
+const agents=createAgentApi(()=>editor,location,analytics.track,()=>appFeatures(platform));
 Object.defineProperty(window,'furnidraw',{value:agents,configurable:true});
 // The app's earlier name, kept so agents and links written for it still work.
 Object.defineProperty(window,'wardrobeForge',{value:agents,configurable:true});
-registerWebMcpTools(agents,document,navigator);
 console.info('FurniDraw: AI agents can design here. Call window.furnidraw.help() for the guide, or read /llms.txt.');
 async function main(): Promise<void> {
  installCatalog({ business: PUBLIC_BUSINESS, profile: { schemaVersion: CURRENT_PROFILE_VERSION } });
  await initializeLanguage();
- const checkout=takeCheckoutReturn(new URL(location.href),history);
  const url=new URL(location.href);
  preloadOakTextures(document);
  const requestedStarter = starterDesignFromUrl(url);
  const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID());
- platform=await prepareSession(url, starter);
+ const initialFeatures = appFeatures(null);
+ platform=await prepareSession(url, starter, initialFeatures.link('design'));
  const session=platform;
+ const features=appFeatures(session);
+ registerWebMcpTools(agents,document,navigator,features);
+ const checkout=features.link('checkout') ? takeCheckoutReturn(new URL(location.href),history) : null;
  if(session.sharedSession) analytics.track('shared_link_opened',{link_kind:'session',status:session.sharedSession});
  // A design link opens that design, on loading and when the link changes: #design= is a design someone
  // shared (the whole design), #spec= one an assistant described.
  const openLink=async()=>{
-  if(hasDesign(location.hash)) {
+  if(features.link('design') && hasDesign(location.hash)) {
    await designFromLink(location.hash).then(project=>{editor?.replaceDesign(project);editor?.notify('This is the shared design. Undo goes back to yours.');
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'opened'});},
     ()=>{editor?.notify('This design link could not be opened: it is damaged or cut short. Ask for the link again.');
@@ -71,15 +74,15 @@ async function main(): Promise<void> {
   }
   if(!new URLSearchParams(location.hash.slice(1)).has('spec')) return;
   let built:ReturnType<typeof checkSpec>|null=null;
-  try { built=checkSpec(specFromLink(location.hash)); } catch { /* not a readable link */ }
+  try { built=checkSpec(specFromLink(location.hash), { sketch: features.on('sketch') }); } catch { /* not a readable link */ }
   analytics.track('shared_link_opened',{link_kind:'spec_hash',status:built?.project?'opened':'invalid'});
   if(built?.project) editor?.replaceDesign(built.project);
   else editor?.notify('This design link could not be opened: '+(built && !built.result.ok ? built.result.problems.map(p=>p.message).join(' ') : 'it is not a design spec.'));
  };
  analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), visits.visit));
- const returnVisit=returnVisitFor(url,session,visits,!!starter);
+ const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
  const keepWork=keepWorkFor(url,session,visits,returnVisit);
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  startup.remove();
  await workspace.start();
@@ -113,7 +116,7 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
   // A design link is still checked, so an assistant reading this page learns whether it builds.
   if(new URLSearchParams(location.hash.slice(1)).has('spec')) {
    let built:ReturnType<typeof checkSpec>|null=null;
-   try { built=checkSpec(specFromLink(location.hash)); } catch { /* not a readable link */ }
+   try { built=checkSpec(specFromLink(location.hash), { sketch: appFeatures(platform).on('sketch') }); } catch { /* not a readable link */ }
    say('p',built?.result.ok ? 'This design link builds: '+built.result.report.wardrobes.length+' wardrobe(s). It opens in a browser with 3D.'
     : 'This design link cannot be built: '+(built && !built.result.ok ? built.result.problems.map(p=>p.path+': '+p.message).join(' ') : 'it is not a design spec.'));
   }

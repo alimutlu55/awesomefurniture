@@ -17,10 +17,10 @@ const AWAY = (days: number) => days <= 0 ? 'Last here earlier today' : days === 
  * browser loses it. It sits over the view without covering the tools, goes at the first touch on the design, and never
  * comes back in the same visit.
  */
-export function mountReturnCard({ dom, lifetime, visit, scene, blocking, start, keepSafe, track = () => {}, now = Date.now }: ReturnCardPorts) {
+export function mountReturnCard({ dom, lifetime, visit, scene, blocking, start, keepSafe, track = () => {}, now = Date.now, allowedSteps }: ReturnCardPorts) {
   const app = dom.$('#app'), page = app.ownerDocument;
   let findings = 0;
-  const step = nextStep(scene(), () => (findings = blocking()));
+  const step = nextStep(scene(), () => (findings = blocking()), allowedSteps);
   const [lead, action] = STEP_COPY[step](findings);
   const { el, card, close, offer } = cardParts(page, 'Welcome back');
   const name = el('h2', 'rc-name', visit.designName); name.setAttribute('translate', 'no'); name.title = visit.designName;
