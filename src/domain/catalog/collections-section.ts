@@ -13,8 +13,8 @@ type PlatformCollection = typeof COLLECTIONS[number];
 type CollectionItem<Key extends string> = Key extends PlatformCollection['key']
   ? Extract<PlatformCollection, { key: Key }> extends Collection<infer Item, Key> ? Item : never : unknown;
 
-export interface ResolvedCollections {
-  get<const Key extends string>(key: Key): ResolvedCollection<CollectionItem<Key>>;
+export interface ResolvedCollections<Keys extends string = string> {
+  get<const Key extends Keys>(key: Key): ResolvedCollection<CollectionItem<Key>>;
 }
 
 function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoice): FieldProblem[] {
