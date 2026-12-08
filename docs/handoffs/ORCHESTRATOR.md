@@ -162,10 +162,10 @@ the owner in one line.
 
 ## Where things stand (2026-12-08)
 
-- **Done:** B01–B07, B45, B18, B19 (all in `feature/business-studios`).
-- **Plan branch head:** `c4250f0f` or later, with the B21 handoff `docs/handoffs/B21-own-hardware.md` (own hinges and
-  handles). B21 was split: the other hardware types are the new B48, and own drawer runners moved to B30.
-- **Next:** the owner's agent implements B21; you review it. Then B35 (the studio by address, from profile files), which
-  finishes the pilot (M2: B18 → B19 → B21 → B35). After the pilot, follow the Overview order and dependencies.
+- **Done:** B01–B07, B45, B18, B19, B21 (all in `feature/business-studios`).
+- **B21 merged** (`49a54e44`): own hinges and handles. The other hardware types are B48; own drawer runners are B30.
+  Both must turn `pieceHardwareLimits`' hinge-only step into one general step (written into B30 and B48).
+- **Next:** write the B35 handoff (the studio by address, from profile files), which finishes the pilot
+  (M2: B18 → B19 → B21 → B35). After the pilot, follow the Overview order and dependencies.
 - **Open offer, not answered:** planning carpenter pricing as new tasks after the pilot. Do not start it unless asked.
-- `feature/business-studios` is at the B19 merge (`b50131ff`); fast-forward it again when B21 is merged.
+- `feature/business-studios` is fast-forwarded to the plan branch after each merge.

@@ -5,7 +5,8 @@ registers something the plan expects a fixture to exercise, add its values to th
 
 - `joinery.json` exercises studio branding, units and language, different workshop ranges and defaults, a material
   glob mixed with exact IDs, own plywood oak materials in two stock thicknesses (18 mm and 8 mm backing) with
-  `asset:` textures, per-kind material defaults, retirement, and client-off / staff-on feature switches
+  `asset:` textures, an own hinge (`blum-110`, 40 mm cup, 16–22 mm doors) and an own handle (`oak-bar`) with pictures,
+  per-kind material defaults, retirement, and client-off / staff-on feature switches
   (`make`, `assembly`, `drawings`, `ai-images`).
 - `kitchen-studio.json` offers only kitchens, narrows the kitchen unit and preset libraries, changes the plinth height,
   offers a small choice of materials and handles, and switches `credits` (disabling `ai-images` and `drawings`),
