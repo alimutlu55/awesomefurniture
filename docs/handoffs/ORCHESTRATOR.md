@@ -150,7 +150,27 @@ Follow `B19-own-materials.md` and `B21-own-hardware.md`:
 - Acceptance criteria with concrete numbers.
 - Tests to run; what to report.
 
-Before you write a decision, read the code it touches. Earlier mistakes to avoid:
+A handoff is an implementation specification for the task's part of the architecture. Spend enough time
+reading and tracing the code to settle the implementation decisions before handing it over. It is
+ready when the implementing agent can finish the assigned framework work from the document.
+
+- **Trace the real code paths.** Read the normal entry points and follow them through defaults, edits,
+  validation, persistence and the readers the task changes. Name the functions, fields and files the
+  agent will touch. Verify assumptions against the exact base commit and run a small baseline check
+  when a design choice depends on existing behaviour.
+- **Specify how the framework will be completed.** For each responsibility, name the existing
+  registry, port or domain function that owns it. Describe the data flow, where a new value is stored,
+  and how callers read it. Call out import cycles, duplicated rules, compatibility for existing
+  designs and the guards that prove the new path fits. Identify what later tasks inherit and update
+  their plan sections where the contract changes.
+- **Prove the handoff with examples.** Walk a concrete case from input to the final result and give
+  exact expected values. Cover failures, legacy data, save and reload, and the public app baseline
+  where they apply. Name the test entry points and the expected evidence in the PR.
+- **Review it before publishing.** Check the proposed files, APIs, fixtures and test commands against
+  the base. Make sure each B-task deliverable has an implementation step and an acceptance check,
+  and document any remaining decision or scope boundary with its reason.
+
+Earlier mistakes to avoid:
 - Lookups the server reaches cannot read `activeCatalog()`; they read `installed-items.ts`.
 - A collection's own-item choice field cannot point at its own collection (a resolution cycle).
 - The profile codec's `fieldObject` must accept every new field kind (arrays for `multiple`).
