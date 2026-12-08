@@ -541,6 +541,13 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
 **Size** L · **Depends on** B04 · **Run** `npm run check`
 
 **Do.** (Investigation §4.2, option A.)
+- Resolve these B04 review notes before installing the catalog:
+  - Have `resolveCatalog` reject any version other than `CURRENT_PROFILE_VERSION` at `schemaVersion`, including for callers
+    that bypass the codec.
+  - Type the public catalog's parameter lookup with keys from `PARAMETERS` so typos fail typecheck. Preserve lookups
+    for custom registries.
+  - Choose one public business ID and use it in both `platformCatalog()` and the B35 directory. B04 uses `platform`
+    and B35 specifies `furnidraw`.
 - `src/domain/catalog/active-catalog.ts`: `installCatalog(catalog)` once per page or worker, and `activeCatalog()`;
   with nothing installed it uses the public app's catalog, so tests and agents keep working. Installing a different
   business a second time throws.

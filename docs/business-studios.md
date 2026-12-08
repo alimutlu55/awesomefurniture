@@ -61,6 +61,10 @@ Add one entry in `src/domain/catalog/profile-sections.ts` and its shape schema i
 `renames`. Use paths relative to the section. The codec, catalog and migration runner walk the registry, and
 `BusinessProfile` and `Catalog` derive their section types from it. Keep section keys permanent.
 
+Return a plain Zod schema when the section can be checked as one choice, as `studio` does. For a section containing
+independent keyed choices, return `{ checkedEntries: schema }` and attach the supplied check to each entry with
+`checkEntry`, as `parameters` and `collections` do. This keeps errors in one entry visible when another entry is malformed.
+
 ## The catalog
 
 `resolveCatalog(profile, { business })` resolves a profile against the registries. It returns a catalog or problems

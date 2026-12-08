@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { ZodError } from 'zod';
 import { collectionRegistry, defineCollection } from '../../src/domain/catalog/collection-registry';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { defineParameter, parameterRegistry } from '../../src/domain/construction/parameter-registry';
@@ -146,5 +147,35 @@ test('former keys colliding with current keys report the full former paths', () 
       { path: 'collections.boards', message: 'renamed to surfaces; keep one' },
       { path: 'collections.surfaces.defaults.edges', message: 'renamed to sides; keep one' },
     ],
+    value: { schemaVersion: 1, parameters: { plinthHeight: {} }, collections: { surfaces: { defaults: { sides: {} } } } },
   });
+});
+
+test('the codec reports rename conflicts and other errors together', () => {
+  const raw = {
+    schemaVersion: 1,
+    studio: { name: '<Workshop>' },
+    parameters: { baseHeight: { max: 16 }, plinthHeight: { max: 31 } },
+    collections: { surfaces: { defaults: { edges: {}, sides: { kitchen: 12 } }, invented: true } },
+  };
+  assert.throws(() => parseBusinessProfile(raw, registries), (error: unknown) => {
+    assert.ok(error instanceof ZodError);
+    assert.deepEqual(error.issues.map(({ path }) => path), [
+      ['parameters', 'baseHeight'],
+      ['collections', 'surfaces', 'defaults', 'edges'],
+      ['studio', 'name'],
+      ['parameters', 'plinthHeight', 'max'],
+      ['collections', 'surfaces', 'defaults', 'sides', 'kitchen'],
+      ['collections', 'surfaces', 'invented'],
+    ]);
+    return true;
+  });
+  assert.deepEqual(raw.parameters.baseHeight, { max: 16 });
+  assert.deepEqual(raw.collections.surfaces.defaults.edges, {});
+});
+
+test('the codec refuses a rename conflict even when the current value passes validation', () => {
+  assert.throws(() => parseBusinessProfile({
+    schemaVersion: 1, parameters: { baseHeight: { max: 16 }, plinthHeight: { max: 18 } },
+  }, registries), { issues: [{ code: 'custom', path: ['parameters', 'baseHeight'], message: 'renamed to plinthHeight; keep one' }] });
 });
