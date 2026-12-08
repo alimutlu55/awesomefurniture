@@ -1,0 +1,117 @@
+import type { FieldProblem } from '../construction/field-descriptors';
+import type { ProfileSectionContext, SectionResult } from '../catalog/profile-sections';
+import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from '../catalog/profile-shape';
+import type { Feature } from './feature-registry';
+
+export interface FeatureChoice {
+  readonly clients?: boolean | undefined;
+  readonly staff?: boolean | undefined;
+}
+
+export type FeatureChoices = Readonly<Record<string, FeatureChoice>>;
+
+export interface ResolvedFeature<Key extends string = string> {
+  readonly key: Key;
+  readonly feature: Feature<Key>;
+  readonly agreed: boolean;
+  readonly clients: boolean;
+  readonly staff: boolean;
+}
+
+export interface ResolvedFeatures<Keys extends string = string> {
+  readonly agreement: ReadonlySet<Keys>;
+  get<const Key extends Keys>(key: Key): ResolvedFeature<Key>;
+}
+
+const AUDIENCES = ['clients', 'staff'] as const;
+
+export function checkFeatures(choices: FeatureChoices, { registries }: ProfileSectionContext): readonly FieldProblem[] {
+  if (!isProfileRecord(choices)) return [objectProblem()];
+  const byKey = new Map(registries.features.map(entry => [entry.key, entry]));
+  const problems: FieldProblem[] = [];
+
+  for (const [key, choice] of Object.entries(choices)) {
+    const entry = byKey.get(key);
+    if (!entry) {
+      problems.push({ path: key, message: 'unknown key' });
+      continue;
+    }
+    if (!isProfileRecord(choice)) {
+      problems.push(objectProblem(key));
+      continue;
+    }
+    const entryProblems = unexpectedKeys(choice, AUDIENCES);
+    for (const audience of AUDIENCES) {
+      const value = choice[audience];
+      if (value !== undefined && typeof value !== 'boolean') {
+        entryProblems.push({ path: audience, message: 'must be a boolean' });
+      }
+    }
+    problems.push(...prefixProblems(key, entryProblems));
+  }
+
+  if (problems.length) return problems;
+
+  const chosen = (entry: Feature, audience: typeof AUDIENCES[number]): boolean => {
+    const choice = Object.hasOwn(choices, entry.key) ? choices[entry.key] : undefined;
+    return choice?.[audience] ?? entry.defaultFor[audience];
+  };
+
+  for (const [key, choice] of Object.entries(choices)) {
+    const entry = byKey.get(key);
+    if (!entry || !isProfileRecord(choice)) continue;
+    for (const audience of AUDIENCES) {
+      if (choice[audience] !== true) continue;
+      for (const reqKey of entry.requires) {
+        const req = byKey.get(reqKey);
+        if (req && !chosen(req, audience)) {
+          problems.push({ path: `${key}.${audience}`, message: `${key} needs ${reqKey}` });
+        }
+      }
+    }
+  }
+
+  return problems;
+}
+
+export function resolveFeatures(
+  choices: FeatureChoices | undefined,
+  { registries, agreement }: ProfileSectionContext,
+): SectionResult<ResolvedFeatures> {
+  const agreedKeys = new Set(
+    agreement ? registries.features.map(entry => entry.key).filter(key => agreement.includes(key))
+      : registries.features.map(entry => entry.key),
+  );
+  const notes: FieldProblem[] = [];
+
+  const resolved = new Map(registries.features.map(entry => {
+    const choice = choices && Object.hasOwn(choices, entry.key) ? choices[entry.key] : undefined;
+    const agreed = agreedKeys.has(entry.key);
+    for (const audience of AUDIENCES) {
+      if (!agreed && choice?.[audience] === true) {
+        notes.push({ path: `features.${entry.key}.${audience}`, message: `${entry.label} is not in the agreement and stays off` });
+      }
+    }
+    const value: ResolvedFeature = Object.freeze({
+      key: entry.key,
+      feature: entry,
+      agreed,
+      clients: agreed && (choice?.clients ?? entry.defaultFor.clients),
+      staff: agreed && (choice?.staff ?? entry.defaultFor.staff),
+    });
+    return [entry.key, value] as const;
+  }));
+
+  return {
+    ok: true,
+    notes: Object.freeze(notes),
+    value: Object.freeze({
+      agreement: agreedKeys,
+      get<Key extends string>(key: Key): ResolvedFeature<Key> {
+        const value = resolved.get(key);
+        if (!value) throw new Error(`Unknown feature ${key}`);
+        return value as ResolvedFeature<Key>;
+      },
+    }),
+  };
+}

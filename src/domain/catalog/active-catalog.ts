@@ -1,3 +1,4 @@
+import type { FeatureKey } from '../features/feature-registry';
 import type { BusinessProfile } from './business-profile';
 import { platformCatalog } from './platform-catalog';
 import { isProfileRecord } from './profile-shape';
@@ -6,6 +7,7 @@ import { resolveCatalog, type Catalog } from './resolve-catalog';
 export interface CatalogSource {
   readonly business: string;
   readonly profile: BusinessProfile;
+  readonly agreement?: readonly FeatureKey[] | undefined;
 }
 
 let installed: { readonly source: CatalogSource; readonly catalog: Catalog; readonly signature: string } | undefined;
@@ -22,8 +24,8 @@ export function installCatalog(source: CatalogSource): void {
     if (signature === installed.signature) return;
     throw new Error(`A different catalog is already installed for ${installed.source.business}`);
   }
-  const { business, profile } = source;
-  const resolved = resolveCatalog(profile, { business });
+  const { business, profile, agreement } = source;
+  const resolved = resolveCatalog(profile, { business, agreement });
   if (resolved.ok === false) {
     const problems = resolved.problems.map(({ path, message }) => `${path || 'profile'}: ${message}`);
     throw new Error(`Invalid catalog: ${problems.join(', ')}`);

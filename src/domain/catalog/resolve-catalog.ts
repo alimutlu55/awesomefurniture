@@ -1,6 +1,8 @@
 import { CURRENT_PROFILE_VERSION } from './business-profile';
 import type { COLLECTIONS } from './collections';
 import type { ResolvedCollections } from './collections-section';
+import type { FeatureKey } from '../features/feature-registry';
+import type { ResolvedFeatures } from '../features/features-section';
 import type { ResolvedParameters } from './parameters-section';
 import type { ParameterKey } from '../construction/parameters';
 import type { FieldProblem } from '../construction/field-descriptors';
@@ -18,10 +20,11 @@ export type Catalog<
   Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS,
   Registries extends ProfileRegistries = Record<never, never>,
 > =
-  { readonly business: string } & {
+  { readonly business: string; readonly notes: readonly FieldProblem[] } & {
     readonly [Section in Sections[number] as Section['key']]:
       Section['key'] extends 'parameters' ? ResolvedParameters<'parameters' extends keyof Registries ? string : ParameterKey>
       : Section['key'] extends 'collections' ? ResolvedCollections<'collections' extends keyof Registries ? string : typeof COLLECTIONS[number]['key']>
+      : Section['key'] extends 'features' ? ResolvedFeatures<'features' extends keyof Registries ? string : FeatureKey>
       : SectionValue<Section>;
   };
 
@@ -36,6 +39,7 @@ interface ResolveCatalogOptions<Sections extends readonly AnyProfileSection[], R
   readonly business: string;
   readonly registries?: Registries;
   readonly sections?: Sections;
+  readonly agreement?: readonly string[] | undefined;
 }
 
 export function resolveCatalog<
@@ -43,10 +47,10 @@ export function resolveCatalog<
   const Registries extends ProfileRegistries = Record<never, never>,
 >(
   profile: { readonly schemaVersion: number } & NoInfer<ProfileChoices<Sections>>,
-  { business, registries, sections }: ResolveCatalogOptions<Sections, Registries>,
+  { business, registries, sections, agreement }: ResolveCatalogOptions<Sections, Registries>,
 ): CatalogResult<Sections, Registries> {
   const list = sections ?? PROFILE_SECTIONS;
-  const context = { business, registries: profileRegistries(registries) };
+  const context = { business, registries: profileRegistries(registries), agreement };
   const problems = checkBusinessId(business);
   const values: unknown = profile;
   if (!isProfileRecord(values)) return { ok: false, problems: [...problems, objectProblem()] };
@@ -55,6 +59,7 @@ export function resolveCatalog<
   }
   problems.push(...unexpectedKeys(values, ['schemaVersion', ...list.map(section => section.key)]));
 
+  const notes: FieldProblem[] = [];
   const parts: [string, unknown][] = [['business', business]];
   for (const section of list) {
     const choice = Object.hasOwn(values, section.key) ? values[section.key] : undefined;
@@ -64,9 +69,12 @@ export function resolveCatalog<
       continue;
     }
     const result = section.resolve(choice, context);
-    if (result.ok === true) parts.push([section.key, result.value]);
-    else problems.push(...prefixProblems(section.key, result.problems));
+    if (result.ok === true) {
+      parts.push([section.key, result.value]);
+      if (result.notes?.length) notes.push(...result.notes);
+    } else problems.push(...prefixProblems(section.key, result.problems));
   }
+  parts.push(['notes', Object.freeze(notes)]);
 
   if (problems.length) return { ok: false, problems };
   return { ok: true, catalog: Object.freeze(Object.fromEntries(parts)) as Catalog<Sections, Registries> };
