@@ -1,5 +1,5 @@
 import { isKitchen } from '../../domain/furniture/furniture';
-import type { ThicknessTarget } from '../../application/commands/panel-thickness';
+import type { ThicknessTarget } from '../../domain/make/panel-thickness';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { validShelfThickness } from '../../domain/make/make-construction';
 import { parameter, parameterRange } from '../../domain/construction/parameters';
