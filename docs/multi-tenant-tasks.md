@@ -845,6 +845,8 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 - Move the board geometry and its readers to the resolved values. This includes wardrobe and kitchen geometry,
   the physical boards used by `pieceBoards`, Make stock geometry, and the engine build model. B09 migrates the
   remaining readers. Save any new per-piece value through the existing project codec and mapper so it survives reload.
+  A shelf may use a different stock of the same carcass material. Record that explicit shelf SKU on the existing
+  materials object, using the carcass zone and the same materials collection.
 - **One source for board thickness.** After B01 the board entries (`make/board-parameters.ts`) and the `carcass.ts`
   accessors (`wardrobePanelThickness`, `wardrobeShelfThickness`, `wardrobeItemThickness`) each hold the same fallback
   logic; B01's baseline test proves they agree today. Make the accessors read the registry, so the logic lives once.
