@@ -33,6 +33,8 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { hardwareModel3d } from '../../src/presentation/viewport/hardware';
 import { FITTING_NAMES, fittingIcon, hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
+import { COLLECTIONS } from '../../src/domain/catalog/collections';
+import type { AnyCollection } from '../../src/domain/catalog/collection-registry';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
@@ -286,4 +288,51 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
   assert.deepEqual(restored.construction, { joints: 'cam', back: 'grooved' }, 'save/load: construction round-trips');
   assert.equal(restored.materials?.handleSize, 160, 'save/load: handle size round-trips');
   assert.equal(restored.fronts?.leaves?.['0.0']?.hingeKind, 'wide', 'save/load: hingeKind override round-trips');
+});
+
+test('hardware registry · variantChoice and collection alignment', () => {
+  const collectionIds = (COLLECTIONS as readonly AnyCollection[]).map(c => ({
+    key: c.key,
+    ids: c.items().map(item => c.idOf(item)),
+  }));
+  for (const entry of HARDWARE) {
+    if (!entry.variants?.length) {
+      assert.equal(entry.variantChoice, undefined, `${entry.key}: entries without variants must not declare variantChoice`);
+      continue;
+    }
+    assert.ok(
+      entry.variantChoice === 'alternatives' || entry.variantChoice === 'parts' || entry.variantChoice === 'sizes',
+      `${entry.key}: entry with variants must declare variantChoice ('alternatives' | 'parts' | 'sizes')`,
+    );
+    const variantKeys = entry.variants.map(v => v.key);
+    assert.equal(new Set(variantKeys).size, variantKeys.length, `${entry.key}: variant keys must be unique`);
+    for (const v of entry.variants) {
+      assert.ok(v.key.length > 0 && v.name.length > 0 && v.sizeLabel.length > 0, `${entry.key}/${v.key}: variant needs key, name, sizeLabel`);
+    }
+    if (entry.alternativeGroups) {
+      assert.equal(entry.variantChoice, 'parts', `${entry.key}: alternativeGroups only applies to parts entries`);
+      for (const group of entry.alternativeGroups) {
+        assert.ok(group.variants.length >= 2, `${entry.key}/${group.key}: alternative group needs at least 2 variants`);
+        for (const vk of group.variants) {
+          assert.ok(variantKeys.includes(vk), `${entry.key}/${group.key}: variant '${vk}' must exist in entry.variants`);
+        }
+      }
+    }
+    const matching = collectionIds.filter(c =>
+      c.ids.length === variantKeys.length && variantKeys.every((k, i) => c.ids[i] === k),
+    );
+    if (entry.variantChoice === 'alternatives') {
+      assert.equal(
+        matching.length,
+        1,
+        `${entry.key}: alternatives entry must have exactly one collection whose platform ids are its variant keys (found ${matching.map(m => m.key).join(', ') || 'none'})`,
+      );
+    } else {
+      assert.equal(
+        matching.length,
+        0,
+        `${entry.key}: ${entry.variantChoice} entry must not be backed by a collection (found ${matching.map(m => m.key).join(', ')})`,
+      );
+    }
+  }
 });

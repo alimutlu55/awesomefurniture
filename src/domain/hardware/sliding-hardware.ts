@@ -25,6 +25,7 @@ export const SLIDING_TRACK_ENTRY: HardwareEntry = {
   mountsOn: ['top', 'base', 'door'],
   sizesMm: [1200, 1500, 1800, 2000, 2400, 3000],
   defaultVariant: 'double-track',
+  variantChoice: 'alternatives',
   variants: [
     { key: 'double-track', name: 'Bottom-running 2-track gear', sizeLabel: '2-track, bottom-running (up to 50 kg/leaf)', loadKg: 50,
       sizesMm: [1200, 1500, 1800, 2000, 2400, 3000], use: 'Rollers carry each leaf on a track on the base; the head track only guides', track: { ...BOTTOM_RUNNING, tracks: 2 } },

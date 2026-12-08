@@ -27,7 +27,11 @@ hardware keys outside `src/domain/hardware/`.
 1. Add a `HardwareEntry` in the matching family file in `src/domain/hardware/` and append it
    to `HARDWARE` in `src/domain/hardware/hardware-registry.ts`:
    - **What it is**: `key`, `category`, `name`, `unit`, `mountsOn`, `sizesMm`, and optional
-     `variants` / `defaultVariant`.
+     `variants` / `defaultVariant`. Every entry with `variants` must also declare `variantChoice`:
+     `'alternatives'` (a person or rule picks between them; must have exactly one collection in
+     `COLLECTIONS` whose platform ids match its variant keys), `'parts'` (pieces of one set; may
+     declare `alternativeGroups` for alternatives inside the set, such as the cargo basket style),
+     or `'sizes'` (sizes the code picks). No collection reads a `'parts'` or `'sizes'` entry.
    - **Rules (`rules`)**: `clearanceMm` (side, frontSetback, rearGap, bottomGap, topDrop,
      standoff, reveal), `boardThicknessMm` (`min`, `max`, `standard`), and optional
      `minCarcassDepthMm`, `quantityByHeightMm`, `edgeInsetMm`, `maxSpacingMm`, `maxSpanMm`,

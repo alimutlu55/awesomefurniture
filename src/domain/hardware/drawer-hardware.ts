@@ -126,6 +126,7 @@ export const DRAWER_LOCK_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['drawer-box'],
   sizesMm: [35],
+  variantChoice: 'parts',
   variants: [
     { key: 'plate', name: 'Locking plate, laid under the drawer bottom over the runner pin', sizeLabel: 'plate', label: 'Locking plate', sizeText: '', sizesMm: [60] },
     { key: 'lever', name: 'Locking lever, screwed onto the runner pin and turned', sizeLabel: 'lever', label: 'Locking lever', sizeText: '', sizesMm: [35] },

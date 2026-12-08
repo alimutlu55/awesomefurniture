@@ -13,6 +13,7 @@ export const CONFIRMAT_ENTRY: HardwareEntry = {
   mountsOn: ['side', 'partition', 'top', 'base', 'shelf'],
   sizesMm: [50],
   defaultVariant: '7x50',
+  variantChoice: 'sizes',
   variants: [{ key: '7x50', name: '7 × 50 mm one-piece connector screw', sizeLabel: '7 × 50', sizesMm: [50] }],
   rules: {
     // A joint shorter than two System 32 steps takes one connector; from 64 mm on it takes two.
@@ -137,6 +138,7 @@ export const BOLT_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['side', 'partition', 'top', 'base'],
   sizesMm: [34],
+  variantChoice: 'sizes',
   variants: [{ key: '34', name: 'Cam bolt for a cam 34 mm from the joint, Ø5 mm thread', sizeLabel: '34', label: 'Cam bolt', sizeText: 'Ø5, cam 34 mm in' }],
   rules: {
     clearanceMm: {},
@@ -198,6 +200,7 @@ export const DOWEL_ENTRY: HardwareEntry = {
   mountsOn: ['side', 'partition', 'top', 'base', 'shelf'],
   sizesMm: [35, 30],
   defaultVariant: 'standard',
+  variantChoice: 'sizes',
   variants: [
     { key: 'standard', name: '8 × 35 mm fluted beech dowel', sizeLabel: '8 × 35', label: 'Wooden dowel', tools: ['hand'], cue: 'Push in by hand, as far as it goes', sizesMm: [35] },
     { key: 'short', name: '6 × 30 mm short blind dowel (sloped roof joint)', sizeLabel: '6 × 30', sizesMm: [30], tools: ['hand'], cue: 'Push in by hand, as far as it goes' },
@@ -276,6 +279,7 @@ export const SCREW_ENTRY: HardwareEntry = {
   mountsOn: ['plinth', 'drawer-box', 'side', 'partition'],
   sizesMm: [40, 30, 14, 12, 6],
   defaultVariant: '4x40',
+  variantChoice: 'sizes',
   variants: [
     { key: '4x40', name: '4 × 40 mm countersunk wood screw', sizeLabel: '4 × 40', sizesMm: [40] },
     { key: '4x30', name: '4 × 30 mm drawer front fixing screw', sizeLabel: '4 × 30', sizesMm: [30] },
@@ -343,6 +347,7 @@ export const NAIL_ENTRY: HardwareEntry = {
   mountsOn: ['back', 'drawer-box'],
   sizesMm: [20],
   defaultVariant: '1.6x20',
+  variantChoice: 'sizes',
   variants: [{ key: '1.6x20', name: '1.6 × 20 mm back panel pin nail', sizeLabel: '1.6 × 20', sizesMm: [20] }],
   rules: {
     clearanceMm: {},

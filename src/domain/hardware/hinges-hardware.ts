@@ -14,6 +14,7 @@ export const HINGE_ENTRY: HardwareEntry = {
   mountsOn: ['door', 'front', 'side', 'partition'],
   sizesMm: [35],
   defaultVariant: 'standard',
+  variantChoice: 'alternatives',
   variants: [
     {
       key: 'standard',

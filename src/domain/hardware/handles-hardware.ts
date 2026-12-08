@@ -25,6 +25,7 @@ export const HANDLE_ENTRY: HardwareEntry = {
   mountsOn: ['door', 'front'],
   sizesMm: CENTRES,
   defaultVariant: 'bar',
+  variantChoice: 'alternatives',
   variants: [
     { key: 'bar', name: 'Bar handle', sizeLabel: '128 mm', sizesMm: CENTRES, fixing: 'through', projectionMm: 30 },
     { key: 'knob', name: 'Knob', sizeLabel: 'single', sizesMm: [], fixing: 'single', projectionMm: 28 },
