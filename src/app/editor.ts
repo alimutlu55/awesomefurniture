@@ -2,6 +2,8 @@ import { installCatalog } from '../domain/catalog/active-catalog';
 import { CURRENT_PROFILE_VERSION } from '../domain/catalog/business-profile';
 import { PUBLIC_BUSINESS } from '../domain/catalog/platform-catalog';
 import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
+import { useFirstVisitLengthUnit } from '../presentation/editor/length-unit-state';
+import { BUSINESS_SCRIPT_ID, readBusinessCatalogSource } from './business-entry';
 import { bindLocalizedUi } from '../presentation/i18n/localized-ui';
 import { preloadOakTextures } from '../presentation/viewport/wood-textures';
 import type { mountEditor } from '../presentation/editor/mount-editor';
@@ -38,7 +40,8 @@ let platform:SessionPlatform|null=null;
 // This browser's visits (docs/retention.md): how long the person was away, and the visit summed up when the page hides.
 const visits=openVisitHistory((()=>{try{return localStorage;}catch{return null;}})());
 const tally=createVisitTally(visits.visit.number,Date.now());
-const analytics=withVisitTally(createAnalyticsPlatform(new URL(location.href),()=>platform),tally);
+const hasBusinessScript=!!document.getElementById(BUSINESS_SCRIPT_ID);
+const analytics=withVisitTally(createAnalyticsPlatform(new URL(location.href),()=>platform,document,!hasBusinessScript),tally);
 let summarized=0;
 const summarize=()=>{if(Date.now()-summarized<2000)return;summarized=Date.now();analytics.track('editor_session_summary',tally.summary(editor?.scene()??null,Date.now()));analytics.flush();visits.touch();};
 const onPageHidden=()=>{if(document.visibilityState==='hidden')summarize();};
@@ -48,19 +51,21 @@ Object.defineProperty(window,'furnidraw',{value:agents,configurable:true});
 // The app's earlier name, kept so agents and links written for it still work.
 Object.defineProperty(window,'wardrobeForge',{value:agents,configurable:true});
 async function main(): Promise<void> {
- installCatalog({ business: PUBLIC_BUSINESS, profile: { schemaVersion: CURRENT_PROFILE_VERSION } });
+ const businessSource = readBusinessCatalogSource(document);
+ installCatalog(businessSource ?? { business: PUBLIC_BUSINESS, profile: { schemaVersion: CURRENT_PROFILE_VERSION } });
  const studio = appStudio();
  setDocumentTitle(studio.isPlatform ? null : studio.name);
+ if (studio.lengthUnit) useFirstVisitLengthUnit(studio.lengthUnit);
  console.info(studio.isPlatform
   ? 'FurniDraw: AI agents can design here. Call window.furnidraw.help() for the guide, or read /llms.txt.'
   : `${studio.name}: AI agents can design here. Call window.furnidraw.help() for the guide.`);
- await initializeLanguage();
+ await initializeLanguage({ firstVisit: studio.language });
  const url=new URL(location.href);
  preloadOakTextures(document);
  const requestedStarter = starterDesignFromUrl(url);
  const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID());
  const initialFeatures = appFeatures(null);
- platform=await prepareSession(url, starter, initialFeatures.link('design'));
+ platform=await prepareSession(url, starter, initialFeatures.link('design'), !businessSource);
  const session=platform;
  const features=appFeatures(session);
  registerWebMcpTools(agents,document,navigator,features);

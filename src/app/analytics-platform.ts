@@ -52,10 +52,15 @@ export function withVisitTally<T extends AnalyticsPort>(analytics: T, tally: Pic
 }
 
 /** The editor's analytics, sending to this site's own Worker (src/infrastructure/analytics/analytics-http.ts). */
-export function createAnalyticsPlatform(url: URL, platform: () => Pick<SessionPlatform, 'client'> | null, page: Document = document) {
+export function createAnalyticsPlatform(
+  url: URL,
+  platform: () => Pick<SessionPlatform, 'client'> | null,
+  page: Document = document,
+  enabled = true,
+) {
   const storage = (name: 'localStorage' | 'sessionStorage') => { try { return window[name]; } catch { return null; } };
   return createAnalyticsClient({
-    enabled: analyticsAllowed(url, navigator as Navigator),
+    enabled: enabled && analyticsAllowed(url, navigator as Navigator),
     fetch: (input, init) => fetch(input, init),
     accessToken: async () => (await platform()?.client?.auth.getSession())?.data.session?.access_token ?? null,
     local: storage('localStorage'), session: storage('sessionStorage'),

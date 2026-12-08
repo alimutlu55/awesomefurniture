@@ -18,7 +18,7 @@ export function onLanguageChange(listener: () => void): () => void {
   listeners.add(listener); return () => listeners.delete(listener);
 }
 /** A display preference: changing it never remounts an editor or writes a project. */
-export async function setLanguage(next: AppLanguage): Promise<void> {
+export async function setLanguage(next: AppLanguage, persist = true): Promise<void> {
   if (!APP_LANGUAGES.some(item => item.code === next)) throw new Error('Unsupported language');
   const token = ++request;
   const loaded = next === 'en' ? {} : (await loaders[next]()).default;
@@ -28,15 +28,19 @@ export async function setLanguage(next: AppLanguage): Promise<void> {
     document.documentElement.lang = next;
     document.title = fixedDocumentTitle ?? translate('FurniDraw Studio — Furniture Designer');
   }
-  try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* Preferences can be unavailable in private mode. */ }
+  if (persist) {
+    try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* Preferences can be unavailable in private mode. */ }
+  }
   for (const listener of listeners) listener();
 }
-export async function initializeLanguage(): Promise<void> {
+export async function initializeLanguage(options?: { readonly firstVisit?: AppLanguage | undefined }): Promise<void> {
   let stored: string | null = null;
   try { stored = localStorage.getItem(LANGUAGE_KEY); } catch { /* Use the URL or browser preference. */ }
   const query = new URL(location.href).searchParams.get('lang');
-  try { await setLanguage(chooseLanguage(query, stored, navigator.languages ?? [navigator.language])); }
-  catch { await setLanguage('en'); }
+  const chosen = chooseLanguage(query, stored, navigator.languages ?? [navigator.language], options?.firstVisit);
+  const persist = query !== null || stored !== null;
+  try { await setLanguage(chosen, persist); }
+  catch { await setLanguage('en', persist); }
   // A URL-selected language is now a preference; a later in-app choice must survive refresh.
   if (query !== null) {
     const url = new URL(location.href); url.searchParams.delete('lang'); history.replaceState(history.state, '', url);

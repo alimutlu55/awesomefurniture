@@ -14,9 +14,11 @@ import { authCaptchaOptions } from '../infrastructure/account/auth-captcha';
  * signing in, a guest that has real work is offered to the person (nothing moves unless they agree), and the editor
  * opens the account's own designs meanwhile.
  */
-export async function prepareSession(url: URL, starter?: ProjectDocument | null, allowDesignLink = true) {
-  const project = resolveSupabaseProject(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
-  const client = createBrowserSupabase(project.url, project.publishableKey);
+export async function prepareSession(url: URL, starter?: ProjectDocument | null, allowDesignLink = true, cloudSaving = true) {
+  const project = cloudSaving
+    ? resolveSupabaseProject(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
+    : { url: '', publishableKey: '' };
+  const client = cloudSaving ? createBrowserSupabase(project.url, project.publishableKey) : null;
   async function identity() {
     if (!client) return null;
     const { data, error } = await client.auth.getSession();
