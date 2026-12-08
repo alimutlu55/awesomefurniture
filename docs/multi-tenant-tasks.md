@@ -1556,6 +1556,19 @@ no washing machine or dryer, and dressings are today's wardrobes with the walk-i
 **Human steps.** Set `BUSINESS_BASE_DOMAIN`, a wildcard DNS record and certificate, and the Worker route (a preview
 domain is enough for the pilot; deploy a non-`main` build there so the fixture businesses are present).
 
+**Built (B35, pending review).** Implemented `businessHost` + `SITE_ORIGIN` (`src/domain/business/business-host.ts`),
+`BusinessDirectory` port (`src/application/business/business-directory.ts`), file adapter
+(`src/infrastructure/business/file-business-directory.ts`), `businessDirectory()` Vite build/dev plugin
+(`scripts/business-directory.ts`), `platformOnly` + `price-estimates` feature (D9), `supportEmail` + resolved
+`studio.logo` + `appStudio()`, `businessEditorPage`/`businessManifest`/`unavailablePage`
+(`src/infrastructure/business/business-page.ts`), Worker host routing (`src/app/worker.ts`, `wrangler.jsonc`),
+`#fd-business` catalog installation + local-only mode + first-visit unit/language (`src/app/business-entry.ts`,
+`src/app/editor.ts`), and `scripts/check-businesses.cjs`.
+- *Difference from handoff:* `mount-editor.ts` also sets `--acc` on the shadow host (`#editor-root`) when
+  `studio.accent` is present, because `scopeEditorStyles` maps `editor.css`'s `:root { --acc: #0071e3 }` to `:host`,
+  which otherwise overrides the `--acc` inherited from `<html>`. `businessEditorPage` still sets `--acc` on `<html>`
+  for first paint.
+
 ### B36 Studio opens as the business
 
 **Merged into B35.**

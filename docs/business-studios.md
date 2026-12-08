@@ -16,7 +16,7 @@ The profile follows the registries and field descriptors in code. The admin will
 | A library: materials, finishes, hardware, handles, interior fittings, unit types, presets, furniture kinds | **Collection registry** (`src/domain/catalog/`, [adding-a-collection.md](adding-a-collection.md)) | B02 (fifteen libraries registered; own items and the other hardware in B19–B24) |
 | A way of building: joint method, back fixing, base, edge banding, drawer system, carcass layout | **Method registry** | Not yet (B26–B31) |
 | A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check | **Feature registry** | Not yet (B45; the server in B38) |
-| Who the studio is: name, logo, accent colour, default units and language | **Profile `studio` section** | B03 (shown in the editor in B35) |
+| Who the studio is: name, logo, accent colour, default units, language, support email | **Profile `studio` section** | B03, B35 |
 
 ## The profile
 
@@ -218,15 +218,27 @@ The feature registry (`src/domain/features/feature-registry.ts`) classifies ever
 | `drawings` | `credits` | all | `drawings` action, technical drawings viewer, Make PDF and cut-list exports |
 | `ai-images` | `credits` | all | AI image button and dialog, `/api/design-images` |
 | `studio` | — | all | Studio view mode, walls/openings/ceilings/fixtures/furnishings tools and panels |
-| `design-check` | — | all | Design check panel and menu entry, `inspect_design` agent tool |
+| `design-check` | — | all | Design check panel (findings, passport, changes) and menu entry, `inspect_design` agent tool |
+| `price-estimates` | — (platform-only) | all | Design check Price tab, Make estimate card, `inspect_design` prices (never agreed for a business, D9) |
 | `welcome` | — | all | Welcome setup, "Plan from what I own", `?welcome=`, fit reveal |
 | `moods` | — | all | Look panel, time-of-day lighting dial |
 | `sharing` | — | all | Share menu entry, `#design=` links |
 | `account` | — | all | Account sign-in / sign-up sheet and keep-work offer |
 
-Each feature resolves under `profile.features["<key>"]: { clients, staff }` (defaulting missing entries to `defaultFor`, rejecting unknown keys and rejecting switching a feature on when something in `requires` is off). `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`.
+Each feature resolves under `profile.features["<key>"]: { clients, staff }` (defaulting missing entries to `defaultFor`, rejecting unknown keys and rejecting switching a feature on when something in `requires` is off). `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`. Features marked `platformOnly: true` (such as `price-estimates`, D9) are agreed only when no agreement is given (the public app) and are refused if listed in any business's agreement.
 
 `featureOn(catalog, key, audience, piece?)` (`src/domain/features/feature-on.ts`) checks platform existence, `appliesTo(piece)`, operator `agreement`, business audience choice and transitive `requires` purely from the resolved catalog. `src/app/audience.ts` builds the editor's `FeaturesPort` via `sessionAudience(session)` (`'clients'` until B39). Switching a feature off hides ways in and avoids mounting panels, listeners and credit/agent surfaces while keeping any existing room, sketch or drawing data in saved designs intact.
+
+## The studio by address
+
+A business's studio is selected by the request host through `BusinessDirectory` (`src/application/business/business-directory.ts`). B35 provides the file adapter (`src/infrastructure/business/file-business-directory.ts`); B38 swaps in the database adapter behind the same port.
+
+- **Hosts.** `businessHost(host, baseDomain)` (`src/domain/business/business-host.ts`) classifies FurniDraw's own hosts (`furnidraw.com`, `www.furnidraw.com`, `*.workers.dev`, `localhost`, `127.0.0.1`, `[::1]`) as `platform`, a single valid business label before `BUSINESS_BASE_DOMAIN` or `localhost` as `business`, and anything else (including `furnidraw.localhost`, nested labels like `a.joinery.<base>`, or unknown ids) as `unknown` (404, never the public app). Suspended businesses return 503 with a plain noindex unavailable page naming the business and no FurniDraw branding.
+- **Folder format.** `businesses/directory.json` (empty in production for now) and `tests/fixtures/businesses/directory.json` (the pilot fixtures plus `closed`) list `{ id, status, name, agreement, profile, assets }`.
+- **Build check.** The `businessDirectory()` Vite plugin (`scripts/business-directory.ts`) validates every entry before copying into `dist/_businesses/` (`index.json`, `<id>/profile.json`, `<id>/assets/**`): it parses each profile with `parseBusinessProfile`, requires `studio.name`, resolves with `resolveCatalog` against the entry's `agreement` and `/business-assets/`, refuses platform-only agreement keys (`price-estimates`), and checks that every `asset:` reference exists on disk. `WORKERS_CI_BRANCH === 'main'` omits the fixture folder so production carries an empty index. The Worker (`src/app/worker.ts`) never parses or resolves profiles; `wrangler.jsonc` sets `run_worker_first: ["/*", "!/assets/*"]`.
+- **Page and branding.** `businessEditorPage` and `businessManifest` (`src/infrastructure/business/business-page.ts`) rewrite the built editor HTML and manifest for both the Worker and Vite dev middleware (title, description, `noindex,nofollow`, logo or generated letter SVG icon, `--acc` on `<html>`, and `<script type="application/json" id="fd-business">`). `editor.ts` reads `#fd-business` (`src/app/business-entry.ts`), installs the catalog (failing closed on error), applies first-visit `lengthUnit` and `language` without overwriting a visitor's own choice, and passes `appStudio()` (`src/app/audience.ts`) into the editor for menu title, support email, shadow-host `--acc`, document title and PDF producer.
+- **Off until B38.** Until B38 adds `business_id` to saved designs, a business host runs browser-only (`prepareSession` skips Supabase and anonymous sign-in; browser drafts are already per origin), switches product analytics off, returns 404 on `/api/*`, and leaves `credits` (hence `drawings` and `ai-images`), `account` and `sharing` out of its agreement.
+- **Human steps to enable a pilot domain.** Set `BUSINESS_BASE_DOMAIN` on the Worker, add a wildcard DNS record and TLS certificate for `*.<base domain>`, attach the Worker route `*.<base domain>/*`, and deploy a non-`main` build so the fixture businesses are present.
 
 ## Guards
 
