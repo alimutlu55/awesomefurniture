@@ -1510,47 +1510,51 @@ no washing machine or dryer, and dressings are today's wardrobes with the walk-i
 
 ### B35 The studio by address, from profile files
 
-**Size** L · **Depends on** B05 (B36 is merged into this task)
+**Size** L · **Depends on** B05 (B36 is merged into this task) · **Handoff** `docs/handoffs/B35-studio-by-address.md`
+(follow it where it is more precise than this section)
 
 **Goal.** The pilot (M2): a business's address opens its own studio from a profile file, before the database exists.
 
 **Do.**
-- A `BusinessDirectory` port: `byHost(host)` returns the business, its status and its published profile. This task
-  adds the **file adapter** over `tests/fixtures/businesses/` and a deployable folder of profiles, so the pilot (M2)
-  runs before the database exists. B38 adds the database adapter.
-- The Worker (`worker.ts`) and the development server resolve every request: FurniDraw's own hosts map to `PUBLIC_BUSINESS`;
-  `<business>.<BUSINESS_BASE_DOMAIN>` is that business; `<business>.localhost` in development; anything else is 404,
-  never the public app. A suspended business gets a plain "unavailable" page.
-- The Worker writes the business's settings and offered item ids into the editor page (`HTMLRewriter`, a JSON script
-  element); item details load per collection (D11, from B22 on). The development server does the same.
-- The directory gives each business its file prefix, passed to `installCatalog` as `CatalogSource.assets` (B19), so
-  its own materials' textures and its logo load from its own folder. `run_worker_first` covers
-  the editor page.
-- `src/app/editor.ts` validates and migrates the profile (B04), passes it to `installCatalog` (B05), then mounts the
-  editor. A profile is resolved once per saved revision and kept, keyed by business and revision, never per request:
-  a library of thousands of items is walked once. A missing or invalid profile on a business's host shows the startup error, never the public app.
-- The studio shows the business's name and logo where it shows FurniDraw's, and its accent colour through the existing
-  tokens (`--acc` in `editor.css`); page title, favicon and `manifest.json` name follow. FurniDraw's marketing pages are
-  served only on FurniDraw's own hosts; a business's `/` opens its studio.
-- The Design check's "build it three ways" quotes are hidden on a business's studio (D9).
-- A client's first visit uses the business's default length unit and language; a client's own later choice still wins
-  (today both are a per-browser choice, `length-unit-state.ts`, `i18n/language.ts`). The PDF's producer
-  (`pdf-writer.ts:66`) names the business.
+- A `BusinessDirectory` port, `byHost(host)`: platform, a business (its agreement, assets prefix and published profile),
+  unavailable (suspended) or unknown. This task adds the **file adapter**; B38 adds the database adapter.
+- One pure host rule: FurniDraw's own hosts are the platform; `<business>.<BUSINESS_BASE_DOMAIN>` and
+  `<business>.localhost` are that business; anything else is 404, never the public app. A suspended business gets a
+  plain "unavailable" page.
+- Profiles are deployed as files (`businesses/directory.json`, empty in production for now; the fixtures in preview
+  builds). The build parses, resolves and checks every profile, its agreement and its asset files, and fails on any
+  problem; the Worker never parses a profile.
+- The Worker runs first for every path but the hashed build files. On a business's host it serves the editor at `/`, a
+  business manifest, a disallowing robots.txt and that business's own files; marketing pages and `/api/*` are 404 there.
+  One shared function writes the business page (title, icons, accent, noindex, and the profile as a JSON script) for the
+  Worker and the development server.
+- `src/app/editor.ts` parses the page's profile and installs it with its agreement and assets prefix; an invalid one
+  shows the startup error.
+- The studio's name, logo, accent and a new optional support address replace FurniDraw's in the menu, the page title,
+  icons, manifest and PDF producer, through `appStudio()`. The logo resolves through the assets prefix like collection
+  assets.
+- The three-way quotes are a new platform-only feature, `price-estimates`, never agreed for a business (D9).
+- A client's first visit uses the business's default length unit and language; a client's own later choice still wins.
+- Until B38, a business's studio saves to the browser only, sends no analytics, and has `credits` (so `drawings` and
+  `ai-images`), `account` and `sharing` out of its agreement: nothing reaches the database without a business.
 
 **Acceptance criteria.**
-- [ ] Each kind of host maps correctly in tests; unknown hosts get 404.
-- [ ] `cloudflare-production.test.ts` passes.
-- [ ] `joinery.localhost:5173/editor/` opens with its name, logo and colour and every setting and library its profile
-      holds by then, with no flash of FurniDraw.
+- [ ] Each kind of host maps correctly in tests; unknown hosts get 404; a suspended business gets 503.
+- [ ] On FurniDraw's hosts every answer is unchanged; `cloudflare-production.test.ts` passes and a `main` build carries
+      no fixture business.
+- [ ] A bad profile, a missing asset or a platform-only agreement key fails the build.
+- [ ] `joinery.localhost:5173/editor/` opens with its name, logo and colour on the first paint, in mm and French, with
+      its libraries and own items.
 - [ ] A Playwright screenshot of the Finish panel under `joinery` shows its own oak with its texture (moved from B19).
+- [ ] Under `joinery`, no Supabase or analytics request is made, and the Price tab and Make's estimate card are absent.
 - [ ] `localhost:5173/editor/` is the public app, unchanged.
-- [ ] New `scripts/check-businesses.cjs` (Playwright) opens each fixture business and checks the above, including that
-      the first paint does not wait for item details.
+- [ ] New `scripts/check-businesses.cjs` (Playwright) opens each fixture business and checks the above.
 
-**Verify.** The new script, `scripts/check-editor-entry.mjs`, `npm run check:seo`. `cloudflare-production.test.ts`.
+**Verify.** The new script, `scripts/check-editor-entry.mjs`, `npm run check:seo`, `cloudflare-production.test.ts`, new
+`business-host.test.ts` and `business-worker.test.ts`.
 
 **Human steps.** Set `BUSINESS_BASE_DOMAIN`, a wildcard DNS record and certificate, and the Worker route (a preview
-domain is enough for the pilot).
+domain is enough for the pilot; deploy a non-`main` build there so the fixture businesses are present).
 
 ### B36 Studio opens as the business
 
@@ -1599,6 +1603,10 @@ addresses or audit; a non-member reads nothing.
   studio. Replace the open read in `session_read` with `open_shared_session(id, business)`.
 - The directory returns the business's `agreement` with its profile; it reaches `installCatalog` as
   `CatalogSource.agreement` (B45).
+- **Lift B35's pilot limits.** On a business's host: cloud saving (with `business_id`), analytics (tagged with the
+  business), and `/api/*` behind the server's feature checks below. The agreements stop leaving out `credits`, `account`
+  and `sharing` by default: the operator chooses. A profile is resolved once per published revision and kept (by business
+  and revision), never per request.
 - **The server enforces features (was B46).** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
   feature is off for that business and the caller's audience: `/api/design-images`, and the credit endpoints
   `/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
