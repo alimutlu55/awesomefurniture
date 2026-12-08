@@ -280,11 +280,36 @@ export async function resolveDevBusinessHost(
   return { answer: { kind: 'unknown' } };
 }
 
+const VITE_DEFAULT_FS_DENY = [
+  '.env',
+  '.env.*',
+  '*.{crt,pem,key,p12,pfx,cer,der}',
+  '.npmrc',
+  '.yarnrc.yml',
+  '**/.git/**',
+] as const;
+
+const PRIVATE_BUSINESS_FS_DENY = [
+  '**/businesses/**',
+  '**/tests/fixtures/businesses/**',
+  '**/_businesses/**',
+] as const;
+
 export function businessDirectory(): Plugin {
   let root = resolve('.');
   let output = resolve('dist');
   return {
     name: 'furnidraw-business-directory',
+    config(userConfig) {
+      const existing = userConfig.server?.fs?.deny ?? [...VITE_DEFAULT_FS_DENY];
+      return {
+        server: {
+          fs: {
+            deny: [...new Set([...existing, ...PRIVATE_BUSINESS_FS_DENY])],
+          },
+        },
+      };
+    },
     configResolved(config) {
       root = config.root;
       output = resolve(config.root, config.build.outDir);

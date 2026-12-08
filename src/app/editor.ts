@@ -121,7 +121,9 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
   say('h1','This browser cannot show the 3D editor').role='alert';
   say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
   say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');
-  say('p','AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser. The guide is at /llms.txt.');
+  say('p', hasBusinessScript
+   ? 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser.'
+   : 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser. The guide is at /llms.txt.');
   // A design link is still checked, so an assistant reading this page learns whether it builds.
   if(new URLSearchParams(location.hash.slice(1)).has('spec')) {
    let built:ReturnType<typeof checkSpec>|null=null;
