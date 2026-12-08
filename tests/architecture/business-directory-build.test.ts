@@ -245,7 +245,7 @@ test('Vite dev middleware chain enforces business routing before API and static 
   }
 });
 
-test('auditBuiltBusinessDist accepts valid studio names containing HTML entities like Mills & Joinery', async () => {
+test('auditBuiltBusinessDist accepts valid studio names containing HTML entities like Mills & Joinery and literal &lt;', async () => {
   await withTempDir(async dir => {
     const src = join(dir, 'src'), dist = join(dir, 'dist');
     mkdirSync(src, { recursive: true });
@@ -256,10 +256,17 @@ test('auditBuiltBusinessDist accepts valid studio names containing HTML entities
       schemaVersion: 1,
       studio: { name: 'Mills & Joinery', accent: '#234567' },
     }));
+    writeFileSync(join(src, 'literal-entity.json'), JSON.stringify({
+      schemaVersion: 1,
+      studio: { name: 'Mills &lt; Joinery', accent: '#234567' },
+    }));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
-      businesses: [{ id: 'mills', status: 'active', name: 'Mills & Joinery', agreement: ['studio'], profile: 'mills.json', assets: 'assets/mills/' }],
+      businesses: [
+        { id: 'mills', status: 'active', name: 'Mills & Joinery', agreement: ['studio'], profile: 'mills.json', assets: 'assets/mills/' },
+        { id: 'literal-entity', status: 'active', name: 'Mills &lt; Joinery', agreement: ['studio'], profile: 'literal-entity.json', assets: 'assets/literal-entity/' },
+      ],
     }));
     await buildBusinessDirectory({ sourceDirs: [src], outputDir: dist });
-    assert.equal(auditBuiltBusinessDist(dist), 1);
+    assert.equal(auditBuiltBusinessDist(dist), 2);
   });
 });
