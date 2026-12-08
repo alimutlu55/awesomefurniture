@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { hasDesignWork } from '../../application/account/guest-work';
 import type { MergeResult } from '../../application/account/account-merge';
+import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import { adoptDrafts, forgetDrafts } from '../persistence/browser-drafts';
 import { parseProject } from '../serialization/project-codec';
 
@@ -65,7 +66,7 @@ async function guestToken(guest: Guest, project: Project, storage: Storage): Pro
 }
 
 /** Reads what the guest owns, as the guest (a guest may read its own rows), and keeps what is worth asking about. */
-async function inspectGuest(project: Project, token: string, guestId: string, fetcher: typeof fetch): Promise<GuestOffer> {
+async function inspectGuest(project: Project, token: string, guestId: string, fetcher: typeof fetch, known: KnownItems): Promise<GuestOffer> {
   const headers = { apikey: project.key, Authorization: 'Bearer ' + token };
   const get = async (path: string) => {
     const response = await fetcher(`${project.url}/rest/v1/${path}`, { headers });
@@ -76,7 +77,7 @@ async function inspectGuest(project: Project, token: string, guestId: string, fe
   const accounts = await get(`credit_accounts?select=balance&user_id=eq.${guestId}`);
   const designs = (Array.isArray(rows) ? rows as { id: string; name: string; document: unknown }[] : []).filter(row => {
     // A design that cannot be read is kept: asking about it is safer than leaving it behind.
-    try { return hasDesignWork(parseProject(row.document)); } catch { return true; }
+    try { return hasDesignWork(parseProject(row.document, known)); } catch { return true; }
   }).map(row => ({ id: row.id, name: row.name }));
   const balance = Array.isArray(accounts) ? (accounts[0] as { balance?: unknown } | undefined)?.balance : 0;
   return { designs, credits: typeof balance === 'number' && balance > 0 ? balance : 0 };
@@ -93,7 +94,13 @@ function settle(storage: Storage, guest: Guest) {
  * moved. A guest with only the default design and no credits is forgotten silently; one with work is offered to the
  * person (`adoptGuest` moves it, `declineGuest` lets it go).
  */
-export async function handOver(client: SupabaseClient, project: Project, storage: Storage, fetcher: typeof fetch = fetch): Promise<Handover> {
+export async function handOver(
+  client: SupabaseClient,
+  project: Project,
+  storage: Storage,
+  fetcher: typeof fetch = fetch,
+  known: KnownItems = platformKnownItems(),
+): Promise<Handover> {
   const guest = read(storage);
   if (!guest) return { status: 'none' };
   const { data } = await client.auth.getSession();
@@ -106,7 +113,7 @@ export async function handOver(client: SupabaseClient, project: Project, storage
   try {
     const token = await guestToken(guest, project, storage);
     if (!token) { storage.removeItem(KEY); return { status: 'lost' }; }
-    const found = await inspectGuest(project, token, guest.id, fetcher);
+    const found = await inspectGuest(project, token, guest.id, fetcher, known);
     if (!found.designs.length && !found.credits) { settle(storage, guest); return { status: 'none' }; }
     return { status: 'offer', ...found };
   } catch { return { status: 'pending' }; }

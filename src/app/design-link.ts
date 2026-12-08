@@ -1,5 +1,7 @@
 import { sceneToProject } from '../application/projects/editor-mapper';
 import type { EditorScene } from '../application/projects/editor-scene';
+import { activeCatalog } from '../domain/catalog/active-catalog';
+import { knownItems, type KnownItems } from '../domain/catalog/known-items';
 import { createProject, type ProjectDocument } from '../domain/project/project';
 import { deserializeProject, serializeProject } from '../infrastructure/serialization/project-codec';
 
@@ -22,9 +24,14 @@ const toBase64Url = (bytes: Uint8Array) => {
 const fromBase64Url = (code: string) => Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
 /** A link that opens this design: the page's address with the design in its `#`. */
-export async function designLink(scene: EditorScene, href: string, name = 'Shared design'): Promise<string> {
+export async function designLink(
+  scene: EditorScene,
+  href: string,
+  name = 'Shared design',
+  known: KnownItems = knownItems(activeCatalog()),
+): Promise<string> {
   const project = sceneToProject(createProject('shared', name), scene);
-  const packed = await through(new TextEncoder().encode(serializeProject(project)), new CompressionStream('deflate-raw'));
+  const packed = await through(new TextEncoder().encode(serializeProject(project, known)), new CompressionStream('deflate-raw'));
   const url = new URL(href);
   url.searchParams.delete('session');
   url.searchParams.delete('project');
@@ -36,9 +43,9 @@ export async function designLink(scene: EditorScene, href: string, name = 'Share
 export const hasDesign = (hash: string) => new URLSearchParams(hash.replace(/^#/, '')).has(KEY);
 
 /** The design in a share link; throws when the link is damaged or cut short (some apps shorten long links). */
-export async function designFromLink(hash: string): Promise<ProjectDocument> {
+export async function designFromLink(hash: string, known: KnownItems = knownItems(activeCatalog())): Promise<ProjectDocument> {
   const code = new URLSearchParams(hash.replace(/^#/, '')).get(KEY);
   if (!code) throw new Error('This link carries no design.');
   const text = new TextDecoder().decode(await through(fromBase64Url(code.trim()), new DecompressionStream('deflate-raw')));
-  return deserializeProject(text);
+  return deserializeProject(text, known);
 }

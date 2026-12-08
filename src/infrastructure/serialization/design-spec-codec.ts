@@ -1,13 +1,15 @@
 import { z } from 'zod';
+import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../domain/spec/design-spec';
 import { STUDIO_TEMPLATES } from '../../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 import { POSSESSIONS, POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
-import { frontsSchema } from './fronts-schema';
+import { frontsSchemaFor } from './fronts-schema';
 import { sketchNodeSchema } from './sketch-schema';
-import { HANDLES, HANDLE_FINISH_DEFS, handleKind, handleSizeFits, type HandleKind } from '../../domain/wardrobe/handles';
+import { HANDLES, HANDLE_FINISH_DEFS, handleKind, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
+import { collectionId } from './collection-id';
 
 /**
  * The design spec's shape (domain/spec/design-spec.ts), checked at the edge: by the editor before building,
@@ -50,44 +52,56 @@ const ceiling = z.strictObject({
 const needs = z.strictObject(Object.fromEntries(POSSESSIONS.map(p => [p.key, z.number().int().min(0).max(p.need.max).describe(p.label).optional()])))
   .describe('What it should hold, by item: ' + POSSESSION_KEYS.join(', '));
 
-const wardrobe = z.strictObject({
-  against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
-  fill: z.boolean().describe("Fill the wall's free stretch, as wide as it allows (the default when no width is given)").optional(),
-  from: cm("From the wall's left end inside to the wardrobe's left side").min(0).optional(),
-  width: cm('Width').optional(),
-  height: cm('Height').optional(),
-  depth: cm('Depth').optional(),
-  shape: z.enum(names(SHAPE_TEMPLATES)).describe('Its top: ' + described(SHAPE_TEMPLATES) + '. Under a ceiling that comes down, it follows the ceiling').optional(),
-  for: needs.optional(),
-  autoDesign: z.boolean().describe('Plan its fittings with Auto design (on by default when "for" is given)').optional(),
-  layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
-  doors: z.enum(['none', 'hinged', 'glass']).describe('Its doors: "none" (open, the default), "hinged", or "glass"').optional(),
-  fronts: frontsSchema.optional(),
-  handle: z.strictObject({
-    kind: z.enum(HANDLES.map(h => h.key) as [string, ...string[]]).describe('The handle: ' + HANDLES.map(h => `"${h.key}" (${h.name})`).join(', ')).optional(),
-    size: z.union([z.number().int().positive(), z.literal('full')]).describe('Centre-to-centre in mm, or "full" for a full-height handle').optional(),
-    finish: z.enum(HANDLE_FINISH_DEFS.map(f => f.key) as [string, ...string[]]).describe('Its finish: ' + HANDLE_FINISH_DEFS.map(f => `"${f.key}" (${f.name})`).join(', ')).optional(),
-  }).describe('Its handles; left out, a 128 mm bar').optional(),
-}).superRefine((w, context) => {
-  if (w.fronts) for (const message of frontsProblems(w.fronts)) context.addIssue({ code: 'custom', path: ['fronts'], message });
-  const kind = (w.handle?.kind ?? 'bar') as HandleKind, sizes = handleKind(kind).sizes as readonly (number | 'full')[];
-  if (w.handle?.size !== undefined && !handleSizeFits(kind, w.handle.size)) context.addIssue({ code: 'custom', path: ['handle', 'size'],
-    message: sizes.length ? `A ${handleKind(kind).name.toLowerCase()} comes in ${sizes.map(s => s === 'full' ? 'full height' : s + ' mm').join(', ')}.` : `A ${handleKind(kind).name.toLowerCase()} has no size.` });
-});
+const cache = new WeakMap<KnownItems, z.ZodType<DesignSpec>>();
 
-export const designSpecSchema = z.strictObject({
-  specVersion: z.literal(DESIGN_SPEC_VERSION),
-  name: z.string().trim().min(1).max(120).optional(),
-  room: room.optional(),
-  ceilings: z.array(ceiling).optional(),
-  wardrobes: z.array(wardrobe).max(20).optional(),
-}).describe('A wardrobe design described by its result: the room, what comes down from its ceiling, and the wardrobes');
+export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
+  const existing = cache.get(known);
+  if (existing) return existing;
+  const wardrobe = z.strictObject({
+    against: wall.describe('The wall it stands against; without it, it stands on the open floor beside the others').optional(),
+    fill: z.boolean().describe("Fill the wall's free stretch, as wide as it allows (the default when no width is given)").optional(),
+    from: cm("From the wall's left end inside to the wardrobe's left side").min(0).optional(),
+    width: cm('Width').optional(),
+    height: cm('Height').optional(),
+    depth: cm('Depth').optional(),
+    shape: z.enum(names(SHAPE_TEMPLATES)).describe('Its top: ' + described(SHAPE_TEMPLATES) + '. Under a ceiling that comes down, it follows the ceiling').optional(),
+    for: needs.optional(),
+    autoDesign: z.boolean().describe('Plan its fittings with Auto design (on by default when "for" is given)').optional(),
+    layout: sketchNodeSchema.describe('Its front as drawn: the boards inside it and what each space holds and how it closes, instead of Auto design. Its doors follow the spaces').optional(),
+    doors: z.enum(['none', 'hinged', 'glass']).describe('Its doors: "none" (open, the default), "hinged", or "glass"').optional(),
+    fronts: frontsSchemaFor(known).optional(),
+    handle: z.strictObject({
+      kind: collectionId(known, 'handles').describe('The handle: ' + HANDLES.map(h => `"${h.key}" (${h.name})`).join(', ')).optional(),
+      size: z.union([z.number().int().positive(), z.literal('full')]).describe('Centre-to-centre in mm, or "full" for a full-height handle').optional(),
+      finish: collectionId(known, 'handle-finishes').describe('Its finish: ' + HANDLE_FINISH_DEFS.map(f => `"${f.key}" (${f.name})`).join(', ')).optional(),
+    }).describe('Its handles; left out, a 128 mm bar').optional(),
+  }).superRefine((w, context) => {
+    if (w.fronts) for (const message of frontsProblems(w.fronts)) context.addIssue({ code: 'custom', path: ['fronts'], message });
+    const kind = w.handle?.kind ?? 'bar';
+    const def: HandleDef = known.get('handles', kind)?.item ?? handleKind(kind);
+    const sizes = def.sizes as readonly HandleSize[];
+    const fits = sizes.length === 0 ? w.handle?.size === undefined : w.handle?.size !== undefined && sizes.includes(w.handle.size);
+    if (w.handle?.size !== undefined && !fits) context.addIssue({ code: 'custom', path: ['handle', 'size'],
+      message: sizes.length ? `A ${def.name.toLowerCase()} comes in ${sizes.map(s => s === 'full' ? 'full height' : s + ' mm').join(', ')}.` : `A ${def.name.toLowerCase()} has no size.` });
+  });
+  const schema = z.strictObject({
+    specVersion: z.literal(DESIGN_SPEC_VERSION),
+    name: z.string().trim().min(1).max(120).optional(),
+    room: room.optional(),
+    ceilings: z.array(ceiling).optional(),
+    wardrobes: z.array(wardrobe).max(20).optional(),
+  }).describe('A wardrobe design described by its result: the room, what comes down from its ceiling, and the wardrobes') as unknown as z.ZodType<DesignSpec>;
+  cache.set(known, schema);
+  return schema;
+}
+
+export const designSpecSchema = designSpecSchemaFor(platformKnownItems());
 
 /** Checks a spec; throws with every problem, each with its path. */
-export function parseDesignSpec(value: unknown): DesignSpec {
-  const result = designSpecSchema.safeParse(value);
+export function parseDesignSpec(value: unknown, known: KnownItems = platformKnownItems()): DesignSpec {
+  const result = designSpecSchemaFor(known).safeParse(value);
   if (!result.success) throw new Error(result.error.issues.map(i => `${i.path.join('.') || 'spec'}: ${i.message}`).join('\n'));
-  return result.data as DesignSpec;
+  return result.data;
 }
 
 /** The spec's JSON Schema, for agents' tool definitions and for a backend's validation. */

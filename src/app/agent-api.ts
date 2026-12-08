@@ -4,6 +4,8 @@ import type { EditorScene } from '../application/projects/editor-scene';
 import { projectToScene } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, engineReport } from '../application/engine/engine-report';
+import { activeCatalog } from '../domain/catalog/active-catalog';
+import { knownItems, type KnownItems } from '../domain/catalog/known-items';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
 import { designSpecJsonSchema, parseDesignSpec } from '../infrastructure/serialization/design-spec-codec';
@@ -139,9 +141,9 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 }
 
 /** Checks and builds a spec without touching the editor. */
-export function checkSpec(value: unknown, options: { readonly sketch?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
+export function checkSpec(value: unknown, options: { readonly sketch?: boolean; readonly known?: KnownItems } = {}): { result: AgentResult; project?: ProjectDocument } {
   let spec: DesignSpec;
-  try { spec = parseDesignSpec(value); } catch (e) {
+  try { spec = parseDesignSpec(value, options.known ?? knownItems(activeCatalog())); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
   const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), options);

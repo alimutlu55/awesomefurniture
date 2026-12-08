@@ -1,4 +1,5 @@
 import type { ProjectRepository, StoredProject } from '../../../application/ports/project-repository';
+import { platformKnownItems, type KnownItems } from '../../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../../domain/project/project';
 import { parseStoredProject } from '../../serialization/project-codec';
 import { assertRevision, newestFirst, nextRecord, summarize } from '../records';
@@ -17,6 +18,7 @@ export class IndexedDbProjectRepository implements ProjectRepository {
     private readonly factory: IDBFactory,
     private readonly databaseName = 'wardrobe-projects',
     private readonly now = () => new Date().toISOString(),
+    private readonly known: KnownItems = platformKnownItems(),
   ) {}
 
   private open(): Promise<IDBDatabase> {
@@ -62,22 +64,22 @@ export class IndexedDbProjectRepository implements ProjectRepository {
   async list() {
     return this.transaction('readonly', async store => {
       const records: unknown[] = await requestResult(store.getAll());
-      return records.map(parseStoredProject).map(summarize).sort(newestFirst);
+      return records.map(raw => parseStoredProject(raw, this.known)).map(summarize).sort(newestFirst);
     });
   }
 
   async load(id: string): Promise<StoredProject | null> {
     return this.transaction('readonly', async store => {
       const raw: unknown = await requestResult(store.get(id));
-      return raw === undefined ? null : parseStoredProject(raw);
+      return raw === undefined ? null : parseStoredProject(raw, this.known);
     });
   }
 
   async save(document: ProjectDocument, expectedRevision: number | null): Promise<StoredProject> {
     return this.transaction('readwrite', async store => {
       const raw: unknown = await requestResult(store.get(document.id));
-      const current = raw === undefined ? null : parseStoredProject(raw);
-      const next = nextRecord(document, current, expectedRevision, this.now);
+      const current = raw === undefined ? null : parseStoredProject(raw, this.known);
+      const next = nextRecord(document, current, expectedRevision, this.now, this.known);
       await requestResult(store.put(next));
       return next;
     });
@@ -86,7 +88,7 @@ export class IndexedDbProjectRepository implements ProjectRepository {
   async delete(id: string, expectedRevision: number): Promise<void> {
     await this.transaction('readwrite', async store => {
       const raw: unknown = await requestResult(store.get(id));
-      assertRevision(raw === undefined ? null : parseStoredProject(raw), expectedRevision);
+      assertRevision(raw === undefined ? null : parseStoredProject(raw, this.known), expectedRevision);
       await requestResult(store.delete(id));
     });
   }

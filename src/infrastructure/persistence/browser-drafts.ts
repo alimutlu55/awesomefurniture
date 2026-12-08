@@ -1,5 +1,6 @@
 import type { SessionDraft } from '../../application/projects/session-autosave';
 import type { ProjectSummary } from '../../application/ports/project-repository';
+import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import { parseProject } from '../serialization/project-codec';
 import { isRetiredFixtureDocument } from '../serialization/retired-fixtures';
 
@@ -61,7 +62,7 @@ export function forgetDrafts(storage: Storage, scope: string) {
 }
 
 /** Scoped to the identity. Drafts survive navigation, failures and cloud conflicts. */
-export function createBrowserDrafts(storage: Storage, scope: string) {
+export function createBrowserDrafts(storage: Storage, scope: string, known: KnownItems = platformKnownItems()) {
   const prefix = `wardrobe:draft:${scope}:`;
   const activeKey = `wardrobe:active:${scope}`;
   const deletedKey = (id: string) => `wardrobe:deleted:${scope}:${id}`;
@@ -74,10 +75,10 @@ export function createBrowserDrafts(storage: Storage, scope: string) {
     if (revision !== null && (!Number.isInteger(revision) || Number(revision) < 1)) throw new Error('Invalid recovery revision.');
     // Shaped ceilings now save an outline too: recover only drafts that do not read as they are.
     let recovered = value.document, document: ReturnType<typeof parseProject>;
-    try { document = parseProject(recovered); } catch (error) {
+    try { document = parseProject(recovered, known); } catch (error) {
       recovered = withoutRetiredCeilings(value.document);
       if (recovered === value.document) throw error;
-      document = parseProject(recovered);
+      document = parseProject(recovered, known);
     }
     // The reverted fixtures build's drafts are read as version 1 by the codec; keep their original too.
     const retiredFixtures = isRetiredFixtureDocument(value.document);

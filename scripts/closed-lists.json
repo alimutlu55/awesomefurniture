@@ -290,16 +290,8 @@
     "doors": {
       "platform": "The field distinguishes an open cabinet from hinged or glazed door geometry."
     },
-    "finish": {
-      "collection": "handle-finishes",
-      "opens": "B20"
-    },
     "kind": {
       "platform": "The room geometry supports door, window and archway opening shapes."
-    },
-    "kind@2": {
-      "collection": "handles",
-      "opens": "B21"
     },
     "shape": {
       "platform": "Ceiling profile generators in the room geometry."
@@ -341,24 +333,12 @@
     "hinge": {
       "platform": "The geometry supplies a left or right side."
     },
-    "hingeKind": {
-      "collection": "hinges",
-      "opens": "B21"
-    },
     "join": {
       "platform": "The geometry supplies a left or right side."
-    },
-    "overlay": {
-      "collection": "front-overlays",
-      "opens": "B20"
     },
     "reveal": {
       "collection": "front-reveals",
       "opens": "B13"
-    },
-    "style": {
-      "collection": "front-styles",
-      "opens": "B20"
     },
     "tracks": {
       "platform": "Track count selects the platform two- or three-track sliding geometry."
@@ -369,20 +349,8 @@
       "collection": "front-styles",
       "opens": "B20"
     },
-    "handleFinish": {
-      "collection": "handle-finishes",
-      "opens": "B20"
-    },
-    "handleKind": {
-      "collection": "handles",
-      "opens": "B21"
-    },
     "handleSize": {
       "platform": "The full sentinel distinguishes a full-height handle from a millimetre length."
-    },
-    "internalAccessoryFinish": {
-      "collection": "accessory-finishes",
-      "opens": "B20"
     }
   },
   "src/infrastructure/serialization/project-codec.ts": {
@@ -459,10 +427,6 @@
     "orientation@2": {
       "platform": "A section board can run vertically or horizontally."
     },
-    "piecePreset": {
-      "collection": "piece-presets",
-      "opens": "B23"
-    },
     "product": {
       "collection": "furniture-kinds",
       "opens": "B24"
@@ -488,10 +452,6 @@
     },
     "template@2": {
       "platform": "The built-in Studio room layout templates supply the room geometry."
-    },
-    "unit": {
-      "collection": "kitchen-units",
-      "opens": "B23"
     },
     "units": {
       "platform": "Project dimensions are encoded in centimetres."
