@@ -1,3 +1,6 @@
+import { installCatalog } from '../domain/catalog/active-catalog';
+import { CURRENT_PROFILE_VERSION } from '../domain/catalog/business-profile';
+import { PUBLIC_BUSINESS } from '../domain/catalog/platform-catalog';
 import { initializeLanguage } from '../presentation/i18n/language';
 import { bindLocalizedUi } from '../presentation/i18n/localized-ui';
 import { preloadOakTextures } from '../presentation/viewport/wood-textures';
@@ -46,6 +49,7 @@ Object.defineProperty(window,'wardrobeForge',{value:agents,configurable:true});
 registerWebMcpTools(agents,document,navigator);
 console.info('FurniDraw: AI agents can design here. Call window.furnidraw.help() for the guide, or read /llms.txt.');
 async function main(): Promise<void> {
+ installCatalog({ business: PUBLIC_BUSINESS, profile: { schemaVersion: CURRENT_PROFILE_VERSION } });
  await initializeLanguage();
  const checkout=takeCheckoutReturn(new URL(location.href),history);
  const url=new URL(location.href);

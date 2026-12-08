@@ -1,3 +1,4 @@
+import { installedCatalogSource } from '../../domain/catalog/active-catalog';
 import type { PlannerConfig, PlannerProposal } from '../../domain/planner/wardrobe-planner';
 
 /** Plans Auto design's layouts in a Web Worker (planner-worker.ts), one worker for the page. `planInBackground`
@@ -9,9 +10,13 @@ const pending = new Map<number, (result: PlannerProposal[] | null) => void>();
 
 function start(): Worker | null {
   if (worker !== undefined) return worker;
+  const catalog = installedCatalogSource();
+  if (!catalog) return null;
   try {
     worker = typeof Worker === 'function' ? new Worker(new URL('./planner-worker.ts', import.meta.url), { type: 'module' }) : null;
+    worker?.postMessage({ catalog });
   } catch {
+    worker?.terminate();
     worker = null;
   }
   if (worker) {

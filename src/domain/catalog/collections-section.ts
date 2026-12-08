@@ -128,7 +128,7 @@ export function resolveCollections(
     const { key } = collection;
     const choice = choices && Object.hasOwn(choices, key) ? choices[key]! : {};
     const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup });
-    if (result.ok) {
+    if (result.ok === true) {
       resolved.set(key, result.collection);
       known.set(key, (id, accepts) => {
         const entry = result.collection.get(id);

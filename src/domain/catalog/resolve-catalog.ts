@@ -64,7 +64,7 @@ export function resolveCatalog<
       continue;
     }
     const result = section.resolve(choice, context);
-    if (result.ok) parts.push([section.key, result.value]);
+    if (result.ok === true) parts.push([section.key, result.value]);
     else problems.push(...prefixProblems(section.key, result.problems));
   }
 
