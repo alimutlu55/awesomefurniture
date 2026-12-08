@@ -1,19 +1,19 @@
-import { pieceBoards } from '../../domain/drawings/unit-detail';
-import { placePieces } from '../../domain/drawings/room-pieces';
-import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
-import { shelfContact, uprightContact, FACE_CONTACT_CM } from '../../domain/geometry/wardrobe-rules/board-contact.js';
-import { drawerBoxes } from '../../domain/make/drawer-box';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { fitting } from '../../domain/wardrobe/fittings';
-import { resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
-import type { BoardRect } from '../../domain/geometry/shared-board-spans';
-import type { EditorState } from '../projects/editor-scene';
+import { pieceBoards } from '../drawings/unit-detail';
+import { placePieces } from '../drawings/room-pieces';
+import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
+import { shelfContact, uprightContact, FACE_CONTACT_CM } from '../geometry/wardrobe-rules/board-contact.js';
+import { drawerBoxes } from './drawer-box';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
+import { fitting } from '../wardrobe/fittings';
+import { resolveShape, shapeProblems } from '../wardrobe/shape/wardrobe-shape';
+import type { BoardRect } from '../geometry/shared-board-spans';
+type GeometryDesign = ReturnType<Parameters<typeof createWardrobeGeometry>[0]>;
 
 export type ThicknessTarget = { kind: 'wardrobe' } | { kind: 'item'; bay: number; index: number } | { kind: 'divider'; index: number };
 const round = (v: number) => Math.round(v * 1000) / 1000;
 
 /** Recut boards that meet a face which moved. Keep fixed stock changes atomic when there is no room. */
-export function fitPanelThickness(state: EditorState, candidate: EditorState): EditorState | null {
+export function fitPanelThickness<Design extends GeometryDesign>(state: GeometryDesign, candidate: Design): Design | null {
   const before = createWardrobeGeometry(() => state), after = createWardrobeGeometry(() => candidate);
   const oldWidths = before.widths(), newWidths = after.widths(), stock = wardrobePanelThickness(candidate);
   if (newWidths.some(w => w <= 0) || shapeProblems(resolveShape(candidate), candidate.w, stock).length) return null;
@@ -61,7 +61,7 @@ export function fitPanelThickness(state: EditorState, candidate: EditorState): E
 
   // A thicker deck can leave too little room for a drawer box even when its front still fits.
   if (state.secs.some(items => items.some(item => fitting(item.k)?.innerFront))) {
-    const boxCount = (design: EditorState) => {
+    const boxCount = (design: GeometryDesign) => {
       const [piece] = placePieces({ pieces: [{ id: 1, name: '', x: 0, y: 0, z: 0, angle: 0, design }] });
       return drawerBoxes(piece!, pieceBoards(piece!, [piece!])).filter(b => b.name === 'Box bottom').length;
     };

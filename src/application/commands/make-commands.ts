@@ -3,7 +3,7 @@ import { type Construction, constructionOf, DEFAULT_CONSTRUCTION, validShelfThic
 import { parameterRange } from '../../domain/construction/parameters';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
-import { fitPanelThickness, type ThicknessTarget } from './panel-thickness';
+import { fitPanelThickness, type ThicknessTarget } from '../../domain/make/panel-thickness';
 
 /** Save a piece's construction in one undo step. Defaults need no saved override. */
 export function createMakeCommands(getScene: () => EditorScene, checkpoint: () => void) {
