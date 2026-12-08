@@ -1,5 +1,5 @@
 import { PANEL } from '../wardrobe/catalog.js';
-import { decorCatalog, findDecor } from '../materials/decor-catalog';
+import { decorCatalog, findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
@@ -14,7 +14,11 @@ import { sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, 
  * else of `base` (materials, front style, handle, what it holds), so a sketch can redraw a piece without losing them.
  * Whole millimetres; the bays close exactly on the outer width (sectionWidths).
  */
-export function sketchToDesign(s: Sketch, base: EditorDesign = createInitialDesign()): { design: EditorDesign; leaves: SketchLeaf[] } {
+export function sketchToDesign(
+  s: Sketch,
+  base: EditorDesign = createInitialDesign(),
+  materials: readonly BoardDecorSKU[] = decorCatalog,
+): { design: EditorDesign; leaves: SketchLeaf[] } {
   const bays = sketchBays(s), widths = bays.map(b => mm(b.x1 - b.x0));
   const { H } = sketchInterior(s);
   const { leaves: _leaves, ...kept } = base.fronts ?? {}, keptFronts = { ...kept, ...definedOnly(s.fronts) };
@@ -44,12 +48,12 @@ export function sketchToDesign(s: Sketch, base: EditorDesign = createInitialDesi
     };
     visit(bay.node, { x0: bay.x0, x1: bay.x1, y0: 0, y1: H });
   });
-  return { design, leaves: hangFronts(s, design, base.doors === 'glass' ? 'glass' : 'hinged') };
+  return { design, leaves: hangFronts(s, design, base.doors === 'glass' ? 'glass' : 'hinged', materials) };
 }
 
 /** The doors: on when any space closes, then each opening set to the space it covers (none, one leaf hinged as drawn,
  * or a pair). Returns the leaves as hung, each with its space, for the leaf-size rule. */
-function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors']): SketchLeaf[] {
+function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'], materials: readonly BoardDecorSKU[]): SketchLeaf[] {
   const cells = layoutSketch(s).cells;
   if (cells.every(c => c.cell.front === 'open')) return [];
   design.doors = doors;
@@ -58,7 +62,7 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
   for (const opening of cabinetDoorAreas(design, widths)) {
     const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - PANEL, opening.y0 - floor, Math.min(opening.y1 - floor, top));
     if (!cell) continue;
-    const key = leafKey(opening.bay, opening.row), { front, hinge, glass } = cell.cell, decor = glass && glassDecor(glass);
+    const key = leafKey(opening.bay, opening.row), { front, hinge, glass } = cell.cell, decor = glass && glassDecor(glass, materials);
     owner.set(key, cell);
     leaves[key] = front === 'open' ? { leaves: 0 } : { leaves: front === 'pair' ? 2 : 1, ...(front === 'door' && hinge ? { hinge } : {}), ...(decor ? { decor } : {}) };
   }
@@ -71,8 +75,8 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
 
 /** The decor a glazed or mirrored door takes: the catalogue's first glass (or mirror) front, found by its kind, never by name
  * copied here. */
-export function glassDecor(kind: SketchGlass): string | undefined {
-  const fronts = decorCatalog.filter(d => d.category === 'glass_mirror' && d.allowedZones.includes('fronts'));
+export function glassDecor(kind: SketchGlass, items: readonly BoardDecorSKU[] = decorCatalog): string | undefined {
+  const fronts = items.filter(d => d.category === 'glass_mirror' && d.allowedZones.includes('fronts'));
   return fronts.find(d => /mirror/i.test(d.name) === (kind === 'mirror'))?.id;
 }
 /** The kind of a glass or mirror decor, the other way round. */

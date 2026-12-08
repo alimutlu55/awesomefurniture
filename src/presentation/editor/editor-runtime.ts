@@ -76,11 +76,13 @@ import { mountReturnCard } from '../retention/return-card';
 import { watchKeepWorkOffer } from '../retention/keep-work-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
 import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
+import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink?: (scene: EditorScene) => Promise<string>,
     creditsPlatform?: CreditsPlatform, accountPlatform?: AccountPlatform, cameraPerspective?: 'front' | 'scene', track: TrackEvent = () => {},
-    onDesignEdit?: (pieceCount: number) => void, returnVisit?: ReturnVisit, keepWork?: KeepWorkOffer, features: FeaturesPort = defaultFeaturesPort()) {
+    onDesignEdit?: (pieceCount: number) => void, returnVisit?: ReturnVisit, keepWork?: KeepWorkOffer, features: FeaturesPort = defaultFeaturesPort(),
+    catalog: CatalogPort = defaultCatalogPort()) {
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
         designCheckOn = features.on('design-check'), autoDesignOn = features.on('auto-design'), sketchOn = features.on('sketch'), { $ } = dom;
     const lifetime = createEditorLifetime(); lifetime.cleanup(() => dom.dispose());
@@ -258,7 +260,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             openCheck: () => { make?.act('make-done'); insight?.open(); }, refreshToolbar: () => refreshContextualToolbar(dom.$('#toolbar')), closePanels,
             assembly: features.on('assembly'), drawings: drawingsOn, designCheck: designCheckOn }) : undefined;
         // Sketch: a piece drawn from the front (Draw your own in Add furniture), or the selected one redrawn (its Sketch tool).
+        const offeredMaterials = catalog.offered('materials').map(entry => entry.item);
         const sketch = sketchOn ? createSketchWiring({ dom, lifetime, active: () => model.activeCabinet(), checkpoint: historyActions.checkpoint, toast: message => shell.toast(message), track,
+            materials: offeredMaterials,
             addPiece: size => inspector.addCabinet(false, 'regular', undefined, size) ? model.activeCabinet() : null,
             // Left as a piece added from Add furniture is: rebuilt, then framed by the same call.
             refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); camera.frameMobileInspector(true); }, closePanels }) : undefined;
@@ -266,7 +270,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
             plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
-            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features });
+            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, catalog });
         bindKitchenConstruction({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });

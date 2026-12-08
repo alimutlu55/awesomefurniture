@@ -1,4 +1,4 @@
-import { decorCatalog, getDecor, type TargetZone } from './decor-catalog';
+import { decorCatalog, findDecor, getDecor, type BoardDecorSKU, type TargetZone } from './decor-catalog';
 
 import { DEFAULT_HANDLE, HANDLE_FINISHES, HANDLE_KINDS, handleKind, handleSizeFits, type HandleFinish, type HandleKind, type HandleSize } from '../wardrobe/handles';
 // Handle finishes, kinds and sizes are the handle registry's (domain/wardrobe/handles.ts).
@@ -52,17 +52,19 @@ type BoardFinishDesign = {
   doors?: 'none' | 'hinged' | 'glass' | undefined; materials?: ConfiguredMaterialsState | undefined;
 };
 const boardZones = Object.keys(materialZoneFields) as TargetZone[];
-const boardGroups = boardZones.map(id => ({ id, choices: decorCatalog.filter(decor => decor.allowedZones.includes(id)) }));
 const kitchenOnlyZone = (zone: TargetZone) => zone === 'worktop' || zone === 'backsplash';
 
-export const boardFinishGroups = (design: BoardFinishDesign) =>
-  boardGroups.filter(group => design.product === 'kitchen' || !kitchenOnlyZone(group.id));
+export const boardFinishGroups = (design: BoardFinishDesign, items: readonly BoardDecorSKU[] = decorCatalog) =>
+  boardZones
+    .filter(zone => design.product === 'kitchen' || !kitchenOnlyZone(zone))
+    .map(id => ({ id, choices: items.filter(decor => decor.allowedZones.includes(id)) }));
 
 /** The same board finish edit used by the materials panel and by room-piece commands. */
 export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: string, id: string): D | null {
-  const finish = boardFinishGroups(design).find(g => g.id === group), decor = finish?.choices.find(choice => choice.id === id);
-  if (!finish || !decor) return null;
-  const zone = finish.id, materials = { ...resolveMaterials({ materials: design.materials, fin: design.fin ?? 'Oak' }) };
+  const zone = boardZones.find(z => z === group && (design.product === 'kitchen' || !kitchenOnlyZone(z)));
+  const decor = zone ? findDecor(id) : undefined;
+  if (!zone || !decor || !decor.allowedZones.includes(zone)) return null;
+  const materials = { ...resolveMaterials({ materials: design.materials, fin: design.fin ?? 'Oak' }) };
   const linked = (zone === 'carcass' || zone === 'fronts') && materials.linkedDecors;
   const compatible = decor.allowedZones.includes('carcass') && decor.allowedZones.includes('fronts');
   if (linked && compatible) materials.carcassDecorId = materials.frontDecorId = id;

@@ -19,7 +19,7 @@ import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
-import { appFeatures } from './audience';
+import { appCatalog, appFeatures } from './audience';
 import '../presentation/components/loading-state.css';
 
 const root=document.querySelector<HTMLElement>('#editor-root');
@@ -82,7 +82,7 @@ async function main(): Promise<void> {
  analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), visits.visit));
  const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
  const keepWork=keepWorkFor(url,session,visits,returnVisit);
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,catalog:appCatalog(),
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  startup.remove();
  await workspace.start();

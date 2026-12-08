@@ -41,6 +41,7 @@ import insightStylesheet from '../insight/insight.css?raw';
 import backdropStylesheet from './studio-backdrop.css?raw';
 import returnCardStylesheet from '../retention/return-card.css?raw';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
+import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
 export interface MountEditorOptions {
     root: HTMLElement;
@@ -64,13 +65,15 @@ export interface MountEditorOptions {
     backdrop?: 'paper' | 'scene' | undefined;
     /** Active business studio features; defaults to every public feature enabled. */
     features?: FeaturesPort | undefined;
+    /** Active business studio catalog's offered items; defaults to the platform catalog. */
+    catalog?: CatalogPort | undefined;
 }
 const markup = withPossessionFields(rawMarkup);
 const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
 export function mountEditor({
     root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics,
-    onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features = defaultFeaturesPort(),
+    onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features = defaultFeaturesPort(), catalog = defaultCatalogPort(),
 }: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
@@ -97,7 +100,7 @@ export function mountEditor({
     });
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
-        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features);
+        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, catalog);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             const back = dom.$('#designs-back');

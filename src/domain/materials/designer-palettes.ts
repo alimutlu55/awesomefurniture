@@ -1,6 +1,7 @@
 import type { ConfiguredMaterialsState } from './configured-materials';
+import type { BoardDecorSKU } from './decor-types';
 
-interface DesignerPalette {
+export interface DesignerPalette {
   readonly id: string; readonly name: string; readonly materials: ConfiguredMaterialsState;
   readonly kitchen?: Partial<ConfiguredMaterialsState>;
 }
@@ -24,3 +25,15 @@ export const designerPalettes: readonly DesignerPalette[] = [
   palette('classic-parisian', 'Classic Parisian', 'egger-h3309-st28', 'egger-w1000-st9',
     { frontProfile: 'micro_shaker', handleFinish: 'brushed_brass' }),
 ];
+
+const PALETTE_DECOR_FIELDS = ['carcassDecorId', 'frontDecorId', 'worktopDecorId', 'backingDecorId', 'drawerDecorId', 'backsplashDecorId'] as const;
+
+/** Palettes whose every named material (wardrobe and kitchen overrides) is present in `offered`. */
+export function offeredPalettes(offered: readonly BoardDecorSKU[]): DesignerPalette[] {
+  const ids = new Set(offered.map(item => item.id));
+  return designerPalettes.filter(entry =>
+    [entry.materials, entry.kitchen].every(group =>
+      !group || PALETTE_DECOR_FIELDS.every(field => !group[field] || ids.has(group[field]!)),
+    ),
+  );
+}

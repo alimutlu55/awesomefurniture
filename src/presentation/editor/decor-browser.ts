@@ -1,9 +1,15 @@
-import { decorBadge, type TargetZone } from '../../domain/materials/decor-catalog';
+import { decorBadge, decorCatalog, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../domain/materials/material-browser';
 import { bindLoadingImage } from '../components/loading-image';
 
 /** Each role keeps its own search/filter so switching zones never changes another role's selection. */
-export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title: string, select: (zone: TargetZone, id: string) => void) {
+export function appendDecorBrowser(
+  section: HTMLElement,
+  zone: TargetZone,
+  title: string,
+  select: (zone: TargetZone, id: string) => void,
+  materials: readonly BoardDecorSKU[] = decorCatalog,
+) {
   const doc = section.ownerDocument, search = doc.createElement('input');
   search.type = 'search'; search.className = 'decor-search'; search.placeholder = 'Search brand, code or colour: Egger, ST10, H1145, walnut';
   search.setAttribute('aria-label', `Search ${title.toLowerCase()} materials`);
@@ -15,7 +21,7 @@ export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title
   const render = () => {
     grid.replaceChildren();
     if (!shown()) return;
-    for (const sku of browseMaterials(zone, search.value, filter)) {
+    for (const sku of browseMaterials(materials, zone, search.value, filter)) {
       const button = doc.createElement('button');
       button.type = 'button'; button.className = 'decor-option'; button.dataset.decorZone = zone; button.dataset.decorId = sku.id;
       button.title = `${sku.name} · ${decorBadge(sku)}`;
@@ -38,7 +44,7 @@ export function appendDecorBrowser(section: HTMLElement, zone: TargetZone, title
     for (const pill of pills.querySelectorAll<HTMLElement>('button')) pill.setAttribute('aria-pressed', String(pill.dataset.materialFilter === filter));
   };
   for (const option of materialFilters) {
-    if (!browseMaterials(zone, '', option.id).length) continue;
+    if (!browseMaterials(materials, zone, '', option.id).length) continue;
     const pill = doc.createElement('button'); pill.type = 'button'; pill.textContent = option.label; pill.dataset.materialFilter = option.id;
     pill.onclick = () => { filter = option.id; render(); }; pills.appendChild(pill);
   }
