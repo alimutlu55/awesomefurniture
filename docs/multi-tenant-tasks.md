@@ -235,8 +235,8 @@ placeholders chosen so that every framework is exercised with values other than 
 | B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `develop`, 2026-12-07) |
 | B02 | Collection registry | 1 | B01 | M | Done (in `develop`, 2026-12-07) |
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `develop`, 2026-12-07) |
-| B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Handoff ready |
-| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | — |
+| B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
+| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Handoff ready |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | — |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | — |
 | B45 | Feature registry and switches | 1 | B05 | M | — |
@@ -490,6 +490,18 @@ into a registry before B26 and B45 add theirs.
 
 **Size** M · **Depends on** B03 · Handoff: `docs/handoffs/B04-resolve-catalog.md`
 
+**Status: done.** Pull request #47, merged into `develop` on 2026-12-08 (`81a7460`) and into the plan branch. Built:
+`src/domain/catalog/` (`profile-sections.ts` with the `studio`, `parameters` and `collections` entries,
+`parameters-section.ts`, `collections-section.ts`, `resolve-catalog.ts`, `platform-catalog.ts`, `profile-renames.ts`,
+`profile-shape.ts`), `domain/construction/former-keys.ts`, `formerKeys` on parameters, collections and slots, `kinds`
+on `resolveCollection`, `infrastructure/serialization/business-profile-migrations.ts` and the codec built from the
+sections (`PROFILE_SECTION_SCHEMAS`), with `profile-sections.test.ts`, `resolve-catalog.test.ts` and
+`business-profile-migrations.test.ts`. As built: the catalog reads `catalog.studio`, `catalog.parameters.get(key)` and
+`catalog.collections.get(key)`; a section whose choices are keyed entries gives its schema as `{ checkedEntries }` so one
+bad entry does not hide another's problems; the codec reports rename conflicts together with the schema's problems.
+Left for B05: the domain accepted any `schemaVersion`, `get` accepted any key at compile time, and the public business
+was `platform` here but `furnidraw` in B18 and B35.
+
 **Do.**
 - **The profile's sections become a registry first** (`src/domain/catalog/profile-sections.ts`).
   - B03 listed `studio`, `parameters` and `collections` by hand in the profile type and the codec. Each section is now
@@ -538,47 +550,47 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
 
 ### B05 Install the catalog; stamp new pieces
 
-**Size** L · **Depends on** B04 · **Run** `npm run check`
+**Size** L · **Depends on** B04 · **Run** `npm run check` · Handoff: `docs/handoffs/B05-install-and-stamp.md`
 
-**Do.** (Investigation §4.2, option A.)
-- Resolve these B04 review notes before installing the catalog:
-  - Have `resolveCatalog` reject any version other than `CURRENT_PROFILE_VERSION` at `schemaVersion`, including for callers
-    that bypass the codec.
-  - Type the public catalog's parameter lookup with keys from `PARAMETERS` so typos fail typecheck. Preserve lookups
-    for custom registries.
-  - Choose one public business ID and use it in both `platformCatalog()` and the B35 directory. B04 uses `platform`
-    and B35 specifies `furnidraw`.
-- `src/domain/catalog/active-catalog.ts`: `installCatalog(catalog)` once per page or worker, and `activeCatalog()`;
-  with nothing installed it uses the public app's catalog, so tests and agents keep working. Installing a different
-  business a second time throws.
-- `param()` and `pieceConstruction()` use the installed business's defaults between the saved value and the fallback.
-  The business's default is per furniture kind (B03) and is used only where it lies inside the piece's own range
-  (`parameterRange`); otherwise the fallback applies, and a test covers it.
-  - Fallbacks that read another parameter must read the business-aware value: `shelfThickness` falls back to
-    `CARCASS_THICKNESS.saved ?? CARCASS_THICKNESS.fallback` (`board-parameters.ts`), which would skip a business's
-    carcass default on a piece that is not stamped.
-  - A default for a thickness whose fallback is the material's stock (`frontThickness`, `worktopThickness`, D4) is
-    stamped as given. The D4 tasks reconcile it with the stocks the material comes in.
-- Route the existing lookups through it: `getDecor` and the readers of `decorCatalog`; `hardware`,
-  `requireHardware`, `hardwareByCategory`; handles; `piecePreset`; `furnitureModule` and `FURNITURE`; the furniture
-  taxonomy. Constant arrays that a business can narrow become functions or getters (renames in separate move commits).
-  Import-time values that a business can change become lazy (`contextual-actions.js`, users of `PIECE_PRESET_IDS` and
-  `HANDLE_KINDS`).
-- **Stamp (D3).** When the installed catalog is not the public app's, every place that creates a piece (Add furniture,
-  starter links, kitchen units, presets, sketch, design specs, Auto design) writes the business's values for every
-  parameter with the `piece` level into the new piece. One function does it; the creators call it.
-- `src/app/editor.ts` installs the public catalog explicitly. The planner worker (`planner-worker-client.ts`,
-  `planner-worker.ts`) receives the profile with its first message and installs it before planning.
+**Do.**
+- B04's notes:
+  - `resolveCatalog` refuses any version but the current one;
+  - `get(key)` takes only registry keys;
+  - the public business is `furnidraw` everywhere (`PUBLIC_BUSINESS`).
+- `src/domain/catalog/active-catalog.ts`:
+  - `installCatalog({ business, profile })` once per runtime: the same one again is a no-op, a different one throws;
+  - `activeCatalog()`, which falls back to the public catalog;
+  - `installedCatalogSource()` for the workers.
+  `src/app/editor.ts` installs the public catalog. The planner worker and the spec worker (which builds the welcome's
+  pieces) install the page's catalog from their first message.
+- **Business values reach a piece only by being written into it (D3).** `param()` is read only by the kitchen Size
+  fields and `pieceConstruction()` by nothing: the model is built from the design's own fields. So `param()` stays
+  `saved ?? fallback`, and a business default reaches the model only through stamping.
+- **A parameter and a library slot know how they are set.**
+  - `assign(design, value)` on every parameter with the `business` level. The piece-level code moves out of the
+    commands (the plinth raises the unit; board stock refits with `fitPanelThickness`, moved to the domain).
+  - `assign(design, id)` on every slot with a field on the design. A slot without one refuses a business default (the
+    hinge, until B21).
+- **Stamp.** `stampNewPiece(design)`:
+  - writes the business's slot defaults, then its parameter defaults inside the piece's own range; skips are reported;
+  - is called where pieces are created: the new wardrobe behind `addCabinet`, kitchen units, fillers and covers, and
+    reset;
+  - is never called for copies;
+  - does nothing on the public app.
+  A test finds every creation call by search and classifies it.
+- **Shelf thickness** (*behaviour change*): a saved shelf thickness is dropped only when it equals the piece's own board
+  stock, so 18 mm shelves under 19 mm boards save.
+- **Lookups are routed in each library's task** (B19–B24), together with its own items and offered pickers, not here.
+  Platform items are all known, so routing them alone changes nothing.
 
 **Acceptance criteria.**
-- [ ] Golden, baseline, buildability, assembly-plan and engine tests pass **without re-recording**.
-- [ ] With `minimal` installed in a fresh process, a platform material still resolves (known) while offered lists are
-      narrowed.
-- [ ] Under `kitchen-studio`, a new unit is saved with its plinth; changing the profile's default afterwards leaves
-      that unit's plinth unchanged. On the public app, a new unit's saved JSON is byte-identical to today's.
-- [ ] A test lists every piece creator (found by searching for the creation functions) and checks each one stamps.
-- [ ] A second, different install throws; the same one twice is a no-op. Auto design in the worker uses the installed
-      catalog (test with a fake worker scope).
+- [ ] Golden, baseline, buildability, assembly-plan and engine tests pass **without re-recording**; on the public app a
+      new piece is deep-equal to today's.
+- [ ] Under `kitchen-studio`, a new unit is saved with its plinth; a copy keeps its source's; `param()` reads the saved
+      value whatever catalog is active.
+- [ ] Every business parameter and every settable slot round-trips through `assign`.
+- [ ] Every creation point is found by search and classified; each stamping point has a behaviour test.
+- [ ] A second, different install throws; the same one twice is a no-op; both workers install before their first job.
 
 **Verify.** `npm run check`; `scripts/check-add-item-flow.cjs`.
 
@@ -588,7 +600,7 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
 
 **Do.** Extend `scripts/check-architecture.mjs` and add `tests/architecture/configurability.test.ts`:
 - **No business code.** Fail on comparisons with a business id or slug in `src/`; `b:<business>:` ids outside
-  `src/domain/catalog/`; `installCatalog` outside `src/app/` and the planner worker; `activeCatalog()` in
+  `src/domain/catalog/`; `installCatalog` outside `src/app/` and the two workers (`planner-worker.ts`, `spec-worker.ts`); `activeCatalog()` in
   `src/infrastructure/` and Worker code (`src/app/worker.ts`, `api-router.ts`), which serve many businesses and receive
   the catalog as a parameter.
 - **Constants ratchet.** The guard **counts, when it is created**, per file, the non-import lines naming each construction
@@ -889,8 +901,10 @@ parameters or are classified as fixed with a reason. **Refresh the `wardrobe-pla
   their ids keep resolving to the same stock, so saved designs open unchanged.
 - Every place that lists materials reads the collection's **offered** items per zone: the Finish panel and decor browser
   (`material-panel.ts`, `decor-browser.ts`, `domain/materials/material-browser.ts`), designer palettes
-  (`designer-palettes.ts`: a palette whose materials are not all offered is hidden). New pieces use the zone defaults
-  (`defaultMaterials` in `configured-materials.ts`, `default-design.ts`, `kitchen-design.ts`).
+  (`designer-palettes.ts`: a palette whose materials are not all offered is hidden). New pieces take the zone defaults
+  through the slots' `assign` (B05).
+- Every lookup of a material by id (`getDecor`, the readers of `decorCatalog`) asks `activeCatalog()`'s **known**
+  materials, so own materials resolve wherever a platform one does.
 - **Own materials** in the collection's fields: name, code, supplier as free text (`BoardManufacturer` stays for
   platform data), construction, stocks, grain direction, appearance values, texture and swatch as `asset:` references,
   and a short description of how it looks for AI images (today's `aiPromptDescriptor`, read by `decor-prompt-manifest.ts`
@@ -920,7 +934,7 @@ parameters or are classified as fixed with a reason. **Refresh the `wardrobe-pla
 styles and profiles (`FRONT_STYLES`, `frontProfile` in `materials-schema.ts:14`), front overlays (`FRONT_OVERLAYS`),
 glass styles, material families (`DecorCategory`, `MATERIAL_FAMILIES`). Own items: a finish by name, code and colour or
 texture; a front profile by name, code and the platform profile geometry it uses; a family by name. The pickers show only
-offered items.
+offered items, and every lookup by id asks `activeCatalog()`'s known items.
 - Sliding doors: what carries the leaves (`SLIDING_CARRIAGES`), how a leaf is built (`SLIDING_LEAF_BUILDS`: board or
   aluminium frame) and how it is split (`PANEL_LAYOUTS`), all in `sliding-doors.ts`, become collections, so a business
   without aluminium frames does not offer them.
@@ -961,6 +975,8 @@ offered items.
   piece's choice where they use the platform's today (`wardrobe/hinges.ts`, `make/make-hardware.ts`,
   `wardrobe/drawer-runners.ts`, `wardrobe/drawer-mechanism.ts`).
 - **Own handles** within a platform handle kind and its sizes.
+- `hardware`, `requireHardware`, `hardwareByCategory` and the handle lookups (`HANDLE_KINDS` becomes lazy) ask
+  `activeCatalog()`'s known items. The hinge slot gains its `assign` (B05), so a business's default hinge is stamped.
 - A fitting that needs an accessory the business does not offer (a cargo pull-out without a pull-out mechanism, a
   lift-up door without a lift fitting) is not offered in Add item, by asking the fitting's hardware, never by listing
   kinds.
@@ -1007,6 +1023,7 @@ offered items.
 - The business allows interior fittings (`FITTINGS`), kitchen unit types (`KITCHEN_UNITS`), kitchen presets
   (`KITCHEN_PRESETS`) and piece presets (`PIECE_PRESETS`); Add item, the Cabinets panel (`kitchen-panel.ts`) and starter
   links show only those.
+- `piecePreset`, `PIECE_PRESET_IDS` (made lazy), the kitchen unit and preset lookups ask `activeCatalog()`'s known items.
 - **Own presets as data**: a furniture kind, sizes inside the parameter ranges, fittings by bay or section, fronts and
   defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B32).
 - Own unit types: a platform unit type with the business's name, code and default sizes and fittings.
@@ -1027,7 +1044,8 @@ offered items.
 
 **Do.** Furniture kinds (`FURNITURE`) and categories (`FURNITURE_CATEGORIES`, `ROOMS`) as collections: the business
 offers kinds and categories, renames categories and places its own presets in them. The Add sheet
-(`furniture-catalog.ts`) hides empty categories.
+(`furniture-catalog.ts`) hides empty categories. `furnitureModule`, `FURNITURE`'s offered list, the taxonomy and the
+import-time menus of `contextual-actions.js` (made lazy) ask `activeCatalog()`.
 Wardrobe shapes (`SHAPE_TEMPLATES`: regular, sloped, stepped, under-stairs, recessed, attic, around a window, custom) are a
 collection too: a business that does not build attic or under-stairs pieces does not offer them, and the starter links
 (`STARTER_WARDROBE_SHAPES`, `project/starter-design.ts`) offer only offered shapes. A saved shaped design still opens.
