@@ -1,6 +1,6 @@
 import { decorCatalog, findDecor, getDecor, type BoardDecorSKU, type TargetZone } from './decor-catalog';
 
-import { DEFAULT_HANDLE, HANDLE_FINISHES, HANDLE_KINDS, handleKind, handleSizeFits, type HandleFinish, type HandleKind, type HandleSize } from '../wardrobe/handles';
+import { DEFAULT_HANDLE, HANDLE_FINISHES, findHandleKind, handleSizeFits, type HandleFinish, type HandleSize } from '../wardrobe/handles';
 // Handle finishes, kinds and sizes are the handle registry's (domain/wardrobe/handles.ts).
 export { HANDLE_FINISHES, type HandleFinish };
 /** The metals of the interior fittings (rails, brackets), and the colour their swatch and the 3D view give each. */
@@ -16,7 +16,7 @@ export interface ConfiguredMaterialsState {
   frontDecorId: string;
   handleFinish: HandleFinish;
   /** The handle's kind and size (handles.ts); absent: a 128 mm bar, as every design saved before handles had a kind. */
-  handleKind?: HandleKind | undefined;
+  handleKind?: string | undefined;
   handleSize?: HandleSize | undefined;
   internalAccessoryFinish: AccessoryFinish;
   worktopDecorId?: string | undefined;
@@ -97,13 +97,13 @@ export function withAccessoryFinish<D extends BoardFinishDesign>(design: D, fini
 
 /** The handle's size falls back to 128 mm where offered, else the kind's first size. */
 export function withHandle<D extends BoardFinishDesign>(design: D, id: string, size?: HandleSize): D | null {
-  const kind = HANDLE_KINDS.find(key => key === id);
-  if (!kind) return null;
-  const sizes = handleKind(kind).sizes as readonly HandleSize[];
-  const next = handleSizeFits(kind, size) ? size : sizes.includes(DEFAULT_HANDLE.size) ? DEFAULT_HANDLE.size : sizes[0];
+  const def = findHandleKind(id);
+  if (!def) return null;
+  const sizes = def.sizes as readonly HandleSize[];
+  const next = handleSizeFits(def, size) ? size : sizes.includes(DEFAULT_HANDLE.size) ? DEFAULT_HANDLE.size : sizes[0];
   const { handleKind: _kind, handleSize: _size, ...rest } = resolveMaterials(design);
-  const plain = kind === DEFAULT_HANDLE.kind && next === DEFAULT_HANDLE.size;
-  return { ...design, materials: { ...rest, ...(plain ? {} : { handleKind: kind, ...(next === undefined ? {} : { handleSize: next }) }) } };
+  const plain = def.key === DEFAULT_HANDLE.kind && next === DEFAULT_HANDLE.size;
+  return { ...design, materials: { ...rest, ...(plain ? {} : { handleKind: def.key, ...(next === undefined ? {} : { handleSize: next }) }) } };
 }
 
 export const hardwareDescription = (finish: HandleFinish) => finish === 'handleless_tip_on'

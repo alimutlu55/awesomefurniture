@@ -4,7 +4,7 @@ import {
 } from '../../domain/materials/configured-materials';
 import { getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { designerPalettes } from '../../domain/materials/designer-palettes';
-import { type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorState } from '../projects/editor-scene';
 import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
@@ -79,7 +79,7 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     }
     /** The handle's kind and size: a size the kind does not come in becomes 128 mm where it comes in that, else its first;
      * the 128 mm bar every design starts with is not written down. One undo step. */
-    function setHandle(kind: HandleKind, size?: HandleSize) {
+    function setHandle(kind: string, size?: HandleSize) {
         const next = withHandle(getDesign(), kind, size);
         if (!next) return false;
         run(() => { getDesign().materials = next.materials; });

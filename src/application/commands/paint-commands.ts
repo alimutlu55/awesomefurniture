@@ -1,7 +1,7 @@
 import type { EditorScene } from '../projects/editor-scene';
 import type { TargetZone } from '../../domain/materials/decor-catalog';
 import type { AccessoryFinish, HandleFinish } from '../../domain/materials/configured-materials';
-import { DEFAULT_HANDLE, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { DEFAULT_HANDLE, type HandleSize } from '../../domain/wardrobe/handles';
 import { createDesignCommands } from './design-commands';
 
 type PieceCommands = ReturnType<typeof createDesignCommands>;
@@ -12,10 +12,10 @@ export type PaintChange =
   | { readonly kind: 'decor'; readonly zone: TargetZone; readonly id: string }
   | { readonly kind: 'palette'; readonly id: string }
   | { readonly kind: 'handleFinish'; readonly finish: HandleFinish }
-  | { readonly kind: 'handle'; readonly handle: HandleKind; readonly size?: HandleSize | undefined }
+  | { readonly kind: 'handle'; readonly handle: string; readonly size?: HandleSize | undefined }
   | { readonly kind: 'accessory'; readonly finish: AccessoryFinish }
   /** A handle's finish and style together, as the Handles part shows them. */
-  | { readonly kind: 'handles'; readonly finish: HandleFinish; readonly handle: HandleKind; readonly size?: HandleSize | undefined };
+  | { readonly kind: 'handles'; readonly finish: HandleFinish; readonly handle: string; readonly size?: HandleSize | undefined };
 
 /** Puts the change on one piece through its own appearance command, so the piece keeps its own rules. */
 function put(piece: PieceCommands, change: PaintChange) {
@@ -75,7 +75,7 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     paintAllPalette: (id: string) => painted(everyPiece(p => p.applyDesignerPalette(id)), 'Palette applied'),
     setAllLinkedDecors: (linked: boolean) => everyPiece(p => p.setLinkedDecors(linked)),
     setAllHandleFinish: (finish: HandleFinish) => everyPiece(p => p.setHandleFinish(finish)),
-    setAllHandles: (kind: HandleKind, size?: HandleSize) => everyPiece(p => p.setHandle(kind, size)),
+    setAllHandles: (kind: string, size?: HandleSize) => everyPiece(p => p.setHandle(kind, size)),
     setAllAccessoryFinish: (finish: AccessoryFinish) => everyPiece(p => p.setAccessoryFinish(finish)),
     /** Every other piece takes the active piece's boards, handles and fittings' finish: its whole look, in one step. */
     matchAllToActive(): number {

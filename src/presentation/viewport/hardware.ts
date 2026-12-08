@@ -152,8 +152,7 @@ export function makeFittingHandleMesh(piece: MakePiece, f: Fitting, at: THREE.Ve
   const door = board ? board.stock === 'door' : piece.holes.some(h => h.kind === 'handle' && Math.abs(h.at[0] - f.at[0]) < .01 && Math.abs(h.at[1] - f.at[1]) > 1);
   const run = board ? (door ? board.y1 - board.y0 : board.x1 - board.x0) : 60;
   const raw = f.size ?? '128';
-  const matched = HANDLES.find(h => raw.startsWith(h.name));
-  const kind = matched ?? handleKind('bar');
+  const kind = f.item ? handleKind(f.item) : (HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind('bar'));
   const numMatch = /(\d+)$/.exec(raw);
   const size: HandleSize | undefined = raw.includes('full height') ? 'full' : numMatch ? Number(numMatch[1]) : (kind.sizes[0] as HandleSize | undefined);
   const mesh = handleMesh({ kind, size, finish: 'brushed_brass', none: false }, run, material, door) ?? new THREE.Group();
@@ -170,15 +169,15 @@ export function handleMesh(handle: ReturnType<typeof resolveHandle>, run: number
   const { kind, size } = handle, span = size === 'full' ? Math.max(4, run - 10) : size === undefined ? 0 : size / 10;
   const box = (w: number, h: number, d: number, z: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.z = z; return m; };
   let group: THREE.Group;
-  if (kind.key === 'bar' || kind.key === 'full') group = barPull(span + 3.2, material, true);
+  if (kind.role === 'bar' || kind.role === 'full') group = barPull(span + 3.2, material, true);
   else {
     group = new THREE.Group();
-    if (kind.key === 'knob') {
+    if (kind.role === 'knob') {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 2, 10), material), head = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 10), material);
       post.rotation.x = Math.PI / 2; post.position.z = 1; head.position.z = 2.4; head.scale.z = .7;
       group.add(post, head);
-    } else if (kind.key === 'recessed') group.add(box(2.4, span + 2, .1, .05));
-    else { const proud = Math.max(.2, kind.projectionMm / 10); group.add(box(EDGE_LIP_CM, kind.key === 'profile' ? run : span + 2, proud, proud / 2)); }
+    } else if (kind.role === 'recessed') group.add(box(2.4, span + 2, .1, .05));
+    else { const proud = Math.max(.2, kind.projectionMm / 10); group.add(box(EDGE_LIP_CM, kind.role === 'profile' ? run : span + 2, proud, proud / 2)); }
   }
   if (!vertical) group.rotation.z = Math.PI / 2;
   group.traverse(o => { o.castShadow = true; });
