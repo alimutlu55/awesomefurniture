@@ -238,7 +238,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `develop`, 2026-12-07) |
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08). B06 completed the stamping follow-ups. |
-| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | As built on `claude/biz-B06-guards` |
+| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `develop`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | — |
 | B45 | Feature registry and switches | 1 | B05 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
@@ -606,7 +606,7 @@ A filler added first follows the same plinth and height defaults as a base unit.
 
 **Size** M · **Depends on** B05 · Handoff: `docs/handoffs/B06-guards.md`
 
-**Status: As built.** The baseline records 245 identifier-use lines across 81 files, 33 planned constants,
+**Status: done.** Pull request #49, merged into `develop` and the plan branch on 2026-12-08 (`7e304a9`). The baseline records 245 identifier-use lines across 81 files, 33 planned constants,
 and 77 closed collection lists. The classifier covers 56 exported numbers in 23 files and 127 lists overall
 (77 collection entries and 50 platform entries). The measured source counts differ from the handoff for
 `PANEL` (140 lines in 60 files), `PLINTH` (20/15), `STOCK` (15/8), `FRONT_REVEALS_MM` (8/4),
