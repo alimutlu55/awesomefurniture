@@ -26,16 +26,13 @@ function checkFeature(
   audience: FeatureAudience,
   piece: FeaturePiece | undefined,
   registry: readonly Feature[],
-  seen: Set<string>,
 ): boolean {
-  if (seen.has(key)) return false;
   const entry = registry.find(item => item.key === key);
   if (!entry) return false;
   if (piece && entry.appliesTo && !entry.appliesTo(piece)) return false;
   const resolved = catalog.features.get(key);
   if (!resolved.agreed || !resolved[audience]) return false;
-  seen.add(key);
-  return entry.requires.every(req => checkFeature(catalog, req, audience, piece, registry, seen));
+  return entry.requires.every(req => checkFeature(catalog, req, audience, piece, registry));
 }
 
 /** Whether a feature is on for this catalog, audience and (optional) furniture piece. Pure, Worker-safe. */
@@ -46,7 +43,7 @@ export function featureOn<Key extends string = FeatureKey>(
   piece?: FeaturePiece,
   registry: readonly Feature[] = FEATURES,
 ): boolean {
-  return checkFeature(catalog, key, audience, piece, registry, new Set());
+  return checkFeature(catalog, key, audience, piece, registry);
 }
 
 /** The set of features switched on for this catalog, audience and (optional) furniture piece. */

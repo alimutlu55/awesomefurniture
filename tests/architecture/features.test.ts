@@ -133,6 +133,21 @@ test('featureOn checks platform, appliesTo, agreement, audience and requires', (
   assert.ok(limitedAgreement.catalog.notes.some(n => n.path === 'features.assembly.staff'));
 });
 
+test('featureOn resolves diamond dependency graphs when two requirements share a dependency', () => {
+  const shared = defineFeature({ key: 'base', label: 'Base', help: 'Base.', defaultFor: { clients: true, staff: true }, surfaces: {} });
+  const branch = defineFeature({ key: 'branch', label: 'Branch', help: 'Branch.', requires: ['base'], defaultFor: { clients: true, staff: true }, surfaces: {} });
+  const combined = defineFeature({ key: 'combined', label: 'Combined', help: 'Combined.', requires: ['base', 'branch'], defaultFor: { clients: true, staff: true }, surfaces: {} });
+  const registry = featureRegistry([shared, branch, combined]).FEATURES;
+
+  const allOn = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: registry } });
+  assert.ok(allOn.ok);
+  assert.equal(featureOn(allOn.catalog, 'combined', 'clients', undefined, registry), true);
+
+  const baseOff = resolveCatalog({ schemaVersion: 1, features: { base: { clients: false } } }, { business: 'biz', registries: { features: registry } });
+  assert.ok(baseOff.ok);
+  assert.equal(featureOn(baseOff.catalog, 'combined', 'clients', undefined, registry), false);
+});
+
 test('switching on a feature while something it requires is off is a profile problem naming both', () => {
   const result = resolveCatalog({
     schemaVersion: 1,
