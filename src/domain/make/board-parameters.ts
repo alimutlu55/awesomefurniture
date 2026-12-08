@@ -9,15 +9,14 @@ import { fitPanelThickness } from './panel-thickness';
  * fixed 18 mm stock for now (carcass.ts), so both settings apply to wardrobes and storage pieces only.
  */
 
-/** The supported range for common carcass stock with the model's 40 mm plinth screws, when the whole wardrobe's stock is set. */
-const WARDROBE_STOCK_MAX_MM = 28;
 const wardrobe = (design: { product?: string | undefined }) => design.product !== 'kitchen';
 export const CARCASS_THICKNESS = defineParameter({
   key: 'carcassThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'boards', label: 'Panel thickness',
+  boards: ['side', 'partition', 'top', 'base'],
   saved: d => wardrobe(d) ? constructionOf(d).panelThicknessMm : undefined,
   fallback: () => DEFAULT_BOARD_MM,
   assign: (design, panelThicknessMm) => {
-    if (!wardrobe(design) || !validBoardMillimetres(panelThicknessMm) || panelThicknessMm > WARDROBE_STOCK_MAX_MM) return null;
+    if (!wardrobe(design) || !validBoardMillimetres(panelThicknessMm)) return null;
     const candidate = structuredClone(design);
     const { joints, back } = constructionOf(design);
     candidate.construction = { joints, back, panelThicknessMm };
@@ -26,13 +25,13 @@ export const CARCASS_THICKNESS = defineParameter({
     if (JSON.stringify(candidate) === JSON.stringify(design)) return candidate;
     return fitPanelThickness(design, candidate);
   },
-  range: (_, platform) => ({ min: platform.min, max: Math.min(platform.max, WARDROBE_STOCK_MAX_MM) }),
   appliesTo: wardrobe,
 });
 
 /** A shelf or divider can set its own thickness (`thicknessMm`): a local override of this value, checked against the same range. */
 export const SHELF_THICKNESS = defineParameter({
   key: 'shelfThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece', 'part'], group: 'boards', label: 'Panel thickness',
+  boards: ['shelf'],
   saved: d => wardrobe(d) ? constructionOf(d).shelfThicknessMm : undefined,
   fallback: d => CARCASS_THICKNESS.saved(d) ?? CARCASS_THICKNESS.fallback(d),
   assign: (design, shelfThicknessMm) => {

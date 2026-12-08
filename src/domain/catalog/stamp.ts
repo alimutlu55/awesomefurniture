@@ -1,4 +1,4 @@
-import { PARAMETERS, parameterRange, type ParameterKey } from '../construction/parameters';
+import { PARAMETERS, type ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { activeCatalog } from './active-catalog';
@@ -28,9 +28,9 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()): 
 
   for (const entry of PARAMETERS) {
     const { key, assign } = entry;
-    const value = catalog.parameters.get(key).defaultFor(kind);
+    const setting = catalog.parameters.get(key), value = setting.defaultFor(kind);
     if (value === undefined || !assign || !entry.appliesTo(design)) continue;
-    const { min, max } = parameterRange(design, key);
+    const { min, max } = setting.rangeFor(design);
     if (value < min || value > max) {
       skipped.push({ key, value, reason: 'outside-range' });
       continue;

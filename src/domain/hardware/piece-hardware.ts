@@ -47,7 +47,7 @@ export function pieceHardware(design: EditorDesign): readonly HardwareEntry[] {
   }
 
   const { fronts, inside } = piecefronts(design);
-  const made = fronts.filter(front => !front.own);
+  const made = fronts.filter(front => !front.own && front.opens !== 'open');
   const hinged = made.filter(front => front.opens === 'side' && !front.label);
   if (hinged.length) entries.add(PLATE_ENTRY);
   if (hinged.some(front => !(front.glass ?? hasGlassFronts(design)))) entries.add(HINGE_ENTRY);

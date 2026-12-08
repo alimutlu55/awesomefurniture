@@ -1,5 +1,6 @@
 import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { DrawingInput, PlacedPiece } from '../room-pieces';
+import { hardwareThickness } from './hardware-thickness';
 import { leafSize } from './leaf-size';
 import { shelfSpan } from './shelf-span';
 import { hangingDepth } from './hanging-depth';
@@ -19,6 +20,7 @@ export type Rule = (input: DrawingInput, pieces: readonly PlacedPiece[]) => Manu
 
 export const RULES: readonly Rule[] = [
   leafSize,
+  hardwareThickness,
   shelfSpan,
   hangingDepth,
   stockSize,

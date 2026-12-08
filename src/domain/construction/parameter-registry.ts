@@ -1,3 +1,5 @@
+import type { HardwareEntry, MountTarget } from '../hardware/hardware-types';
+import { rangeForParameter } from './parameter-limits';
 import { checkFormerKeys } from './former-keys';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
@@ -25,6 +27,8 @@ export interface ParameterDefinition<Key extends string = string> {
   /** What the saved format and the domain accept. A business may only choose inside it. */
   readonly platform: PlatformRange;
   readonly levels: readonly ParameterLevel[];
+  /** Hardware fixing into these board roles can narrow the range. */
+  readonly boards?: readonly MountTarget[];
   /** The value the design saved, read where it is saved today; undefined when it saved none. */
   readonly saved: (design: ParameterDesign) => number | undefined;
   /** The value when nothing is saved: today's own function, never a retyped number. */
@@ -56,14 +60,21 @@ export function defineParameter<const Key extends string>(definition: ParameterD
   if (definition.levels.includes('business') && !definition.assign) {
     throw new Error(`Parameter ${definition.key}: the business level requires assign`);
   }
-  return Object.freeze({ ...definition, field: definition.field ?? true, belowMin: definition.belowMin ?? 'reject' });
+  const { assign, boards } = definition;
+  const checkedAssign = assign && boards?.length ? (design: ParameterDesign, value: number) => {
+    const { min, max } = rangeForParameter(definition, design);
+    return value >= min && value <= max ? assign(design, value) : null;
+  } : assign;
+  return Object.freeze({ ...definition, ...(checkedAssign ? { assign: checkedAssign } : {}), field: definition.field ?? true, belowMin: definition.belowMin ?? 'reject' });
 }
 
 export const toMillimetres = (value: number, unit: ParameterUnit) => unit === 'mm' ? value : Math.round(value * 100) / 10;
 export const fromMillimetres = (mm: number, unit: ParameterUnit) => unit === 'mm' ? mm : Math.round(mm * 10) / 100;
 
 /** Lookups over a list of entries. `parameters.ts` binds the platform's list; a test binds its own. */
-export function parameterRegistry<const List extends readonly Parameter[]>(list: List) {
+export function parameterRegistry<const List extends readonly Parameter[]>(
+  list: List, hardwareFor?: (design: ParameterDesign) => readonly HardwareEntry[],
+) {
   const keys = list.map(p => p.key);
   if (new Set(keys).size !== keys.length) throw new Error('Two parameters share a key');
   checkFormerKeys('Parameters', list);
@@ -78,11 +89,8 @@ export function parameterRegistry<const List extends readonly Parameter[]>(list:
     const entry = parameter(key);
     return entry.saved(design) ?? entry.fallback(design);
   };
-  /** The range this piece's field offers: the platform range narrowed by the entry's rule. */
-  const parameterRange = (design: ParameterDesign, key: Key): ParameterRange => {
-    const { platform, range } = parameter(key);
-    return range ? range(design, { min: platform.min, max: platform.max }) : { min: platform.min, max: platform.max };
-  };
+  /** The range this piece's field offers, after the entry rule and hardware limits. */
+  const parameterRange = (design: ParameterDesign, key: Key) => rangeForParameter(parameter(key), design, hardwareFor);
   const applies = (design: ParameterDesign, key: Key) => parameter(key).appliesTo(design);
   return { PARAMETERS: list, parameter, param, parameterRange, applies };
 }

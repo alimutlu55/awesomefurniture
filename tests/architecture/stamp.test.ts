@@ -51,7 +51,7 @@ test('the public catalog leaves fresh pieces and neighbour-matched parts the sam
 test('defaults that do not fit are skipped without changing the piece', () => {
   const result = resolveCatalog({
     schemaVersion: 1,
-    parameters: { plinthHeight: { defaults: { kitchen: 30 } }, carcassThickness: { defaults: { wardrobe: 28 } } },
+    parameters: { plinthHeight: { defaults: { kitchen: 30 } }, carcassThickness: { defaults: { wardrobe: 25 } } },
   }, { business: 'test-shop' });
   assert.ok(result.ok);
   const kitchen = createKitchenDesign('base');
@@ -60,9 +60,9 @@ test('defaults that do not fit are skipped without changing the piece', () => {
     design: kitchen, skipped: [{ key: 'plinthHeight', value: 30, reason: 'outside-range' }],
   });
 
-  const wardrobe = { ...createInitialDesign(), w: 60, h: 140,
-    shape: { template: 'custom' as const, top: [{ x: 0, y: 120 }, { x: 54.8, y: 120 }, { x: 54.8, y: 140 }, { x: 60, y: 140 }] } };
+  const wardrobe = { ...createInitialDesign(), w: 70, h: 220,
+    secs: [[{ k: 'sdrawer' as const, h: 12, y: 30 }], [], [], [], [], []] };
   assert.deepEqual(stampNewPiece(wardrobe, result.catalog), {
-    design: wardrobe, skipped: [{ key: 'carcassThickness', value: 28, reason: 'does-not-fit' }],
+    design: wardrobe, skipped: [{ key: 'carcassThickness', value: 25, reason: 'does-not-fit' }],
   });
 });

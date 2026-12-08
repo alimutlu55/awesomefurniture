@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { parameterRegistry } from '../../src/domain/construction/parameter-registry';
+import { PARAMETERS, param, parameter, parameterRange } from '../../src/domain/construction/parameters';
+import { CONFIRMAT_ENTRY } from '../../src/domain/hardware/hardware-registry';
+import { parameterDesigns } from '../fixtures/parameter-designs';
+import { wardrobe } from './rule-fixtures';
+
+const pieces = [
+  ['wardrobe', wardrobe({})],
+  ['wardrobe-drawers', wardrobe({ secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []] })],
+  ...Object.entries(parameterDesigns()).filter(([name]) => name.startsWith('unit:') || name.includes('-preset:')),
+] as const;
+
+test('the public range table narrows the old ranges and includes every new piece value', () => {
+  const legacy = JSON.parse(readFileSync('tests/fixtures/parameter-baseline.json', 'utf8'));
+  const table = Object.fromEntries(pieces.map(([name, design]) => [
+    name, Object.fromEntries(PARAMETERS.filter(entry => entry.appliesTo(design)).map(entry => {
+      const { key } = entry;
+      const before = legacy[name.startsWith('wardrobe') ? 'wardrobe:default' : name][key].range;
+      const after = parameterRange(design, key), value = param(design, key);
+      assert.ok(after.min >= before.min && after.max <= before.max, `${name} ${key}: range widened`);
+      assert.ok(value >= after.min && value <= after.max, `${name} ${key}: initial value ${value} outside ${after.min}–${after.max}`);
+      return [key, { before, after }];
+    })),
+  ]));
+  assert.deepEqual(table, JSON.parse(readFileSync('tests/fixtures/parameter-limits.json', 'utf8')));
+});
+
+test('the connector caps wardrobe stock, and assignments refuse thicker boards', () => {
+  const design = wardrobe({});
+  assert.deepEqual(parameterRange(design, 'carcassThickness'), { min: 18, max: 25, limitedBy: { max: 'confirmat' } });
+  assert.equal(parameter('carcassThickness').assign!(design, 26), null);
+  assert.equal(parameter('shelfThickness').assign!(design, 26), null);
+});
+
+test('conflicting hardware limits keep both entries and the empty range', () => {
+  const entries = [{ ...CONFIRMAT_ENTRY, key: 'thick-only',
+    rules: { ...CONFIRMAT_ENTRY.rules, boardThicknessMm: { min: 30, max: 40, standard: [30] } } }, CONFIRMAT_ENTRY];
+  const registry = parameterRegistry([parameter('carcassThickness')], () => entries);
+  assert.deepEqual(registry.parameterRange(wardrobe({}), 'carcassThickness'),
+    { min: 30, max: 25, limitedBy: { min: 'thick-only', max: 'confirmat' } });
+});

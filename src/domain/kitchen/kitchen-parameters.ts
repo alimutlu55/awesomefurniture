@@ -82,6 +82,7 @@ export const FRONT_THICKNESS = defineParameter({
   key: 'frontThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Front thickness', belowMin: 'raise',
   /** The thinnest front is 4 mm glass; 5 cm is a framed or solid-wood door. */
   platform: { min: .4, max: 5, step: CM },
+  boards: ['front', 'door'],
   assign: (design, frontThickness) => ({ ...design, frontThickness }),
   saved: d => d.frontThickness,
   fallback: d => kitchenFrontThickness({ ...d, frontThickness: undefined }),
