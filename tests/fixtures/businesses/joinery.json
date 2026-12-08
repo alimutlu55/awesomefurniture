@@ -51,5 +51,23 @@
         "kronospan-5981-bs"
       ]
     }
+  },
+  "features": {
+    "make": {
+      "clients": false,
+      "staff": true
+    },
+    "assembly": {
+      "clients": false,
+      "staff": true
+    },
+    "drawings": {
+      "clients": false,
+      "staff": true
+    },
+    "ai-images": {
+      "clients": false,
+      "staff": true
+    }
   }
 }
