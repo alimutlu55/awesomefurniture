@@ -42,6 +42,7 @@ import backdropStylesheet from './studio-backdrop.css?raw';
 import returnCardStylesheet from '../retention/return-card.css?raw';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
 import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
+import { PLATFORM_STUDIO, type StudioIdentity } from '../../domain/catalog/platform-catalog';
 import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
 export interface MountEditorOptions {
     root: HTMLElement;
@@ -67,13 +68,15 @@ export interface MountEditorOptions {
     features?: FeaturesPort | undefined;
     /** Active business studio catalog's offered items; defaults to the platform catalog. */
     catalog?: CatalogPort | undefined;
+    /** Active studio identity (name, logo, accent, support email); defaults to FurniDraw. */
+    studio?: StudioIdentity | undefined;
 }
 const markup = withPossessionFields(rawMarkup);
 const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
 export function mountEditor({
     root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics,
-    onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features = defaultFeaturesPort(), catalog = defaultCatalogPort(),
+    onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features = defaultFeaturesPort(), catalog = defaultCatalogPort(), studio = PLATFORM_STUDIO,
 }: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
@@ -91,6 +94,11 @@ export function mountEditor({
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
     shadow.innerHTML = markup;
     shadow.prepend(style);
+    if (!studio.isPlatform) {
+        const title = shadow.querySelector('.dd-title');
+        const version = title?.querySelector('small');
+        if (title) title.replaceChildren(studio.name, ...(version ? [' ', version] : []));
+    }
     const language = createLanguageControl(root.ownerDocument);
     shadow.querySelector('[data-menu-group="preferences"]')!.append(language.element);
     const dom = createEditorDom(shadow);
@@ -100,7 +108,7 @@ export function mountEditor({
     });
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
-        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, catalog);
+        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, catalog, studio);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             const back = dom.$('#designs-back');

@@ -44,20 +44,25 @@ export function bindHelpMenu({ dom, shell, lifetime }) {
     });
 }
 /** @param {import('./shell-bindings.ports').BindSupportMenuPorts} ports */
-export function bindSupportMenu({ dom, shell, lifetime }) {
+export function bindSupportMenu({ dom, shell, lifetime, supportEmail, studioName = 'FurniDraw' }) {
     const { document, navigator } = dom;
-    const item = document.getElementById('support-menu');
+    const item = /** @type {HTMLAnchorElement | null} */ (document.getElementById('support-menu'));
     if (!item) return;
+    if (!supportEmail) { item.hidden = true; return; }
+    item.hidden = false;
+    item.href = `mailto:${supportEmail}?subject=${encodeURIComponent(`${studioName} Support Request`)}`;
+    item.title = supportEmail;
+    const small = item.querySelector('small');
+    if (small) small.textContent = supportEmail;
     lifetime.listen(item, 'click', () => {
         shell.closeDD();
-        const address = 'support@furnidraw.com';
         if (navigator?.clipboard?.writeText) {
-            navigator.clipboard.writeText(address).then(
-                () => shell.toast(`Opening email to ${address} · copied to clipboard`),
-                () => shell.toast(`Opening email to ${address}`)
+            navigator.clipboard.writeText(supportEmail).then(
+                () => shell.toast(`Opening email to ${supportEmail} · copied to clipboard`),
+                () => shell.toast(`Opening email to ${supportEmail}`)
             );
         } else {
-            shell.toast(`Opening email to ${address}`);
+            shell.toast(`Opening email to ${supportEmail}`);
         }
     });
 }

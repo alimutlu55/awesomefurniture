@@ -7,9 +7,13 @@ const loaders = {
   pl: () => import('./locales/pl.json'), pt: () => import('./locales/pt.json'), tr: () => import('./locales/tr.json'),
 };
 let language: AppLanguage = 'en', messages: Messages = {}, request = 0;
+let fixedDocumentTitle: string | null = null;
 const listeners = new Set<() => void>();
 export const currentLanguage = () => language;
 export const translate = (source: string) => translateMessage(source, messages);
+export function setDocumentTitle(title: string | null): void {
+  fixedDocumentTitle = title;
+}
 export function onLanguageChange(listener: () => void): () => void {
   listeners.add(listener); return () => listeners.delete(listener);
 }
@@ -22,7 +26,7 @@ export async function setLanguage(next: AppLanguage): Promise<void> {
   messages = loaded; language = next;
   if (typeof document !== 'undefined') {
     document.documentElement.lang = next;
-    document.title = translate('FurniDraw Studio — Furniture Designer');
+    document.title = fixedDocumentTitle ?? translate('FurniDraw Studio — Furniture Designer');
   }
   try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* Preferences can be unavailable in private mode. */ }
   for (const listener of listeners) listener();

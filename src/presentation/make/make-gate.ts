@@ -17,7 +17,7 @@ export type Wanted = 'assembly' | 'drawings';
 type SaveOutcome = 'requested' | 'saved' | 'gate_blocked' | 'not_paid' | 'piece_changed' | 'failed';
 
 interface Host {
-  readonly ports: Pick<MakeViewPorts, 'gate' | 'openCheck' | 'pay' | 'note' | 'scene'>;
+  readonly ports: Pick<MakeViewPorts, 'gate' | 'openCheck' | 'pay' | 'note' | 'scene' | 'producer'>;
   /** The piece Make has open, and its id in the scene; null when Make is closed. */
   piece(): { readonly piece: MakePiece; readonly id: number } | null;
   /** Shows the panel's list, where the closed gate is drawn. */
@@ -74,7 +74,7 @@ export function createMakeGate(host: Host) {
       const name = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'piece';
       try {
         const blob = kind === 'pdf'
-          ? new Blob([makePdf(piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()) }).buffer as ArrayBuffer], { type: 'application/pdf' })
+          ? new Blob([makePdf(piece, { title, material, band, cut: cut(), pictures: pictures(), plan: planFor(piece, host.ports.scene()), producer: host.ports.producer }).buffer as ArrayBuffer], { type: 'application/pdf' })
           : new Blob([kind === 'parts' ? partsListCsv(piece, material) : cutListCsv(piece, material, band)], { type: 'text/csv' });
         await saveFile(doc, `${name}-${kind === 'pdf' ? 'make.pdf' : kind === 'parts' ? 'parts.csv' : 'cut-list.csv'}`, blob);
       } catch (e) { note('failed'); throw e; }

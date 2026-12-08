@@ -34,4 +34,5 @@ readonly sketch?: Readonly<Pick<ReturnType<typeof import('../sketch/sketch-wirin
 readonly kitchenArray?: ReturnType<typeof import('./kitchen-array-gesture').createKitchenArrayGesture>;
 readonly features?: import('../../domain/features/feature-on').FeaturesPort;
 readonly catalog?: import('../../domain/catalog/catalog-port').CatalogPort;
+readonly studio?: import('../../domain/catalog/platform-catalog').StudioIdentity;
 }

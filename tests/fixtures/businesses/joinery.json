@@ -5,7 +5,8 @@
     "logo": "asset:studio/atelier-du-bois.png",
     "accent": "#315d49",
     "lengthUnit": "mm",
-    "language": "fr"
+    "language": "fr",
+    "supportEmail": "bonjour@atelier-du-bois.example"
   },
   "parameters": {
     "plinthHeight": {

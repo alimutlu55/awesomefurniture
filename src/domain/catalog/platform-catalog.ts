@@ -1,7 +1,23 @@
-import { CURRENT_PROFILE_VERSION } from './business-profile';
+import { CURRENT_PROFILE_VERSION, type StudioSettings } from './business-profile';
 import { resolveCatalog, type Catalog } from './resolve-catalog';
 
 export const PUBLIC_BUSINESS = 'furnidraw';
+
+export interface StudioIdentity extends StudioSettings {
+  readonly isPlatform: boolean;
+}
+
+export const PLATFORM_STUDIO: StudioIdentity = Object.freeze({
+  name: 'FurniDraw',
+  supportEmail: 'support@furnidraw.com',
+  isPlatform: true,
+});
+
+export function studioOf(catalog: Pick<Catalog, 'studio'>): StudioIdentity {
+  return catalog.studio
+    ? Object.freeze({ ...catalog.studio, isPlatform: false })
+    : PLATFORM_STUDIO;
+}
 
 let cached: Catalog | undefined;
 
