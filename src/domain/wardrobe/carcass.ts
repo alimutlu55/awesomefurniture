@@ -1,6 +1,7 @@
 import { isKitchen } from '../furniture/furniture-module';
 import {
-  type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness,
+  hasLegacyWholePieceStock, type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness,
+  wardrobePanelThickness, wardrobeShelfThickness,
 } from '../make/board-values';
 import { constructionOf } from '../make/make-construction';
 import type { EditorDivider } from './editor-design';
@@ -23,9 +24,9 @@ export { type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness,
  * Intentional back/stock intersections are removed by recorded machining. */
 export const BACK_PANEL = .6;
 export const BACK_REAR_LIP = .6;
-/** Legacy backs remain thin until a whole wardrobe stock is specified. */
+/** Legacy whole-wardrobe overrides resize the back; stock-backed carcass selections keep the backing independent. */
 export const wardrobeBackThickness = (design: PanelStockDesign) =>
-  isKitchen(design) ? BACK_PANEL : (constructionOf(design).panelThicknessMm ?? BACK_PANEL * 10) / 10;
+  hasLegacyWholePieceStock(design) ? (constructionOf(design).panelThicknessMm ?? BACK_PANEL * 10) / 10 : BACK_PANEL;
 export const supportsNailedBack = (design: PanelStockDesign) => wardrobeBackThickness(design) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
 export const backFaceOf = (design: PanelStockDesign) => wardrobeBackThickness(design) + (constructionOf(design).back === 'grooved' ? BACK_REAR_LIP : 0);
 export const PARTITION_SETBACK = .5;

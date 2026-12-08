@@ -4,9 +4,10 @@ import type { FaceWidth } from '../kitchen/corner-widths';
 import { installationSlab } from '../kitchen/installation-parts';
 import { kitchenFrontThickness } from '../kitchen/installation-parts';
 import { defaultMaterials, resolveMaterials } from '../materials/configured-materials';
+import { getDecor } from '../materials/decor-catalog';
+import { hasLegacyWholePieceStock } from '../make/board-values';
 import { fitsStock } from '../make/stock-sheet';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { PANEL } from '../wardrobe/catalog.js';
 import {
   backFaceOf, besideInnerFrontDepth, boardDepth, fittingDepth, innerFront, partitionDepth,
   partitionSetbackFor, plinthOf, wardrobeBackThickness, wardrobeItemThickness,
@@ -115,11 +116,13 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const slab = installationSlab(design);
   if (slab) return [slab];
   const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: MountedBoard[] = [];
-  const shelfThickness = kitchen ? (design.materials ? PANEL : KITCHEN_SHELF.thickness) : wardrobeShelfThickness(design);
+  const hasKitchenShelfStock = design.construction?.shelfThicknessMm !== undefined
+    || design.construction?.panelThicknessMm !== undefined || !!design.materials;
+  const shelfThickness = kitchen && !hasKitchenShelfStock ? KITCHEN_SHELF.thickness : wardrobeShelfThickness(design);
   const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
   const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = partitionDepth(d, 0, back), inside = frontInside(design), fit = fittingDepth(d, inside, backFaceOf(design));
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;
-  const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId;
+  const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   // Where a split top or base stops either side of a partition, that partition runs through it (overPartitions).
   const topSeams = new Map<number, number>();
   for (const b of shapeBoards(resolveShape(design), stock)) {
@@ -169,7 +172,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         const it = items[j]!;
         if (!hasTrait(it.k, 'appliance') && fitting(it.k)?.opens === 'side' && it.k !== 'corner') for (const y of shelfHeights(pos.y0, pos.y0 + it.h)) {
           out.push(board('Shelf', 'shelf', 'shelf', { x0: bayL + pos.off + KITCHEN_SHELF.side, x1: bayL + pos.off + pos.w - KITCHEN_SHELF.side, y0: y - shelfThickness / 2,
-            y1: y + shelfThickness / 2, z0: KITCHEN_SHELF.back, z1: d - KITCHEN_SHELF.front }, 'L1', 'x', { note: 'adjustable' }));
+            y1: y + shelfThickness / 2, z0: KITCHEN_SHELF.back, z1: d - KITCHEN_SHELF.front }, 'L1', 'x', { note: 'adjustable', ...(shelfDecor ? { decorId: shelfDecor } : {}) }));
         }
       });
     } else {
@@ -180,10 +183,15 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         fitting(items[j]!.k)?.innerFront ? [[p.front.y0, p.front.y1] as [number, number]] : [],
       );
       panels.forEach((p, j) => {
-        const it = items[j]!, pos = lay[j]!, frontStock = wardrobeItemThickness(design, it), front = fitting(it.k)?.innerFront ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, inside, frontStock) : null;
+        const it = items[j]!, pos = lay[j]!;
+        const frontStock = it.thicknessMm !== undefined || hasLegacyWholePieceStock(design) || !design.materials
+          ? wardrobeItemThickness(design, it)
+          : getDecor(it.f ? defaultMaterials(it.f).frontDecorId : materials.frontDecorId).thicknessMm / 10;
+        const front = fitting(it.k)?.innerFront ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, inside, frontStock) : null;
         // The boards over and under a drawer stop behind its front (carcass.ts).
         const deck = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), frontStock) : fit;
-        for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x'));
+        const shelfExtra = !it.thicknessMm && shelfDecor ? { decorId: shelfDecor } : {};
+        for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x', shelfExtra));
         // The side a drawer stack's runners are screwed to where it has no upright (shared-board-spans.ts).
         for (const s of p.side) out.push(board('Divider', 'carcass', 'partition', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'y'));
         if (front) {
@@ -199,7 +207,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         const r = geometry.visibleRect(q);
         const shelf = q.orientation === 'horizontal';
         out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
-          { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', shelf ? 'x' : 'y'));
+          { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', shelf ? 'x' : 'y',
+          shelf && !q.thicknessMm && shelfDecor ? { decorId: shelfDecor } : {}));
       }
     }
     bayL += sw + stock;

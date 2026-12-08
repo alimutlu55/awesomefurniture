@@ -3,8 +3,8 @@ import type { ItemKind } from '../wardrobe/wardrobe';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { defaultMaterials } from '../materials/configured-materials';
 import { fitting, hasTrait } from '../wardrobe/fittings';
-import { PANEL } from '../wardrobe/catalog.js';
-import { plinthOf } from '../wardrobe/carcass';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
+import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 
 /**
@@ -43,8 +43,8 @@ export const kitchenPreset = (key: string | undefined) => KITCHEN_PRESETS.find(p
 export const presetSize = (preset: object | undefined): { w?: number; h?: number } => (preset && 'size' in preset ? (preset as { size: { w?: number; h?: number } }).size : {});
 
 /** Clear height inside a unit, between its bottom and top boards. */
-export const kitchenInside = (h: number, unitKey: KitchenUnitKey = 'base', plinthHeight?: number) =>
-  Math.round((h - plinthOf({ product: 'kitchen', unit: unitKey, plinthHeight }) - 2 * PANEL) * 100) / 100;
+export const kitchenInside = (h: number, unitKey: KitchenUnitKey = 'base', plinthHeight?: number, panelThickness = DEFAULT_BOARD_MM / 10) =>
+  Math.round((h - plinthOf({ product: 'kitchen', unit: unitKey, plinthHeight }) - 2 * panelThickness) * 100) / 100;
 
 /** Whether a kitchen unit holds only a fixed filler or corner cover panel, so it can narrow down to 5 cm. */
 export const isCoverUnit = (design: { readonly product?: EditorDesign['product']; readonly n?: number | undefined; readonly secs?: readonly (readonly EditorItem[])[] | undefined }) =>
@@ -52,7 +52,7 @@ export const isCoverUnit = (design: { readonly product?: EditorDesign['product']
 
 /** An empty filler or corner cover unit matching `from` in height, depth and finish, at `width` cm wide. */
 export function createKitchenCover(from: EditorDesign, width: number): EditorDesign {
-  const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey, from.plinthHeight), def = fitting('cover')!;
+  const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey, from.plinthHeight, wardrobePanelThickness(from)), def = fitting('cover')!;
   const secs: EditorItem[][] = [[{ k: 'cover', h: Math.max(def.min, Math.min(def.max, inside)), purpose: def.purpose }], [], [], [], [], []];
   return { ...structuredClone(from), w: Math.round(width * 10) / 10, n: 1, wt: [100, 100, 100, 100, 100, 100], secs, dividers: [],
     leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelSides: undefined, endPanelThickness: undefined };

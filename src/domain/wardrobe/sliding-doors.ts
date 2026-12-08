@@ -18,6 +18,7 @@ import { SLIDING_PROFILE_ENTRY, SLIDING_TRACK_ENTRY } from '../hardware/sliding-
 import type { SlidingTrackGeometry, TrackGroove } from '../hardware/hardware-types';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
+import { hasLegacyWholePieceStock } from '../make/board-values';
 import { interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
 import { HANDLE_FINISHES, HANDLES, resolveHandle, type HandleSize } from './handles';
 import { MAX_SLIDING_LEAVES, type SlidingFronts, type SlidingTracks } from './front-styles';
@@ -165,7 +166,7 @@ export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'> & PanelS
 /** How deep a leaf is front to back: an aluminium frame's profile, or the board. */
 function leafDepthOf(design: Pick<EditorDesign, 'materials' | 'doors'> & PanelStockDesign, setup: SlidingSetup): number {
   if (setup.build === 'aluminium') return FRAME.depth;
-  if (design.construction?.panelThicknessMm !== undefined) return wardrobePanelThickness(design);
+  if (hasLegacyWholePieceStock(design)) return wardrobePanelThickness(design);
   return design.materials ? getDecor(resolveMaterials(design).frontDecorId).thicknessMm / 10 : 1.8;
 }
 /** Depth the tracks take from inside the carcass, from its front edge: one lane per track, and the back leaf's own depth
