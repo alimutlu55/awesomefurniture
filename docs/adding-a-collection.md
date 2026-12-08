@@ -42,7 +42,7 @@ export const HINGES_COLLECTION = defineCollection({
 | `items` | Reads today's registry. Never a copy, never filtered into a new literal. |
 | `idOf`, `labelOf`, `pictureOf` | The id designs save; today's name; a `{ colour: '#rrggbb' }` or `{ image }` where the registry has one. |
 | `layerOf` | Optional. `platform` (default), or `supplier:<name>` for a maker's shared library (B22). |
-| `slots` | Where a business may choose a default. Absent: no defaults (fittings, units...). |
+| `slots` | Places on a piece that have defaults. A business may choose defaults for slots with an `assign` function. |
 | `ownItem` | How a business describes an item of its own. Absent: none yet. |
 
 Every item is presented as `{ id, label, picture?, layer, item }`. `item` is the registry's own object, the same
@@ -58,17 +58,17 @@ problem, each with a path** (`allow[2]`, `own[0].colour`, `defaults.fronts.kitch
 |---|---|---|
 | **Allow** | `allow`: ids, globs (`egger-*`) or layers (`layer:platform`, `layer:supplier:egger`) | Absent: every platform item. An entry that matches nothing is a problem (a typo never empties a list). An explicit empty list offers no platform item. |
 | **Add own** | `own`: values for the collection's own-item fields, each with an `id` | Refused where the collection has no `ownItem`. Each value is checked field by field, then by `check`. Ids follow the code pattern, are unique, and become `b:<business>:<id>`. The business name is a parameter; nothing in `src/` compares it. |
-| **Default** | `defaults[slot][kind]` | The slot must exist and apply to the kind; the item must be offered and accepted by the slot. Where the business sets none, the platform default applies, and if the business does not offer it that is a problem (`defaults.fronts.kitchen: the platform default egger-w1100-st9 is not offered; choose one`). A slot with no platform default has none unless the business sets one. |
+| **Default** | `defaults[slot][kind]` | The slot must exist, apply to the kind and have an `assign` function. The item must be offered and accepted by the slot. Where the business sets none, the platform default applies, and if the business does not offer it that is a problem (`defaults.fronts.kitchen: the platform default egger-w1100-st9 is not offered; choose one`). A slot with no platform default has none unless the business sets one. |
 | **Retire** | `retired`: ids | Each id must be known. A retired item stays known (saved designs keep opening), is not offered, and cannot be a default. |
 
 The result has `known` (every platform and supplier item whatever `allow` says, plus the business's own items),
 `offered` (allowed items plus own items, minus retired: registry order, then own order), `get(id)`, `isKnown`,
-`isOffered` and `defaultFor(slot, kind)`. Its own structure is frozen, and an own item at its top level only: the platform's items are the registry's objects
+`isOffered` and `defaultFor(slot, kind)`. `hasBusinessDefault(slot, kind)` identifies a default explicitly chosen by the business. Its own structure is frozen, and an own item at its top level only: the platform's items are the registry's objects
 and are left as they are, and an own item may be built from them. Own items are always referred to by their full id (`b:acme:oak`).
 
 ## Slots, and why defaults are per furniture kind
 
-A slot is a place a default applies: `{ key, label, kinds, accepts?, platformDefault }`.
+A slot declares where a default applies. Its fields are `{ key, label, kinds, accepts?, platformDefault, assign? }`.
 
 - `kinds(kind)`: whether the slot exists for a furniture kind (a worktop slot only for kitchens). Ask the registry
   (`boardFinishGroups`), never a list.
@@ -76,6 +76,9 @@ A slot is a place a default applies: `{ key, label, kinds, accepts?, platformDef
 - `platformDefault(design)`: the id today's code gives a new piece, **read from a new piece of that kind**
   (`FurnitureModule.newDesign()`), through today's readers (`resolveMaterials`, `resolveFronts`, `resolveHandle`). It is
   `undefined` where the slot follows another (backing, drawers and backsplash follow the carcass).
+- `assign(design, id)` applies an explicit business default to a fresh piece using the same domain edit as the editor.
+  Return the resulting design without changing the input. Leave `assign` absent until the design can store the choice,
+  as with the hinge slot until B21. The resolver then refuses a business default at `collections.<key>.defaults.<slot>.<kind>`.
 
 Defaults are per kind in every slot because the platform's already differ: a new wardrobe is Oak, a new kitchen unit
 White. A business will want kitchen and dressing defaults apart, so a profile has one shape: `defaults[slot][kind]`.
@@ -147,4 +150,4 @@ An item ID rename needs its own compatibility handling for profiles and designs.
 are colours or image paths); each reads its registry's own objects in its order; every slot's platform default is an
 item the slot accepts and equals what today's creators give a new piece of every kind and kitchen unit; the real
 collections resolve unchanged; and a test-only collection exercises allow, own items (every field kind), defaults and
-retire with every failure carrying its path. `accessory-finishes.test.ts` keeps the accessory swatches' markup.
+retire with every failure carrying its path. `accessory-finishes.test.ts` keeps the accessory swatches' markup. `slot-assign.test.ts` checks assignment and refuses defaults for slots without a writer.

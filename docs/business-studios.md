@@ -68,8 +68,7 @@ independent keyed choices, return `{ checkedEntries: schema }` and attach the su
 ## The catalog
 
 `resolveCatalog(profile, { business })` resolves a profile against the registries. It returns a catalog or problems
-at full paths such as `collections.materials.defaults.fronts.kitchen`. B05 installs the catalog and applies its
-choices when creating new pieces.
+at full paths such as `collections.materials.defaults.fronts.kitchen`. The profile must use the current schema version.
 
 - `catalog.collections.get(key).known` includes platform and supplier items and the business's own items, including
   retired items. Saved designs can still find them with `get(id)`. `offered` contains what clients can pick.
@@ -80,7 +79,33 @@ choices when creating new pieces.
 - `catalog.parameters.get(key)` gives the range for every registered parameter. For business-level parameters,
   a profile may narrow either bound and set per-kind defaults. `defaultFor(kind)` returns `undefined` when the piece
   should use the parameter's fallback.
-- `platformCatalog()` resolves the version-only profile on first use and returns that same catalog on later calls.
+- `platformCatalog()` resolves the version-only profile on first use and caches it under the public business ID `PUBLIC_BUSINESS` (`furnidraw`).
 
 The catalog freezes its studio copy, resolved parameter ranges and defaults, collection wrappers and lists, and the
 entries in those lists. Registry objects, platform items and the caller's profile retain their original mutability.
+
+## The active catalog
+
+`installCatalog({ business, profile })` takes the caller's parsed and migrated profile. Resolution errors include the
+problem paths. A runtime keeps its first successful installation. Repeating the same business and profile is a no-op,
+and changing either throws. `activeCatalog()` falls back to `platformCatalog()` before installation.
+
+The editor installs the public catalog before startup creates any pieces. The planner and spec clients use
+`installedCatalogSource()` to send the same business and profile in their first worker message. The workers refuse jobs
+until that installation completes. B36 supplies the business's profile at editor startup.
+
+## Stamping
+
+`stampNewPiece(design)` applies the explicit defaults of the active business once at creation. The wardrobe factory and
+the kitchen commands call it for new pieces, including fillers, corner covers and end panels. Presets, starter links,
+design specs and new Sketch pieces use these creation paths. Reset stamps the fresh defaults before merging them into
+the piece and keeps the existing envelope and shape.
+
+1. The collection slots apply explicit business defaults for the piece's kind. Materials are set before thickness
+   parameters so a parameter can depend on the material.
+2. Parameters apply in registry order when they apply to the piece. Defaults outside the piece's range or refused by
+   its assignment leave the piece's value in place. The result lists their keys, values and reasons in `skipped`.
+
+Duplicates, pulled arrays and narrowed copies retain the source's choices. The public catalog returns the original design
+unchanged. A saved piece supplies its own values to the editor and model, so later profile default changes affect
+future pieces.
