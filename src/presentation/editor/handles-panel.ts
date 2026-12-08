@@ -12,10 +12,10 @@ const FIRST_COLOUR = HANDLE_FINISH_DEFS.find(f => f.key !== PUSH_TO_OPEN)!.key;
 
 export interface HandlesPanelPorts {
   handleFinish(finish: HandleFinish): void;
-  handle(kind: HandleKind, size?: HandleSize): void;
+  handle(kind: string, size?: HandleSize): void;
   accessory(finish: AccessoryFinish): void;
   /** Picks the pieces that take these handles (piece-picker.ts); absent or 1 piece: no Select. */
-  pick?(handles: { finish: HandleFinish; handle: HandleKind; size?: HandleSize | undefined }): void;
+  pick?(handles: { finish: HandleFinish; handle: string; size?: HandleSize | undefined }): void;
   pieces(): number;
 }
 
@@ -47,7 +47,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const current = () => resolveHandle(resolveMaterials(design ?? {}));
 
   for (const b of all('[data-handle-kind]')) b.onclick = () => {
-    const kind = b.dataset.handleKind as HandleKind, now = current();
+    const kind = b.dataset.handleKind!, now = current();
     // From push to open, the handle comes back in the first colour.
     if (now.none) ports.handleFinish(FIRST_COLOUR);
     ports.handle(kind, now.kind.key === kind ? now.size : undefined);
@@ -57,14 +57,15 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   for (const b of all('[data-accessory-finish]')) b.onclick = () => ports.accessory(b.dataset.accessoryFinish as AccessoryFinish);
   $<HTMLButtonElement>('[data-hp-pick]').onclick = () => {
     const h = current();
-    if (design && ports.pick) ports.pick({ finish: h.finish, handle: h.kind.key as HandleKind, size: h.size });
+    if (design && ports.pick) ports.pick({ finish: h.finish, handle: h.kind.key, size: h.size });
   };
 
   function render() {
     if (!design) return;
     const m = resolveMaterials(design), h = resolveHandle(m), colour = h.none ? '#77736c' : HANDLE_FINISH_DEFS.find(f => f.key === h.finish)?.colour ?? '#242426';
     for (const b of all('[data-handle-kind]')) {
-      const [w, ht, round] = HANDLE_ART[b.dataset.handleKind as HandleKind] ?? [40, 6];
+      const def = HANDLES.find(k => k.key === b.dataset.handleKind);
+      const [w, ht, round] = (def && HANDLE_ART[def.role]) ?? [40, 6];
       b.querySelector<HTMLElement>('.mp-hpic span')!.style.cssText = `background:${colour};width:${w}px;height:${ht}px;border-radius:${round ? '50%' : '3px'}`;
       mark(b, !h.none && b.dataset.handleKind === h.kind.key);
     }
@@ -89,7 +90,7 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
       chips.replaceChildren(...sizes.map(size => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'mp-chip'; b.dataset.handleSize = String(size);
         b.textContent = size === 'full' ? 'Full height' : `${size} mm`;
-        b.onclick = () => ports.handle(current().kind.key as HandleKind, size);
+        b.onclick = () => ports.handle(current().kind.key, size);
         return b;
       }));
     }

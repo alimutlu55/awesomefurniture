@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import type { TargetZone } from '../../domain/materials/decor-types';
 import type { AccessoryFinish, ConfiguredMaterialsState } from '../../domain/materials/configured-materials';
-import { handleSizeFits, type HandleFinish, type HandleKind } from '../../domain/wardrobe/handles';
+import { handleSizeFits, type HandleFinish } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
 
 const cache = new WeakMap<KnownItems, z.ZodType<ConfiguredMaterialsState>>();
@@ -19,7 +19,7 @@ export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMater
     worktopDecorId: decorId('worktop').optional(), linkedDecors: z.boolean().optional(),
     backingDecorId: decorId('backing').optional(), drawerDecorId: decorId('drawers').optional(), backsplashDecorId: decorId('backsplash').optional(),
     frontProfile: z.enum(['slab', 'micro_shaker']).optional(), integratedLed: z.boolean().optional(),
-    handleKind: collectionId<HandleKind>(known, 'handles').optional(),
+    handleKind: collectionId(known, 'handles').optional(),
     handleSize: z.union([z.number().int().positive(), z.literal('full')]).optional(),
   }).refine(m => !m.linkedDecors || m.carcassDecorId === m.frontDecorId, 'Linked board selections must match')
     .refine(

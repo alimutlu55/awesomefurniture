@@ -22,6 +22,8 @@ export type HandleSize = number | 'full';
 export type HandleFixing = 'through' | 'single' | 'back' | 'none';
 export interface HandleDef {
   readonly key: string;
+  /** The platform kind whose placement, fixing and art this handle takes. */
+  readonly role: HandleKind;
   readonly name: string;
   /** Sizes it comes in, smallest first; an empty list for a knob (one screw). */
   readonly sizes: readonly HandleSize[];
@@ -34,6 +36,7 @@ export type HandleKind = 'bar' | 'knob' | 'edge' | 'recessed' | 'profile' | 'ful
 
 export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = (HANDLE_ENTRY.variants ?? []).map(v => ({
   key: v.key as HandleKind,
+  role: v.key as HandleKind,
   name: v.name,
   sizes: v.fullSpan ? (['full'] as const) : (v.sizesMm ?? []),
   fixing: v.fixing ?? 'through',
@@ -41,20 +44,22 @@ export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = (H
 }));
 
 export const HANDLE_KINDS = HANDLES.map(h => h.key) as readonly HandleKind[];
-export const handleKind = (key: string | undefined): HandleDef => HANDLES.find(h => h.key === key) ?? HANDLES[0]!;
+export const findHandleKind = (key: string | undefined): HandleDef | undefined =>
+  key === undefined ? undefined : HANDLES.find(h => h.key === key);
+export const handleKind = (key: string | undefined): HandleDef => findHandleKind(key) ?? HANDLES[0]!;
 
 /** What a design without a handle choice has: today's 128 mm bar. */
 export const DEFAULT_HANDLE = Object.freeze({ kind: 'bar', size: 128 } as const satisfies { kind: HandleKind; size: HandleSize });
 
 /** Whether `size` is one `kind` comes in (a knob takes none). */
-export const handleSizeFits = (kind: HandleKind | HandleDef, size: HandleSize | undefined) => {
+export const handleSizeFits = (kind: string | HandleDef, size: HandleSize | undefined) => {
   const sizes = (typeof kind === 'string' ? handleKind(kind) : kind).sizes as readonly HandleSize[];
   return sizes.length === 0 ? size === undefined : size !== undefined && sizes.includes(size);
 };
 
 /** A design's handle: its kind, size and finish, with the defaults (128 mm bar) for designs saved before handles had a
  * kind. A size the kind does not come in falls back to the kind's nearest. */
-export function resolveHandle(materials: { handleKind?: HandleKind | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined) {
+export function resolveHandle(materials: { handleKind?: string | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined) {
   const kind = handleKind(materials?.handleKind ?? DEFAULT_HANDLE.kind), sizes = kind.sizes as readonly HandleSize[];
   const asked = materials?.handleKind ? materials.handleSize : DEFAULT_HANDLE.size;
   const size: HandleSize | undefined = sizes.length === 0 ? undefined : asked !== undefined && sizes.includes(asked) ? asked : sizes[0];
@@ -76,7 +81,7 @@ export function handleCentres(kind: HandleDef, size: HandleSize | undefined, len
 /** How a handle is named on a list: "Bar handle 128 mm · brushed brass". */
 /** A handle as Make sizes it on a fitting and the buy list: a bar by its centres ("128"), another by its name and size
  * ("Recessed pull 128", "Profile pull full height"). */
-export const handleFittingSize = (handle: Pick<ReturnType<typeof resolveHandle>, 'kind' | 'size'>) => handle.kind.key === 'bar' ? String(handle.size)
+export const handleFittingSize = (handle: Pick<ReturnType<typeof resolveHandle>, 'kind' | 'size'>) => handle.kind.role === 'bar' ? String(handle.size)
   : handle.kind.name + (handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ' ' + handle.size);
 
 export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
@@ -85,7 +90,7 @@ export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
 }
 
 /** Whether a handle stands on the front's edge (an edge or profile pull) rather than in from it. */
-export const handleOnEdge = (kind: HandleDef) => kind.key === 'edge' || kind.key === 'profile';
+export const handleOnEdge = (kind: HandleDef) => kind.role === 'edge' || kind.role === 'profile';
 /** How far in from the free edge a handle's centre stands on a door. Cm. */
 const FROM_EDGE = (HANDLE_ENTRY.rules.edgeInsetMm ?? 40) / 10;
 /** How far below the top of a drawer front (>= 20 cm tall) a horizontal handle sits. Cm. */

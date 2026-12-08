@@ -57,7 +57,7 @@ export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], gr
     // aluminium leaf's upright profile is its grip.
     if (leaf.build === 'board' && mine.length) {
       const b = boards[mine[0]!]!, at = handlePlacement({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull);
-      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [mine[0]!], size: handleFittingSize(pull) });
+      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [mine[0]!], size: handleFittingSize(pull), item: pull.kind.key });
     }
   }
 }
