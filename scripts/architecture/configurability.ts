@@ -204,8 +204,18 @@ export function constantClassificationIssues(file: string, exports: string[], en
   return issues;
 }
 
+// These legacy lists have owners in the plan while their collections, methods or parameter remain unopened.
+const migrationOwners = new Map([
+  ['back-methods', 'B26'],
+  ['cargo-baskets', 'B21'],
+  ['front-reveals', 'B13'],
+  ['joint-methods', 'B26'],
+  ['material-families', 'B20'],
+  ['wardrobe-shapes', 'B24'],
+]);
+
 export function listClassificationIssues(file: string, lists: ClosedList[], entries: Record<string, ListEntry>,
-  allowedCollections: string[], tasks: ReadonlySet<string>): string[] {
+  allowedCollections: string[], tasks: ReadonlySet<string>, registeredCollections: CollectionIds): string[] {
   const issues = [];
   const found = new Set(lists.map(({ key }) => key));
   const collectionEntries = [];
@@ -224,7 +234,14 @@ export function listClassificationIssues(file: string, lists: ClosedList[], entr
     if (!found.has(key)) issues.push(`${location}: list is gone. Remove its classification from scripts/closed-lists.json.`);
     if ('collection' in entry && !('platform' in entry)) {
       collectionEntries.push(key);
-      if (!entry.collection.trim()) issues.push(`${location}: name the collection that owns these choices.`);
+      if (!registeredCollections.has(entry.collection)) {
+        const owner = migrationOwners.get(entry.collection);
+        if (!owner) {
+          issues.push(`${location}: unknown collection "${entry.collection}". Use a key from COLLECTIONS or the recorded migration owner.`);
+        } else if (entry.opens !== owner) {
+          issues.push(`${location}: "${entry.collection}" is assigned to ${owner}. Set opens to ${owner}.`);
+        }
+      }
       if (!tasks.has(entry.opens)) issues.push(`${location}: unknown task "${entry.opens}". Use a task heading from docs/multi-tenant-tasks.md.`);
     } else if (!('platform' in entry) || 'collection' in entry || !entry.platform.trim()) {
       issues.push(`${location}: explain the platform reason or identify the collection and task in scripts/closed-lists.json.`);

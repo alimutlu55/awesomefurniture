@@ -606,7 +606,7 @@ A filler added first follows the same plinth and height defaults as a base unit.
 
 **Size** M · **Depends on** B05 · Handoff: `docs/handoffs/B06-guards.md`
 
-**Status: As built.** The baseline records 245 identifier-use lines across 81 files, 34 planned constants,
+**Status: As built.** The baseline records 245 identifier-use lines across 81 files, 33 planned constants,
 and 77 closed collection lists. The classifier covers 56 exported numbers in 23 files and 127 lists overall
 (77 collection entries and 50 platform entries). The measured source counts differ from the handoff for
 `PANEL` (140 lines in 60 files), `PLINTH` (20/15), `STOCK` (15/8), `FRONT_REVEALS_MM` (8/4),
@@ -616,7 +616,7 @@ of hardware dimensions and numeric fallbacks, and `DEFAULT_BOX`, a frozen numeri
 The list scan covers registry-derived enums, literal unions, literal format discriminators, and matching domain lists.
 
 The provisional migration assignments are `HANDLE_HEIGHT_MM` to B13 (full-height front hardware),
-`RUN_TOLERANCE` to B15 (run geometry), `DEFAULT_BOX` to B17 (planner input), `FIT_MINUTES` and
+`DEFAULT_BOX` to B17 (planner input), `FIT_MINUTES` and
 `BOARD_MINUTES` to B26 (labour estimates), and `STAND_UP_CLEARANCE` to B31 (carcass assembly).
 Each fixed constant and platform list has an individual explanation in the classification files.
 
@@ -625,8 +625,8 @@ Each fixed constant and platform list has an individual explanation in the class
 `scripts/architecture-baseline.json`, the one ratchet store. First, B05's two leftovers: remove the public-business check
 from `stampNewPiece` (refactor), and let standalone fillers and end panels take parameter defaults (*behaviour change*,
 businesses only).
-- **No business code.** Fail on comparisons with a business id or slug in `src/`; `b:<business>:` ids outside
-  `src/domain/catalog/`; `installCatalog` calls outside `src/app/`, `planner-worker.ts` and `spec-worker.ts`; `activeCatalog()` in
+- **No business code.** Fail on comparisons that name the public business or compare a `.business` field with a string
+  literal in `src/`. Also fail on `b:<business>:` ids outside `src/domain/catalog/`; `installCatalog` calls outside `src/app/`, `planner-worker.ts` and `spec-worker.ts`; `activeCatalog()` in
   `src/infrastructure/`; and `active-catalog.ts` reachable by import from the server Worker (`src/app/worker.ts`, which
   imports `api-router.ts`), which serves many businesses and receives the catalog as a parameter. Comparing two
   businesses (a saved design's with the open studio's) is allowed.

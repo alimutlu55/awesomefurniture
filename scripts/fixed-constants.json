@@ -30,7 +30,7 @@
   "src/domain/kitchen/cargo-pullout.ts": {
     "CARGO_MOVIX_SPECS": {
       "reason": "platform-proven-limit",
-      "note": "Installation dimensions, travel and load rating of the platform GTV Cargo Movix hardware, taken from its manual."
+      "note": "Installation dimensions, travel and load rating of the platform GTV Cargo Movix hardware, taken from its manual. B21 moves product dimensions to the hardware variant registry."
     },
     "CARGO_TIERS": {
       "reason": {
@@ -65,10 +65,8 @@
       "note": "Caps one pull-to-array editing gesture at twelve copies."
     },
     "RUN_TOLERANCE": {
-      "reason": {
-        "planned": "B15"
-      },
-      "note": "Controls the gap over which units form a shared kitchen run."
+      "reason": "maths",
+      "note": "Spatial tolerance for comparing back-line offsets and adjacent edges when grouping units into a run."
     }
   },
   "src/domain/kitchen/kitchen-units.ts": {

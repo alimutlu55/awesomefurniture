@@ -22,7 +22,7 @@
 //   node scripts/check-architecture.mjs --report  also list every counted occurrence
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { businessCodeIssues, knownBusinessIds } from './architecture/business-code.mjs';
+import { businessCodeIssues, publicBusinessId } from './architecture/business-code.mjs';
 import { constantUseIssues, constantUseLines } from './architecture/constant-uses.mjs';
 import { parseSource, sourceFiles } from './architecture/source.mjs';
 
@@ -33,7 +33,7 @@ const baseline = JSON.parse(readFileSync('scripts/architecture-baseline.json', '
 const report = process.argv.includes('--report');
 
 const files = sourceFiles(ROOT);
-const businessIds = knownBusinessIds();
+const publicId = publicBusinessId();
 
 const kinds = [...readFileSync('src/domain/wardrobe/fittings.ts', 'utf8').matchAll(/^ {2}\{ key: '([a-z]+)'/gm)].map(m => m[1]);
 const possessions = [...readFileSync('src/domain/wardrobe/possessions.ts', 'utf8').matchAll(/key: '([a-z]+)', label:/g)].map(m => m[1]);
@@ -78,7 +78,7 @@ let listed = 0;
 for (const file of files) {
   const text = readFileSync(file, 'utf8');
   const source = parseSource(file, text);
-  errors.push(...businessCodeIssues(source, businessIds));
+  errors.push(...businessCodeIssues(source, publicId));
   const uses = constantUseLines(source);
   const limits = baseline.constantUses?.[file];
   errors.push(...constantUseIssues(file, uses, limits));

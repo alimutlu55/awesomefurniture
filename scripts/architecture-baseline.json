@@ -371,9 +371,6 @@
       "FRONT_GAP",
       "KITCHEN_REVEAL_MM"
     ],
-    "src/domain/kitchen/kitchen-runs.ts": [
-      "RUN_TOLERANCE"
-    ],
     "src/domain/kitchen/kitchen-units.ts": [
       "KITCHEN_PLINTH_SETBACK",
       "WORKTOP"

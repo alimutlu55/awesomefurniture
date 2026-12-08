@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { businessCodeIssues, knownBusinessIds } from '../../scripts/architecture/business-code.mjs';
+import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
 import { infrastructureCatalogIssues, moduleReferences, workerCatalogIssues } from '../../scripts/architecture/catalog-boundary.mjs';
 import { constantUseIssues, constantUseLines } from '../../scripts/architecture/constant-uses.mjs';
 import {
@@ -15,7 +15,7 @@ import baseline from '../../scripts/architecture-baseline.json';
 import fixedConstants from '../../scripts/fixed-constants.json';
 import closedListEntries from '../../scripts/closed-lists.json';
 
-const businessIds = knownBusinessIds();
+const publicId = publicBusinessId();
 const parameterKeys = new Set<string>(PARAMETERS.map(({ key }) => key));
 const collectionIds = new Map<string, ReadonlySet<string>>(COLLECTIONS.map((collection: AnyCollection) => [
   collection.key, new Set(platformEntries(collection).map(({ id }) => id)),
@@ -27,33 +27,35 @@ const catalogFile = 'src/domain/catalog/stamp.ts';
 const carcassFile = 'src/domain/wardrobe/carcass.ts';
 const schemaFile = 'src/infrastructure/serialization/fronts-schema.ts';
 
-test('business-specific comparisons and item IDs fail outside their allowed locations', () => {
+test('business comparisons and own item IDs need to use the catalog', () => {
   for (const snippet of [
     'catalog.business === PUBLIC_BUSINESS',
     "catalog['business'] !== 'another-company'",
-    "'kitchen-studio' == studioId",
+    "studio.business === 'minimal'",
+    `studioId === '${publicId}'`,
     "switch (catalog.business) { case 'acme': break; }",
     "switch (PUBLIC_BUSINESS) { case studioId: break; }",
   ]) {
-    assert.match(businessCodeIssues(parseSource(catalogFile, snippet), businessIds).join('\n'), /Use profile data/);
+    assert.match(businessCodeIssues(parseSource(catalogFile, snippet), publicId).join('\n'), /Use profile data/);
   }
   for (const snippet of ["'b:acme:oak'", '`b:${business}:oak`']) {
-    assert.match(businessCodeIssues(parseSource('src/domain/materials/decor-types.ts', snippet), businessIds).join('\n'), /ownItemId/);
-    assert.deepEqual(businessCodeIssues(parseSource(catalogFile, snippet), businessIds), []);
+    assert.match(businessCodeIssues(parseSource('src/domain/materials/decor-types.ts', snippet), publicId).join('\n'), /ownItemId/);
+    assert.deepEqual(businessCodeIssues(parseSource(catalogFile, snippet), publicId), []);
   }
   for (const snippet of [
     'business === undefined', "problem.path !== 'business'", 'design.catalog.business !== catalog.business',
+    "mode === 'minimal'", "switch (mode) { case 'minimal': break; }",
     "// catalog.business === 'acme'",
   ]) {
-    assert.deepEqual(businessCodeIssues(parseSource(catalogFile, snippet), businessIds), []);
+    assert.deepEqual(businessCodeIssues(parseSource(catalogFile, snippet), publicId), []);
   }
 });
 
 test('only app and design worker entry points can install the catalog', () => {
   const installation = 'installCatalog(source);';
-  assert.match(businessCodeIssues(parseSource('src/presentation/editor/picker.ts', installation), businessIds).join('\n'), /Install in src\/app/);
+  assert.match(businessCodeIssues(parseSource('src/presentation/editor/picker.ts', installation), publicId).join('\n'), /Install in src\/app/);
   for (const file of ['src/app/editor.ts', 'src/presentation/editor/planner-worker.ts', 'src/presentation/experience/spec-worker.ts']) {
-    assert.deepEqual(businessCodeIssues(parseSource(file, installation), businessIds), []);
+    assert.deepEqual(businessCodeIssues(parseSource(file, installation), publicId), []);
   }
 });
 
@@ -129,10 +131,22 @@ test('closed schemas and lists of registered IDs require classification and coll
   const lists = closedLists(source, collectionIds);
   assert.deepEqual(lists.map(({ key }) => key), ['style', 'side', 'tracks', 'options', 'Layout']);
   assert.deepEqual(lists.filter(({ collections }) => collections.includes('front-overlays')).map(({ key }) => key), ['options', 'Layout']);
-  assert.match(listClassificationIssues(schemaFile, lists, {}, [], taskIds).join('\n'),
+  assert.match(listClassificationIssues(schemaFile, lists, {}, [], taskIds, collectionIds).join('\n'),
     /style: use a registered collection or classify the list/);
-  assert.match(listClassificationIssues(schemaFile, lists, { style: { collection: 'front-styles', opens: 'B20' } }, [], taskIds).join('\n'),
+  assert.match(listClassificationIssues(schemaFile, lists, { style: { collection: 'front-styles', opens: 'B20' } }, [], taskIds, collectionIds).join('\n'),
     /style: closed collection list added/);
+});
+
+test('a closed list must name a registered collection or its specific migration owner', () => {
+  const lists = closedLists(parseSource(schemaFile, "const options = z.enum(['slab', 'micro_shaker']);"), collectionIds);
+  const check = (collection: string, opens: string) =>
+    listClassificationIssues(schemaFile, lists, { options: { collection, opens } }, ['options'], taskIds, collectionIds);
+
+  assert.deepEqual(check('front-styles', 'B20'), []);
+  assert.deepEqual(check('front-reveals', 'B13'), []);
+  assert.match(check('front-reveals', 'B20').join('\n'), /Set opens to B13/);
+  assert.match(check('front-reveal', 'B13').join('\n'), /unknown collection "front-reveal"/);
+  assert.match(check('front-style', 'B20').join('\n'), /unknown collection "front-style"/);
 });
 
 test('construction exports and closed lists match the checked-in classifications', () => {
@@ -147,7 +161,7 @@ test('construction exports and closed lists match the checked-in classifications
     errors.push(...constantClassificationIssues(file, exports, fixedConstants[file as keyof typeof fixedConstants] ?? {},
       baseline.plannedConstants[file as keyof typeof baseline.plannedConstants] ?? [], parameterKeys, taskIds));
     errors.push(...listClassificationIssues(file, closedLists(source, collectionIds), closedListEntries[file as keyof typeof closedListEntries] ?? {},
-      baseline.collectionLists[file as keyof typeof baseline.collectionLists] ?? [], taskIds));
+      baseline.collectionLists[file as keyof typeof baseline.collectionLists] ?? [], taskIds, collectionIds));
   }
   assert.deepEqual(errors, [], errors.join('\n'));
 });
