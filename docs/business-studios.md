@@ -76,13 +76,31 @@ at full paths such as `collections.materials.defaults.fronts.kitchen`. The profi
   the slot reads its platform default from a new piece of that kind.
 - An own item's choice field may reference another collection. That collection resolves first. Lookups use known
   items, including retired ones, and enforce the target slot's acceptance rule when the field names a slot.
-- `catalog.parameters.get(key)` gives the range for every registered parameter. For business-level parameters,
-  a profile may narrow either bound and set per-kind defaults. `defaultFor(kind)` returns `undefined` when the piece
-  should use the parameter's fallback.
+- `catalog.parameters.get(key)` gives a parameter's chosen `range` and its buildable `rangeFor(design)`. For
+  business-level parameters, a profile may narrow either bound and set per-kind defaults. `defaultFor(kind)`
+  returns `undefined` when the piece should use the parameter's fallback.
 - `platformCatalog()` resolves the version-only profile on first use and caches it under the public business ID `PUBLIC_BUSINESS` (`furnidraw`).
 
 The catalog freezes its studio copy, resolved parameter ranges and defaults, collection wrappers and lists, and the
 entries in those lists. Registry objects, platform items and the caller's profile retain their original mutability.
+
+## Limits from the hardware
+
+A piece's parameter range is the intersection of its platform range, its own `range` rule and the thicknesses
+allowed by its hardware. The parameter's `boards` lists the board roles it sizes. Any entry in `pieceHardware(design)`
+whose `mountsOn` overlaps those roles contributes its `boardThicknessMm`, converted to the parameter's unit.
+`parameterRange` gives the hardware key for each narrowed bound in `limitedBy`. When the minimum exceeds the
+maximum, the piece has no buildable value and the editor disables the field. Glass fronts use their own fittings.
+
+A business's `rangeFor(design)` intersects its choice with the same piece range. The profile may offer a wider
+range than a particular piece can build. Resolution refuses a default outside the hardware range of the furniture
+kind's new design and gives the full setting path, value and limiting entry. Stamping checks the actual new design
+after materials have been applied, so a preset with tighter limits can skip a default approved for its kind.
+
+Saved values still use the platform range. The editor displays the saved thickness, with buildable limits for
+edits. Manufacturing checks actual board thicknesses and reports a critical finding when a board is outside the
+range of its hardware. The finding identifies the board, limiting entry and supported thickness. The existing
+hinged-leaf thickness finding keeps its identifier and wording.
 
 ## The active catalog
 
