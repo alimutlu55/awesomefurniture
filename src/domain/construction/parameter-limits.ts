@@ -2,7 +2,7 @@ import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { isKitchen } from '../furniture/furniture-module';
 import { installationKind } from '../kitchen/kitchen-units';
 import { fixedPanelScrew } from '../hardware/fixed-panel-screw';
-import { SCREW_ENTRY } from '../hardware/hardware-registry';
+import { DRAWER_LOCK_ENTRY, NAIL_ENTRY, SCREW_ENTRY } from '../hardware/hardware-registry';
 import { carcassThicknessMm } from '../make/board-values';
 import { pieceHardwareLimits, hasGlassFronts, type HardwareThicknessRecord } from '../hardware/piece-hardware';
 import type { HardwareEntry, MountTarget } from '../hardware/hardware-types';
@@ -56,7 +56,13 @@ export function parameterHardwareLimits(
   if (!boards.length) return hardwareThicknessLimits([], []);
   const fixedPanel = kitchenFront && !noFrontStock
     && (installation === 'filler' || !!fronts?.some(front => front.opens === 'fixed'));
-  return hardwareThicknessLimits(hardwareFor(design, layout), boards, fixedPanel ? fixedPanelThroughMm(design) : undefined);
+  // Drawer-box wall stock is carried by runners and box joints; nails and locks belong to the 6 mm bottom.
+  const drawerWalls = boards.length === 1 && boards[0] === 'drawer-box';
+  const entries = hardwareFor(design, layout);
+  const relevant = drawerWalls
+    ? entries.filter(entry => entry.key !== NAIL_ENTRY.key && entry.key !== DRAWER_LOCK_ENTRY.key)
+    : entries;
+  return hardwareThicknessLimits(relevant, boards, fixedPanel ? fixedPanelThroughMm(design) : undefined);
 }
 
 export function rangeForParameter(

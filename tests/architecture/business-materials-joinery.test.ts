@@ -63,6 +63,7 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
   assert.deepEqual(stocksOf(offered, oakId).map(s => [s.id, s.thicknessMm]), [
     [backingId, 8],
     [oakId, 18],
+    ['b:joinery:oak-19', 19],
   ]);
   assert.deepEqual(stocksOf(offered, oakId, 'backing').map(s => s.id), [backingId]);
 

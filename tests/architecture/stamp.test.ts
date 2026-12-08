@@ -52,6 +52,16 @@ test('defaults that do not fit are skipped without changing the piece', () => {
   const result = resolveCatalog({
     schemaVersion: 1,
     parameters: { plinthHeight: { defaults: { kitchen: 30 } }, carcassThickness: { defaults: { wardrobe: 25 } } },
+    collections: {
+      materials: {
+        own: [{
+          id: 'oak-25', name: 'Natural Halifax Oak 25mm', code: 'H1318', supplier: 'Egger', surface: 'ST10',
+          category: 'wood_melamine', construction: 'melamine', zones: ['carcass', 'fronts', 'drawers'], thicknessMm: 25,
+          edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm ABS matching', grain: 'vertical',
+          colour: '#b89b72', description: '25mm Natural Halifax Oak carcass board',
+        }],
+      },
+    },
   }, { business: 'test-shop' });
   assert.ok(result.ok);
   const kitchen = createKitchenDesign('base');
