@@ -258,7 +258,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Handoff ready |
+| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 and first B00 sheet | L | Handoff ready. First B00 sheet pending. |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | — |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | — |
@@ -313,7 +313,7 @@ through, pointing at the task that now holds it.
 **Order of work** (one task at a time; each line starts only when its *Depends on* is done):
 1. **B45** (handoff ready). B00 runs alongside, led by the owner.
 2. **Pilot:** B18 → B19 → B21 → B35. Show the pilot to B00's businesses.
-3. **Dimensions:** B08 → B09; B11, B12, B13, B14, B15, B16 in any order; then B17.
+3. **Dimensions:** Once the first real B00 construction sheet is in, start B08 → B09. Then B11, B12, B13, B14, B15, B16 in any order, followed by B17.
 4. **Lists:** B20, B23 → B24, B47, B22, B25.
 5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
 6. **Rooms:** B33.
@@ -327,8 +327,8 @@ through, pointing at the task that now holds it.
 
 **Size** S, human-led · **Depends on** —
 
-B00 validates the platform against real workshop practices. It runs alongside B08, which uses the existing sample
-profiles. Use the real sheets to add or replace fixtures when they arrive.
+B00 validates the platform against real workshop practices. Get at least one construction sheet before starting B08.
+Use the real sheets to add or replace sample fixtures.
 
 **Goal.** Test every framework against what real businesses build, not against guesses.
 
@@ -833,9 +833,9 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 
 ### B08 Board thickness: domain
 
-**Size** L · **Depends on** B07, B19 · **Run** `npm run check`
+**Size** L · **Depends on** B07, B19 and the first B00 construction sheet · **Run** `npm run check`
 
-**Handoff** [B08 board thickness](handoffs/B08-board-thickness-domain.md). Use sample studio profiles for the implementation and tests.
+**Handoff** [B08 board thickness](handoffs/B08-board-thickness-domain.md). The implementation handoff is prepared. Start after the first real B00 construction sheet arrives.
 
 **Do.**
 - Board thickness per zone follows D4: `carcassThickness`, `shelfThickness`, `drawerThickness` are the stock thickness
