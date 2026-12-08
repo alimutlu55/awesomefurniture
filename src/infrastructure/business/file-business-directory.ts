@@ -1,8 +1,19 @@
-import type { BusinessDirectory, HostAnswer } from '../../application/business/business-directory';
+import type { BusinessDirectory, BusinessPageStudio, HostAnswer } from '../../application/business/business-directory';
 import { businessHost } from '../../domain/business/business-host';
 import type { FeatureKey } from '../../domain/features/feature-registry';
 
 export const BUSINESS_ASSETS_PREFIX = '/business-assets/';
+
+/** Decodes and validates a `/business-assets/<rel>` path; returns null on traversal, empty segments or bad encoding. */
+export function businessAssetRelativePath(pathname: string): string | null {
+  if (!pathname.startsWith(BUSINESS_ASSETS_PREFIX)) return null;
+  let decoded: string;
+  try { decoded = decodeURIComponent(pathname.slice(BUSINESS_ASSETS_PREFIX.length)); } catch { return null; }
+  if (!decoded || decoded.startsWith('/') || decoded.includes('\\')) return null;
+  const parts = decoded.split('/');
+  if (parts.some(part => !part || part === '.' || part === '..')) return null;
+  return parts.join('/');
+}
 
 export interface DirectoryRecord {
   readonly id: string;
@@ -11,6 +22,8 @@ export interface DirectoryRecord {
   readonly agreement: readonly FeatureKey[];
   readonly profile: string;
   readonly assets: string;
+  /** Pre-resolved branding emitted into the built index by `businessDirectory()`. */
+  readonly studio?: BusinessPageStudio | undefined;
 }
 
 export interface DirectoryFile {
@@ -60,6 +73,7 @@ export function createFileBusinessDirectory({
           id: record.id,
           agreement: record.agreement,
           assets: BUSINESS_ASSETS_PREFIX,
+          studio: record.studio ?? { name: record.name },
           profile,
         },
       };

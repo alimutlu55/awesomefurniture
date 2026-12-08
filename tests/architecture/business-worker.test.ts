@@ -8,7 +8,6 @@ import { buildBusinessDirectory } from '../../scripts/business-directory';
 import {
   businessEditorPage,
   businessManifest,
-  readPageStudio,
 } from '../../src/infrastructure/business/business-page';
 import { withSecurityHeaders } from '../../src/infrastructure/http/security-headers';
 
@@ -37,8 +36,13 @@ function createFakeEnv(businessesDir: string): WorkerEnvironment {
         const path = new URL(request.url).pathname;
         if (path === '/') return new Response(marketingHome, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         if (path === '/guides/') return new Response(marketingGuide, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-        if (path === '/editor/' || path === '/editor/index.html' || path === '/editor.html') {
+        // Match Cloudflare html_handling: "auto-trailing-slash": /editor/ is canonical 200,
+        // while /editor/index.html and /editor.html redirect to /editor/.
+        if (path === '/editor/') {
           return new Response(editorHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        }
+        if (path === '/editor/index.html' || path === '/editor.html') {
+          return new Response(null, { status: 307, headers: { Location: '/editor/' } });
         }
         if (path === '/manifest.json') {
           return new Response(manifestJson, { status: 200, headers: { 'Content-Type': 'application/manifest+json; charset=utf-8' } });
@@ -62,17 +66,22 @@ function createFakeEnv(businessesDir: string): WorkerEnvironment {
   };
 }
 
-test('businessEditorPage rewrites editor.html cleanly and throws if any target is missing or duplicated', () => {
+test('businessEditorPage rewrites editor.html literally (including $ sequences) and throws if any target is missing', () => {
   const editorHtml = readFileSync(
     existsSync(resolve('dist/editor/index.html')) ? resolve('dist/editor/index.html') : resolve('editor.html'),
     'utf8',
   );
   const rawProfile = readFileSync(resolve('tests/fixtures/businesses/joinery.json'), 'utf8');
-  const studio = readPageStudio(rawProfile, '/business-assets/');
+  const studio = {
+    name: 'Atelier du Bois',
+    logo: '/business-assets/studio/atelier-du-bois.png',
+    accent: '#315d49',
+  };
   const out = businessEditorPage(editorHtml, studio, {
     id: 'joinery',
     agreement: ['studio'],
     assets: '/business-assets/',
+    studio,
     profile: rawProfile,
   });
 
@@ -85,9 +94,27 @@ test('businessEditorPage rewrites editor.html cleanly and throws if any target i
   assert.match(out, /<script type="application\/json" id="fd-business">/);
   assert.doesNotMatch(out, /favicon\.ico/);
 
+  // Dollar sequences ($$, $&, $') in studio names and profile JSON must be inserted literally.
+  const dollarName = "Cabinets $$ & $' $&";
+  const dollarProfile = JSON.stringify({ schemaVersion: 1, studio: { name: dollarName } });
+  const dollarStudio = { name: dollarName, accent: '#123456' };
+  const dollarHtml = businessEditorPage(editorHtml, dollarStudio, {
+    id: 'dollar',
+    agreement: ['studio'],
+    assets: '/business-assets/',
+    studio: dollarStudio,
+    profile: dollarProfile,
+  });
+  assert.ok(dollarHtml.includes('<title>Cabinets $$ &amp; $&#39; $&amp;</title>'), 'title preserves literal $$ and $&');
+  assert.ok(dollarHtml.includes('<meta name="description" content="Cabinets $$ &amp; $&#39; $&amp;">'), 'description preserves literal $$ and $&');
+  const scriptMatch = dollarHtml.match(/<script type="application\/json" id="fd-business">([\s\S]*?)<\/script>/);
+  assert.ok(scriptMatch);
+  const embedded = JSON.parse(scriptMatch[1]!) as { profile: string };
+  assert.equal(embedded.profile, dollarProfile, 'embedded profile JSON survives HTML rewrite unchanged');
+
   // Throws when a required target is missing.
   assert.throws(() => businessEditorPage(editorHtml.replace(/<title>[^<]*<\/title>/, ''), studio, {
-    id: 'joinery', agreement: ['studio'], assets: '/business-assets/', profile: rawProfile,
+    id: 'joinery', agreement: ['studio'], assets: '/business-assets/', studio, profile: rawProfile,
   }), /<title>/);
 
   // Manifest rewrite
@@ -182,6 +209,41 @@ test('Worker routes business, suspended, unknown and platform hosts according to
     }
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/_businesses/index.json'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/business-assets/studio/atelier-du-bois.png'), env)).status, 404);
+
+    // 5. Worker never parses profile.json: branding comes solely from build-emitted index.json.
+    const opaqueEnv: WorkerEnvironment = {
+      ...env,
+      ASSETS: {
+        async fetch(request: Request): Promise<Response> {
+          const path = new URL(request.url).pathname;
+          if (path === '/_businesses/index.json') {
+            return Response.json({
+              businesses: [{
+                id: 'opaque',
+                status: 'active',
+                name: 'Opaque Studio',
+                agreement: ['studio'],
+                profile: 'opaque/profile.json',
+                assets: 'opaque/assets/',
+                studio: { name: 'Opaque $$ Studio', accent: '#112233' },
+              }],
+            });
+          }
+          if (path === '/_businesses/opaque/profile.json') {
+            return new Response('NOT_PARSED_BY_WORKER_$$', { status: 200, headers: { 'Content-Type': 'application/json' } });
+          }
+          return env.ASSETS.fetch(request);
+        },
+      },
+    };
+    const opaquePage = await worker.fetch(new Request('https://opaque.studio.furnidraw.com/'), opaqueEnv);
+    assert.equal(opaquePage.status, 200);
+    const opaqueHtml = await opaquePage.text();
+    assert.ok(opaqueHtml.includes('<title>Opaque $$ Studio</title>'));
+    assert.ok(opaqueHtml.includes('NOT_PARSED_BY_WORKER_$$'));
+    const opaqueManifest = await worker.fetch(new Request('https://opaque.studio.furnidraw.com/manifest.json'), opaqueEnv);
+    assert.equal(opaqueManifest.status, 200);
+    assert.equal((await opaqueManifest.json() as { name: string }).name, 'Opaque $$ Studio');
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
