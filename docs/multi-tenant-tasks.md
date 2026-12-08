@@ -271,7 +271,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
-| B21 | Hardware: own hinges and handles | 3 | B18 | L | — |
+| B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | — |
 | B23 | Interior fittings, unit types and presets | 3 | B18 | L | — |
@@ -1188,6 +1188,8 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
   (`slidingSystem`).
 - A fitting that needs hardware the business does not offer (a cargo pull-out without a pull-out mechanism, a lift-up
   door without a lift fitting) is not offered in Add item, by asking the fitting's hardware, never by listing kinds.
+- An own product with a board range (a leg, a bracket) limits the piece's boards through the general step B30 or this
+  task makes of `pieceHardwareLimits`' hinge-only step, whichever comes first.
 
 **Acceptance criteria.**
 - [ ] Every hardware type has at least one variant and declares `variantChoice`.
@@ -1407,6 +1409,9 @@ runners. Each takes its box clearances and runner lengths from its runner varian
 runners (lengths, load, clearances) through the runner entry's `ownVariant` (B21's pattern). Each sets
 out its box in Make (`docs/drawer-assembly.md`). The box constants (`BOTTOM_GROOVE`, `BOTTOM_PLAY`,
 `BOTTOM_THICKNESS`, `GROOVE_WIDTH`, `make/drawer-box.ts`) become the drawer methods' parameters.
+The piece's runner limits its boards as its hinges do (B21): turn `pieceHardwareLimits`' hinge-only step
+(`piece-hardware.ts`) into one general step, where each entry says which of its variants the piece uses, so runners and
+hinges go through the same code, never a second special case.
 
 **Acceptance criteria.**
 - [ ] A wardrobe and a kitchen drawer unit with side-mount runners build, set out the box with its clearances and pass
