@@ -1,0 +1,188 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { extname, join, resolve } from 'node:path';
+import worker, { type WorkerEnvironment } from '../../src/app/worker';
+import { buildBusinessDirectory } from '../../scripts/business-directory';
+import {
+  businessEditorPage,
+  businessManifest,
+  readPageStudio,
+} from '../../src/infrastructure/business/business-page';
+import { withSecurityHeaders } from '../../src/infrastructure/http/security-headers';
+
+const MIME: Readonly<Record<string, string>> = {
+  '.html': 'text/html; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function createFakeEnv(businessesDir: string): WorkerEnvironment {
+  const editorHtml = readFileSync(resolve('editor.html'), 'utf8');
+  const manifestJson = readFileSync(resolve('public/manifest.json'), 'utf8');
+  const marketingHome = '<!doctype html><html><head><title>FurniDraw</title></head><body>Marketing Home</body></html>';
+  const marketingGuide = '<!doctype html><html><head><title>Guide</title></head><body>Guide</body></html>';
+  const publicRobots = 'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://furnidraw.com/sitemap.xml\n';
+
+  return {
+    BUSINESS_BASE_DOMAIN: 'studio.furnidraw.com',
+    API_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    AI_RATE_LIMITER: { limit: async () => ({ success: true }) },
+    ASSETS: {
+      async fetch(request: Request): Promise<Response> {
+        const path = new URL(request.url).pathname;
+        if (path === '/') return new Response(marketingHome, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        if (path === '/guides/') return new Response(marketingGuide, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        if (path === '/editor/' || path === '/editor/index.html' || path === '/editor.html') {
+          return new Response(editorHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        }
+        if (path === '/manifest.json') {
+          return new Response(manifestJson, { status: 200, headers: { 'Content-Type': 'application/manifest+json; charset=utf-8' } });
+        }
+        if (path === '/robots.txt') {
+          return new Response(publicRobots, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+        }
+        if (path === '/assets/chunk.js') {
+          return new Response('console.log(1);', { status: 200, headers: { 'Content-Type': 'text/javascript; charset=utf-8' } });
+        }
+        if (path.startsWith('/_businesses/')) {
+          const file = resolve(businessesDir, path.slice(1));
+          if (file.startsWith(businessesDir + '/') && existsSync(file)) {
+            const bytes = readFileSync(file);
+            return new Response(bytes, { status: 200, headers: { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' } });
+          }
+        }
+        return new Response('Not found', { status: 404 });
+      },
+    },
+  };
+}
+
+test('businessEditorPage rewrites editor.html cleanly and throws if any target is missing or duplicated', () => {
+  const editorHtml = readFileSync(
+    existsSync(resolve('dist/editor/index.html')) ? resolve('dist/editor/index.html') : resolve('editor.html'),
+    'utf8',
+  );
+  const rawProfile = readFileSync(resolve('tests/fixtures/businesses/joinery.json'), 'utf8');
+  const studio = readPageStudio(rawProfile, '/business-assets/');
+  const out = businessEditorPage(editorHtml, studio, {
+    id: 'joinery',
+    agreement: ['studio'],
+    assets: '/business-assets/',
+    profile: rawProfile,
+  });
+
+  assert.match(out, /<html[^>]*style="--acc:#315d49">/);
+  assert.match(out, /<title>Atelier du Bois<\/title>/);
+  assert.match(out, /<meta name="robots" content="noindex,nofollow">/);
+  assert.match(out, /<meta name="description" content="Atelier du Bois">/);
+  assert.doesNotMatch(out, /rel="help"/);
+  assert.match(out, /<link rel="icon" href="\/business-assets\/studio\/atelier-du-bois\.png">/);
+  assert.match(out, /<script type="application\/json" id="fd-business">/);
+  assert.doesNotMatch(out, /favicon\.ico/);
+
+  // Throws when a required target is missing.
+  assert.throws(() => businessEditorPage(editorHtml.replace(/<title>[^<]*<\/title>/, ''), studio, {
+    id: 'joinery', agreement: ['studio'], assets: '/business-assets/', profile: rawProfile,
+  }), /<title>/);
+
+  // Manifest rewrite
+  const manifest = JSON.parse(businessManifest(readFileSync(resolve('public/manifest.json'), 'utf8'), studio));
+  assert.equal(manifest.name, 'Atelier du Bois');
+  assert.equal(manifest.short_name, 'Atelier du Bois');
+  assert.equal(manifest.icons[0].src, '/business-assets/studio/atelier-du-bois.png');
+});
+
+test('Worker routes business, suspended, unknown and platform hosts according to decision 4', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'furnidraw-worker-test-'));
+  try {
+    await buildBusinessDirectory({
+      sourceDirs: [resolve('businesses'), resolve('tests/fixtures/businesses')],
+      outputDir: out,
+    });
+    const env = createFakeEnv(out);
+
+    // 1. Active business with logo (joinery)
+    for (const path of ['/', '/editor/', '/editor.html']) {
+      const res = await worker.fetch(new Request(`https://joinery.studio.furnidraw.com${path}`), env);
+      assert.equal(res.status, 200, path);
+      const html = await res.text();
+      assert.match(html, /<title>Atelier du Bois<\/title>/);
+      assert.match(html, /style="--acc:#315d49"/);
+      assert.match(html, /\/business-assets\/studio\/atelier-du-bois\.png/);
+      assert.match(html, /<script type="application\/json" id="fd-business">/);
+      assert.ok(res.headers.get('Content-Security-Policy'));
+    }
+
+    const manifestRes = await worker.fetch(new Request('https://joinery.studio.furnidraw.com/manifest.json'), env);
+    assert.equal(manifestRes.status, 200);
+    const manifest = await manifestRes.json() as { name: string; icons: { src: string }[] };
+    assert.equal(manifest.name, 'Atelier du Bois');
+    assert.equal(manifest.icons[0]?.src, '/business-assets/studio/atelier-du-bois.png');
+
+    const robotsRes = await worker.fetch(new Request('https://joinery.studio.furnidraw.com/robots.txt'), env);
+    assert.equal(robotsRes.status, 200);
+    assert.equal(await robotsRes.text(), 'User-agent: *\nDisallow: /\n');
+
+    // Business's own assets succeed; other business's assets and traversal are 404 (D13).
+    const logoRes = await worker.fetch(new Request('https://joinery.studio.furnidraw.com/business-assets/studio/atelier-du-bois.png'), env);
+    assert.equal(logoRes.status, 200);
+    assert.ok((await logoRes.arrayBuffer()).byteLength > 0);
+
+    const oakRes = await worker.fetch(new Request('https://joinery.studio.furnidraw.com/business-assets/textures/oak.webp'), env);
+    assert.equal(oakRes.status, 200);
+
+    const crossTenant = await worker.fetch(new Request('https://kitchen-studio.studio.furnidraw.com/business-assets/studio/atelier-du-bois.png'), env);
+    assert.equal(crossTenant.status, 404);
+
+    const traversal = await worker.fetch(new Request('https://kitchen-studio.studio.furnidraw.com/business-assets/..%2F..%2Fjoinery%2Fassets%2Fstudio%2Fatelier-du-bois.png'), env);
+    assert.equal(traversal.status, 404);
+
+    // Business without logo (kitchen-studio) gets data:image/svg+xml letter icon and its accent.
+    const ksRes = await worker.fetch(new Request('https://kitchen-studio.studio.furnidraw.com/'), env);
+    assert.equal(ksRes.status, 200);
+    const ksHtml = await ksRes.text();
+    assert.match(ksHtml, /<title>Nordic Kitchen Studio<\/title>/);
+    assert.match(ksHtml, /style="--acc:#b45309"/);
+    assert.match(ksHtml, /data:image\/svg\+xml,/);
+
+    // Marketing pages, /api/*, and /_businesses/* are 404 on a business host; non-HTML chunks pass through.
+    assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/guides/'), env)).status, 404);
+    assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/api/credits'), env)).status, 404);
+    assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/_businesses/index.json'), env)).status, 404);
+    assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/assets/chunk.js'), env)).status, 200);
+
+    // 2. Suspended business gets 503 with noindex and no FurniDraw branding.
+    const closedRes = await worker.fetch(new Request('https://closed.studio.furnidraw.com/'), env);
+    assert.equal(closedRes.status, 503);
+    const closedHtml = await closedRes.text();
+    assert.match(closedHtml, /Closed Workshop is unavailable/);
+    assert.match(closedHtml, /noindex/);
+    assert.doesNotMatch(closedHtml, /FurniDraw/i);
+
+    // 3. Unknown hosts get 404 (never the public app).
+    for (const host of ['unknown.studio.furnidraw.com', 'furnidraw.localhost', 'a.joinery.studio.furnidraw.com', 'other.example.com']) {
+      const res = await worker.fetch(new Request(`https://${host}/`), env);
+      assert.equal(res.status, 404, host);
+    }
+
+    // 4. Platform host is unchanged (same status, body and headers) and blocks internal business paths.
+    for (const path of ['/', '/editor/', '/guides/', '/manifest.json', '/robots.txt']) {
+      const req = new Request(`https://furnidraw.com${path}`);
+      const expected = withSecurityHeaders(await env.ASSETS.fetch(req));
+      const actual = await worker.fetch(req, env);
+      assert.equal(actual.status, expected.status, `platform ${path} status`);
+      assert.equal(await actual.text(), await expected.text(), `platform ${path} body`);
+      assert.equal(actual.headers.get('Content-Type'), expected.headers.get('Content-Type'), `platform ${path} content-type`);
+      assert.equal(actual.headers.get('Content-Security-Policy'), expected.headers.get('Content-Security-Policy'), `platform ${path} CSP`);
+    }
+    assert.equal((await worker.fetch(new Request('https://furnidraw.com/_businesses/index.json'), env)).status, 404);
+    assert.equal((await worker.fetch(new Request('https://furnidraw.com/business-assets/studio/atelier-du-bois.png'), env)).status, 404);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});

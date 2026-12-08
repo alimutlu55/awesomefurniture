@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
         'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(productionProject.publishableKey),
       } : {}),
     },
-    plugins: [designImageDev(), marketingSite(), businessDirectory(), {
+    plugins: [designImageDev(), businessDirectory(), marketingSite(), {
       name: 'public-asset-security',
       apply: 'build',
       async closeBundle() { await auditPublicAssets(resolve('dist')); },
