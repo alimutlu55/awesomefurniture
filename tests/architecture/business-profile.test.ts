@@ -61,7 +61,7 @@ for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
     for (const entry of COLLECTIONS) {
       const choice = profile.collections?.[entry.key] ?? {};
       // The registry contains different item types. Each resolver gets only its own entry.
-      const result = resolveCollection<unknown>(entry, choice, { business: fixture });
+      const result = resolveCollection<unknown>(entry, choice, { business: fixture, assets: `/businesses/${fixture}/` });
       if (!result.ok) assert.fail(`${entry.key}: ${JSON.stringify(result.problems)}`);
     }
     assert.equal(serializeBusinessProfile(profile), json);

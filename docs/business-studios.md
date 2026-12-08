@@ -152,6 +152,36 @@ own items, including retired ones.
   `src/domain/catalog/retirement.ts` compares two resolved catalogs and reports any previously offered or retired item
   that was dropped without being retired; B37/B41 call it before publishing a new profile version.
 
+## Own materials
+
+`MATERIALS.ownItem` (`src/domain/materials/material-collections.ts`) lets a business declare its own boards alongside
+the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<business>:<id>`:
+
+- **Fields.** `name`, `code`, `supplier` (free text — `BoardManufacturer` is open), optional `surface`, `category`
+  (the `DecorCategory` keys until B20 moves it to the `material-families` collection), `construction` (from
+  `CONSTRUCTIONS` in `decor-types.ts`, including `plywood`), `zones` (a multiple choice over `TargetZone`, checked as a
+  non-empty list of unique values), `thicknessMm` (3–60 mm, step 1), `edgeBandMm` (0–3 mm, step 0.5),
+  `edgeBandMatching` (`matching` or `contrasting`), `edgeBanding` (display text), `grain` (`vertical`, `horizontal`,
+  `none`), `colour` (`#rrggbb`), optional `texture` and `swatch` (`asset:` references), and `description`
+  (`aiPromptDescriptor`). PBR defaults come from `CATEGORY_PHYSICS` (`decor-factory.ts`), and `check` refuses glass or
+  mirror constructions outside `fronts`.
+- **Stocks grouped by code.** Each stock thickness stays its own item (preserving existing derived IDs such as
+  `-worktop-38` and `-backing-6`). `stocksOf(items, id, zone?)` (`src/domain/materials/material-stocks.ts`) groups items
+  sharing `manufacturer`, `code` and `surfaceStructure`, sorted by `thicknessMm`. A business offers one board in several
+  thicknesses by declaring several own items with the same supplier, code and surface, or adds a thickness to a platform
+  board by matching its maker, code and surface.
+- **Where files live (`assets`).** `CatalogSource.assets` supplies the business's URL prefix (ending in `/`, set by B35
+  from the profile folder and B43 from storage). `resolveCollection` passes `{ asset(ref) }` into `ownItem.build`,
+  mapping `asset:textures/oak.webp` to `<assets>textures/oak.webp` so every texture and swatch reader works unchanged.
+  Using an `asset:` field on an own item without `assets` on the catalog source is reported as a profile problem at that
+  field's path.
+- **Lookups, lists and the server.** Presentation pickers read offered items through `CatalogPort` (`catalog-port.ts`),
+  built in `src/app` from `activeCatalog()` and passed down alongside `FeaturesPort`. Domain lookups (`getDecor`,
+  `findDecor`) read the installed catalog through the leaf module `src/domain/catalog/installed-items.ts`, which only
+  `installCatalog` sets (enforced by `scripts/architecture/business-code.mjs`). Because the server Worker never calls
+  `installCatalog` and may not reach `active-catalog.ts`, server-side material lookups see only the platform's items
+  until B38 threads the request's lookup in.
+
 ## Features
 
 The feature registry (`src/domain/features/feature-registry.ts`) classifies every optional tool, panel, link, agent tool and endpoint into thirteen features, with everything else recorded in `CORE_ACTIONS` and `CORE_PANELS`:

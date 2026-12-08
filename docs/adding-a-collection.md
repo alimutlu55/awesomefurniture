@@ -95,22 +95,24 @@ adds only what is truly its own.
 
 ## Adding own items to a collection (`ownItem`)
 
-No real collection declares `ownItem` yet. The task that builds a library's own items adds it:
-B19 materials and stocks, B20 finishes and front profiles, B21 hardware and handles, B23 presets and unit types, B24
-categories.
+The task that builds a library's own items declares `ownItem` on its collection: B19 materials and stocks, B20 finishes
+and front profiles, B21 hardware and handles, B23 presets and unit types, B24 categories.
 
 ```ts
 ownItem: {
   fields: [{ kind: 'text', key: 'name', label: 'Name', maxLength: 40 }, { kind: 'colour', key: 'colour', label: 'Colour' }],
-  build: (values, id) => ({ key: id, name: values.name, colour: values.colour }), // the same type as the platform's items
+  build: (values, id, { asset }) => ({ key: id, name: values.name, colour: values.colour, image: values.pic ? asset(values.pic) : undefined }),
   check: item => problemsFoundByTheDomainsOwnRules(item),                         // { path, message }[]
 }
 ```
 
 Fields are descriptors: `text` (plain, no markup), `code` (`[A-Za-z0-9._-]`), `choice` (the ids of another collection,
-or a fixed list for platform geometry only: a list a business could extend is a collection), `colour` (`#rrggbb`),
-`asset` (`asset:` and a relative path, never a URL), and `number` (in range and on its step from the minimum). `checkField(descriptor, value, lookup)` is the only
-place these rules live: the domain has no zod, and the business profile codec calls it.
+or a fixed list for platform geometry only: a list a business could extend is a collection; set `multiple: true` for a
+non-empty list of unique choices), `colour` (`#rrggbb`), `asset` (`asset:` and a relative path, never a URL), and
+`number` (in range and on its step from the minimum). `checkField(descriptor, value, lookup)` is the only place these
+rules live: the domain has no zod, and the business profile codec calls it. `build` receives a third argument
+`{ asset(ref) }` (`OwnItemBuildContext`) that resolves validated `asset:` references under `CatalogSource.assets`;
+calling `asset(ref)` when no `assets` prefix was provided records a problem at that field's path.
 
 ## Hardware variants mean three different things
 
