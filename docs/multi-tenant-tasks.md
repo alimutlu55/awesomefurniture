@@ -247,7 +247,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `feature/business-studios`, 2026-12-08). B06 completed the stamping follow-ups. |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B45 | Feature registry and switches | 1 | B05 | M | Handoff ready |
+| B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | — |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
@@ -796,7 +796,7 @@ switchable everywhere with no other change (D12).
   with `{ path: 'wardrobes[k].layout', message: 'Sketch is not available here.' }`, `?checkout=` / `?order=`,
   `?welcome=`, and `#design=` are ignored when their owning features (`credits`, `welcome`, `sharing`) are off.
 - `src/domain/features/feature-on.ts` exports pure `featureOn`, `featuresOn`, and `featuresPort`; `src/app/audience.ts`
-  exports `sessionAudience` (returning `'clients'` until B40) and `appFeatures`.
+  exports `sessionAudience` (returning `'clients'` until B39) and `appFeatures`.
 - Added the `features` section in `PROFILE_SECTIONS` and `PROFILE_SECTION_SCHEMAS` (checking unknown keys and `requires`
   conflicts), plus `agreement?: readonly FeatureKey[]` on `CatalogSource` and `resolveCatalog` context (reporting
   switched-on out-of-agreement features in `catalog.notes`).
