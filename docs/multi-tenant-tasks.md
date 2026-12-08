@@ -239,7 +239,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08). B06 completed the stamping follow-ups. |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `develop`, 2026-12-08) |
-| B07 | Limits between settings from the hardware | 1 | B06 | M | — |
+| B07 | Limits between settings from the hardware | 1 | B06 | M | Handoff ready |
 | B45 | Feature registry and switches | 1 | B05 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
 | B09 | Board thickness: drawings, Make, sketch, commands, studio | 2 | B08 | L | — |
@@ -657,26 +657,36 @@ businesses only).
 
 ### B07 Limits between settings from the hardware
 
-**Size** M · **Depends on** B06
+**Size** M · **Depends on** B06 · Handoff: `docs/handoffs/B07-hardware-limits.md`
 
 **Goal.** A business or client can only pick values that can be built with the hardware and methods in use (D5).
+**The hardware wins on the public app too** (owner's decision, 2026-12-08): ranges wider than the platform's own
+hardware entries narrow. This is a *behaviour change*; every new piece still starts inside its new ranges.
 
 **Do.**
-- `src/domain/construction/parameter-limits.ts`: a parameter may name the hardware rules and method rules that bound it
-  (board thickness ← every connector, nail, hinge and runner entry's `boardThicknessMm`; front thickness ← the hinge
-  variant's rules; back thickness ← the back fixing). `parameterRange(design, key)` intersects them for the hardware the
-  piece actually uses.
-- `resolveCatalog` intersects a business's ranges with the limits of the hardware and methods it offers, and fails with
-  the limiting entry named when a default cannot be built.
-- Where a limit lives today in code (`supportsNailedBack`, `WARDROBE_STOCK_MAX_MM` with its note about 40 mm plinth
-  screws in `make-construction.ts`), it moves into the entry's rules.
+- `src/domain/hardware/piece-hardware.ts`: the hardware a piece uses, derived from the design (its joint system's
+  connector, a nailed back's nail, its fittings' hardware through `FITTING_HARDWARE_KEYS`, hinges for hinged doors that
+  are not glass, handles, sliding entries, the kitchen unit's own). A test checks it against Make's buy list.
+- A parameter names the boards it sizes (`boards`, as hardware `mountsOn` roles). `parameterRange(design, key)`
+  intersects the platform range, the entry's rule and the `boardThicknessMm` of every entry the piece uses that mounts
+  on those boards, and says which entry set each bound (`limitedBy`).
+- `resolveCatalog` narrows a business's ranges to the limits and fails, naming the entry, when a default cannot be
+  built on a new piece of that kind.
+- A saved board outside the hardware it uses gets a critical manufacturing finding (one general rule, which takes over
+  `leaf-size.ts`'s hinged-leaf thickness check).
+- The hand-written `WARDROBE_STOCK_MAX_MM` (28) goes. `supportsNailedBack` already reads the nail entry; the back's own
+  limit comes with its parameter in B12.
 
 **Acceptance criteria.**
-- [ ] With confirmat joints, a carcass thickness of 14 mm is refused, naming the confirmat entry; with nails, a back over
-      8 mm is refused.
-- [ ] The editor's ranges are unchanged on the public app (a test compares them for every unit and preset).
+- [ ] A wardrobe's carcass range is 18–25 mm, limited by its joint system's connector; a business default of 27 mm
+      fails, naming it.
+- [ ] A recorded table gives every parameter's old and new range for a new wardrobe, a wardrobe with drawers, every
+      kitchen unit and every preset; each new range lies inside the old one and each new piece's own value inside its
+      new range.
+- [ ] A saved 28 mm wardrobe opens and gets one critical finding naming the connector; glass fronts get none.
 
-**Verify.** `parameters.test.ts`, `hardware.test.ts`, `make-construction.test.ts`.
+**Verify.** `piece-hardware.test.ts`, `parameter-limits.test.ts`, `parameters.test.ts`, `resolve-catalog.test.ts`,
+the manufacturing-validation tests, `npm run check`.
 
 ### B45 Feature registry and switches
 
@@ -811,6 +821,8 @@ grooved method's own parameter after B26), `partitionSetback`, `fittingSetback`.
 **Acceptance criteria.**
 - [ ] Ratchet zero for these constants.
 - [ ] An 8 mm grooved back: the groove in Make, the cutting list and the interior depth follow and pass the live check.
+- [ ] `backThickness` declares `boards: ['back']`: with a nailed back, more than 8 mm is refused, naming the nail entry
+      (moved here from B07, which had no back parameter to test).
 
 **Verify.** `make.test.ts`, `buildability.test.ts`, new parameter test.
 
