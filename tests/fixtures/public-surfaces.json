@@ -1,0 +1,1239 @@
+{
+  "contextual": {
+    "none": {
+      "wide": [
+        [
+          "add",
+          "Add"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "add",
+          "Add"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "studio": {
+      "wide": [
+        [
+          "new",
+          "Add",
+          "Add to the room"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "new",
+          "Add",
+          "Add to the room"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "wardrobe": {
+      "wide": [
+        [
+          "auto",
+          "Auto design"
+        ],
+        [
+          "add-item",
+          "Add"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "sketch",
+          "Sketch",
+          "Redraw it as a sketch"
+        ],
+        [
+          "make",
+          "Make",
+          "Make: every part, measured"
+        ],
+        [
+          "drawings",
+          "Drawings"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "add-item",
+          "Add"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "sketch",
+          "Sketch",
+          "Redraw it as a sketch"
+        ],
+        [
+          "make",
+          "Make",
+          "Make: every part, measured"
+        ],
+        [
+          "drawings",
+          "Drawings"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "kitchen": {
+      "wide": [
+        [
+          "add-item",
+          "Add"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "make",
+          "Make",
+          "Make: every part, measured"
+        ],
+        [
+          "drawings",
+          "Drawings"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "add-item",
+          "Add"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "make",
+          "Make",
+          "Make: every part, measured"
+        ],
+        [
+          "drawings",
+          "Drawings"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "installation": {
+      "wide": [
+        [
+          "new",
+          "Add",
+          "Add cabinet"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "new",
+          "Add",
+          "Add cabinet"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "fixture": {
+      "wide": [
+        [
+          "new",
+          "Add",
+          "Add cabinet"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "new",
+          "Add",
+          "Add cabinet"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "make": {
+      "wide": [
+        [
+          "make-done",
+          "Done"
+        ],
+        [
+          "make-assembly",
+          "Assembly"
+        ],
+        [
+          "make-fronts",
+          "Fronts"
+        ],
+        [
+          "make-measures",
+          "Sizes"
+        ],
+        [
+          "make-view",
+          "View"
+        ],
+        [
+          "make-parts",
+          "Parts"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "make-done",
+          "Done"
+        ],
+        [
+          "make-assembly",
+          "Assembly"
+        ],
+        [
+          "make-fronts",
+          "Fronts"
+        ],
+        [
+          "make-measures",
+          "Sizes"
+        ],
+        [
+          "make-view",
+          "View"
+        ],
+        [
+          "make-parts",
+          "Parts"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "item": {
+      "wide": [
+        [
+          "replace",
+          "Replace"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "replace",
+          "Replace"
+        ],
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "divider": {
+      "wide": [
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "resize",
+          "Size"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "leaf": {
+      "wide": [
+        [
+          "leaf-hinge",
+          "Hinge side",
+          "Hang on the other side"
+        ],
+        [
+          "leaf-leaves",
+          "Doors",
+          "Shape this door"
+        ],
+        [
+          "leaf-handle",
+          "Handle"
+        ],
+        [
+          "leaf-facts",
+          "Details",
+          "Door details"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "leaf-hinge",
+          "Hinge side",
+          "Hang on the other side"
+        ],
+        [
+          "leaf-leaves",
+          "Doors",
+          "Shape this door"
+        ],
+        [
+          "leaf-handle",
+          "Handle"
+        ],
+        [
+          "leaf-facts",
+          "Details",
+          "Door details"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "wall": {
+      "wide": [
+        [
+          "new",
+          "Add",
+          "Add to wall"
+        ],
+        [
+          "wall-size",
+          "Size"
+        ],
+        [
+          "wall-paint",
+          "Paint / Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "new",
+          "Add",
+          "Add to wall"
+        ],
+        [
+          "wall-size",
+          "Size"
+        ],
+        [
+          "wall-paint",
+          "Paint / Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "opening": {
+      "wide": [
+        [
+          "opening-size",
+          "Size"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "opening-size",
+          "Size"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    },
+    "ceiling": {
+      "wide": [
+        [
+          "ceiling-size",
+          "Size"
+        ],
+        [
+          "flip",
+          "Flip"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "ceiling-size",
+          "Size"
+        ],
+        [
+          "flip",
+          "Flip"
+        ],
+        [
+          "remove",
+          "Remove"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ]
+    }
+  },
+  "roomPieces": [
+    {
+      "selection": "room-fixture",
+      "label": "toilet",
+      "capabilities": {
+        "mobility": "along-wall",
+        "turnable": false,
+        "typed": true,
+        "resizable": true,
+        "finishable": true,
+        "duplicable": true
+      },
+      "wide": [
+        [
+          "fixture-type",
+          "Type",
+          "How it is fitted"
+        ],
+        [
+          "fixture-size",
+          "Size"
+        ],
+        [
+          "fixture-finish",
+          "Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "fixture-type",
+          "Type",
+          "How it is fitted"
+        ],
+        [
+          "fixture-size",
+          "Size"
+        ],
+        [
+          "fixture-finish",
+          "Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "more": [
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ]
+      ]
+    },
+    {
+      "selection": "room-furnishing",
+      "label": "bed",
+      "capabilities": {
+        "mobility": "floor",
+        "turnable": true,
+        "typed": true,
+        "resizable": true,
+        "finishable": true,
+        "duplicable": true
+      },
+      "wide": [
+        [
+          "furnishing-type",
+          "Type",
+          "Its size"
+        ],
+        [
+          "fixture-size",
+          "Size"
+        ],
+        [
+          "fixture-finish",
+          "Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "furnishing-type",
+          "Type",
+          "Its size"
+        ],
+        [
+          "fixture-size",
+          "Size"
+        ],
+        [
+          "fixture-finish",
+          "Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "more": [
+        [
+          "turn",
+          "Turn 90°"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ]
+      ]
+    },
+    {
+      "selection": "room-furnishing",
+      "label": "bedside",
+      "capabilities": {
+        "mobility": "floor",
+        "turnable": true,
+        "typed": false,
+        "resizable": true,
+        "finishable": true,
+        "duplicable": true
+      },
+      "wide": [
+        [
+          "fixture-size",
+          "Size"
+        ],
+        [
+          "fixture-finish",
+          "Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "fixture-size",
+          "Size"
+        ],
+        [
+          "fixture-finish",
+          "Finish"
+        ],
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "more": [
+        [
+          "turn",
+          "Turn 90°"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "remove",
+          "Remove"
+        ]
+      ]
+    },
+    {
+      "selection": "room-furnishing",
+      "label": "minimal-capabilities",
+      "capabilities": {
+        "mobility": "floor",
+        "turnable": false,
+        "typed": false,
+        "resizable": false,
+        "finishable": false,
+        "duplicable": false
+      },
+      "wide": [
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "compact": [
+        [
+          "more",
+          "More"
+        ],
+        [
+          "undo",
+          "Undo"
+        ],
+        [
+          "redo",
+          "Redo"
+        ]
+      ],
+      "more": [
+        [
+          "remove",
+          "Remove"
+        ]
+      ]
+    }
+  ],
+  "furnitureMore": {
+    "wardrobe": {
+      "wide": [
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "handles",
+          "Doors & handles"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "reset",
+          "Reset"
+        ],
+        [
+          "remove",
+          "Remove"
+        ]
+      ],
+      "compact": [
+        [
+          "auto",
+          "Auto design"
+        ],
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "handles",
+          "Doors & handles"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "reset",
+          "Reset"
+        ],
+        [
+          "remove",
+          "Remove"
+        ]
+      ]
+    },
+    "kitchen": {
+      "wide": [
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "handles",
+          "Doors & handles"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "reset",
+          "Reset"
+        ],
+        [
+          "remove",
+          "Remove"
+        ]
+      ],
+      "compact": [
+        [
+          "fronts",
+          "Finish"
+        ],
+        [
+          "handles",
+          "Doors & handles"
+        ],
+        [
+          "duplicate",
+          "Duplicate"
+        ],
+        [
+          "reset",
+          "Reset"
+        ],
+        [
+          "remove",
+          "Remove"
+        ]
+      ]
+    }
+  },
+  "menus": {
+    "wallMore": [
+      [
+        "split",
+        "Split"
+      ],
+      [
+        "remove",
+        "Remove wall"
+      ]
+    ],
+    "installationMore": [
+      [
+        "duplicate",
+        "Duplicate"
+      ],
+      [
+        "remove",
+        "Remove"
+      ]
+    ],
+    "itemMore": [
+      [
+        "stores",
+        "Stores"
+      ]
+    ],
+    "studioMore": [],
+    "makeView": [
+      [
+        "view-iso",
+        "3D"
+      ],
+      [
+        "view-front",
+        "Front"
+      ],
+      [
+        "view-side",
+        "Side"
+      ],
+      [
+        "view-top",
+        "Top"
+      ],
+      [
+        "look-lines",
+        "Lines"
+      ],
+      [
+        "look-material",
+        "Material"
+      ],
+      [
+        "look-xray",
+        "X-ray"
+      ],
+      [
+        "make-open",
+        "Open doors"
+      ],
+      [
+        "make-numbers",
+        "Part numbers"
+      ],
+      [
+        "make-apart",
+        "Take apart"
+      ]
+    ],
+    "leafCount": [
+      [
+        "leaves-1",
+        "1 door"
+      ],
+      [
+        "leaves-2",
+        "2 doors"
+      ],
+      [
+        "leaf-separate",
+        "Separate doors"
+      ],
+      [
+        "leaves-0",
+        "Take door off"
+      ],
+      [
+        "place-doors",
+        "Draw doors"
+      ]
+    ]
+  },
+  "agentTools": [
+    "design_guide",
+    "check_design",
+    "build_design",
+    "describe_design",
+    "design_link",
+    "inspect_design"
+  ],
+  "starterLinks": [
+    {
+      "href": "/editor/?lang=en&starter=wardrobe&width=240&shape=regular",
+      "parsed": {
+        "kind": "wardrobe",
+        "width": 240,
+        "shape": "regular"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=wardrobe&width=240&shape=alcove",
+      "parsed": {
+        "kind": "wardrobe",
+        "width": 240,
+        "shape": "alcove"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=wardrobe&width=240&shape=under-stairs",
+      "parsed": {
+        "kind": "wardrobe",
+        "width": 240,
+        "shape": "under-stairs"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=kitchen",
+      "parsed": {
+        "kind": "kitchen"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=chest",
+      "parsed": {
+        "kind": "piece",
+        "preset": "chest"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=sideboard",
+      "parsed": {
+        "kind": "piece",
+        "preset": "sideboard"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=tv-unit",
+      "parsed": {
+        "kind": "piece",
+        "preset": "tv-unit"
+      }
+    },
+    {
+      "href": "/editor/?lang=en&starter=piece&preset=shoe-cabinet",
+      "parsed": {
+        "kind": "piece",
+        "preset": "shoe-cabinet"
+      }
+    }
+  ]
+}
