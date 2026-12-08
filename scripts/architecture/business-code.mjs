@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { callsNamed, lineAt, parseSource, walk } from './source.mjs';
 
 const platformFile = 'src/domain/catalog/platform-catalog.ts';
+const activeCatalogFile = 'src/domain/catalog/active-catalog.ts';
 const catalogWorkers = new Set([
   'src/presentation/editor/planner-worker.ts',
   'src/presentation/experience/spec-worker.ts',
@@ -65,6 +66,9 @@ export function businessCodeIssues(source, publicId) {
     }
     if (callsNamed(node, 'installCatalog') && !file.startsWith('src/app/') && !catalogWorkers.has(file)) {
       add(node, 'Catalog installation outside an entry point. Install in src/app/ or a design worker entry point.');
+    }
+    if (callsNamed(node, 'useInstalledItems') && file !== activeCatalogFile) {
+      add(node, 'Installed items set outside active-catalog.ts. Only installCatalog may call useInstalledItems.');
     }
   });
   return issues;

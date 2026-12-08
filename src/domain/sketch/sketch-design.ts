@@ -1,5 +1,5 @@
 import { PANEL } from '../wardrobe/catalog.js';
-import { decorCatalog } from '../materials/decor-catalog';
+import { decorCatalog, findDecor } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
 import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
@@ -77,7 +77,7 @@ export function glassDecor(kind: SketchGlass): string | undefined {
 }
 /** The kind of a glass or mirror decor, the other way round. */
 export const glassKind = (decor: string | undefined): SketchGlass | undefined => {
-  const d = decor ? decorCatalog.find(x => x.id === decor) : undefined;
+  const d = decor ? findDecor(decor) : undefined;
   return d?.category === 'glass_mirror' ? (/mirror/i.test(d.name) ? 'mirror' : 'glass') : undefined;
 };
 const definedOnly = <T extends object>(o: T | undefined): Partial<T> => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined)) as Partial<T>;

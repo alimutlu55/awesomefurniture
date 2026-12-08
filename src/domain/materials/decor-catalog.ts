@@ -2,6 +2,7 @@ import { baseDecors } from './decor-base';
 import { libraryDecors, glassDecors } from './decor-library';
 import { collectionDecors } from './decor-collection';
 import type { BoardDecorSKU } from './decor-types';
+import { installedItems } from '../catalog/installed-items';
 export * from './decor-types';
 
 // Decor identity and stock assembly are separate: the same facing can cover 18mm
@@ -32,8 +33,12 @@ export const decorCatalog: readonly BoardDecorSKU[] = [
     edgeBandingSpec: 'Exposed black compact HPL core; eased and polished edges' })),
 ];
 
+export function findDecor(id: string): BoardDecorSKU | undefined {
+  return installedItems()?.get('materials', id)?.item ?? decorCatalog.find(sku => sku.id === id);
+}
+
 export function getDecor(id: string): BoardDecorSKU {
-  const decor = decorCatalog.find(sku => sku.id === id);
+  const decor = findDecor(id);
   if (!decor) throw new Error(`Unknown board decor SKU: ${id}`);
   return decor;
 }

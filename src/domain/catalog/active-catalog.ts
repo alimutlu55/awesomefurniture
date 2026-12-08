@@ -1,5 +1,7 @@
 import type { FeatureKey } from '../features/feature-registry';
 import type { BusinessProfile } from './business-profile';
+import { useInstalledItems } from './installed-items';
+import { knownItems } from './known-items';
 import { platformCatalog } from './platform-catalog';
 import { isProfileRecord } from './profile-shape';
 import { resolveCatalog, type Catalog } from './resolve-catalog';
@@ -31,6 +33,7 @@ export function installCatalog(source: CatalogSource): void {
     throw new Error(`Invalid catalog: ${problems.join(', ')}`);
   }
   installed = { source: structuredClone(source), catalog: resolved.catalog, signature };
+  useInstalledItems(knownItems(resolved.catalog));
 }
 
 export function activeCatalog(): Catalog {
