@@ -78,8 +78,23 @@ export function resolveFeatures(
   choices: FeatureChoices | undefined,
   { registries, agreement }: ProfileSectionContext,
 ): SectionResult<ResolvedFeatures> {
+  if (agreement !== undefined) {
+    const byKey = new Map(registries.features.map(entry => [entry.key, entry]));
+    const problems: FieldProblem[] = [];
+    for (const key of agreement) {
+      const entry = byKey.get(key);
+      if (!entry) {
+        problems.push({ path: 'agreement', message: `unknown feature "${key}"` });
+      } else if (entry.platformOnly) {
+        problems.push({ path: 'agreement', message: `${entry.label} is the platform's own and cannot be agreed` });
+      }
+    }
+    if (problems.length > 0) return { ok: false, problems };
+  }
+
   const agreedKeys = new Set(
-    agreement ? registries.features.map(entry => entry.key).filter(key => agreement.includes(key))
+    agreement !== undefined
+      ? registries.features.filter(entry => !entry.platformOnly && agreement.includes(entry.key)).map(entry => entry.key)
       : registries.features.map(entry => entry.key),
   );
   const notes: FieldProblem[] = [];

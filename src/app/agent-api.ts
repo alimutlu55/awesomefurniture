@@ -220,13 +220,14 @@ export function createAgentApi(
     inspect(spec?: unknown, currency: 'pln' | 'eur' | 'usd' = 'eur'): EngineReport | { ok: false; problems: readonly SpecProblem[] } | null {
       const blocked = refused('inspect_design');
       if (blocked) return blocked;
+      const includePrices = getFeatures().on('price-estimates');
       if (spec !== undefined && spec !== null) {
         const { result, project } = specCheck(spec), scene = project ? projectToScene(project) : null;
         if (!result.ok) return result;
-        return scene ? engineReport(designInput(scene), currency) : null;
+        return scene ? engineReport(designInput(scene), currency, { includePrices }) : null;
       }
       const editor = current();
-      return editor && editor.scene().wardrobes.length ? engineReport(designInput(editor.scene()), currency) : null;
+      return editor && editor.scene().wardrobes.length ? engineReport(designInput(editor.scene()), currency, { includePrices }) : null;
     },
     link(spec: unknown): string | { ok: false; problems: readonly SpecProblem[] } {
       const blocked = refused('design_link');

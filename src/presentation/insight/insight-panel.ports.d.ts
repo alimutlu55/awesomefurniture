@@ -16,4 +16,6 @@ export interface InsightPanelPorts {
   /** The currency prices start in, before the person picks one. */
   readonly currency: CreditCurrency;
   readonly setCurrency: (currency: CreditCurrency) => void;
+  /** Whether indicative three-way price estimates are shown (platform-only feature). Defaults to true. */
+  readonly priceEstimates?: boolean;
 }

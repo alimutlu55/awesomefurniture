@@ -29,6 +29,8 @@ export function currencyForLanguage(language: string): CreditCurrency {
 
 export function bindInsightPanel(ports: InsightPanelPorts) {
   const { dom, lifetime, engine } = ports, doc = dom.host.ownerDocument, menu = dom.$('#menu');
+  const showPrice = ports.priceEstimates !== false;
+  const visibleTabs = showPrice ? TABS : TABS.filter(t => t !== 'price');
   const item = doc.createElement('button');
   item.className = 'mi insight-item'; item.type = 'button'; item.setAttribute('role', 'menuitem'); item.setAttribute('aria-haspopup', 'dialog');
   item.innerHTML = ICON + '<span>Design check</span><b class="insight-count" hidden></b>';
@@ -40,7 +42,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Design check');
   panel.innerHTML = '<div class="ph"><b>Design check</b><span class="pbtns"><button type="button" class="insight-close" aria-label="Close" title="Close">×</button></span></div>'
     + '<div class="in-head" role="status" aria-live="polite"></div>'
-    + `<div class="in-tabs" role="tablist">${TABS.map(t => `<button type="button" role="tab" data-tab="${t}">${TAB_LABEL[t]}</button>`).join('')}</div>`
+    + `<div class="in-tabs" role="tablist">${visibleTabs.map(t => `<button type="button" role="tab" data-tab="${t}">${TAB_LABEL[t]}</button>`).join('')}</div>`
     + '<div class="in-body" role="tabpanel"></div>';
   dom.$('#app').append(panel);
   const docked = doc.defaultView?.matchMedia('(min-width:901px)') ?? { matches: true };
@@ -67,7 +69,7 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
     panel.querySelectorAll<HTMLElement>('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     if (!inspection) { body.innerHTML = ''; badge(); return; }
     if (tab === 'check') body.innerHTML = findingsMarkup(inspection.evaluation);
-    if (tab === 'price') body.innerHTML = priceMarkup(engine.quotes(), way, currency, CREDIT_CURRENCIES);
+    if (tab === 'price' && showPrice) body.innerHTML = priceMarkup(engine.quotes(), way, currency, CREDIT_CURRENCIES);
     if (tab === 'passport') body.innerHTML = passportMarkup(inspection.passport);
     if (tab === 'changes') body.innerHTML = changesMarkup(engine.history(), Date.now());
     badge();
@@ -120,5 +122,5 @@ export function bindInsightPanel(ports: InsightPanelPorts) {
   });
 
   /** Opens the panel, on `start` when given (Make opens it on Price). */
-  return { open: (start?: Tab) => { if (start) tab = start; show(); }, close: hide, refresh: () => { if (refresh()) draw(); } };
+  return { open: (start?: Tab) => { if (start) tab = start === 'price' && !showPrice ? 'check' : start; show(); }, close: hide, refresh: () => { if (refresh()) draw(); } };
 }

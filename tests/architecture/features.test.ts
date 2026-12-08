@@ -322,3 +322,33 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   const resaved = serializeProject(sceneToProject(reopened, scene));
   assert.equal(resaved, original);
 });
+
+test('platformOnly features (price-estimates) are on only for the public app and refused in any agreement', () => {
+  const pub = platformCatalog();
+  assert.equal(featureOn(pub, 'price-estimates', 'clients'), true);
+  assert.equal(featureOn(pub, 'price-estimates', 'staff'), true);
+
+  const biz = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', agreement: ['design-check', 'make'] });
+  assert.ok(biz.ok);
+  assert.equal(featureOn(biz.catalog, 'price-estimates', 'clients'), false);
+  assert.equal(featureOn(biz.catalog, 'price-estimates', 'staff'), false);
+
+  const refused = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', agreement: ['design-check', 'price-estimates'] });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) {
+    assert.ok(refused.problems.some(p => /Price estimates is the platform's own and cannot be agreed/.test(p.message)));
+  }
+
+  const spec = { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60 }] } as const;
+  const publicApi = createAgentApi(() => null, { href: 'https://example.test/' });
+  const publicReport = publicApi.inspect(spec);
+  assert.ok(publicReport && 'prices' in publicReport);
+  assert.ok(publicReport.prices.length > 0);
+
+  const bizPort = featuresPort(biz.catalog, 'clients');
+  const bizApi = createAgentApi(() => null, { href: 'https://example.test/' }, undefined, () => bizPort);
+  const bizReport = bizApi.inspect(spec);
+  assert.ok(bizReport && 'prices' in bizReport);
+  assert.deepEqual(bizReport.prices, []);
+  assert.equal(bizReport.pricesAsOf, '');
+});

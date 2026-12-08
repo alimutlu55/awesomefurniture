@@ -27,6 +27,8 @@ export interface FeatureDefinition<Key extends string = string> {
   readonly requires?: readonly string[];
   readonly appliesTo?: (piece: FeaturePiece) => boolean;
   readonly paidAs?: CreditFeatureKey;
+  /** True for features offered only on the public platform (never agreed for a business studio). */
+  readonly platformOnly?: true;
   readonly defaultFor: { readonly clients: boolean; readonly staff: boolean };
   readonly surfaces: FeatureSurfaces;
 }
@@ -236,9 +238,16 @@ export const {
   }),
   defineFeature({
     key: 'design-check', label: 'Design check',
-    help: 'Opens the Design check panel (findings, three-way price estimate, passport and changes) and the agent inspect tool.',
+    help: 'Opens the Design check panel (findings, passport and changes) and the agent inspect tool.',
     defaultFor: { clients: true, staff: true },
     surfaces: { panels: ['design-check'], agentTools: ['inspect_design'] },
+  }),
+  defineFeature({
+    key: 'price-estimates', label: 'Price estimates',
+    help: 'Shows indicative three-way price estimates in Design check (Price tab), Make and the agent inspect tool.',
+    platformOnly: true,
+    defaultFor: { clients: true, staff: true },
+    surfaces: { panels: ['price-estimates'] },
   }),
   defineFeature({
     key: 'welcome', label: 'Welcome',

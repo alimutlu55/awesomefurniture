@@ -23,8 +23,12 @@ export interface EngineReport {
 
 const hours = (minutes: number) => Math.round(minutes / 6) / 10;
 
-export function engineReport(input: DrawingInput, currency: CreditCurrency = 'eur'): EngineReport {
-  const { evaluation, passport: p, quotes } = inspect(input, { currency });
+export function engineReport(
+  input: DrawingInput,
+  currency: CreditCurrency = 'eur',
+  { includePrices = true }: { readonly includePrices?: boolean } = {},
+): EngineReport {
+  const { evaluation, passport: p, quotes } = inspect(input, includePrices ? { currency } : { currency, profiles: [] });
   return {
     reportVersion: 1, ready: evaluation.ready, counts: evaluation.counts,
     findings: evaluation.findings.map(f => ({ severity: f.severity, area: f.pack, title: f.title, why: f.why,
