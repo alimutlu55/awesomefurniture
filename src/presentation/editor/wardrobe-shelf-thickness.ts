@@ -16,7 +16,7 @@ type Ports = Pick<BindCabinetDimensionsPorts, 'dom' | 'model' | 'lifetime'> & {
 };
 
 /** What the field may be set to: the whole wardrobe's stock is held to what the carcass takes; a shelf or divider to the board range. */
-const limits = (inspector: boolean, state: EditorDesign) => inspector ? parameter('shelfThickness').platform : parameterRange(state, 'carcassThickness');
+const limits = (inspector: boolean, state: EditorDesign) => parameterRange(state, inspector ? 'shelfThickness' : 'carcassThickness');
 
 const targets = (state: EditorState): readonly ThicknessTarget[] =>
   [{ kind: 'wardrobe' }, { kind: 'item', bay: state.sel, index: state.item }, { kind: 'divider', index: state.divider }];
@@ -39,8 +39,11 @@ export function bindWardrobePanelThickness({ dom, model, lifetime, apply, change
       const commit = (value: number) => {
         const { id, state } = model.activeCabinet();
         if (row.hidden) return;
-        const { min, max } = limits(inspector, state);
-        if (!validShelfThickness(value) || value > max) report(`Enter a whole number from ${min} to ${max} mm`);
+        const { min, max, limitedBy } = limits(inspector, state);
+        const entry = value < min ? limitedBy?.min : limitedBy?.max;
+        if (!validShelfThickness(value) || value < min || value > max) {
+          report(`Enter a whole number from ${min} to ${max} mm` + (entry ? ` (${entry})` : ''));
+        }
         else if (apply(id, targets(state)[index]!, value)) changed();
         else report('That panel thickness does not fit the current layout');
         render();
@@ -63,8 +66,15 @@ export function bindWardrobePanelThickness({ dom, model, lifetime, apply, change
     const mixed = state.construction?.shelfThicknessMm !== undefined || [...state.dividers, ...state.secs.flat()].some(part => part.thicknessMm !== undefined);
     fields.forEach(({ row, input, all }, i) => {
       row.hidden = !visible[i]; input.value = String(Math.round(values[i]! * 10));
-      const { min, max } = limits(i > 0, state); input.min = String(min); input.max = String(max);
-      if (all) all.hidden = !mixed && state.construction?.panelThicknessMm !== undefined;
+      if (!visible[i]) return;
+      const { min, max, limitedBy } = limits(i > 0, state);
+      const entries = [...new Set([limitedBy?.min, limitedBy?.max].filter(Boolean))].join(', ');
+      input.min = String(min); input.max = String(max); input.disabled = min > max;
+      input.title = min > max ? `No buildable thickness (${entries})` : entries ? `Limited by ${entries}` : '';
+      if (all) {
+        all.hidden = !mixed && state.construction?.panelThicknessMm !== undefined;
+        all.disabled = input.disabled;
+      }
     });
   }
   return { render };

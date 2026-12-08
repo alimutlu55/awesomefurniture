@@ -116,7 +116,7 @@ export const CABINET_HANGER_ENTRY: HardwareEntry = {
   category: 'bracket',
   name: 'Cabinet hanger, adjustable',
   unit: 'pair',
-  mountsOn: ['side', 'top', 'back', 'wall'],
+  mountsOn: ['side', 'top', 'wall'],
   sizesMm: [60],
   rules: {
     clearanceMm: {

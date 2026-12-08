@@ -73,15 +73,17 @@ test('parameters · millimetres convert both ways', () => {
   for (const cm of [.4, 1.8, 3.8, 12.5]) near(fromMillimetres(toMillimetres(cm, 'cm'), 'cm'), cm, 'round trip');
 });
 
-test('parameters · value, range and visibility equal what the readers gave before the registry', () => {
+test('parameters · values, visibility and non-hardware ranges match the pre-registry baseline', () => {
   assert.deepEqual(Object.keys(baseline).sort(), Object.keys(designs).sort(), 'the same designs');
   for (const [name, design] of Object.entries(designs)) {
     for (const p of PARAMETERS) {
       const was = baseline[name]![p.key]!;
       near(param(design, p.key), was.value, `${name} · ${p.key} value`);
-      const range = parameterRange(design, p.key);
-      near(range.min, was.range.min, `${name} · ${p.key} range min`);
-      near(range.max, was.range.max, `${name} · ${p.key} range max`);
+      if (!p.boards) {
+        const range = parameterRange(design, p.key);
+        near(range.min, was.range.min, `${name} · ${p.key} range min`);
+        near(range.max, was.range.max, `${name} · ${p.key} range max`);
+      }
       if (was.visible === null) assert.equal(p.field, false, `${p.key}: no field was shown`);
       else assert.equal(applies(design, p.key), was.visible, `${name} · ${p.key} visibility`);
     }
@@ -102,12 +104,12 @@ test('parameters · the Size panel offers the same nine fields, and the old "bot
   assert.equal(pieceNumberField(parameter('plinthHeight'), base).max, parameterRange(base, 'plinthHeight').max);
 });
 
-test('parameters · a wardrobe saved at 30 mm opens at 30 mm, and only the whole-wardrobe field is held to 28 mm', () => {
+test('parameters · a wardrobe saved at 30 mm opens at 30 mm, with the stock and shelf fields limited to 25 mm', () => {
   const wardrobe = designs['wardrobe:stock-30']!;
   assert.equal(param(wardrobe, 'carcassThickness'), 30);
-  assert.equal(parameterRange(wardrobe, 'carcassThickness').max, 28);
+  assert.equal(parameterRange(wardrobe, 'carcassThickness').max, 25);
   assert.equal(parameter('carcassThickness').platform.max, 40);
-  assert.equal(parameterRange(wardrobe, 'shelfThickness').max, 40);
+  assert.equal(parameterRange(wardrobe, 'shelfThickness').max, 25);
   assert.equal(param(designs['wardrobe:shelf-25-stock-22']!, 'shelfThickness'), 25);
   assert.equal(param(designs['wardrobe:shelf-18-stock-30']!, 'shelfThickness'), 18, 'an explicit shelf thickness can differ from the stock');
 });

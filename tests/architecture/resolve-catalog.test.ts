@@ -6,10 +6,12 @@ import { defineCollection, platformEntries } from '../../src/domain/catalog/coll
 import { COLLECTIONS, collection } from '../../src/domain/catalog/collections';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog, type CatalogResult } from '../../src/domain/catalog/resolve-catalog';
-import { PARAMETERS } from '../../src/domain/construction/parameters';
+import { PARAMETERS, parameterRange } from '../../src/domain/construction/parameters';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
 import { FURNITURE, type FurnitureModule } from '../../src/domain/furniture/furniture';
+
+import { parameterDesigns } from '../fixtures/parameter-designs';
 
 const thirdKind: FurnitureModule = {
   ...FURNITURE[0]!,
@@ -247,4 +249,29 @@ test('the catalog passes supplied kinds through to collection defaults', () => {
     business: 'biz', registries: { kinds: [...FURNITURE, thirdKind], collections: [thirdKindCollection] },
   }));
   assert.equal(catalog.collections.get(thirdKindCollection.key).defaultFor('piece', thirdKind.key), '97');
+});
+
+test('the hardware rejects a 27 mm wardrobe default by name', () => {
+  const result = resolveCatalog({ schemaVersion: 1, parameters: { carcassThickness: { defaults: { wardrobe: 27 } } } }, { business: 'biz' });
+  assert.ok(!result.ok);
+  assert.deepEqual(result.problems, [{ path: 'parameters.carcassThickness.defaults.wardrobe',
+    message: '27 mm cannot be built with confirmat (16–25 mm)' }]);
+});
+
+test('the business front range narrows separately for each kitchen design', () => {
+  const profile = deserializeBusinessProfile(readFileSync('tests/fixtures/businesses/joinery.json', 'utf8'));
+  const catalog = catalogOf(resolveCatalog(profile, { business: 'biz' }));
+  const fronts = catalog.parameters.get('frontThickness');
+  assert.equal(fronts.defaultFor('kitchen'), 2.2);
+  assert.deepEqual(fronts.range, { min: 1.8, max: 2.6 });
+  const designs = parameterDesigns();
+  for (const [name, design] of Object.entries(designs)) {
+    if ((!name.startsWith('unit:') && !name.startsWith('kitchen-preset:')) || !fronts.parameter.appliesTo(design)) continue;
+    const effective = fronts.rangeFor(design), publicRange = parameterRange(design, 'frontThickness');
+    assert.equal(effective.min, 1.8, name);
+    assert.equal(effective.max, Math.min(2.6, publicRange.max), name);
+    assert.ok(2.2 >= effective.min && 2.2 <= effective.max, name);
+  }
+  assert.deepEqual(fronts.rangeFor(designs['kitchen-preset:fridge']!),
+    { min: 1.8, max: 2.2, limitedBy: { max: 'applianceKit' } });
 });

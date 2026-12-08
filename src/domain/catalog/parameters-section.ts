@@ -1,4 +1,6 @@
-import type { Parameter, ParameterRange } from '../construction/parameter-registry';
+import { rangeForParameter, type LimitedParameterRange } from '../construction/parameter-limits';
+import { hardware } from '../hardware/hardware-registry';
+import type { Parameter, ParameterDesign, ParameterRange } from '../construction/parameter-registry';
 import { businessParameters, checkParameterChoice, type ParameterChoice } from './business-profile';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import type { ProfileSectionContext } from './profile-sections';
@@ -8,7 +10,9 @@ export type ParameterChoices = Readonly<Record<string, ParameterChoice>>;
 export interface ResolvedParameter<Key extends string = string> {
   readonly key: Key;
   readonly parameter: Parameter<Key>;
+  /** The business choice within platform bounds, before a piece is selected. */
   readonly range: ParameterRange;
+  rangeFor(design: ParameterDesign): LimitedParameterRange;
   defaultFor(kind: string): number | undefined;
 }
 
@@ -26,7 +30,22 @@ export function checkParameters(choices: ParameterChoices, { registries }: Profi
     const problems = unexpectedKeys(choice, ['min', 'max', 'defaults']);
     const { defaults } = choice;
     if (defaults !== undefined && !isProfileRecord(defaults)) problems.push(objectProblem('defaults'));
-    else problems.push(...checkParameterChoice(parameter, choice, registries.kinds));
+    else {
+      problems.push(...checkParameterChoice(parameter, choice, registries.kinds));
+      if (!problems.length && parameter.boards?.length) {
+        for (const [kind, value] of Object.entries(defaults ?? {})) {
+          if (typeof value !== 'number') continue;
+          const design = registries.kinds.find(module => module.key === kind)!.newDesign();
+          const range = rangeForParameter(parameter, design);
+          if (value >= range.min && value <= range.max) continue;
+          const limiting = [value < range.min ? range.limitedBy?.min : undefined, value > range.max ? range.limitedBy?.max : undefined];
+          const entries = [...new Set(limiting)].flatMap(key => key ? [hardware(key)!] : []);
+          const detail = entries.map(({ key, rules: { boardThicknessMm: { min, max } } }) => `${key} (${min ?? 'any'}–${max ?? 'any'} mm)`).join(' and ');
+          problems.push({ path: `defaults.${kind}`, message: `${value} ${parameter.unit} cannot be built `
+            + (detail ? `with ${detail}` : `within the piece's range (${range.min}–${range.max} ${parameter.unit})`) });
+        }
+      }
+    }
     return prefixProblems(key, problems);
   });
 }
@@ -39,6 +58,15 @@ export function resolveParameters(choices: ParameterChoices | undefined, { regis
     const defaults = Object.freeze({ ...choice?.defaults });
     const value: ResolvedParameter = Object.freeze({
       key, parameter, range,
+      rangeFor: (design: ParameterDesign) => {
+        const piece = rangeForParameter(parameter, design);
+        const min = piece.min >= range.min ? piece.limitedBy?.min : undefined;
+        const max = piece.max <= range.max ? piece.limitedBy?.max : undefined;
+        return {
+          min: Math.max(range.min, piece.min), max: Math.min(range.max, piece.max),
+          ...(min || max ? { limitedBy: { ...(min ? { min } : {}), ...(max ? { max } : {}) } } : {}),
+        };
+      },
       defaultFor: (kind: string) => Object.hasOwn(defaults, kind) ? defaults[kind] : undefined,
     });
     return [key, value] as const;

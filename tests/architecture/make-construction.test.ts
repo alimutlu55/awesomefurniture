@@ -204,19 +204,19 @@ test('custom shelves save and reset in one step, retaining support joints and th
   const checkpoints: typeof state[] = [];
   const commands = createMakeCommands(() => scene, () => { checkpoints.push(structuredClone(state)); });
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 15 }), false);
-  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 28 }), true);
-  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 28 }), false);
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), true);
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), false);
   assert.equal(checkpoints.length, 1);
   assert.equal(checkpoints[0]!.construction, undefined);
   const saved = deserializeProject(serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene)));
-  assert.equal(saved.wardrobes[0]!.sections[0]!.dividers[0]!.thickness, 2.8);
+  assert.equal(saved.wardrobes[0]!.sections[0]!.dividers[0]!.thickness, 2.5);
   const restored = projectToScene(saved)!.wardrobes[0]!.state;
-  assert.equal(restored.construction?.shelfThicknessMm, 28);
+  assert.equal(restored.construction?.shelfThicknessMm, 25);
   assert.equal(restored.dividers[1]!.y1, 80);
-  assert.equal(restored.dividers[2]!.y0, 82.8);
+  assert.equal(restored.dividers[2]!.y0, 82.5);
   const { make: piece } = buildModel(input(restored), { construction: { joints: 'cam', back: 'grooved' } }).pieces[0]!;
   const shelf = piece.boards.findIndex(b => b.name === 'Shelf');
-  assert.equal(Math.round(piece.boards[shelf]!.cut.thickness * 10), 28);
+  assert.equal(Math.round(piece.boards[shelf]!.cut.thickness * 10), 25);
   assert.equal(piece.construction.joints, 'cam');
   assert.equal(findJoints(piece.boards).filter(j => j.face === shelf && piece.boards[j.edge]!.name === 'Divider').length, 2);
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 18 }), true);
@@ -234,7 +234,7 @@ test('thicker shelves cannot take away a drawer box that fit before', () => {
   const commands = createMakeCommands(() => scene, () => { checkpoints++; });
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 40 }), false);
   assert.equal(checkpoints, 0);
-  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 28 }), true);
+  assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), true);
   assert.equal(make(state).drawers.length, 1);
 });
 
@@ -256,21 +256,21 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
   const bulk = built();
   for (const [name, thickness] of bulk) assert.equal(thickness, name === 'Box bottom' ? 6 : 25, String(name));
   assert.equal(state.dividers[0]!.x1, 74.3, 'a full-width shelf stays between the side and partition');
-  assert.equal(commands.setPanelThickness(7, { kind: 'divider', index: 0 }, 30), true);
-  assert.equal(commands.setPanelThickness(7, { kind: 'item', bay: 0, index: 0 }, 28), true);
+  assert.equal(commands.setPanelThickness(7, { kind: 'divider', index: 0 }, 22), true);
+  assert.equal(commands.setPanelThickness(7, { kind: 'item', bay: 0, index: 0 }, 19), true);
   const edited = built();
-  assert.deepEqual(edited.filter(([, thickness]) => Number(thickness) > 25), [['Shelf', 28], ['Shelf', 30]]);
+  assert.deepEqual(edited.filter(([name, thickness]) => name === 'Shelf' && thickness !== 25), [['Shelf', 19], ['Shelf', 22]]);
   assert.deepEqual(edited.filter(([name]) => name !== 'Shelf'), bulk.filter(([name]) => name !== 'Shelf'));
   const { evaluation } = inspect(input(state), { profiles: [] });
   assert.deepEqual(assemblyGate(evaluation, 7).blockers, [], 'custom sizes are accepted by normal Assembly');
   const persisted = deserializeProject(serializeProject(sceneToProject(createProject('stock', 'Stock'), scene)));
   const restored = projectToScene(persisted)!.wardrobes[0]!.state;
-  assert.equal(restored.dividers[0]!.thicknessMm, 30);
-  assert.equal(restored.secs[0]![0]!.thicknessMm, 28);
+  assert.equal(restored.dividers[0]!.thicknessMm, 22);
+  assert.equal(restored.secs[0]![0]!.thicknessMm, 19);
   assert.equal(commands.setPanelThickness(7, { kind: 'wardrobe' }, 25), true, 'explicitly applying the same global stock resets individual overrides');
   assert.deepEqual(built(), bulk);
   assert.equal(snapshots.length, 4);
-  assert.equal(snapshots[3]!.dividers[0]!.thicknessMm, 30);
+  assert.equal(snapshots[3]!.dividers[0]!.thicknessMm, 22);
 });
 
 test('wardrobe stock changes sliding board leaves and keeps the plinth screws clear of their tracks', () => {

@@ -75,3 +75,29 @@ test('every kitchen unit and wardrobe template reconciles with its cutting list'
   const v = validateForManufacture({ pieces });
   assert.deepEqual(critical(v), [], JSON.stringify(critical(v)));
 });
+
+test('saved stock outside its hardware has one critical carcass finding', () => {
+  const design = createInitialDesign();
+  const findings = (panelThicknessMm: number) => validateForManufacture({ pieces: [wardrobe(1, 120, {
+    ...design, construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm },
+  })] }).findings.filter(f => f.severity === 'critical');
+  assert.deepEqual(findings(18), []);
+  const thick = findings(28);
+  assert.equal(thick.length, 1);
+  assert.equal(thick[0]!.rule, 'confirmat takes 16–25 mm board');
+  assert.equal(thick[0]!.measured, 28);
+  assert.equal(thick[0]!.limit, 25);
+});
+
+test('a glass front is exempt and a thick hinged leaf keeps its finding ID and wording', () => {
+  const kitchen = createKitchenDesign('base');
+  const glass = { ...kitchen, materials: { ...kitchen.materials!, frontDecorId: 'agc-glass-planibel-grey-float' } };
+  const findings = (design: typeof kitchen) => validateForManufacture({ pieces: [wardrobe(1, 120, design)] }).findings;
+  assert.ok(!findings(glass).some(f => /^(hardware|leaf)-thickness:/.test(f.id)));
+  const thick = { ...createInitialDesign(), doors: 'hinged' as const,
+    construction: { joints: 'confirmat' as const, back: 'grooved' as const, panelThicknessMm: 30 } };
+  const leaf = findings(thick).find(f => f.id.startsWith('leaf-thickness:W1:'));
+  assert.ok(leaf);
+  assert.equal(leaf.rule, 'The available hinges take up to 28 mm board');
+  assert.equal(leaf.severity, 'critical');
+});

@@ -44,6 +44,7 @@ export function syncKitchenConstruction(dom: BindCabinetDimensionsPorts['dom'], 
   if (!mountedState) return;
   const { root, model } = mountedState;
   root.hidden = d.product !== 'kitchen' || isFixture(d);
+  if (root.hidden) return;
   const boxes = model.scene.wardrobes, selected = model.activeCabinet();
   const joints = boxes.flatMap(p => cornerReturnJoints(p, boxes).filter(j => j.blind && (p.id === selected.id || j.otherId === selected.id)));
   const summary = root.querySelector<HTMLElement>('.corner-joint-summary')!;
@@ -55,10 +56,15 @@ export function syncKitchenConstruction(dom: BindCabinetDimensionsPorts['dom'], 
   }).join(' ');
   for (const parameter of FIELDS) {
     const key = keyOf(parameter), input = root.querySelector<HTMLInputElement>('[data-construction="' + key + '"]')!;
-    input.closest<HTMLElement>('.size-control')!.hidden = !applies(d, key);
+    const row = input.closest<HTMLElement>('.size-control')!;
+    row.hidden = !applies(d, key);
+    if (row.hidden) continue;
     const value = param(d, key), range = parameterRange(d, key);
+    const entries = [...new Set([range.limitedBy?.min, range.limitedBy?.max].filter(Boolean))].join(', ');
+    input.disabled = range.min > range.max;
+    input.title = input.disabled ? `No buildable thickness (${entries})` : entries ? `Limited by ${entries}` : '';
     // The fields offer only what this unit can be built with (a grille no wider than the unit).
-    for (const field of [input, input.closest<HTMLElement>('.size-control')!.querySelector<HTMLInputElement>('input[type="range"]')]) {
+    for (const field of [input, row.querySelector<HTMLInputElement>('input[type="range"]')]) {
       if (!field) continue;
       field.min = String(range.min); field.max = String(range.max);
     }

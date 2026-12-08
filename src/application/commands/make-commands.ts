@@ -1,5 +1,6 @@
 import { isKitchen } from '../../domain/furniture/furniture';
 import { type Construction, constructionOf, DEFAULT_CONSTRUCTION, validShelfThickness } from '../../domain/make/make-construction';
+import { parameterRange } from '../../domain/construction/parameters';
 import { CARCASS_THICKNESS, SHELF_THICKNESS } from '../../domain/make/board-parameters';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
@@ -27,6 +28,8 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
         const candidate = CARCASS_THICKNESS.assign!(state, mm);
         return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
       }
+      const { min, max } = parameterRange(state, 'shelfThickness');
+      if (mm < min || mm > max) return false;
       const candidate = structuredClone(state);
       const part = target.kind === 'item' ? candidate.secs[target.bay]?.[target.index] : candidate.dividers[target.index];
       if (!part || part.thicknessMm === mm) return false;
@@ -48,6 +51,10 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
         return save(state, SHELF_THICKNESS.assign!(state, change.shelfThicknessMm));
       }
       // A compound construction edit refits all changes together, including removal of an override.
+      if (change.shelfThicknessMm !== undefined) {
+        const { min, max } = parameterRange(proposed, 'shelfThickness');
+        if (change.shelfThicknessMm < min || change.shelfThicknessMm > max) return false;
+      }
       return save(state, fitPanelThickness(state, proposed));
     },
   };

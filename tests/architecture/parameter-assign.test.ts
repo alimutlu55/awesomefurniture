@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defineParameter } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, param, parameterRange } from '../../src/domain/construction/parameters';
+import { fitPanelThickness } from '../../src/domain/make/panel-thickness';
 import { shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 
@@ -46,9 +47,9 @@ test('a board stock too thick for the shape is refused without mutating the piec
   const design = { ...wardrobe, w: 60, h: 140, n: 1, shape };
   assert.deepEqual(shapeProblems(shape, design.w, 1.8), []);
   assert.ok(shapeProblems(shape, design.w, 2.8).length);
-  const entry = entries.find(entry => entry.key === 'carcassThickness')!;
   const before = structuredClone(design);
-  assert.equal(entry.assign!(design, 28), null);
+  const thicker = { ...structuredClone(design), construction: { joints: 'confirmat' as const, back: 'grooved' as const, panelThicknessMm: 28 } };
+  assert.equal(fitPanelThickness(design, thicker), null);
   assert.deepEqual(design, before);
 });
 
@@ -59,7 +60,7 @@ test('18 mm shelves are an explicit override when the carcass stock is thicker',
   for (const stock of [19, 25]) {
     const design = carcass.assign!(wardrobe, stock);
     assert.ok(design);
-    for (const value of [18, stock, 40]) {
+    for (const value of [18, stock, 24]) {
       const updated = shelf.assign!(design, value);
       assert.ok(updated);
       assert.equal(param(updated, 'shelfThickness'), value);

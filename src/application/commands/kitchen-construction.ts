@@ -28,8 +28,14 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
       const next = structuredClone(cabinet), requested = Math.round(value * 10) / 10;
       const range = parameterRange(next.state, key);
       if (requested < range.min - 1e-9 || requested > range.max + 1e-9) {
+        const limiting = requested < range.min ? range.limitedBy?.min : range.limitedBy?.max;
+        if (range.min > range.max) {
+          const entries = [range.limitedBy?.min, range.limitedBy?.max].filter(Boolean).join(' and ');
+          notify('No buildable value' + (entries ? ' with ' + entries : '') + '.');
+          return false;
+        }
         notify('Choose ' + range.min + '–' + range.max + ' cm here: anything else cannot be built'
-          + (key === 'plinthHeight' ? ' while the unit stays a height it is made in.' : '.'));
+          + (key === 'plinthHeight' ? ' while the unit stays a height it is made in.' : limiting ? ' with ' + limiting + '.' : '.'));
         return false;
       }
       if (key === 'plinthHeight' && Math.abs(requested - plinthOf(next.state)) < 1e-8) return false;
