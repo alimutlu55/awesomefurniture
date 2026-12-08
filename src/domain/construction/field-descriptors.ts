@@ -48,6 +48,7 @@ export interface CodeFieldDescriptor extends FieldBase { readonly kind: 'code'; 
  */
 export interface ChoiceFieldDescriptor extends FieldBase {
   readonly kind: 'choice';
+  readonly multiple?: true | undefined;
   readonly from: { readonly collection: string; readonly slot?: string | undefined }
     | { readonly options: readonly { readonly value: string; readonly label: string }[] };
 }
@@ -103,10 +104,27 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
       if (value.length > MAX_ASSET_LENGTH) return problem(`must be at most ${MAX_ASSET_LENGTH} characters`);
       return ASSET_PATTERN.test(value) && !value.includes('..') ? [] : problem('must be asset: and a relative path of a-z, 0-9, / _ . -');
     case 'choice': {
-      if (typeof value !== 'string') return problem('must be one of the choices');
       const from = descriptor.from;
-      if ('options' in from) return from.options.some(option => option.value === value) ? [] : problem(`must be one of: ${from.options.map(o => o.value).join(', ')}`);
-      return lookup(from.collection, value, from.slot) ? [] : problem(`is not ${from.slot ? `an accepted ${from.slot} item` : 'an item'} of ${from.collection}`);
+      const checkOne = (item: unknown): string | undefined => {
+        if (typeof item !== 'string') return 'must be one of the choices';
+        if ('options' in from) return from.options.some(option => option.value === item) ? undefined : `must be one of: ${from.options.map(o => o.value).join(', ')}`;
+        return lookup(from.collection, item, from.slot) ? undefined : `is not ${from.slot ? `an accepted ${from.slot} item` : 'an item'} of ${from.collection}`;
+      };
+      if (descriptor.multiple) {
+        if (!Array.isArray(value)) return problem('must be a list of choices');
+        if (value.length === 0) return problem('must select at least one choice');
+        const problems: FieldProblem[] = [];
+        const seen = new Set<string>();
+        value.forEach((item, index) => {
+          const message = checkOne(item);
+          if (message) { problems.push({ path: `${path}[${index}]`, message }); return; }
+          if (seen.has(item as string)) problems.push({ path: `${path}[${index}]`, message: `duplicate choice "${item as string}"` });
+          else seen.add(item as string);
+        });
+        return problems;
+      }
+      const message = checkOne(value);
+      return message ? problem(message) : [];
     }
   }
 }

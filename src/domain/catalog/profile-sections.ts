@@ -29,6 +29,7 @@ export interface ProfileSectionContext {
   readonly business: string;
   readonly registries: Required<ProfileRegistries>;
   readonly agreement?: readonly string[] | undefined;
+  readonly assets?: string | undefined;
 }
 
 export type SectionResult<Value> =

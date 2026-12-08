@@ -36,12 +36,18 @@ export interface CollectionSlot<T> {
   assign?(design: EditorDesign, id: string): EditorDesign;
 }
 
+/** Helpers passed to `ownItem.build` when resolving a business's own items. */
+export interface OwnItemBuildContext {
+  /** Resolves a validated `asset:` reference (e.g. `asset:textures/oak.webp`) to a plain URL under the business's prefix. */
+  asset(ref: string): string;
+}
+
 /** How a business describes an item of its own. Declared by the task that builds each library's own items, not by the registry. */
 export interface OwnItemDefinition<T> {
   /** The values a business enters, drawn by the admin and checked by `checkField`. The item's `id` is added to them. */
   readonly fields: readonly FieldDescriptor[];
   /** The item made from them: the same type as the platform's, so every reader handles it like any other. */
-  build(values: Readonly<Record<string, unknown>>, id: string): T;
+  build(values: Readonly<Record<string, unknown>>, id: string, context: OwnItemBuildContext): T;
   /** Problems the domain's own rules find in the built item (for hardware, the entry's rules). */
   check?(item: T): readonly FieldProblem[];
 }

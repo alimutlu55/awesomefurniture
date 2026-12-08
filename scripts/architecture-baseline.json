@@ -443,7 +443,6 @@
       "LegacyFinish"
     ],
     "src/domain/materials/decor-types.ts": [
-      "BoardManufacturer",
       "DecorCategory"
     ],
     "src/domain/planner/daily-storage-composer.ts": [

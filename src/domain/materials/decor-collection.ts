@@ -1,7 +1,7 @@
 // The wider manufacturer collection: Egger and Kronospan decors checked one by one against the manufacturers' own decor
 // pages on 2026-11-29. Each row is [code, surface structure, name, mean sRGB of the official scan]; the scans are in
 // public/textures/decors/ with their source URLs in its README. Sourcing and limits: docs/decor-catalog.md.
-import type { BoardDecorSKU, BoardManufacturer, DecorCategory } from './decor-types';
+import type { BoardDecorSKU, DecorCategory } from './decor-types';
 import { materialSku } from './decor-factory';
 
 type Row = readonly [code: string, structure: string, name: string, hex: string];
@@ -22,7 +22,7 @@ const FAMILY: Readonly<Record<DecorCategory, string>> = {
   glass_mirror: 'glass',
 };
 const egger = 'https://www.egger.com/en/furniture-interior-design/decors/';
-function decor(manufacturer: BoardManufacturer, category: DecorCategory, [code, structure, name, hex]: Row, sourceUrl: string,
+function decor(manufacturer: string, category: DecorCategory, [code, structure, name, hex]: Row, sourceUrl: string,
   extra: Partial<BoardDecorSKU> = {}): BoardDecorSKU {
   const [feel, roughness] = STRUCTURES[structure] ?? [structure, .75];
   const id = `${manufacturer.toLowerCase()}-${code.toLowerCase()}-${structure.toLowerCase()}`, url = `/textures/decors/${id}.webp`;

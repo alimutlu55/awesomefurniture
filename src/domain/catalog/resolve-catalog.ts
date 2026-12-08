@@ -40,6 +40,7 @@ interface ResolveCatalogOptions<Sections extends readonly AnyProfileSection[], R
   readonly registries?: Registries;
   readonly sections?: Sections;
   readonly agreement?: readonly string[] | undefined;
+  readonly assets?: string | undefined;
 }
 
 export function resolveCatalog<
@@ -47,10 +48,10 @@ export function resolveCatalog<
   const Registries extends ProfileRegistries = Record<never, never>,
 >(
   profile: { readonly schemaVersion: number } & NoInfer<ProfileChoices<Sections>>,
-  { business, registries, sections, agreement }: ResolveCatalogOptions<Sections, Registries>,
+  { business, registries, sections, agreement, assets }: ResolveCatalogOptions<Sections, Registries>,
 ): CatalogResult<Sections, Registries> {
   const list = sections ?? PROFILE_SECTIONS;
-  const context = { business, registries: profileRegistries(registries), agreement };
+  const context = { business, registries: profileRegistries(registries), agreement, assets };
   const problems = checkBusinessId(business);
   const values: unknown = profile;
   if (!isProfileRecord(values)) return { ok: false, problems: [...problems, objectProblem()] };
