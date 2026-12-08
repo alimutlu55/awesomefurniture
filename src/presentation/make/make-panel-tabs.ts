@@ -6,6 +6,8 @@ import { JOINT_SYSTEMS, BACK_FIXINGS } from '../../domain/make/make-construction
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Stage } from '../../domain/make/make-assembly';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
+import { findHandleKind, handleDisplayName } from '../../domain/wardrobe/handles';
+import { findHinge, hingeDisplayName } from '../../domain/wardrobe/hinges';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -33,7 +35,15 @@ export const fittingIcon = (kind: FittingKind) => `<svg class="make-ico" viewBox
 export const sold = (size?: string) => !size ? '' : /^\d+$/.test(size) ? size + ' mm' : size.replace(/^(\d[\d ×.]*)$/, '$1 mm');
 
 /** Formats hardware items into readable titles and dimensions for buy lists, tables, and chips. */
-export function hardwareDisplay(b: { kind: FittingKind; size?: string }): { name: string; size: string } {
+export function hardwareDisplay(b: { kind: FittingKind; size?: string; item?: string }): { name: string; size: string } {
+  if (b.kind === 'hinge' && b.item) {
+    const def = findHinge(b.item);
+    if (def?.code) return { name: hingeDisplayName(def), size: sold(b.size) };
+  }
+  if (b.kind === 'handle' && b.item) {
+    const def = findHandleKind(b.item);
+    if (def?.code) return { name: handleDisplayName(def), size: sold(b.size) };
+  }
   if (b.size?.includes('cargo frame') || (b.kind === 'support' && b.size?.includes('cargo'))) {
     const v = CARGO_MECHANISM_ENTRY.variants?.find(x => x.key === 'frame');
     return { name: v?.name ?? 'Cargo pull-out frame', size: 'steel chassis + 4 slide brackets (2–3 pręt)' };

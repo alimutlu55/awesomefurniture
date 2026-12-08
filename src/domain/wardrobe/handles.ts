@@ -5,7 +5,9 @@
  * Saved materials, the Fronts panel, the 3D view, the hardware list and Make ask it; never copy its keys or sizes into
  * another file.
  */
+import { installedItems } from '../catalog/installed-items';
 import { HANDLE_ENTRY, HANDLE_FINISH_CATALOG, HANDLE_HEIGHT_MM } from '../hardware/handles-hardware';
+import type { HardwareVariantSpec } from '../hardware/hardware-types';
 
 export const HANDLE_SOURCE = HANDLE_ENTRY.source;
 
@@ -25,6 +27,9 @@ export interface HandleDef {
   /** The platform kind whose placement, fixing and art this handle takes. */
   readonly role: HandleKind;
   readonly name: string;
+  readonly code?: string;
+  readonly supplier?: string;
+  readonly picture?: string;
   /** Sizes it comes in, smallest first; an empty list for a knob (one screw). */
   readonly sizes: readonly HandleSize[];
   readonly fixing: HandleFixing;
@@ -34,19 +39,47 @@ export interface HandleDef {
 
 export type HandleKind = 'bar' | 'knob' | 'edge' | 'recessed' | 'profile' | 'full';
 
-export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = (HANDLE_ENTRY.variants ?? []).map(v => ({
-  key: v.key as HandleKind,
-  role: v.key as HandleKind,
-  name: v.name,
-  sizes: v.fullSpan ? (['full'] as const) : (v.sizesMm ?? []),
-  fixing: v.fixing ?? 'through',
-  projectionMm: v.projectionMm ?? 0,
-}));
+export function handleFromVariant(v: HardwareVariantSpec): HandleDef {
+  return {
+    key: v.key,
+    role: (v.role ?? v.key) as HandleKind,
+    name: v.name,
+    ...(v.code ? { code: v.code } : {}),
+    ...(v.supplier ? { supplier: v.supplier } : {}),
+    ...(v.picture ? { picture: v.picture } : {}),
+    sizes: v.fullSpan ? (['full'] as const) : (v.sizesMm ?? []),
+    fixing: v.fixing ?? 'through',
+    projectionMm: v.projectionMm ?? 0,
+  };
+}
+
+export function variantFromHandle(h: HandleDef): HardwareVariantSpec {
+  const fullSpan = h.sizes.includes('full');
+  const sizesMm = h.sizes.filter((s): s is number => typeof s === 'number');
+  return {
+    key: h.key,
+    role: h.role,
+    name: h.name,
+    ...(h.code ? { code: h.code } : {}),
+    ...(h.supplier ? { supplier: h.supplier } : {}),
+    ...(h.picture ? { picture: h.picture } : {}),
+    sizeLabel: fullSpan ? 'full' : sizesMm.length ? `${sizesMm[0]} mm` : 'single',
+    sizesMm,
+    ...(fullSpan ? { fullSpan: true } : {}),
+    fixing: h.fixing,
+    projectionMm: h.projectionMm,
+  };
+}
+
+export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = (HANDLE_ENTRY.variants ?? []).map(
+  v => handleFromVariant(v) as HandleDef & { readonly key: HandleKind },
+);
 
 export const HANDLE_KINDS = HANDLES.map(h => h.key) as readonly HandleKind[];
 export const findHandleKind = (key: string | undefined): HandleDef | undefined =>
-  key === undefined ? undefined : HANDLES.find(h => h.key === key);
+  key === undefined ? undefined : installedItems()?.get('handles', key)?.item ?? HANDLES.find(h => h.key === key);
 export const handleKind = (key: string | undefined): HandleDef => findHandleKind(key) ?? HANDLES[0]!;
+export const handleDisplayName = (def: HandleDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
 /** What a design without a handle choice has: today's 128 mm bar. */
 export const DEFAULT_HANDLE = Object.freeze({ kind: 'bar', size: 128 } as const satisfies { kind: HandleKind; size: HandleSize });
@@ -86,7 +119,7 @@ export const handleFittingSize = (handle: Pick<ReturnType<typeof resolveHandle>,
 
 export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ` ${handle.size} mm`;
-  return handle.kind.name + size + ' · ' + handle.finish.replaceAll('_', ' ');
+  return handleDisplayName(handle.kind) + size + ' · ' + handle.finish.replaceAll('_', ' ');
 }
 
 /** Whether a handle stands on the front's edge (an edge or profile pull) rather than in from it. */

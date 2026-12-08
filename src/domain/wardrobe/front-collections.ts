@@ -1,9 +1,12 @@
 import { defineCollection, everyKind } from '../catalog/collection-registry';
+import { HANDLE_ENTRY } from '../hardware/handles-hardware';
+import { HINGE_ENTRY } from '../hardware/hinges-hardware';
+import { OWN_PRODUCT_FIELDS } from '../hardware/own-product-fields';
 import { resolveMaterials, withHandle } from '../materials/configured-materials';
 import { FITTINGS } from './fittings';
 import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontOverlay, withFrontStyle } from './front-styles';
-import { HANDLES, resolveHandle } from './handles';
-import { HINGES, HINGE_RULES, type HingeDef } from './hinges';
+import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type HandleDef } from './handles';
+import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinges';
 import { SLIDING_SYSTEMS } from './sliding-doors';
 
 /** The libraries of a piece's fronts and fittings, each reading the registry that owns it. */
@@ -21,18 +24,27 @@ export const FRONT_OVERLAYS_COLLECTION = defineCollection({
   slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).overlay, assign: withFrontOverlay }],
 });
 
-export const HANDLES_COLLECTION = defineCollection({
+export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
   key: 'handles', label: 'Handles',
   items: () => HANDLES,
   idOf: handle => handle.key, labelOf: handle => handle.name,
+  pictureOf: handle => handle.picture ? { image: handle.picture } : undefined,
   slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveHandle(resolveMaterials(design)).kind.key,
     assign: (design, id) => resolveHandle(resolveMaterials(design)).kind.key === id ? design : withHandle(design, id) ?? design }],
+  ...(HANDLE_ENTRY.ownVariant ? {
+    ownItem: {
+      fields: [...OWN_PRODUCT_FIELDS, ...HANDLE_ENTRY.ownVariant.fields],
+      build: (values, id, context) => handleFromVariant(HANDLE_ENTRY.ownVariant!.build(values, id, context)),
+      check: item => HANDLE_ENTRY.ownVariant!.check(variantFromHandle(item)),
+    },
+  } : {}),
 });
 
 export const HINGES_COLLECTION = defineCollection<HingeDef, 'hinges'>({
   key: 'hinges', label: 'Hinges',
   items: () => HINGES,
   idOf: hinge => hinge.key, labelOf: hinge => hinge.name,
+  pictureOf: hinge => hinge.picture ? { image: hinge.picture } : undefined,
   slots: HINGE_RULES.map(rule => ({
     key: rule.slot,
     label: rule.label,
@@ -41,6 +53,13 @@ export const HINGES_COLLECTION = defineCollection<HingeDef, 'hinges'>({
     platformDefault: () => rule.role,
     assign: (design, id) => withFrontHinge(design, rule.role, id),
   })),
+  ...(HINGE_ENTRY.ownVariant ? {
+    ownItem: {
+      fields: [...OWN_PRODUCT_FIELDS, ...HINGE_ENTRY.ownVariant.fields],
+      build: (values, id, context) => hingeFromVariant(HINGE_ENTRY.ownVariant!.build(values, id, context)),
+      check: item => HINGE_ENTRY.ownVariant!.check(variantFromHinge(item)),
+    },
+  } : {}),
 });
 
 /** Chosen by carriage and track count today (`slidingSystem`), not by key: no slot until B21 decides. */

@@ -1,6 +1,76 @@
-import type { HardwareEntry } from './hardware-types';
+import type { FieldProblem } from '../construction/field-descriptors';
+import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
 
 const CUP = { d: 35, depth: 13, fromEdge: 22.5 } as const;
+const HINGE_BOARD_LIMITS = { min: 16, max: 28, standard: [16, 18, 19, 22] } as const;
+// Common concealed-hinge cup practice; check against the maker's datasheet.
+const HINGE_CUP_LIMITS = { d: { min: 26, max: 40 }, rim: { min: 3, max: 7 }, behind: 3 } as const;
+
+const HINGE_VARIANTS: readonly HardwareVariantSpec[] = [
+  {
+    key: 'standard',
+    name: 'Concealed hinge, 110°',
+    sizeLabel: '110°',
+    angleDeg: 110,
+    cup: CUP,
+    use: 'Most doors',
+    loadKg: 4,
+  },
+  {
+    key: 'wide',
+    name: 'Concealed hinge, 155°',
+    sizeLabel: '155°',
+    angleDeg: 155,
+    cup: CUP,
+    use: 'Door against a wall or a neighbour',
+    loadKg: 4,
+  },
+  {
+    key: 'widest',
+    name: 'Concealed hinge, 170°',
+    sizeLabel: '170°',
+    angleDeg: 170,
+    cup: CUP,
+    use: 'Door that must fold right back',
+    loadKg: 4,
+  },
+  {
+    key: 'zero',
+    name: 'Zero-protrusion hinge, 155°',
+    sizeLabel: '155° zero protrusion',
+    angleDeg: 155,
+    cup: CUP,
+    use: 'Pull-outs behind the door',
+    loadKg: 4,
+  },
+  {
+    key: 'thick',
+    name: 'Thick-door hinge, 95°',
+    sizeLabel: '95° thick door',
+    angleDeg: 95,
+    cup: { d: 35, depth: 15, fromEdge: 22.5 },
+    use: 'Doors thicker than 25 mm',
+    loadKg: 5,
+  },
+  {
+    key: 'glass',
+    name: 'Glass/mirror door hinge',
+    sizeLabel: 'glass',
+    angleDeg: 95,
+    cup: null,
+    use: 'Glass and mirror doors, clamped',
+    loadKg: 3,
+  },
+  {
+    key: 'corner',
+    name: 'Blind-corner hinge, 95°',
+    sizeLabel: '95° blind corner',
+    angleDeg: 95,
+    cup: CUP,
+    use: 'A door beside a blind corner',
+    loadKg: 4,
+  },
+];
 
 /**
  * Concealed cabinet hinges (standard 110°, wide 155°, widest 170°, zero-protrusion 155°,
@@ -15,71 +85,83 @@ export const HINGE_ENTRY: HardwareEntry = {
   sizesMm: [35],
   defaultVariant: 'standard',
   variantChoice: 'alternatives',
-  variants: [
-    {
-      key: 'standard',
-      name: 'Concealed hinge, 110°',
-      sizeLabel: '110°',
-      angleDeg: 110,
-      cup: CUP,
-      use: 'Most doors',
-      loadKg: 4,
+  variants: HINGE_VARIANTS,
+  ownVariant: {
+    fields: [
+      { kind: 'choice', key: 'role', label: 'Role', from: { options: HINGE_VARIANTS.map(v => ({ value: v.key, label: v.name })) } },
+      { kind: 'number', key: 'angleDeg', label: 'Opening angle', unit: 'deg', min: 85, max: 175, step: 1 },
+      { kind: 'number', key: 'loadKg', label: 'Load per hinge', unit: 'kg', min: 1, max: 20, step: 0.5 },
+      { kind: 'choice', key: 'softClose', label: 'Soft close', from: { options: [
+        { value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' },
+      ] } },
+      { kind: 'number', key: 'cupDiameterMm', label: 'Cup diameter', unit: 'mm', min: 1, max: 60, step: 1, optional: true },
+      { kind: 'number', key: 'cupDepthMm', label: 'Cup depth', unit: 'mm', min: 1, max: 30, step: 0.5, optional: true },
+      { kind: 'number', key: 'cupRimMm', label: 'Cup rim distance', unit: 'mm', min: 0, max: 20, step: 0.5, optional: true },
+      { kind: 'number', key: 'boardMinMm', label: 'Minimum door thickness', unit: 'mm', min: 3, max: 60, step: 1 },
+      { kind: 'number', key: 'boardMaxMm', label: 'Maximum door thickness', unit: 'mm', min: 3, max: 60, step: 1 },
+    ],
+    build(values, id, { asset }) {
+      const role = values['role'] as string;
+      const angleDeg = values['angleDeg'] as number;
+      const cupD = values['cupDiameterMm'] as number | undefined;
+      const cupDepth = values['cupDepthMm'] as number | undefined;
+      const cupRim = values['cupRimMm'] as number | undefined;
+      const hasCup = cupD !== undefined || cupDepth !== undefined || cupRim !== undefined;
+      const cup = hasCup ? { d: cupD ?? 0, depth: cupDepth ?? 0, fromEdge: (cupD ?? 0) / 2 + (cupRim ?? -1) } : null;
+      const picture = values['picture'] as string | undefined;
+      const platform = HINGE_VARIANTS.find(v => v.key === role);
+      return {
+        key: id,
+        role,
+        name: values['name'] as string,
+        code: values['code'] as string,
+        supplier: values['supplier'] as string,
+        ...(picture ? { picture: asset(picture) } : {}),
+        sizeLabel: `${angleDeg}°`,
+        angleDeg,
+        cup,
+        use: platform?.use ?? '',
+        loadKg: values['loadKg'] as number,
+        softClose: values['softClose'] === 'yes',
+        boardThicknessMm: { min: values['boardMinMm'] as number, max: values['boardMaxMm'] as number },
+      };
     },
-    {
-      key: 'wide',
-      name: 'Concealed hinge, 155°',
-      sizeLabel: '155°',
-      angleDeg: 155,
-      cup: CUP,
-      use: 'Door against a wall or a neighbour',
-      loadKg: 4,
+    check(variant) {
+      const problems: FieldProblem[] = [];
+      const rule = 'concealed hinge rules';
+      const isGlass = variant.role === 'glass';
+      if (isGlass && variant.cup !== null) {
+        problems.push({ path: 'cupDiameterMm', message: `a glass-role hinge takes no cup (${rule})` });
+      } else if (!isGlass && variant.cup === null) {
+        problems.push({ path: 'cupDiameterMm', message: `a cup diameter, depth and rim distance are required (${rule})` });
+      } else if (!isGlass && variant.cup) {
+        const { d, depth, fromEdge } = variant.cup;
+        const rim = Number((fromEdge - d / 2).toPrecision(12));
+        if (d < HINGE_CUP_LIMITS.d.min || d > HINGE_CUP_LIMITS.d.max) {
+          problems.push({ path: 'cupDiameterMm', message: `the cup must be ${HINGE_CUP_LIMITS.d.min}–${HINGE_CUP_LIMITS.d.max} mm across (${rule})` });
+        }
+        if (rim < HINGE_CUP_LIMITS.rim.min || rim > HINGE_CUP_LIMITS.rim.max) {
+          problems.push({ path: 'cupRimMm', message: `the cup rim must be ${HINGE_CUP_LIMITS.rim.min}–${HINGE_CUP_LIMITS.rim.max} mm from the edge (${rule})` });
+        }
+        if (variant.boardThicknessMm && (depth <= 0 || depth > variant.boardThicknessMm.min - HINGE_CUP_LIMITS.behind)) {
+          problems.push({ path: 'cupDepthMm', message: `the cup must leave at least ${HINGE_CUP_LIMITS.behind} mm of door behind it (${rule})` });
+        }
+      }
+      if (variant.boardThicknessMm) {
+        const { min, max } = variant.boardThicknessMm;
+        if (min < HINGE_BOARD_LIMITS.min || min > HINGE_BOARD_LIMITS.max) {
+          problems.push({ path: 'boardMinMm', message: `door thickness must be ${HINGE_BOARD_LIMITS.min}–${HINGE_BOARD_LIMITS.max} mm (${rule})` });
+        }
+        if (max < HINGE_BOARD_LIMITS.min || max > HINGE_BOARD_LIMITS.max) {
+          problems.push({ path: 'boardMaxMm', message: `door thickness must be ${HINGE_BOARD_LIMITS.min}–${HINGE_BOARD_LIMITS.max} mm (${rule})` });
+        }
+        if (min > max) {
+          problems.push({ path: 'boardMinMm', message: `minimum door thickness must not exceed maximum (${rule})` });
+        }
+      }
+      return problems;
     },
-    {
-      key: 'widest',
-      name: 'Concealed hinge, 170°',
-      sizeLabel: '170°',
-      angleDeg: 170,
-      cup: CUP,
-      use: 'Door that must fold right back',
-      loadKg: 4,
-    },
-    {
-      key: 'zero',
-      name: 'Zero-protrusion hinge, 155°',
-      sizeLabel: '155° zero protrusion',
-      angleDeg: 155,
-      cup: CUP,
-      use: 'Pull-outs behind the door',
-      loadKg: 4,
-    },
-    {
-      key: 'thick',
-      name: 'Thick-door hinge, 95°',
-      sizeLabel: '95° thick door',
-      angleDeg: 95,
-      cup: { d: 35, depth: 15, fromEdge: 22.5 },
-      use: 'Doors thicker than 25 mm',
-      loadKg: 5,
-    },
-    {
-      key: 'glass',
-      name: 'Glass/mirror door hinge',
-      sizeLabel: 'glass',
-      angleDeg: 95,
-      cup: null,
-      use: 'Glass and mirror doors, clamped',
-      loadKg: 3,
-    },
-    {
-      key: 'corner',
-      name: 'Blind-corner hinge, 95°',
-      sizeLabel: '95° blind corner',
-      angleDeg: 95,
-      cup: CUP,
-      use: 'A door beside a blind corner',
-      loadKg: 4,
-    },
-  ],
+  },
   rules: {
     clearanceMm: {
       frontSetback: 37,
@@ -90,7 +172,8 @@ export const HINGE_ENTRY: HardwareEntry = {
       // the hinge on its side only clear of it (a flat-pack wardrobe's drawers go a hole higher with hinged doors).
       pullout: 30,
     },
-    boardThicknessMm: { min: 16, max: 28, standard: [16, 18, 19, 22] },
+    boardThicknessMm: HINGE_BOARD_LIMITS,
+    cupMm: HINGE_CUP_LIMITS,
     maxLeafMm: { width: 600, height: 2400 },
     quantityByHeightMm: [
       [900, 2],

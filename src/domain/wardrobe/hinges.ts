@@ -5,7 +5,9 @@
  * The hardware list, Make (cups, plates, the buy list) and the drawings ask it; never copy its kinds or sizes into
  * another file.
  */
+import { installedItems } from '../catalog/installed-items';
 import { HINGE_ENTRY, PLATE_ENTRY } from '../hardware/hinges-hardware';
+import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import type { FurnitureKind } from '../furniture/furniture-module';
 import { hasTrait } from './fittings';
 import type { EditorDesign } from './editor-design';
@@ -23,6 +25,9 @@ export interface HingeDef {
   /** The platform job this hinge performs (standard, wide, widest, zero, thick, glass, corner). */
   readonly role: HingeRole;
   readonly name: string;
+  readonly code?: string;
+  readonly supplier?: string;
+  readonly picture?: string;
   /** How Make's buy list sizes it (a hinge "110°"). */
   readonly size: string;
   /** How far the door opens, degrees. */
@@ -36,6 +41,8 @@ export interface HingeDef {
   readonly softClose: boolean;
   /** The door weight one hinge carries, kg. */
   readonly loadKg: number;
+  /** Door thickness range for an own hinge (mm); absent for platform hinges (uses entry rules). */
+  readonly boardThicknessMm?: { readonly min: number; readonly max: number };
 }
 
 const PLATE_HOLE = PLATE_ENTRY.drilling[0]!;
@@ -48,22 +55,53 @@ const PLATE: HingePlate = {
 export type HingeKind = 'standard' | 'wide' | 'widest' | 'zero' | 'thick' | 'glass' | 'corner';
 export type HingeRole = HingeKind;
 
-export const HINGES: readonly (HingeDef & { readonly key: HingeKind })[] = (HINGE_ENTRY.variants ?? []).map(v => ({
-  key: v.key as HingeKind,
-  role: v.key as HingeRole,
-  name: v.name,
-  size: v.sizeLabel,
-  angle: v.angleDeg ?? 110,
-  use: v.use ?? '',
-  cup: v.cup ?? null,
-  plate: PLATE,
-  softClose: v.key !== 'glass',
-  loadKg: v.loadKg ?? 4,
-}));
+export function hingeFromVariant(v: HardwareVariantSpec): HingeDef {
+  return {
+    key: v.key,
+    role: (v.role ?? v.key) as HingeRole,
+    name: v.name,
+    ...(v.code ? { code: v.code } : {}),
+    ...(v.supplier ? { supplier: v.supplier } : {}),
+    ...(v.picture ? { picture: v.picture } : {}),
+    size: v.sizeLabel,
+    angle: v.angleDeg ?? 110,
+    use: v.use ?? '',
+    cup: v.cup ?? null,
+    plate: PLATE,
+    softClose: v.softClose ?? v.key !== 'glass',
+    loadKg: v.loadKg ?? 4,
+    ...(v.boardThicknessMm ? { boardThicknessMm: v.boardThicknessMm } : {}),
+  };
+}
+
+export function variantFromHinge(h: HingeDef): HardwareVariantSpec {
+  return {
+    key: h.key,
+    role: h.role,
+    name: h.name,
+    ...(h.code ? { code: h.code } : {}),
+    ...(h.supplier ? { supplier: h.supplier } : {}),
+    ...(h.picture ? { picture: h.picture } : {}),
+    sizeLabel: h.size,
+    angleDeg: h.angle,
+    use: h.use,
+    cup: h.cup,
+    softClose: h.softClose,
+    loadKg: h.loadKg,
+    ...(h.boardThicknessMm ? { boardThicknessMm: h.boardThicknessMm } : {}),
+  };
+}
+
+export const HINGES: readonly (HingeDef & { readonly key: HingeKind })[] = (HINGE_ENTRY.variants ?? []).map(
+  v => hingeFromVariant(v) as HingeDef & { readonly key: HingeKind },
+);
 
 export const HINGE_KINDS = HINGES.map(h => h.key) as readonly HingeKind[];
 export const DEFAULT_HINGE: HingeKind = (HINGE_ENTRY.defaultVariant ?? 'standard') as HingeKind;
-export const hinge = (key: string | undefined): HingeDef => HINGES.find(h => h.key === key) ?? HINGES[0]!;
+export const findHinge = (key: string | undefined): HingeDef | undefined =>
+  key === undefined ? undefined : installedItems()?.get('hinges', key)?.item ?? HINGES.find(h => h.key === key);
+export const hinge = (key: string | undefined): HingeDef => findHinge(key) ?? HINGES[0]!;
+export const hingeDisplayName = (def: HingeDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
 /** Room beside a cabinet's left and right sides (as you face it) to the nearest wall or other piece. Centimetres. */
 export interface SideRoom { readonly left: number; readonly right: number }
@@ -155,7 +193,7 @@ export function resolveHinge(
   room?: SideRoom,
 ): HingeDef {
   if (leaf.hingeKind) {
-    const explicit = HINGES.find(h => h.key === leaf.hingeKind);
+    const explicit = findHinge(leaf.hingeKind);
     if (explicit) return explicit;
   }
   const role = hingeFor(leaf, design, glass, room);

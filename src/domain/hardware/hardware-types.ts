@@ -1,4 +1,6 @@
 import type { ToolKey } from './tools';
+import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
+import type { OwnItemBuildContext } from '../catalog/collection-registry';
 /**
  * Domain hardware registry types.
  * Every dimension in a hardware entry is in millimetres (mm) and angles in degrees.
@@ -189,6 +191,12 @@ export interface HardwareRulesSpec {
   readonly ratedLoadKg?: number;
   /** An aluminium sliding door frame's profiles (SLIDING_PROFILE_ENTRY). */
   readonly frameProfileMm?: FrameProfileGeometry;
+  /** Concealed hinge cup limits (mm): diameter range, boring rim-to-edge range, and minimum board behind the cup. */
+  readonly cupMm?: {
+    readonly d: { readonly min: number; readonly max: number };
+    readonly rim: { readonly min: number; readonly max: number };
+    readonly behind: number;
+  };
 }
 
 export interface AssemblyStageSpec {
@@ -299,6 +307,13 @@ export interface HardwareVariantSpec {
   readonly cup?: { readonly d: number; readonly depth: number; readonly fromEdge: number } | null;
   readonly use?: string;
   readonly loadKg?: number;
+  /** Own product metadata and datasheet overrides (D7). */
+  readonly code?: string;
+  readonly supplier?: string;
+  readonly picture?: string;
+  readonly role?: string;
+  readonly softClose?: boolean;
+  readonly boardThicknessMm?: { readonly min: number; readonly max: number };
   /** A sliding door gear: what carries the leaves and how much room its tracks take (sliding-doors.ts). Millimetres. */
   readonly track?: SlidingTrackGeometry;
 }
@@ -362,6 +377,12 @@ export interface HardwareEntry {
   readonly variantChoice?: 'alternatives' | 'parts' | 'sizes';
   /** Alternatives inside a set (the cargo pull-out's wire or solid basket). */
   readonly alternativeGroups?: readonly { readonly key: string; readonly variants: readonly string[] }[];
+  /** How a business declares its own product as a variant of this entry (D7). */
+  readonly ownVariant?: {
+    readonly fields: readonly FieldDescriptor[];
+    build(values: Readonly<Record<string, unknown>>, id: string, context: OwnItemBuildContext): HardwareVariantSpec;
+    check(variant: HardwareVariantSpec): readonly FieldProblem[];
+  };
   readonly rules: HardwareRulesSpec;
   readonly drilling: readonly HolePatternSpec[];
   readonly fixings: readonly FixingSpec[];

@@ -1,7 +1,7 @@
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { cabinetDoorLeaves, leafGlass } from '../../domain/wardrobe/door-layout';
 import { leafKey, madeStyle } from '../../domain/wardrobe/front-styles';
-import { hingesFor, hingeStations, resolveHinge } from '../../domain/wardrobe/hinges';
+import { hingeDisplayName, hingesFor, hingeStations, resolveHinge } from '../../domain/wardrobe/hinges';
 import { handleLabel, handlePlacement, resolveHandle } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { decorBadge, getDecor } from '../../domain/materials/decor-catalog';
@@ -51,7 +51,7 @@ export function doorFacts(input: DrawingInput, wardrobe: number, key: string): D
   return {
     key, width: mm(front.x1 - front.x0), height: mm(height), thickness: board ? Math.round(board.cut.thickness * 10) : 0,
     decor: decorBadge(getDecor(leaf.decorId ?? materials.frontDecorId)),
-    hinges: { name: kind.name, count: hingesFor(mm(height)), softClose: kind.softClose, angle: kind.angle, side: front.hinge ?? 'left',
+    hinges: { name: hingeDisplayName(kind), count: hingesFor(mm(height)), softClose: kind.softClose, angle: kind.angle, side: front.hinge ?? 'left',
       at: hingeCentres(p, pieces, index) ?? hingeStations(height).map(y => Math.round(y * 10)) },
     ...(made.grip ? { handle: null, grip: made.name } : { handle: handle.none ? null : { label: handleLabel(handle), x: mm(place.x - front.x0), y: mm(place.y - front.y0) } }),
     status: worst ? { severity: worst.severity, rule: worst.rule, fix: worst.fix } : { severity: 'ok' },
