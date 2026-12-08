@@ -240,7 +240,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08). B06 completed the stamping follow-ups. |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `develop`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `develop`, 2026-12-08) |
-| B45 | Feature registry and switches | 1 | B05 | M | — |
+| B45 | Feature registry and switches | 1 | B05 | M | Handoff ready |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
 | B09 | Board thickness: drawings, Make, sketch, commands, studio | 2 | B08 | L | — |
 | B10 | Board thickness: viewport and editor | 2 | B09 | L | — |
@@ -763,8 +763,8 @@ switchable everywhere with no other change (D12).
 **Acceptance criteria.**
 - [ ] `tests/architecture/features.test.ts` walks every feature: off, no surface reaches it (toolbar, menus, shortcuts,
       deep links, agent API); on, every surface does.
-- [ ] Under `minimal` with Sketch and Auto design off, the wardrobe toolbar shows neither, and `?tool=sketch` does not
-      open it. Under `joinery`, Make and drawings are on for staff only.
+- [ ] Under `minimal` with Sketch and Auto design off, the wardrobe toolbar shows neither, and no other way in opens
+      Sketch: Draw your own, a spec's `layout`, the agent API. (There is no `?tool=` link.) Under `joinery`, Make and drawings are on for staff only.
 - [ ] Under `kitchen-studio` with credits off, no wallet, price, AI image or paid drawing appears anywhere; switching
       credits on brings them back, charged as on the public app.
 - [ ] A test-only feature added to the registry is switchable on every surface with no other code.
