@@ -11,6 +11,7 @@
  * Sizes on fronts are small, so they are whole millimetres here (`…Mm`); door geometry works in centimetres.
  */
 import type { DecorCategory } from '../materials/decor-types';
+import type { KnownItems } from '../catalog/known-items';
 import { decorCatalog } from '../materials/decor-catalog';
 import { HINGE_KINDS, type HingeKind } from './hinges';
 
@@ -155,12 +156,18 @@ export const parseLeafKey = (key: string): { bay: number; row: number; leaf?: nu
 
 /** What is wrong with saved fronts, each as a sentence naming the bad value and what is allowed. `bays` is the cabinet's
  * bay count, when known. */
-export function frontsProblems(fronts: DesignFronts, bays?: number): string[] {
+export function frontsProblems(fronts: DesignFronts, bays?: number, known?: KnownItems): string[] {
   const problems: string[] = [], list = (keys: readonly (string | number)[]) => keys.join(', ');
-  const style = frontStyle(fronts.style ?? DEFAULT_FRONT.style);
+  const styleKey = fronts.style ?? DEFAULT_FRONT.style;
+  const style = known ? known.get('front-styles', styleKey)?.item : frontStyle(styleKey);
+  const hasOverlay = (key: string) => known ? known.has('front-overlays', key) : Boolean(frontOverlay(key));
+  const hasHinge = (key: string) => known ? known.has('hinges', key) : (HINGE_KINDS as readonly string[]).includes(key);
+  const findDecor = (id: string) => known ? known.get('materials', id)?.item : decorCatalog.find(d => d.id === id);
   if (!style) problems.push(`Unknown front style "${fronts.style}": use ${list(FRONT_STYLES.map(s => s.key))}.`);
-  if (fronts.overlay !== undefined && !frontOverlay(fronts.overlay)) problems.push(`Unknown front overlay "${fronts.overlay}": use ${list(FRONT_OVERLAYS.map(o => o.key))}.`);
-  else if (style && !style.overlays.includes(fronts.overlay ?? style.overlays[0]!)) problems.push(`A ${style.name.toLowerCase()} front cannot be hung ${fronts.overlay}: use ${list(style.overlays)}.`);
+  if (fronts.overlay !== undefined && !hasOverlay(fronts.overlay)) problems.push(`Unknown front overlay "${fronts.overlay}": use ${list(FRONT_OVERLAYS.map(o => o.key))}.`);
+  else if (style && fronts.overlay !== undefined && !(known && !frontOverlay(fronts.overlay)) && !(style.overlays as readonly string[]).includes(fronts.overlay)) {
+    problems.push(`A ${style.name.toLowerCase()} front cannot be hung ${fronts.overlay}: use ${list(style.overlays)}.`);
+  }
   if (fronts.reveal !== undefined && !isFrontReveal(fronts.reveal)) problems.push(`A reveal of ${fronts.reveal} mm is not offered: use ${list(FRONT_REVEALS_MM)} mm.`);
   for (const [key, leaf] of Object.entries(fronts.leaves ?? {})) {
     const at = parseLeafKey(key);
@@ -175,20 +182,24 @@ export function frontsProblems(fronts: DesignFronts, bays?: number): string[] {
       for (const side of leaf.join) if (!(DOOR_JOINS as readonly string[]).includes(side)) problems.push(`"${key}": a door joins "up" or "right", not "${side}".`);
     }
     if (at.leaf !== undefined && at.leaf >= MAX_LEAVES) problems.push(`"${key}": an opening has at most ${MAX_LEAVES} leaves.`);
-    if (leaf.hingeKind !== undefined && !HINGE_KINDS.includes(leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${list(HINGE_KINDS)}.`);
+    if (leaf.hingeKind !== undefined && !hasHinge(leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${list(HINGE_KINDS)}.`);
     if (leaf.decor !== undefined) {
-      const decor = decorCatalog.find(d => d.id === leaf.decor);
+      const decor = findDecor(leaf.decor);
       if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`"${key}": "${leaf.decor}" is not a front decor.`);
       else if (style && !(style.decors as readonly string[]).includes(decor.category)) problems.push(`"${key}": a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
     }
   }
-  if (fronts.sliding) problems.push(...slidingProblems(fronts.sliding, style));
+  if (fronts.sliding) problems.push(...slidingProblems(fronts.sliding, style, findDecor));
   return problems;
 }
 
 /** What is wrong with saved sliding fronts, each as a sentence. How many leaves fit a particular piece is
  * sliding-doors.ts's to say (slidingProblem). */
-function slidingProblems(sliding: SlidingFronts, style: FrontStyleDef | undefined): string[] {
+function slidingProblems(
+  sliding: SlidingFronts,
+  style: FrontStyleDef | undefined,
+  findDecor: (id: string) => (typeof decorCatalog)[number] | undefined,
+): string[] {
   const problems: string[] = [];
   if (sliding.leaves !== undefined && (!Number.isInteger(sliding.leaves) || sliding.leaves < 2 || sliding.leaves > MAX_SLIDING_LEAVES))
     problems.push(`Sliding doors have 2 to ${MAX_SLIDING_LEAVES} leaves, not ${sliding.leaves}.`);
@@ -201,11 +212,11 @@ function slidingProblems(sliding: SlidingFronts, style: FrontStyleDef | undefine
     if (!/^\d$/.test(key) || Number(key) >= MAX_SLIDING_LEAVES) { problems.push(`"${key}" is not a sliding leaf: write its place from the left, 0 to ${MAX_SLIDING_LEAVES - 1}.`); continue; }
     if (split.at.some(h => !Number.isFinite(h) || h <= 0)) problems.push(`Sliding leaf ${key}: a transom stands above the leaf's bottom edge (cm).`);
     if ((split.decors?.length ?? 0) > split.at.length + 1) problems.push(`Sliding leaf ${key}: ${split.at.length + 1} panels take at most ${split.at.length + 1} decors.`);
-    for (const id of split.decors ?? []) if (id !== undefined && id !== null && !decorCatalog.find(d => d.id === id && d.allowedZones.includes('fronts'))) problems.push(`Sliding leaf ${key}: "${id}" is not a front decor.`);
+    for (const id of split.decors ?? []) if (id !== undefined && id !== null && !findDecor(id)?.allowedZones.includes('fronts')) problems.push(`Sliding leaf ${key}: "${id}" is not a front decor.`);
   }
   for (const [key, id] of Object.entries(sliding.decors ?? {})) {
     if (!/^\d$/.test(key) || Number(key) >= MAX_SLIDING_LEAVES) { problems.push(`"${key}" is not a sliding leaf: write its place from the left, 0 to ${MAX_SLIDING_LEAVES - 1}.`); continue; }
-    const decor = decorCatalog.find(d => d.id === id);
+    const decor = findDecor(id);
     if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`Sliding leaf ${key}: "${id}" is not a front decor.`);
     else if (style && decor.category !== 'glass_mirror' && !(style.decors as readonly string[]).includes(decor.category)) problems.push(`Sliding leaf ${key}: a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
   }

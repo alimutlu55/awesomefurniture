@@ -1,13 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { defineCollection, type AnyCollection } from '../../src/domain/catalog/collection-registry';
 import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { platformCatalog, PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { checkRetirement } from '../../src/domain/catalog/retirement';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { decorCatalog } from '../../src/domain/materials/decor-catalog';
 import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
+import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { MATERIALS } from '../../src/domain/materials/material-collections';
+import { createProject } from '../../src/domain/project/project';
+import { HANDLES, type HandleDef } from '../../src/domain/wardrobe/handles';
+import {
+  deserializeProject, parseProject, parseStoredProject, serializeProject,
+} from '../../src/infrastructure/serialization/project-codec';
+import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { parameterDesigns } from '../fixtures/parameter-designs';
 
 function materialsWithOwnItem(): AnyCollection {
   const base = decorCatalog[0]!;
@@ -36,9 +51,58 @@ function materialsWithOwnItem(): AnyCollection {
   });
 }
 
+function withGenericOwnItem(col: AnyCollection): AnyCollection {
+  if (col.key === 'materials') return materialsWithOwnItem();
+  const sample = col.items()[0]!;
+  const isHandle = col.key === 'handles';
+  return defineCollection({
+    key: col.key,
+    label: col.label,
+    items: col.items,
+    idOf: col.idOf,
+    labelOf: col.labelOf,
+    ...(col.pictureOf ? { pictureOf: col.pictureOf } : {}),
+    slots: col.slots,
+    ownItem: {
+      fields: [{ kind: 'text', key: 'name', label: 'Name', maxLength: 60 }],
+      build: (values, id) => {
+        if (isHandle) {
+          const baseHandle = HANDLES[0]!;
+          return { ...baseHandle, key: id, name: String(values['name']) } satisfies HandleDef;
+        }
+        const clone = { ...(sample as Record<string, unknown>) };
+        if ('key' in clone) clone['key'] = id;
+        if ('id' in clone) clone['id'] = id;
+        if ('name' in clone) clone['name'] = String(values['name']);
+        if ('label' in clone) clone['label'] = String(values['name']);
+        return clone;
+      },
+    },
+  });
+}
+
 function collectionsWithOwnMaterials(): readonly AnyCollection[] {
   return COLLECTIONS.map(c => c.key === 'materials' ? materialsWithOwnItem() : c);
 }
+
+function collectionsWithAllOwn(): readonly AnyCollection[] {
+  return (COLLECTIONS as readonly AnyCollection[]).map(withGenericOwnItem);
+}
+
+const sceneOf = (state: EditorState): EditorScene => ({
+  wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }],
+  activeWardrobe: 1,
+  nextWardrobeId: 2,
+});
+
+const zodIssuePaths = (fn: () => unknown): string[] => {
+  try { fn(); } catch (error) {
+    const issues = (error as { issues?: { path: (string | number)[] }[] }).issues;
+    if (issues) return issues.map(i => i.path.join('.'));
+    throw error;
+  }
+  assert.fail('expected parse to throw');
+};
 
 test('knownItems · platformKnownItems is memoized and exposes every platform item', () => {
   const first = platformKnownItems();
@@ -78,4 +142,236 @@ test('knownItems · includes own and retired items from a resolved catalog', () 
   assert.equal(known.has('materials', retiredId), true, 'retired items remain known');
   assert.equal(resolved.catalog.collections.get('materials').isOffered(retiredId), false, 'retired items are not offered');
   assert.equal(platformKnownItems().has('materials', 'b:joinery:oak'), false);
+});
+
+test('catalog codec · public loads every golden design and parameterDesigns() byte for byte', () => {
+  const known = platformKnownItems();
+  const goldenFiles = readdirSync('tests/fixtures/golden').filter(f => f.startsWith('design-') && f.endsWith('.json'));
+  assert.ok(goldenFiles.length >= 6, 'golden design fixtures exist');
+  for (const file of goldenFiles) {
+    const raw = JSON.parse(readFileSync(`tests/fixtures/golden/${file}`, 'utf8')) as Partial<EditorState>;
+    const state = { ...createEditorState(), ...raw } as EditorState;
+    const project = sceneToProject(createProject('g', file), sceneOf(state));
+    const json = serializeProject(project, known);
+    const reopened = projectToScene(deserializeProject(json, known))!;
+    assert.equal(serializeProject(sceneToProject(createProject('g', file), reopened), known), json, `${file}: byte-for-byte round-trip`);
+  }
+
+  for (const [name, design] of Object.entries(parameterDesigns())) {
+    if (name === 'wardrobe:invalid-saved') continue; // intentionally out-of-range thickness for clamping tests
+    const state = { ...createEditorState(), ...design } as EditorState;
+    const project = sceneToProject(createProject('p', name), sceneOf(state));
+    const json = serializeProject(project, known);
+    assert.equal(serializeProject(deserializeProject(json, known), known), json, `${name}: byte-for-byte round-trip`);
+  }
+});
+
+test('catalog codec · own material saves and loads under its business and is refused by public lookup with path', () => {
+  const resolved = resolveCatalog({
+    schemaVersion: 1,
+    collections: {
+      materials: {
+        own: [{ id: 'oak', name: 'Joinery Oak', colour: '#8b6f4e' }],
+      },
+    },
+  }, { business: 'joinery', registries: { collections: collectionsWithOwnMaterials() } });
+  assert.ok(resolved.ok);
+  const joineryKnown = knownItems(resolved.catalog);
+
+  const state = createEditorState();
+  state.materials = {
+    ...state.materials!,
+    carcassDecorId: 'b:joinery:oak',
+    frontDecorId: 'b:joinery:oak',
+  };
+  const project = sceneToProject(createProject('p1', 'Joinery Wardrobe'), sceneOf(state));
+  const json = serializeProject(project, joineryKnown);
+  const loaded = deserializeProject(json, joineryKnown);
+  assert.equal(loaded.wardrobes[0]!.materials?.carcassDecorId, 'b:joinery:oak');
+  assert.equal(loaded.wardrobes[0]!.materials?.frontDecorId, 'b:joinery:oak');
+  assert.equal(serializeProject(loaded, joineryKnown), json);
+
+  const stored = parseStoredProject({ document: loaded, revision: 1, updatedAt: '2026-12-08T12:00:00.000Z' }, joineryKnown);
+  assert.equal(stored.document.wardrobes[0]!.materials?.carcassDecorId, 'b:joinery:oak');
+
+  // Public lookup refuses the own material with the exact field paths.
+  const paths = zodIssuePaths(() => deserializeProject(json, platformKnownItems()));
+  assert.ok(paths.includes('wardrobes.0.materials.carcassDecorId'), `got ${paths.join(', ')}`);
+  assert.ok(paths.includes('wardrobes.0.materials.frontDecorId'), `got ${paths.join(', ')}`);
+
+  // Zone compatibility still enforced for own materials (oak only allows carcass and fronts, not worktop).
+  const wrongZone = structuredClone(loaded);
+  wrongZone.wardrobes[0]!.materials!.backingDecorId = 'b:joinery:oak';
+  const zonePaths = zodIssuePaths(() => parseProject(wrongZone, joineryKnown));
+  assert.ok(zonePaths.includes('wardrobes.0.materials.backingDecorId'));
+});
+
+test('catalog codec · every bound collection field accepts a test-bound own id and refuses unknown ids', () => {
+  const resolved = resolveCatalog({
+    schemaVersion: 1,
+    collections: {
+      materials: { own: [{ id: 'oak', name: 'Joinery Oak', colour: '#8b6f4e' }] },
+      'handle-finishes': { own: [{ id: 'bronze', name: 'Aged Bronze' }] },
+      'accessory-finishes': { own: [{ id: 'pewter', name: 'Pewter' }] },
+      handles: { own: [{ id: 'pull', name: 'Workshop Pull' }] },
+      hinges: { own: [{ id: 'soft', name: 'Workshop Hinge' }] },
+      'front-styles': { own: [{ id: 'bevel', name: 'Bevel' }] },
+      'front-overlays': { own: [{ id: 'semi', name: 'Semi' }] },
+      'piece-presets': { own: [{ id: 'linen', name: 'Linen Press' }] },
+      'kitchen-units': { own: [{ id: 'larder', name: 'Workshop Larder' }] },
+    },
+  }, { business: 'joinery', registries: { collections: collectionsWithAllOwn() } });
+  assert.ok(resolved.ok, !resolved.ok ? JSON.stringify(resolved.problems) : '');
+  const joinery = knownItems(resolved.catalog);
+  const pub = platformKnownItems();
+
+  // Wardrobe project with own materials, finishes, handle, hinge, front style, overlay, piecePreset.
+  const base = sceneToProject(createProject('p', 'Own fields'), sceneOf(createEditorState()));
+  const ownWardrobe = structuredClone(base);
+  Object.assign(ownWardrobe.wardrobes[0]!, {
+    piecePreset: 'b:joinery:linen',
+    materials: {
+      ...ownWardrobe.wardrobes[0]!.materials!,
+      carcassDecorId: 'b:joinery:oak',
+      frontDecorId: 'b:joinery:oak',
+      handleFinish: 'b:joinery:bronze',
+      internalAccessoryFinish: 'b:joinery:pewter',
+      handleKind: 'b:joinery:pull',
+      handleSize: 128,
+    },
+    fronts: {
+      style: 'b:joinery:bevel',
+      overlay: 'b:joinery:semi',
+      leaves: { '0.0': { hingeKind: 'b:joinery:soft' } },
+    },
+  });
+  assert.equal(parseProject(ownWardrobe, joinery).wardrobes[0]!.piecePreset, 'b:joinery:linen');
+  const rejectedWardrobePaths = zodIssuePaths(() => parseProject(ownWardrobe, pub));
+  for (const expected of [
+    'wardrobes.0.piecePreset',
+    'wardrobes.0.materials.carcassDecorId',
+    'wardrobes.0.materials.frontDecorId',
+    'wardrobes.0.materials.handleFinish',
+    'wardrobes.0.materials.internalAccessoryFinish',
+    'wardrobes.0.materials.handleKind',
+    'wardrobes.0.fronts.style',
+    'wardrobes.0.fronts.overlay',
+    'wardrobes.0.fronts.leaves.0.0.hingeKind',
+  ]) {
+    assert.ok(rejectedWardrobePaths.includes(expected), `public rejects ${expected}, got ${rejectedWardrobePaths.join(', ')}`);
+  }
+
+  // Kitchen project with own unit key.
+  const ownKitchen = structuredClone(base);
+  Object.assign(ownKitchen.wardrobes[0]!, { product: 'kitchen', unit: 'b:joinery:larder' });
+  assert.equal(parseProject(ownKitchen, joinery).wardrobes[0]!.unit, 'b:joinery:larder');
+  assert.ok(zodIssuePaths(() => parseProject(ownKitchen, pub)).includes('wardrobes.0.unit'));
+
+  // Design spec with own handle kind, handle finish, front style, front overlay and hinge kind.
+  const spec = {
+    specVersion: 1,
+    wardrobes: [{
+      width: 120,
+      fronts: { style: 'b:joinery:bevel', overlay: 'b:joinery:semi', leaves: { '0.0': { hingeKind: 'b:joinery:soft' } } },
+      handle: { kind: 'b:joinery:pull', size: 128, finish: 'b:joinery:bronze' },
+    }],
+  };
+  const parsedSpec = parseDesignSpec(spec, joinery);
+  assert.equal(parsedSpec.wardrobes?.[0]?.handle?.kind, 'b:joinery:pull');
+  assert.equal(parsedSpec.wardrobes?.[0]?.handle?.finish, 'b:joinery:bronze');
+  assert.throws(() => parseDesignSpec(spec, pub), /wardrobes\.0\.handle\.kind/);
+  assert.throws(() => parseDesignSpec(spec, pub), /wardrobes\.0\.handle\.finish/);
+  assert.throws(() => parseDesignSpec(spec, pub), /wardrobes\.0\.fronts\.style/);
+});
+
+test('catalog codec · retired material loads, renders and appears in pieceBoards while absent from offered', () => {
+  const retiredDecor = decorCatalog.find(d => d.allowedZones.includes('carcass') && d.allowedZones.includes('fronts')
+    && d.id !== 'egger-h1318-st10' && d.id !== 'egger-w1100-st9')!;
+  const resolved = resolveCatalog({
+    schemaVersion: 1,
+    collections: {
+      materials: { retired: [retiredDecor.id] },
+    },
+  }, { business: 'joinery' });
+  assert.ok(resolved.ok, !resolved.ok ? JSON.stringify(resolved.problems) : '');
+  const materialsCol = resolved.catalog.collections.get('materials');
+  assert.equal(materialsCol.isOffered(retiredDecor.id), false, 'retired material is not offered');
+  assert.equal(materialsCol.isRetired(retiredDecor.id), true, 'retired material is marked retired');
+  assert.equal(materialsCol.isKnown(retiredDecor.id), true, 'retired material stays known');
+
+  const joineryKnown = knownItems(resolved.catalog);
+  const state = createEditorState();
+  state.materials = {
+    ...state.materials!,
+    carcassDecorId: retiredDecor.id,
+    frontDecorId: retiredDecor.id,
+  };
+  const json = serializeProject(sceneToProject(createProject('r1', 'Retired'), sceneOf(state)), joineryKnown);
+  const loaded = deserializeProject(json, joineryKnown);
+  const reopened = projectToScene(loaded)!;
+  const design = reopened.wardrobes[0]!.state;
+  assert.equal(resolveMaterials(design).carcassDecorId, retiredDecor.id);
+  const pieces = placePieces({ pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] });
+  const boards = pieceBoards(pieces[0]!, pieces);
+  assert.ok(boards.length > 0, 'retired material piece still produces boards');
+  assert.ok(boards.some(b => b.stock === 'carcass'), 'carcass boards present');
+});
+
+test('checkRetirement · dropping a previously offered item without retiring it fails; retiring it passes', () => {
+  const mat = platformCatalog().collections.get('materials');
+  const requiredDefaults = [...new Set([
+    mat.defaultFor('carcass', 'wardrobe'),
+    mat.defaultFor('fronts', 'wardrobe'),
+    mat.defaultFor('carcass', 'kitchen'),
+    mat.defaultFor('fronts', 'kitchen'),
+    mat.defaultFor('worktop', 'kitchen'),
+  ].filter((id): id is string => id !== undefined))];
+  const retiredDecor = decorCatalog.find(d => d.allowedZones.includes('carcass') && !requiredDefaults.includes(d.id))!;
+  const registries = { collections: collectionsWithOwnMaterials() };
+
+  const v1 = resolveCatalog({
+    schemaVersion: 1,
+    collections: {
+      materials: {
+        allow: [...requiredDefaults, retiredDecor.id],
+        own: [{ id: 'oak', name: 'Joinery Oak', colour: '#8b6f4e' }],
+      },
+    },
+  }, { business: 'joinery', registries });
+  assert.ok(v1.ok, !v1.ok ? JSON.stringify(v1.problems) : '');
+
+  // Dropping both a platform item and an own item without retiring them is refused.
+  const dropped = resolveCatalog({
+    schemaVersion: 1,
+    collections: {
+      materials: {
+        allow: requiredDefaults,
+      },
+    },
+  }, { business: 'joinery', registries });
+  assert.ok(dropped.ok, !dropped.ok ? JSON.stringify(dropped.problems) : '');
+  const problems = checkRetirement(v1.catalog, dropped.catalog);
+  assert.equal(problems.length, 2);
+  assert.ok(problems.some(p => p.collection === 'materials' && p.id === retiredDecor.id));
+  assert.ok(problems.some(p => p.collection === 'materials' && p.id === 'b:joinery:oak'));
+
+  // Retiring them instead of dropping them is allowed.
+  const retired = resolveCatalog({
+    schemaVersion: 1,
+    collections: {
+      materials: {
+        allow: [...requiredDefaults, retiredDecor.id],
+        own: [{ id: 'oak', name: 'Joinery Oak', colour: '#8b6f4e' }],
+        retired: [retiredDecor.id, 'b:joinery:oak'],
+      },
+    },
+  }, { business: 'joinery', registries });
+  assert.ok(retired.ok, !retired.ok ? JSON.stringify(retired.problems) : '');
+  assert.deepEqual(checkRetirement(v1.catalog, retired.catalog), []);
+
+  // Dropping an already-retired item in a subsequent version is also refused.
+  const droppedRetired = checkRetirement(retired.catalog, dropped.catalog);
+  assert.equal(droppedRetired.length, 2);
+  assert.ok(droppedRetired.some(p => p.collection === 'materials' && p.id === retiredDecor.id));
+  assert.ok(droppedRetired.some(p => p.collection === 'materials' && p.id === 'b:joinery:oak'));
 });
