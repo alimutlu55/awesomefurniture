@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { creditFeature } from '../../src/domain/credits/credit-catalog';
+import { featureOn, featuresOn } from '../../src/domain/features/feature-on';
+import {
+  CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureRegistry,
+} from '../../src/domain/features/feature-registry';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
 import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/domain/project/starter-design';
@@ -9,6 +16,7 @@ import {
   contextualActions, furnitureMoreFor, installationMoreActions, itemMoreActions,
   leafCountActions, makeViewActions, roomPieceMoreActions, studioMoreActions, wallMoreActions,
 } from '../../src/domain/wardrobe/contextual-actions.js';
+import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 const publicSurfaces = JSON.parse(readFileSync('tests/fixtures/public-surfaces.json', 'utf8'));
 
@@ -52,4 +60,111 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
     const href = starterDesignHref('en', spec);
     return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test')) };
   }), publicSurfaces.starterLinks);
+});
+
+test('every feature entry is frozen, valid, and disjoint from core actions and panels', () => {
+  for (const entry of FEATURES) {
+    assert.strictEqual(feature(entry.key), entry);
+    assert.ok(Object.isFrozen(entry));
+    assert.ok(Object.isFrozen(entry.defaultFor));
+    assert.ok(Object.isFrozen(entry.surfaces));
+    assert.ok(entry.label.trim().length > 0);
+    assert.ok(entry.help.trim().length > 0);
+    if (entry.paidAs !== undefined) assert.ok(creditFeature(entry.paidAs), entry.key);
+    for (const action of entry.surfaces.actions) assert.ok(!(action in CORE_ACTIONS), `overlap on action ${action}`);
+    for (const panel of entry.surfaces.panels) assert.ok(!(panel in CORE_PANELS), `overlap on panel ${panel}`);
+  }
+});
+
+test('featureRegistry rejects duplicate keys, unknown or cyclic requires, and overlapping surfaces', () => {
+  const a = defineFeature({ key: 'alpha', label: 'Alpha', help: 'Alpha.', defaultFor: { clients: true, staff: true }, surfaces: { actions: ['x'] } });
+  const b = defineFeature({ key: 'beta', label: 'Beta', help: 'Beta.', defaultFor: { clients: true, staff: true }, surfaces: { actions: ['x'] } });
+  assert.throws(() => featureRegistry([a, a]), /share a key/);
+  assert.throws(() => featureRegistry([a, b]), /Surface actions:x/);
+  assert.throws(() => featureRegistry([
+    defineFeature({ key: 'broken', label: 'Broken', help: 'Broken.', requires: ['missing'], defaultFor: { clients: true, staff: true }, surfaces: {} }),
+  ]), /unknown required feature missing/);
+  assert.throws(() => featureRegistry([
+    defineFeature({ key: 'one', label: 'One', help: 'One.', requires: ['two'], defaultFor: { clients: true, staff: true }, surfaces: {} }),
+    defineFeature({ key: 'two', label: 'Two', help: 'Two.', requires: ['one'], defaultFor: { clients: true, staff: true }, surfaces: {} }),
+  ]), /cycle/);
+});
+
+test('featureOn checks platform, appliesTo, agreement, audience and requires', () => {
+  const catalog = platformCatalog();
+  const wardrobe = FURNITURE.find(m => m.key === 'wardrobe')!.newDesign();
+  const kitchen = FURNITURE.find(m => m.key === 'kitchen')!.newDesign();
+
+  for (const audience of ['clients', 'staff'] as const) {
+    const on = featuresOn(catalog, audience);
+    assert.equal(on.size, FEATURES.length);
+    assert.equal(featureOn(catalog, 'auto-design', audience, wardrobe), true);
+    assert.equal(featureOn(catalog, 'sketch', audience, wardrobe), true);
+    assert.equal(featureOn(catalog, 'auto-design', audience, kitchen), false);
+    assert.equal(featureOn(catalog, 'sketch', audience, kitchen), false);
+  }
+  assert.equal(featureOn(catalog, 'nonexistent' as never, 'clients'), false);
+
+  const noCredits = resolveCatalog({ schemaVersion: 1, features: { credits: { clients: false, staff: true } } }, { business: 'biz' });
+  assert.ok(noCredits.ok);
+  assert.equal(featureOn(noCredits.catalog, 'credits', 'clients'), false);
+  assert.equal(featureOn(noCredits.catalog, 'ai-images', 'clients'), false);
+  assert.equal(featureOn(noCredits.catalog, 'drawings', 'clients'), false);
+  assert.equal(featureOn(noCredits.catalog, 'credits', 'staff'), true);
+  assert.equal(featureOn(noCredits.catalog, 'ai-images', 'staff'), true);
+  assert.equal(featureOn(noCredits.catalog, 'drawings', 'staff'), true);
+
+  const limitedAgreement = resolveCatalog({
+    schemaVersion: 1,
+    features: { make: { clients: true, staff: true }, assembly: { clients: true, staff: true } },
+  }, { business: 'biz', agreement: ['auto-design', 'sketch'] });
+  assert.ok(limitedAgreement.ok);
+  assert.equal(featureOn(limitedAgreement.catalog, 'make', 'clients'), false);
+  assert.equal(featureOn(limitedAgreement.catalog, 'assembly', 'staff'), false);
+  assert.ok(limitedAgreement.catalog.notes.some(n => n.path === 'features.make.clients'));
+  assert.ok(limitedAgreement.catalog.notes.some(n => n.path === 'features.assembly.staff'));
+});
+
+test('switching on a feature while something it requires is off is a profile problem naming both', () => {
+  const result = resolveCatalog({
+    schemaVersion: 1,
+    features: { credits: { clients: false }, 'ai-images': { clients: true } },
+  }, { business: 'biz' });
+  assert.ok(!result.ok);
+  assert.deepEqual(result.problems, [{ path: 'features.ai-images.clients', message: 'ai-images needs credits' }]);
+
+  const parsed = businessProfileSchema().safeParse({
+    schemaVersion: 1,
+    features: { make: { staff: false }, assembly: { staff: true } },
+  });
+  assert.equal(parsed.success, false);
+  assert.deepEqual(parsed.error.issues.map(i => ({ path: i.path, message: i.message })), [
+    { path: ['features', 'assembly', 'staff'], message: 'assembly needs make' },
+  ]);
+  assert.throws(() => parseBusinessProfile({
+    schemaVersion: 1,
+    features: { credits: { clients: false }, drawings: { clients: true } },
+  }), /drawings needs credits/);
+});
+
+test('a test-only feature works through schema, resolveCatalog and featureOn with no other code', () => {
+  const custom = defineFeature({
+    key: 'custom-quote', label: 'Custom quote', help: 'Quotes.',
+    defaultFor: { clients: false, staff: true },
+    surfaces: { actions: ['custom-quote'] },
+  });
+  const registry = [...FEATURES, custom] as const;
+  const parsed = businessProfileSchema({ features: registry }).parse({
+    schemaVersion: 1,
+    features: { 'custom-quote': { clients: true } },
+  });
+  const resolved = resolveCatalog(parsed, { business: 'biz', registries: { features: registry } });
+  assert.ok(resolved.ok);
+  assert.equal(featureOn(resolved.catalog, 'custom-quote', 'clients', undefined, registry), true);
+  assert.equal(featureOn(resolved.catalog, 'custom-quote', 'staff', undefined, registry), true);
+
+  const defaulted = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: registry } });
+  assert.ok(defaulted.ok);
+  assert.equal(featureOn(defaulted.catalog, 'custom-quote', 'clients', undefined, registry), false);
+  assert.equal(featureOn(defaulted.catalog, 'custom-quote', 'staff', undefined, registry), true);
 });

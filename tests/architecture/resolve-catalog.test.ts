@@ -7,6 +7,8 @@ import { COLLECTIONS, collection } from '../../src/domain/catalog/collections';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog, type CatalogResult } from '../../src/domain/catalog/resolve-catalog';
 import { PARAMETERS, parameterRange } from '../../src/domain/construction/parameters';
+import { FEATURES } from '../../src/domain/features/feature-registry';
+import { featureOn } from '../../src/domain/features/feature-on';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
 import { FURNITURE, type FurnitureModule } from '../../src/domain/furniture/furniture';
@@ -274,4 +276,39 @@ test('the business front range narrows separately for each kitchen design', () =
   }
   assert.deepEqual(fronts.rangeFor(designs['kitchen-preset:fridge']!),
     { min: 1.8, max: 2.2, limitedBy: { max: 'applianceKit' } });
+});
+
+test('the features section defaults to defaultFor, rejects unknown keys and reports agreement overrides in notes', () => {
+  const pub = platformCatalog();
+  assert.deepEqual(pub.notes, []);
+  for (const entry of FEATURES) {
+    const resolved = pub.features.get(entry.key);
+    assert.equal(resolved.agreed, true);
+    assert.equal(resolved.clients, entry.defaultFor.clients);
+    assert.equal(resolved.staff, entry.defaultFor.staff);
+    assert.ok(Object.isFrozen(resolved));
+  }
+
+  const partial = catalogOf(resolveCatalog({
+    schemaVersion: 1,
+    features: { make: { clients: false } },
+  }, { business: 'biz' }));
+  assert.equal(featureOn(partial, 'make', 'clients'), false);
+  assert.equal(featureOn(partial, 'make', 'staff'), true);
+  assert.equal(featureOn(partial, 'assembly', 'clients'), false);
+  assert.equal(featureOn(partial, 'assembly', 'staff'), true);
+
+  assert.deepEqual(paths(resolveCatalog({
+    schemaVersion: 1,
+    features: { invented: { clients: false } } as never,
+  }, { business: 'biz' })), ['features.invented']);
+
+  const restricted = catalogOf(resolveCatalog({
+    schemaVersion: 1,
+    features: { make: { clients: true, staff: true } },
+  }, { business: 'biz', agreement: ['auto-design', 'sketch'] }));
+  assert.equal(featureOn(restricted, 'make', 'clients'), false);
+  assert.equal(featureOn(restricted, 'make', 'staff'), false);
+  assert.equal(featureOn(restricted, 'auto-design', 'clients'), true);
+  assert.deepEqual(restricted.notes.map(note => note.path), ['features.make.clients', 'features.make.staff']);
 });
