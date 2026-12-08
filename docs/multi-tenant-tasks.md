@@ -831,8 +831,8 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 
 **Do.**
 - Board thickness per zone follows D4: `carcassThickness`, `shelfThickness`, `drawerThickness` are the stock thickness
-  of the zone's material, chosen among the stocks it comes in (`stocksOf`, B19: items sharing a `facing`; choosing a
-  thickness swaps the zone's item for that stock), with today's values as fallbacks. Kitchens get it too:
+  of the zone's material, chosen among the stocks it comes in (`stocksOf`, B19: items with the same maker, code and
+  surface; choosing a thickness swaps the zone's item for that stock), with today's values as fallbacks. Kitchens get it too:
   `wardrobePanelThickness` (`carcass.ts`) stops returning `PANEL` for kitchens.
 - Move `PANEL` out of `src/domain/` (geometry and wardrobe rules, wardrobe, kitchen, furniture, Make's readers,
   `pieceBoards`, engine `buildModel`), outside the planner.
@@ -1056,18 +1056,20 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
 
 **Do.**
 - **Stocks (D4).** One item per stock, as today: the derived items (`-worktop-38`, `-backing-6`, `-backsplash-12`,
-  `-compact-12`) stay items with their ids, because saved designs and profiles name them. A `facing` field groups the
-  stocks of one decor and `stocksOf(items, id, zone?)` lists them, for B08 to choose among. Each item gets structured
+  `-compact-12`) stay items with their ids, because saved designs and profiles name them. The stocks of one board are the items with its code
+  (maker, code, surface; unique per board today), listed by `stocksOf(items, id, zone?)` for B08 to choose among. A
+  field pointing at another material cannot work: a choice from `materials` inside `materials` is a dependency cycle. Each item gets structured
   edge banding (`edgeBand: { thicknessMm, matching }`, set at its source, never parsed; the text stays for display).
 - **Lookups.** `getDecor` reads the installed catalog's known materials through a leaf module (`installed-items.ts`) that
   only `installCatalog` sets, not `activeCatalog()`: the server worker reaches `getDecor` (through the AI image contract),
   and B06's guard forbids it to reach the active catalog. The server therefore sees the platform's items until B38.
 - **Lists.** The Finish panel, decor browser, decor picker and sketch's glass fronts list the **offered** materials, given
-  through their ports from `src/app`; a designer palette shows only when all its materials are offered. Saving, stamping
+  through one general `CatalogPort` (`offered(collection)`) built in `src/app` and passed down the path `features` takes,
+  which B20 and B21 reuse; a designer palette shows only when all its materials are offered. Saving, stamping
   and the agent API accept any **known** material allowed in the zone.
 - **Own materials** in the collection's fields: name, code, supplier (free text: the closed `BoardManufacturer` goes),
   surface, category (fixed options until B20), construction, zones (a new **multiple** choice field), thickness, edge
-  banding, grain, colour, texture and swatch as `asset:` references, `facing`, and the AI description
+  banding, grain, colour, texture and swatch as `asset:` references, and the AI description
   (`aiPromptDescriptor`). Physics come from the category's defaults.
 - **Files.** `CatalogSource.assets` is the business's file prefix; `build` receives `asset(ref)` and stores plain URLs,
   so every reader works unchanged and no reference can leave the prefix.
@@ -1080,7 +1082,7 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
       every one), and `stocksOf` groups it with its panel.
 - [ ] Under `kitchen-studio` the lists hold only its materials in every zone, and new pieces use its defaults. The public
       app's lists and palettes are unchanged.
-- [ ] `joinery`'s own oak (18 mm, with an 8 mm backing stock of the same facing) is offered, renders with its texture from
+- [ ] `joinery`'s own oak (18 mm, with an 8 mm backing stock of the same code) is offered, renders with its texture from
       its asset prefix, keeps its grain in the cut layout, is named with its code in the cutting list and drawings, and
       is plywood to the engine.
 - [ ] A texture outside the asset prefix, a URL, or assets without a prefix is refused with the field path.
@@ -1096,7 +1098,7 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
 styles and profiles (`FRONT_STYLES`, `frontProfile` in `materials-schema.ts:14`), front overlays (`FRONT_OVERLAYS`),
 glass styles, material families (`DecorCategory`, `MATERIAL_FAMILIES`). Own items: a finish by name, code and colour or
 texture; a front profile by name, code and the platform profile geometry it uses; a family by name. The pickers show only
-offered items, and every lookup by id (finishes, front styles, overlays, glass styles, families) asks the installed
+offered items, read through B19's `CatalogPort`, and every lookup by id (finishes, front styles, overlays, glass styles, families) asks the installed
 catalog's known items through `installed-items.ts` (B19), never `activeCatalog()`, wherever the server worker reaches
 the lookup. B19's own-material `category` field (fixed options today) then reads the `material-families` collection,
 with the same ids.
@@ -1140,8 +1142,10 @@ with the same ids.
   piece's choice where they use the platform's today (`wardrobe/hinges.ts`, `make/make-hardware.ts`,
   `wardrobe/drawer-runners.ts`, `wardrobe/drawer-mechanism.ts`).
 - **Own handles** within a platform handle kind and its sizes.
-- `hardware`, `requireHardware`, `hardwareByCategory` and the handle lookups (`HANDLE_KINDS` becomes lazy) ask
-  `activeCatalog()`'s known items. Give the hinge slot an `assign` when its choice has a saved field so B05 can stamp
+- `hardware`, `requireHardware`, `hardwareByCategory` and the handle lookups (`HANDLE_KINDS` becomes lazy) ask the
+  installed catalog's known items through `installed-items.ts` (B19), never `activeCatalog()`: the server worker reaches
+  `hardware-registry.ts`, `handles.ts` and `hinges.ts` (through the AI image contract), and B06's guard forbids it to
+  reach the active catalog. Pickers read offered items through B19's `CatalogPort`. Give the hinge slot an `assign` when its choice has a saved field so B05 can stamp
   the business's default.
 - **Limits follow the chosen variant (B07).** `pieceHardware` returns registry entries today, and the thickness limits
   read each entry's `boardThicknessMm`. An own variant may declare its own `boardThicknessMm` inside its entry's, and
