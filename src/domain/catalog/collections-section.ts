@@ -10,10 +10,12 @@ import { OWN_ID_FIELD, ownItemId, resolveCollection, type CollectionChoice, type
 export type CollectionChoices = Readonly<Record<string, CollectionChoice>>;
 
 type PlatformCollection = typeof COLLECTIONS[number];
-type CollectionItem<Key extends string> = Key extends PlatformCollection['key']
+export type CollectionKey = PlatformCollection['key'];
+export type CollectionItem<Key extends string> = Key extends PlatformCollection['key']
   ? Extract<PlatformCollection, { key: Key }> extends Collection<infer Item, Key> ? Item : never : unknown;
 
 export interface ResolvedCollections<Keys extends string = string> {
+  readonly keys: readonly string[];
   get<const Key extends Keys>(key: Key): ResolvedCollection<CollectionItem<Key>>;
 }
 
@@ -142,9 +144,11 @@ export function resolveCollections(
   }
 
   if (problems.length) return { ok: false, problems };
+  const keys = Object.freeze([...resolved.keys()]);
   return {
     ok: true,
     value: Object.freeze({
+      keys,
       get<Key extends string>(key: Key): ResolvedCollection<CollectionItem<Key>> {
         const collection = resolved.get(key);
         if (!collection) throw new Error(`Unknown collection ${key}`);
