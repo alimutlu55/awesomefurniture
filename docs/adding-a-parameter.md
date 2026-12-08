@@ -27,6 +27,7 @@ export const WORKTOP_THICKNESS = defineParameter({
   key: 'worktopThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Worktop thickness', belowMin: 'raise',
   platform: { min: 1, max: 15, step: .1 },
   saved: d => d.worktopThickness,
+  assign: (design, worktopThickness) => ({ ...design, worktopThickness }),
   fallback: d => worktopThickness({ ...d, worktopThickness: undefined }),
   appliesTo: d => d.product === 'kitchen' && kitchenUnit(d.unit).worktop,
 });
@@ -42,19 +43,22 @@ Then add it to the list in its entry file and, if it is a new file, to `paramete
 | `levels` | Where it may be set: `business` (a profile default, applied to new pieces from B05), `piece`, `part` (a shelf's or divider's own value). |
 | `saved` | The value the design saved, read **where it is saved today** (`undefined` when none). Do not add a design field for a new parameter without a reason; the plan keeps new ones in `construction.params` from B08. |
 | `fallback` | The value when nothing is saved. **A call to today's function**, never a retyped number. Where an old reader mixed the two, split it (`saved` reads the field; `fallback` calls the reader with the field cleared). |
+| `assign(design, value)` | Required with the `business` level. Applies the piece-level edit without changing the input. Return the updated design or `null` if the piece cannot take the value. |
 | `range` | Narrows the platform range for one piece (a grille no wider than the unit; the heights a unit is made in). Optional. |
 | `appliesTo` | Whether the setting exists for this piece. Ask the unit, the module or a trait, not a list of kinds. |
 | `group`, `label` | Where its field goes and the label it shows, word for word. |
 | `field: false` | A saved setting with no editor field (`endPanelThickness`). |
 | `belowMin`, `zeroMeansUnset` | What the saved format does with an older value under the minimum: `'raise'` opens it at the minimum (a saved 0 stays 0 when `zeroMeansUnset`), `'reject'` (default) refuses the file. |
 
-`param(design, key)` is `saved ?? fallback`. A business's default will sit between the two (B05); that change touches only `param`.
+`param(design, key)` reads `saved ?? fallback`. The catalog's business defaults reach that reader when creation stamps them into the piece.
 
 ## When to add the business level
 
 Use `business` when the setting is a workshop standard and applies to a new piece of at least one furniture kind.
 Plinth height, corner allowance, front thickness and worktop thickness are workshop standards. Carcass and shelf
-thickness describe the board stock a workshop buys. The profile takes one range and defaults by furniture kind.
+thickness describe the board stock a workshop buys. The profile takes one range and defaults by furniture kind. The entry's `assign` handles what the edit changes
+on the piece, including the plinth's effect on height and board stock refits. Keep room and neighbour checks in
+the application command.
 
 Keep left and right panel thickness at piece level. A value of zero means the panel is absent, so a positive default
 would add panels to every new unit. The legacy `endPanelThickness` controls both sides and has no editor field.
@@ -67,7 +71,7 @@ revisits end panels and ventilation in B15 and gives fridge dimensions to applia
 - **The business profile** accepts entries with the `business` level automatically. The codec uses `numberField(parameter)` and declines out-of-range values.
 - **The saved file**: `parameterSchema(parameter)` gives the codec's rule for the value.
 - **The piece's construction**: `pieceConstruction(design)` includes it where `appliesTo` is true.
-- **The command that changes it** keeps its own effects (what else moves when the value does). The range check reads `parameterRange`.
+- **The command that changes it** checks `parameterRange`, calls `assign` for the piece edit, and handles scene validation, reporting and undo.
 
 `pieceConstruction` is not cached by design identity: editor states are changed in place, so build it where work on a
 piece starts and pass it down.
@@ -82,5 +86,6 @@ For a split, a new unit or a change in meaning, add a version step to `PROFILE_M
 
 ## Tests that walk it
 
-- `tests/architecture/parameters.test.ts`: every entry is sound (unique key, label, unit, a step that divides the range, a fallback inside the platform range on every kitchen unit and storage preset where it applies); the registry equals the readers as they were before it (`tests/fixtures/parameter-baseline.json`, `parameter-saved.json`: recorded once, never re-recorded); `pieceConstruction`; the codec; and a test-only parameter that needs no other code.
+- `tests/architecture/parameters.test.ts`: every entry is sound (unique key, label, unit, a step that divides the range, a fallback inside the platform range on every kitchen unit and storage preset where it applies); the registry equals the readers as they were before it (`tests/fixtures/parameter-baseline.json`, `parameter-saved.json`: recorded before the registry; B05 updated the one synthetic shelf expectation affected by the new shelf rule); `pieceConstruction`; the codec; and a test-only parameter that needs no other code.
+- `tests/architecture/parameter-assign.test.ts` walks the business entries through their piece edits and checks round trips, input preservation and refusal.
 - The designs it is compared on are in `tests/fixtures/parameter-designs.ts`. Add new designs at the end.
