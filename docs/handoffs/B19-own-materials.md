@@ -115,17 +115,25 @@ adds addresses.
 
 ## Decisions for this task
 
-1. **Keep one item per stock; group stocks by facing.**
+1. **Keep one item per stock; a board's code groups its stocks.**
    - Do **not** turn derived items into stocks nested inside one material. That would change every reader of
      `thicknessMm` and `allowedZones` and break profiles that name derived ids.
-   - Add `facing?: string` to `BoardDecorSKU`: the id of the item whose decor it shares. It is absent on a decor's main
-     item and set on each derived item from the panel it is made from.
-   - Add `stocksOf(items, id, zone?)` in `src/domain/materials/material-stocks.ts`: every item sharing `id`'s facing
-     (itself included), optionally filtered by zone, sorted by thickness.
+   - The stocks of one board are the items with the same `decorCode` (maker, code and surface). This was checked at
+     `0a956b2`:
+     - the 208 items that are not derived have 208 different codes;
+     - every derived item has its panel's code.
+   - Add `stocksOf(items, id, zone?)` in `src/domain/materials/material-stocks.ts`: the items with `id`'s code
+     (itself included), optionally filtered by zone, sorted by thickness. Add a test that keeps every non-derived
+     platform code unique.
+   - **No new field links stocks.** A field pointing at another material would be a choice from `materials` inside
+     `materials`. `resolutionOrder` (`collections-section.ts:79`) follows choice fields and throws "Collection dependency
+     cycle: materials -> materials" for every profile, the public one included. The lookup of a collection also exists
+     only after it has resolved (`collections-section.ts:123`).
 
-   B08 chooses thickness among these: a 19 mm carcass swaps the zone's item for the same facing's 19 mm stock, or is
-   refused when there is none. An own material with several thicknesses is several own items, the later ones naming
-   the first as `facing`.
+   An own material in several thicknesses is several own items with the same supplier, code and surface. An own stock
+   with a platform board's maker, code and surface joins that board's stocks (a business adds a thickness its supplier
+   makes). B08 chooses thickness among these: a 19 mm carcass swaps the zone's item for the same board's 19 mm stock, or
+   is refused when there is none.
 
 2. **Lookups follow the installed catalog through one leaf module, never `activeCatalog()`.**
    - Add `src/domain/catalog/installed-items.ts`, with no runtime imports. It holds:
@@ -143,11 +151,18 @@ adds addresses.
 3. **Lists read the offered items, given to them.**
    - `browseMaterials(items, zone, query, filter)` takes the items to browse. Its sorting and filters are unchanged.
    - `boardFinishGroups` / `withBoardFinish` accept any **known** material allowed in the zone (through `getDecor`), so
-     stamping (B05), the agent API and saved designs can set an own or retired material.
-   - The Finish panel, decor browser and decor picker receive the **offered** materials through their ports
-     (`.ports.d.ts`), built in `src/app` from `activeCatalog().collections.get('materials').offered`, as B45 did with
-     `featuresPort`. Presentation never calls `activeCatalog()` itself.
-   - `sketch-design.ts:75` lists the offered glass and mirror fronts.
+     stamping (B05), the agent API and saved designs can set an own or retired material. Today `withBoardFinish` checks
+     the compiled `boardGroups`, and `zoneSlot.assign` falls back to the design unchanged (`?? design`), so an own
+     default would be dropped without a word.
+   - Stamping a piece reads the **installed** lookup even when `stampNewPiece` is given another catalog. Tests install
+     the catalog they stamp with, as `stamp-joinery.test.ts` does.
+   - **One catalog port for every list, not a materials port.** Add `CatalogPort { offered(collection): readonly
+     CollectionEntry[] }` in `src/domain/catalog/`. It is built in `src/app` from `activeCatalog()` and travels the
+     path `features` already travels: `editor-runtime.ts:83` → `mount-editor.ts:73` →
+     `mount-editor-bindings.js:36` → `bindings/cabinet.js:83` (`bindDecorPicker`) → the material panel and decor
+     browser. Its default is the platform catalog. B20 and B21 read handles, finishes, hinges and front styles through
+     the same port. Presentation never calls `activeCatalog()` itself.
+   - `sketch-design.ts:75` lists glass and mirror fronts from items it is given. Its caller passes the offered ones.
    - A designer palette is shown only when every material it names is offered (one pure function, tested). The palette
      command is unchanged.
    - For the public app, the offered list is `decorCatalog` in its order. Prove it with a test comparing
@@ -172,15 +187,20 @@ adds addresses.
    | `colour` | colour | |
    | `texture` | asset, optional | |
    | `swatch` | asset, optional | |
-   | `facing` | choice from `materials`, optional | Groups this stock with another (decision 1) |
    | `description` | text, 200 | Becomes `aiPromptDescriptor` |
 
    - `build` makes a `BoardDecorSKU` with the category's physics (`decor-factory.ts`'s table, exported, not copied),
      the colour as `baseHex`, and the resolved texture and swatch URLs (decision 6).
-   - `check` refuses a `facing` that names an item with another category, and zones that do not suit the construction
-     (glass only in fronts).
+   - `check` refuses zones that do not suit the construction (glass only in fronts).
+   - The construction options come from one `CONSTRUCTIONS` list in `decor-types.ts`, which the `construction` type and
+     `BY_CONSTRUCTION` are keyed by. Do not import `engine/physics/substrate.ts` into `material-collections.ts`:
+     the server worker reaches `material-collections.ts` (through `known-items.ts`), and it does not reach the engine
+     today.
    - Add `multiple?: true` to `ChoiceFieldDescriptor`. `checkField` then wants a non-empty array of unique allowed
-     values. It is the only place the rule lives, and the profile codec and B42's admin read the same descriptor.
+     values. It is the only place the rule lives.
+   - The profile codec must accept the array. `fieldObject` (`business-profile-codec.ts:25`) maps every non-number field
+     to `z.string()` today, so it would refuse `zones` before `checkField` runs. Map a multiple choice to
+     `z.array(z.string())` and leave the checking to `checkField`.
    - `manufacturer` becomes `string`. Remove the `BoardManufacturer` row from `closed-lists.json` and its ratchet entry.
      Platform data keep their maker names as data.
    - An own id is `b:<business>:<id>`. Every reader handles it like a platform id.
@@ -213,26 +233,30 @@ adds addresses.
    through their JSON files.
 
 8. **Commits, in order:**
-   - (a) `facing`, `stocksOf`, `edgeBand` and the zones fix, with no behaviour change (the derived-id test, below);
+   - (a) `stocksOf`, `edgeBand` and the zones fix, with no behaviour change (the derived-id test, below);
    - (b) `installed-items.ts` and `getDecor` through it, plus the guard rule;
-   - (c) lists from offered items: `browseMaterials`, the board finish groups, ports, palettes and sketch;
+   - (c) lists from offered items: the catalog port, `browseMaterials`, the board finish groups, palettes and sketch;
    - (d) the multiple choice field, `assets` and own materials;
    - (e) plywood;
    - (f) fixtures, docs and plan notes.
 
 ## Tests
 
-- **New `tests/architecture/business-materials.test.ts`:**
+- **Split the tests by catalog.** `installCatalog` takes one catalog per process (`active-catalog.ts:21`), and
+  `node --test` runs each file in its own process. So put public and `kitchen-studio` checks (resolved with
+  `resolveCatalog`, stamped with an explicit catalog) in `business-materials.test.ts`, and everything that needs
+  `joinery` installed in `business-materials-joinery.test.ts`, as `stamp-joinery.test.ts` does.
+- **New `business-materials.test.ts` and `business-materials-joinery.test.ts`:**
   - **Every derived id** (each `-worktop-38`, `-backing-6`, `-backsplash-12`, `-compact-12`) resolves to the same
     thickness, zones, appearance, edge text and substrate as before (record before your change, compare after), and
-    `stocksOf` groups it with its panel.
+    `stocksOf` groups it with its panel; every non-derived platform code is unique.
   - **The public app's lists are unchanged:** `browseMaterials` over the public offered list equals today's output for
     every zone and filter. All six palettes are shown.
   - **`kitchen-studio`:** in every zone, the lists hold only its allowed materials, and a new piece's carcass, fronts and
     worktop use its defaults (through B05's stamping).
   - **`joinery` own oak.** Add to `joinery.json` an own `oak` (18 mm, carcass, fronts and drawers, vertical grain,
-    `asset:textures/oak.webp`) and an own `oak-backing` (8 mm, backing, `facing: oak`), with `assets` set in the test's
-    `CatalogSource`. Then:
+    `asset:textures/oak.webp`) and an own `oak-backing` (8 mm, backing, same supplier, code and surface), with
+    `assets` set in the test's `CatalogSource`. Then:
     - it is in the Finish panel's offered list for those zones;
     - `createDecorMaterial` gets the texture at `<assets>textures/oak.webp`;
     - `cutLayout` keeps it from turning (grain);
@@ -240,7 +264,8 @@ adds addresses.
     - `stocksOf` returns both stocks;
     - the engine gives it the plywood substrate.
   - **Profile problems:** a texture `asset:../x.webp`, an `https://` URL, assets without an `assets` prefix, an empty
-    `zones`, a duplicate zone, and glass in the carcass are each refused with the field path.
+    `zones`, a duplicate zone, and glass in the carcass are each refused with the field path, through both the profile
+    codec and `resolveCatalog`.
   - **The server:** `npm run check:architecture` still passes the worker rule, so `worker.ts` reaches
     `installed-items.ts` but never `active-catalog.ts`. The new `business-code.mjs` rule fails a test file that calls
     `useInstalledItems` outside `active-catalog.ts`.
@@ -254,11 +279,11 @@ adds addresses.
 
 - `docs/business-studios.md`: a section "Own materials", covering:
   - the fields;
-  - stocks and `facing`;
+  - stocks, grouped by code;
   - where files are (`assets`);
   - what the server sees until B38.
 - `docs/adding-a-collection.md`: the multiple choice field, and `build`'s `asset` argument.
-- `docs/decor-catalog.md`: `facing`, `stocksOf` and `edgeBand`.
+- `docs/decor-catalog.md`: stocks grouped by code (`stocksOf`) and `edgeBand`.
 - `docs/multi-tenant-tasks.md`:
   - B19's status line "As built";
   - any place the code disagreed with this handoff.
@@ -268,7 +293,7 @@ adds addresses.
 
 ## Verify
 
-`node --import tsx --test tests/architecture/{business-materials,decor-*,collections,catalog-codec,front-styles,glass-leaves,ai-design-images,resolve-catalog}*.test.ts`,
+`node --import tsx --test tests/architecture/{business-materials*,decor-*,collections,catalog-codec,front-styles,glass-leaves,ai-design-images,resolve-catalog}*.test.ts`,
 the typechecks, `npm run check:boundaries`, `npm run check:architecture`, then `npm run check` once (materials are read
 by almost every part of the app).
 
