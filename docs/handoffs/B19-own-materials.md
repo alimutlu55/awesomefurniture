@@ -194,10 +194,10 @@ adds addresses.
    - Add the `plywood` construction and a `plywood` substrate. Take the density and bending modulus from a cited
      published source (for example EN 636 birch plywood datasheets), written in the file's comment like the others.
      If you cannot find one you trust, stop and report rather than guess.
-   - The engine's price list keys board prices by construction (`BOARD_EUR_M2`, `engine/catalog/price-list.ts:19`, a
-     `Record` over every construction), so `plywood` needs a price too. Take it from a public panel-shop list of the
-     same date as the others (`PRICES_AS_OF`), with the source in the comment. Prices stay the platform's: a business
-     sets none (prices are outside the plan).
+   - **A board price is optional.** `BOARD_EUR_M2` (`engine/catalog/price-list.ts:19`) is typed as a `Record` over
+     every construction, so adding `plywood` would force a price. Make it `Partial`. `boardEurM2` already prices an
+     unknown decor as melamine, and it does the same for a construction with no price. Add no plywood price: only own
+     materials are plywood, and a business's studio hides the quotes (D9, B35). Prices stay outside the plan.
    - Solid wood waits for B00.
 
 6. **Where a business's files are.**
