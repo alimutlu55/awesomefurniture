@@ -43,6 +43,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Something that stands on a shelf (bags, hats...) | One entry in `src/domain/wardrobe/possessions.ts`. See [docs/adding-a-possession.md](docs/adding-a-possession.md) |
 | Geometry or feasibility rule | The module that owns the concern in `src/domain/geometry/wardrobe-rules/`. `wardrobe-geometry.js` only composes them. |
 | A construction dimension a business could set differently (board, plinth, front, kitchen settings...) | One entry in the parameter registry, `src/domain/construction/` (entries next to what they describe: `kitchen/kitchen-parameters.ts`, `make/board-parameters.ts`; gathered in `parameters.ts`). An entry with the `business` level declares `assign`. Never a loose constant. See [docs/adding-a-parameter.md](docs/adding-a-parameter.md) and [docs/business-studios.md](docs/business-studios.md) |
+| A construction number or a closed list that stays in code | `scripts/fixed-constants.json` or `scripts/closed-lists.json`. See [the configurability guards](docs/business-studios.md#guards). |
 | Board thickness, setback, back board, rail drop, interior floor | `src/domain/wardrobe/carcass.ts`. Never write `d - 2` or `± .5` again. See [docs/millwork-precision.md](docs/millwork-precision.md) |
 | Sharing a length into parts (bays, boards) | `shareMillimetres` in `src/domain/geometry/millimetres.ts`: whole millimetres that add back up exactly |
 | Alignment and snapping while something is dragged or resized | One rule for all: `resolveAlignment` in `src/domain/geometry/alignment.ts`. The owning module lists the candidates (`scene-gaps.ts` / `align-commands.ts` for wardrobe moves, quarter-turn runs and slider sizes (`sizeTargets`), `board-alignment.ts` for boards, `studio-drag.ts` and `studio-align.ts` for rooms (corners, walls, openings, ceiling depth and heights), `surface-shape-snap.ts` for shapes, `item-resize.js` for fitting edges); guides are drawn by the existing overlays (`assist-overlay.ts`, the `#snap-layer` line in `movement-overlays.js`, the room and shape editors' guides). Offer only candidates the edit can reach, and never add a second guide UI |
@@ -94,6 +95,9 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
 - **Buildability** (`tests/architecture/buildability.test.ts`, `assembly-plan.test.ts`) runs `verifyPiece` and the plan's closures over
   every kitchen unit and preset, every shape, the golden and welcome designs and Auto design from 60 to 300 cm, in all joint systems.
   A new defect there is a real one: fix what Make sets out, never the check.
+- **Configurability guards** fail on hardcoded business identities, catalog access in the wrong layer, growth
+  in legacy construction-constant uses, and unclassified numeric exports or closed lists. See
+  [the configurability guards](docs/business-studios.md#guards) for the classification files.
 - **Architecture ratchet** (`scripts/architecture-baseline.json`) lists older code that breaks a
   rule. A listed file may only improve. Never raise a number or add a file: fix the code.
 

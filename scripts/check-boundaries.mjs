@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
-import ts from 'typescript';
+import { infrastructureCatalogIssues, moduleReferences, workerCatalogIssues } from './architecture/catalog-boundary.mjs';
+import { parseSource, sourceFiles } from './architecture/source.mjs';
 
 const root = resolve('src');
 const allowed = {
@@ -25,29 +26,16 @@ function checkImport(file, specifier) {
   if (!allowed[from]?.has(to)) errors.push(`${relative(root, file)}: ${from} cannot import ${specifier}`);
 }
 
-function inspect(directory) {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const file = resolve(directory, entry.name);
-    if (entry.isDirectory()) { inspect(file); continue; }
-    if (!/\.[jt]sx?$/.test(file)) continue;
-    const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-    function visit(node) {
-      if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-        checkImport(file, node.moduleSpecifier.text);
-      }
-      if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
-        checkImport(file, node.argument.literal.text);
-      }
-      if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))) {
-        const argument = node.arguments[0];
-        if (argument && ts.isStringLiteral(argument)) checkImport(file, argument.text);
-        else errors.push(`${relative(root, file)}: computed module imports are not allowed`);
-      }
-      ts.forEachChild(node, visit);
-    }
-    visit(source);
-  }
+const graph = new Map();
+for (const file of sourceFiles('src')) {
+  const source = parseSource(file, readFileSync(file, 'utf8'));
+  const references = moduleReferences(source, () => {
+    errors.push(`${relative(root, resolve(file))}: computed module imports are not allowed`);
+  });
+  graph.set(file, references);
+  for (const { specifier } of references) checkImport(resolve(file), specifier);
+  errors.push(...infrastructureCatalogIssues(source));
 }
-inspect(root);
+errors.push(...workerCatalogIssues(graph));
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
 else console.log('Architecture dependency boundaries passed.');

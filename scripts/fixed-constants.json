@@ -1,0 +1,342 @@
+{
+  "src/domain/furniture/piece-envelope.ts": {
+    "SCENE_EXTENT": {
+      "reason": "not-construction",
+      "note": "Bounds the editor scene and its coordinate range."
+    }
+  },
+  "src/domain/hardware/fit-time.ts": {
+    "BOARD_MINUTES": {
+      "reason": {
+        "planned": "B26"
+      },
+      "note": "Generic board handling labour estimate should follow the assembly method."
+    },
+    "FIT_MINUTES": {
+      "reason": {
+        "planned": "B26"
+      },
+      "note": "Generic fitting labour estimates should follow the selected method and hardware."
+    }
+  },
+  "src/domain/hardware/handles-hardware.ts": {
+    "HANDLE_HEIGHT_MM": {
+      "reason": {
+        "planned": "B13"
+      },
+      "note": "The full-height handle geometry currently uses one nominal length."
+    }
+  },
+  "src/domain/kitchen/cargo-pullout.ts": {
+    "CARGO_MOVIX_SPECS": {
+      "reason": "platform-proven-limit",
+      "note": "Installation dimensions, travel and load rating of the platform GTV Cargo Movix hardware, taken from its manual."
+    },
+    "CARGO_TIERS": {
+      "reason": {
+        "planned": "B14"
+      },
+      "note": "Allowed tier range belongs to the fitting size rules."
+    },
+    "TALL_CARGO_HEIGHT": {
+      "reason": {
+        "planned": "B14"
+      },
+      "note": "The cutoff for the tall cargo mechanism belongs to the fitting rules."
+    }
+  },
+  "src/domain/kitchen/kitchen-fronts.ts": {
+    "FRONT_GAP": {
+      "reason": {
+        "planned": "B13"
+      },
+      "note": "Reads the kitchen front reveal through a fixed default today."
+    },
+    "KITCHEN_REVEAL_MM": {
+      "reason": {
+        "planned": "B13"
+      },
+      "note": "The default kitchen front reveal should come from the front settings."
+    }
+  },
+  "src/domain/kitchen/kitchen-runs.ts": {
+    "MAX_ARRAY_COPIES": {
+      "reason": "not-construction",
+      "note": "Caps one pull-to-array editing gesture at twelve copies."
+    },
+    "RUN_TOLERANCE": {
+      "reason": {
+        "planned": "B15"
+      },
+      "note": "Controls the gap over which units form a shared kitchen run."
+    }
+  },
+  "src/domain/kitchen/kitchen-units.ts": {
+    "KITCHEN_PLINTH_SETBACK": {
+      "reason": {
+        "planned": "B11"
+      },
+      "note": "Move the plinth setback to the base settings."
+    },
+    "WORKTOP": {
+      "reason": {
+        "planned": "B15"
+      },
+      "note": "Worktop geometry includes a fixed overhang for a kitchen run."
+    }
+  },
+  "src/domain/make/board-stock.ts": {
+    "BOARD_MM": {
+      "reason": "platform-proven-limit",
+      "note": "Defines the supported integer thickness range for the current carcass and shelf parameters."
+    }
+  },
+  "src/domain/make/bore-clearance.ts": {
+    "MIN_BETWEEN_ENDS": {
+      "reason": {
+        "planned": "B26"
+      },
+      "note": "Minimum board remaining between opposing bore ends belongs with the joint rule."
+    },
+    "MIN_WALL": {
+      "reason": {
+        "planned": "B26"
+      },
+      "note": "Minimum board remaining around a bore belongs with the joint and its drilling rule."
+    }
+  },
+  "src/domain/make/drawer-box.ts": {
+    "BOTTOM_GROOVE": {
+      "reason": {
+        "planned": "B30"
+      },
+      "note": "Drawer bottom groove dimensions belong to the selected drawer system."
+    },
+    "BOTTOM_PLAY": {
+      "reason": {
+        "planned": "B30"
+      },
+      "note": "The drawer bottom fit allowance belongs to the selected drawer system."
+    },
+    "BOTTOM_THICKNESS": {
+      "reason": {
+        "planned": "B30"
+      },
+      "note": "Default drawer bottom stock belongs to the drawer system."
+    },
+    "GROOVE_WIDTH": {
+      "reason": {
+        "planned": "B30"
+      },
+      "note": "The cut width for a drawer bottom groove belongs to the drawer system."
+    }
+  },
+  "src/domain/make/drawer-film.ts": {
+    "MAT": {
+      "reason": "not-construction",
+      "note": "Sets the thickness of the animated assembly bench mat."
+    }
+  },
+  "src/domain/make/make-fixing.ts": {
+    "WAIT": {
+      "reason": "not-construction",
+      "note": "Sets the animation staging distance from the hole to its fastener."
+    }
+  },
+  "src/domain/make/make-fixings.ts": {
+    "FLANGE": {
+      "reason": {
+        "planned": "B26"
+      },
+      "note": "Fastener flange allowance belongs with the joint or fixing rule."
+    },
+    "MIN_COVER": {
+      "reason": {
+        "planned": "B26"
+      },
+      "note": "Minimum board cover belongs to the fixing rule."
+    },
+    "MIN_THREAD": {
+      "reason": {
+        "planned": "B26"
+      },
+      "note": "Minimum thread engagement belongs to the fixing rule."
+    }
+  },
+  "src/domain/make/make-hardware.ts": {
+    "SYSTEM_LINE": {
+      "reason": {
+        "planned": "B31"
+      },
+      "note": "Drilling line offset becomes a carcass parameter."
+    }
+  },
+  "src/domain/make/make-timeline.ts": {
+    "ADJUST": {
+      "reason": "not-construction",
+      "note": "Sets the duration of the animated adjustment step."
+    },
+    "CLIPPED_ON": {
+      "reason": "not-construction",
+      "note": "Offsets the shown clip-on part during the assembly animation."
+    },
+    "HANG": {
+      "reason": "not-construction",
+      "note": "Sets the duration of the hanging motion in the assembly animation."
+    },
+    "HANG_OUT": {
+      "reason": "not-construction",
+      "note": "Staggers the animated handling of door leaves."
+    },
+    "HOLE_WINDOW": {
+      "reason": "not-construction",
+      "note": "Sets the time window for highlighting a drilled hole in the animation."
+    },
+    "INSTALL_EACH": {
+      "reason": "not-construction",
+      "note": "Sets the time allotted to each animated installation."
+    },
+    "INTRO": {
+      "reason": "not-construction",
+      "note": "Sets the duration of the assembly animation introduction."
+    },
+    "OUTRO": {
+      "reason": "not-construction",
+      "note": "Sets the duration of the assembly animation closing sequence."
+    },
+    "RAISE": {
+      "reason": "not-construction",
+      "note": "Sets the duration of the cabinet-raising animation."
+    }
+  },
+  "src/domain/make/pax-assembly.ts": {
+    "PAX_KITS": {
+      "reason": "platform-proven-limit",
+      "note": "Dimensions and ceiling clearances of the four supported IKEA PAX kits from their assembly manual."
+    }
+  },
+  "src/domain/make/stand-up.ts": {
+    "STAND_UP_CLEARANCE": {
+      "reason": {
+        "planned": "B31"
+      },
+      "note": "Extra clearance for tipping a carcass upright is a construction allowance."
+    }
+  },
+  "src/domain/make/stock-sheet.ts": {
+    "STOCK": {
+      "reason": {
+        "planned": "B16"
+      },
+      "note": "Sheet length, width, kerf and trim become stock parameters."
+    }
+  },
+  "src/domain/planner/layout-dna.ts": {
+    "DNA_THRESHOLD": {
+      "reason": "not-construction",
+      "note": "Controls when the planner considers two candidate layouts similar."
+    }
+  },
+  "src/domain/planner/storage-boxes.ts": {
+    "DEFAULT_BOX": {
+      "reason": {
+        "planned": "B17"
+      },
+      "note": "Fallback size of the storage box the wardrobe planner fits."
+    }
+  },
+  "src/domain/wardrobe/carcass.ts": {
+    "BACK_PANEL": {
+      "reason": {
+        "planned": "B12"
+      },
+      "note": "Backing stock supplies the back thickness."
+    },
+    "BACK_REAR_LIP": {
+      "reason": {
+        "planned": "B12"
+      },
+      "note": "Groove lip becomes a parameter of the grooved-back method."
+    },
+    "DOOR": {
+      "reason": {
+        "planned": "B13"
+      },
+      "note": "Door-leaf thickness and standoff come from the front construction."
+    },
+    "FITTING_SETBACK": {
+      "reason": {
+        "planned": "B12"
+      },
+      "note": "The fitting setback becomes piece construction."
+    },
+    "INNER_FRONT_GAP": {
+      "reason": {
+        "planned": "B13"
+      },
+      "note": "The inner-front gap becomes a front parameter."
+    },
+    "INNER_FRONT_REVEAL": {
+      "reason": {
+        "planned": "B13"
+      },
+      "note": "The inner-front reveal becomes a front parameter."
+    },
+    "MIN_HANGING_DEPTH": {
+      "reason": {
+        "planned": "B14"
+      },
+      "note": "The rail fitting rules supply its minimum usable depth."
+    },
+    "PARTITION_SETBACK": {
+      "reason": {
+        "planned": "B12"
+      },
+      "note": "The partition setback becomes piece construction."
+    },
+    "RAIL_DROP": {
+      "reason": {
+        "planned": "B14"
+      },
+      "note": "The rail drop becomes a parameter."
+    },
+    "RAIL_RADIUS": {
+      "reason": {
+        "planned": "B14"
+      },
+      "note": "Hanging clearance should use the dimensions of the selected rail."
+    }
+  },
+  "src/domain/wardrobe/catalog.js": {
+    "PANEL": {
+      "reason": {
+        "parameter": "carcassThickness"
+      }
+    },
+    "PLINTH": {
+      "reason": {
+        "parameter": "plinthHeight"
+      }
+    }
+  },
+  "src/domain/wardrobe/front-styles.ts": {
+    "FRONT_REVEALS_MM": {
+      "reason": {
+        "planned": "B13"
+      },
+      "note": "Front reveal becomes a parameter range and step."
+    },
+    "MAX_LEAVES": {
+      "reason": "platform-proven-limit",
+      "note": "Hinged openings support one leaf per outer edge before requiring a partition."
+    },
+    "MAX_SLIDING_LEAVES": {
+      "reason": "platform-proven-limit",
+      "note": "The supported sliding layouts and their saved leaf indices are bounded at six leaves."
+    },
+    "SLIDING_TRACKS": {
+      "reason": "platform-proven-limit",
+      "note": "The sliding geometry supports only the two- and three-track layouts."
+    }
+  }
+}

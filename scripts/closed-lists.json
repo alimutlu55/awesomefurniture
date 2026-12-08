@@ -1,0 +1,522 @@
+{
+  "src/domain/analytics/analytics-events.ts": {
+    "Product": {
+      "platform": "Stable analytics event dimension for editor product modes."
+    }
+  },
+  "src/domain/furniture/furniture-module.ts": {
+    "FurnitureKind": {
+      "collection": "furniture-kinds",
+      "opens": "B24"
+    }
+  },
+  "src/domain/furniture/furniture-taxonomy.ts": {
+    "rooms": {
+      "collection": "rooms",
+      "opens": "B24"
+    }
+  },
+  "src/domain/furniture/piece-presets.ts": {
+    "fittings": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "fittings@2": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "fittings@3": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "fittings@4": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/geometry/wardrobe-rules/boxes.js": {
+    "isBoxed": {
+      "platform": "Boxed geometry for fittings that enclose their contents."
+    },
+    "isBoxed@2": {
+      "platform": "Storage-purpose grouping for box geometry."
+    }
+  },
+  "src/domain/geometry/wardrobe-rules/costing.js": {
+    "<anonymous>": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/kitchen/kitchen-storage.ts": {
+    "standing": {
+      "platform": "Kitchen utility check for the two worktop fixture geometries."
+    }
+  },
+  "src/domain/kitchen/kitchen-units.ts": {
+    "fixture": {
+      "platform": "Platform fixture geometries assigned to units."
+    },
+    "installation": {
+      "platform": "Geometry discriminants for fillers and end panels."
+    }
+  },
+  "src/domain/make/make-construction.ts": {
+    "BACK_FIXINGS": {
+      "collection": "back-methods",
+      "opens": "B26"
+    },
+    "JOINT_SYSTEMS": {
+      "collection": "joint-methods",
+      "opens": "B26"
+    }
+  },
+  "src/domain/materials/configured-materials.ts": {
+    "ACCESSORY_FINISHES": {
+      "collection": "accessory-finishes",
+      "opens": "B20"
+    },
+    "LegacyFinish": {
+      "collection": "materials",
+      "opens": "B20"
+    }
+  },
+  "src/domain/materials/decor-types.ts": {
+    "BoardManufacturer": {
+      "collection": "materials",
+      "opens": "B19"
+    },
+    "DecorCategory": {
+      "collection": "material-families",
+      "opens": "B20"
+    },
+    "TargetZone": {
+      "platform": "The platform defines which named surfaces can receive materials."
+    }
+  },
+  "src/domain/planner/daily-storage-composer.ts": {
+    "<anonymous>": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/planner/design-archetypes.ts": {
+    "<anonymous>": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "bias": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "bias@2": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "bias@3": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "bias@4": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "folds": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/planner/layout-score.ts": {
+    "ergonomicSafety": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/planner/selection-modules.ts": {
+    "<anonymous>": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/planner/selection-search.ts": {
+    "bays": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/planner/storage-fitting-limits.ts": {
+    "<anonymous>": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/planner/wardrobe-composer.ts": {
+    "priority": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/planner/wardrobe-planner.js": {
+    "WardrobePlanner": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "WardrobePlanner@2": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "WardrobePlanner@3": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "order": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "order@2": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/domain/wardrobe/fittings.ts": {
+    "fittingProduct": {
+      "collection": "furniture-kinds",
+      "opens": "B24"
+    },
+    "menuOrder": {
+      "collection": "furniture-kinds",
+      "opens": "B24"
+    },
+    "purposes": {
+      "platform": "Storage purposes declared by a fitting; these labels also occur as fitting IDs."
+    },
+    "purposes@2": {
+      "platform": "Storage purposes declared by a fitting; these labels also occur as fitting IDs."
+    },
+    "purposes@3": {
+      "platform": "Storage purposes declared by a fitting; these labels also occur as fitting IDs."
+    },
+    "units": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units@2": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units@3": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units@4": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units@5": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units@6": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units@7": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units@8": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units@9": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "whole": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    }
+  },
+  "src/domain/wardrobe/front-styles.ts": {
+    "overlays": {
+      "collection": "front-overlays",
+      "opens": "B20"
+    },
+    "overlays@2": {
+      "collection": "front-overlays",
+      "opens": "B20"
+    },
+    "overlays@3": {
+      "collection": "front-overlays",
+      "opens": "B20"
+    },
+    "overlays@4": {
+      "collection": "front-overlays",
+      "opens": "B20"
+    }
+  },
+  "src/domain/wardrobe/handles.ts": {
+    "HANDLE_FINISHES": {
+      "collection": "handle-finishes",
+      "opens": "B20"
+    },
+    "HANDLE_KINDS": {
+      "collection": "handles",
+      "opens": "B21"
+    },
+    "HandleKind": {
+      "collection": "handles",
+      "opens": "B21"
+    }
+  },
+  "src/domain/wardrobe/hinges.ts": {
+    "HingeKind": {
+      "collection": "hinges",
+      "opens": "B21"
+    }
+  },
+  "src/domain/wardrobe/shape/angle-cut.ts": {
+    "ANGLE_CUT_KINDS": {
+      "collection": "fittings",
+      "opens": "B23"
+    }
+  },
+  "src/infrastructure/serialization/business-profile-codec.ts": {
+    "schemaVersion": {
+      "platform": "Version discriminator for a saved format."
+    }
+  },
+  "src/infrastructure/serialization/design-spec-codec.ts": {
+    "doors": {
+      "platform": "The field distinguishes an open cabinet from hinged or glazed door geometry."
+    },
+    "finish": {
+      "collection": "handle-finishes",
+      "opens": "B20"
+    },
+    "kind": {
+      "platform": "The room geometry supports door, window and archway opening shapes."
+    },
+    "kind@2": {
+      "collection": "handles",
+      "opens": "B21"
+    },
+    "shape": {
+      "platform": "Ceiling profile generators in the room geometry."
+    },
+    "shape@2": {
+      "collection": "wardrobe-shapes",
+      "opens": "B24"
+    },
+    "size": {
+      "platform": "The full sentinel distinguishes a full-height handle from a millimetre length."
+    },
+    "specVersion": {
+      "platform": "Version discriminator for a saved format."
+    },
+    "template": {
+      "platform": "The built-in Studio room layout templates supply the room geometry."
+    }
+  },
+  "src/infrastructure/serialization/fixture-schema.ts": {
+    "ids": {
+      "platform": "Converts the room fixture and furnishing geometry registries into schema enums."
+    },
+    "kind": {
+      "platform": "A room fixture kind selects a built-in room fixture geometry."
+    },
+    "kind@2": {
+      "platform": "A room furnishing kind selects a built-in furnishing geometry."
+    }
+  },
+  "src/infrastructure/serialization/fronts-schema.ts": {
+    "build": {
+      "collection": "sliding-systems",
+      "opens": "B20"
+    },
+    "carriage": {
+      "collection": "sliding-systems",
+      "opens": "B20"
+    },
+    "hinge": {
+      "platform": "The geometry supplies a left or right side."
+    },
+    "hingeKind": {
+      "collection": "hinges",
+      "opens": "B21"
+    },
+    "join": {
+      "platform": "The geometry supplies a left or right side."
+    },
+    "overlay": {
+      "collection": "front-overlays",
+      "opens": "B20"
+    },
+    "reveal": {
+      "collection": "front-reveals",
+      "opens": "B13"
+    },
+    "style": {
+      "collection": "front-styles",
+      "opens": "B20"
+    },
+    "tracks": {
+      "platform": "Track count selects the platform two- or three-track sliding geometry."
+    }
+  },
+  "src/infrastructure/serialization/materials-schema.ts": {
+    "frontProfile": {
+      "collection": "front-styles",
+      "opens": "B20"
+    },
+    "handleFinish": {
+      "collection": "handle-finishes",
+      "opens": "B20"
+    },
+    "handleKind": {
+      "collection": "handles",
+      "opens": "B21"
+    },
+    "handleSize": {
+      "platform": "The full sentinel distinguishes a full-height handle from a millimetre length."
+    },
+    "internalAccessoryFinish": {
+      "collection": "accessory-finishes",
+      "opens": "B20"
+    }
+  },
+  "src/infrastructure/serialization/project-codec.ts": {
+    "ax": {
+      "platform": "The placement anchor can be left, centred or right."
+    },
+    "back": {
+      "collection": "back-methods",
+      "opens": "B26"
+    },
+    "basketStyle": {
+      "collection": "cargo-baskets",
+      "opens": "B21"
+    },
+    "basketStyle@2": {
+      "collection": "cargo-baskets",
+      "opens": "B21"
+    },
+    "cargoMount": {
+      "platform": "Geometry identifies which surface the cargo assembly mounts on."
+    },
+    "cargoMount@2": {
+      "platform": "Geometry identifies which surface the cargo assembly mounts on."
+    },
+    "composition": {
+      "platform": "Auto design strategy for balancing storage in the saved planner options."
+    },
+    "density": {
+      "platform": "Auto design preference for how densely to pack the wardrobe."
+    },
+    "doorHang": {
+      "platform": "The geometry supplies a left or right side."
+    },
+    "doors": {
+      "platform": "The field distinguishes an open cabinet from hinged or glazed door geometry."
+    },
+    "drawers": {
+      "platform": "Auto design preference for drawer quantity."
+    },
+    "endPanelSides": {
+      "platform": "Signed left and right sides of the installation."
+    },
+    "f": {
+      "collection": "materials",
+      "opens": "B20"
+    },
+    "finish": {
+      "collection": "materials",
+      "opens": "B20"
+    },
+    "finish@2": {
+      "platform": "Wall paint sheen is a scene rendering property."
+    },
+    "hinge": {
+      "platform": "The geometry supplies a left or right side."
+    },
+    "hinge@2": {
+      "platform": "The geometry supplies a left or right side."
+    },
+    "joints": {
+      "collection": "joint-methods",
+      "opens": "B26"
+    },
+    "kindEnum": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "openingKind": {
+      "platform": "The room geometry supports door, window and archway opening shapes."
+    },
+    "orientation": {
+      "platform": "A section board can run vertically or horizontally."
+    },
+    "orientation@2": {
+      "platform": "A section board can run vertically or horizontally."
+    },
+    "piecePreset": {
+      "collection": "piece-presets",
+      "opens": "B23"
+    },
+    "product": {
+      "collection": "furniture-kinds",
+      "opens": "B24"
+    },
+    "purposeEnum": {
+      "platform": "Storage purpose codes describe possessions and planner intent."
+    },
+    "run": {
+      "platform": "Ceiling runs either follow or cross their wall."
+    },
+    "schemaVersion": {
+      "platform": "Version discriminator for a saved format."
+    },
+    "status": {
+      "platform": "Service status is room planning metadata."
+    },
+    "swing": {
+      "platform": "A room door swings inward or outward."
+    },
+    "template": {
+      "collection": "wardrobe-shapes",
+      "opens": "B24"
+    },
+    "template@2": {
+      "platform": "The built-in Studio room layout templates supply the room geometry."
+    },
+    "unit": {
+      "collection": "kitchen-units",
+      "opens": "B23"
+    },
+    "units": {
+      "platform": "Project dimensions are encoded in centimetres."
+    },
+    "upper": {
+      "platform": "Auto design preference for upper storage."
+    }
+  },
+  "src/infrastructure/serialization/sketch-schema.ts": {
+    "axis": {
+      "platform": "A section board can run vertically or horizontally."
+    },
+    "fill": {
+      "collection": "fittings",
+      "opens": "B23"
+    },
+    "front": {
+      "platform": "Sketch front geometry is open, one leaf or a pair."
+    },
+    "glass": {
+      "collection": "materials",
+      "opens": "B20"
+    },
+    "hinge": {
+      "platform": "The geometry supplies a left or right side."
+    }
+  }
+}
