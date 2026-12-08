@@ -27,11 +27,12 @@ export const DEFAULT_CONSTRUCTION: Construction = { joints: 'confirmat', back: '
 /** A piece's construction, its saved choices over the defaults. */
 export function constructionOf(design: { construction?: Partial<Construction> | undefined }): Construction {
   const saved = design.construction ?? {};
-  const shelf = saved.shelfThicknessMm, panel = saved.panelThicknessMm;
+  const shelf = saved.shelfThicknessMm;
+  const panel = validBoardMillimetres(saved.panelThicknessMm) ? saved.panelThicknessMm : undefined;
   return {
     joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
     back: BACK_FIXINGS.includes(saved.back as BackFixing) ? saved.back as BackFixing : DEFAULT_CONSTRUCTION.back,
-    ...(shelf !== undefined && shelf !== DEFAULT_BOARD_MM && validShelfThickness(shelf) ? { shelfThicknessMm: shelf } : {}),
-    ...(panel !== undefined && validShelfThickness(panel) ? { panelThicknessMm: panel } : {}),
+    ...(shelf !== undefined && shelf !== (panel ?? DEFAULT_BOARD_MM) && validShelfThickness(shelf) ? { shelfThicknessMm: shelf } : {}),
+    ...(panel !== undefined ? { panelThicknessMm: panel } : {}),
   };
 }

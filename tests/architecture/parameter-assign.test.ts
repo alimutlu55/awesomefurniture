@@ -51,3 +51,20 @@ test('a board stock too thick for the shape is refused without mutating the piec
   assert.equal(entry.assign!(design, 28), null);
   assert.deepEqual(design, before);
 });
+
+test('18 mm shelves are an explicit override when the carcass stock is thicker', () => {
+  const wardrobe = FURNITURE.find(module => module.key === 'wardrobe')!.newDesign();
+  const carcass = entries.find(entry => entry.key === 'carcassThickness')!;
+  const shelf = entries.find(entry => entry.key === 'shelfThickness')!;
+  for (const stock of [19, 25]) {
+    const design = carcass.assign!(wardrobe, stock);
+    assert.ok(design);
+    for (const value of [18, stock, 40]) {
+      const updated = shelf.assign!(design, value);
+      assert.ok(updated);
+      assert.equal(param(updated, 'shelfThickness'), value);
+      assert.equal(param(updated, 'carcassThickness'), stock);
+      assert.equal(updated.construction?.shelfThicknessMm, value === stock ? undefined : value);
+    }
+  }
+});
