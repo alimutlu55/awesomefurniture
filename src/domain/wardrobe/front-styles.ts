@@ -13,7 +13,7 @@
 import type { DecorCategory } from '../materials/decor-types';
 import type { KnownItems } from '../catalog/known-items';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
-import { HINGE_KINDS, type HingeKind } from './hinges';
+import { HINGE_KINDS, HINGE_RULES, type HingeRole } from './hinges';
 
 /** How a leaf sits on the carcass: what share of the side board's front edge it covers, and whether it sits inside the
  * carcass faces instead of in front of them. */
@@ -88,8 +88,8 @@ export interface LeafSettings {
   /** How many leaves the opening is split into (only on an opening's key); 0 leaves it open, with no door. */
   readonly leaves?: number | undefined;
   readonly hinge?: 'left' | 'right' | undefined;
-  /** The hinge it hangs on (HINGES); absent: chosen for it. */
-  readonly hingeKind?: HingeKind | undefined;
+  /** The hinge it hangs on (HINGES or an own hinge id); absent: chosen for it. */
+  readonly hingeKind?: string | undefined;
   /** Its own front decor (a glass or mirror leaf among wood ones); absent: the cabinet's front decor. */
   readonly decor?: string | undefined;
   /** Only on an opening's key: its door carries on over the opening above it and/or to its right, across the board
@@ -141,6 +141,8 @@ export interface DesignFronts {
   /** An opening with no leaf count of its own has no door: the person puts doors where they want them. Absent: every
    * opening has doors, split automatically (designs saved before doors were placed one by one). */
   readonly openByDefault?: boolean | undefined;
+  /** Which hinge fills each rule role on this piece, stamped for business studios; absent: platform role defaults. */
+  readonly hinges?: Readonly<Partial<Record<HingeRole, string>>> | undefined;
   /** The doors slide on a track across the whole front (present, even empty: they slide). Hinged leaves' settings in
    * `leaves` stay saved for when the doors hinge again. */
   readonly sliding?: SlidingFronts | undefined;
@@ -189,6 +191,11 @@ export function frontsProblems(fronts: DesignFronts, bays?: number, known?: Know
       else if (style && !(style.decors as readonly string[]).includes(decor.category)) problems.push(`"${key}": a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
     }
   }
+  const validRoles = new Set<string>(HINGE_RULES.map(r => r.role));
+  for (const [role, id] of Object.entries(fronts.hinges ?? {})) {
+    if (!validRoles.has(role)) problems.push(`Unknown hinge role "${role}": use ${list(HINGE_RULES.map(r => r.role))}.`);
+    else if (id !== undefined && !hasHinge(id)) problems.push(`Hinge for "${role}": unknown hinge "${id}": use ${list(HINGE_KINDS)}.`);
+  }
   if (fronts.sliding) problems.push(...slidingProblems(fronts.sliding, style, lookupDecor));
   return problems;
 }
@@ -231,12 +238,15 @@ export function savedFronts(fronts: DesignFronts | undefined): DesignFronts | un
     .filter(([, leaf]) => Object.keys(leaf).length > 0).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
   const style = fronts.style === undefined || fronts.style === DEFAULT_FRONT.style ? undefined : fronts.style;
   const firstOverlay = frontStyle(style ?? DEFAULT_FRONT.style)?.overlays[0];
+  const hinges = Object.fromEntries(Object.entries(fronts.hinges ?? {})
+    .filter(([, id]) => id !== undefined).sort(([a], [b]) => a.localeCompare(b)));
   const saved = {
     ...(style ? { style } : {}),
     ...(fronts.overlay === undefined || fronts.overlay === firstOverlay ? {} : { overlay: fronts.overlay }),
     ...(fronts.reveal === undefined || fronts.reveal === DEFAULT_FRONT.revealMm ? {} : { reveal: fronts.reveal }),
     ...(Object.keys(leaves).length ? { leaves } : {}),
     ...(fronts.openByDefault ? { openByDefault: true } : {}),
+    ...(Object.keys(hinges).length ? { hinges } : {}),
     ...(fronts.sliding ? { sliding: savedSliding(fronts.sliding) } : {}),
   };
   return Object.keys(saved).length ? saved : undefined;
@@ -286,6 +296,11 @@ export function withFrontStyle<D extends FrontDesign>(design: D, id: string): D 
 export function withFrontOverlay<D extends FrontDesign>(design: D, id: string): D {
   const overlay = frontStyle(resolveFronts(design).style)!.overlays.find(key => key === id);
   return overlay === undefined ? design : withFrontSettings(design, { overlay });
+}
+
+export function withFrontHinge<D extends FrontDesign>(design: D, role: HingeRole, id: string): D {
+  if (design.fronts?.hinges?.[role] === id) return design;
+  return { ...design, fronts: { ...design.fronts, hinges: { ...design.fronts?.hinges, [role]: id } } };
 }
 
 /** The style a door leaf is made in: the cabinet's, when its decor (the leaf's own, else the fronts') is one that style is

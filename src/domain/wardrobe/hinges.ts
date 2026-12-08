@@ -159,8 +159,7 @@ export function resolveHinge(
     if (explicit) return explicit;
   }
   const role = hingeFor(leaf, design, glass, room);
-  const byRole = (design.fronts as { readonly hinges?: Partial<Record<HingeRole, string>> } | undefined)?.hinges;
-  return hinge(byRole?.[role] ?? role);
+  return hinge(design.fronts?.hinges?.[role] ?? role);
 }
 
 const THRESHOLDS = HINGE_ENTRY.rules.quantityByHeightMm ?? [[900, 2], [1600, 3], [2000, 4], [Infinity, 5]];

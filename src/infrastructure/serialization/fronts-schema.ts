@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import { DOOR_JOINS, FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, MAX_SLIDING_LEAVES, SLIDING_TRACKS, type DesignFronts } from '../../domain/wardrobe/front-styles';
-import { HINGES } from '../../domain/wardrobe/hinges';
+import { HINGES, HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinges';
 import { collectionId } from './collection-id';
 
 /**
@@ -51,6 +51,9 @@ export function frontsSchemaFor(known: KnownItems): z.ZodType<DesignFronts> {
       .describe('The gap round each leaf, in millimetres: ' + FRONT_REVEALS_MM.join(', ')).optional(),
     leaves: z.record(z.string(), leaf).describe('Settings per door opening, keyed "bay.row" (bays from 0 on the left, rows from 0 at the bottom), or per leaf "bay.row.leaf"').optional(),
     openByDefault: z.boolean().describe('true: an opening without its own "leaves" has no door, so doors go only where set; left out, every opening has doors').optional(),
+    hinges: z.strictObject(Object.fromEntries(
+      HINGE_RULES.map(r => [r.role, collectionId(known, 'hinges', { message: oneOfMessage('hinge', HINGES.map(h => h.key)) }).optional()]),
+    ) as Record<HingeRole, z.ZodOptional<z.ZodType<string>>>).describe('Which hinge fills each rule role on this piece').optional(),
     sliding: sliding.optional(),
   }).describe('The fronts: style, overlay, reveal, per-opening settings, and sliding doors; leave out what should stay the default') as unknown as z.ZodType<DesignFronts>;
   cache.set(known, schema);
