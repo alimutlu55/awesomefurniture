@@ -16,6 +16,7 @@ import { HINGES, HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { HANDLES, HANDLE_FINISH_DEFS } from '../domain/wardrobe/handles';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import type { TrackEvent } from '../application/analytics/analytics-port';
+import { defaultFeaturesPort, type FeaturesPort } from '../domain/features/feature-on';
 
 /**
  * The editor's welcome for AI agents. A browser agent can read the guide (`help()`, also /llms.txt), call
@@ -138,12 +139,12 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 }
 
 /** Checks and builds a spec without touching the editor. */
-export function checkSpec(value: unknown): { result: AgentResult; project?: ProjectDocument } {
+export function checkSpec(value: unknown, options: { readonly sketch?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
   let spec: DesignSpec;
   try { spec = parseDesignSpec(value); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
-  const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36));
+  const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), options);
   return built.ok ? { result: { ok: true, report: built.report }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }
 
@@ -153,50 +154,79 @@ export const fromBase64Url = (code: string) => new TextDecoder().decode(Uint8Arr
 /** Why a browser without 3D shows no design, and what an agent does instead. */
 export const NO_EDITOR_NOTE = 'This browser cannot show the 3D editor (WebGL is off), so nothing was shown. The design builds: give the person this link to open in their own browser.';
 
+const unavailable = (features: FeaturesPort, toolName: string): { ok: false; problems: readonly SpecProblem[] } => ({
+  ok: false,
+  problems: [{ path: '', message: `${features.toolLabel(toolName)} is not available here` }],
+});
+
 /**
  * The functions on `window.furnidraw`, and the WebMCP tools where the browser offers them. They work
  * before the editor starts and in a browser that cannot start it (agents' browsers often have no WebGL):
  * then `build` shows nothing and answers with a link for the person, and `describe` reports the last build.
  */
-export function createAgentApi(current: () => MountedEditor | null, location: { href: string }, track: TrackEvent = () => {}) {
+export function createAgentApi(
+  current: () => MountedEditor | null,
+  location: { href: string },
+  track: TrackEvent = () => {},
+  getFeatures: () => FeaturesPort = defaultFeaturesPort,
+) {
   let last: SceneReport | null = null;
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
   const counted = new Set<string>();
   const once = (method: 'help' | 'check' | 'build' | 'link' | 'describe', ok = true) => {
     if (!counted.has(method + ok)) { counted.add(method + ok); track('agent_api_invoked', { method, ok }); }
   };
+  const specCheck = (spec: unknown) => checkSpec(spec, { sketch: getFeatures().on('sketch') });
+  const refused = (toolName: string) => {
+    const features = getFeatures();
+    return features.agentTool(toolName) ? null : unavailable(features, toolName);
+  };
   const api = {
     version: 1,
-    help: () => { once('help'); return agentGuide(); },
+    help: () => refused('design_guide') ?? (once('help'), agentGuide()),
     schema: designSpecJsonSchema,
     example: () => structuredClone(EXAMPLE_SPEC),
-    check: (spec: unknown) => { const result = checkSpec(spec).result; once('check', result.ok); return result; },
+    check: (spec: unknown) => {
+      const blocked = refused('check_design');
+      if (blocked) { once('check', false); return blocked; }
+      const result = specCheck(spec).result;
+      once('check', result.ok);
+      return result;
+    },
     build(spec: unknown): AgentResult {
-      const { result, project } = checkSpec(spec), editor = current();
+      const blocked = refused('build_design');
+      if (blocked) { once('build', false); return blocked; }
+      const { result, project } = specCheck(spec), editor = current();
       once('build', result.ok);
       if (!project || !result.ok) return result;
       last = result.report;
-      if (!editor) return { ...result, shown: false, link: api.link(spec), note: NO_EDITOR_NOTE };
+      if (!editor) return { ...result, shown: false, link: api.link(spec) as string, note: NO_EDITOR_NOTE };
       editor.replaceDesign(project);
       editor.notify('Design built by an assistant. Undo restores yours.');
       return result;
     },
-    describe(): SceneReport | null {
+    describe(): SceneReport | { ok: false; problems: readonly SpecProblem[] } | null {
+      const blocked = refused('describe_design');
+      if (blocked) { once('describe', false); return blocked; }
       const editor = current();
       once('describe');
       return editor ? describeScene(editor.scene()) : last;
     },
     /** The engine's design check, passport and prices of a spec, or of the design shown now; null when there is none. */
     inspect(spec?: unknown, currency: 'pln' | 'eur' | 'usd' = 'eur'): EngineReport | { ok: false; problems: readonly SpecProblem[] } | null {
+      const blocked = refused('inspect_design');
+      if (blocked) return blocked;
       if (spec !== undefined && spec !== null) {
-        const { result, project } = checkSpec(spec), scene = project ? projectToScene(project) : null;
+        const { result, project } = specCheck(spec), scene = project ? projectToScene(project) : null;
         if (!result.ok) return result;
         return scene ? engineReport(designInput(scene), currency) : null;
       }
       const editor = current();
       return editor && editor.scene().wardrobes.length ? engineReport(designInput(editor.scene()), currency) : null;
     },
-    link(spec: unknown) {
+    link(spec: unknown): string | { ok: false; problems: readonly SpecProblem[] } {
+      const blocked = refused('design_link');
+      if (blocked) { once('link', false); return blocked; }
       once('link');
       const url = new URL(location.href);
       url.hash = 'spec=' + toBase64Url(JSON.stringify(spec));
@@ -208,7 +238,12 @@ export function createAgentApi(current: () => MountedEditor | null, location: { 
 
 type ToolContext = { registerTool(tool: { name: string; description: string; inputSchema: object; execute(input: unknown): Promise<unknown> }): unknown };
 /** Offers the functions as WebMCP tools when the browser has them (an experimental API, so detected, never assumed). */
-export function registerWebMcpTools(api: ReturnType<typeof createAgentApi>, doc: unknown, nav: unknown) {
+export function registerWebMcpTools(
+  api: ReturnType<typeof createAgentApi>,
+  doc: unknown,
+  nav: unknown,
+  features: FeaturesPort = defaultFeaturesPort(),
+) {
   const context = ((doc as { modelContext?: ToolContext }).modelContext ?? (nav as { modelContext?: ToolContext }).modelContext);
   if (!context?.registerTool) return false;
   const reply = (value: unknown) => Promise.resolve({ content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }] });
@@ -221,6 +256,6 @@ export function registerWebMcpTools(api: ReturnType<typeof createAgentApi>, doc:
     { name: 'design_link', description: 'A URL that opens a design spec in the editor.', inputSchema: spec, execute: (input: unknown) => reply(api.link(input)) },
     { name: 'inspect_design', description: 'The design check of the design shown now: ready to build or not, every finding with its fix, '
       + 'parts, sheets, weight and assembly time, and the price three ways (yourself, cut and drilled, built and fitted).', inputSchema: none, execute: () => reply(api.inspect()) },
-  ];
+  ].filter(tool => features.agentTool(tool.name));
   try { for (const tool of tools) context.registerTool(tool); return true; } catch { return false; }
 }

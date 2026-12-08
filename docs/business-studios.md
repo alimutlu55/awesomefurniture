@@ -131,9 +131,35 @@ catalog returns the original design unchanged. A saved piece supplies its own va
 profile default changes affect future pieces.
 
 
+## Features
+
+The feature registry (`src/domain/features/feature-registry.ts`) classifies every optional tool, panel, link, agent tool and endpoint into thirteen features, with everything else recorded in `CORE_ACTIONS` and `CORE_PANELS`:
+
+| Feature key | Requires | Applies to | Main surfaces |
+| --- | --- | --- | --- |
+| `auto-design` | — | `module.autoDesign` | `auto` action, `#wizard` |
+| `sketch` | — | `module.sketch` | `sketch` action, Draw your own, spec `layout`, Sketch sheet |
+| `make` | — | all pieces | `make` action, Make mode toolbar and Parts panel |
+| `assembly` | `make` | all pieces | `make-assembly` action, Assembly Studio |
+| `credits` | — | all | Credit wallet, balance, buy sheet, `?checkout=` / `?order=`, `/api/credits*` |
+| `drawings` | `credits` | all | `drawings` action, technical drawings viewer, Make PDF and cut-list exports |
+| `ai-images` | `credits` | all | AI image button and dialog, `/api/design-images` |
+| `studio` | — | all | Studio view mode, walls/openings/ceilings/fixtures/furnishings tools and panels |
+| `design-check` | — | all | Design check panel and menu entry, `inspect_design` agent tool |
+| `welcome` | — | all | Welcome setup, "Plan from what I own", `?welcome=`, fit reveal |
+| `moods` | — | all | Look panel, time-of-day lighting dial |
+| `sharing` | — | all | Share menu entry, `#design=` links |
+| `account` | — | all | Account sign-in / sign-up sheet and keep-work offer |
+
+Each feature resolves under `profile.features["<key>"]: { clients, staff }` (defaulting missing entries to `defaultFor`, rejecting unknown keys and rejecting switching a feature on when something in `requires` is off). `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`.
+
+`featureOn(catalog, key, audience, piece?)` (`src/domain/features/feature-on.ts`) checks platform existence, `appliesTo(piece)`, operator `agreement`, business audience choice and transitive `requires` purely from the resolved catalog. `src/app/audience.ts` builds the editor's `FeaturesPort` via `sessionAudience(session)` (`'clients'` until B40). Switching a feature off hides ways in and avoids mounting panels, listeners and credit/agent surfaces while keeping any existing room, sketch or drawing data in saved designs intact.
+
 ## Guards
 
-`npm run check` enforces four configurability rules.
+`npm run check` enforces five configurability rules.
+
+- **Feature surfaces.** `scripts/architecture/features.mjs` checks that every action key in `src/domain/wardrobe/contextual-actions.js` and every static panel in `editor.html` or mobile-sheet / dialog in `src/presentation/` is classified in a feature's `surfaces` or in `CORE_ACTIONS` / `CORE_PANELS`.
 
 - **Studio isolation.** Business choices come from the profile and resolved catalog. Construct own item IDs with
   `ownItemId` in the catalog module. Install the active catalog at app or design-worker entry points. Pass the

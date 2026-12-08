@@ -778,14 +778,32 @@ switchable everywhere with no other change (D12).
   nor classified as core fails.
 
 **Acceptance criteria.**
-- [ ] `tests/architecture/features.test.ts` walks every feature: off, no surface reaches it (toolbar, menus, shortcuts,
+- [x] `tests/architecture/features.test.ts` walks every feature: off, no surface reaches it (toolbar, menus, shortcuts,
       deep links, agent API); on, every surface does.
-- [ ] Under `minimal` with Sketch and Auto design off, the wardrobe toolbar shows neither, and no other way in opens
+- [x] Under `minimal` with Sketch and Auto design off, the wardrobe toolbar shows neither, and no other way in opens
       Sketch: Draw your own, a spec's `layout`, the agent API. (There is no `?tool=` link.) Under `joinery`, Make and drawings are on for staff only.
-- [ ] Under `kitchen-studio` with credits off, no wallet, price, AI image or paid drawing appears anywhere; switching
+- [x] Under `kitchen-studio` with credits off, no wallet, price, AI image or paid drawing appears anywhere; switching
       credits on brings them back, charged as on the public app.
-- [ ] A test-only feature added to the registry is switchable on every surface with no other code.
-- [ ] The public app shows exactly today's tools (a test compares the toolbar for every selection).
+- [x] A test-only feature added to the registry is switchable on every surface with no other code.
+- [x] The public app shows exactly today's tools (a test compares the toolbar for every selection).
+
+**As built.**
+- Registered 13 features (`auto-design`, `sketch`, `make`, `assembly`, `credits`, `drawings`, `ai-images`, `studio`,
+  `design-check`, `welcome`, `moods`, `sharing`, `account`) with `paidAs` linking to `CreditFeatureKey`, alongside
+  `CORE_ACTIONS` and `CORE_PANELS` in `src/domain/features/feature-registry.ts`. Dropped no-op candidates that have no
+  separate switchable surface, keeping core geometry, save/draft persistence, and unit/language menus always on.
+- Confirmed there is no `?tool=` link in the codebase; `#spec=` links carrying a `layout` while `sketch` is off refuse
+  with `{ path: 'wardrobes[k].layout', message: 'Sketch is not available here.' }`, `?checkout=` / `?order=`,
+  `?welcome=`, and `#design=` are ignored when their owning features (`credits`, `welcome`, `sharing`) are off.
+- `src/domain/features/feature-on.ts` exports pure `featureOn`, `featuresOn`, and `featuresPort`; `src/app/audience.ts`
+  exports `sessionAudience` (returning `'clients'` until B40) and `appFeatures`.
+- Added the `features` section in `PROFILE_SECTIONS` and `PROFILE_SECTION_SCHEMAS` (checking unknown keys and `requires`
+  conflicts), plus `agreement?: readonly FeatureKey[]` on `CatalogSource` and `resolveCatalog` context (reporting
+  switched-on out-of-agreement features in `catalog.notes`).
+- Added `scripts/architecture/features.mjs` in `npm run check:architecture` to fail on any unclassified contextual
+  action key or presentation panel/dialog.
+- Recorded the public surfaces in `tests/fixtures/public-surfaces.json` and exercised client/staff/credits/preservation
+  switches across `minimal.json`, `joinery.json`, and `kitchen-studio.json`.
 
 **Verify.** New test, `scripts/check-add-item-flow.cjs`, `npm run typecheck:editor`, `npm run check:architecture`.
 

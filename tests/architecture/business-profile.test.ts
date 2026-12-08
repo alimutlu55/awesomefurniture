@@ -83,7 +83,7 @@ function assertRefused(run: () => unknown, paths: readonly Path[], message?: Reg
 const invalidProfiles: readonly [string, object, Path][] = [
   ['top-level key', { tenant: 'joinery' }, ['tenant']],
   ['method section', { methods: {} }, ['methods']],
-  ['feature section', { features: {} }, ['features']],
+  ['feature key', { features: { invented: {} } }, ['features', 'invented']],
   ['parameter key', { parameters: { invented: {} } }, ['parameters', 'invented']],
   ['piece-only parameter', { parameters: { fridgeSplit: {} } }, ['parameters', 'fridgeSplit']],
   ['collection key', { collections: { invented: {} } }, ['collections', 'invented']],

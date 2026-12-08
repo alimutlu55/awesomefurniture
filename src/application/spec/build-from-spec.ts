@@ -42,7 +42,7 @@ export const WARDROBE_SPEC_DIMENSIONS = {
  * Nothing half-built comes back: either the project document (saved like any other) and its report, or
  * every problem found, each with where it is in the spec and what to do. Pure: no storage, no screen.
  */
-export function buildFromSpec(spec: DesignSpec, id: string): SpecBuild {
+export function buildFromSpec(spec: DesignSpec, id: string, options: { readonly sketch?: boolean } = {}): SpecBuild {
   const problems: SpecProblem[] = [];
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
@@ -99,6 +99,7 @@ export function buildFromSpec(spec: DesignSpec, id: string): SpecBuild {
     // What it should hold, then Auto design plans for exactly that.
     if (w.for) cabinet.state.profile.needs = Object.fromEntries(POSSESSION_KEYS.map(key => [key, Math.max(0, Math.floor(w.for![key] ?? 0))])) as never;
     if (w.layout) {
+      if (options.sketch === false) return problems.push({ path: path + '.layout', message: 'Sketch is not available here.' });
       // Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch).
       if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };

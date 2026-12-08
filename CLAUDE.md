@@ -78,7 +78,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 Never copy registry contents (hardware keys, kind names, possession keys, purpose labels, furniture kinds, kitchen
 units, fixture kinds, credit prices) into another file. Ask the registry: `HARDWARE` / `hardware(key)`, `FITTINGS`, `hasTrait(kind, trait)`, `POSSESSIONS`,
 `PURPOSES`, `FURNITURE` / `furnitureModule(design)`, `KITCHEN_UNITS`, `FIXTURES`, `CREDIT_FEATURES` / `CREDIT_PACKS`,
-`RULE_PACKS`, `BUILDER_PROFILES`, `COLLECTIONS`.
+`RULE_PACKS`, `BUILDER_PROFILES`, `COLLECTIONS`, `FEATURES` / `featureOn`.
 
 ## Guards that must stay green
 
@@ -96,7 +96,7 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   every kitchen unit and preset, every shape, the golden and welcome designs and Auto design from 60 to 300 cm, in all joint systems.
   A new defect there is a real one: fix what Make sets out, never the check.
 - **Configurability guards** fail on hardcoded business identities, catalog access in the wrong layer, growth
-  in legacy construction-constant uses, and unclassified numeric exports or closed lists. See
+  in legacy construction-constant uses, unclassified numeric exports or closed lists, and unclassified contextual actions or panels (`scripts/architecture/features.mjs`). See
   [the configurability guards](docs/business-studios.md#guards) for the classification files.
 - **Architecture ratchet** (`scripts/architecture-baseline.json`) lists older code that breaks a
   rule. A listed file may only improve. Never raise a number or add a file: fix the code.

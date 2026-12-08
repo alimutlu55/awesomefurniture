@@ -1,3 +1,5 @@
+import { optionalControl } from './editor-dom.js';
+
 interface ViewModePorts {
     dom: ReturnType<typeof import('./editor-dom').createEditorDom>;
     selectionState: ReturnType<typeof import('./selection-state.js').createSelectionState>;
@@ -7,15 +9,19 @@ interface ViewModePorts {
     planner: Pick<ReturnType<typeof import('./planner-presenter.js').createPlannerPresenter>, 'closeWizard'>;
     lifetime: Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>;
     onStudioFormatChange?: (format: '2d' | '3d') => void;
+    allowStudio?: boolean;
 }
 
 /** Modes own selection scope; changing a view never changes the design or its history. */
-export function createViewModes({ dom, selectionState, camera, inspector, shell, planner, lifetime, onStudioFormatChange }: ViewModePorts) {
+export function createViewModes({ dom, selectionState, camera, inspector, shell, planner, lifetime, onStudioFormatChange, allowStudio = true }: ViewModePorts) {
     const { $ } = dom;
     const switcher = $('#view-modes');
 
-    // Create 2D/3D segmented format toggle for Studio section if DOM supports it
-    if (switcher?.querySelector && switcher?.appendChild && dom.document?.createElement) {
+    if (!allowStudio) {
+        selectionState.viewMode = 'furniture';
+        selectionState.studioView = '3d';
+        switcher?.querySelectorAll?.('button[data-view-mode]').forEach(button => button.remove());
+    } else if (switcher?.querySelector && switcher?.appendChild && dom.document?.createElement) {
         let formatSeg = switcher.querySelector<HTMLSpanElement>('.studio-format-seg');
         if (!formatSeg) {
             formatSeg = dom.document.createElement('span');
@@ -31,6 +37,7 @@ export function createViewModes({ dom, selectionState, camera, inspector, shell,
     }
 
     const sync = () => {
+        if (!allowStudio) selectionState.viewMode = 'furniture';
         if (selectionState.viewMode !== 'studio') selectionState.studioView = '3d';
         $('#app').dataset.viewMode = selectionState.viewMode;
         $('#app').dataset.studioView = selectionState.studioView || '3d';
@@ -50,6 +57,7 @@ export function createViewModes({ dom, selectionState, camera, inspector, shell,
     };
 
     const setStudioFormat = (format: '2d' | '3d') => {
+        if (!allowStudio) return;
         if (selectionState.viewMode !== 'studio') return;
         if (selectionState.studioView === format) return;
         selectionState.studioView = format;
@@ -58,9 +66,11 @@ export function createViewModes({ dom, selectionState, camera, inspector, shell,
     };
 
     const change = (mode: 'studio' | 'furniture') => {
+        if (!allowStudio && mode === 'studio') return;
         if (selectionState.viewMode === mode) return;
         shell.closeDD();
-        if (!$('#wizard').hidden) planner.closeWizard();
+        const wizard = optionalControl(dom, '#wizard');
+        if (wizard && !wizard.hidden) planner.closeWizard();
         selectionState.pendingStudioAction = null;
         selectionState.room = null;
         selectionState.viewMode = mode;

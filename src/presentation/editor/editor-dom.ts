@@ -293,3 +293,11 @@ export function createEditorDom(root: HTMLElement | ShadowRoot) {
     };
 }
 export const getEditorElements = (dom: ReturnType<typeof createEditorDom>) => ({ app: dom.$('#app'), propsButton: dom.$('#props-btn'), pillMenu: dom.$('#pill-menu') });
+/** Finds an optional control without throwing when a feature omitted it, supporting both real and mocked DOMs. */
+export function optionalControl(
+    dom: { $(value: string): HTMLElement; selector?(value: string): string; document?: { querySelector(selector: string): Element | null } },
+    id: string,
+): HTMLElement | null {
+    if (dom.document?.querySelector && dom.selector) return dom.document.querySelector(dom.selector(id)) as HTMLElement | null;
+    try { return dom.$(id); } catch { return null; }
+}

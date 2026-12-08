@@ -61,5 +61,27 @@
         "wardrobe"
       ]
     }
+  },
+  "features": {
+    "auto-design": {
+      "clients": false,
+      "staff": false
+    },
+    "sketch": {
+      "clients": false,
+      "staff": false
+    },
+    "ai-images": {
+      "clients": false,
+      "staff": false
+    },
+    "studio": {
+      "clients": false,
+      "staff": false
+    },
+    "welcome": {
+      "clients": false,
+      "staff": false
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { optionalControl } from '../editor-dom.js';
 import { quarterTurnCabinet } from '../../../application/commands/cabinet-turn';
 import { cabinetPiece } from '../../../domain/pieces/pieces';
 import { MODS } from '../../../domain/wardrobe/catalog.js';
@@ -7,6 +8,7 @@ import { chosenLeaf } from '../selection-state.js';
 /** @param {import('./keyboard.ports').BindEscapeKeyPorts} ports */
 export function bindEscapeKey({ dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime }) {
     const { $, window } = dom;
+    const wizard = () => optionalControl(dom, '#wizard');
     lifetime.listen(window, 'keydown', e => {
         if (e.key === 'Escape') {
             if (interactionState.drag || interactionState.moveMode) {
@@ -16,7 +18,8 @@ export function bindEscapeKey({ dom, interactions, inspector, planner, shell, in
                 shell.toast('Move cancelled.');
                 return;
             }
-            if (!$('#wizard').hidden) {
+            const wiz = wizard();
+            if (wiz && !wiz.hidden) {
                 inspector.hidePop();
                 planner.closeWizard();
             }
@@ -39,11 +42,12 @@ export function bindEscapeKey({ dom, interactions, inspector, planner, shell, in
                 inspector.clearFocus();
             }
         }
-        if (!$('#wizard').hidden || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) {
+        const wizOpen = wizard() && !wizard().hidden;
+        if (wizOpen || ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) {
             return;
         }
         const k = e.key.toLowerCase();
-        if (k === 'r' && selectionState.studioView !== '2d' && selectionState.focusOn && !selectionState.room && !make.active) {
+        if (k === 'r' && selectionState.studioView !== '2d' && selectionState.focusOn && !selectionState.room && !make?.active) {
             const app = $('#app'), root = /** @type {Document | ShadowRoot} */ (app.getRootNode());
             const target = root.activeElement ?? e.target;
             if (target?.closest?.('input,select,textarea,[contenteditable],.contextual-popover') || app.dataset.scrubbing !== undefined) return;

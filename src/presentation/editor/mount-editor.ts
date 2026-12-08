@@ -41,6 +41,7 @@ import insightStylesheet from '../insight/insight.css?raw';
 import backdropStylesheet from './studio-backdrop.css?raw';
 import returnCardStylesheet from '../retention/return-card.css?raw';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
+import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
 export interface MountEditorOptions {
     root: HTMLElement;
     initialScene?: EditorScene | undefined;
@@ -61,11 +62,16 @@ export interface MountEditorOptions {
     cameraPerspective?: 'front' | 'scene' | undefined;
     /** Scene keeps the photographic backdrop for embedded product previews. */
     backdrop?: 'paper' | 'scene' | undefined;
+    /** Active business studio features; defaults to every public feature enabled. */
+    features?: FeaturesPort | undefined;
 }
 const markup = withPossessionFields(rawMarkup);
 const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
-export function mountEditor({ root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics, onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper' }: MountEditorOptions) {
+export function mountEditor({
+    root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics,
+    onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features = defaultFeaturesPort(),
+}: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
     mounted.add(root);
@@ -91,7 +97,7 @@ export function mountEditor({ root, initialScene, shareLink, onBack, credits, ac
     });
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
-        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork);
+        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             const back = dom.$('#designs-back');

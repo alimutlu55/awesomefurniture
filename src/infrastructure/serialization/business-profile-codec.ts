@@ -56,6 +56,13 @@ function collectionChoiceSchema(collection: AnyCollection, kinds: readonly Furni
   });
 }
 
+function featureChoiceSchema() {
+  return z.strictObject({
+    clients: z.boolean().optional(),
+    staff: z.boolean().optional(),
+  });
+}
+
 type CheckChoice = (choice: unknown) => readonly FieldProblem[];
 
 type SectionSchema = z.ZodType | { readonly checkedEntries: z.ZodType };
@@ -82,6 +89,7 @@ export const PROFILE_SECTION_SCHEMAS = {
       collection => collectionChoiceSchema(collection, kinds)
         .superRefine((choice, context) => checkEntry(collection.key, choice, check, context))),
   }),
+  features: ({ features }) => optionalObject(features, feature => feature.key, () => featureChoiceSchema()),
 } satisfies SectionSchemas<ProfileSectionKey>;
 
 type ProfileSchema<Profile> = z.ZodType<Profile> & Pick<z.ZodObject, 'shape'>;

@@ -1,0 +1,324 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
+import { sessionAudience } from '../../src/app/audience';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { creditFeature } from '../../src/domain/credits/credit-catalog';
+import { featureOn, featuresOn, featuresPort } from '../../src/domain/features/feature-on';
+import {
+  CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureRegistry,
+} from '../../src/domain/features/feature-registry';
+import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
+import { nextStep } from '../../src/domain/project/next-step';
+import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/domain/project/starter-design';
+import { designToSketch } from '../../src/domain/sketch/sketch-read';
+import {
+  contextualActions, furnitureMoreActionsFor, furnitureMoreFor, installationMoreActions, itemMoreActions,
+  leafCountActions, makeViewActions, makeViewActionsFor, moreActionsFor, roomPieceMoreActions, studioMoreActions, wallMoreActions,
+} from '../../src/domain/wardrobe/contextual-actions.js';
+import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
+import { parseSource } from '../../scripts/architecture/source.mjs';
+
+const publicSurfaces = JSON.parse(readFileSync('tests/fixtures/public-surfaces.json', 'utf8'));
+
+test('public catalog surfaces match the recorded public-surfaces fixture', () => {
+  for (const [selection, expected] of Object.entries(publicSurfaces.contextual) as [string, { wide: unknown; compact: unknown }][]) {
+    assert.deepEqual(contextualActions(selection, undefined, false), expected.wide, `${selection} wide`);
+    assert.deepEqual(contextualActions(selection, undefined, true), expected.compact, `${selection} compact`);
+  }
+
+  for (const entry of publicSurfaces.roomPieces) {
+    assert.deepEqual(contextualActions(entry.selection, entry.capabilities, false), entry.wide, `${entry.selection} ${entry.label} wide`);
+    assert.deepEqual(contextualActions(entry.selection, entry.capabilities, true), entry.compact, `${entry.selection} ${entry.label} compact`);
+    assert.deepEqual(roomPieceMoreActions(entry.capabilities), entry.more, `${entry.selection} ${entry.label} more`);
+  }
+
+  for (const module of FURNITURE) {
+    assert.deepEqual(furnitureMoreFor(module.key, false), publicSurfaces.furnitureMore[module.key].wide, `${module.key} more wide`);
+    assert.deepEqual(furnitureMoreFor(module.key, true), publicSurfaces.furnitureMore[module.key].compact, `${module.key} more compact`);
+  }
+
+  assert.deepEqual({
+    wallMore: wallMoreActions,
+    installationMore: installationMoreActions,
+    itemMore: itemMoreActions,
+    studioMore: studioMoreActions,
+    makeView: makeViewActions,
+    leafCount: leafCountActions,
+  }, publicSurfaces.menus);
+
+  const tools: string[] = [];
+  const api = createAgentApi(() => null, { href: 'https://example.test/' });
+  assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}), true);
+  assert.deepEqual(tools, publicSurfaces.agentTools);
+
+  const starterSpecs = [
+    ...STARTER_WARDROBE_SHAPES.map(shape => ({ kind: 'wardrobe' as const, width: STARTER_WARDROBE_WIDTH.initial, shape })),
+    { kind: 'kitchen' as const },
+    ...PIECE_PRESET_IDS.map(preset => ({ kind: 'piece' as const, preset })),
+  ];
+  assert.deepEqual(starterSpecs.map(spec => {
+    const href = starterDesignHref('en', spec);
+    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test')) };
+  }), publicSurfaces.starterLinks);
+});
+
+test('every feature entry is frozen, valid, and disjoint from core actions and panels', () => {
+  for (const entry of FEATURES) {
+    assert.strictEqual(feature(entry.key), entry);
+    assert.ok(Object.isFrozen(entry));
+    assert.ok(Object.isFrozen(entry.defaultFor));
+    assert.ok(Object.isFrozen(entry.surfaces));
+    assert.ok(entry.label.trim().length > 0);
+    assert.ok(entry.help.trim().length > 0);
+    if (entry.paidAs !== undefined) assert.ok(creditFeature(entry.paidAs), entry.key);
+    for (const action of entry.surfaces.actions) assert.ok(!(action in CORE_ACTIONS), `overlap on action ${action}`);
+    for (const panel of entry.surfaces.panels) assert.ok(!(panel in CORE_PANELS), `overlap on panel ${panel}`);
+  }
+});
+
+test('featureRegistry rejects duplicate keys, unknown or cyclic requires, and overlapping surfaces', () => {
+  const a = defineFeature({ key: 'alpha', label: 'Alpha', help: 'Alpha.', defaultFor: { clients: true, staff: true }, surfaces: { actions: ['x'] } });
+  const b = defineFeature({ key: 'beta', label: 'Beta', help: 'Beta.', defaultFor: { clients: true, staff: true }, surfaces: { actions: ['x'] } });
+  assert.throws(() => featureRegistry([a, a]), /share a key/);
+  assert.throws(() => featureRegistry([a, b]), /Surface actions:x/);
+  assert.throws(() => featureRegistry([
+    defineFeature({ key: 'broken', label: 'Broken', help: 'Broken.', requires: ['missing'], defaultFor: { clients: true, staff: true }, surfaces: {} }),
+  ]), /unknown required feature missing/);
+  assert.throws(() => featureRegistry([
+    defineFeature({ key: 'one', label: 'One', help: 'One.', requires: ['two'], defaultFor: { clients: true, staff: true }, surfaces: {} }),
+    defineFeature({ key: 'two', label: 'Two', help: 'Two.', requires: ['one'], defaultFor: { clients: true, staff: true }, surfaces: {} }),
+  ]), /cycle/);
+});
+
+test('featureOn checks platform, appliesTo, agreement, audience and requires', () => {
+  const catalog = platformCatalog();
+  const wardrobe = FURNITURE.find(m => m.key === 'wardrobe')!.newDesign();
+  const kitchen = FURNITURE.find(m => m.key === 'kitchen')!.newDesign();
+
+  for (const audience of ['clients', 'staff'] as const) {
+    const on = featuresOn(catalog, audience);
+    assert.equal(on.size, FEATURES.length);
+    assert.equal(featureOn(catalog, 'auto-design', audience, wardrobe), true);
+    assert.equal(featureOn(catalog, 'sketch', audience, wardrobe), true);
+    assert.equal(featureOn(catalog, 'auto-design', audience, kitchen), false);
+    assert.equal(featureOn(catalog, 'sketch', audience, kitchen), false);
+  }
+  assert.equal(featureOn(catalog, 'nonexistent' as never, 'clients'), false);
+
+  const noCredits = resolveCatalog({ schemaVersion: 1, features: { credits: { clients: false, staff: true } } }, { business: 'biz' });
+  assert.ok(noCredits.ok);
+  assert.equal(featureOn(noCredits.catalog, 'credits', 'clients'), false);
+  assert.equal(featureOn(noCredits.catalog, 'ai-images', 'clients'), false);
+  assert.equal(featureOn(noCredits.catalog, 'drawings', 'clients'), false);
+  assert.equal(featureOn(noCredits.catalog, 'credits', 'staff'), true);
+  assert.equal(featureOn(noCredits.catalog, 'ai-images', 'staff'), true);
+  assert.equal(featureOn(noCredits.catalog, 'drawings', 'staff'), true);
+
+  const limitedAgreement = resolveCatalog({
+    schemaVersion: 1,
+    features: { make: { clients: true, staff: true }, assembly: { clients: true, staff: true } },
+  }, { business: 'biz', agreement: ['auto-design', 'sketch'] });
+  assert.ok(limitedAgreement.ok);
+  assert.equal(featureOn(limitedAgreement.catalog, 'make', 'clients'), false);
+  assert.equal(featureOn(limitedAgreement.catalog, 'assembly', 'staff'), false);
+  assert.ok(limitedAgreement.catalog.notes.some(n => n.path === 'features.make.clients'));
+  assert.ok(limitedAgreement.catalog.notes.some(n => n.path === 'features.assembly.staff'));
+});
+
+test('featureOn resolves diamond dependency graphs when two requirements share a dependency', () => {
+  const shared = defineFeature({ key: 'base', label: 'Base', help: 'Base.', defaultFor: { clients: true, staff: true }, surfaces: {} });
+  const branch = defineFeature({ key: 'branch', label: 'Branch', help: 'Branch.', requires: ['base'], defaultFor: { clients: true, staff: true }, surfaces: {} });
+  const combined = defineFeature({ key: 'combined', label: 'Combined', help: 'Combined.', requires: ['base', 'branch'], defaultFor: { clients: true, staff: true }, surfaces: {} });
+  const registry = featureRegistry([shared, branch, combined]).FEATURES;
+
+  const allOn = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: registry } });
+  assert.ok(allOn.ok);
+  assert.equal(featureOn(allOn.catalog, 'combined', 'clients', undefined, registry), true);
+
+  const baseOff = resolveCatalog({ schemaVersion: 1, features: { base: { clients: false } } }, { business: 'biz', registries: { features: registry } });
+  assert.ok(baseOff.ok);
+  assert.equal(featureOn(baseOff.catalog, 'combined', 'clients', undefined, registry), false);
+});
+
+test('switching on a feature while something it requires is off is a profile problem naming both', () => {
+  const result = resolveCatalog({
+    schemaVersion: 1,
+    features: { credits: { clients: false }, 'ai-images': { clients: true } },
+  }, { business: 'biz' });
+  assert.ok(!result.ok);
+  assert.deepEqual(result.problems, [{ path: 'features.ai-images.clients', message: 'ai-images needs credits' }]);
+
+  const parsed = businessProfileSchema().safeParse({
+    schemaVersion: 1,
+    features: { make: { staff: false }, assembly: { staff: true } },
+  });
+  assert.equal(parsed.success, false);
+  assert.deepEqual(parsed.error.issues.map(i => ({ path: i.path, message: i.message })), [
+    { path: ['features', 'assembly', 'staff'], message: 'assembly needs make' },
+  ]);
+  assert.throws(() => parseBusinessProfile({
+    schemaVersion: 1,
+    features: { credits: { clients: false }, drawings: { clients: true } },
+  }), /drawings needs credits/);
+});
+
+test('a test-only feature works through schema, resolveCatalog and featureOn with no other code', () => {
+  const custom = defineFeature({
+    key: 'custom-quote', label: 'Custom quote', help: 'Quotes.',
+    defaultFor: { clients: false, staff: true },
+    surfaces: { actions: ['custom-quote'] },
+  });
+  const registry = [...FEATURES, custom] as const;
+  const parsed = businessProfileSchema({ features: registry }).parse({
+    schemaVersion: 1,
+    features: { 'custom-quote': { clients: true } },
+  });
+  const resolved = resolveCatalog(parsed, { business: 'biz', registries: { features: registry } });
+  assert.ok(resolved.ok);
+  assert.equal(featureOn(resolved.catalog, 'custom-quote', 'clients', undefined, registry), true);
+  assert.equal(featureOn(resolved.catalog, 'custom-quote', 'staff', undefined, registry), true);
+
+  const defaulted = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: registry } });
+  assert.ok(defaulted.ok);
+  assert.equal(featureOn(defaulted.catalog, 'custom-quote', 'clients', undefined, registry), false);
+  assert.equal(featureOn(defaulted.catalog, 'custom-quote', 'staff', undefined, registry), true);
+});
+
+test('every surface filters disabled features through featuresPort and the registry', () => {
+  assert.equal(sessionAudience({}), 'clients');
+
+  const resolved = resolveCatalog({
+    schemaVersion: 1,
+    features: {
+      'auto-design': { clients: false },
+      sketch: { clients: false },
+      make: { clients: false },
+      credits: { clients: false },
+      studio: { clients: false },
+      'design-check': { clients: false },
+    },
+  }, { business: 'biz' });
+  assert.ok(resolved.ok);
+  const port = featuresPort(resolved.catalog, 'clients');
+  const allowed = (actionKey: string) => port.action(actionKey);
+
+  const wardrobeKeys = (compact: boolean) => contextualActions('wardrobe', undefined, compact, allowed).map(([k]) => k);
+  assert.deepEqual(wardrobeKeys(false), ['add-item', 'resize', 'more', 'undo', 'redo']);
+  assert.deepEqual(wardrobeKeys(true), ['add-item', 'resize', 'more', 'undo', 'redo']);
+  assert.ok(!(furnitureMoreFor('wardrobe', true, allowed) ?? []).some(([k]) => k === 'auto'));
+  assert.deepEqual((furnitureMoreActionsFor('wardrobe', allowed) ?? []).map(([k]) => k), ['fronts', 'handles', 'duplicate', 'reset', 'remove']);
+  assert.deepEqual((moreActionsFor('wall', allowed) ?? []).map(([k]: readonly string[]) => k), ['remove']);
+  assert.deepEqual(roomPieceMoreActions({ mobility: 'floor', turnable: true, resizable: true, duplicable: true, finishable: true, typed: true }, allowed).map(([k]) => k), ['duplicate', 'remove']);
+
+  const creditsOnlyOff = resolveCatalog({ schemaVersion: 1, features: { assembly: { clients: false }, make: { clients: true } } }, { business: 'biz' });
+  assert.ok(creditsOnlyOff.ok);
+  const noAssemblyPort = featuresPort(creditsOnlyOff.catalog, 'clients');
+  assert.ok(!contextualActions('make', undefined, false, k => noAssemblyPort.action(k)).some(([k]) => k === 'make-assembly'));
+  assert.equal(makeViewActionsFor(k => noAssemblyPort.action(k)).length, makeViewActions.length);
+
+  const tools: string[] = [];
+  const api = createAgentApi(() => null, { href: 'https://example.test/' }, undefined, () => port);
+  registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}, port);
+  assert.ok(!tools.includes('inspect_design'), 'inspect_design omitted from WebMCP tools');
+  assert.deepEqual(api.inspect(), { ok: false, problems: [{ path: '', message: 'Design check is not available here' }] });
+
+  const layoutSpec = {
+    specVersion: 1,
+    wardrobes: [{ width: 110, height: 220, depth: 60, layout: { fill: 'empty', front: 'open' } }],
+  } as const;
+  const refused = buildFromSpec(layoutSpec, 'preview', { sketch: port.on('sketch') });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) {
+    assert.deepEqual(refused.problems, [{ path: 'wardrobes[0].layout', message: 'Sketch is not available here.' }]);
+  }
+  assert.equal(buildFromSpec(layoutSpec, 'preview', { sketch: true }).ok, true);
+
+  const noSteps = nextStep({ wardrobes: [{ id: 1, state: FURNITURE[0]!.newDesign() }] } as never, () => 2, s => s === 'add-furniture');
+  assert.equal(noSteps, 'add-furniture');
+
+  const testFeature = defineFeature({
+    key: 'no-duplicate', label: 'Duplicate lock', help: 'Switches duplicate.',
+    defaultFor: { clients: false, staff: true },
+    surfaces: { actions: ['duplicate'] },
+  });
+  const testRegistry = [...FEATURES, testFeature] as const;
+  const customResolved = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: testRegistry } });
+  assert.ok(customResolved.ok);
+  const customPort = featuresPort(customResolved.catalog, 'clients', testRegistry);
+  assert.ok(!(furnitureMoreFor('wardrobe', false, k => customPort.action(k)) ?? []).some(([k]) => k === 'duplicate'));
+});
+
+test('architecture guard fails on unclassified action keys and panels', () => {
+  const declared = readDeclaredSurfaces();
+  const badActions = parseSource('src/domain/wardrobe/contextual-actions.js', "export const extra = [['invented-tool', 'Invented']];");
+  assert.match(actionKeyIssues(badActions, declared.actions)[0] ?? '', /invented-tool/);
+
+  const badHtml = '<aside id="unregistered-drawer" aria-label="Mystery"></aside>';
+  assert.match(panelIssues(badHtml, [], declared.panels)[0] ?? '', /unregistered-drawer/);
+
+  const badDialog = parseSource('src/presentation/unknown/secret-modal.ts', 'export const m = \'<div role="dialog"></div>\';');
+  assert.match(panelIssues('', [badDialog], declared.panels)[0] ?? '', /secret-modal\.ts/);
+});
+
+test('business fixtures resolve client and staff feature switches accurately', () => {
+  const loadFixture = (name: string) => {
+    const profile = parseBusinessProfile(JSON.parse(readFileSync(`tests/fixtures/businesses/${name}.json`, 'utf8')));
+    const resolved = resolveCatalog(profile, { business: name });
+    assert.ok(resolved.ok);
+    return resolved.catalog;
+  };
+
+  const minimal = loadFixture('minimal');
+  assert.equal(featureOn(minimal, 'auto-design', 'clients'), false);
+  assert.equal(featureOn(minimal, 'sketch', 'clients'), false);
+  assert.equal(featureOn(minimal, 'studio', 'clients'), false);
+  assert.equal(featureOn(minimal, 'ai-images', 'clients'), false);
+  assert.equal(featureOn(minimal, 'welcome', 'clients'), false);
+  assert.equal(featureOn(minimal, 'make', 'clients'), true);
+  assert.equal(featureOn(minimal, 'drawings', 'clients'), true);
+
+  const joinery = loadFixture('joinery');
+  for (const key of ['make', 'assembly', 'drawings', 'ai-images'] as const) {
+    assert.equal(featureOn(joinery, key, 'clients'), false, `joinery client ${key}`);
+    assert.equal(featureOn(joinery, key, 'staff'), true, `joinery staff ${key}`);
+  }
+  assert.equal(featureOn(joinery, 'studio', 'clients'), true);
+
+  const kitchen = loadFixture('kitchen-studio');
+  for (const key of ['credits', 'ai-images', 'drawings', 'auto-design', 'sketch'] as const) {
+    assert.equal(featureOn(kitchen, key, 'clients'), false, `kitchen-studio client ${key}`);
+    assert.equal(featureOn(kitchen, key, 'staff'), false, `kitchen-studio staff ${key}`);
+  }
+});
+
+test('designs keep switched-off feature data (room, sketch, stored revision) byte-for-byte', () => {
+  const built = buildFromSpec({
+    specVersion: 1,
+    room: { template: 'bedroom' },
+    wardrobes: [{ width: 110, height: 220, depth: 60, layout: { fill: 'empty', front: 'open' } }],
+  }, 'drawn');
+  assert.ok(built.ok);
+  const original = serializeProject(built.project);
+
+  const minimalProfile = parseBusinessProfile(JSON.parse(readFileSync('tests/fixtures/businesses/minimal.json', 'utf8')));
+  const resolved = resolveCatalog(minimalProfile, { business: 'minimal' });
+  assert.ok(resolved.ok);
+  const port = featuresPort(resolved.catalog, 'clients');
+  assert.equal(port.on('sketch'), false);
+  assert.equal(port.on('studio'), false);
+
+  const reopened = deserializeProject(original);
+  const scene = projectToScene(reopened);
+  assert.ok(scene && scene.studio && scene.wardrobes[0]);
+  assert.equal(designToSketch(scene.wardrobes[0].state).ok, true);
+  const resaved = serializeProject(sceneToProject(reopened, scene));
+  assert.equal(resaved, original);
+});

@@ -7,6 +7,8 @@ import type { AnyCollection } from './collection-registry';
 import { COLLECTIONS } from './collections';
 import { checkCollections, renameCollections, resolveCollections } from './collections-section';
 import { checkParameters, resolveParameters, type ParameterChoices } from './parameters-section';
+import { checkFeatures, resolveFeatures, type FeatureChoices } from '../features/features-section';
+import { FEATURES, type Feature } from '../features/feature-registry';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import { isProfileRecord, objectProblem, unexpectedKeys } from './profile-shape';
 
@@ -14,21 +16,23 @@ export interface ProfileRegistries {
   readonly parameters?: readonly Parameter[];
   readonly collections?: readonly AnyCollection[];
   readonly kinds?: readonly FurnitureModule[];
+  readonly features?: readonly Feature[];
 }
 
 export function profileRegistries({
-  parameters = PARAMETERS, collections = COLLECTIONS, kinds = FURNITURE,
+  parameters = PARAMETERS, collections = COLLECTIONS, kinds = FURNITURE, features = FEATURES,
 }: ProfileRegistries = {}): Required<ProfileRegistries> {
-  return { parameters, collections, kinds };
+  return { parameters, collections, kinds, features };
 }
 
 export interface ProfileSectionContext {
   readonly business: string;
   readonly registries: Required<ProfileRegistries>;
+  readonly agreement?: readonly string[] | undefined;
 }
 
 export type SectionResult<Value> =
-  | { readonly ok: true; readonly value: Value }
+  | { readonly ok: true; readonly value: Value; readonly notes?: readonly FieldProblem[] }
   | { readonly ok: false; readonly problems: readonly FieldProblem[] };
 
 export interface ProfileSection<Key extends string, Choice, Value> {
@@ -48,7 +52,7 @@ export function defineProfileSection<const Key extends string, Choice, Value>(se
 export type AnyProfileSection = ProfileSection<string, any, unknown>;
 
 export function profileSectionRegistry<const List extends readonly AnyProfileSection[]>(list: List) {
-  const keys = new Set(['schemaVersion', 'business']);
+  const keys = new Set(['schemaVersion', 'business', 'notes']);
   for (const { key } of list) {
     if (keys.has(key)) throw new Error(`Duplicate or reserved profile section key: ${key}`);
     keys.add(key);
@@ -96,8 +100,14 @@ const collectionsSection = defineProfileSection({
   resolve: resolveCollections,
 });
 
+const featuresSection = defineProfileSection({
+  key: 'features', label: 'Features',
+  check: (choice: FeatureChoices, context) => checkFeatures(choice, context),
+  resolve: resolveFeatures,
+});
+
 export const { PROFILE_SECTIONS, profileSection } = profileSectionRegistry([
-  studioSection, parametersSection, collectionsSection,
+  studioSection, parametersSection, collectionsSection, featuresSection,
 ]);
 export type ProfileSectionKey = typeof PROFILE_SECTIONS[number]['key'];
 

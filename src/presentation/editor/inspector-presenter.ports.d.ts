@@ -19,7 +19,10 @@ readonly commands: Readonly<Pick<ReturnType<typeof import('../../application/com
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../application/commands/scene-commands.js').createSceneCommands>, 'addCabinet' | 'setCabinetPose' | 'fillableSpace'>>;
 readonly history: Readonly<Pick<ReturnType<typeof import('../../application/history/scene-history.js').createSceneHistory>, 'checkpoint' | 'redo' | 'redoCount' | 'undo' | 'undoCount'>>;
 readonly shapeInspector: Readonly<Pick<ReturnType<typeof import('./shape-inspector').createShapeInspector>, 'render'>>;
-readonly studioPanel: Readonly<Pick<ReturnType<typeof import('./studio-panel').createStudioPanel>, 'render' | 'products'>>;
+readonly studioPanel?: Readonly<Pick<ReturnType<typeof import('./studio-panel').createStudioPanel>, 'render' | 'products'>> | null;
 readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('./kitchen-panel').createKitchenPanel>, 'render' | 'products'>>;
-readonly roomFields?: { render(): void };
+readonly roomFields?: { render(): void } | null;
+readonly allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
+readonly allowSketch?: boolean;
+readonly allowStudio?: boolean;
 }

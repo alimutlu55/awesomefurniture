@@ -11,10 +11,11 @@ export type NextStep = 'add-furniture' | 'plan-inside' | 'fix-findings' | 'drawi
 type Pieces = { readonly wardrobes: readonly { readonly state: Pick<EditorDesign, 'secs' | 'product'> }[] };
 
 /** `blocking`: how many blocking findings the engine's check has on the design (read only when it matters). */
-export function nextStep(scene: Pieces, blocking: () => number): NextStep {
+export function nextStep(scene: Pieces, blocking: () => number, allowed: (step: NextStep) => boolean = () => true): NextStep {
   if (!scene.wardrobes.length) return 'add-furniture';
-  if (emptyPieceIndex(scene) >= 0) return 'plan-inside';
-  return blocking() > 0 ? 'fix-findings' : 'drawings';
+  if (allowed('plan-inside') && emptyPieceIndex(scene) >= 0) return 'plan-inside';
+  if (allowed('fix-findings') && blocking() > 0) return 'fix-findings';
+  return allowed('drawings') ? 'drawings' : 'add-furniture';
 }
 
 /** The first piece whose inside is still empty, to select before Auto design opens on it. */

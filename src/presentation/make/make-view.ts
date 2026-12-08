@@ -14,7 +14,7 @@ import { createMakeGate } from './make-gate';
 import { buildsLying } from './assembly-plan-text';
 import { type PanelTab } from './make-panel-tabs';
 import { createMakePlayer } from './make-player';
-import { createStudioController } from './assembly-studio-controller';
+import { createStudioController, noopStudioController } from './assembly-studio-controller';
 import { bindMakeInput } from './make-input';
 import { paxReference, paxShots } from './pax-assembly-studio';
 import { planShots, type Pose } from './make-director';
@@ -68,10 +68,10 @@ export function createMakeView(ports: MakeViewPorts) {
     player.load(displayed, -st.pose.y, !reference && buildsLying(original, ports.scene()));
     player.seek(reference ? 0 : makeTime); make3d.show(displayed, st.pose);
   }
-  const { studio, enterStudio, leaveStudio, inspect, stageForPart, studioAction, historyChanged, fittedCamera: studioCamera, filmFacts } = createStudioController({
-    st, player, make3d, app, view, ports, reducedMotion, hidePanel, showPanel, filming, paper, showFilm, followFrom, length: cm => length(cm), material,
-    mayAssemble: () => gate.passes('assembly'), useReference,
-  });
+  const allowAssembly = ports.assembly !== false, allowDrawings = ports.drawings !== false, allowDesignCheck = ports.designCheck !== false;
+  const { studio, enterStudio, leaveStudio, inspect, stageForPart, studioAction, historyChanged, fittedCamera: studioCamera, filmFacts } = allowAssembly
+    ? createStudioController({ st, player, make3d, app, view, ports, reducedMotion, hidePanel, showPanel, filming, paper, showFilm, followFrom, length: cm => length(cm), material, mayAssemble: () => gate.passes('assembly'), useReference })
+    : noopStudioController(ports.camera.fittedCamera);
   // What leaves Make passes the gate: Assembly and the paper only for a piece that can be built (make-gate.ts).
   const gate = createMakeGate({ ports, piece: () => st.piece ? { piece: st.piece, id: st.id } : null, rebuild: () => rebuild(), assemble: () => enterStudio(undefined, true, 'gate_retry'),
     showList: () => { make3d.ring(null); st.selected = null; make3d.setSelected(null); showPanel('list'); pressed(); } });
@@ -128,8 +128,10 @@ export function createMakeView(ports: MakeViewPorts) {
     const part = st.piece.parts.find(p => p.n === st.selected), showPart = st.panel === 'part' && !!part, gated = !showPart && !!gate.shut;
     panel.querySelector('.make-title')!.textContent = showPart ? `${part!.n} · ${part!.name}` : gated ? 'Fix first' : 'Parts';
     panel.querySelector<HTMLElement>('.make-back')!.hidden = !showPart && !gated;
-    if (gated) { panel.querySelector('.make-body')!.innerHTML = gate.markup(st.piece); filming(); return; }
-    const piece = st.piece, shown = { piece, selected: st.selected, band, length, material, tab: st.tab, player, cut: () => st.cut ??= cutLayout(piece.parts, undefined, band), estimate: () => ports.estimate?.(st.id) ?? [] };
+    if (gated) { panel.querySelector('.make-body')!.innerHTML = gate.markup(st.piece, allowDesignCheck); filming(); return; }
+    const piece = st.piece, shown = { piece, selected: st.selected, band, length, material, tab: st.tab, player,
+      cut: () => st.cut ??= cutLayout(piece.parts, undefined, band), estimate: () => ports.estimate?.(st.id) ?? [],
+      assembly: allowAssembly, drawings: allowDrawings, designCheck: allowDesignCheck };
     panel.querySelector('.make-body')!.innerHTML = showPart ? partDetail(shown) : pieceTabs(shown);
     filming();
   }
@@ -301,7 +303,7 @@ export function createMakeView(ports: MakeViewPorts) {
     if (!st.piece) return;
     if (key === 'make-done') { close('done'); return; }
     ports.note?.({ kind: 'tool', key });
-    if (key === 'make-assembly') { enterStudio(); return; }
+    if (key === 'make-assembly') { if (allowAssembly) enterStudio(); return; }
     if (key === 'make-apart') {
       st.apartOn = !st.apartOn;
       // The camera keeps its angle and backs away (or comes back) so the whole piece stays in view.
@@ -329,39 +331,39 @@ export function createMakeView(ports: MakeViewPorts) {
 
   listen(panel, 'click', e => {
     const t = e.target as Element, row = t.closest<HTMLElement>('[data-n]'), bandButton = t.closest<HTMLElement>('[data-band]'), stepBy = t.closest<HTMLElement>('[data-step]');
-    if (t.closest('[data-pax-assembly]')) enterStudio(undefined, true, 'panel', Number(panel.querySelector<HTMLSelectElement>('[data-pax-size]')!.value));
-    else if (t.closest('[data-assembly]')) enterStudio(undefined, true, 'panel');
-    else if (t.closest<HTMLElement>('[data-assembly-part]')) enterStudio(stageForPart(Number(t.closest<HTMLElement>('[data-assembly-part]')!.dataset.assemblyPart)), true, 'part');
-    else if (t.closest<HTMLElement>('[data-hardware]')) {
+    if (t.closest('[data-pax-assembly]') && allowAssembly) enterStudio(undefined, true, 'panel', Number(panel.querySelector<HTMLSelectElement>('[data-pax-size]')!.value));
+    else if (t.closest('[data-assembly]') && allowAssembly) enterStudio(undefined, true, 'panel');
+    else if (t.closest<HTMLElement>('[data-assembly-part]') && allowAssembly) enterStudio(stageForPart(Number(t.closest<HTMLElement>('[data-assembly-part]')!.dataset.assemblyPart)), true, 'part');
+    else if (t.closest<HTMLElement>('[data-hardware]') && allowAssembly) {
       const row = t.closest<HTMLElement>('[data-hardware]')!;
       const index = st.piece?.fittings.findIndex(f => f.kind === row.dataset.hardware && (f.size ?? '') === row.dataset.size) ?? -1;
-      const stages = st.piece?.steps.map((step, k) => ({ step, k })).filter(({ step }) => step.items.some(i => {
-        const f = st.piece!.fittings[i]!; return f.kind === row.dataset.hardware && (f.size ?? '') === row.dataset.size;
-      })) ?? [];
-      ports.note?.({ kind: 'hardware' });
-      if (index >= 0) enterStudio(stages.find(({ k }) => k >= player.head.step)?.k ?? stages[0]?.k, true, 'hardware');
-    }
-    else if (t.closest('.make-close')) hidePanel();
+      const stages = st.piece?.steps.map((step, k) => ({ step, k })).filter(({ step }) => step.items.some(i => { const f = st.piece!.fittings[i]!; return f.kind === row.dataset.hardware && (f.size ?? '') === row.dataset.size; })) ?? [];
+      ports.note?.({ kind: 'hardware' }); if (index >= 0) enterStudio(stages.find(({ k }) => k >= player.head.step)?.k ?? stages[0]?.k, true, 'hardware');
+    } else if (t.closest('.make-close')) hidePanel();
     else if (gate.click(t)) { /* the closed gate's own buttons */ }
     else if (t.closest('.make-back')) { st.selected = null; gate.clear(); make3d.setSelected(null); showPanel('list'); }
     else if (t.closest<HTMLElement>('[data-finding]')) showFinding(Number(t.closest<HTMLElement>('[data-finding]')!.dataset.finding));
     else if (row) select(Number(row.dataset.n), 'list');
     else if (bandButton) {
-      st.cut = null; band = Number(bandButton.dataset.band); try { globalThis.localStorage?.setItem(BAND_KEY, String(band)); } catch { /* private window */ } renderPanel();
-      ports.note?.({ kind: 'construction', setting: 'edge_band_mm', value: String(band) });
+      st.cut = null; band = Number(bandButton.dataset.band);
+      try { globalThis.localStorage?.setItem(BAND_KEY, String(band)); } catch { /* private window */ }
+      renderPanel(); ports.note?.({ kind: 'construction', setting: 'edge_band_mm', value: String(band) });
     }
     else if (stepBy) step(Number(stepBy.dataset.step));
     else if (t.closest('[data-set],[data-price]')) {
       const price = !!t.closest('[data-price]');
+      if ((price && !allowDesignCheck) || (!price && !allowDrawings)) return;
       ports.note?.({ kind: price ? 'price' : 'drawings' });
-      if (price) ports.openPrice?.(); else ports.openDrawings();
+      if (price) ports.openPrice?.(); else ports.openDrawings?.();
     }
     else if (t.closest<HTMLElement>('[data-tab]')) { st.tab = t.closest<HTMLElement>('[data-tab]')!.dataset.tab as PanelTab; renderPanel(); ports.note?.({ kind: 'tab', tab: st.tab }); }
     else if (t.closest<HTMLElement>('[data-save]')) {
+      const saveKind = t.closest<HTMLElement>('[data-save]')!.dataset.save as 'pdf' | 'csv' | 'parts';
+      if (saveKind !== 'parts' && !allowDrawings) return;
       const piece = st.piece!;
       const shots = () => picturesFor(piece, player, { renderer: resources.R, scene: resources.scene, layer: MAKE_LAYER, document: doc, make3d, camera: ports.camera },
         st.pose, { look: st.look, filming: st.filming, paper: () => paper(st.filming), size: [view.clientWidth, view.clientHeight] });
-      void gate.save(t.closest<HTMLElement>('[data-save]')!.dataset.save as 'pdf' | 'csv' | 'parts', view.ownerDocument, band, material, () => st.cut ??= cutLayout(piece.parts, undefined, band), shots);
+      void gate.save(saveKind, view.ownerDocument, band, material, () => st.cut ??= cutLayout(piece.parts, undefined, band), shots);
     }
   });
   function construct(change: Parameters<MakeViewPorts['setConstruction']>[1]) {
@@ -389,6 +391,6 @@ export function createMakeView(ports: MakeViewPorts) {
   listen(dom.$('#view-modes'), 'click', () => close('view_mode'), true);
   lifetime.cleanup(onLengthUnitChange(() => { st.marks = ''; renderPanel(); }));
   lifetime.cleanup(onLanguageChange(() => { st.marks = ''; }));
-  lifetime.cleanup(() => { close(); make3d.dispose(); overlay.remove(); panel.remove(); studio.root.remove(); });
+  lifetime.cleanup(() => { close(); make3d.dispose(); overlay.remove(); panel.remove(); studio.root?.remove(); });
   return { open, close, act, pick, get active() { return !!st.piece; } };
 }

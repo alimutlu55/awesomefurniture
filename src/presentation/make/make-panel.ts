@@ -26,18 +26,26 @@ export interface PanelView {
   readonly cut: () => CutLayout;
   /** What the piece costs to have built, per builder profile (Design check's quotes for this piece); empty when unknown. */
   readonly estimate?: (() => readonly Quote[]) | undefined;
+  readonly assembly?: boolean;
+  readonly drawings?: boolean;
+  readonly designCheck?: boolean;
 }
 
 /** The piece as a whole, by tab: its parts, its hardware, how it goes together, how it is cut. */
 export function pieceTabs(view: PanelView) {
-  const body = view.tab === 'hardware' ? hardwareTab(view.piece)
-    : view.tab === 'cutting' ? cuttingTab(view.cut(), view.material) : partsList(view);
-  return tabsHtml(view.tab) + '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'
-    + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>' + (!view.piece.piece.design.product ? paxKitPicker() : '') + body;
+  const allowAssembly = view.assembly !== false, allowDrawings = view.drawings !== false;
+  const body = view.tab === 'hardware' ? hardwareTab(view.piece, allowAssembly)
+    : view.tab === 'cutting' ? cuttingTab(view.cut(), view.material, allowDrawings) : partsList(view);
+  const studioShortcut = allowAssembly
+    ? '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'
+      + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>'
+      + (!view.piece.piece.design.product ? paxKitPicker() : '')
+    : '';
+  return tabsHtml(view.tab) + studioShortcut + body;
 }
 
 /** The parts of the piece, one row each: its shape to scale, number, name, how many, and its size. */
-function partsList({ piece, length, estimate }: PanelView) {
+function partsList({ piece, length, estimate, assembly = true, drawings = true, designCheck = true }: PanelView) {
   const partsRows = `<div class="make-rows">${piece.parts.map(p => `<button type="button" class="make-row" data-n="${p.n}">${partTileSvg(p, 28)}`
     + `<span class="make-n">${p.n}</span><span class="make-name" translate="no">${esc(p.name)}${p.boards.length > 1 ? ` <small>×${p.boards.length}</small>` : ''}</span>`
     + `<b>${length(p.cut.length)} × ${length(p.cut.width)}</b></button>`).join('')}</div>`;
@@ -46,38 +54,47 @@ function partsList({ piece, length, estimate }: PanelView) {
     ? `<div class="make-line" style="margin-top:12px"><span>Hardware &amp; Components</span><span><b>${piece.buy.reduce((s, b) => s + b.qty, 0)} items</b></span></div>`
       + `<div class="make-rows">${piece.buy.map(b => {
         const disp = hardwareDisplay(b);
-        return `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">`
-          + `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
-          + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b></button>`;
+        const inner = `${fittingIcon(b.kind)}<span class="make-name">${esc(disp.name)}`
+          + `${disp.size ? ` <small translate="no">${esc(disp.size)}</small>` : ''}</span><b>×${b.qty}</b>`;
+        return assembly
+          ? `<button type="button" class="make-row make-buy" data-hardware="${b.kind}" data-size="${esc(b.size ?? '')}" title="View assembly stages">${inner}</button>`
+          : `<div class="make-row make-buy">${inner}</div>`;
       }).join('')}</div>`
     : '';
 
-  return estimateCard(estimate?.() ?? []) + partsRows + hardwareRows
+  const drawingButtons = drawings
+    ? '<button type="button" data-save="pdf">Drawings</button><button type="button" data-set>Full drawing set</button>'
+    : '';
+  return estimateCard(estimate?.() ?? [], designCheck) + partsRows + hardwareRows
     + '<div class="make-line make-steps"><button type="button" data-save="parts" title="Every part with its size and material, as a spreadsheet">Parts list · free</button>'
-    + '<button type="button" data-save="pdf">Drawings</button><button type="button" data-set>Full drawing set</button></div>';
+    + drawingButtons + '</div>';
 }
 
 /**
  * What this piece costs to build, three ways, before its parts: people open Make to see how a piece is made, and the price
  * of making it is the next question. The same quotes as Design check's Price tab, which "Every line" opens.
  */
-function estimateCard(quotes: readonly Quote[]) {
+function estimateCard(quotes: readonly Quote[], designCheck = true) {
   if (!quotes.length) return '';
   const currency = quotes[0]!.currency;
   return '<section class="make-estimate" aria-label="What it costs to build"><div class="make-line"><span>What it costs to build</span>'
-    + '<button type="button" class="make-estimate-more" data-price>Every line ›</button></div><div class="make-estimate-ways">'
+    + (designCheck ? '<button type="button" class="make-estimate-more" data-price>Every line ›</button>' : '')
+    + '</div><div class="make-estimate-ways">'
     + quotes.map(q => `<div class="make-estimate-way"><span>${esc(q.profile.label)}</span><b>${money(q.total, currency)}</b>`
       + `<small>${q.ownMinutes ? 'about ' + hours(q.ownMinutes) + ' of your time' : 'no time of yours'}</small></div>`).join('')
     + `</div><p class="make-estimate-note">Estimate before VAT, prices of ${esc(quotes[0]!.asOf)}.</p></section>`;
 }
 
 /** One part: its size, its cut size after edge banding and its decor, its flat drawing, and the banding to take off. */
-export function partDetail({ piece, selected, band, length, material }: PanelView) {
+export function partDetail({ piece, selected, band, length, material, assembly = true }: PanelView) {
   const part = piece.parts.find(p => p.n === selected);
   if (!part) return '';
   const cut = cutWithBand(part, band), decor = material(part.decorId), banded = part.edges !== '—', drilling = partDrilling(piece, part);
   const holes = drillingSummary(drilling);
-  return `<button type="button" class="make-studio-shortcut" data-assembly-part="${part.n}">View this assembly stage <span>→</span></button>`
+  const studioShortcut = assembly
+    ? `<button type="button" class="make-studio-shortcut" data-assembly-part="${part.n}">View this assembly stage <span>→</span></button>`
+    : '';
+  return studioShortcut
     + `<div class="make-size" translate="no">${length(part.cut.length)} × ${length(part.cut.width)} × ${length(part.cut.thickness)}</div>`
     + `<p class="make-sub">${part.boards.length > 1 ? `×${part.boards.length} · ` : ''}${esc(decor)}${banded && band ? ` · cut ${length(cut.length)} × ${length(cut.width)}` : ''}</p>`
     + partSheetSvg(part, length, decor, band, true, drilling)
@@ -92,7 +109,7 @@ export function partDetail({ piece, selected, band, length, material }: PanelVie
  * The gate, closed: what stands in the way of building this piece, each with the rule it breaks. Only a piece that can
  * be built is opened in Assembly or saved as drawings; a row with a part goes to that part, Design check to the fixes.
  */
-export function gateView(gate: AssemblyGate, piece: MakePiece, wanted: 'assembly' | 'drawings') {
+export function gateView(gate: AssemblyGate, piece: MakePiece, wanted: 'assembly' | 'drawings', designCheck = true) {
   const n = gate.blockers.length, rows = gate.blockers.map((f, k) => {
     const part = f.board === undefined ? undefined : piece.parts.find(p => p.ids.includes(f.board!));
     return `<button type="button" class="make-row make-check make-gate-row bad" data-gate="${k}"${part ? ` data-n="${part.n}"` : ''}>`
@@ -103,5 +120,5 @@ export function gateView(gate: AssemblyGate, piece: MakePiece, wanted: 'assembly
     + `<p>${n === 1 ? 'One thing' : n + ' things'} must be fixed first. Only a piece that can be built exactly as set out `
     + `${wanted === 'assembly' ? 'opens in Assembly' : 'is saved as drawings or a cut list'}, so nothing is cut, drilled or ordered wrongly.</p></div>`
     + `<div class="make-rows">${rows}</div>`
-    + '<div class="make-line make-steps"><button type="button" data-gate-check>Design check</button><button type="button" data-gate-retry>Check again</button></div>';
+    + `<div class="make-line make-steps">${designCheck ? '<button type="button" data-gate-check>Design check</button>' : ''}<button type="button" data-gate-retry>Check again</button></div>`;
 }

@@ -11,6 +11,6 @@ readonly model: Pick<ReturnType<typeof import('../../../application/projects/edi
 readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/design-commands.js').createDesignCommands>, 'addMod' | 'moveDividerTo' | 'removeTop' | 'run'>>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/scene-commands').createSceneCommands>, 'previewRotation' | 'settleCabinet' | 'restorePose'>>;
 readonly history: { checkpoint(snapshot: string): void };
-readonly make: { readonly active: boolean };
+readonly make?: { readonly active: boolean } | null;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 }
