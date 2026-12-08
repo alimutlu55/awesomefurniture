@@ -237,7 +237,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B02 | Collection registry | 1 | B01 | M | Done (in `develop`, 2026-12-07) |
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `develop`, 2026-12-07) |
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
-| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08) |
+| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08). B06 completed the stamping follow-ups. |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Handoff ready |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | — |
 | B45 | Feature registry and switches | 1 | B05 | M | — |
@@ -553,10 +553,9 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
 
 **Size** L · **Depends on** B04 · **Run** `npm run check` · Handoff: `docs/handoffs/B05-install-and-stamp.md`
 
-**Status: done.** Pull request #48, merged into `develop` on 2026-12-08 (`0964b9d`) and into the plan branch. Left for
-B06: `stampNewPiece` still compares `catalog.business === PUBLIC_BUSINESS` (redundant: the public profile has no explicit
-defaults), and it skips every parameter for a standalone filler or end panel, so a filler added first stands lower than
-the business's units beside it. B06 removes both.
+**Status: done.** Pull request #48, merged into `develop` on 2026-12-08 (`0964b9d`) and into the plan branch.
+B06 removed the redundant public-business check and extended parameter stamping to standalone installation parts.
+A filler added first follows the same plinth and height defaults as a base unit.
 
 **As built.**
 - B04's notes:
@@ -583,8 +582,7 @@ the business's units beside it. B06 removes both.
     defaults that fall outside the piece's range or that the piece cannot take;
   - applies to new wardrobes and kitchen units. Reset stamps their fresh defaults and keeps the piece's dimensions;
   - copies keep the source's settings. Corner covers, fillers and end panels also keep their neighbour's settings
-    where applicable. Standalone fillers and end panels take business finish defaults; B06 lets them take parameter
-    defaults too;
+    where applicable. Standalone fillers and end panels take business finish defaults and applicable parameter defaults;
   - does nothing on the public app.
   A source scan classifies calls to the creation primitives and identifies copies and validation-only calls.
 - **Shelf thickness** (*behaviour change*): a saved shelf thickness is dropped only when it equals the piece's own board
