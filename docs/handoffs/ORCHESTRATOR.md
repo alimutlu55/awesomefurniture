@@ -51,13 +51,14 @@ For each task:
    `Done (in \`feature/business-studios\`, <date>)`, commit "Mark <ID> done", push the plan branch, and
    `git push origin HEAD:feature/business-studios`. Fast-forward to the reviewed SHA, never to a branch name that may
    have moved.
-5. **Write the next handoff.**
+5. **Check fit and readiness** ("Every task must fit the framework" below), then **write the next handoff.**
 
 Commit messages end with the attribution lines your session gives you. Never put a model name anywhere else in a commit.
 
 ## How to review
 
-Fetch the branch, run `git log` against the plan head, and read every commit's diff. Then check, in the code:
+Fetch the branch, run `git log` against the plan head, and read every commit's diff. First check that it fits the
+framework (section 1 of "Every task must fit the framework"). Then check, in the code:
 - **Does it do what the handoff says?** Where it differs, is the difference reported and right?
 - **Is anything duplicated?** The same check or build logic in two places (for example the profile codec rebuilding
   what `resolveCollection` does) is a must fix: one domain function, used by both.
@@ -90,6 +91,52 @@ while(q.length){const f=q.shift();let s;try{s=fs.readFileSync(f,'utf8')}catch{co
   for(const e of ['.ts','.js','/index.ts','']){const c=p+e;if(fs.existsSync(c)&&fs.statSync(c).isFile()){if(!seen.has(c)){seen.set(c,f);q.push(c)}break}}}}
 for(const t of targets){if(!seen.has(t)){console.log(t,'NOT reached');continue}const chain=[];let x=t;while(x){chain.unshift(x);x=seen.get(x)}console.log(t,'REACHED:',chain.join(' -> '))}
 ```
+
+## Every task must fit the framework
+
+Do this for **every** task, twice: when you review its PR, and before you write the next handoff. Report the result in
+a few lines. A gap is a must fix, or a plan change you make and tell the owner about.
+
+**1. It fits the framework: nothing new and loose.** Each change goes through the framework that already exists, or
+extends it in one general place that the next tasks reuse:
+- **Choices and lists:**
+  - a number a business could choose is a parameter (`src/domain/construction/`);
+  - a list it could narrow or extend is a collection (`defineCollection`, gathered in `collections.ts`);
+  - its own items go through `ownItem` / `checkOwnItem`;
+  - its defaults go through slots and B05's stamp.
+- **Features and methods:** a feature switch is in the feature registry; a way of building is a method (from B26).
+- **How the code reads the catalog:**
+  - lookups read `installed-items.ts`;
+  - pickers and lists read `CatalogPort`;
+  - saved ids are checked with `collectionId(known, …)`.
+- **No one-off code:**
+  - no code that names a business;
+  - no list copied out of a registry;
+  - no second way of doing what a framework already does;
+  - no special case for one collection that the next collection would need again.
+- **Generality:** when a task builds something for one library (own hinges), check that it is built so the next library
+  (own runners, legs) only declares data. If it is not, make it general now, or write exactly what the next task must
+  generalise.
+
+**2. The architecture is complete for what is done.** For every task marked Done, its Do list and acceptance criteria
+are really in the code. The guards cover the new places:
+- the boundary checks;
+- the catalog guards (`scripts/architecture/`);
+- the registry tests that walk every entry;
+- the closed-lists and fixed-constants files;
+- the architecture ratchet, which may only go down.
+
+`CLAUDE.md` "Where a change goes" and `docs/business-studios.md` say where the new things live. Run the guard scripts
+yourself; do not trust that they ran.
+
+**3. The next task is ready to start.** Before you write a handoff, check in the code:
+- **Its dependencies are merged and give what it needs:** the types, functions, fields and fixtures it will call exist,
+  with the shape the plan assumes.
+- **Its plan text is still true.** Earlier tasks often change what a later one must do (B19 changed how lookups work for
+  B20, B21 and B38). Update every later task's section in the same commit.
+- **Nothing it touches is already broken or half-done.** If it is, fix that first, or put it in the handoff as the first
+  commit.
+- **It is one PR's worth.** If not, split it (see below).
 
 ## How to write a handoff
 

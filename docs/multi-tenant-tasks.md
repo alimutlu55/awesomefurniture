@@ -223,6 +223,10 @@ catalog. The database enforces it (B37, `business_isolation.sql`).
 12. **Human steps** (applying migrations, DNS, secrets, talking to businesses) are written into the pull request; the
     task is done when the human confirms them.
 13. **Report honestly** what was verified and what was not.
+14. **Fit the framework.** Every change goes through the parameter, collection, own-item, slot, feature and method
+    frameworks, or extends one of them in one general place the next tasks reuse. No one-off path for one library. Before
+    a task starts, the reviewer checks that what it depends on is really in the code and that its plan text is still true
+    (`docs/handoffs/ORCHESTRATOR.md`).
 
 **Defaults.** A business's studio lives at `<business>.<BUSINESS_BASE_DOMAIN>` (a Worker variable). Its clients are
 guests by default, as on FurniDraw today. One sign-in system for everyone; a business's staff are its members.
