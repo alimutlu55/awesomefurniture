@@ -19,9 +19,11 @@ export function renameKeys(
       if (!Object.hasOwn(values, former)) continue;
       if (Object.hasOwn(values, key)) {
         problems.push({ path: former, message: `renamed to ${key}; keep one` });
-        continue;
+        // Keep the current value for validation and avoid a second error for the former key.
+        values = { ...values };
+      } else {
+        values = { ...values, [key]: values[former] };
       }
-      values = { ...values, [key]: values[former] };
       delete values[former];
     }
   }

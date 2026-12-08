@@ -20,8 +20,8 @@ interface MigrationOptions {
 }
 
 type MigrationResult =
-  | { readonly ok: true; readonly value: unknown }
-  | { readonly ok: false; readonly problems: readonly FieldProblem[] };
+  | { readonly ok: true; readonly value: Record<string, unknown> }
+  | { readonly ok: false; readonly problems: readonly FieldProblem[]; readonly value?: Record<string, unknown> };
 
 function isProfileObject(raw: unknown): raw is Record<string, unknown> {
   return typeof raw === 'object' && raw !== null && !Array.isArray(raw);
@@ -57,5 +57,5 @@ export function migrateBusinessProfile(raw: unknown, {
     if (!Object.is(renamed.value, choice)) value = { schemaVersion: value['schemaVersion'], ...value, [key]: renamed.value };
   }
 
-  return problems.length ? { ok: false, problems } : { ok: true, value };
+  return problems.length ? { ok: false, problems, value } : { ok: true, value };
 }

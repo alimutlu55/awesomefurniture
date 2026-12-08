@@ -116,7 +116,7 @@ function checkSize(json: string) {
   }
 }
 
-export function parseBusinessProfile(value: unknown): BusinessProfile {
+export function parseBusinessProfile(value: unknown, registries?: ProfileRegistries): BusinessProfile {
   let json: string | undefined;
   try {
     json = JSON.stringify(value);
@@ -124,18 +124,28 @@ export function parseBusinessProfile(value: unknown): BusinessProfile {
     // Let the schema report non-JSON values at their fields.
   }
   if (json !== undefined) checkSize(json);
-  return parseProfileValue(value);
+  return parseProfileValue(value, registries);
 }
 
-function parseProfileValue(value: unknown): BusinessProfile {
-  const migrated = migrateBusinessProfile(value);
-  if (!migrated.ok) throw new z.ZodError(migrated.problems.map(problemIssue));
-  const result = platformSchema.safeParse(migrated.value);
-  if (result.success) return result.data;
-  // Zod reports extra keys at their containing object. Give each key its own field path.
-  throw new z.ZodError(result.error.issues.flatMap<z.ZodIssue>(issue => issue.code === 'unrecognized_keys'
-    ? issue.keys.map(key => ({ code: 'custom' as const, path: [...issue.path, key], message: 'unknown key' }))
-    : [issue]));
+function parseProfileValue(value: unknown, registries?: ProfileRegistries): BusinessProfile {
+  const migrated = migrateBusinessProfile(value, registries && { registries });
+  const issues: z.ZodIssue[] = migrated.ok ? [] : migrated.problems.map(problemIssue);
+  if (!('value' in migrated)) throw new z.ZodError(issues);
+
+  const schema = registries ? businessProfileSchema(registries) : platformSchema;
+  const result = schema.safeParse(migrated.value);
+  if (!result.success) {
+    // Zod reports extra keys at their containing object. Give each key its own field path.
+    for (const issue of result.error.issues) {
+      if (issue.code === 'unrecognized_keys') {
+        for (const key of issue.keys) issues.push({ code: 'custom', path: [...issue.path, key], message: 'unknown key' });
+      } else {
+        issues.push(issue);
+      }
+    }
+  }
+  if (!migrated.ok || !result.success) throw new z.ZodError(issues);
+  return result.data;
 }
 
 export function serializeBusinessProfile(profile: BusinessProfile): string {
