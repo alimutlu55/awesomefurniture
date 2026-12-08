@@ -268,6 +268,28 @@ export function resolveFronts(design: { fronts?: DesignFronts | undefined; mater
     openByDefault: !!fronts.openByDefault, ...(fronts.sliding ? { sliding: fronts.sliding } : {}) };
 }
 
+type FrontDesign = Parameters<typeof resolveFronts>[0];
+type FrontSettings = Pick<DesignFronts, 'style' | 'overlay' | 'reveal'>;
+
+export function withFrontSettings<D extends FrontDesign>(design: D, settings: FrontSettings): D {
+  const now = resolveFronts(design), next = { ...now, ...settings };
+  if (next.style === now.style && next.overlay === now.overlay && next.reveal === now.reveal) return design;
+  return { ...design, fronts: { ...design.fronts, style: next.style, overlay: next.overlay, reveal: next.reveal } };
+}
+
+/** A style that cannot take the current overlay uses its first. */
+export function withFrontStyle<D extends FrontDesign>(design: D, id: string): D {
+  const style = FRONT_STYLES.find(style => style.key === id);
+  if (!style) return design;
+  const { overlay } = resolveFronts(design), overlays: readonly FrontOverlay[] = style.overlays;
+  return withFrontSettings(design, { style: style.key, overlay: overlays.includes(overlay) ? overlay : overlays[0]! });
+}
+
+export function withFrontOverlay<D extends FrontDesign>(design: D, id: string): D {
+  const overlay = frontStyle(resolveFronts(design).style)!.overlays.find(key => key === id);
+  return overlay === undefined ? design : withFrontSettings(design, { overlay });
+}
+
 /** The style a door leaf is made in: its own override or the cabinet's, when its decor is one that style is
  * made in; else a slab. The 3D view, the hardware list and Make all ask this, so a handle-rail door has no handle anywhere. */
 export function madeStyle(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined; frontDecorId?: string | undefined } | undefined; doors?: string | undefined },

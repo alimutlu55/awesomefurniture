@@ -1,6 +1,6 @@
 import { decorCatalog, getDecor, type TargetZone } from './decor-catalog';
 
-import { HANDLE_FINISHES, type HandleFinish, type HandleKind, type HandleSize } from '../wardrobe/handles';
+import { DEFAULT_HANDLE, HANDLE_FINISHES, HANDLE_KINDS, handleKind, handleSizeFits, type HandleFinish, type HandleKind, type HandleSize } from '../wardrobe/handles';
 // Handle finishes, kinds and sizes are the handle registry's (domain/wardrobe/handles.ts).
 export { HANDLE_FINISHES, type HandleFinish };
 /** The metals of the interior fittings (rails, brackets), and the colour their swatch and the 3D view give each. */
@@ -41,7 +41,7 @@ export function defaultMaterials(finish: LegacyFinish = 'Oak'): ConfiguredMateri
     internalAccessoryFinish: 'anodized_champagne', linkedDecors: true };
 }
 /** Missing materials is the version-1 legacy format. Once selected, IDs exclusively own the appearance. */
-export function resolveMaterials(design: { materials?: ConfiguredMaterialsState | undefined; fin?: LegacyFinish; finish?: LegacyFinish }): ConfiguredMaterialsState {
+export function resolveMaterials(design: { materials?: ConfiguredMaterialsState | undefined; fin?: LegacyFinish | undefined; finish?: LegacyFinish | undefined }): ConfiguredMaterialsState {
   return design.materials ?? defaultMaterials(design.fin ?? design.finish ?? 'Oak');
 }
 export function assertDecorZone(id: string, zone: TargetZone) {
@@ -75,6 +75,33 @@ export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: s
     if (glass) materials.frontProfile = 'slab';
   }
   return next;
+}
+
+/** Paint one zone independently of the linked carcass and fronts. */
+export function withOwnBoardFinish<D extends BoardFinishDesign>(design: D, zone: TargetZone, id: string): D | null {
+  const materials = { ...resolveMaterials(design), linkedDecors: false };
+  return withBoardFinish({ ...design, materials }, zone, id);
+}
+
+export function withHandleFinish<D extends BoardFinishDesign>(design: D, finish: string): D | null {
+  const key = HANDLE_FINISHES.find(key => key === finish);
+  return key ? { ...design, materials: { ...resolveMaterials(design), handleFinish: key } } : null;
+}
+
+export function withAccessoryFinish<D extends BoardFinishDesign>(design: D, finish: string): D | null {
+  const key = ACCESSORY_FINISHES.find(key => key === finish);
+  return key ? { ...design, materials: { ...resolveMaterials(design), internalAccessoryFinish: key } } : null;
+}
+
+/** The handle's size falls back to 128 mm where offered, else the kind's first size. */
+export function withHandle<D extends BoardFinishDesign>(design: D, id: string, size?: HandleSize): D | null {
+  const kind = HANDLE_KINDS.find(key => key === id);
+  if (!kind) return null;
+  const sizes = handleKind(kind).sizes as readonly HandleSize[];
+  const next = handleSizeFits(kind, size) ? size : sizes.includes(DEFAULT_HANDLE.size) ? DEFAULT_HANDLE.size : sizes[0];
+  const { handleKind: _kind, handleSize: _size, ...rest } = resolveMaterials(design);
+  const plain = kind === DEFAULT_HANDLE.kind && next === DEFAULT_HANDLE.size;
+  return { ...design, materials: { ...rest, ...(plain ? {} : { handleKind: kind, ...(next === undefined ? {} : { handleSize: next }) }) } };
 }
 
 export const hardwareDescription = (finish: HandleFinish) => finish === 'handleless_tip_on'
