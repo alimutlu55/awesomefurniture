@@ -1,4 +1,4 @@
-import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { BusinessPageStudio, HostAnswer } from '../src/application/business/business-directory';
@@ -50,6 +50,28 @@ async function exists(filePath: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function isRegularFile(filePath: string): Promise<boolean> {
+  try {
+    return (await stat(filePath)).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function isPrivateBusinessSourcePath(pathname: string): boolean {
+  let decoded: string;
+  try { decoded = decodeURIComponent(pathname).toLowerCase(); } catch { return true; }
+  const normalized = decoded.replaceAll('\\', '/').replace(/\/+/g, '/');
+  return normalized === '/_businesses'
+    || normalized.startsWith('/_businesses/')
+    || normalized === '/businesses'
+    || normalized.startsWith('/businesses/')
+    || normalized === '/tests/fixtures/businesses'
+    || normalized.startsWith('/tests/fixtures/businesses/')
+    || normalized === '/dist/_businesses'
+    || normalized.startsWith('/dist/_businesses/');
 }
 
 export interface BuildBusinessDirectoryOptions {
@@ -135,7 +157,7 @@ export async function loadValidatedBusiness(
     if (!assetFile.startsWith(assetsDir + '/') && assetFile !== assetsDir) {
       throw new Error(`Business "${id}" (${path}): asset "${ref}" escapes assets folder`);
     }
-    if (!(await exists(assetFile))) {
+    if (!(await isRegularFile(assetFile))) {
       throw new Error(`Business "${id}" (${path}): missing asset file "${rel}" in ${record.assets}`);
     }
   }
@@ -277,9 +299,14 @@ export function businessDirectory(): Plugin {
           const host = request.headers.host ?? '';
           const { answer, assetDir } = await resolveDevBusinessHost(host, devSourceDirs);
 
+          if (isPrivateBusinessSourcePath(path)) {
+            response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+            response.end('Not found');
+            return;
+          }
+
           if (answer.kind === 'platform') {
-            if (path === '/_businesses' || path.startsWith('/_businesses/')
-              || path === '/business-assets' || path.startsWith(BUSINESS_ASSETS_PREFIX)) {
+            if (path === '/business-assets' || path.startsWith(BUSINESS_ASSETS_PREFIX)) {
               response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
               response.end('Not found');
               return;
@@ -324,7 +351,7 @@ export function businessDirectory(): Plugin {
           if (path.startsWith(BUSINESS_ASSETS_PREFIX)) {
             const rel = businessAssetRelativePath(path);
             const file = rel && assetDir ? resolve(assetDir, rel) : null;
-            if (!file || !assetDir || (!file.startsWith(assetDir + '/') && file !== assetDir) || !(await exists(file))) {
+            if (!file || !assetDir || (!file.startsWith(assetDir + '/') && file !== assetDir) || !(await isRegularFile(file))) {
               response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
               response.end('Not found');
               return;

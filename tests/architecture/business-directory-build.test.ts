@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { createServer } from 'vite';
 import { buildBusinessDirectory, resolveDevBusinessHost } from '../../scripts/business-directory';
 import { auditPublicAssets } from '../../scripts/security-build';
 
@@ -102,6 +103,23 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
     );
   });
 
+  // 3b. Asset pointing to a directory instead of a regular file
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(join(src, 'assets/dirlogo/studio/logo.png'), { recursive: true });
+    writeFileSync(join(src, 'dirlogo.json'), JSON.stringify({
+      schemaVersion: 1,
+      studio: { name: 'Directory Logo Co', logo: 'asset:studio/logo.png' },
+    }));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'dirlogo', status: 'active', name: 'Directory Logo Co', agreement: ['studio'], profile: 'dirlogo.json', assets: 'assets/dirlogo/' }],
+    }));
+    await assert.rejects(
+      () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+      (error: Error) => /dirlogo/.test(error.message) && /studio\.logo/.test(error.message),
+    );
+  });
+
   // 4. Platform-only agreement key
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
@@ -170,4 +188,45 @@ test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 
       (error: Error) => /shared/.test(error.message) && /B38/.test(error.message),
     );
   });
+});
+
+test('Vite dev middleware chain enforces business routing before API and static handlers (D13)', async () => {
+  const server = await createServer({
+    configFile: resolve('vite.config.ts'),
+    server: { port: 0, strictPort: false, hmr: false },
+    logLevel: 'silent',
+  });
+  await server.listen();
+  try {
+    const address = server.httpServer?.address();
+    assert.ok(address && typeof address === 'object');
+    const port = address.port;
+
+    // Business host /api/design-images must be 404 (never reaches designImageDev).
+    const apiRes = await fetch(`http://joinery.localhost:${port}/api/design-images`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(apiRes.status, 404, 'business host /api/design-images must return 404 before designImageDev');
+
+    // Raw studio source files must be 404 on both business and platform hosts (D13).
+    for (const url of [
+      `http://joinery.localhost:${port}/tests/fixtures/businesses/kitchen-studio.json`,
+      `http://joinery.localhost:${port}/businesses/directory.json`,
+      `http://localhost:${port}/businesses/directory.json`,
+      `http://localhost:${port}/tests/fixtures/businesses/joinery.json`,
+      `http://joinery.localhost:${port}/llms.txt`,
+    ]) {
+      const res = await fetch(url);
+      assert.equal(res.status, 404, `${url} must return 404`);
+    }
+
+    // Business host root still serves the studio page.
+    const pageRes = await fetch(`http://joinery.localhost:${port}/`);
+    assert.equal(pageRes.status, 200);
+    assert.match(await pageRes.text(), /<title>Atelier du Bois<\/title>/);
+  } finally {
+    await server.close();
+  }
 });

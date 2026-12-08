@@ -57,7 +57,17 @@ export function specFromLink(hash: string): unknown {
 const list = (items: readonly { id: string; description: string }[]) => items.map(t => `- \`${t.id}\`: ${t.description}`).join('\n');
 
 /** The guide, with every allowed name read from the registries. */
-export function agentGuide(): string {
+export function agentGuide({ priceEstimates = true }: { readonly priceEstimates?: boolean } = {}): string {
+  const inspectLine = priceEstimates
+    ? '- `inspect(spec?, currency?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,\n'
+      + '  every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,\n'
+      + '  assembly hours) and the price built yourself, cut and drilled, or built and fitted, in `"pln"`, `"eur"` or `"usd"`.'
+    : '- `inspect(spec?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,\n'
+      + '  every finding (manufacturing, drilling, loads) with why and its fixes, and the passport (parts, sheets, holes, hardware, weight,\n'
+      + '  assembly hours).';
+  const inspectStep = priceEstimates
+    ? '4. `inspect` it before you give it to the person: it should be `ready`, and the person may want the price.'
+    : '4. `inspect` it before you give it to the person: it should be `ready`.';
   return `# FurniDraw: guide for AI agents
 
 Design a room and fitted wardrobes for a person by describing the result as a design spec (JSON).
@@ -81,9 +91,7 @@ Example, a 240 cm wardrobe in a bedroom for 30 shirts and 10 pairs of shoes:
   In a browser without 3D (WebGL) nothing is shown: the result has \`shown: false\` and a \`link\` for the person.
 - \`describe()\`: the report of the design the editor shows now (without 3D, of the last design built).
 - \`link(spec)\`: a URL that opens this design in the editor; give it to the person.
-- \`inspect(spec?, currency?)\`: the design check of a spec (or, without one, of the design shown now): \`ready\` to build or not,
-  every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,
-  assembly hours) and the price built yourself, cut and drilled, or built and fitted, in \`"pln"\`, \`"eur"\` or \`"usd"\`.
+${inspectLine}
 
 Without JavaScript, give a link instead (above): \`#spec=\` with the JSON, URL-encoded, or base64url as \`link(spec)\` makes.
 
@@ -93,7 +101,7 @@ Without JavaScript, give a link instead (above): \`#spec=\` with the JSON, URL-e
    wall, heights at points along it); and what the person wants to store, with counts.
 2. Write a spec, \`check\` it, fix every problem (each has a \`path\` and says what to do), then \`build\` it.
 3. Read the report: gaps, what each wardrobe holds of what was asked, warnings. Adjust and build again.
-4. \`inspect\` it before you give it to the person: it should be \`ready\`, and the person may want the price.
+${inspectStep}
 
 ## Conventions
 - Centimetres. Walls are numbered from 1: 1 is the back (the wardrobe wall), 2 right, 3 front, 4 left.
@@ -187,7 +195,7 @@ export function createAgentApi(
   };
   const api = {
     version: 1,
-    help: () => refused('design_guide') ?? (once('help'), agentGuide()),
+    help: () => refused('design_guide') ?? (once('help'), agentGuide({ priceEstimates: getFeatures().on('price-estimates') })),
     schema: designSpecJsonSchema,
     example: () => structuredClone(EXAMPLE_SPEC),
     check: (spec: unknown) => {
@@ -259,8 +267,11 @@ export function registerWebMcpTools(
     { name: 'build_design', description: 'Builds a design spec and shows it in the editor (the person can undo it); returns the report or the problems.', inputSchema: spec, execute: (input: unknown) => reply(api.build(input)) },
     { name: 'describe_design', description: 'Reports the design the editor shows now: walls, ceilings, wardrobes, gaps, what they hold, warnings.', inputSchema: none, execute: () => reply(api.describe()) },
     { name: 'design_link', description: 'A URL that opens a design spec in the editor.', inputSchema: spec, execute: (input: unknown) => reply(api.link(input)) },
-    { name: 'inspect_design', description: 'The design check of the design shown now: ready to build or not, every finding with its fix, '
-      + 'parts, sheets, weight and assembly time, and the price three ways (yourself, cut and drilled, built and fitted).', inputSchema: none, execute: () => reply(api.inspect()) },
+    { name: 'inspect_design', description: features.on('price-estimates')
+      ? 'The design check of the design shown now: ready to build or not, every finding with its fix, '
+        + 'parts, sheets, weight and assembly time, and the price three ways (yourself, cut and drilled, built and fitted).'
+      : 'The design check of the design shown now: ready to build or not, every finding with its fix, '
+        + 'parts, sheets, weight and assembly time.', inputSchema: none, execute: () => reply(api.inspect()) },
   ].filter(tool => features.agentTool(tool.name));
   try { for (const tool of tools) context.registerTool(tool); return true; } catch { return false; }
 }

@@ -143,6 +143,9 @@ test('Worker routes business, suspended, unknown and platform hosts according to
       assert.match(html, /\/business-assets\/studio\/atelier-du-bois\.png/);
       assert.match(html, /<script type="application\/json" id="fd-business">/);
       assert.ok(res.headers.get('Content-Security-Policy'));
+      const reportOnly = res.headers.get('Content-Security-Policy-Report-Only') ?? '';
+      assert.ok(reportOnly.includes("default-src 'self'"), 'business page keeps CSP directives');
+      assert.ok(!reportOnly.includes('report-uri'), 'business page omits /api/security/csp-report reporting');
     }
 
     const manifestRes = await worker.fetch(new Request('https://joinery.studio.furnidraw.com/manifest.json'), env);
@@ -177,8 +180,10 @@ test('Worker routes business, suspended, unknown and platform hosts according to
     assert.match(ksHtml, /style="--acc:#b45309"/);
     assert.match(ksHtml, /data:image\/svg\+xml,/);
 
-    // Marketing pages, /api/*, and /_businesses/* are 404 on a business host; non-HTML chunks pass through.
+    // Marketing pages, /llms.txt, /sitemap.xml, /api/*, and /_businesses/* are 404 on a business host; non-HTML chunks pass through.
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/guides/'), env)).status, 404);
+    assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/llms.txt'), env)).status, 404);
+    assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/sitemap.xml'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/api/credits'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/_businesses/index.json'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/assets/chunk.js'), env)).status, 200);
@@ -206,6 +211,7 @@ test('Worker routes business, suspended, unknown and platform hosts according to
       assert.equal(await actual.text(), await expected.text(), `platform ${path} body`);
       assert.equal(actual.headers.get('Content-Type'), expected.headers.get('Content-Type'), `platform ${path} content-type`);
       assert.equal(actual.headers.get('Content-Security-Policy'), expected.headers.get('Content-Security-Policy'), `platform ${path} CSP`);
+      assert.ok((actual.headers.get('Content-Security-Policy-Report-Only') ?? '').includes('report-uri /api/security/csp-report'), `platform ${path} keeps CSP reporting`);
     }
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/_businesses/index.json'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://furnidraw.com/business-assets/studio/atelier-du-bois.png'), env)).status, 404);

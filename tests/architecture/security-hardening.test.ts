@@ -118,7 +118,7 @@ test('static and API responses share security headers, with full CSP staged as r
   const file = await readFile('public/_headers', 'utf8');
   const env = { ...imageEnv, API_RATE_LIMITER: allowed, ASSETS: { async fetch() { return new Response('editor'); } } };
   for (const path of ['/', '/api/missing', '/.env']) {
-    const response = await worker.fetch(new Request('https://app.test' + path), env);
+    const response = await worker.fetch(new Request('https://furnidraw.com' + path), env);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
       assert.equal(response.headers.get(name), value); assert.ok(file.includes(`  ${name}: ${value}\n`));
     }
