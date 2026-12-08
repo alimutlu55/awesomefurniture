@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
 import { sessionAudience } from '../../src/app/audience';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
@@ -15,11 +16,13 @@ import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
 import { nextStep } from '../../src/domain/project/next-step';
 import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/domain/project/starter-design';
+import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import {
   contextualActions, furnitureMoreActionsFor, furnitureMoreFor, installationMoreActions, itemMoreActions,
   leafCountActions, makeViewActions, makeViewActionsFor, moreActionsFor, roomPieceMoreActions, studioMoreActions, wallMoreActions,
 } from '../../src/domain/wardrobe/contextual-actions.js';
 import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
 
@@ -248,4 +251,59 @@ test('architecture guard fails on unclassified action keys and panels', () => {
 
   const badDialog = parseSource('src/presentation/unknown/secret-modal.ts', 'export const m = \'<div role="dialog"></div>\';');
   assert.match(panelIssues('', [badDialog], declared.panels)[0] ?? '', /secret-modal\.ts/);
+});
+
+test('business fixtures resolve client and staff feature switches accurately', () => {
+  const loadFixture = (name: string) => {
+    const profile = parseBusinessProfile(JSON.parse(readFileSync(`tests/fixtures/businesses/${name}.json`, 'utf8')));
+    const resolved = resolveCatalog(profile, { business: name });
+    assert.ok(resolved.ok);
+    return resolved.catalog;
+  };
+
+  const minimal = loadFixture('minimal');
+  assert.equal(featureOn(minimal, 'auto-design', 'clients'), false);
+  assert.equal(featureOn(minimal, 'sketch', 'clients'), false);
+  assert.equal(featureOn(minimal, 'studio', 'clients'), false);
+  assert.equal(featureOn(minimal, 'ai-images', 'clients'), false);
+  assert.equal(featureOn(minimal, 'welcome', 'clients'), false);
+  assert.equal(featureOn(minimal, 'make', 'clients'), true);
+  assert.equal(featureOn(minimal, 'drawings', 'clients'), true);
+
+  const joinery = loadFixture('joinery');
+  for (const key of ['make', 'assembly', 'drawings', 'ai-images'] as const) {
+    assert.equal(featureOn(joinery, key, 'clients'), false, `joinery client ${key}`);
+    assert.equal(featureOn(joinery, key, 'staff'), true, `joinery staff ${key}`);
+  }
+  assert.equal(featureOn(joinery, 'studio', 'clients'), true);
+
+  const kitchen = loadFixture('kitchen-studio');
+  for (const key of ['credits', 'ai-images', 'drawings', 'auto-design', 'sketch'] as const) {
+    assert.equal(featureOn(kitchen, key, 'clients'), false, `kitchen-studio client ${key}`);
+    assert.equal(featureOn(kitchen, key, 'staff'), false, `kitchen-studio staff ${key}`);
+  }
+});
+
+test('designs keep switched-off feature data (room, sketch, stored revision) byte-for-byte', () => {
+  const built = buildFromSpec({
+    specVersion: 1,
+    room: { template: 'bedroom' },
+    wardrobes: [{ width: 110, height: 220, depth: 60, layout: { fill: 'empty', front: 'open' } }],
+  }, 'drawn');
+  assert.ok(built.ok);
+  const original = serializeProject(built.project);
+
+  const minimalProfile = parseBusinessProfile(JSON.parse(readFileSync('tests/fixtures/businesses/minimal.json', 'utf8')));
+  const resolved = resolveCatalog(minimalProfile, { business: 'minimal' });
+  assert.ok(resolved.ok);
+  const port = featuresPort(resolved.catalog, 'clients');
+  assert.equal(port.on('sketch'), false);
+  assert.equal(port.on('studio'), false);
+
+  const reopened = deserializeProject(original);
+  const scene = projectToScene(reopened);
+  assert.ok(scene && scene.studio && scene.wardrobes[0]);
+  assert.equal(designToSketch(scene.wardrobes[0].state).ok, true);
+  const resaved = serializeProject(sceneToProject(reopened, scene));
+  assert.equal(resaved, original);
 });

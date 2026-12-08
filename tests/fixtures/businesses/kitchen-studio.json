@@ -58,5 +58,19 @@
         "kitchen"
       ]
     }
+  },
+  "features": {
+    "auto-design": {
+      "clients": false,
+      "staff": false
+    },
+    "sketch": {
+      "clients": false,
+      "staff": false
+    },
+    "credits": {
+      "clients": false,
+      "staff": false
+    }
   }
 }
