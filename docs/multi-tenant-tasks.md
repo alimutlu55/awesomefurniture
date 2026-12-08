@@ -249,7 +249,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 
 | ID | Task | Part | Depends on | Size | Status |
 |---|---|---|---|---|---|
-| B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | — |
+| B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | Handoff ready |
 | B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `feature/business-studios`, 2026-12-07) |
 | B02 | Collection registry | 1 | B01 | M | Done (in `feature/business-studios`, 2026-12-07) |
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `feature/business-studios`, 2026-12-07) |
@@ -327,6 +327,8 @@ through, pointing at the task that now holds it.
 
 **Size** S, human-led · **Depends on** —
 
+**Handoff** [B00 real construction sheets](handoffs/B00-real-construction-sheets.md).
+
 B00 validates the platform against real workshop practices. Get at least one construction sheet before starting B08.
 Use the real sheets to add or replace sample fixtures.
 
@@ -341,11 +343,9 @@ Use the real sheets to add or replace sample fixtures.
   short gap list: each value mapped to a parameter, collection or method of this plan, or marked **not covered**.
 - Every *not covered* item becomes a change to this plan in the same pull request: a new parameter, item field or
   method, in the task where it belongs.
-- **Open question to settle from the sheets: solid wood.** Today a material is made on chipboard, MDF, HDF, compact or
-  glass (`engine/physics/substrate.ts`); there is no solid wood or plywood. Plywood behaves as a sheet board and is added
-  in B19. Solid wood is not one more entry: it moves with humidity, takes no edge banding and its strength depends on
-  the grain, which touches Make, the cutting list and the load checks. Record, per business, which parts (if any) are
-  solid wood. If carcass parts are, plan a task for it; if only fronts or worktops are, B19's materials may be enough.
+- **Open question to settle from the sheets: solid wood.** B19 added plywood to the material registry and load checks.
+  Record where each workshop uses solid wood. Structural solid wood needs its own plan for grain direction, humidity
+  movement, cut lists and load checks. Record front and worktop uses separately and assign any gaps to the relevant tasks.
 
 **Acceptance criteria.**
 - [ ] At least one real sheet is turned into a fixture and a gap list.
