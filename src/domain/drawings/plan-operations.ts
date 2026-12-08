@@ -5,7 +5,7 @@ import { drawerExtension } from '../wardrobe/drawer-runners';
 import { isKitchen } from '../furniture/furniture';
 import { type Item, type P, line } from './drawing';
 import { piecefronts, type Front } from './fronts';
-import { hinge, hingeFor } from '../wardrobe/hinges';
+import { resolveHinge } from '../wardrobe/hinges';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import { local } from './plan-symbols';
@@ -29,7 +29,7 @@ export const quarterArc = (at: (s: number, t: number) => P, hinge: number, front
 export function leafSwing(p: PlacedPiece, f: Front) {
   const d = p.design, at = (s: number, t: number) => local(p, s - d.w / 2, t + d.d / 2), right = f.hinge === 'right', hingeX = right ? f.x1 : f.x0;
   // An appliance's door opens on the appliance's own hinges: drawn square.
-  const glass = f.glass ?? getDecor(resolveMaterials(d).frontDecorId).category === 'glass_mirror', angle = f.label ? 90 : hinge(hingeFor(f, d, glass, p.sides)).angle;
+  const glass = f.glass ?? getDecor(resolveMaterials(d).frontDecorId).category === 'glass_mirror', angle = f.label ? 90 : resolveHinge(f, d, glass, p.sides).angle;
   const arc = swingArc(at, hingeX, 0, f.x1 - f.x0, right ? -1 : 1, angle), pivot = at(hingeX, 0);
   return { pivot, arc, angle, points: [pivot, ...arc] as readonly P[] };
 }

@@ -71,7 +71,7 @@ export interface Step {
   readonly n: number;
   readonly stage: Stage;
   readonly boards: readonly number[];
-  readonly fittings: readonly { kind: FittingKind; size?: string; qty: number }[];
+  readonly fittings: readonly { kind: FittingKind; size?: string; item?: string; qty: number }[];
   /** The fittings it adds, by their place in the piece's list. */
   readonly items: readonly number[];
 }
@@ -120,11 +120,11 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
   const hasSliding = steps.includes('sliding-leaves');
   for (const stage of order) {
     const mine = boards.map((_, i) => i).filter(i => steps[i] === stage).sort((a, b) => sequence.rank[a]! - sequence.rank[b]!);
-    const held = new Map<string, { kind: FittingKind; size?: string; qty: number }>(), items: number[] = [];
+    const held = new Map<string, { kind: FittingKind; size?: string; item?: string; qty: number }>(), items: number[] = [];
     fittings.forEach((f, i) => {
       if (fittingStep(f, i) !== stage) return;
-      const key = f.kind + (f.size ?? ''), line = held.get(key);
-      if (line) line.qty++; else held.set(key, { kind: f.kind, ...(f.size ? { size: f.size } : {}), qty: 1 });
+      const key = f.kind + '|' + (f.size ?? '') + '|' + (f.item ?? ''), line = held.get(key);
+      if (line) line.qty++; else held.set(key, { kind: f.kind, ...(f.size ? { size: f.size } : {}), ...(f.item ? { item: f.item } : {}), qty: 1 });
       items.push(i);
     });
     const demonstration = hasSliding && (stage === 'sliding-hang' || stage === 'sliding-adjust' || stage === 'sliding-test');
@@ -135,14 +135,15 @@ export function assemblySteps(boards: readonly Board[], fittings: readonly Fitti
 }
 
 /** The buy list: every piece of hardware, counted, with the boards it goes to. */
-export interface BuyLine { readonly kind: FittingKind; readonly size?: string; readonly qty: number; readonly boards: readonly number[] }
+export interface BuyLine { readonly kind: FittingKind; readonly size?: string; readonly item?: string; readonly qty: number; readonly boards: readonly number[] }
 export function buyList(fittings: readonly Fitting[]): BuyLine[] {
-  const lines = new Map<string, { kind: FittingKind; size?: string; qty: number; boards: Set<number> }>();
+  const lines = new Map<string, { kind: FittingKind; size?: string; item?: string; qty: number; boards: Set<number> }>();
   for (const f of fittings) {
-    const key = f.kind + '|' + (f.size ?? ''), line = lines.get(key) ?? { kind: f.kind, ...(f.size ? { size: f.size } : {}), qty: 0, boards: new Set<number>() };
+    const key = f.kind + '|' + (f.size ?? '') + '|' + (f.item ?? ''), line = lines.get(key)
+      ?? { kind: f.kind, ...(f.size ? { size: f.size } : {}), ...(f.item ? { item: f.item } : {}), qty: 0, boards: new Set<number>() };
     line.qty++; f.boards.forEach(b => line.boards.add(b)); lines.set(key, line);
   }
-  return [...lines.values()].map(l => ({ kind: l.kind, ...(l.size ? { size: l.size } : {}), qty: l.qty, boards: [...l.boards] }));
+  return [...lines.values()].map(l => ({ kind: l.kind, ...(l.size ? { size: l.size } : {}), ...(l.item ? { item: l.item } : {}), qty: l.qty, boards: [...l.boards] }));
 }
 
 /** What must not be drilled as set out: two bores running into each other anywhere inside the board (side by side,

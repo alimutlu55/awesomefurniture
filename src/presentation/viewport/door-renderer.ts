@@ -9,7 +9,7 @@ import { handlePlacement, resolveHandle } from '../../domain/wardrobe/handles';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
-import { hinge, hingeFor } from '../../domain/wardrobe/hinges';
+import { resolveHinge } from '../../domain/wardrobe/hinges';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/make-hardware';
 import { slidingPart } from './drawer-slide';
@@ -112,7 +112,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             pull.position.set(at.x - (left ? area.x0 : area.x1), at.y, t / 2);
             pivot.add(pull);
         }
-        pivot.userData.t = (left ? -1 : 1) * hinge(hingeFor(area, design, leafGlass(design, area))).angle * Math.PI / 180;
+        pivot.userData.t = (left ? -1 : 1) * resolveHinge(area, design, leafGlass(design, area)).angle * Math.PI / 180;
         pivot.rotation.y = design.open ? pivot.userData.t : 0;
         group.add(pivot);
         pivots.push(pivot);
