@@ -1,0 +1,41 @@
+import type { BusinessProfile } from './business-profile';
+import { platformCatalog } from './platform-catalog';
+import { isProfileRecord } from './profile-shape';
+import { resolveCatalog, type Catalog } from './resolve-catalog';
+
+export interface CatalogSource {
+  readonly business: string;
+  readonly profile: BusinessProfile;
+}
+
+let installed: { readonly source: CatalogSource; readonly catalog: Catalog; readonly signature: string } | undefined;
+
+/** JSON profile objects compare by content. Array order still matters for ordered choices. */
+function signatureOf(source: CatalogSource): string {
+  return JSON.stringify(source, (_, value: unknown) =>
+    isProfileRecord(value) ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
+}
+
+export function installCatalog(source: CatalogSource): void {
+  const signature = signatureOf(source);
+  if (installed) {
+    if (signature === installed.signature) return;
+    throw new Error(`A different catalog is already installed for ${installed.source.business}`);
+  }
+  const { business, profile } = source;
+  const resolved = resolveCatalog(profile, { business });
+  if (resolved.ok === false) {
+    const problems = resolved.problems.map(({ path, message }) => `${path || 'profile'}: ${message}`);
+    throw new Error(`Invalid catalog: ${problems.join(', ')}`);
+  }
+  installed = { source: structuredClone(source), catalog: resolved.catalog, signature };
+}
+
+export function activeCatalog(): Catalog {
+  return installed?.catalog ?? platformCatalog();
+}
+
+/** The parsed profile and its business, ready to send to another runtime. */
+export function installedCatalogSource(): CatalogSource | undefined {
+  return installed && structuredClone(installed.source);
+}

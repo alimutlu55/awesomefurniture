@@ -9,7 +9,7 @@ let cached: Catalog | undefined;
 export function platformCatalog(): Catalog {
   if (cached) return cached;
   const result = resolveCatalog({ schemaVersion: CURRENT_PROFILE_VERSION }, { business: PUBLIC_BUSINESS });
-  if (!result.ok) {
+  if (result.ok === false) {
     throw new Error(`Invalid platform catalog: ${result.problems.map(({ path, message }) => `${path}: ${message}`).join(', ')}`);
   }
   cached = result.catalog;

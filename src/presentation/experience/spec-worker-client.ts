@@ -1,3 +1,4 @@
+import { installedCatalogSource } from '../../domain/catalog/active-catalog';
 import type { DesignSpec } from '../../domain/spec/design-spec';
 import { buildFromSpec, type SpecBuild } from '../../application/spec/build-from-spec';
 
@@ -9,9 +10,13 @@ const pending = new Map<number, (result: SpecBuild | null) => void>(), built = n
 
 function start(): Worker | null {
   if (worker !== undefined) return worker;
+  const catalog = installedCatalogSource();
+  if (!catalog) return null;
   try {
     worker = typeof Worker === 'function' ? new Worker(new URL('./spec-worker.ts', import.meta.url), { type: 'module' }) : null;
+    worker?.postMessage({ catalog });
   } catch {
+    worker?.terminate();
     worker = null;
   }
   if (worker) {
