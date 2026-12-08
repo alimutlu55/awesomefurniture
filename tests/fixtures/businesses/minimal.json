@@ -1,5 +1,8 @@
 {
   "schemaVersion": 1,
+  "studio": {
+    "name": "Minimal Dressing"
+  },
   "collections": {
     "materials": {
       "allow": [

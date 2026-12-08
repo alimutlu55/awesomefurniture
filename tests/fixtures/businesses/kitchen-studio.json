@@ -1,5 +1,9 @@
 {
   "schemaVersion": 1,
+  "studio": {
+    "name": "Nordic Kitchen Studio",
+    "accent": "#b45309"
+  },
   "parameters": {
     "plinthHeight": {
       "defaults": {

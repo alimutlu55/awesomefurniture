@@ -8,10 +8,11 @@ registers something the plan expects a fixture to exercise, add its values to th
   `asset:` textures, an own hinge (`blum-110`, 40 mm cup, 16–22 mm doors) and an own handle (`oak-bar`) with pictures,
   per-kind material defaults, retirement, and client-off / staff-on feature switches
   (`make`, `assembly`, `drawings`, `ai-images`).
-- `kitchen-studio.json` offers only kitchens, narrows the kitchen unit and preset libraries, changes the plinth height,
+- `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
+  offers only kitchens, narrows the kitchen unit and preset libraries, changes the plinth height,
   offers a small choice of materials and handles, and switches `credits` (disabling `ai-images` and `drawings`),
   `auto-design` and `sketch` off.
-- `minimal.json` uses wardrobes as the current stand-in for dressings. It offers one material per wardrobe zone,
+- `minimal.json` sets a studio name and uses wardrobes as the current stand-in for dressings. It offers one material per wardrobe zone,
   one handle, one handle finish and one front style, with explicit defaults, and switches `auto-design`, `sketch`,
   `ai-images`, `studio` and `welcome` off. The material for the carcass also serves the fronts and drawers.
 
