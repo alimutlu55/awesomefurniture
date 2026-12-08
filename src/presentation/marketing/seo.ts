@@ -1,8 +1,9 @@
+import { SITE_ORIGIN } from '../../domain/business/business-host';
 import { homePath, languages } from './translations';
 import type { MarketingCopy } from './copy';
 import type { Guide } from './guides';
 
-export const siteOrigin = 'https://furnidraw.com';
+export const siteOrigin = SITE_ORIGIN;
 export const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll("'", '&#39;');
 export const jsonLd = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');

@@ -1,0 +1,76 @@
+import { PUBLIC_BUSINESS } from '../catalog/platform-catalog';
+
+export const SITE_ORIGIN = 'https://furnidraw.com';
+
+const PRIMARY_HOST = new URL(SITE_ORIGIN).hostname;
+
+/** Hosts that always serve FurniDraw's own public app and marketing site. */
+export const PLATFORM_HOSTS: ReadonlySet<string> = new Set([
+  PRIMARY_HOST,
+  `www.${PRIMARY_HOST}`,
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+]);
+
+const RESERVED_BUSINESS_IDS: ReadonlySet<string> = new Set([PUBLIC_BUSINESS]);
+
+/** Lowercase letters, digits and single hyphens, 1–40 characters (never leading, trailing or double hyphen). */
+const BUSINESS_ID_PATTERN = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,39}$/;
+
+export type BusinessHostMatch =
+  | { readonly kind: 'platform' }
+  | { readonly kind: 'business'; readonly id: string }
+  | { readonly kind: 'unknown' };
+
+function stripPort(raw: string): string | null {
+  const value = raw.trim().toLowerCase();
+  if (!value || /\s/.test(value)) return null;
+  if (value.startsWith('[')) {
+    const end = value.indexOf(']');
+    if (end === -1) return null;
+    const rest = value.slice(end + 1);
+    if (rest && !/^:\d+$/.test(rest)) return null;
+    return value.slice(0, end + 1);
+  }
+  const colon = value.indexOf(':');
+  if (colon === -1) return value;
+  const port = value.slice(colon + 1);
+  return /^\d+$/.test(port) ? value.slice(0, colon) : null;
+}
+
+function matchSingleLabel(hostname: string, suffix: string): string | null {
+  const dotSuffix = `.${suffix}`;
+  if (!hostname.endsWith(dotSuffix)) return null;
+  const label = hostname.slice(0, -dotSuffix.length);
+  if (!label || label.includes('.')) return null;
+  if (!BUSINESS_ID_PATTERN.test(label) || RESERVED_BUSINESS_IDS.has(label)) return null;
+  return label;
+}
+
+export function isValidBusinessId(id: string): boolean {
+  return BUSINESS_ID_PATTERN.test(id) && !RESERVED_BUSINESS_IDS.has(id);
+}
+
+/**
+ * Maps an HTTP Host header to either the public platform, a candidate business id, or unknown.
+ * Pure: does not consult the directory.
+ */
+export function businessHost(host: string, baseDomain = ''): BusinessHostMatch {
+  const hostname = stripPort(host);
+  if (!hostname) return { kind: 'unknown' };
+
+  if (PLATFORM_HOSTS.has(hostname)) return { kind: 'platform' };
+  if (hostname.endsWith('.workers.dev') && hostname.length > '.workers.dev'.length) {
+    return { kind: 'platform' };
+  }
+
+  const normalizedBase = baseDomain.trim().toLowerCase().replace(/^\.+|\.+$/g, '');
+  const suffixes = normalizedBase ? ['localhost', normalizedBase] : ['localhost'];
+  for (const suffix of suffixes) {
+    const id = matchSingleLabel(hostname, suffix);
+    if (id) return { kind: 'business', id };
+  }
+
+  return { kind: 'unknown' };
+}
