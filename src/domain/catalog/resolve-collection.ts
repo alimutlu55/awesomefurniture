@@ -37,10 +37,13 @@ export interface ResolvedCollection<T> {
   readonly known: readonly CollectionEntry<T>[];
   /** The allowed platform items, then the business's own, minus the retired. Registry order, then own order. */
   readonly offered: readonly CollectionEntry<T>[];
+  /** Known items retired from `offered`. They stay known so saved designs keep opening. */
+  readonly retired: readonly CollectionEntry<T>[];
   /** An item by id, offered or not. */
   get(id: string): CollectionEntry<T> | undefined;
   isKnown(id: string): boolean;
   isOffered(id: string): boolean;
+  isRetired(id: string): boolean;
   /** The id a new piece of this kind starts with in a slot; undefined where the slot has none. */
   defaultFor(slot: string, kind: string): string | undefined;
   /** Whether the profile chose this default. Inherited defaults already live on the new piece. */
@@ -192,6 +195,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   }
 
   if (problems.length > 0) return { ok: false, problems };
+  const retiredEntries = known.filter(entry => retired.has(entry.id));
   const frozenDefaults = deepFreeze(defaults);
   return {
     ok: true,
@@ -199,9 +203,11 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       key: collection.key,
       known: Object.freeze(known),
       offered: Object.freeze(offered),
+      retired: Object.freeze(retiredEntries),
       get: (id: string) => byId.get(id),
       isKnown: (id: string) => byId.has(id),
       isOffered: (id: string) => offeredIds.has(id),
+      isRetired: (id: string) => retired.has(id),
       defaultFor: (slot: string, kind: string) => frozenDefaults[slot]?.[kind],
       hasBusinessDefault: (slot: string, kind: string) => businessDefaults[slot]?.has(kind) ?? false,
     }),

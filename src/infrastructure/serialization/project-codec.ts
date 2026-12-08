@@ -157,7 +157,7 @@ function buildWardrobeSchema(known: KnownItems) {
   if ((cabinet.product === 'kitchen') !== (cabinet.unit !== undefined)) fail('A kitchen cabinet names its unit, and only a kitchen cabinet has one.');
   if (cabinet.product === 'kitchen' && cabinet.piecePreset) fail('A kitchen cabinet uses its unit for its fitting context.');
   if (cabinet.materials?.worktopDecorId && cabinet.product !== 'kitchen') fail('Only kitchen furniture has a worktop decor.');
-  if (cabinet.fronts) for (const problem of frontsProblems(cabinet.fronts, cabinet.sections.length)) fail(problem);
+  if (cabinet.fronts) for (const problem of frontsProblems(cabinet.fronts, cabinet.sections.length, known)) fail(problem);
   if (cabinet.editorLayout) {
     const n=cabinet.sections.length, weights=cabinet.editorLayout.weights;
     if(n<1 || n>6) fail('An editor wardrobe must have between one and six sections.');

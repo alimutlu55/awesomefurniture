@@ -76,7 +76,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
       finish: collectionId(known, 'handle-finishes').describe('Its finish: ' + HANDLE_FINISH_DEFS.map(f => `"${f.key}" (${f.name})`).join(', ')).optional(),
     }).describe('Its handles; left out, a 128 mm bar').optional(),
   }).superRefine((w, context) => {
-    if (w.fronts) for (const message of frontsProblems(w.fronts)) context.addIssue({ code: 'custom', path: ['fronts'], message });
+    if (w.fronts) for (const message of frontsProblems(w.fronts, undefined, known)) context.addIssue({ code: 'custom', path: ['fronts'], message });
     const kind = w.handle?.kind ?? 'bar';
     const def: HandleDef = known.get('handles', kind)?.item ?? handleKind(kind);
     const sizes = def.sizes as readonly HandleSize[];
