@@ -129,7 +129,8 @@ profile default changes affect future pieces.
 - **Closed lists.** A list a business could narrow or extend belongs in a registry. Read choices from the registry
   and let saved designs carry catalog item IDs. For a list that describes platform geometry or a format
   discriminator, explain its purpose under `platform` in `scripts/closed-lists.json`. Legacy lists awaiting migration
-  record `collection` and the plan task under `opens`.
+  record `collection` and the plan task under `opens`. The guard verifies the collection key against the registry
+  or its recorded migration task.
 
 `scripts/architecture-baseline.json` holds the allowances for all three ratchets. Lower or remove an allowance
 as a use disappears. Planned constants and closed collection entries can only be removed. Remove stale

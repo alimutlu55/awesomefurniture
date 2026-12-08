@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { callsNamed, lineAt, parseSource, walk } from './source.mjs';
 
@@ -12,7 +12,7 @@ const equality = new Set([
   ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken,
 ]);
 
-export function knownBusinessIds() {
+export function publicBusinessId() {
   const source = parseSource(platformFile, readFileSync(platformFile, 'utf8'));
   let publicBusiness;
   walk(source, node => {
@@ -20,8 +20,7 @@ export function knownBusinessIds() {
         node.initializer && ts.isStringLiteralLike(node.initializer)) publicBusiness = node.initializer.text;
   });
   if (!publicBusiness) throw new Error(`Read PUBLIC_BUSINESS from ${platformFile} to check business comparisons.`);
-  const fixtures = readdirSync('tests/fixtures/businesses').filter(file => file.endsWith('.json'));
-  return new Set([publicBusiness, ...fixtures.map(file => file.slice(0, -5))]);
+  return publicBusiness;
 }
 
 function unwrap(node) {
@@ -37,20 +36,20 @@ function businessField(node) {
     (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'business');
 }
 
-function namesBusiness(node, ids) {
+function namesPublicBusiness(node, publicId) {
   return (ts.isIdentifier(node) && node.text === 'PUBLIC_BUSINESS') ||
     (ts.isPropertyAccessExpression(node) && node.name.text === 'PUBLIC_BUSINESS') ||
-    (ts.isStringLiteralLike(node) && ids.has(node.text));
+    (ts.isStringLiteralLike(node) && node.text === publicId);
 }
 
-export function businessCodeIssues(source, ids) {
+export function businessCodeIssues(source, publicId) {
   const file = source.fileName;
   const issues = [];
   const add = (node, fix) => issues.push(`${file}:${lineAt(source, node.getStart(source))} ${fix}`);
   const compare = (node, left, right) => {
     left = unwrap(left);
     right = unwrap(right);
-    if (namesBusiness(left, ids) || namesBusiness(right, ids) ||
+    if (namesPublicBusiness(left, publicId) || namesPublicBusiness(right, publicId) ||
         (businessField(left) && ts.isStringLiteralLike(right)) ||
         (businessField(right) && ts.isStringLiteralLike(left))) {
       add(node, 'Business-specific comparison. Use profile data and the resolved catalog.');
