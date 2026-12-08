@@ -63,6 +63,8 @@ export interface Fitting {
   readonly boards: readonly number[];
   /** Its size as sold, millimetres ("7 × 50", "550"); absent when it has one size. */
   readonly size?: string;
+  /** The catalog item id for collection-backed fittings (hinges, handles). */
+  readonly item?: string;
 }
 /** Where one board's edge meets another's face. */
 export interface Joint { readonly face: number; readonly edge: number; readonly axis: Axis; readonly plane: number; readonly side: 1 | -1 }

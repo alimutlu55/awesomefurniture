@@ -7,11 +7,10 @@ import { interiorFloorOf, RAIL_DROP } from '../wardrobe/carcass';
 import { cabinetDoorLeaves, leafGlass } from '../wardrobe/door-layout';
 import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
-import type { HingeKind } from '../wardrobe/hinges';
 import { fitting, hasTrait, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, fullHeightFridgeHousing,
-  hingedLeaves, itemHingeSide, kitchenFrontRect, kitchenHinge, shelfHeights } from '../kitchen/kitchen-fronts';
+  hingedLeaves, itemHingeSide, kitchenFrontRect, shelfHeights } from '../kitchen/kitchen-fronts';
 import { cargoPulloutGeometry, type CargoPullout } from '../kitchen/cargo-pullout';
 import { isKitchen } from '../furniture/furniture';
 import { type FaceWidth } from '../kitchen/corner-widths';
@@ -30,7 +29,9 @@ export interface Front extends Box {
   /** A wardrobe door: how many leaves hang side by side in its opening. */
   readonly of?: number | undefined;
   /** The hinge set for it (HINGES); absent: chosen for it (hingeFor). */
-  readonly hingeKind?: HingeKind | undefined;
+  readonly hingeKind?: string | undefined;
+  /** A blind-corner door leaf: takes the corner hinge rule. */
+  readonly corner?: boolean | undefined;
   /** A wardrobe door: the bay it closes. */
   readonly bay?: number | undefined;
   /** A wardrobe door: its own decor, when it has one (front-styles LeafSettings.decor). */
@@ -115,11 +116,11 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
         const mech = cornerPulloutGeometry(cx, pos.y0, pos.w, it.h, design.d, blind, doorSide);
         if (faceWidths.some(s => s.strip)) {
           for (const s of faceWidths) fronts.push({ x0: Math.max(r.x0, s.from), x1: Math.min(r.x1, s.to), y0: r.y0, y1: r.y1,
-            opens: s.covered || s.strip ? 'fixed' : 'side', hinge: door.hinge, hingeKind: kitchenHinge(it.k), ...(s.strip ? { installation: true } : {}),
+            opens: s.covered || s.strip ? 'fixed' : 'side', hinge: door.hinge, corner: true, ...(s.strip ? { installation: true } : {}),
             name: s.strip ? 'Corner installation strip' : s.covered ? 'Corner blind panel' : 'Corner pull-out door' });
         } else {
           fronts.push({ ...blind, y0: r.y0, y1: r.y1, opens: 'fixed', name: 'Corner blind panel' });
-          fronts.push({ ...door, y0: r.y0, y1: r.y1, opens: 'side', name: 'Corner pull-out door', hingeKind: kitchenHinge(it.k) });
+          fronts.push({ ...door, y0: r.y0, y1: r.y1, opens: 'side', name: 'Corner pull-out door', corner: true });
         }
         inside.push({ kind: 'box', x0: mech.post.x0, x1: mech.post.x1, y0: mech.post.y0, y1: mech.post.y1 });
         for (const t of mech.trays) {

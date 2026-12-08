@@ -6,6 +6,7 @@
  * another file.
  */
 import { HINGE_ENTRY, PLATE_ENTRY } from '../hardware/hinges-hardware';
+import type { FurnitureKind } from '../furniture/furniture-module';
 import { hasTrait } from './fittings';
 import type { EditorDesign } from './editor-design';
 
@@ -19,6 +20,8 @@ export interface HingePlate { readonly pitch: number; readonly line: number; rea
 
 export interface HingeDef {
   readonly key: string;
+  /** The platform job this hinge performs (standard, wide, widest, zero, thick, glass, corner). */
+  readonly role: HingeRole;
   readonly name: string;
   /** How Make's buy list sizes it (a hinge "110°"). */
   readonly size: string;
@@ -43,9 +46,11 @@ const PLATE: HingePlate = {
 };
 
 export type HingeKind = 'standard' | 'wide' | 'widest' | 'zero' | 'thick' | 'glass' | 'corner';
+export type HingeRole = HingeKind;
 
 export const HINGES: readonly (HingeDef & { readonly key: HingeKind })[] = (HINGE_ENTRY.variants ?? []).map(v => ({
   key: v.key as HingeKind,
+  role: v.key as HingeRole,
   name: v.name,
   size: v.sizeLabel,
   angle: v.angleDeg ?? 110,
@@ -65,19 +70,97 @@ export interface SideRoom { readonly left: number; readonly right: number }
 /** A door hinged at a cabinet's end with less room than this beside it opens wider, so it clears the wall or piece. Cm. */
 export const TIGHT_SIDE = (HINGE_ENTRY.rules.clearanceMm.side ?? 100) / 10;
 
+export interface HingeLeaf {
+  readonly hingeKind?: string | undefined;
+  readonly hinge?: 'left' | 'right' | undefined;
+  readonly bay?: number | undefined;
+  readonly corner?: boolean | undefined;
+  readonly x0: number;
+  readonly x1: number;
+}
+
+export interface HingeRule {
+  readonly role: HingeRole;
+  readonly slot: string;
+  readonly label: string;
+  readonly kinds: (kind: FurnitureKind) => boolean;
+  readonly applies: (leaf: HingeLeaf, design: Pick<EditorDesign, 'w' | 'secs'>, glass: boolean, room?: SideRoom) => boolean;
+}
+
+const GLASS_ROLE = (HINGE_ENTRY.rules.exclusions?.find(e => e.material === 'glass')?.fallbackVariant ?? 'glass') as HingeRole;
+
 /**
- * The hinge a door leaf hangs on: the kind set for it; a glass door's clamp hinge; a zero-protrusion hinge when its bay
- * holds something that pulls out (drawers and pull-outs must slide past the open door); a 155° hinge when it hinges at
- * the cabinet's end with less than TIGHT_SIDE beside it; else the standard 110°. `leaf.bay` is a wardrobe door's bay.
+ * The ordered rules that pick a door's hinge role: blind corner, glass/mirror clamp, zero-protrusion over pull-outs,
+ * wide against a wall or neighbour, else standard. Read by `hingeFor` and by the `hinges` collection's slots.
  */
-export function hingeFor(leaf: { readonly hingeKind?: string | undefined; readonly hinge?: 'left' | 'right' | undefined; readonly bay?: number | undefined; readonly x0: number; readonly x1: number },
-  design: Pick<EditorDesign, 'w' | 'secs'>, glass: boolean, room?: SideRoom): HingeKind {
+export const HINGE_RULES: readonly HingeRule[] = [
+  {
+    role: 'corner',
+    slot: 'corner',
+    label: 'Beside a blind corner',
+    kinds: kind => kind === 'kitchen',
+    applies: leaf => !!leaf.corner,
+  },
+  {
+    role: GLASS_ROLE,
+    slot: 'glass',
+    label: 'Glass and mirror doors',
+    kinds: () => true,
+    applies: (_leaf, _design, glass) => glass,
+  },
+  {
+    role: 'zero',
+    slot: 'pull-outs',
+    label: 'Doors with pull-outs behind',
+    kinds: () => true,
+    applies: (leaf, design) => leaf.bay !== undefined && !!design.secs[leaf.bay]?.some(it => hasTrait(it.k, 'pullout')),
+  },
+  {
+    role: 'wide',
+    slot: 'by-a-wall',
+    label: 'Doors against a wall or a neighbour',
+    kinds: () => true,
+    applies: (leaf, design, _glass, room) => {
+      const side = leaf.hinge ?? 'left';
+      const atEnd = side === 'left' ? leaf.x0 < 2 : leaf.x1 > design.w - 2;
+      return !!room && atEnd && room[side] < TIGHT_SIDE;
+    },
+  },
+  {
+    role: DEFAULT_HINGE,
+    slot: 'doors',
+    label: 'Other doors',
+    kinds: () => true,
+    applies: () => true,
+  },
+];
+
+/**
+ * The hinge role a door leaf takes: the kind set for it if it is a platform role; else the first matching rule in
+ * `HINGE_RULES`. `leaf.bay` is a wardrobe door's bay.
+ */
+export function hingeFor(leaf: HingeLeaf, design: Pick<EditorDesign, 'w' | 'secs'>, glass: boolean, room?: SideRoom): HingeKind {
   if (leaf.hingeKind && HINGE_KINDS.includes(leaf.hingeKind as HingeKind)) return leaf.hingeKind as HingeKind;
-  if (glass) return (HINGE_ENTRY.rules.exclusions?.find(e => e.material === 'glass')?.fallbackVariant ?? 'glass') as HingeKind;
-  if (leaf.bay !== undefined && design.secs[leaf.bay]?.some(it => hasTrait(it.k, 'pullout'))) return 'zero';
-  const side = leaf.hinge ?? 'left', atEnd = side === 'left' ? leaf.x0 < 2 : leaf.x1 > design.w - 2;
-  if (room && atEnd && room[side] < TIGHT_SIDE) return 'wide';
-  return DEFAULT_HINGE;
+  return HINGE_RULES.find(rule => rule.applies(leaf, design, glass, room))?.role ?? DEFAULT_HINGE;
+}
+
+/**
+ * The hinge definition a door leaf hangs on: the leaf's own `hingeKind` if set, else the piece's chosen hinge for the
+ * role `hingeFor` picks (`design.fronts.hinges[role]`), else that role's platform hinge.
+ */
+export function resolveHinge(
+  leaf: HingeLeaf,
+  design: Pick<EditorDesign, 'w' | 'secs' | 'fronts'>,
+  glass: boolean,
+  room?: SideRoom,
+): HingeDef {
+  if (leaf.hingeKind) {
+    const explicit = HINGES.find(h => h.key === leaf.hingeKind);
+    if (explicit) return explicit;
+  }
+  const role = hingeFor(leaf, design, glass, room);
+  const byRole = (design.fronts as { readonly hinges?: Partial<Record<HingeRole, string>> } | undefined)?.hinges;
+  return hinge(byRole?.[role] ?? role);
 }
 
 const THRESHOLDS = HINGE_ENTRY.rules.quantityByHeightMm ?? [[900, 2], [1600, 3], [2000, 4], [Infinity, 5]];

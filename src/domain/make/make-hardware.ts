@@ -19,7 +19,7 @@ import { fitting, FITTING_HARDWARE_KEYS, type FittingHardware } from '../wardrob
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
 import type { DrawerBox } from './drawer-box';
-import { hinge as hingeOf, hingeFor, staggerHingeStations } from '../wardrobe/hinges';
+import { resolveHinge, staggerHingeStations } from '../wardrobe/hinges';
 import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
 import { doorFit } from '../wardrobe/door-layout';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
@@ -103,9 +103,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       const hinge = f.hinge ?? 'left', edgeX = hinge === 'left' ? b.x0 : b.x1, { left, right } = uprightsAround(boards, hinge === 'left' ? edgeX + 3 : edgeX - 3, b.y0 + 10, h);
       // Under a slope the upright it hangs from can end below the door's top: hinges go along what they share.
       const post = hinge === 'left' ? left : right, edgeTop = Math.min(b.y1, post?.b.y1 ?? b.y1);
-      // The leaf's hinge (hingeFor: set, glass clamp, zero-protrusion, wide by a wall, else standard): its cup in the door
+      // The leaf's hinge (resolveHinge: set, corner, glass clamp, zero-protrusion, wide by a wall, else standard): its cup in the door
       // (none in glass) and its plate's two screws on the upright, a pitch apart on its System 32 line.
-      const kind = hingeOf(hingeFor(f, design, glass(b), piece.sides)), { plate } = kind, pitch = plate.pitch / 10;
+      const kind = resolveHinge(f, design, glass(b), piece.sides), { plate } = kind, pitch = plate.pitch / 10;
       const face = post ? (hinge === 'left' ? post.b.x1 : post.b.x0) : 0, sign = hinge === 'left' ? -1 : 1, z = post ? post.b.z1 - plate.line / 10 : 0;
       // A partition with doors hinged on both faces (a pair either side of it): a plate whose screws would meet the other
       // face's, or a connector, inside the board steps one System 32 pitch along it.
@@ -120,7 +120,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
         if (kind.cup) holes.push({ board: i, kind: 'cup', at: cup, axis: 2, sign: 1, d: kind.cup.d, depth: kind.cup.depth, of: fittings.length });
         const crank = post ? (hinge === 'left' ? post.b.x1 - edgeX : edgeX - post.b.x0) * 10 : 16;
         const cranking = crank < -0.5 ? 'inset' : crank < 12 ? 'half-overlay' : 'full-overlay';
-        fittings.push({ kind: 'hinge', at: cup, axis: 2, boards: post ? [i, post.i] : [i], size: kind.size, purpose: cranking });
+        fittings.push({ kind: 'hinge', at: cup, axis: 2, boards: post ? [i, post.i] : [i], size: kind.size, purpose: cranking, item: kind.key });
         if (!post) continue;
         for (const dy of [-pitch / 2, pitch / 2]) holes.push({ board: post.i, kind: 'plate', at: [face, y + dy, z], axis: 0, sign, ...plate.screw, of: fittings.length });
         fittings.push({ kind: 'plate', at: [face, y, z], axis: 0, boards: [post.i], size: crank < -0.5 && kind.key === 'zero' ? '9 mm' : '0 mm' });

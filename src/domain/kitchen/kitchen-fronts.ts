@@ -3,7 +3,6 @@ import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import { PANEL } from '../wardrobe/catalog.js';
 import { autoLeafCount } from '../wardrobe/door-layout';
 import type { DesignFronts, FrontRevealMm } from '../wardrobe/front-styles';
-import type { HingeKind } from '../wardrobe/hinges';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 /** Kitchen fronts read the front registries (front-styles.ts, hinges.ts, handles.ts) as wardrobes do. Their reveal, the
@@ -21,9 +20,6 @@ export function fullHeightFridgeHousing(design: EditorDesign): boolean {
     && item?.k === 'fridge' && !design.dividers.length && Math.abs(item.y ?? 0) < .05 && Math.abs(item.x ?? 0) < .05
     && (item.w === undefined || item.w >= design.w - 2 * PANEL - .05);
 }
-/** The hinge a kitchen fitting's door hangs on when it has its own: a corner pull-out's door, beside the blind panel,
- * takes the blind-corner hinge. Others are chosen as a wardrobe door's are (hingeFor). */
-export const kitchenHinge = (kind: string | undefined): HingeKind | undefined => kind === 'corner' ? 'corner' : undefined;
 
 /**
  * Where a kitchen fitting's front is: overlay fronts reach over the boards around them. A front at the unit's edge

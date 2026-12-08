@@ -11,7 +11,7 @@ import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { hinge, hingeFor, staggerHingeStations } from '../../domain/wardrobe/hinges';
+import { resolveHinge, staggerHingeStations } from '../../domain/wardrobe/hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
@@ -186,7 +186,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             mounted.position.set(at.x - (left ? area.x0 : area.x1), at.y, 0);
             pivot.add(mounted);
         }
-        const kindKey = hingeFor(area, design, leafGlass(design, area)), kind = hinge(kindKey), angle = kind.angle * Math.PI / 180;
+        const kind = resolveHinge(area, design, leafGlass(design, area)), kindKey = kind.key, angle = kind.angle * Math.PI / 180;
         const dir: 1 | -1 = left ? 1 : -1;
         const edgeXFromLeft = left ? area.x0 : area.x1;
         const uprightFaceFromLeft = uprightFaces(area.bay, left, edgeXFromLeft);

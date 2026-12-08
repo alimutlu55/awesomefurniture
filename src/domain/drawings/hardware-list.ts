@@ -26,7 +26,7 @@ import {
   VENT_GRILLE_ENTRY,
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
-import { HINGES } from '../wardrobe/hinges';
+import { HINGES, hinge } from '../wardrobe/hinges';
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -119,7 +119,7 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       slidingProfile: SLIDING_PROFILE_ENTRY.display.listLine.label,
     };
     for (const line of makePlacedPiece(p,pieces)?.buy ?? []) {
-      const def = line.kind === 'hinge' ? HINGES.find(h=>h.size===line.size) : undefined;
+      const def = line.kind === 'hinge' ? (line.item ? hinge(line.item) : HINGES.find(h => h.size === line.size)) : undefined;
       // A sliding leaf's pull is its own handle when the design's stands proud (sliding-doors.ts slidingPull).
       const size = line.kind === 'handle' && slides(d) && line.size === handleFittingSize(slidingPull(d)) ? handleLabel(slidingPull(d))
         : line.kind === 'handle' ? handleLabel(resolveHandle(resolveMaterials(d)))
