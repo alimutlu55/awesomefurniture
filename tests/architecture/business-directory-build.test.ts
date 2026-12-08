@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { buildBusinessDirectory } from '../../scripts/business-directory';
+import { buildBusinessDirectory, resolveDevBusinessHost } from '../../scripts/business-directory';
 import { auditPublicAssets } from '../../scripts/security-build';
 
 function withTempDir(fn: (dir: string) => Promise<void>) {
@@ -132,4 +132,42 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
       );
     });
   }
+});
+
+test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 pilot limits as the build', async () => {
+  await withTempDir(async dir => {
+    const src = join(dir, 'src');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'good.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Good Woodwork', accent: '#123456' } }));
+    writeFileSync(join(src, 'broken.json'), '{ invalid json');
+    writeFileSync(join(src, 'shared.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Shared Woodwork' } }));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [
+        { id: 'good', status: 'active', name: 'Good Woodwork', agreement: ['studio'], profile: 'good.json', assets: 'assets/good/' },
+        { id: 'broken', status: 'active', name: 'Broken Woodwork', agreement: ['studio'], profile: 'broken.json', assets: 'assets/broken/' },
+        { id: 'shared', status: 'active', name: 'Shared Woodwork', agreement: ['studio', 'sharing'], profile: 'shared.json', assets: 'assets/shared/' },
+      ],
+    }));
+
+    // localhost and a healthy studio are unaffected by a sibling broken profile or bad agreement.
+    assert.deepEqual((await resolveDevBusinessHost('localhost:5173', [src])).answer, { kind: 'platform' });
+    const good = await resolveDevBusinessHost('good.localhost:5173', [src]);
+    assert.equal(good.answer.kind, 'business');
+    if (good.answer.kind === 'business') {
+      assert.equal(good.answer.business.studio.name, 'Good Woodwork');
+      assert.equal(good.answer.business.studio.accent, '#123456');
+    }
+
+    // The broken profile fails only on its own host.
+    await assert.rejects(
+      () => resolveDevBusinessHost('broken.localhost:5173', [src]),
+      (error: Error) => /broken/.test(error.message) && /invalid JSON/.test(error.message),
+    );
+
+    // Pilot B38 limits are enforced in dev just like in the build.
+    await assert.rejects(
+      () => resolveDevBusinessHost('shared.localhost:5173', [src]),
+      (error: Error) => /shared/.test(error.message) && /B38/.test(error.message),
+    );
+  });
 });
