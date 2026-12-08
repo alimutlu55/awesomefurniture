@@ -265,7 +265,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B19 | Materials and their stock thicknesses | 3 | B18 | L | — |
+| B19 | Materials and their stock thicknesses | 3 | B18 | L | Handoff ready |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
 | B21 | Hardware: every type with variants, own products with geometry | 3 | B18 | L | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | — |
@@ -831,7 +831,8 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 
 **Do.**
 - Board thickness per zone follows D4: `carcassThickness`, `shelfThickness`, `drawerThickness` are the stock thickness
-  of the zone's material, chosen among the stocks it comes in, with today's values as fallbacks. Kitchens get it too:
+  of the zone's material, chosen among the stocks it comes in (`stocksOf`, B19: items sharing a `facing`; choosing a
+  thickness swaps the zone's item for that stock), with today's values as fallbacks. Kitchens get it too:
   `wardrobePanelThickness` (`carcass.ts`) stops returning `PANEL` for kitchens.
 - Move `PANEL` out of `src/domain/` (geometry and wardrobe rules, wardrobe, kitchen, furniture, Make's readers,
   `pieceBoards`, engine `buildModel`), outside the planner.
@@ -1051,40 +1052,41 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
 
 **Size** L · **Depends on** B18
 
+**Handoff:** [docs/handoffs/B19-own-materials.md](handoffs/B19-own-materials.md).
+
 **Do.**
-- **Stocks (D4).** A material lists the stocks it comes in: thickness, zones, and the edge banding that goes with it
-  (today the free-text `edgeBandingSpec`, made structured: type, thickness, colour match; the text stays for display).
-  Today's derived materials (`-worktop-38`, `-backing-6`, `-backsplash-12`, `-compact-12`) become stocks of their decor;
-  their ids keep resolving to the same stock, so saved designs open unchanged.
-- Every place that lists materials reads the collection's **offered** items per zone: the Finish panel and decor browser
-  (`material-panel.ts`, `decor-browser.ts`, `domain/materials/material-browser.ts`), designer palettes
-  (`designer-palettes.ts`: a palette whose materials are not all offered is hidden). B05 stamps the explicit zone defaults
-  through each slot's `assign` when a piece is created.
-- Every lookup of a material by id (`getDecor`, the readers of `decorCatalog`) asks `activeCatalog()`'s **known**
-  materials, so own materials resolve wherever a platform one does.
-- **Own materials** in the collection's fields: name, code, supplier as free text (`BoardManufacturer` stays for
-  platform data), construction, stocks, grain direction, appearance values, texture and swatch as `asset:` references,
-  and a short description of how it looks for AI images (today's `aiPromptDescriptor`, read by `decor-prompt-manifest.ts`
-  and `configuration-summary.ts`; without it an own material has no description in an AI image).
-  `asset:` references resolve only against the business's asset location (a catalog field; tests use a fixture folder).
-- **Substrates.** A material's `construction` maps to the substrate the load checks use (`BY_CONSTRUCTION`, `SUBSTRATES`
-  in `engine/physics/substrate.ts`: chipboard, MDF, HDF, compact, glass). Make the substrates a platform list an own
-  material's construction points at, and add **plywood** with sourced density and stiffness. Solid wood waits for B00's
-  answer.
-- Item details and textures load per collection when first needed (D11).
-- Note: the AI image request contract (`src/infrastructure/gemini/design-image-contract.ts`) still validates against
-  the platform catalog until B38 threads the host's resolved catalog into `/api/design-images`, so server-side AI
-  images for designs using own materials are enabled in B38.
+- **Stocks (D4).** One item per stock, as today: the derived items (`-worktop-38`, `-backing-6`, `-backsplash-12`,
+  `-compact-12`) stay items with their ids, because saved designs and profiles name them. A `facing` field groups the
+  stocks of one decor and `stocksOf(items, id, zone?)` lists them, for B08 to choose among. Each item gets structured
+  edge banding (`edgeBand: { thicknessMm, matching }`, set at its source, never parsed; the text stays for display).
+- **Lookups.** `getDecor` reads the installed catalog's known materials through a leaf module (`installed-items.ts`) that
+  only `installCatalog` sets, not `activeCatalog()`: the server worker reaches `getDecor` (through the AI image contract),
+  and B06's guard forbids it to reach the active catalog. The server therefore sees the platform's items until B38.
+- **Lists.** The Finish panel, decor browser, decor picker and sketch's glass fronts list the **offered** materials, given
+  through their ports from `src/app`; a designer palette shows only when all its materials are offered. Saving, stamping
+  and the agent API accept any **known** material allowed in the zone.
+- **Own materials** in the collection's fields: name, code, supplier (free text: the closed `BoardManufacturer` goes),
+  surface, category (fixed options until B20), construction, zones (a new **multiple** choice field), thickness, edge
+  banding, grain, colour, texture and swatch as `asset:` references, `facing`, and the AI description
+  (`aiPromptDescriptor`). Physics come from the category's defaults.
+- **Files.** `CatalogSource.assets` is the business's file prefix; `build` receives `asset(ref)` and stores plain URLs,
+  so every reader works unchanged and no reference can leave the prefix.
+- **Substrates.** Add the `plywood` construction and substrate with cited density and stiffness. Solid wood waits for B00.
+- Moved out: lazy loading of item details (D11) to B22, where large libraries arrive; the Finish panel screenshot under
+  `joinery` to B35, the first task that can install a profile in the editor.
 
 **Acceptance criteria.**
-- [ ] Every derived id loads to the same thickness, zones and appearance as before (a test over every one).
-- [ ] Under `kitchen-studio` the Finish panel shows only its materials in every zone and new pieces use its defaults.
-- [ ] `joinery`'s own oak, offered in 19 mm, appears in the Finish panel, renders with its texture, keeps its grain in the
-      cut layout, and is named with its code in the cutting list and drawings.
-- [ ] A texture outside the business's asset location is rejected. Public app lists unchanged.
+- [ ] Every derived id resolves to the same thickness, zones, appearance, edge text and substrate as before (a test over
+      every one), and `stocksOf` groups it with its panel.
+- [ ] Under `kitchen-studio` the lists hold only its materials in every zone, and new pieces use its defaults. The public
+      app's lists and palettes are unchanged.
+- [ ] `joinery`'s own oak (18 mm, with an 8 mm backing stock of the same facing) is offered, renders with its texture from
+      its asset prefix, keeps its grain in the cut layout, is named with its code in the cutting list and drawings, and
+      is plywood to the engine.
+- [ ] A texture outside the asset prefix, a URL, or assets without a prefix is refused with the field path.
 
-**Verify.** `decor-catalog.test.ts`, `decor-collection.test.ts`, `decor-textures.test.ts`, new
-`business-materials.test.ts`; a Playwright screenshot of the Finish panel under `joinery`.
+**Verify.** `npm run check`; `decor-catalog.test.ts`, `decor-collection.test.ts`, `decor-textures.test.ts`, new
+`business-materials.test.ts`.
 
 ### B20 Finishes, front styles, glass and material families
 
@@ -1094,8 +1096,10 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
 styles and profiles (`FRONT_STYLES`, `frontProfile` in `materials-schema.ts:14`), front overlays (`FRONT_OVERLAYS`),
 glass styles, material families (`DecorCategory`, `MATERIAL_FAMILIES`). Own items: a finish by name, code and colour or
 texture; a front profile by name, code and the platform profile geometry it uses; a family by name. The pickers show only
-offered items, and every lookup by id (finishes, front styles, overlays, glass styles, families) asks
-`activeCatalog()`'s known items.
+offered items, and every lookup by id (finishes, front styles, overlays, glass styles, families) asks the installed
+catalog's known items through `installed-items.ts` (B19), never `activeCatalog()`, wherever the server worker reaches
+the lookup. B19's own-material `category` field (fixed options today) then reads the `material-families` collection,
+with the same ids.
 - Sliding doors: what carries the leaves (`SLIDING_CARRIAGES`), how a leaf is built (`SLIDING_LEAF_BUILDS`: board or
   aluminium frame) and how it is split (`PANEL_LAYOUTS`), all in `sliding-doors.ts`, become collections, so a business
   without aluminium frames does not offer them.
@@ -1170,6 +1174,8 @@ offered items, and every lookup by id (finishes, front styles, overlays, glass s
   `supplier:<name>`: materials with their stocks, hardware variants with their geometry, handles. It goes through the
   same checks as own items.
 - A business allows a whole library or chosen items, and may make them defaults.
+- Item details and textures load per collection when first needed (D11, moved here from B19): a library of thousands
+  of materials does not slow the first paint.
 - One sample library in tests only, built from public datasheet values the owner provides. Real libraries are added
   as data later, through B25's import, without code.
 - `docs/adding-a-supplier-library.md`.
@@ -1478,7 +1484,9 @@ no washing machine or dryer, and dressings are today's wardrobes with the walk-i
   `<business>.<BUSINESS_BASE_DOMAIN>` is that business; `<business>.localhost` in development; anything else is 404,
   never the public app. A suspended business gets a plain "unavailable" page.
 - The Worker writes the business's settings and offered item ids into the editor page (`HTMLRewriter`, a JSON script
-  element); item details load per collection (D11). The development server does the same. `run_worker_first` covers
+  element); item details load per collection (D11, from B22 on). The development server does the same.
+- The directory gives each business its file prefix, passed to `installCatalog` as `CatalogSource.assets` (B19), so
+  its own materials' textures and its logo load from its own folder. `run_worker_first` covers
   the editor page.
 - `src/app/editor.ts` validates and migrates the profile (B04), passes it to `installCatalog` (B05), then mounts the
   editor. A profile is resolved once per saved revision and kept, keyed by business and revision, never per request:
@@ -1496,6 +1504,7 @@ no washing machine or dryer, and dressings are today's wardrobes with the walk-i
 - [ ] `cloudflare-production.test.ts` passes.
 - [ ] `joinery.localhost:5173/editor/` opens with its name, logo and colour and every setting and library its profile
       holds by then, with no flash of FurniDraw.
+- [ ] A Playwright screenshot of the Finish panel under `joinery` shows its own oak with its texture (moved from B19).
 - [ ] `localhost:5173/editor/` is the public app, unchanged.
 - [ ] New `scripts/check-businesses.cjs` (Playwright) opens each fixture business and checks the above, including that
       the first paint does not wait for item details.
@@ -1557,7 +1566,10 @@ addresses or audit; a non-member reads nothing.
   `/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
   (`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code). Thread `knownItems(catalog)`
   into `design-image-contract.ts` (`materialsSchemaFor`, `frontsSchemaFor` and leaf-decor checks) so `/api/design-images`
-  accepts designs using a business's own materials and hardware. **Payment webhooks**
+  accepts designs using a business's own materials and hardware. The server code that looks materials up by id
+  (`getDecor` through `configuration-summary.ts` and `decor-prompt-manifest.ts`) sees only the platform's items (B19:
+  only `installCatalog` sets the installed lookup, and the Worker never installs), so it takes the request's lookup as a
+  parameter too. **Payment webhooks**
   (`/api/payments/<provider>/webhook`) are exempt: the payment provider calls them on FurniDraw's own host, for a payment
   that was already allowed at checkout.
 
