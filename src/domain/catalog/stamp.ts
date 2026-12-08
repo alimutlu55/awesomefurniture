@@ -1,3 +1,4 @@
+import type { ParameterAssignRejectReason } from '../construction/parameter-types';
 import { PARAMETERS, type ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -7,7 +8,7 @@ import { COLLECTIONS } from './collections';
 interface SkippedDefault {
   readonly key: ParameterKey;
   readonly value: number;
-  readonly reason: 'outside-range' | 'does-not-fit';
+  readonly reason: ParameterAssignRejectReason;
 }
 
 /** Apply this business's explicit defaults once while creating a piece. */
@@ -26,6 +27,7 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()): 
     }
   }
 
+  const offeredMaterials = catalog.collections.get('materials').offered.map(entry => entry.item);
   for (const entry of PARAMETERS) {
     const { key, assign } = entry;
     const setting = catalog.parameters.get(key), value = setting.defaultFor(kind);
@@ -35,9 +37,13 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()): 
       skipped.push({ key, value, reason: 'outside-range' });
       continue;
     }
-    const updated = assign(design, value);
+    let reason: ParameterAssignRejectReason = 'does-not-fit';
+    const updated = assign(design, value, {
+      materials: offeredMaterials,
+      onReject: r => { reason = r; },
+    });
     if (updated) design = updated;
-    else skipped.push({ key, value, reason: 'does-not-fit' });
+    else skipped.push({ key, value, reason });
   }
   return { design, skipped };
 }

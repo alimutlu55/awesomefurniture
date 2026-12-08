@@ -22,6 +22,7 @@ export interface ConfiguredMaterialsState {
   worktopDecorId?: string | undefined;
   backingDecorId?: string | undefined;
   drawerDecorId?: string | undefined;
+  shelfDecorId?: string | undefined;
   backsplashDecorId?: string | undefined;
   frontProfile?: 'slab' | 'micro_shaker' | undefined;
   integratedLed?: boolean | undefined;

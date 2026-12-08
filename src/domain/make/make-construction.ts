@@ -17,10 +17,12 @@ export interface Construction {
   readonly joints: JointSystem;
   /** The back: nailed into a rebate, or slid into a groove in the boards around it. */
   readonly back: BackFixing;
-  /** Finished thickness of the wardrobe's interior shelf boards, in whole millimetres. */
+  /** Finished thickness of the piece's interior shelf boards, in whole millimetres. */
   readonly shelfThicknessMm?: number | undefined;
-  /** Finished board stock for a wardrobe when set from its Size panel. */
+  /** Finished board stock for the carcass when set on the piece. */
   readonly panelThicknessMm?: number | undefined;
+  /** Finished board stock for drawer-box walls (sides and back, plus applied-front box front), in whole millimetres. */
+  readonly drawerThicknessMm?: number | undefined;
 }
 export const DEFAULT_CONSTRUCTION: Construction = { joints: 'confirmat', back: 'nailed' };
 
@@ -29,10 +31,12 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
   const saved = design.construction ?? {};
   const shelf = saved.shelfThicknessMm;
   const panel = validBoardMillimetres(saved.panelThicknessMm) ? saved.panelThicknessMm : undefined;
+  const drawer = validBoardMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;
   return {
     joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
     back: BACK_FIXINGS.includes(saved.back as BackFixing) ? saved.back as BackFixing : DEFAULT_CONSTRUCTION.back,
     ...(shelf !== undefined && shelf !== (panel ?? DEFAULT_BOARD_MM) && validShelfThickness(shelf) ? { shelfThicknessMm: shelf } : {}),
     ...(panel !== undefined ? { panelThicknessMm: panel } : {}),
+    ...(drawer !== undefined ? { drawerThicknessMm: drawer } : {}),
   };
 }

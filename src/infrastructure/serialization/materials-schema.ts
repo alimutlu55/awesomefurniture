@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import type { TargetZone } from '../../domain/materials/decor-types';
 import type { AccessoryFinish, ConfiguredMaterialsState } from '../../domain/materials/configured-materials';
+import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { handleSizeFits, type HandleFinish } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
 
@@ -17,11 +18,18 @@ export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMater
     handleFinish: collectionId<HandleFinish>(known, 'handle-finishes'),
     internalAccessoryFinish: collectionId<AccessoryFinish>(known, 'accessory-finishes'),
     worktopDecorId: decorId('worktop').optional(), linkedDecors: z.boolean().optional(),
-    backingDecorId: decorId('backing').optional(), drawerDecorId: decorId('drawers').optional(), backsplashDecorId: decorId('backsplash').optional(),
+    backingDecorId: decorId('backing').optional(), drawerDecorId: decorId('drawers').optional(),
+    shelfDecorId: decorId('carcass').optional(), backsplashDecorId: decorId('backsplash').optional(),
     frontProfile: z.enum(['slab', 'micro_shaker']).optional(), integratedLed: z.boolean().optional(),
     handleKind: collectionId(known, 'handles').optional(),
     handleSize: z.union([z.number().int().positive(), z.literal('full')]).optional(),
   }).refine(m => !m.linkedDecors || m.carcassDecorId === m.frontDecorId, 'Linked board selections must match')
+    .refine(m => {
+      if (!m.shelfDecorId) return true;
+      const carcass = known.get('materials', m.carcassDecorId)?.item;
+      const shelf = known.get('materials', m.shelfDecorId)?.item;
+      return !!carcass && !!shelf && sameBoardStock(carcass, shelf);
+    }, 'Shelf stock must belong to the carcass material family')
     .refine(
       m => m.handleKind === undefined
         ? m.handleSize === undefined

@@ -1,6 +1,6 @@
 import type { BoardDecorSKU, TargetZone } from './decor-types';
 
-const sameBoard = (a: BoardDecorSKU, b: BoardDecorSKU) =>
+export const sameBoardStock = (a: BoardDecorSKU, b: BoardDecorSKU) =>
   a.manufacturer === b.manufacturer && a.code === b.code && a.surfaceStructure === b.surfaceStructure;
 
 /**
@@ -11,6 +11,6 @@ export function stocksOf(items: readonly BoardDecorSKU[], id: string, zone?: Tar
   const target = items.find(item => item.id === id);
   if (!target) return [];
   return items
-    .filter(item => sameBoard(item, target) && (zone === undefined || item.allowedZones.includes(zone)))
+    .filter(item => sameBoardStock(item, target) && (zone === undefined || item.allowedZones.includes(zone)))
     .sort((a, b) => a.thicknessMm - b.thicknessMm);
 }

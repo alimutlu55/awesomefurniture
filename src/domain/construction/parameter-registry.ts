@@ -1,10 +1,13 @@
-import type { Parameter, ParameterDefinition, ParameterDesign } from './parameter-types';
+import type { Parameter, ParameterAssignContext, ParameterDefinition, ParameterDesign } from './parameter-types';
 export { toMillimetres, fromMillimetres, type ParameterUnit } from './parameter-units';
 import type { HardwareEntry } from '../hardware/hardware-types';
 import type { HardwareThicknessRecord } from '../hardware/piece-hardware';
 import { rangeForParameter } from './parameter-limits';
 import { checkFormerKeys } from './former-keys';
-export type { Parameter, ParameterDefinition, ParameterDesign, ParameterLevel, ParameterRange, PlatformRange } from './parameter-types';
+export type {
+  Parameter, ParameterAssignContext, ParameterAssignRejectReason, ParameterDefinition, ParameterDesign,
+  ParameterLevel, ParameterRange, PlatformRange,
+} from './parameter-types';
 
 /**
  * The parameter registry: every construction dimension a woodwork business could set differently, declared once.
@@ -21,9 +24,13 @@ export function defineParameter<const Key extends string>(definition: ParameterD
     throw new Error(`Parameter ${definition.key}: the business level requires assign`);
   }
   const { assign, boards } = definition;
-  const checkedAssign = assign && boards?.length ? (design: ParameterDesign, value: number) => {
+  const checkedAssign = assign && boards?.length ? (design: ParameterDesign, value: number, context?: ParameterAssignContext) => {
     const { min, max } = rangeForParameter(definition, design);
-    return value >= min && value <= max ? assign(design, value) : null;
+    if (value < min || value > max) {
+      context?.onReject?.('outside-range', `${definition.key} ${value} ${definition.unit} is outside ${min}–${max} ${definition.unit}`);
+      return null;
+    }
+    return assign(design, value, context);
   } : assign;
   return Object.freeze({ ...definition, ...(checkedAssign ? { assign: checkedAssign } : {}), field: definition.field ?? true, belowMin: definition.belowMin ?? 'reject' });
 }

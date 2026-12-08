@@ -21,11 +21,14 @@ installCatalog({ business, profile, assets: `/businesses/${business}/` });
 test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their own construction', () => {
   const model = createEditorModel();
   assert.equal(model.activeCabinet().state.construction?.panelThicknessMm, 19);
+  assert.equal(model.activeCabinet().state.materials?.carcassDecorId, 'b:joinery:oak-19');
+  assert.equal(model.activeCabinet().state.materials?.frontDecorId, 'egger-h3170-st12');
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene);
   const wardrobe = commands.addCabinet();
   assert.ok(wardrobe);
   assert.equal(wardrobe.state.construction?.panelThicknessMm, 19);
+  assert.equal(wardrobe.state.materials?.carcassDecorId, 'b:joinery:oak-19');
   const built = makePiece(alone(wardrobe.state), 1);
   assert.ok(built);
   assert.deepEqual(verifyPiece(built), []);

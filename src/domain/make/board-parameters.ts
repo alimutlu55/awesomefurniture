@@ -1,33 +1,106 @@
-import { defineParameter } from '../construction/parameter-registry';
+import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
 import { isKitchen } from '../furniture/furniture-module';
-import { BOARD_MM, DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
-import { carcassThicknessMm, savedCarcassThicknessMm, savedShelfThicknessMm } from './board-values';
-import { supportsNailedBack } from '../wardrobe/carcass';
+import { resolveMaterials } from '../materials/configured-materials';
+import { plinthOf, supportsNailedBack } from '../wardrobe/carcass';
+import { fitting } from '../wardrobe/fittings';
+import { BOARD_MM, validBoardMillimetres } from './board-stock';
+import { resolveBoardStock } from './board-stock-selection';
+import {
+  carcassFallbackMm, carcassThicknessMm, drawerFallbackMm, hasCarcass, savedCarcassThicknessMm,
+  savedDrawerThicknessMm, savedShelfThicknessMm,
+} from './board-values';
 import { constructionOf } from './make-construction';
 import { fitPanelThickness } from './panel-thickness';
 
 /**
- * Board stock thicknesses as parameters, saved under `design.construction` in whole millimetres. Kitchens build from the
- * fixed 18 mm stock for now (carcass.ts), so both settings apply to wardrobes and storage pieces only.
+ * Board stock thicknesses as parameters, saved under `design.construction` in whole millimetres.
+ * When `context.materials` is supplied (stamping and studio stock-backed edits), choosing a thickness
+ * swaps the zone's material SKU within its board family (`stocksOf`) and leaves fronts and backing intact.
  */
 
-const wardrobe = (design: { product?: string | undefined }) => !isKitchen(design);
+const roundCm = (v: number) => Math.round(v * 100) / 100;
+
+/** Refit kitchen interior fittings when carcass board thickness changes so fitting heights and board geometry agree. */
+function fitKitchenCarcassThickness(before: ParameterDesign, candidate: ParameterDesign, panelThicknessMm: number): ParameterDesign | null {
+  const nextStock = panelThicknessMm / 10;
+  const oldStock = carcassThicknessMm(before) / 10;
+  const lift = plinthOf(candidate);
+  const nextInside = roundCm(candidate.h - lift - 2 * nextStock);
+  const oldInside = roundCm(before.h - plinthOf(before) - 2 * oldStock);
+  if (nextInside <= 0 || candidate.w - (candidate.n + 1) * nextStock <= 0) return null;
+
+  const secs = candidate.secs.map((items, bay) => {
+    if (bay >= candidate.n || !items.length) return items;
+    const total = roundCm(items.reduce((sum, item) => sum + item.h, 0));
+    // Only rescale bays whose fittings filled the prior clear opening or now overflow the smaller opening.
+    if (Math.abs(total - oldInside) > .05 && total <= nextInside + .001) return items;
+    const fixedFlags = items.map(item => {
+      const def = fitting(item.k);
+      return !!def && def.min === def.max;
+    });
+    const fixedHeight = items.reduce((sum, item, idx) => sum + (fixedFlags[idx] ? item.h : 0), 0);
+    const flexTotal = items.reduce((sum, item, idx) => sum + (fixedFlags[idx] ? 0 : item.h), 0);
+    const flexTarget = roundCm(nextInside - fixedHeight);
+    if (flexTotal <= 0) return total <= nextInside + .001 ? items : null;
+    if (flexTarget <= 0) return null;
+
+    const lastFlex = fixedFlags.lastIndexOf(false);
+    let used = 0;
+    const nextItems = items.map((item, idx) => {
+      if (fixedFlags[idx]) return item;
+      const h = idx === lastFlex ? roundCm(flexTarget - used) : roundCm(flexTarget * item.h / flexTotal);
+      used = roundCm(used + h);
+      return { ...item, h };
+    });
+    for (const item of nextItems) {
+      const def = fitting(item.k);
+      if (def && (item.h < def.min - .001 || item.h > def.max + .001)) return null;
+    }
+    return nextItems;
+  });
+  if (secs.some(bay => bay === null)) return null;
+  return { ...candidate, secs: secs as ParameterDesign['secs'] };
+}
+
 export const CARCASS_THICKNESS = defineParameter({
   key: 'carcassThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'boards', label: 'Panel thickness',
   boards: ['side', 'partition', 'top', 'base'],
   saved: savedCarcassThicknessMm,
-  fallback: () => DEFAULT_BOARD_MM,
-  assign: (design, panelThicknessMm) => {
-    if (!wardrobe(design) || !validBoardMillimetres(panelThicknessMm)) return null;
+  fallback: carcassFallbackMm,
+  assign: (design, panelThicknessMm, context?: ParameterAssignContext) => {
+    if (!hasCarcass(design) || !validBoardMillimetres(panelThicknessMm)) return null;
     const candidate = structuredClone(design);
-    const { joints, back } = constructionOf(design);
-    candidate.construction = { joints, back, panelThicknessMm };
-    if (!supportsNailedBack(candidate)) candidate.construction = { ...candidate.construction, back: 'grooved' };
-    for (const board of [...candidate.dividers, ...candidate.secs.flat()]) delete board.thicknessMm;
+    if (context?.materials) {
+      const materials = { ...resolveMaterials(candidate) };
+      const stock = resolveBoardStock(context.materials, materials.carcassDecorId, panelThicknessMm, 'carcass');
+      if (!stock.ok) {
+        context.onReject?.(stock.reason, stock.message);
+        return null;
+      }
+      materials.carcassDecorId = stock.value.id;
+      delete materials.shelfDecorId;
+      if (materials.linkedDecors && materials.carcassDecorId !== materials.frontDecorId) materials.linkedDecors = false;
+      candidate.materials = materials;
+    }
+    const { joints, back, drawerThicknessMm } = constructionOf(design);
+    candidate.construction = {
+      joints, back, panelThicknessMm,
+      ...(drawerThicknessMm !== undefined ? { drawerThicknessMm } : {}),
+    };
+    if (!isKitchen(candidate) && !supportsNailedBack(candidate)) {
+      candidate.construction = { ...candidate.construction, back: 'grooved' };
+    }
+    if (!isKitchen(candidate)) {
+      for (const board of [...candidate.dividers, ...candidate.secs.flat()]) delete board.thicknessMm;
+    }
     if (JSON.stringify(candidate) === JSON.stringify(design)) return candidate;
-    return fitPanelThickness(design, candidate);
+    const fitted = isKitchen(candidate)
+      ? fitKitchenCarcassThickness(design, candidate, panelThicknessMm)
+      : fitPanelThickness(design, candidate);
+    if (!fitted) context?.onReject?.('does-not-fit', `carcassThickness ${panelThicknessMm} mm does not fit the piece`);
+    return fitted;
   },
-  appliesTo: wardrobe,
+  appliesTo: hasCarcass,
 });
 
 /** A shelf or divider can set its own thickness (`thicknessMm`): a local override of this value, checked against the same range. */
@@ -36,14 +109,59 @@ export const SHELF_THICKNESS = defineParameter({
   boards: ['shelf'],
   saved: savedShelfThicknessMm,
   fallback: carcassThicknessMm,
-  assign: (design, shelfThicknessMm) => {
-    if (!wardrobe(design) || !validBoardMillimetres(shelfThicknessMm)) return null;
+  assign: (design, shelfThicknessMm, context?: ParameterAssignContext) => {
+    if (!hasCarcass(design) || !validBoardMillimetres(shelfThicknessMm)) return null;
     const now = constructionOf(design);
-    const construction = constructionOf({ construction: { ...now, shelfThicknessMm } });
-    if (construction.shelfThicknessMm === now.shelfThicknessMm) return { ...design };
-    return fitPanelThickness(design, { ...design, construction });
+    const carcassMm = carcassThicknessMm(design);
+    const candidate = structuredClone(design);
+    if (context?.materials) {
+      const materials = { ...resolveMaterials(candidate) };
+      const stock = resolveBoardStock(context.materials, materials.carcassDecorId, shelfThicknessMm, 'carcass');
+      if (!stock.ok) {
+        context.onReject?.(stock.reason, stock.message);
+        return null;
+      }
+      if (stock.value.id === materials.carcassDecorId) delete materials.shelfDecorId;
+      else materials.shelfDecorId = stock.value.id;
+      candidate.materials = materials;
+    }
+    const construction = constructionOf({
+      construction: { ...now, shelfThicknessMm: shelfThicknessMm === carcassMm ? undefined : shelfThicknessMm },
+    });
+    candidate.construction = construction;
+    if (JSON.stringify(candidate) === JSON.stringify(design)) return candidate;
+    if (isKitchen(candidate)) return candidate;
+    const fitted = fitPanelThickness(design, candidate);
+    if (!fitted) context?.onReject?.('does-not-fit', `shelfThickness ${shelfThicknessMm} mm does not fit the piece`);
+    return fitted;
   },
-  appliesTo: wardrobe,
+  appliesTo: hasCarcass,
 });
 
-export const BOARD_PARAMETERS = [CARCASS_THICKNESS, SHELF_THICKNESS] as const;
+export const DRAWER_THICKNESS = defineParameter({
+  key: 'drawerThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'boards', label: 'Drawer box thickness',
+  boards: ['drawer-box'],
+  saved: savedDrawerThicknessMm,
+  fallback: drawerFallbackMm,
+  assign: (design, drawerThicknessMm, context?: ParameterAssignContext) => {
+    if (!hasCarcass(design) || !validBoardMillimetres(drawerThicknessMm)) return null;
+    const candidate = structuredClone(design);
+    if (context?.materials) {
+      const materials = { ...resolveMaterials(candidate) };
+      const currentId = materials.drawerDecorId ?? materials.carcassDecorId;
+      const stock = resolveBoardStock(context.materials, currentId, drawerThicknessMm, 'drawers');
+      if (!stock.ok) {
+        context.onReject?.(stock.reason, stock.message);
+        return null;
+      }
+      materials.drawerDecorId = stock.value.id;
+      candidate.materials = materials;
+    }
+    const now = constructionOf(design);
+    candidate.construction = constructionOf({ construction: { ...now, drawerThicknessMm } });
+    return candidate;
+  },
+  appliesTo: hasCarcass,
+});
+
+export const BOARD_PARAMETERS = [CARCASS_THICKNESS, SHELF_THICKNESS, DRAWER_THICKNESS] as const;

@@ -1,4 +1,5 @@
 import type { MountTarget } from '../hardware/hardware-types';
+import type { BoardDecorSKU } from '../materials/decor-types';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { ParameterUnit } from './parameter-units';
 
@@ -8,6 +9,13 @@ export interface ParameterRange { readonly min: number; readonly max: number }
 export interface PlatformRange extends ParameterRange { readonly step: number }
 /** What a parameter reads: a piece's design. */
 export type ParameterDesign = EditorDesign;
+export type ParameterAssignRejectReason = 'outside-range' | 'missing-stock' | 'does-not-fit';
+export interface ParameterAssignContext {
+  /** Offered material stocks when assigning a stock-backed board parameter (e.g. from catalog stamping). */
+  readonly materials?: readonly BoardDecorSKU[] | undefined;
+  /** Optional callback invoked with the specific rejection reason when assignment returns null. */
+  readonly onReject?: ((reason: ParameterAssignRejectReason, message: string) => void) | undefined;
+}
 
 export interface ParameterDefinition<Key extends string = string> {
   readonly key: Key;
@@ -23,7 +31,7 @@ export interface ParameterDefinition<Key extends string = string> {
   /** The value when nothing is saved: today's own function, never a retyped number. */
   readonly fallback: (design: ParameterDesign) => number;
   /** Apply the piece-level edit without mutating its input. Null means the piece cannot take it. */
-  readonly assign?: (design: ParameterDesign, value: number) => ParameterDesign | null;
+  readonly assign?: (design: ParameterDesign, value: number, context?: ParameterAssignContext) => ParameterDesign | null;
   /** Narrows the platform range for one piece (a grille no wider than the unit, the heights a unit is made in). */
   readonly range?: (design: ParameterDesign, platform: ParameterRange) => ParameterRange;
   /** Whether the setting exists for this piece. Ask the unit, the module or a trait, never a list of kinds. */
