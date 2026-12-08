@@ -44,7 +44,7 @@ export function bindHelpMenu({ dom, shell, lifetime }) {
     });
 }
 /** @param {import('./shell-bindings.ports').BindSupportMenuPorts} ports */
-export function bindSupportMenu({ dom, shell, lifetime, supportEmail, studioName = 'FurniDraw' }) {
+export function bindSupportMenu({ dom, shell, lifetime, supportEmail = 'support@furnidraw.com', studioName = 'FurniDraw' }) {
     const { document, navigator } = dom;
     const item = /** @type {HTMLAnchorElement | null} */ (document.getElementById('support-menu'));
     if (!item) return;
@@ -52,7 +52,7 @@ export function bindSupportMenu({ dom, shell, lifetime, supportEmail, studioName
     item.hidden = false;
     item.href = `mailto:${supportEmail}?subject=${encodeURIComponent(`${studioName} Support Request`)}`;
     item.title = supportEmail;
-    const small = item.querySelector('small');
+    const small = item.querySelector?.('small');
     if (small) small.textContent = supportEmail;
     lifetime.listen(item, 'click', () => {
         shell.closeDD();

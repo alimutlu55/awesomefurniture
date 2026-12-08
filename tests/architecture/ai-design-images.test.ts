@@ -431,9 +431,9 @@ test('Worker serves existing assets and keeps unknown API routes out of the stat
   let assets = 0;
   const env = { ...environment, API_RATE_LIMITER: environment.AI_RATE_LIMITER,
     ASSETS: { async fetch() { assets++; return new Response('editor'); } } };
-  assert.equal(await (await worker.fetch(new Request('https://design.example/editor.html'), env)).text(), 'editor');
-  assert.equal((await worker.fetch(new Request('https://design.example/api/missing'), env)).status, 404);
-  assert.equal((await worker.fetch(new Request('https://design.example/api/design-images'), env)).status, 405);
+  assert.equal(await (await worker.fetch(new Request('https://furnidraw.com/editor.html'), env)).text(), 'editor');
+  assert.equal((await worker.fetch(new Request('https://furnidraw.com/api/missing'), env)).status, 404);
+  assert.equal((await worker.fetch(new Request('https://furnidraw.com/api/design-images'), env)).status, 405);
   assert.equal(assets, 1);
 });
 
