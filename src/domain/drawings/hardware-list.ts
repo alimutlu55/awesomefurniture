@@ -26,7 +26,7 @@ import {
   VENT_GRILLE_ENTRY,
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
-import { HINGES, hinge } from '../wardrobe/hinges';
+import { HINGES, hinge, hingeDisplayName } from '../wardrobe/hinges';
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -125,7 +125,7 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
         : line.kind === 'handle' ? handleLabel(resolveHandle(resolveMaterials(d)))
         : line.kind === 'slidingProfile' ? line.size + ' mm long'
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
-      let name = def?.name ?? names[line.kind];
+      let name = def ? hingeDisplayName(def) : names[line.kind];
       let itemSize = size;
       const cargoVariant = (key: string) => CARGO_MECHANISM_ENTRY.variants?.find(v => v.key === key);
       if (line.size?.includes('cargo frame') || (line.kind === 'support' && line.size?.includes('cargo'))) {

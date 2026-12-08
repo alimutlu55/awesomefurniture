@@ -24,7 +24,7 @@ function reportProblems(context: z.RefinementCtx, problems: readonly FieldProble
 
 function fieldObject(fields: readonly FieldDescriptor[]) {
   return z.strictObject(Object.fromEntries(fields.map(field => {
-    if (field.kind === 'number') return [field.key, z.number()];
+    if (field.kind === 'number') return [field.key, field.optional ? z.number().optional() : z.number()];
     if (field.kind === 'choice' && field.multiple) {
       return [field.key, field.optional ? z.array(z.string()).optional() : z.array(z.string())];
     }

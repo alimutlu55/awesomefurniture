@@ -65,6 +65,7 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPor
   }
   if (!handles) return;
   const doors = createHandlesPanel(document, {
+    catalog,
     handleFinish: finish => commands.setHandleFinish(finish),
     handle: (kind, size) => commands.setHandle(kind, size),
     accessory: finish => commands.setAccessoryFinish(finish),

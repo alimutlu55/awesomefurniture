@@ -1,6 +1,16 @@
-import type { HardwareEntry } from './hardware-types';
+import type { FieldProblem } from '../construction/field-descriptors';
+import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
 
 const CENTRES = [96, 128, 160, 192, 320] as const;
+
+const HANDLE_VARIANTS: readonly HardwareVariantSpec[] = [
+  { key: 'bar', name: 'Bar handle', sizeLabel: '128 mm', sizesMm: CENTRES, fixing: 'through', projectionMm: 30 },
+  { key: 'knob', name: 'Knob', sizeLabel: 'single', sizesMm: [], fixing: 'single', projectionMm: 28 },
+  { key: 'edge', name: 'Edge pull', sizeLabel: '128 mm', sizesMm: CENTRES, fixing: 'back', projectionMm: 15 },
+  { key: 'recessed', name: 'Recessed pull', sizeLabel: '128 mm', sizesMm: [96, 128, 160, 192], fixing: 'none', projectionMm: 0 },
+  { key: 'profile', name: 'Profile pull', sizeLabel: 'full', sizesMm: [], fullSpan: true, fixing: 'none', projectionMm: 0 },
+  { key: 'full', name: 'Full-height bar', sizeLabel: 'full', sizesMm: [], fullSpan: true, fixing: 'through', projectionMm: 30 },
+];
 
 /** Handle finishes, and the colour the 3D view gives each. Push-to-open has no handle at all: a latch opens the front. */
 export const HANDLE_FINISH_CATALOG = [
@@ -26,14 +36,51 @@ export const HANDLE_ENTRY: HardwareEntry = {
   sizesMm: CENTRES,
   defaultVariant: 'bar',
   variantChoice: 'alternatives',
-  variants: [
-    { key: 'bar', name: 'Bar handle', sizeLabel: '128 mm', sizesMm: CENTRES, fixing: 'through', projectionMm: 30 },
-    { key: 'knob', name: 'Knob', sizeLabel: 'single', sizesMm: [], fixing: 'single', projectionMm: 28 },
-    { key: 'edge', name: 'Edge pull', sizeLabel: '128 mm', sizesMm: CENTRES, fixing: 'back', projectionMm: 15 },
-    { key: 'recessed', name: 'Recessed pull', sizeLabel: '128 mm', sizesMm: [96, 128, 160, 192], fixing: 'none', projectionMm: 0 },
-    { key: 'profile', name: 'Profile pull', sizeLabel: 'full', sizesMm: [], fullSpan: true, fixing: 'none', projectionMm: 0 },
-    { key: 'full', name: 'Full-height bar', sizeLabel: 'full', sizesMm: [], fullSpan: true, fixing: 'through', projectionMm: 30 },
-  ],
+  variants: HANDLE_VARIANTS,
+  ownVariant: {
+    fields: [
+      { kind: 'choice', key: 'role', label: 'Role', from: { options: HANDLE_VARIANTS.map(v => ({ value: v.key, label: v.name })) } },
+      { kind: 'choice', key: 'sizes', label: 'Sizes', multiple: true, optional: true, from: { options: CENTRES.map(c => ({ value: String(c), label: `${c} mm` })) } },
+      { kind: 'number', key: 'projectionMm', label: 'Projection', unit: 'mm', min: 0, max: 60, step: 1 },
+    ],
+    build(values, id, { asset }) {
+      const role = values['role'] as string;
+      const platform = HANDLE_VARIANTS.find(v => v.key === role)!;
+      const sizesMm = Array.isArray(values['sizes']) ? (values['sizes'] as string[]).map(Number).sort((a, b) => a - b) : [];
+      const picture = values['picture'] as string | undefined;
+      return {
+        key: id,
+        role,
+        name: values['name'] as string,
+        code: values['code'] as string,
+        supplier: values['supplier'] as string,
+        ...(picture ? { picture: asset(picture) } : {}),
+        sizeLabel: platform.fullSpan ? 'full' : sizesMm.length ? `${sizesMm[0]} mm` : platform.sizeLabel,
+        sizesMm,
+        ...(platform.fullSpan ? { fullSpan: true } : {}),
+        ...(platform.fixing ? { fixing: platform.fixing } : {}),
+        projectionMm: values['projectionMm'] as number,
+      };
+    },
+    check(variant) {
+      const problems: FieldProblem[] = [];
+      const rule = 'handle rules';
+      const platform = HANDLE_VARIANTS.find(v => v.key === variant.role);
+      const allowed = platform?.sizesMm ?? [];
+      const sizes = variant.sizesMm ?? [];
+      if (allowed.length === 0 && sizes.length > 0) {
+        problems.push({ path: 'sizes', message: `${platform?.name ?? variant.role} takes no centre sizes (${rule})` });
+      } else if (allowed.length > 0 && sizes.length === 0) {
+        problems.push({ path: 'sizes', message: `${platform?.name ?? variant.role} requires at least one size from ${allowed.join(', ')} mm (${rule})` });
+      } else if (allowed.length > 0 && sizes.some(s => !allowed.includes(s))) {
+        problems.push({ path: 'sizes', message: `sizes must be among ${allowed.join(', ')} mm for ${platform?.name ?? variant.role} (${rule})` });
+      }
+      if (platform?.projectionMm === 0 && (variant.projectionMm ?? 0) > 0) {
+        problems.push({ path: 'projectionMm', message: `${platform.name} sits flush in the front and must have 0 mm projection (${rule})` });
+      }
+      return problems;
+    },
+  },
   rules: {
     clearanceMm: {
       side: 40,

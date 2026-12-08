@@ -1,16 +1,20 @@
 import { rangeForParameter, type LimitedParameterRange } from './parameter-limits';
 import type { Parameter, ParameterDesign, ParameterUnit } from './parameter-registry';
 
+/** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
+export type FieldUnit = ParameterUnit | 'deg' | 'kg';
+
 /** What a number field needs to be drawn: the editor builds the control, the admin builds its form, from this alone. */
 export interface NumberFieldDescriptor {
   readonly kind: 'number';
   readonly key: string;
   readonly label: string;
-  readonly unit: ParameterUnit;
+  readonly unit: FieldUnit;
   readonly min: number;
   readonly max: number;
   readonly step: number;
   readonly help?: string | undefined;
+  readonly optional?: boolean | undefined;
   readonly limitedBy?: LimitedParameterRange['limitedBy'];
 }
 
@@ -78,7 +82,7 @@ const HIDDEN_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\
 export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: CollectionLookup, path: string = descriptor.key): FieldProblem[] {
   const problem = (message: string): FieldProblem[] => [{ path, message }];
   if (value === undefined || value === null) {
-    return descriptor.kind !== 'number' && descriptor.optional ? [] : problem('is required');
+    return descriptor.optional ? [] : problem('is required');
   }
   switch (descriptor.kind) {
     case 'number':

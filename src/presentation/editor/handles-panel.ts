@@ -1,7 +1,10 @@
+import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import { resolveMaterials, ACCESSORY_FINISH_CATALOG, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
-import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { HANDLE_FINISH_DEFS, PUSH_TO_OPEN, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { slides, slidingPull } from '../../domain/wardrobe/sliding-doors';
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** How each handle style is drawn on its card (width × height in px, round for a knob); others draw as a bar. */
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
@@ -17,6 +20,7 @@ export interface HandlesPanelPorts {
   /** Picks the pieces that take these handles (piece-picker.ts); absent or 1 piece: no Select. */
   pick?(handles: { finish: HandleFinish; handle: string; size?: HandleSize | undefined }): void;
   pieces(): number;
+  catalog?: CatalogPort;
 }
 
 /**
@@ -25,14 +29,20 @@ export interface HandlesPanelPorts {
  * bindings), and the metal of the fittings inside. A tap applies at once; All gives every piece these handles.
  */
 export function createHandlesPanel(document: Document, ports: HandlesPanelPorts) {
+  const offeredHandles = (ports.catalog ?? defaultCatalogPort()).offered('handles').map(entry => entry.item);
   const panel = document.createElement('div');
   panel.className = 'hp';
   const dot = (attr: string, key: string, colour: string, name: string) =>
     `<button type="button" class="hp-dot" data-${attr}="${key}" aria-label="${name}"><i style="background:${colour}" aria-hidden="true"></i><span>${name}</span></button>`;
+  const handleCard = (h: typeof offeredHandles[number]) => {
+    const pic = h.picture
+      ? `<i class="mp-hpic" aria-hidden="true"><img src="${esc(h.picture)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></i>`
+      : `<i class="mp-hpic" aria-hidden="true"><span></span></i>`;
+    return `<button type="button" class="mp-card mp-handle" data-handle-kind="${esc(h.key)}">${pic}<b>${esc(h.name)}</b>${h.code ? `<small class="mp-hcode">${esc(h.code)}</small>` : ''}</button>`;
+  };
   panel.innerHTML = `<div class="hp-head"><b class="mp-title">Doors &amp; handles</b><button type="button" class="mp-pick" data-hp-pick hidden>Select</button></div>
     <div class="hp-doors"><h4 class="hp-title" data-doors-title>Doors</h4></div>
-    <section class="mp-row" data-row="style"><h4>Handle</h4><div class="mp-cards">${HANDLES.map(h => `<button type="button" class="mp-card mp-handle" data-handle-kind="${h.key}">
-      <i class="mp-hpic" aria-hidden="true"><span></span></i><b>${h.name}</b></button>`).join('')}
+    <section class="mp-row" data-row="style"><h4>Handle</h4><div class="mp-cards">${offeredHandles.map(handleCard).join('')}
       <button type="button" class="mp-card mp-handle" data-handle-none><i class="mp-hpic" aria-hidden="true"><em>push</em></i><b>Push to open</b></button></div></section>
     <section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${HANDLE_FINISH_DEFS.filter(f => f.key !== PUSH_TO_OPEN)
       .map(f => dot('handle-finish', f.key, f.colour, f.name)).join('')}</div></section>
@@ -64,16 +74,19 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     if (!design) return;
     const m = resolveMaterials(design), h = resolveHandle(m), colour = h.none ? '#77736c' : HANDLE_FINISH_DEFS.find(f => f.key === h.finish)?.colour ?? '#242426';
     for (const b of all('[data-handle-kind]')) {
-      const def = HANDLES.find(k => k.key === b.dataset.handleKind);
-      const [w, ht, round] = (def && HANDLE_ART[def.role]) ?? [40, 6];
-      b.querySelector<HTMLElement>('.mp-hpic span')!.style.cssText = `background:${colour};width:${w}px;height:${ht}px;border-radius:${round ? '50%' : '3px'}`;
+      const def = offeredHandles.find(k => k.key === b.dataset.handleKind);
+      const span = b.querySelector<HTMLElement>('.mp-hpic span');
+      if (span) {
+        const [w, ht, round] = (def && HANDLE_ART[def.role]) ?? [40, 6];
+        span.style.cssText = `background:${colour};width:${w}px;height:${ht}px;border-radius:${round ? '50%' : '3px'}`;
+      }
       mark(b, !h.none && b.dataset.handleKind === h.kind.key);
     }
     mark($('[data-handle-none]'), h.none);
     // Sliding leaves pass each other: only a flush pull is offered, and the one they carry is shown on.
     const slid = slides(design), pull = slid ? slidingPull(design) : null;
     for (const b of all<HTMLButtonElement>('[data-handle-kind]')) {
-      const kind = HANDLES.find(k => k.key === b.dataset.handleKind);
+      const kind = offeredHandles.find(k => k.key === b.dataset.handleKind);
       b.disabled = slid && (kind?.projectionMm ?? 0) > 0;
       b.title = b.disabled ? 'Sliding doors pass each other: they take a flush pull' : '';
       if (pull) mark(b, b.dataset.handleKind === pull.kind.key);
