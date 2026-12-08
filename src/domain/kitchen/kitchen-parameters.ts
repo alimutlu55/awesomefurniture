@@ -24,6 +24,17 @@ export const PLINTH_HEIGHT = defineParameter({
   platform: { min: 0, max: 30, step: CM },
   saved: d => d.product === 'kitchen' && kitchenUnit(d.unit).plinth ? d.plinthHeight : undefined,
   fallback: plinthOf,
+  assign: (design, plinthHeight) => {
+    if (!kitchenUnit(design.unit).plinth) return null;
+    const delta = plinthHeight - plinthOf(design);
+    // Keep carcass and fitting heights, moving only the plinth and the top it supports.
+    const { shape } = design;
+    return {
+      ...design, plinthHeight, h: design.h + delta,
+      ...(shape ? { shape: { ...shape, top: shape.top.map(p => ({ ...p, y: p.y + delta })),
+        ...(shape.back ? { back: shape.back.map(y => y + delta) } : {}) } } : {}),
+    };
+  },
   // The plinth is part of the unit's height, so it may only change as far as keeps the unit a height it is made in.
   range: (d, platform) => {
     const [lowest, tallest] = kitchenUnit(d.unit).sizes.h, plinth = plinthOf(d);
@@ -36,6 +47,7 @@ export const CORNER_STRIP = defineParameter({
   key: 'cornerStrip', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Corner allowance', belowMin: 'raise', zeroMeansUnset: true,
   /** The corner allowance: at least a millimetre of strip, at most a 30 cm blind corner. A saved 0 is "not set". */
   platform: { min: .1, max: 30, step: CM },
+  assign: (design, cornerStrip) => ({ ...design, cornerStrip }),
   saved: d => d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : undefined,
   fallback: () => cornerStripWidth({}),
   appliesTo: d => cabinet(d) && !installationKind(d),
@@ -70,6 +82,7 @@ export const FRONT_THICKNESS = defineParameter({
   key: 'frontThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Front thickness', belowMin: 'raise',
   /** The thinnest front is 4 mm glass; 5 cm is a framed or solid-wood door. */
   platform: { min: .4, max: 5, step: CM },
+  assign: (design, frontThickness) => ({ ...design, frontThickness }),
   saved: d => d.frontThickness,
   fallback: d => kitchenFrontThickness({ ...d, frontThickness: undefined }),
   appliesTo: d => cabinet(d) && installationKind(d) !== 'end-panel',
@@ -79,6 +92,7 @@ export const WORKTOP_THICKNESS = defineParameter({
   key: 'worktopThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Worktop thickness', belowMin: 'raise',
   /** The thinnest worktop is 10 mm compact laminate; 15 cm is a mitred stone apron. */
   platform: { min: 1, max: 15, step: CM },
+  assign: (design, worktopThickness) => ({ ...design, worktopThickness }),
   saved: d => d.worktopThickness,
   fallback: d => worktopThickness({ ...d, worktopThickness: undefined }),
   appliesTo: d => cabinet(d) && kitchenUnit(d.unit).worktop,

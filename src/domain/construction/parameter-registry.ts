@@ -29,6 +29,8 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly saved: (design: ParameterDesign) => number | undefined;
   /** The value when nothing is saved: today's own function, never a retyped number. */
   readonly fallback: (design: ParameterDesign) => number;
+  /** Apply the piece-level edit without mutating its input. Null means the piece cannot take it. */
+  readonly assign?: (design: ParameterDesign, value: number) => ParameterDesign | null;
   /** Narrows the platform range for one piece (a grille no wider than the unit, the heights a unit is made in). */
   readonly range?: (design: ParameterDesign, platform: ParameterRange) => ParameterRange;
   /** Whether the setting exists for this piece. Ask the unit, the module or a trait, never a list of kinds. */
@@ -51,6 +53,9 @@ export type Parameter<Key extends string = string> = Readonly<Omit<ParameterDefi
 export function defineParameter<const Key extends string>(definition: ParameterDefinition<Key>): Parameter<Key> {
   const { min, max, step } = definition.platform;
   if (!(min < max) || !(step > 0)) throw new Error(`Parameter ${definition.key}: its platform range must run from a lower to a higher value`);
+  if (definition.levels.includes('business') && !definition.assign) {
+    throw new Error(`Parameter ${definition.key}: the business level requires assign`);
+  }
   return Object.freeze({ ...definition, field: definition.field ?? true, belowMin: definition.belowMin ?? 'reject' });
 }
 
@@ -68,7 +73,7 @@ export function parameterRegistry<const List extends readonly Parameter[]>(list:
     if (!found) throw new Error('Unknown parameter ' + key);
     return found as Parameter<Key>;
   };
-  /** The value of a setting on this piece: what it saved, else today's fallback. A business's default will sit between the two. */
+  /** The value of a setting on this piece: what it saved, else today's fallback. */
   const param = (design: ParameterDesign, key: Key): number => {
     const entry = parameter(key);
     return entry.saved(design) ?? entry.fallback(design);
