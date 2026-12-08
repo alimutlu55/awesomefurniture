@@ -105,16 +105,23 @@ export function pieceHardwareLimits(design: EditorDesign, layout?: PiecefrontsRe
       continue;
     }
     const seen = new Set<string>();
-    for (const front of hinged) {
-      const def = resolveHinge(front, design, false);
-      const key = def.boardThicknessMm ? def.name : HINGE_ENTRY.key;
-      if (seen.has(key)) continue;
-      seen.add(key);
+    const addHinge = (def: ReturnType<typeof resolveHinge>) => {
+      const id = def.boardThicknessMm ? def.key : HINGE_ENTRY.key;
+      if (seen.has(id)) return;
+      seen.add(id);
       out.push({
-        key,
+        key: def.boardThicknessMm ? def.name : HINGE_ENTRY.key,
         mountsOn: HINGE_ENTRY.mountsOn,
         boardThicknessMm: def.boardThicknessMm ?? HINGE_ENTRY.rules.boardThicknessMm,
       });
+    };
+    const tightRoom = { left: 0, right: 0 };
+    for (const front of hinged) {
+      addHinge(resolveHinge(front, design, false));
+      // Piece-level limits do not know what stands beside the cabinet; an end-hinged leaf may need the by-a-wall hinge.
+      const side = front.hinge ?? 'left';
+      const atEnd = side === 'left' ? front.x0 < 2 : front.x1 > design.w - 2;
+      if (atEnd) addHinge(resolveHinge(front, design, false, tightRoom));
     }
   }
   return out;
