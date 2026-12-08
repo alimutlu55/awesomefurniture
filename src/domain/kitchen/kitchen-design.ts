@@ -43,7 +43,8 @@ export const kitchenPreset = (key: string | undefined) => KITCHEN_PRESETS.find(p
 export const presetSize = (preset: object | undefined): { w?: number; h?: number } => (preset && 'size' in preset ? (preset as { size: { w?: number; h?: number } }).size : {});
 
 /** Clear height inside a unit, between its bottom and top boards. */
-export const kitchenInside = (h: number, unitKey: KitchenUnitKey = 'base') => Math.round((h - plinthOf({ product: 'kitchen', unit: unitKey }) - 2 * PANEL) * 100) / 100;
+export const kitchenInside = (h: number, unitKey: KitchenUnitKey = 'base', plinthHeight?: number) =>
+  Math.round((h - plinthOf({ product: 'kitchen', unit: unitKey, plinthHeight }) - 2 * PANEL) * 100) / 100;
 
 /** Whether a kitchen unit holds only a fixed filler or corner cover panel, so it can narrow down to 5 cm. */
 export const isCoverUnit = (design: { readonly product?: EditorDesign['product']; readonly n?: number | undefined; readonly secs?: readonly (readonly EditorItem[])[] | undefined }) =>
@@ -51,10 +52,22 @@ export const isCoverUnit = (design: { readonly product?: EditorDesign['product']
 
 /** An empty filler or corner cover unit matching `from` in height, depth and finish, at `width` cm wide. */
 export function createKitchenCover(from: EditorDesign, width: number): EditorDesign {
-  const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey), def = fitting('cover')!;
+  const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey, from.plinthHeight), def = fitting('cover')!;
   const secs: EditorItem[][] = [[{ k: 'cover', h: Math.max(def.min, Math.min(def.max, inside)), purpose: def.purpose }], [], [], [], [], []];
   return { ...structuredClone(from), w: Math.round(width * 10) / 10, n: 1, wt: [100, 100, 100, 100, 100, 100], secs, dividers: [],
     leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelSides: undefined, endPanelThickness: undefined };
+}
+
+/** A fixed strip sized and finished to continue the source's run. */
+export function createKitchenFiller(from: EditorDesign, width?: number): EditorDesign {
+  const filler = createKitchenDesign('filler');
+  const plinthHeight = plinthOf(from);
+  return {
+    ...filler, w: width ?? filler.w, h: from.h, d: from.d, fin: from.fin, materials: structuredClone(from.materials),
+    ...(from.plinthHeight !== undefined || plinthHeight !== plinthOf(filler) ? { plinthHeight } : {}),
+    ...(from.frontThickness !== undefined ? { frontThickness: from.frontThickness } : {}),
+    ...(from.worktopThickness !== undefined ? { worktopThickness: from.worktopThickness } : {}),
+  };
 }
 
 /** Items that share `height` in proportion to their parts, rounded so they fill it exactly. */

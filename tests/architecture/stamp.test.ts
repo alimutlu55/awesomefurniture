@@ -12,12 +12,12 @@ import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 
-test('the installed public catalog creates the same pieces as the fallback', () => {
+test('the public catalog leaves fresh pieces and neighbour-matched parts the same as the fallback', () => {
   function creations() {
     const add = () => {
       const scene = startingScene();
       const commands = createSceneCommands(() => scene);
-      return [commands.addCabinet(), commands.addKitchenUnit('base'), commands.addKitchenUnit('end-panel')];
+      return [commands.addCabinet(), commands.addKitchenUnit('base')];
     };
     const extend = (x: number, z = 0, angle = 0) => {
       const unit = (id: number, x: number, z: number, angle: number): EditorCabinet => ({
@@ -27,10 +27,17 @@ test('the installed public catalog creates the same pieces as the fallback', () 
       const scene = { wardrobes: [unit(1, 0, 0, 0), unit(2, x, z, angle)], activeWardrobe: 1, nextWardrobeId: 3 };
       return createSceneCommands(() => scene).extendKitchenRun(1);
     };
-    return [createEditorState(), createEditorModel().scene.wardrobes[0], ...add(), extend(63), extend(59, 64.8, -90)];
+    const scene = startingScene();
+    const commands = createSceneCommands(() => scene);
+    assert.ok(commands.addKitchenUnit('base'));
+    const endPanel = commands.addKitchenUnit('end-panel');
+    return {
+      fresh: [createEditorState(), createEditorModel().scene.wardrobes[0], ...add()],
+      inherited: [endPanel, extend(63), extend(59, 64.8, -90)],
+    };
   }
   const fallback = creations();
-  assert.ok(fallback.every(Boolean));
+  assert.ok(fallback.fresh.every(Boolean) && fallback.inherited.every(Boolean));
   installCatalog({ business: PUBLIC_BUSINESS, profile: { schemaVersion: 1 } });
   assert.deepEqual(creations(), fallback);
 });

@@ -575,9 +575,9 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
 - **Stamp.** `stampNewPiece(design)`:
   - writes the explicit slot defaults first, then applicable parameter defaults in registry order. The result reports
     defaults that fall outside the piece's range or that the piece cannot take;
-  - is called where pieces are created: the new wardrobe behind `addCabinet`, kitchen units, end panels, fillers and
-    covers. Reset stamps the fresh defaults and keeps the piece's dimensions;
-  - is never called for copies;
+  - applies to new wardrobes and kitchen units. Reset stamps their fresh defaults and keeps the piece's dimensions;
+  - copies keep the source's settings. Corner covers, fillers and end panels also keep their neighbour's settings
+    where applicable and use platform defaults when created without a neighbour;
   - does nothing on the public app.
   A source scan classifies calls to the creation primitives and identifies copies and validation-only calls.
 - **Shelf thickness** (*behaviour change*): a saved shelf thickness is dropped only when it equals the piece's own board

@@ -1,4 +1,6 @@
 import { stampNewPiece } from '../../domain/catalog/stamp';
+import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
+import { installationKind } from '../../domain/kitchen/kitchen-units';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import type { EditorState } from './editor-scene';
 import { defaultMaterials } from '../../domain/materials/configured-materials';
@@ -15,7 +17,9 @@ export function createEditorState(): EditorState {
 /** Reset design defaults inside the original cabinet envelope. */
 export function resetCabinetState(current: EditorState, initialDesign: () => EditorState): EditorState {
   const fresh = furnitureModule(current).reset?.(current);
-  const defaults = fresh ? { ...stampNewPiece(fresh).design, ...initialSelection } : initialDesign();
+  const inherits = installationKind(current) || isCoverUnit(current);
+  const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(fresh).design);
+  const defaults = design ? { ...design, ...initialSelection } : initialDesign();
   const { w, h, d, shape } = current;
   // Steps in a fitted top can follow the partitions between sections.
   const fittedSections = shape ? { n: current.n, wt: current.wt } : {};

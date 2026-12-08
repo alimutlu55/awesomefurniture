@@ -5,9 +5,8 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
-import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { param } from '../../src/domain/construction/parameters';
-import { createKitchenDesign, isCoverUnit } from '../../src/domain/kitchen/kitchen-design';
+import { createKitchenDesign, isCoverUnit, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { serializeProject } from '../../src/infrastructure/serialization/project-codec';
@@ -53,36 +52,82 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
   assert.deepEqual({ w: added.state.w, h: added.state.h, d: added.state.d }, { w, h, d });
 });
 
-test('a narrowed copy keeps its plinth, while a solid filler and a corner cover take the defaults', () => {
-  const make = (second: EditorCabinet) => {
-    const scene = { ...kitchenScene(), wardrobes: [unit(1, 0), second], activeWardrobe: 1, nextWardrobeId: 3 };
-    scene.wardrobes[0]!.state.plinthHeight = 8;
-    const created = createSceneCommands(() => scene).extendKitchenRun(1);
-    assert.ok(created, `gap beside ${second.x}, ${second.z}`);
-    return created.state;
-  };
-  const narrow = make(unit(2, 105));
-  assert.equal(narrow.w, 45);
-  assert.equal(narrow.plinthHeight, 8);
-  const filler = make(unit(2, 63));
-  assert.equal(filler.unit, 'filler');
-  assert.equal(filler.plinthHeight, 10);
-  assert.equal(filler.materials?.worktopDecorId, profile.collections!.materials!.defaults!.worktop!.kitchen);
-  const wardrobe = unit(1, 0), neighbour = unit(2, 59, 64.8, -90);
-  for (const piece of [wardrobe, neighbour]) Object.assign(piece.state, stampNewPiece(piece.state).design);
-  wardrobe.state.materials!.handleKind = 'knob';
-  const corner = { ...kitchenScene(), wardrobes: [wardrobe, neighbour], activeWardrobe: 1, nextWardrobeId: 3 };
-  const cover = createSceneCommands(() => corner).extendKitchenRun(1);
-  assert.ok(cover && isCoverUnit(cover.state));
-  assert.equal(cover.state.plinthHeight, 10);
-  assert.equal(cover.state.materials?.handleKind, 'edge');
+function editedRun() {
+  const scene = kitchenScene();
+  const commands = createSceneCommands(() => scene);
+  const owner = commands.addKitchenUnit('base');
+  assert.ok(owner);
+  assert.equal(commands.setKitchenConstruction('plinthHeight', 13), true);
+  assert.equal(commands.paintPiece(owner.id, { kind: 'decor', zone: 'carcass', id: base.materials!.carcassDecorId }), 1);
+  assert.equal(commands.paintPiece(owner.id, { kind: 'handles', handle: 'knob', finish: 'matte_black' }), 1);
+  assert.equal(owner.state.h, 91);
+  return { scene, commands, owner };
+}
+
+test('a narrowed copy keeps the edited plinth', () => {
+  const { scene, commands, owner } = editedRun();
+  scene.wardrobes.push(unit(scene.nextWardrobeId++, owner.x + 105, owner.z));
+  const narrow = commands.extendKitchenRun(1);
+  assert.equal(narrow?.state.w, 45);
+  assert.equal(narrow.state.plinthHeight, 13);
 });
 
-test('new end panels take finish defaults while inheriting their owner\'s size', () => {
-  const owner = unit(1, 0);
-  const scene = { ...kitchenScene(), wardrobes: [owner], activeWardrobe: 1, nextWardrobeId: 2 };
-  const panel = createSceneCommands(() => scene).addKitchenUnit('end-panel');
-  assert.ok(panel);
-  assert.equal(panel.state.h, owner.state.h);
-  assert.equal(panel.state.materials?.carcassDecorId, profile.collections!.materials!.defaults!.carcass!.kitchen);
+test('a solid filler and a corner cover match the edited unit they extend', () => {
+  for (const [x, z, angle] of [[63, 0, 0], [59, 64.8, -90]] as const) {
+    const { scene, commands, owner } = editedRun();
+    const neighbour = unit(scene.nextWardrobeId++, owner.x + x, owner.z + z, angle);
+    neighbour.state = structuredClone(owner.state);
+    scene.wardrobes.push(neighbour);
+    const extension = commands.extendKitchenRun(1);
+    assert.ok(extension);
+    assert.equal(x === 63 ? extension.state.unit === 'filler' : isCoverUnit(extension.state), true);
+    assert.equal(extension.state.h, 91);
+    assert.equal(param(extension.state, 'plinthHeight'), 13);
+    assert.deepEqual(extension.state.materials, owner.state.materials);
+    if (isCoverUnit(extension.state)) assert.equal(extension.state.secs[0]![0]!.h, kitchenInside(base.h, base.unit));
+    scene.activeWardrobe = extension.id;
+    assert.equal(commands.resetCabinet(), true);
+    assert.equal(extension.state.h, 91);
+    assert.equal(extension.state.plinthHeight, 13);
+    assert.deepEqual(extension.state.materials, owner.state.materials);
+  }
+});
+
+test('an end panel and a filler added beside a unit match its edited appearance and height', () => {
+  for (const preset of ['end-panel', 'filler']) {
+    const { commands, owner } = editedRun();
+    const panel = commands.addKitchenUnit(preset);
+    assert.ok(panel);
+    assert.equal(panel.state.h, 91);
+    assert.equal(panel.state.plinthHeight, 13);
+    assert.deepEqual(panel.state.materials, owner.state.materials);
+  }
+});
+
+test('a filler matches the cabinet it touches when a different cabinet is selected', () => {
+  for (const extend of [false, true]) {
+    const { scene, commands, owner } = editedRun();
+    const selected = unit(scene.nextWardrobeId++, owner.x - 60, owner.z);
+    scene.wardrobes.push(selected);
+    scene.activeWardrobe = selected.id;
+    if (extend) scene.wardrobes.push(unit(scene.nextWardrobeId++, owner.x + 63, owner.z));
+    const filler = extend ? commands.extendKitchenRun(1) : commands.addKitchenUnit('filler');
+    assert.ok(filler);
+    assert.ok(filler.x > owner.x);
+    assert.equal(filler.state.unit, 'filler');
+    assert.equal(filler.state.h, 91);
+    assert.equal(filler.state.plinthHeight, 13);
+    assert.deepEqual(filler.state.materials, owner.state.materials);
+  }
+});
+
+test('installation parts without a neighbour keep the platform design', () => {
+  for (const preset of ['end-panel', 'filler'] as const) {
+    const scene = kitchenScene();
+    const added = createSceneCommands(() => scene).addKitchenUnit(preset);
+    assert.ok(added);
+    assert.equal(added.state.h, createKitchenDesign(preset).h);
+    assert.equal(added.state.plinthHeight, undefined);
+    assert.deepEqual(added.state.materials, createKitchenDesign(preset).materials);
+  }
 });
