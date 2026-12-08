@@ -57,7 +57,8 @@ allowed, for businesses only, in its own commit and named in it: fix A below.
 | No parameter names a constant: the fallbacks are functions (`plinthOf`, `kitchenFrontThickness`, `() => DEFAULT_BOARD_MM`...) | `kitchen-parameters.ts`, `board-parameters.ts` | "Is a parameter's fallback source" cannot be read off the code; it is declared in the classification and checked against `PARAMETERS` (decision 5) |
 | **61 `z.enum(`/`z.literal(` calls** in `src/infrastructure/serialization/` (none in `src/domain/`, which has no zod). Some are literal (`frontProfile: z.enum(['slab', 'micro_shaker'])`, `materials-schema.ts:14`; `f: z.enum(['Oak', ...])`, `project-codec.ts:60`), some derived from a registry (`z.enum(HANDLE_KINDS)`, `z.enum(FRONT_STYLES.map(...))`, `z.enum(JOINT_SYSTEMS)`, `z.enum(KITCHEN_UNIT_KEYS)`), some the platform's own geometry (`hinge: z.enum(['left', 'right'])`, `axis: z.enum(['v', 'h'])`, `units: z.literal('cm')`) | `project-codec.ts`, `materials-schema.ts`, `fronts-schema.ts`, `design-spec-codec.ts`, `sketch-schema.ts`, `fixture-schema.ts`, `business-profile-codec.ts` | Both literal and registry-derived enums close the saved format to a business's own items (B18 opens it). Every one is classified (decision 6) |
 | Closed lists in the domain that the plan names: `BoardManufacturer`, `DecorCategory` (`materials/decor-types.ts:1-2`), `JOINT_SYSTEMS`, `BACK_FIXINGS` (`make/make-construction.ts:7,9`), `HANDLE_FINISHES` (`wardrobe/handles.ts:14`), `ACCESSORY_FINISHES` (`materials/configured-materials.ts:13`), `HANDLE_KINDS` (`handles.ts:43`), `LegacyFinish` (`configured-materials.ts:38`) | those files | Seeded in the closed-list classification with the task that opens each (decision 6) |
-| `check-architecture.mjs` reads `architecture-baseline.json` as `{ rule: { file: count } }`, reports at most 3 hits per failure, and fails on a listed file that no longer exists | `scripts/check-architecture.mjs:71-87` | The new rules follow the same shape and messages (decision 1) |
+| `check-architecture.mjs` reads `architecture-baseline.json` as `{ rule: { file: count } }`: the main loop compares a number per file (`:73-80`) and the closing loop fails on any listed key that is not a file (`:82-85`); a rule whose name starts with `_` is skipped. It reports at most 3 hits per failure | `scripts/check-architecture.mjs:71-87` | That file is **the one ratchet store**. The new ratchets go into it, and both loops learn their shapes (decision 1) |
+| `resetCabinetState` keeps the piece's own values where the fresh defaults have no key (`{ ...current, ...defaults, w, h, d, shape }`), so a reset filler or cover keeps its plinth; a regular unit is restamped and keeps its height | `application/projects/editor-state.ts:18-30` | Fix A changes creation only. A reset standalone filler keeps what it was stamped with |
 
 ## Decisions for this task
 
@@ -68,12 +69,18 @@ allowed, for businesses only, in its own commit and named in it: fix A below.
    - `tests/architecture/configurability.test.ts` gets the rules that need the registries at runtime: coverage (5) and
      closed lists (6). It imports `PARAMETERS` and `COLLECTIONS` and reads the two classification files.
    - Every failure message says what to do, as the existing rules do.
+   - **One ratchet store.** Everything that may only go down is recorded in `scripts/architecture-baseline.json`, as
+     the existing rules are: `constantUses` (`{ file: { NAME: count } }`), `plannedConstants` (`{ file: [NAME, ...] }`)
+     and `collectionLists` (`{ file: [key, ...] }`). Teach the main loop and the closing loop (`:73-85`) these shapes;
+     the closing loop still fails on a file that no longer exists. The two classification files say *why*; the baseline
+     says *how many may remain*. Do not keep a second recorded list in a test.
 
 2. **No business code.** Flag, in `src/`:
    - a comparison (`===`, `!==`, `==`, `!=`, `switch`/`case`) where one side is a business: the identifier
      `PUBLIC_BUSINESS`, or a string literal equal to a known business id (`PUBLIC_BUSINESS`'s value and the file names
      in `tests/fixtures/businesses/`, read when the check runs), or where one side ends in `.business` and the other is
-     a string literal. `business === undefined` and `path !== 'business'` do not match;
+     a string literal. `business === undefined` and `path !== 'business'` do not match, and neither does comparing two
+     businesses (`design.catalog.business !== catalog.business`, which B18 and B36 will need);
    - a string or template literal starting `b:` outside `src/domain/catalog/`;
    - `installCatalog(` outside `src/app/`, `presentation/editor/planner-worker.ts` and
      `presentation/experience/spec-worker.ts`.
@@ -100,10 +107,9 @@ allowed, for businesses only, in its own commit and named in it: fix A below.
    - `{ "parameter": "<key>" }`: it is a parameter's fallback source; the key must be in `PARAMETERS`;
    - `{ "planned": "<task id>" }`: Part 2 or Part 4 turns it into a parameter or method rule; the id must be a `### Bxx`
      heading in `docs/multi-tenant-tasks.md`. This is the ratchet: a `planned` entry may be removed, never added after
-     this task (the test compares with a recorded list of the planned names);
+     this task (`plannedConstants` in the baseline, decision 1);
    - `maths`, `physics`, `unit`, `platform-proven-limit`, or `not-construction` (animation timings, the scene's extent,
-     a search threshold: things no woodwork company chooses). `not-construction` is a reason the plan did not list:
-     add it to the plan's B06 section.
+     a search threshold: things no woodwork company chooses). The plan's rule 4 and B06 section name all six reasons.
    A `note` is required for every reason but `parameter`. An entry whose constant no longer exists fails. When you are
    unsure, classify it `planned` with the task that owns the concern and list it in your report.
 
@@ -115,9 +121,10 @@ allowed, for businesses only, in its own commit and named in it: fix A below.
    - any string-literal array or union type of two or more members in `src/domain/` or the serialization folder whose
      members are all item ids of one registered collection (`COLLECTIONS`, at runtime).
    Each entry is `{ "collection": "<key>", "opens": "<task id>" }` (a list that a business could narrow or extend; the
-   ratchet that Parts 3 and 4 bring to zero) or `{ "platform": "<reason>" }` (the platform's own geometry or format:
+   ratchet that Parts 3 and 4 bring to zero; B20's acceptance reads "no finish, front style, overlay, glass or family
+   entry left", so `opens` must name the task whose section lists that library) or `{ "platform": "<reason>" }` (the platform's own geometry or format:
    sides, axes, units, versions, `TargetZone`). An unclassified list fails, naming both ways to fix it. A `collection`
-   entry may be removed, never added after this task.
+   entry may be removed, never added after this task (`collectionLists` in the baseline, decision 1).
 
 7. **Fix A: standalone fillers and end panels take parameter defaults too** (*behaviour change, businesses only*, own
    commit). Remove the `installationKind` early return and its import from `stamp.ts`, so a standalone filler stands as
@@ -153,7 +160,7 @@ allowed, for businesses only, in its own commit and named in it: fix A below.
   `scripts/fixed-constants.json` / `scripts/closed-lists.json`, see `docs/business-studios.md#guards`.
 - `scripts/check-architecture.mjs`'s header lists the new rules.
 - `docs/multi-tenant-tasks.md`: B06 status line "As built" with the recorded totals (constant uses, planned
-  constants, collection lists), the `not-construction` reason, and any place where the code disagreed with this handoff.
+  constants, collection lists) and any place where the code disagreed with this handoff.
 
 ## Verify
 
