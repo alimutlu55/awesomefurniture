@@ -6,8 +6,8 @@ construction and geometry so every downstream reader can use the same dimensions
 
 ## Before starting
 
-- B07 and B19 are merged. Use sample studio profiles with 18 mm and 19 mm stocks for the same material to test
-  the platform. B00 runs alongside this work and adds real-workshop fixtures as they become available.
+- B07 and B19 are merged. Wait for the first real B00 construction sheet before starting implementation. Use it
+  to ground the fixture and keep sample 18 mm and 19 mm stocks to test the same material at two thicknesses.
 - Read [CLAUDE.md](../../CLAUDE.md), [plan decisions D2–D5 and B08–B09](../multi-tenant-tasks.md),
   [B07](B07-hardware-limits.md), [B19](B19-own-materials.md), and [Adding a
   parameter](../adding-a-parameter.md).
