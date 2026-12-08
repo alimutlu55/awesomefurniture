@@ -4,7 +4,6 @@ import { installationKind } from '../kitchen/kitchen-units';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { activeCatalog } from './active-catalog';
 import { COLLECTIONS } from './collections';
-import { PUBLIC_BUSINESS } from './platform-catalog';
 
 interface SkippedDefault {
   readonly key: ParameterKey;
@@ -18,7 +17,6 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()): 
   readonly skipped: readonly SkippedDefault[];
 } {
   const skipped: SkippedDefault[] = [];
-  if (catalog.business === PUBLIC_BUSINESS) return { design, skipped };
   const kind = furnitureModule(design).key;
   for (const { key, slots } of COLLECTIONS) {
     const collection = catalog.collections.get(key);
