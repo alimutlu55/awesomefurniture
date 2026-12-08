@@ -31,8 +31,14 @@ test('the public catalog leaves fresh pieces and neighbour-matched parts the sam
     const commands = createSceneCommands(() => scene);
     assert.ok(commands.addKitchenUnit('base'));
     const endPanel = commands.addKitchenUnit('end-panel');
+    const standalone = (preset: string) => {
+      const empty = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+      const part = createSceneCommands(() => empty).addKitchenUnit(preset);
+      assert.ok(part, preset);
+      return part;
+    };
     return {
-      fresh: [createEditorState(), createEditorModel().scene.wardrobes[0], ...add()],
+      fresh: [createEditorState(), createEditorModel().scene.wardrobes[0], ...add(), standalone('filler'), standalone('end-panel')],
       inherited: [endPanel, extend(63), extend(59, 64.8, -90)],
     };
   }

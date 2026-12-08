@@ -1,5 +1,6 @@
 import { PARAMETERS, parameterRange, type ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
+import { installationKind } from '../kitchen/kitchen-units';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { activeCatalog } from './active-catalog';
 import { COLLECTIONS } from './collections';
@@ -27,6 +28,9 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()): 
       if (id !== undefined) design = slot.assign(design, id);
     }
   }
+
+  // Standalone installation parts take finish defaults without explicit construction overrides.
+  if (installationKind(design)) return { design, skipped };
 
   for (const entry of PARAMETERS) {
     const { key, assign } = entry;
