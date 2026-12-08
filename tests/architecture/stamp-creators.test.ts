@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+type Creation = 'stamps' | 'copy' | 'check only';
+const sites: Record<string, Creation> = {
+  'application/projects/editor-state.ts:const fresh = { ...createInitialDesign(), materials: defaultMaterials() };': 'stamps',
+  'application/projects/editor-state.ts:const defaults = fresh ? { ...stampNewPiece(fresh).design, ...initialSelection } : initialDesign();': 'stamps',
+  "application/projects/editor-model.ts:export const emptyCabinet = (): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() });": 'check only',
+  "application/projects/editor-model.ts:let scene:EditorScene = initialScene ? structuredClone(initialScene) : { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() }], activeWardrobe: 1, nextWardrobeId: 2 };": 'stamps',
+  'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign();': 'stamps',
+  'application/commands/kitchen-commands.ts:const { design } = stampNewPiece(endPanelDesign(anchor.state, side));': 'stamps',
+  'application/commands/kitchen-commands.ts:const { design } = stampNewPiece(createKitchenDesign(preset.unit, preset.key));': 'stamps',
+  "application/commands/kitchen-commands.ts:? { ...createKitchenDesign('filler'), w: coverW, h: original.state.h, d, fin: original.state.fin, materials: structuredClone(original.state.materials) }": 'stamps',
+  'application/commands/kitchen-commands.ts:: createKitchenCover(original.state, coverW);': 'stamps',
+  'application/commands/kitchen-commands.ts:const id = getScene().nextWardrobeId, state = copyOf(original);': 'copy',
+  'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId + copies.length, state = copyOf(original);': 'copy',
+  'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId, state = copyOf(original);': 'copy',
+  'application/commands/sketch-commands.ts:const { design, leaves } = sketchToDesign(sketch, base ?? stampNewPiece(createInitialDesign()).design);': 'check only',
+  'presentation/editor/wardrobe-shelf-thickness.ts:const { min, max } = limits(inspector, createInitialDesign());': 'check only',
+};
+
+const primitives = ['createEditorState', 'createKitchenDesign', 'createKitchenCover', 'createInitialDesign', 'newDesign',
+  'initialDesign', 'endPanelDesign', 'copyOf'];
+
+function calls(path: string, text: string): string[] {
+  const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+  const names = new Set(primitives);
+  for (const statement of file.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (bindings && ts.isNamedImports(bindings)) {
+      for (const { propertyName, name } of bindings.elements) {
+        if (propertyName && names.has(propertyName.text)) names.add(name.text);
+      }
+    }
+  }
+
+  const lines = text.split('\n'), found: string[] = [];
+  function visit(node: ts.Node) {
+    if (ts.isCallExpression(node)) {
+      const target = ts.isPropertyAccessExpression(node.expression) ? node.expression.name : node.expression;
+      if (ts.isIdentifier(target) && names.has(target.text)) {
+        const { line } = file.getLineAndCharacterOfPosition(node.getStart(file));
+        found.push(`${path}:${lines[line]!.trim()}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  return found;
+}
+
+function classify(found: readonly string[]): void {
+  const unclassified = found.filter(site => !Object.hasOwn(sites, site));
+  assert.deepEqual(unclassified, [], 'Unclassified creation call');
+  assert.equal(new Set(found).size, found.length, 'Distinguish multiple creation calls on the same line');
+}
+
+test('every application, presentation and app creation call is classified', () => {
+  const src = fileURLToPath(new URL('../../src/', import.meta.url));
+  const found = ['application', 'presentation', 'app'].flatMap(dir =>
+    readdirSync(join(src, dir), { recursive: true, encoding: 'utf8' })
+      .filter(path => /\.(?:[cm]?[jt]sx?)$/.test(path))
+      .flatMap(file => {
+        const path = join(dir, file);
+        return calls(path, readFileSync(join(src, path), 'utf8'));
+      }));
+  classify(found);
+  assert.deepEqual(found.sort(), Object.keys(sites).sort(), 'Remove stale classifications');
+});
+
+test('a new unclassified call fails, including an aliased import', () => {
+  const found = calls('application/example.ts', "import { createKitchenDesign as create } from './kitchen';\ncreate('base');");
+  assert.throws(() => classify(found), /Unclassified creation call/);
+});

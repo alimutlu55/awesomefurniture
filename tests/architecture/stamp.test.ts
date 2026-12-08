@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createEditorModel } from '../../src/application/projects/editor-model';
+import { startingScene } from '../../src/application/projects/editor-mapper';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import type { EditorCabinet } from '../../src/application/projects/editor-scene';
+import { installCatalog } from '../../src/domain/catalog/active-catalog';
+import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+
+test('the installed public catalog creates the same pieces as the fallback', () => {
+  function creations() {
+    const add = () => {
+      const scene = startingScene();
+      const commands = createSceneCommands(() => scene);
+      return [commands.addCabinet(), commands.addKitchenUnit('base'), commands.addKitchenUnit('end-panel')];
+    };
+    const extend = (x: number, z = 0, angle = 0) => {
+      const unit = (id: number, x: number, z: number, angle: number): EditorCabinet => ({
+        id, name: 'Base ' + id, x, y: 0, z, angle,
+        state: { ...createKitchenDesign('base'), sel: 0, item: -1, divider: -1, space: null, open: false },
+      });
+      const scene = { wardrobes: [unit(1, 0, 0, 0), unit(2, x, z, angle)], activeWardrobe: 1, nextWardrobeId: 3 };
+      return createSceneCommands(() => scene).extendKitchenRun(1);
+    };
+    return [createEditorState(), createEditorModel().scene.wardrobes[0], ...add(), extend(63), extend(59, 64.8, -90)];
+  }
+  const fallback = creations();
+  assert.ok(fallback.every(Boolean));
+  installCatalog({ business: PUBLIC_BUSINESS, profile: { schemaVersion: 1 } });
+  assert.deepEqual(creations(), fallback);
+});
+
+test('defaults that do not fit are skipped without changing the piece', () => {
+  const result = resolveCatalog({
+    schemaVersion: 1,
+    parameters: { plinthHeight: { defaults: { kitchen: 30 } }, carcassThickness: { defaults: { wardrobe: 28 } } },
+  }, { business: 'test-shop' });
+  assert.ok(result.ok);
+  const kitchen = createKitchenDesign('base');
+  kitchen.h = 103;
+  assert.deepEqual(stampNewPiece(kitchen, result.catalog), {
+    design: kitchen, skipped: [{ key: 'plinthHeight', value: 30, reason: 'outside-range' }],
+  });
+
+  const wardrobe = { ...createInitialDesign(), w: 60, h: 140,
+    shape: { template: 'custom' as const, top: [{ x: 0, y: 120 }, { x: 54.8, y: 120 }, { x: 54.8, y: 140 }, { x: 60, y: 140 }] } };
+  assert.deepEqual(stampNewPiece(wardrobe, result.catalog), {
+    design: wardrobe, skipped: [{ key: 'carcassThickness', value: 28, reason: 'does-not-fit' }],
+  });
+});
