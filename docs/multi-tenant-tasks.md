@@ -175,6 +175,12 @@ images, technical drawings) declare `requires: credits`, so a business with cred
 and nothing on its studio asks a client to pay. The wallet stays per account, as today. Other ways of paying (the
 business paying, an allowance) are not planned; when one is, it is another feature, not a change to these.
 
+**D13. Businesses are isolated.** Each business's designs, drafts, members, profiles and files belong to it alone
+(decided 2026-12-08). A design is only ever opened under the business it was made with: B38 stores `business_id` on
+each design, lists only that business's designs on its host, keeps browser drafts per business and opens a shared link
+on its own host only. So no task handles one business's design under another's catalog, and a design file records no
+catalog. The database enforces it (B37, `business_isolation.sql`).
+
 ---
 
 ## Rules for every task
@@ -1020,7 +1026,7 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
   calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
   fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B13; `joints`, `back` B26; `template`,
   `shape` B24; `basketStyle` B21).
-- Businesses are isolated: a design only ever opens under the business it was made with (B38 stores `business_id`,
+- Businesses are isolated (D13): a design only ever opens under the business it was made with (B38 stores `business_id`,
   lists and shares per host), so the design file records no catalog and nothing handles another business's design.
 - **Retire.** Retired items stay known and load, render and draw, but are not offered. A profile cannot drop an item an
   earlier published version offered unless it retires it (pure `checkRetirement` here; B37/B41 call it on publish).
