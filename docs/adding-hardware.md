@@ -60,8 +60,10 @@ hardware keys outside `src/domain/hardware/`.
 ## Thickness limits
 
 `boardThicknessMm` and `mountsOn` together limit the thickness settings of every piece that uses the entry.
-Use the board roles the hardware actually fixes into. Adding or changing an entry can narrow the range shown
-in the editor and in a business catalog, and can raise a critical manufacturing finding on a saved board.
+Use the board roles the hardware actually fixes into. For a screw whose clearance depends on the thickness
+of the board it passes through, use the specific fixing and its mounting geometry. The kitchen fixed-panel
+screw uses this approach. Adding or changing an entry can narrow the range shown in the editor and in a
+business catalog, and can raise a critical manufacturing finding on a saved board.
 The piece-hardware test checks that the design summary covers the registered hardware Make puts on the buy list.
 See [Limits from the hardware](business-studios.md#limits-from-the-hardware).
 

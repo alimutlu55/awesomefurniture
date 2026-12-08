@@ -273,7 +273,7 @@ export const SCREW_ENTRY: HardwareEntry = {
   category: 'fixing',
   name: 'Screw',
   unit: 'pc',
-  mountsOn: ['plinth', 'drawer-box', 'front', 'side', 'partition'],
+  mountsOn: ['plinth', 'drawer-box', 'side', 'partition'],
   sizesMm: [40, 30, 14, 12, 6],
   defaultVariant: '4x40',
   variants: [
