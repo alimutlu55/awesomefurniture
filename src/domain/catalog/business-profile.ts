@@ -19,6 +19,7 @@ export interface StudioSettings {
   readonly accent?: string | undefined;
   readonly lengthUnit?: LengthUnit | undefined;
   readonly language?: AppLanguage | undefined;
+  readonly supportEmail?: string | undefined;
 }
 
 export interface ParameterChoice {
@@ -39,13 +40,21 @@ export const STUDIO_FIELDS: readonly FieldDescriptor[] = [
     key: 'language', kind: 'choice', label: 'Language', optional: true,
     from: { options: APP_LANGUAGES.map(({ code, name }) => ({ value: code, label: name })) },
   },
+  { key: 'supportEmail', kind: 'text', label: 'Support email', maxLength: 120, optional: true },
 ];
+
+const EMAIL_PATTERN = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
 /** The codec checks field values. Collection references are resolved by the catalog, with its own items already known. */
 const deferCollectionLookup = () => true;
 
 export function checkStudioSettings(values: Readonly<Record<string, unknown>>): FieldProblem[] {
-  return STUDIO_FIELDS.flatMap(field => checkField(field, values[field.key], deferCollectionLookup));
+  const problems = STUDIO_FIELDS.flatMap(field => checkField(field, values[field.key], deferCollectionLookup));
+  const email = values['supportEmail'];
+  if (typeof email === 'string' && !problems.some(p => p.path === 'supportEmail') && !EMAIL_PATTERN.test(email)) {
+    problems.push({ path: 'supportEmail', message: 'must be a valid email address' });
+  }
+  return problems;
 }
 
 export function businessParameters(list: readonly Parameter[] = PARAMETERS): readonly Parameter[] {

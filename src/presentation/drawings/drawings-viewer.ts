@@ -26,6 +26,8 @@ interface Ports {
   /** Pays for a drawing set (the first is free; a design stays open for its pass). Absent: drawings are free. */
   credits?: CreditWalletApi | null;
   track?: TrackEvent | undefined;
+  /** PDF Producer metadata (studio name). */
+  producer?: string | undefined;
 }
 const FEATURE: CreditFeatureKey = 'technical-drawings';
 
@@ -39,16 +41,16 @@ function project(scene: EditorScene) {
 }
 
 /** Every sheet as one page of an A3 landscape PDF, the same marks the screen shows. */
-export function drawingsPdf(sheets: readonly Sheet[], info: SheetSetInfo, offsets: AnnotationOffsets = {}) {
+export function drawingsPdf(sheets: readonly Sheet[], info: SheetSetInfo, offsets: AnnotationOffsets = {}, producer?: string) {
   const pages = paginateDrawingSheets(sheets), set = { ...info, total: pages.length };
-  return marksToPdf(pages.map(s => sheetMarks(s, set, offsets)), { w: PAPER.w, h: PAPER.h }, info.project + ' - technical drawings');
+  return marksToPdf(pages.map(s => sheetMarks(s, set, offsets)), { w: PAPER.w, h: PAPER.h }, info.project + ' - technical drawings', [], producer);
 }
 /** A file name for the set: "cabinets-design-technical-drawings.pdf". */
 const fileName = (project: string) => project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-technical-drawings.pdf';
 
 /** "Technical drawings" in the editor menu: the design as a carpenter's drawing set (plan and wall elevations, every
  * dimension in millimetres) on A3 sheets to read on screen, zoomed, and saved as a PDF file the app writes itself. */
-export function bindDrawingsViewer({ dom, lifetime, scene, closeMenu, credits = null, track = () => {} }: Ports) {
+export function bindDrawingsViewer({ dom, lifetime, scene, closeMenu, credits = null, track = () => {}, producer }: Ports) {
   const { document } = dom, page = dom.host.ownerDocument, menu = dom.$('#menu'), item = document.createElement('button');
   item.className = 'mi'; item.type = 'button'; item.setAttribute('role', 'menuitem');
   item.innerHTML = ICON + '<span>Technical drawings</span>';
@@ -132,7 +134,7 @@ export function bindDrawingsViewer({ dom, lifetime, scene, closeMenu, credits = 
   async function savePdf() {
     if (!current) return;
     if (!releaseCurrent(current, scene())) build();
-    const name = fileName(current.info.project), bytes = marksToPdf(current.marks, { w: PAPER.w, h: PAPER.h }, current.info.project + ' - technical drawings');
+    const name = fileName(current.info.project), bytes = marksToPdf(current.marks, { w: PAPER.w, h: PAPER.h }, current.info.project + ' - technical drawings', [], producer);
     await saveFile(page, name, new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }));
     track('drawings_pdf_exported', { sheet_count: current.pages.length, ready_for_manufacture: current.validation.ready,
       blocking_findings_count: current.validation.findings.filter(f => f.severity === 'critical').length });

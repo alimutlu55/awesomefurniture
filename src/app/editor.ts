@@ -1,7 +1,7 @@
 import { installCatalog } from '../domain/catalog/active-catalog';
 import { CURRENT_PROFILE_VERSION } from '../domain/catalog/business-profile';
 import { PUBLIC_BUSINESS } from '../domain/catalog/platform-catalog';
-import { initializeLanguage } from '../presentation/i18n/language';
+import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
 import { bindLocalizedUi } from '../presentation/i18n/localized-ui';
 import { preloadOakTextures } from '../presentation/viewport/wood-textures';
 import type { mountEditor } from '../presentation/editor/mount-editor';
@@ -19,7 +19,7 @@ import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
-import { appCatalog, appFeatures } from './audience';
+import { appCatalog, appFeatures, appStudio } from './audience';
 import '../presentation/components/loading-state.css';
 
 const root=document.querySelector<HTMLElement>('#editor-root');
@@ -47,9 +47,13 @@ const agents=createAgentApi(()=>editor,location,analytics.track,()=>appFeatures(
 Object.defineProperty(window,'furnidraw',{value:agents,configurable:true});
 // The app's earlier name, kept so agents and links written for it still work.
 Object.defineProperty(window,'wardrobeForge',{value:agents,configurable:true});
-console.info('FurniDraw: AI agents can design here. Call window.furnidraw.help() for the guide, or read /llms.txt.');
 async function main(): Promise<void> {
  installCatalog({ business: PUBLIC_BUSINESS, profile: { schemaVersion: CURRENT_PROFILE_VERSION } });
+ const studio = appStudio();
+ setDocumentTitle(studio.isPlatform ? null : studio.name);
+ console.info(studio.isPlatform
+  ? 'FurniDraw: AI agents can design here. Call window.furnidraw.help() for the guide, or read /llms.txt.'
+  : `${studio.name}: AI agents can design here. Call window.furnidraw.help() for the guide.`);
  await initializeLanguage();
  const url=new URL(location.href);
  preloadOakTextures(document);
@@ -82,7 +86,7 @@ async function main(): Promise<void> {
  analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), visits.visit));
  const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
  const keepWork=keepWorkFor(url,session,visits,returnVisit);
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,catalog:appCatalog(),
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,catalog:appCatalog(),studio,
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  startup.remove();
  await workspace.start();

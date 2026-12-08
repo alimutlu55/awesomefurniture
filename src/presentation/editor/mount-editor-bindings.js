@@ -32,9 +32,10 @@ import { isFixture, installationKind } from '../../domain/kitchen/kitchen-units'
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { selectedPiece } from '../../domain/pieces/pieces';
 import { defaultCatalogPort } from '../../domain/catalog/catalog-port';
+import { PLATFORM_STUDIO } from '../../domain/catalog/platform-catalog';
 import { defaultFeaturesPort } from '../../domain/features/feature-on';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
-export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features = defaultFeaturesPort(), catalog = defaultCatalogPort() }) {
+export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features = defaultFeaturesPort(), catalog = defaultCatalogPort(), studio = PLATFORM_STUDIO }) {
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings });
@@ -116,7 +117,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     shellBindings.bindFurnitureButtons({ dom, inspector, shell, camera, lifetime });
     shellBindings.bindDropdownOpen({ dom, shell, lifetime });
     shellBindings.bindHelpMenu({ dom, shell, lifetime });
-    shellBindings.bindSupportMenu({ dom, shell, lifetime });
+    shellBindings.bindSupportMenu({ dom, shell, lifetime, supportEmail: studio.supportEmail, studioName: studio.name });
     shellBindings.bindResetClosesDropdown({ dom, shell, lifetime });
     shellBindings.bindDropdownOutsideClose({ dom, shell, lifetime });
     shellBindings.bindDropdownEscape({ dom, shell, lifetime });

@@ -11,6 +11,7 @@ import { checkFeatures, resolveFeatures, type FeatureChoices } from '../features
 import { FEATURES, type Feature } from '../features/feature-registry';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import { isProfileRecord, objectProblem, unexpectedKeys } from './profile-shape';
+import { resolveAssetRef } from './resolve-asset';
 
 export interface ProfileRegistries {
   readonly parameters?: readonly Parameter[];
@@ -82,8 +83,14 @@ const studioSection = defineProfileSection({
     }
     return [...problems, ...checkStudioSettings(choice)];
   },
-  resolve(choice) {
-    return { ok: true, value: choice && Object.freeze({ ...choice }) };
+  resolve(choice, context) {
+    if (!choice) return { ok: true, value: undefined };
+    if (choice.logo !== undefined) {
+      const resolvedLogo = resolveAssetRef(choice.logo, context.assets, 'logo');
+      if (resolvedLogo.ok === false) return { ok: false, problems: [resolvedLogo.problem] };
+      return { ok: true, value: Object.freeze({ ...choice, logo: resolvedLogo.url }) };
+    }
+    return { ok: true, value: Object.freeze({ ...choice }) };
   },
 });
 

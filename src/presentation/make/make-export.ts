@@ -27,6 +27,8 @@ export interface ExportInfo {
   readonly plan?: AssemblyPlan | undefined;
   /** Each step's pictures, taken from the film (make-pictures.ts); without them the steps are words only. */
   readonly pictures?: readonly StepPicture[];
+  /** PDF Producer metadata (studio name). */
+  readonly producer?: string | undefined;
 }
 
 const mm = (cm: number) => String(Number((cm*10).toPrecision(12)));
@@ -172,5 +174,5 @@ export function makePdf(piece: MakePiece, info: ExportInfo): Uint8Array {
   // Then the plan written out: each part's way in, each joint's set-out, what to check (assembly-plan.ts).
   pages.push(...assemblyPages(info.plan ?? assemblyPlan(piece)));
   return marksToPdf(pages.map((p, i) => [...frame(info, piece, i + 1, pages.length, p.heading), ...p.marks]), { w: PW, h: PH }, info.title + ' - make',
-    pages.map(p => p.images));
+    pages.map(p => p.images), info.producer);
 }

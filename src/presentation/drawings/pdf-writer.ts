@@ -57,13 +57,19 @@ export interface PdfImage { readonly x: number; readonly y: number; readonly w: 
  * hatching as clipped lines, and text in Helvetica, which every PDF reader has. Pages are drawn in paper millimetres
  * with y down, as the marks are. `images` puts JPEG pictures on a page, under its marks. Returns the file's bytes.
  */
-export function marksToPdf(pages: readonly (readonly Mark[])[], size: { w: number; h: number }, title: string, images: readonly (readonly PdfImage[] | undefined)[] = []): Uint8Array {
+export function marksToPdf(
+  pages: readonly (readonly Mark[])[],
+  size: { w: number; h: number },
+  title: string,
+  images: readonly (readonly PdfImage[] | undefined)[] = [],
+  producer = 'FurniDraw',
+): Uint8Array {
   const W = size.w * K, H = size.h * K, objects: (string | { head: string; bytes: Uint8Array })[] = [];
   const add = (body: string | { head: string; bytes: Uint8Array }) => { objects.push(body); return objects.length; };
   const catalog = add(''), tree = add('');
   const fonts = [add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'), add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>')];
-  const safe = title.replace(/[^\x20-\x7e]/g, '-').replace(/[()\\]/g, '');
-  const info = add(`<< /Title (${safe}) /Producer (FurniDraw) >>`);
+  const sanitize = (text: string) => text.replace(/[^\x20-\x7e]/g, '-').replace(/[()\\]/g, '');
+  const info = add(`<< /Title (${sanitize(title)}) /Producer (${sanitize(producer)}) >>`);
   const kids = pages.map((marks, page) => {
     // A picture is drawn upright in its box: the image's unit square, turned back over as the page runs y down.
     const head = (im: PdfImage) => `<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB`
