@@ -5,7 +5,7 @@ import {
   PROFILE_SECTIONS, profileRegistries,
   type AnyProfileSection, type ProfileChoices, type ProfileRegistries, type ProfileSectionKey,
 } from '../../domain/catalog/profile-sections';
-import { OWN_ID_FIELD, ownItemId } from '../../domain/catalog/resolve-collection';
+import { OWN_ID_FIELD } from '../../domain/catalog/resolve-collection';
 import type { FieldDescriptor, FieldProblem } from '../../domain/construction/field-descriptors';
 import type { FurnitureModule } from '../../domain/furniture/furniture';
 import { CURRENT_PROFILE_VERSION, migrateBusinessProfile } from './business-profile-migrations';
@@ -90,26 +90,7 @@ export const PROFILE_SECTION_SCHEMAS = {
   collections: ({ collections, kinds }, check) => ({
     checkedEntries: optionalObject(collections, collection => collection.key,
       collection => collectionChoiceSchema(collection, kinds)
-        .superRefine((choice, context) => {
-          const entryProblems = check({ [collection.key]: choice }).map(problem => ({
-            ...problem,
-            path: problem.path.slice(collection.key.length + 1),
-          }));
-          reportProblems(context, entryProblems);
-          if (collection.ownItem?.check && choice.own) {
-            choice.own.forEach((item, index) => {
-              const prefix = `own[${index}]`;
-              if (entryProblems.some(p => p.path === prefix || p.path.startsWith(`${prefix}.`))) return;
-              try {
-                const built = collection.ownItem!.build(item, ownItemId('platform', item['id'] as string), { asset: ref => ref });
-                const found = collection.ownItem!.check!(built);
-                reportProblems(context, found.map(p => ({ path: p.path ? `${prefix}.${p.path}` : prefix, message: p.message })));
-              } catch (error) {
-                reportProblems(context, [{ path: prefix, message: error instanceof Error ? error.message : 'could not be built' }]);
-              }
-            });
-          }
-        })),
+        .superRefine((choice, context) => checkEntry(collection.key, choice, check, context))),
   }),
   features: ({ features }) => optionalObject(features, feature => feature.key, () => featureChoiceSchema()),
 } satisfies SectionSchemas<ProfileSectionKey>;

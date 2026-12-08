@@ -30,6 +30,8 @@ export interface ProfileSectionContext {
   readonly registries: Required<ProfileRegistries>;
   readonly agreement?: readonly string[] | undefined;
   readonly assets?: string | undefined;
+  /** True during `resolveCatalog`, which runs `section.resolve` right after `section.check`. */
+  readonly resolving?: boolean | undefined;
 }
 
 export type SectionResult<Value> =

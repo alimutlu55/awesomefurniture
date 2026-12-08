@@ -41,7 +41,7 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
   // Lookup resolves through installed-items.
   const oak = getDecor(oakId);
   assert.equal(oak.manufacturer, 'Atelier du Bois');
-  assert.equal(oak.code, 'ADB-OAK-18');
+  assert.equal(oak.code, 'ADB-OAK');
   assert.equal(oak.surfaceStructure, 'Oiled');
   assert.equal(oak.thicknessMm, 18);
   assert.deepEqual(oak.edgeBand, { thicknessMm: 1, matching: true });
@@ -88,9 +88,9 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
 
   const sheets = technicalDrawings({ pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design: state }] });
   const schedule = sheets.find(s => s.title === 'Material & Hardware Schedule')!;
-  assert.ok(schedule.table!.rows.some(r => r[1] === 'Carcass Board' && r[2]!.includes('Atelier du Bois ADB-OAK-18 Oiled')));
+  assert.ok(schedule.table!.rows.some(r => r[1] === 'Carcass Board' && r[2]!.includes('Atelier du Bois ADB-OAK Oiled')));
   const cuts = sheets.filter(s => s.title.startsWith('Cutting list')).flatMap(s => s.table!.rows);
-  assert.ok(cuts.some(r => r[6]?.includes('Atelier du Bois ADB-OAK-18 Oiled')));
+  assert.ok(cuts.some(r => r[6]?.includes('Atelier du Bois ADB-OAK Oiled')));
 
   // Engine substrate is plywood for both 18mm carcass and 8mm plywood backing; pricing falls back cleanly without throwing.
   assert.equal(substrateOf(oakId, 1.8).key, 'plywood');

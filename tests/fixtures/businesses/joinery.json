@@ -41,7 +41,7 @@
         {
           "id": "oak",
           "name": "Atelier Oiled Oak",
-          "code": "ADB-OAK-18",
+          "code": "ADB-OAK",
           "supplier": "Atelier du Bois",
           "surface": "Oiled",
           "category": "natural_veneer",
@@ -63,7 +63,7 @@
         {
           "id": "oak-backing",
           "name": "Atelier Oiled Oak Backing",
-          "code": "ADB-OAK-18",
+          "code": "ADB-OAK",
           "supplier": "Atelier du Bois",
           "surface": "Oiled",
           "category": "natural_veneer",

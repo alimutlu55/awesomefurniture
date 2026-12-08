@@ -22,7 +22,7 @@ import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { frontsProblems, savedFronts } from '../../domain/wardrobe/front-styles';
 import type { HandleFinish, HandleKind } from '../../domain/wardrobe/handles';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { activeCatalog } from '../../domain/catalog/active-catalog';
+import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { sketchProblems } from '../../domain/sketch/sketch-rules';
@@ -43,7 +43,11 @@ export const WARDROBE_SPEC_DIMENSIONS = {
  * Nothing half-built comes back: either the project document (saved like any other) and its report, or
  * every problem found, each with where it is in the spec and what to do. Pure: no storage, no screen.
  */
-export function buildFromSpec(spec: DesignSpec, id: string, options: { readonly sketch?: boolean } = {}): SpecBuild {
+export function buildFromSpec(
+  spec: DesignSpec,
+  id: string,
+  options: { readonly sketch?: boolean; readonly materials?: readonly BoardDecorSKU[] } = {},
+): SpecBuild {
   const problems: SpecProblem[] = [];
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
@@ -104,8 +108,7 @@ export function buildFromSpec(spec: DesignSpec, id: string, options: { readonly 
       // Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch).
       if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
-      const offeredMaterials = activeCatalog().collections.get('materials').offered.map(entry => entry.item);
-      const { design, leaves } = sketchToDesign(sketch, cabinet.state, offeredMaterials), wrong = sketchProblems(sketch, design, leaves);
+      const { design, leaves } = sketchToDesign(sketch, cabinet.state, options.materials), wrong = sketchProblems(sketch, design, leaves);
       if (wrong.length) return problems.push(...wrong.map(p => ({ path: path + '.layout' + (p.path === 'frame' ? '' : [...p.path].map(step => '.' + step).join('')), message: p.message })));
       Object.assign(cabinet.state, design);
     } else if (w.autoDesign ?? !!w.for) {
