@@ -51,6 +51,7 @@ async function handleBusinessRequest(
 
   if (path === '/api' || path.startsWith('/api/')) return notFound();
   if (path === BUSINESS_INTERNAL_PREFIX || path.startsWith(`${BUSINESS_INTERNAL_PREFIX}/`)) return notFound();
+  if (path === '/llms.txt' || path === '/sitemap.xml') return notFound();
 
   const guarded = await protectRequest(request, env.API_RATE_LIMITER);
   if (guarded) return guarded;
@@ -126,7 +127,7 @@ export default {
           ?? await env.ASSETS.fetch(request);
       }
 
-      return withSecurityHeaders(response);
+      return withSecurityHeaders(response, { reportCsp: answer.kind === 'platform' });
     } catch (error) {
       const requestId = crypto.randomUUID();
       console.error(JSON.stringify({ event: 'worker_request_failed', requestId, error: safeError(error) }));

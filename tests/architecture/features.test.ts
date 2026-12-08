@@ -351,4 +351,13 @@ test('platformOnly features (price-estimates) are on only for the public app and
   assert.ok(bizReport && 'prices' in bizReport);
   assert.deepEqual(bizReport.prices, []);
   assert.equal(bizReport.pricesAsOf, '');
+
+  // Agent guide and inspect_design tool description align with price-estimates (D9).
+  assert.match(String(publicApi.help()), /price built yourself/);
+  assert.doesNotMatch(String(bizApi.help()), /price built yourself|want the price/i);
+  const bizTools: { name: string; description: string }[] = [];
+  registerWebMcpTools(bizApi, { modelContext: { registerTool: (tool: { name: string; description: string }) => bizTools.push(tool) } }, {}, bizPort);
+  const inspectTool = bizTools.find(t => t.name === 'inspect_design');
+  assert.ok(inspectTool);
+  assert.doesNotMatch(inspectTool.description, /price three ways/i);
 });
