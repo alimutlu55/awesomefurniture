@@ -5,12 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { businessEditorPage, businessManifest } from '../src/infrastructure/business/business-page.ts';
 import { BUSINESS_ASSETS_PREFIX } from '../src/infrastructure/business/file-business-directory.ts';
 
-const decodeHtml = text => text
-  .replaceAll('&amp;', '&')
-  .replaceAll('&quot;', '"')
-  .replaceAll('&#39;', "'")
-  .replaceAll('&lt;', '<')
-  .replaceAll('&gt;', '>');
+const HTML_ENTITIES = { '&amp;': '&', '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>' };
+const decodeHtml = text => text.replace(/&(?:amp|quot|#39|lt|gt);/g, entity => HTML_ENTITIES[entity]);
 
 /**
  * Post-build audit: verifies businessEditorPage and businessManifest against the actual generated
