@@ -94,6 +94,54 @@
       "retired": [
         "kronospan-5981-bs"
       ]
+    },
+    "handles": {
+      "own": [
+        {
+          "id": "oak-bar",
+          "name": "Atelier Oak Bar",
+          "code": "ADB-HB01",
+          "supplier": "Atelier du Bois",
+          "picture": "asset:hardware/oak-bar.webp",
+          "role": "bar",
+          "sizes": [
+            "128",
+            "160"
+          ],
+          "projectionMm": 25
+        }
+      ],
+      "defaults": {
+        "fronts": {
+          "wardrobe": "b:joinery:oak-bar",
+          "kitchen": "b:joinery:oak-bar"
+        }
+      }
+    },
+    "hinges": {
+      "own": [
+        {
+          "id": "blum-110",
+          "name": "Atelier 110°",
+          "code": "ADB-H110",
+          "supplier": "Atelier du Bois",
+          "picture": "asset:hardware/hinge-110.webp",
+          "role": "standard",
+          "angleDeg": 110,
+          "loadKg": 5,
+          "softClose": "yes",
+          "cupDiameterMm": 40,
+          "cupDepthMm": 13,
+          "cupRimMm": 5,
+          "boardMinMm": 16,
+          "boardMaxMm": 22
+        }
+      ],
+      "defaults": {
+        "doors": {
+          "wardrobe": "b:joinery:blum-110"
+        }
+      }
     }
   },
   "features": {

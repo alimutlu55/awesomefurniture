@@ -32,6 +32,12 @@ hardware keys outside `src/domain/hardware/`.
      `COLLECTIONS` whose platform ids match its variant keys), `'parts'` (pieces of one set; may
      declare `alternativeGroups` for alternatives inside the set, such as the cargo basket style),
      or `'sizes'` (sizes the code picks). No collection reads a `'parts'` or `'sizes'` entry.
+   - **Own products (`ownVariant`, optional)**: for `'alternatives'` entries where a business can add
+     its own datasheet variants (D7), declare `ownVariant: { fields, build, check }`. The entry's
+     collection prepends `OWN_PRODUCT_FIELDS` (`src/domain/hardware/own-product-fields.ts`: `name`,
+     `code`, `supplier`, optional `picture`), builds the variant through `ownVariant.build`, maps it
+     to the collection's typed def, and validates it with `ownVariant.check`. See
+     [adding-an-accessory-for-a-business.md](adding-an-accessory-for-a-business.md).
    - **Rules (`rules`)**: `clearanceMm` (side, frontSetback, rearGap, bottomGap, topDrop,
      standoff, reveal), `boardThicknessMm` (`min`, `max`, `standard`), and optional
      `minCarcassDepthMm`, `quantityByHeightMm`, `edgeInsetMm`, `maxSpacingMm`, `maxSpanMm`,

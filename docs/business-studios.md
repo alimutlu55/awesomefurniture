@@ -182,6 +182,28 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   `installCatalog` and may not reach `active-catalog.ts`, server-side material lookups see only the platform's items
   until B38 threads the request's lookup in.
 
+## Own hinges and handles
+
+`HINGES_COLLECTION` and `HANDLES_COLLECTION` (`src/domain/wardrobe/front-collections.ts`) build their `ownItem`
+definitions from `OWN_PRODUCT_FIELDS` (`src/domain/hardware/own-product-fields.ts`) and each entry's `ownVariant`
+(`HINGE_ENTRY`, `HANDLE_ENTRY`). See [adding-an-accessory-for-a-business.md](adding-an-accessory-for-a-business.md)
+for the datasheet fields and rules.
+
+- **Hinge rules and slots.** `HINGE_RULES` (`src/domain/wardrobe/hinges.ts`) defines the ordered roles (`corner`,
+  `glass`, `zero`, `wide`, `standard`) and their slots (`corner`, `glass`, `pull-outs`, `by-a-wall`, `doors`).
+  A business's new pieces stamp explicit slot defaults into `fronts.hinges[role]`; `resolveHinge` returns a leaf's
+  explicit `hingeKind`, else `fronts.hinges[role]`, else the role's platform hinge. A business that narrows
+  `hinges.allow` must keep the platform hinges for the roles it does not replace: leaving any rule slot with no
+  offered hinge fails `resolveCatalog` naming the slot.
+- **Handle roles.** An own handle names a platform `role` (`bar`, `knob`, `edge`, `recessed`, `profile`, `full`)
+  for its placement, fixing, 3D geometry and fallback card art. `Doors & handles` lists `catalog.offered('handles')`
+  through `CatalogPort`, showing each own handle's picture (or role art), name and code.
+- **Lookups, Make and limits.** `hinge(id)` and `handleKind(id)` read `installed-items.ts` before falling back to
+  the platform registries. Make records `item` on hinge and handle fittings so the hardware list, Make panel and 3D
+  view resolve them by id rather than size text. `pieceHardwareLimits` expands `HINGE_ENTRY` to each distinct
+  resolved hinge on the piece's hinged leaves so own hinge board-thickness ranges narrow front/carcass limits and
+  name the hinge in the hinged-leaf finding.
+
 ## Features
 
 The feature registry (`src/domain/features/feature-registry.ts`) classifies every optional tool, panel, link, agent tool and endpoint into thirteen features, with everything else recorded in `CORE_ACTIONS` and `CORE_PANELS`:

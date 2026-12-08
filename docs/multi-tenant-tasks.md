@@ -1155,12 +1155,24 @@ Split on 2026-12-08: the other hardware types went to B48, own drawer runners to
   hinged-leaf finding read the piece's hinges (B07).
 
 **Acceptance criteria.**
-- [ ] Every entry with variants declares `variantChoice`; `hardware.test.ts` walks every variant through every consumer.
-- [ ] `joinery`'s own hinge with a 40 mm cup is drilled at 40 mm in Make and the drawings; a cup the entry's rules forbid
+- [x] Every entry with variants declares `variantChoice`; `hardware.test.ts` walks every variant through every consumer.
+- [x] `joinery`'s own hinge with a 40 mm cup is drilled at 40 mm in Make and the drawings; a cup the entry's rules forbid
       is refused with the rule named.
-- [ ] An own hinge declaring 16–22 mm boards narrows the front thickness range to 16–22 mm and names the hinge.
-- [ ] Own products show by their names, codes and pictures in Doors & handles, Make, the hardware list and the drawings.
-- [ ] Public app unchanged.
+- [x] An own hinge declaring 16–22 mm boards narrows the front thickness range to 16–22 mm and names the hinge.
+- [x] Own products show by their names, codes and pictures in Doors & handles, Make, the hardware list and the drawings.
+- [x] Public app unchanged.
+
+**Built (2026-12-08).** `variantChoice` and `alternativeGroups` declared on all 10 entries with variants (`hardware.test.ts`
+checks collection alignment); `HINGE_RULES`, `resolveHinge`, corner leaf flag (`corner: true`), `fronts.hinges` and 5 rule slots;
+`role` on `HingeDef` and `HandleDef`; `FieldUnit` (`deg` | `kg`) and optional `NumberFieldDescriptor` for cup fields; `OWN_PRODUCT_FIELDS`
+and `ownVariant` on `HINGE_ENTRY` and `HANDLE_ENTRY`; `installed-items.ts` lookups in `hinges.ts` and `handles.ts`; `CatalogPort` in
+`handles-panel.ts`; `Fitting.item` / `BuyLine.item` in Make, hardware list, and 3D handle builder; `pieceHardwareLimits` and
+resolved-hinge `hardwareThicknessFindings`; `joinery.json` (`blum-110`, `oak-bar`), `business-accessories.test.ts`,
+`business-accessories-joinery.test.ts`, and `docs/adding-an-accessory-for-a-business.md`.
+Differences from handoff: `NumberFieldDescriptor` gained `optional?: boolean` (and `fieldObject` in `business-profile-codec.ts`
+makes optional numbers optional in Zod) so glass-role hinges can omit cup dimensions; `hardwareThicknessLimits` accepts
+`HardwareThicknessRecord | HardwareEntry` to keep B07 tests unchanged; `resolveCollection` emits the slot-label empty message when
+`offered.length > 0` so B02's `allow: []` assertion stays unchanged.
 
 **Verify.** `hardware.test.ts`, `handles.test.ts`, `hinges.test.ts`, `hinge-choice.test.ts`, `parameter-limits.test.ts`,
 new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.

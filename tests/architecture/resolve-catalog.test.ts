@@ -262,7 +262,7 @@ test('the hardware rejects a 27 mm wardrobe default by name', () => {
 
 test('the business front range narrows separately for each kitchen design', () => {
   const profile = deserializeBusinessProfile(readFileSync('tests/fixtures/businesses/joinery.json', 'utf8'));
-  const catalog = catalogOf(resolveCatalog(profile, { business: 'biz', assets: '/businesses/biz/' }));
+  const catalog = catalogOf(resolveCatalog(profile, { business: 'joinery', assets: '/businesses/joinery/' }));
   const fronts = catalog.parameters.get('frontThickness');
   assert.equal(fronts.defaultFor('kitchen'), 2.2);
   assert.deepEqual(fronts.range, { min: 1.8, max: 2.6 });
