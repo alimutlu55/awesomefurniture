@@ -234,7 +234,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 
 | Fixture | What it exercises |
 |---|---|
-| `joinery.json` | Kitchens, laundry rooms and dressings. 19 mm carcass stock, 8 mm grooved backs, 22 mm fronts, 2 mm reveals, 120 mm legs, own unit heights; own oak and lacquer with textures; own hinge and runner with datasheet geometry; a supplier library's handles; own washing machine model; own laundry preset; own category names; dowels, legs with a clip-on plinth, 1 mm edge banding on visible edges, side-mount drawer runners, top between the sides |
+| `joinery.json` | Kitchens, laundry rooms and dressings. 19 mm carcass stock, 8 mm grooved backs, 22 mm fronts, 2 mm reveals, 120 mm legs, own unit heights; own oak and lacquer with textures; own hinge and handle with datasheet geometry (own runner: B30); a supplier library's handles; own washing machine model; own laundry preset; own category names; dowels, legs with a clip-on plinth, 1 mm edge banding on visible edges, side-mount drawer runners, top between the sides |
 | `kitchen-studio.json` | Kitchens only. 18 mm stock, 100 mm plinth, narrowed base unit widths; a narrow selection of platform materials and accessories; cam joints only |
 | `minimal.json` | Dressings only (wardrobes stand in until B33 adds the Dressing category). One material, one handle, one value or method wherever a choice exists, to catch anything that assumes more |
 | `real-*.json` | From B00: the construction sheets of real businesses, replacing placeholders where they cover the same ground |
