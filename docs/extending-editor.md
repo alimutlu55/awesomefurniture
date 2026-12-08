@@ -20,6 +20,9 @@ browser startup are composed in `src/app/editor.ts`.
 | Labels, handles or previews | Focused viewport factory | `dimension-renderer.js`, `viewport-handles.js`, `movement-overlays.js` |
 | Input listener | The feature's binding module | `presentation/editor/bindings/<feature>.js`, `shell-bindings.js` |
 | Add item menu cards or wording | Add menu presenter | `add-menu-presenter.js`, `add-suggestions.js`, `product-art.js` |
+| Feature toggle or new action / panel | Feature registry + presentation mount | `domain/features/feature-registry.ts`, `scripts/architecture/features.mjs` |
+
+When adding a toolbar action, menu action, panel or dialog, classify its key in a feature's `surfaces` or `CORE_ACTIONS` / `CORE_PANELS` in `src/domain/features/feature-registry.ts` (and in `scripts/architecture/features.mjs` for static HTML or dialog mounts) so `npm run check:architecture` passes and `MountEditorOptions.features` switches it cleanly.
 
 Domain/application code must not import DOM, Three.js or presentation modules.
 Presenters request mutations through commands. Domain geometry works in centimetres;
