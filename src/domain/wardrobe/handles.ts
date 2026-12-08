@@ -47,8 +47,8 @@ export const handleKind = (key: string | undefined): HandleDef => HANDLES.find(h
 export const DEFAULT_HANDLE = Object.freeze({ kind: 'bar', size: 128 } as const satisfies { kind: HandleKind; size: HandleSize });
 
 /** Whether `size` is one `kind` comes in (a knob takes none). */
-export const handleSizeFits = (kind: HandleKind, size: HandleSize | undefined) => {
-  const sizes = handleKind(kind).sizes as readonly HandleSize[];
+export const handleSizeFits = (kind: HandleKind | HandleDef, size: HandleSize | undefined) => {
+  const sizes = (typeof kind === 'string' ? handleKind(kind) : kind).sizes as readonly HandleSize[];
   return sizes.length === 0 ? size === undefined : size !== undefined && sizes.includes(size);
 };
 

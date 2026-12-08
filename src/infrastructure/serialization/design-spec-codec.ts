@@ -8,7 +8,7 @@ import { POSSESSIONS, POSSESSION_KEYS } from '../../domain/wardrobe/possessions'
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { frontsSchemaFor } from './fronts-schema';
 import { sketchNodeSchema } from './sketch-schema';
-import { HANDLES, HANDLE_FINISH_DEFS, handleKind, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
+import { HANDLES, HANDLE_FINISH_DEFS, handleKind, handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
 
 /**
@@ -80,8 +80,7 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     const kind = w.handle?.kind ?? 'bar';
     const def: HandleDef = known.get('handles', kind)?.item ?? handleKind(kind);
     const sizes = def.sizes as readonly HandleSize[];
-    const fits = sizes.length === 0 ? w.handle?.size === undefined : w.handle?.size !== undefined && sizes.includes(w.handle.size);
-    if (w.handle?.size !== undefined && !fits) context.addIssue({ code: 'custom', path: ['handle', 'size'],
+    if (w.handle?.size !== undefined && !handleSizeFits(def, w.handle.size)) context.addIssue({ code: 'custom', path: ['handle', 'size'],
       message: sizes.length ? `A ${def.name.toLowerCase()} comes in ${sizes.map(s => s === 'full' ? 'full height' : s + ' mm').join(', ')}.` : `A ${def.name.toLowerCase()} has no size.` });
   });
   const schema = z.strictObject({
