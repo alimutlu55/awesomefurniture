@@ -1,0 +1,239 @@
+// Business studios by address (B35): verifies each fixture business on <id>.localhost:4173,
+// suspended (503) and unknown (404) hosts, branding on first paint, first-visit unit/language,
+// own material texture & handle picture, no Supabase/analytics requests, no Price tab or Make estimate card,
+// and browser draft persistence across reload.
+// Run with Vite dev server on port 4173 (`npx vite --port 4173`). SHOTS=<dir> saves screenshots.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const port = process.env.BUSINESS_TEST_PORT || '4173';
+const shots = process.env.SHOTS;
+const T = { timeout: 60000 };
+
+if (shots) fs.mkdirSync(shots, { recursive: true });
+
+(async () => {
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
+  try {
+    // 1. Suspended business: closed.localhost -> 503 with its name and no FurniDraw branding
+    {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const page = await context.newPage();
+      const response = await page.goto(`http://closed.localhost:${port}/`, { waitUntil: 'domcontentloaded' });
+      assert.equal(response.status(), 503, 'closed.localhost must return 503');
+      const body = await page.content();
+      assert.match(body, /Closed Workshop is unavailable/);
+      assert.doesNotMatch(body, /FurniDraw/i);
+      await context.close();
+    }
+
+    // 2. Unknown host: unknown.localhost -> 404
+    {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const page = await context.newPage();
+      const response = await page.goto(`http://unknown.localhost:${port}/`, { waitUntil: 'domcontentloaded' });
+      assert.equal(response.status(), 404, 'unknown.localhost must return 404');
+      await context.close();
+    }
+
+    // 3. Joinery (Atelier du Bois): branding, mm + French, own oak texture, own handle picture,
+    //    no Supabase/analytics, no Price tab, browser draft survives reload.
+    {
+      const context = await browser.newContext({ viewport: { width: 1365, height: 844 }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      page.setDefaultTimeout(20000);
+      const errors = [];
+      const blockedRequests = [];
+      page.on('pageerror', err => errors.push(err.message));
+      page.on('request', req => {
+        const url = req.url();
+        if (url.includes('supabase.co') || url.includes('/api/analytics')) {
+          blockedRequests.push(url);
+        }
+      });
+
+      const response = await page.goto(`http://joinery.localhost:${port}/?analytics=1`, { waitUntil: 'domcontentloaded' });
+      assert.equal(response.status(), 200, 'joinery.localhost must return 200');
+
+      // Check HTML head before/at first paint: title, accent, icon
+      const headInfo = await page.evaluate(() => ({
+        title: document.title,
+        acc: document.documentElement.style.getPropertyValue('--acc').trim(),
+        icon: document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? '',
+      }));
+      assert.equal(headInfo.title, 'Atelier du Bois');
+      assert.equal(headInfo.acc, '#315d49');
+      assert.equal(headInfo.icon, '/business-assets/studio/atelier-du-bois.png');
+
+      // Wait for editor to mount
+      await page.waitForFunction(() => Boolean(window.__furnidrawEditor), null, T);
+      await page.waitForTimeout(400);
+
+      // Verify French language, mm length unit, and accent inside shadow DOM
+      const localeInfo = await page.evaluate(() => ({
+        lang: document.documentElement.lang,
+        title: document.title,
+        hostAcc: getComputedStyle(document.querySelector('#editor-root')).getPropertyValue('--acc').trim(),
+      }));
+      assert.equal(localeInfo.lang, 'fr', 'joinery must open in French on first visit');
+      assert.equal(localeInfo.title, 'Atelier du Bois', 'document.title must stay the studio name after setLanguage');
+      assert.equal(localeInfo.hostAcc, '#315d49', 'shadow host must carry the studio accent colour');
+
+      // Open Menu -> verify dd-title, support email, and mm unit
+      await page.locator('[data-editor-id="menu-btn"]').click(T);
+      const menuTitle = await page.locator('[data-editor-id="menu"] .dd-title').innerText(T);
+      assert.match(menuTitle, /Atelier du Bois/);
+      assert.doesNotMatch(menuTitle, /FurniDraw/);
+      const supportVisible = await page.locator('[data-editor-id="support-menu"]').isVisible();
+      assert.equal(supportVisible, true, 'joinery support menu item must be visible');
+      const supportText = await page.locator('[data-editor-id="support-menu"]').innerText(T);
+      assert.match(supportText, /bonjour@atelier-du-bois\.example/);
+      const activeUnit = await page.locator('[data-editor-id="menu"] [data-unit][aria-pressed="true"]').getAttribute('data-unit');
+      assert.equal(activeUnit, 'mm', 'joinery must open in mm on first visit');
+      if (shots) await page.screenshot({ path: path.join(shots, 'joinery-1-menu.png') });
+      await page.locator('[data-editor-id="menu-btn"]').click(T);
+
+      // Add a wardrobe via the Add button (which selects it in the contextual toolbar)
+      const welcomeDismiss = page.locator('.xp-welcome button').last();
+      if (await welcomeDismiss.isVisible().catch(() => false)) {
+        await welcomeDismiss.click();
+      }
+      await page.locator('[data-editor-id="add-furniture-btn"]').first().click(T);
+      await page.locator('[data-editor-id="pop2"].show').waitFor(T);
+      const wardrobeCat = page.locator('[data-fc-category="wardrobe"]').first();
+      await wardrobeCat.waitFor(T);
+      await wardrobeCat.click(T);
+      await page.locator('[data-add-shape="regular"]:visible').first().click(T);
+      await page.waitForTimeout(600);
+      assert.equal(await page.evaluate(() => window.__furnidrawEditor.scene().wardrobes.length), 1);
+
+      // Check Finish panel: Atelier Oiled Oak with loaded texture
+      const openAction = async action => {
+        const direct = page.locator(`[data-action="${action}"]`).first();
+        if (await direct.isVisible().catch(() => false)) {
+          await direct.click(T);
+        } else {
+          await page.locator('[data-action="more"]').first().click(T);
+          await page.locator(`[data-action="${action}"]`).first().click(T);
+        }
+      };
+
+      await openAction('fronts');
+      await page.waitForTimeout(300);
+      const frontsSummary = page.locator('[data-decor-section="fronts"] summary');
+      if (await frontsSummary.isVisible().catch(() => false)) await frontsSummary.click();
+      await page.waitForTimeout(300);
+      const oakSwatch = page.locator('[data-decor-zone="fronts"][data-decor-id="b:joinery:oak"]').first();
+      await oakSwatch.waitFor(T);
+      const oakTitle = (await oakSwatch.getAttribute('title')) || (await oakSwatch.innerText());
+      assert.match(oakTitle, /Atelier Oiled Oak/);
+      const oakTextureOk = await page.evaluate(async () => {
+        const res = await fetch('/business-assets/textures/oak.webp');
+        return res.ok && (await res.arrayBuffer()).byteLength > 0;
+      });
+      assert.equal(oakTextureOk, true, 'joinery oak texture must load from /business-assets/textures/oak.webp');
+      if (shots) await page.screenshot({ path: path.join(shots, 'joinery-2-finish.png') });
+
+      // Check Doors & handles panel: Atelier Oak Bar with picture loaded
+      await openAction('handles');
+      await page.waitForTimeout(400);
+      const oakBarCard = page.locator('[data-handle="b:joinery:oak-bar"], [data-hnd="b:joinery:oak-bar"], [data-handle-kind="b:joinery:oak-bar"]').first();
+      await oakBarCard.waitFor(T);
+      const oakBarImg = oakBarCard.locator('img').first();
+      await oakBarImg.waitFor(T);
+      const imgLoaded = await oakBarImg.evaluate(img => img.complete && img.naturalWidth > 0);
+      assert.equal(imgLoaded, true, 'oak-bar handle picture must load');
+      if (shots) await page.screenshot({ path: path.join(shots, 'joinery-3-handles.png') });
+
+      // Check Design check panel: Price tab is ABSENT
+      await page.locator('[data-editor-id="menu-btn"]').click(T);
+      await page.locator('.insight-item').click(T);
+      await page.locator('.insight.show').waitFor(T);
+      assert.equal(await page.locator('.insight [data-tab="price"]').count(), 0, 'Price tab must be absent on business studio');
+      assert.equal(await page.locator('.insight [data-tab="check"]').count(), 1, 'Check tab must be present');
+      if (shots) await page.screenshot({ path: path.join(shots, 'joinery-4-insight.png') });
+
+      // Reload: design must survive from browser draft
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => Boolean(window.__furnidrawEditor), null, T);
+      await page.waitForTimeout(500);
+      const countAfterReload = await page.evaluate(() => window.__furnidrawEditor.scene().wardrobes.length);
+      assert.equal(countAfterReload, 1, 'design must survive reload from browser draft');
+
+      assert.deepEqual(blockedRequests, [], `no Supabase or analytics requests allowed on joinery: ${blockedRequests.join(', ')}`);
+      assert.deepEqual(errors, [], `unexpected page errors on joinery: ${errors.join('; ')}`);
+      await context.close();
+    }
+
+    // 4. Kitchen Studio: letter SVG icon, #b45309 accent, hidden support item
+    {
+      const context = await browser.newContext({ viewport: { width: 1365, height: 844 }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      page.setDefaultTimeout(20000);
+      const errors = [];
+      page.on('pageerror', err => errors.push(err.message));
+
+      const response = await page.goto(`http://kitchen-studio.localhost:${port}/`, { waitUntil: 'domcontentloaded' });
+      assert.equal(response.status(), 200);
+      const head = await page.evaluate(() => ({
+        title: document.title,
+        acc: document.documentElement.style.getPropertyValue('--acc').trim(),
+        icon: document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? '',
+      }));
+      assert.equal(head.title, 'Nordic Kitchen Studio');
+      assert.equal(head.acc, '#b45309');
+      assert.ok(head.icon.startsWith('data:image/svg+xml,'), 'kitchen-studio must use letter SVG icon');
+
+      await page.waitForFunction(() => Boolean(window.__furnidrawEditor), null, T);
+      await page.locator('[data-editor-id="menu-btn"]').click(T);
+      assert.match(await page.locator('[data-editor-id="menu"] .dd-title').innerText(T), /Nordic Kitchen Studio/);
+      assert.equal(await page.locator('[data-editor-id="support-menu"]').isVisible(), false, 'support menu item must be hidden when no supportEmail');
+      if (shots) await page.screenshot({ path: path.join(shots, 'kitchen-studio-1-menu.png') });
+      assert.deepEqual(errors, [], `unexpected page errors on kitchen-studio: ${errors.join('; ')}`);
+      await context.close();
+    }
+
+    // 5. Minimal Dressing: Make is ON for clients, verify Make's estimate card is ABSENT
+    {
+      const context = await browser.newContext({ viewport: { width: 1365, height: 844 }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      page.setDefaultTimeout(20000);
+      const errors = [];
+      page.on('pageerror', err => errors.push(err.message));
+
+      const response = await page.goto(`http://minimal.localhost:${port}/`, { waitUntil: 'domcontentloaded' });
+      assert.equal(response.status(), 200);
+      await page.waitForFunction(() => Boolean(window.__furnidrawEditor), null, T);
+      await page.locator('[data-editor-id="add-furniture-btn"]').first().click(T);
+      await page.locator('[data-editor-id="pop2"].show').waitFor(T);
+      const minWardrobeCat = page.locator('[data-fc-category="wardrobe"]').first();
+      await minWardrobeCat.waitFor(T);
+      await minWardrobeCat.click(T);
+      await page.locator('[data-add-shape="regular"]:visible').first().click(T);
+      await page.waitForTimeout(500);
+      // Open Make from toolbar/more menu, then open Parts panel
+      const makeBtn = page.locator('[data-action="make"]').first();
+      if (await makeBtn.isVisible().catch(() => false)) {
+        await makeBtn.click(T);
+      } else {
+        await page.locator('[data-action="more"]').first().click(T);
+        await page.locator('[data-action="make"]').first().click(T);
+      }
+      await page.locator('[data-action="make-parts"]').first().click(T);
+      await page.locator('.make-panel.show').waitFor(T);
+      assert.equal(await page.locator('.make-estimate').count(), 0, 'Make estimate card must be absent on business studio');
+      if (shots) await page.screenshot({ path: path.join(shots, 'minimal-1-make.png') });
+      assert.deepEqual(errors, [], `unexpected page errors on minimal: ${errors.join('; ')}`);
+      await context.close();
+    }
+
+    console.log('Business studio Playwright checks passed (joinery, kitchen-studio, minimal, closed, unknown).');
+  } finally {
+    await browser.close();
+  }
+})().catch(err => {
+  console.error(err);
+  process.exit(1);
+});

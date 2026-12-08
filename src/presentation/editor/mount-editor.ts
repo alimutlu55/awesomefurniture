@@ -84,6 +84,7 @@ export function mountEditor({
     const shadow = root.shadowRoot ?? root.attachShadow({ mode: 'open' });
     root.dataset.backdrop = backdrop;
     root.dataset.theme ??= root.ownerDocument.documentElement.dataset.theme ?? 'light';
+    if (studio.accent) root.style.setProperty('--acc', studio.accent);
     const style = root.ownerDocument.createElement('style');
     const controlIds = new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]!).concat(['item-bar', 'item-type-menu', 'ctx-menu', 'studio-2d-planner']));
     const styles = scopeEditorStyles([stylesheet, mobileStylesheet, mobileSheetStylesheet,
@@ -95,7 +96,7 @@ export function mountEditor({
     shadow.innerHTML = markup;
     shadow.prepend(style);
     if (!studio.isPlatform) {
-        const title = shadow.querySelector('.dd-title');
+        const title = shadow.querySelector('#menu .dd-title');
         const version = title?.querySelector('small');
         if (title) title.replaceChildren(studio.name, ...(version ? [' ', version] : []));
     }
