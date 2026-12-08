@@ -110,7 +110,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       }
       const raw = createKitchenDesign(preset.unit, preset.key);
       const installation = installationKind(raw);
-      const design = installation ? raw : stampNewPiece(raw).design;
+      const design = stampNewPiece(raw).design;
       const selection = { sel: 0, item: -1, divider: -1, space: null, open: false };
       const fresh: EditorCabinet = { ...pose, state: { ...design, ...selection } };
       const addNear = (source: EditorCabinet) => {

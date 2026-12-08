@@ -577,7 +577,8 @@ Run the typecheck, architecture and boundary checks, then `npm run check` once.
     defaults that fall outside the piece's range or that the piece cannot take;
   - applies to new wardrobes and kitchen units. Reset stamps their fresh defaults and keeps the piece's dimensions;
   - copies keep the source's settings. Corner covers, fillers and end panels also keep their neighbour's settings
-    where applicable and use platform defaults when created without a neighbour;
+    where applicable. Standalone fillers and end panels take business finish defaults without explicit
+    construction overrides;
   - does nothing on the public app.
   A source scan classifies calls to the creation primitives and identifies copies and validation-only calls.
 - **Shelf thickness** (*behaviour change*): a saved shelf thickness is dropped only when it equals the piece's own board

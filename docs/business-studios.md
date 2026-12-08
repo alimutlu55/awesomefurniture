@@ -107,6 +107,6 @@ while keeping the existing envelope and shape.
 
 Duplicates, pulled arrays and narrowed copies retain the source's choices. Corner covers, fillers and end panels also
 inherit from their neighbour so their height, finish and, where applicable, plinth match the installation. Reset keeps
-these inherited settings. A standalone filler or end panel uses the platform design. The public catalog returns the
-original design unchanged. A saved piece supplies its own values to the editor and model, so later profile default
+these inherited settings. A standalone filler or end panel takes the business's finish defaults without explicit
+construction overrides. The public catalog returns the original design unchanged. A saved piece supplies its own values to the editor and model, so later profile default
 changes affect future pieces.

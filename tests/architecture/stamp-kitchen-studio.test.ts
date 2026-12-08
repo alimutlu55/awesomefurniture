@@ -121,13 +121,16 @@ test('a filler matches the cabinet it touches when a different cabinet is select
   }
 });
 
-test('installation parts without a neighbour keep the platform design', () => {
+test('standalone installation parts take business finishes and keep their platform dimensions', () => {
   for (const preset of ['end-panel', 'filler'] as const) {
     const scene = kitchenScene();
     const added = createSceneCommands(() => scene).addKitchenUnit(preset);
     assert.ok(added);
     assert.equal(added.state.h, createKitchenDesign(preset).h);
     assert.equal(added.state.plinthHeight, undefined);
-    assert.deepEqual(added.state.materials, createKitchenDesign(preset).materials);
+    const defaults = profile.collections!.materials!.defaults!;
+    assert.equal(added.state.materials?.carcassDecorId, defaults.carcass!.kitchen);
+    assert.equal(added.state.materials?.frontDecorId, defaults.fronts!.kitchen);
+    assert.equal(added.state.materials?.handleKind, profile.collections!.handles!.defaults!.fronts!.kitchen);
   }
 });
