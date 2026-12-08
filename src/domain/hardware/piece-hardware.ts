@@ -9,6 +9,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
 import { madeStyle } from '../wardrobe/front-styles';
 import { resolveHandle } from '../wardrobe/handles';
+import { resolveHinge } from '../wardrobe/hinges';
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
   APPLIANCE_KIT_ENTRY, BOLT_ENTRY, CABINET_HANGER_ENTRY, CAM_ENTRY, CARGO_MECHANISM_ENTRY,
@@ -17,7 +18,14 @@ import {
   SCREW_ENTRY, SHELF_BRACKET_ENTRY, SHELF_PIN_ENTRY, SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY,
   SLIDING_TRACK_ENTRY, VENT_GRILLE_ENTRY, WALL_BRACKET_ENTRY, requireHardware,
 } from './hardware-registry';
-import type { HardwareEntry } from './hardware-types';
+import type { HardwareEntry, MountTarget } from './hardware-types';
+
+/** A hardware board-thickness limit for one entry or resolved variant. */
+export interface HardwareThicknessRecord {
+  readonly key: string;
+  readonly mountsOn: readonly MountTarget[];
+  readonly boardThicknessMm: { readonly min: number; readonly max: number };
+}
 
 export function hasGlassFronts(design: EditorDesign): boolean {
   return getDecor(resolveMaterials(design).frontDecorId).category === 'glass_mirror';
@@ -75,4 +83,39 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
   if (ventilationGrille(design)) entries.add(VENT_GRILLE_ENTRY);
   if ([...entries].some(entry => entry.fixings.some(fixing => fixing.fastenerKind === SCREW_ENTRY.key))) entries.add(SCREW_ENTRY);
   return [...entries];
+}
+
+/**
+ * Hardware thickness limits for a piece: one record per entry in `pieceHardware`, except `HINGE_ENTRY`, which expands
+ * to one record per distinct hinge the piece's non-glass hinged leaves resolve to (`resolveHinge`). A platform hinge
+ * keeps the key `'hinge'`; an own hinge names itself by its `name`.
+ */
+export function pieceHardwareLimits(design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
+  const entries = pieceHardware(design, layout);
+  if (!entries.includes(HINGE_ENTRY)) {
+    return entries.map(entry => ({ key: entry.key, mountsOn: entry.mountsOn, boardThicknessMm: entry.rules.boardThicknessMm }));
+  }
+  const { fronts } = layout ?? piecefronts(design);
+  const glassFronts = hasGlassFronts(design);
+  const hinged = fronts.filter(front => !front.own && front.opens === 'side' && !front.label && !(front.glass ?? glassFronts));
+  const out: HardwareThicknessRecord[] = [];
+  for (const entry of entries) {
+    if (entry !== HINGE_ENTRY) {
+      out.push({ key: entry.key, mountsOn: entry.mountsOn, boardThicknessMm: entry.rules.boardThicknessMm });
+      continue;
+    }
+    const seen = new Set<string>();
+    for (const front of hinged) {
+      const def = resolveHinge(front, design, false);
+      const key = def.boardThicknessMm ? def.name : HINGE_ENTRY.key;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        key,
+        mountsOn: HINGE_ENTRY.mountsOn,
+        boardThicknessMm: def.boardThicknessMm ?? HINGE_ENTRY.rules.boardThicknessMm,
+      });
+    }
+  }
+  return out;
 }

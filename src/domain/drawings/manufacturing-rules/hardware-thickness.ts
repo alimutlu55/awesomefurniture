@@ -1,6 +1,7 @@
 import { fixedPanelThroughMm, hardwareThicknessLimits, thicknessLimitText } from '../../construction/parameter-limits';
 import { HINGE_ENTRY, NAIL_ENTRY, SLIDING_PROFILE_ENTRY, DRAWER_LOCK_ENTRY } from '../../hardware/hardware-registry';
-import { pieceHardware } from '../../hardware/piece-hardware';
+import { pieceHardwareLimits } from '../../hardware/piece-hardware';
+import { hingeDisplayName, resolveHinge } from '../../wardrobe/hinges';
 import { drawerBoxes } from '../../make/drawer-box';
 import { getDecor } from '../../materials/decor-catalog';
 import { resolveMaterials } from '../../materials/configured-materials';
@@ -14,9 +15,10 @@ import type { Rule } from './index';
 
 export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly MountedBoard[]): ManufacturingFinding[] {
   const { design, mark } = piece;
-  const entries = pieceHardware(design);
+  const layout = piecefronts(design, cornerFaceWidths(piece, pieces));
+  const entries = pieceHardwareLimits(design, layout);
   if (!entries.length) return [];
-  const fronts = piecefronts(design, cornerFaceWidths(piece, pieces)).fronts;
+  const { fronts } = layout;
   const frontDecor = resolveMaterials(design).frontDecorId;
   const reported = new Set<string>();
   const out: ManufacturingFinding[] = [];
@@ -28,20 +30,26 @@ export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly P
     const measured = Number((board.cut.thickness * 10).toPrecision(12));
     const common = { severity: 'critical' as const, area: 'assembly' as const, marks: [mark],
       measured, at: { mark, board: index } };
-    const hingeMax = HINGE_ENTRY.rules.boardThicknessMm.max;
-    if (front?.opens === 'side' && !front.label && !front.own && hingeMax !== undefined && measured > hingeMax) {
-      // Keep the existing hinged-leaf finding so drawings and the editor still identify it.
-      out.push({ ...common, id: `leaf-thickness:${mark}:${index}`, limit: hingeMax,
-        message: `${mark} ${board.name} is ${measured} mm thick`, rule: `The available hinges take up to ${hingeMax} mm board` });
-      return;
+    if (front?.opens === 'side' && !front.label && !front.own) {
+      const leafHinge = resolveHinge(front, design, false, piece.sides);
+      const hingeMax = leafHinge.boardThicknessMm?.max ?? HINGE_ENTRY.rules.boardThicknessMm.max;
+      if (hingeMax !== undefined && measured > hingeMax) {
+        // Keep the existing hinged-leaf finding so drawings and the editor still identify it.
+        out.push({ ...common, id: `leaf-thickness:${mark}:${index}`, limit: hingeMax,
+          message: `${mark} ${board.name} is ${measured} mm thick`,
+          rule: leafHinge.boardThicknessMm
+            ? `${hingeDisplayName(leafHinge)} takes up to ${hingeMax} mm board`
+            : `The available hinges take up to ${hingeMax} mm board` });
+        return;
+      }
     }
 
     // Framed sliders carry the profile around the infill. The track and damper carry the assembled frame.
     // The drawer bottom is grooved, with the lock on that bottom and the runner supporting the box sides.
-    const mounted = role === 'sliding-infill' ? entries.filter(entry => entry === SLIDING_PROFILE_ENTRY)
-      : role === 'sliding-door' ? entries.filter(entry => entry !== SLIDING_PROFILE_ENTRY)
-      : role === 'drawer-bottom' ? entries.filter(entry => entry === DRAWER_LOCK_ENTRY)
-      : role === 'drawer-box' ? entries.filter(entry => entry !== NAIL_ENTRY && entry !== DRAWER_LOCK_ENTRY)
+    const mounted = role === 'sliding-infill' ? entries.filter(entry => entry.key === SLIDING_PROFILE_ENTRY.key)
+      : role === 'sliding-door' ? entries.filter(entry => entry.key !== SLIDING_PROFILE_ENTRY.key)
+      : role === 'drawer-bottom' ? entries.filter(entry => entry.key === DRAWER_LOCK_ENTRY.key)
+      : role === 'drawer-box' ? entries.filter(entry => entry.key !== NAIL_ENTRY.key && entry.key !== DRAWER_LOCK_ENTRY.key)
       : entries;
     const target = role === 'drawer-bottom' ? 'drawer-box'
       : role === 'sliding-door' || role === 'sliding-infill' ? 'door'

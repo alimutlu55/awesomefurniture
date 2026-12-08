@@ -1,6 +1,7 @@
 import type { Parameter, ParameterDefinition, ParameterDesign } from './parameter-types';
 export { toMillimetres, fromMillimetres, type ParameterUnit } from './parameter-units';
 import type { HardwareEntry } from '../hardware/hardware-types';
+import type { HardwareThicknessRecord } from '../hardware/piece-hardware';
 import { rangeForParameter } from './parameter-limits';
 import { checkFormerKeys } from './former-keys';
 export type { Parameter, ParameterDefinition, ParameterDesign, ParameterLevel, ParameterRange, PlatformRange } from './parameter-types';
@@ -29,7 +30,7 @@ export function defineParameter<const Key extends string>(definition: ParameterD
 
 /** Lookups over a list of entries. `parameters.ts` binds the platform's list; a test binds its own. */
 export function parameterRegistry<const List extends readonly Parameter[]>(
-  list: List, hardwareFor?: (design: ParameterDesign) => readonly HardwareEntry[],
+  list: List, hardwareFor?: (design: ParameterDesign) => readonly (HardwareThicknessRecord | HardwareEntry)[],
 ) {
   const keys = list.map(p => p.key);
   if (new Set(keys).size !== keys.length) throw new Error('Two parameters share a key');
