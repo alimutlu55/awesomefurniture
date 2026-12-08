@@ -111,9 +111,6 @@
     "src/domain/drawings/appliance-setout.ts": {
       "PANEL": 2
     },
-    "src/domain/drawings/cabinet-boards.ts": {
-      "PANEL": 1
-    },
     "src/domain/drawings/construction-details.ts": {
       "BACK_PANEL": 1,
       "FITTING_SETBACK": 1,
@@ -125,7 +122,6 @@
       "STOCK": 2
     },
     "src/domain/drawings/fronts.ts": {
-      "PANEL": 2,
       "RAIL_DROP": 1
     },
     "src/domain/drawings/manufacturing-rules/hanging-depth.ts": {
@@ -165,11 +161,8 @@
     "src/domain/kitchen/installation-parts.ts": {
       "PANEL": 1
     },
-    "src/domain/kitchen/kitchen-design.ts": {
-      "PANEL": 1
-    },
     "src/domain/kitchen/kitchen-fronts.ts": {
-      "PANEL": 4
+      "PANEL": 1
     },
     "src/domain/kitchen/kitchen-runs.ts": {
       "PANEL": 1
@@ -178,9 +171,6 @@
       "BACK_REAR_LIP": 1
     },
     "src/domain/make/board-stock.ts": {
-      "PANEL": 1
-    },
-    "src/domain/make/drawer-box.ts": {
       "PANEL": 1
     },
     "src/domain/make/make-cut-layout.ts": {

@@ -3,6 +3,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
 import { PLINTH } from './catalog.js';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
+import { hasLegacyWholePieceStock } from '../make/board-values';
 import { DOOR, fittingDepth, backFaceOf, dividerBoardRect, interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts } from './front-styles';
@@ -23,9 +24,9 @@ export const leafDecorId = (design: Pick<EditorDesign, 'materials'>, leaf: { rea
 export const leafGlass = (design: Pick<EditorDesign, 'materials' | 'doors'>, leaf: { readonly decorId?: string | undefined }) =>
   design.doors === 'glass' || getDecor(leafDecorId(design, leaf)).category === 'glass_mirror';
 type DoorStock = Pick<EditorDesign, 'materials' | 'doors'> & PanelStockDesign;
-/** Glass keeps the thickness of the glazing stock. Wooden leaves take the cabinet stock if one was specified. */
+/** Glass keeps the thickness of the glazing stock. Legacy whole-wardrobe overrides resize wooden leaves; stock-backed carcass selections leave fronts independent. */
 export function leafThickness(design: DoorStock, leaf: { readonly decorId?: string | undefined }): number {
-  const chosen = design.product !== 'kitchen' && design.construction?.panelThicknessMm !== undefined && !leafGlass(design, leaf);
+  const chosen = hasLegacyWholePieceStock(design) && !leafGlass(design, leaf);
   if (chosen) return wardrobePanelThickness(design);
   return leaf.decorId ? getDecor(leaf.decorId).thicknessMm / 10
     : design.materials && (design.doors !== 'glass' || getDecor(design.materials.frontDecorId).category === 'glass_mirror')

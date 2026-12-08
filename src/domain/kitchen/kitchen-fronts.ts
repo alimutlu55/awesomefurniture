@@ -1,6 +1,7 @@
 import { CORNER_MECHANISM_ENTRY, HINGE_ENTRY } from '../hardware/hardware-registry';
 import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import { PANEL } from '../wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { autoLeafCount } from '../wardrobe/door-layout';
 import type { DesignFronts, FrontRevealMm } from '../wardrobe/front-styles';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -18,7 +19,7 @@ export function fullHeightFridgeHousing(design: EditorDesign): boolean {
   const item = design.secs[0]?.[0];
   return design.product === 'kitchen' && design.unit === 'tall' && design.n === 1 && design.secs[0]?.length === 1
     && item?.k === 'fridge' && !design.dividers.length && Math.abs(item.y ?? 0) < .05 && Math.abs(item.x ?? 0) < .05
-    && (item.w === undefined || item.w >= design.w - 2 * PANEL - .05);
+    && (item.w === undefined || item.w >= design.w - 2 * wardrobePanelThickness(design) - .05);
 }
 
 /**
@@ -30,11 +31,11 @@ export function fullHeightFridgeHousing(design: EditorDesign): boolean {
  * side panels. Any one frame of reference, centimetres.
  */
 export function kitchenFrontRect(unit: KitchenUnitKey | undefined, cx: number, y: number, sw: number, h: number,
-  inside: { bottom: number; top: number }, outer?: { left: number; right: number }, fillTop = false) {
-  const edge = (side: number, face: number) => outer !== undefined && Math.abs(side - face) < PANEL + .01 ? PANEL : PANEL / 2;
+  inside: { bottom: number; top: number }, outer?: { left: number; right: number }, fillTop = false, panel = PANEL) {
+  const edge = (side: number, face: number) => outer !== undefined && Math.abs(side - face) < panel + .01 ? panel : panel / 2;
   const x0 = cx - sw / 2 - edge(cx - sw / 2, outer?.left ?? 0), x1 = cx + sw / 2 + edge(cx + sw / 2, outer?.right ?? 0);
-  const y0 = Math.abs(y - inside.bottom) < .05 ? (kitchenUnit(unit).plinth ? y - PANEL : 0) : y;
-  const y1 = fillTop ? inside.top + PANEL : Math.abs(y + h - inside.top) < .05 ? y + h + PANEL : y + h;
+  const y0 = Math.abs(y - inside.bottom) < .05 ? (kitchenUnit(unit).plinth ? y - panel : 0) : y;
+  const y1 = fillTop ? inside.top + panel : Math.abs(y + h - inside.top) < .05 ? y + h + panel : y + h;
   return { x0, x1, y0, y1 };
 }
 
