@@ -1,4 +1,4 @@
-import { installCatalog, type CatalogSource } from '../../domain/catalog/active-catalog';
+import { activeCatalog, installCatalog, type CatalogSource } from '../../domain/catalog/active-catalog';
 import { buildFromSpec } from '../../application/spec/build-from-spec';
 import type { DesignSpec } from '../../domain/spec/design-spec';
 
@@ -18,7 +18,8 @@ scope.onmessage = e => {
   }
   const { id, spec } = e.data;
   try {
-    scope.postMessage({ id, result: buildFromSpec(spec, 'welcome') });
+    const materials = activeCatalog().collections.get('materials').offered.map(entry => entry.item);
+    scope.postMessage({ id, result: buildFromSpec(spec, 'welcome', { materials }) });
   } catch {
     scope.postMessage({ id, result: null });
   }

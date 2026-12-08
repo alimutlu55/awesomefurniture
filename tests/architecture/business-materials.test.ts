@@ -89,7 +89,7 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
     } else if (sku.id.endsWith('-backsplash-12')) {
       assert.equal(sku.thicknessMm, 12);
       assert.deepEqual(sku.allowedZones, ['backsplash']);
-      assert.equal(sku.edgeBand.thicknessMm, 1);
+      assert.equal(sku.edgeBand.thicknessMm, 0);
       assert.equal(substrateOf(sku.id, sku.thicknessMm / 10).key, substrateOf(panel.id, panel.thicknessMm / 10).key);
     } else if (sku.id.endsWith('-compact-12')) {
       assert.equal(sku.thicknessMm, 12);

@@ -48,14 +48,15 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
   return problems;
 }
 
-export function checkCollections(choices: CollectionChoices, { registries }: ProfileSectionContext) {
+export function checkCollections(choices: CollectionChoices, { registries, resolving }: ProfileSectionContext) {
   if (!isProfileRecord(choices)) return [objectProblem()];
   return Object.entries(choices).flatMap(([key, choice]) => {
     const collection = registries.collections.find(collection => collection.key === key);
     if (!collection) return [{ path: key, message: 'unknown key' }];
     if (!isProfileRecord(choice)) return [objectProblem(key)];
     const problems = checkCollectionTypes(collection, choice);
-    return prefixProblems(key, problems.length ? problems : checkCollectionShape(collection, choice, registries.kinds));
+    if (problems.length || resolving) return prefixProblems(key, problems);
+    return prefixProblems(key, checkCollectionShape(collection, choice, registries.kinds));
   });
 }
 

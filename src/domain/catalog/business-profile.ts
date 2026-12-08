@@ -5,7 +5,7 @@ import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import { LENGTH_UNITS, type LengthUnit } from '../geometry/length-units';
 import { APP_LANGUAGES, type AppLanguage } from '../language/app-languages';
 import type { AnyCollection } from './collection-registry';
-import { OWN_ID_FIELD, type CollectionChoice } from './resolve-collection';
+import { checkOwnItem, type CollectionChoice } from './resolve-collection';
 
 import type { ProfileChoices } from './profile-sections';
 
@@ -95,11 +95,11 @@ export function checkCollectionShape(
     problems.push({ path: 'own', message: 'this collection takes no items of its own' });
   }
   if (ownItem) {
-    const fields = [OWN_ID_FIELD, ...ownItem.fields];
     choice.own?.forEach((item, index) => {
-      for (const field of fields) {
-        problems.push(...checkField(field, item[field.key], deferCollectionLookup, `own[${index}].${field.key}`));
-      }
+      const checked = checkOwnItem(collection, item, {
+        business: 'platform', lookup: deferCollectionLookup, path: `own[${index}]`, assets: 'defer',
+      });
+      if (checked.ok === false) problems.push(...checked.problems);
     });
   }
 

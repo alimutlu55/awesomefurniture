@@ -25,7 +25,7 @@ export const decorCatalog: readonly BoardDecorSKU[] = [
     edgeBandingSpec: 'Matching facing on 6mm backing; concealed cut edges' })),
   ...panels.filter(s => s.category === 'stone_mineral').map(s => ({ ...s, id: `${s.id}-backsplash-12`,
     allowedZones: ['backsplash'] as const, thicknessMm: 12,
-    edgeBand: { thicknessMm: 1, matching: true },
+    edgeBand: { thicknessMm: 0, matching: true },
     edgeBandingSpec: 'Matching laminate on 12mm panel; sealed exposed edges' })),
   ...panels.filter(s => s.manufacturer === 'Fenix').map(s => ({ ...s, id: `${s.id}-compact-12`, allowedZones: ['worktop'] as const,
     thicknessMm: 12, construction: 'compact_hpl' as const,

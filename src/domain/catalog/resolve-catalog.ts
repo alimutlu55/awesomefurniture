@@ -51,7 +51,7 @@ export function resolveCatalog<
   { business, registries, sections, agreement, assets }: ResolveCatalogOptions<Sections, Registries>,
 ): CatalogResult<Sections, Registries> {
   const list = sections ?? PROFILE_SECTIONS;
-  const context = { business, registries: profileRegistries(registries), agreement, assets };
+  const context = { business, registries: profileRegistries(registries), agreement, assets, resolving: true };
   const problems = checkBusinessId(business);
   const values: unknown = profile;
   if (!isProfileRecord(values)) return { ok: false, problems: [...problems, objectProblem()] };

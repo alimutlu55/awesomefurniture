@@ -84,6 +84,74 @@ function freezeEntry<T>(entry: CollectionEntry<T>): CollectionEntry<T> {
   return Object.freeze({ ...entry, picture });
 }
 
+export interface CheckOwnItemOptions {
+  readonly business: string;
+  readonly lookup: CollectionLookup;
+  readonly path: string;
+  /** URL prefix ending in `/`, or `'defer'` when checking profile shape without a catalog source. */
+  readonly assets?: string | 'defer' | undefined;
+}
+
+export type OwnItemCheckResult<T> =
+  | { readonly ok: true; readonly id: string; readonly item: T }
+  | { readonly ok: false; readonly problems: readonly FieldProblem[] };
+
+/**
+ * Checks one own item's fields, builds it through `ownItem.build` and runs `ownItem.check`. Shared by the profile
+ * shape check (`checkCollectionShape`) and `resolveCollection` so own-item validation lives in one place.
+ */
+export function checkOwnItem<T>(
+  collection: Collection<T>,
+  values: unknown,
+  options: CheckOwnItemOptions,
+): OwnItemCheckResult<T> {
+  const definition = collection.ownItem;
+  const at = options.path;
+  if (!definition) return { ok: false, problems: [{ path: at, message: 'this collection takes no items of its own' }] };
+  if (values === null || typeof values !== 'object' || Array.isArray(values)) {
+    return { ok: false, problems: [{ path: at, message: 'must be an object of values' }] };
+  }
+  const record = values as Readonly<Record<string, unknown>>;
+  const fieldKeys = new Set(definition.fields.map(f => f.key));
+  const problems: FieldProblem[] = [];
+  problems.push(...checkField(OWN_ID_FIELD, record['id'], options.lookup, `${at}.id`));
+  for (const key of Object.keys(record)) if (key !== 'id' && !fieldKeys.has(key)) problems.push({ path: `${at}.${key}`, message: 'is not a field of this item' });
+  for (const field of definition.fields) problems.push(...checkField(field, record[field.key], options.lookup, `${at}.${field.key}`));
+  if (problems.length > 0) return { ok: false, problems };
+
+  const full = ownItemId(options.business, record['id'] as string);
+  const prefix = options.assets && options.assets !== 'defer'
+    ? (options.assets.endsWith('/') ? options.assets : `${options.assets}/`) : undefined;
+  const missingAssets: string[] = [];
+  const context = {
+    asset(ref: string): string {
+      if (options.assets === 'defer') return ref;
+      if (!prefix) {
+        const field = definition.fields.find(f => f.kind === 'asset' && record[f.key] === ref);
+        missingAssets.push(field ? `${at}.${field.key}` : at);
+        return '';
+      }
+      return `${prefix}${ref.slice('asset:'.length)}`;
+    },
+  };
+  try {
+    const item = definition.build(record, full, context);
+    if (missingAssets.length > 0) {
+      return { ok: false, problems: missingAssets.map(path => ({ path, message: 'requires an assets prefix on the catalog source' })) };
+    }
+    if (collection.idOf(item) !== full) {
+      return { ok: false, problems: [{ path: at, message: 'the item was not built with the id it was given' }] };
+    }
+    const found = definition.check?.(item) ?? [];
+    if (found.length > 0) {
+      return { ok: false, problems: found.map(p => ({ path: p.path ? `${at}.${p.path}` : at, message: p.message })) };
+    }
+    return { ok: true, id: full, item };
+  } catch (error) {
+    return { ok: false, problems: [{ path: at, message: error instanceof Error ? error.message : 'could not be built' }] };
+  }
+}
+
 export function resolveCollection<T>(collection: Collection<T>, choice: CollectionChoice, options: ResolveOptions): ResolveResult<T> {
   const problems: FieldProblem[] = [];
   const add = (path: string, message: string) => { problems.push({ path, message }); };
@@ -97,52 +165,25 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const ownRequested = choice.own ?? [];
   if (ownRequested.length > 0 && !collection.ownItem) add('own', 'this collection takes no items of its own');
   else if (collection.ownItem) {
-    const definition = collection.ownItem, fieldKeys = new Set(definition.fields.map(f => f.key));
     const seen = new Map<string, number>();
     ownRequested.forEach((values, index) => {
       const at = `own[${index}]`, before = problems.length;
-      if (values === null || typeof values !== 'object' || Array.isArray(values)) { add(at, 'must be an object of values'); return; }
-      const idProblems = checkField(OWN_ID_FIELD, values['id'], lookup, `${at}.id`);
-      problems.push(...idProblems);
-      const id = values['id'];
-      if (idProblems.length === 0 && typeof id === 'string') {
-        const earlier = seen.get(id);
-        if (earlier !== undefined) add(`${at}.id`, `is already used by own[${earlier}]`);
-        else seen.set(id, index);
-      }
-      for (const key of Object.keys(values)) if (key !== 'id' && !fieldKeys.has(key)) add(`${at}.${key}`, 'is not a field of this item');
-      for (const field of definition.fields) {
-        problems.push(...checkField(field, values[field.key], lookup, `${at}.${field.key}`));
-      }
-      if (problems.length > before) return;
-      const full = ownItemId(options.business, id as string);
-      const prefix = options.assets ? (options.assets.endsWith('/') ? options.assets : `${options.assets}/`) : undefined;
-      const missingAssets: string[] = [];
-      const context = {
-        asset(ref: string): string {
-          if (!prefix) {
-            const field = definition.fields.find(f => f.kind === 'asset' && values[f.key] === ref);
-            missingAssets.push(field ? `${at}.${field.key}` : at);
-            return '';
-          }
-          return `${prefix}${ref.slice('asset:'.length)}`;
-        },
-      };
-      try {
-        const item = definition.build(values, full, context);
-        if (missingAssets.length > 0) {
-          for (const path of missingAssets) add(path, 'requires an assets prefix on the catalog source');
-          return;
+      if (values !== null && typeof values === 'object' && !Array.isArray(values)) {
+        const id = values['id'];
+        if (typeof id === 'string' && checkField(OWN_ID_FIELD, id, lookup, `${at}.id`).length === 0) {
+          const earlier = seen.get(id);
+          if (earlier !== undefined) add(`${at}.id`, `is already used by own[${earlier}]`);
+          else seen.set(id, index);
         }
-        if (collection.idOf(item) !== full) { add(at, 'the item was not built with the id it was given'); return; }
-        const found = definition.check?.(item) ?? [];
-        for (const p of found) add(p.path ? `${at}.${p.path}` : at, p.message);
-        if (found.length === 0) {
-          own.push(freezeEntry({ id: full, label: collection.labelOf(item), picture: collection.pictureOf?.(item),
-            layer: 'own', item: Object.freeze(item) }));
-        }
-      } catch (error) {
-        add(at, error instanceof Error ? error.message : 'could not be built');
+      }
+      const checked = checkOwnItem(collection, values, { business: options.business, lookup, path: at, assets: options.assets });
+      if (checked.ok === false) {
+        problems.push(...checked.problems);
+        return;
+      }
+      if (problems.length === before) {
+        own.push(freezeEntry({ id: checked.id, label: collection.labelOf(checked.item), picture: collection.pictureOf?.(checked.item),
+          layer: 'own', item: Object.freeze(checked.item) }));
       }
     });
   }
