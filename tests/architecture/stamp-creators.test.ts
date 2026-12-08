@@ -8,14 +8,15 @@ import ts from 'typescript';
 type Creation = 'stamps' | 'copy' | 'check only';
 const sites: Record<string, Creation> = {
   'application/projects/editor-state.ts:const fresh = { ...createInitialDesign(), materials: defaultMaterials() };': 'stamps',
-  'application/projects/editor-state.ts:const defaults = fresh ? { ...stampNewPiece(fresh).design, ...initialSelection } : initialDesign();': 'stamps',
+  'application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign();': 'stamps',
   "application/projects/editor-model.ts:export const emptyCabinet = (): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() });": 'check only',
   "application/projects/editor-model.ts:let scene:EditorScene = initialScene ? structuredClone(initialScene) : { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() }], activeWardrobe: 1, nextWardrobeId: 2 };": 'stamps',
   'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign();': 'stamps',
-  'application/commands/kitchen-commands.ts:const { design } = stampNewPiece(endPanelDesign(anchor.state, side));': 'stamps',
-  'application/commands/kitchen-commands.ts:const { design } = stampNewPiece(createKitchenDesign(preset.unit, preset.key));': 'stamps',
-  "application/commands/kitchen-commands.ts:? { ...createKitchenDesign('filler'), w: coverW, h: original.state.h, d, fin: original.state.fin, materials: structuredClone(original.state.materials) }": 'stamps',
-  'application/commands/kitchen-commands.ts:: createKitchenCover(original.state, coverW);': 'stamps',
+  'application/commands/kitchen-commands.ts:const design = endPanelDesign(anchor.state, side);': 'copy',
+  'application/commands/kitchen-commands.ts:const raw = createKitchenDesign(preset.unit, preset.key);': 'stamps',
+  'application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(neighbour.state), ...selection };': 'copy',
+  'application/commands/kitchen-commands.ts:? createKitchenFiller(end.state, coverW)': 'copy',
+  'application/commands/kitchen-commands.ts:: createKitchenCover(end.state, coverW);': 'copy',
   'application/commands/kitchen-commands.ts:const id = getScene().nextWardrobeId, state = copyOf(original);': 'copy',
   'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId + copies.length, state = copyOf(original);': 'copy',
   'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId, state = copyOf(original);': 'copy',
@@ -23,7 +24,7 @@ const sites: Record<string, Creation> = {
   'presentation/editor/wardrobe-shelf-thickness.ts:const { min, max } = limits(inspector, createInitialDesign());': 'check only',
 };
 
-const primitives = ['createEditorState', 'createKitchenDesign', 'createKitchenCover', 'createInitialDesign', 'newDesign',
+const primitives = ['createEditorState', 'createKitchenDesign', 'createKitchenFiller', 'createKitchenCover', 'createInitialDesign', 'newDesign',
   'initialDesign', 'endPanelDesign', 'copyOf'];
 
 function calls(path: string, text: string): string[] {

@@ -6,8 +6,8 @@ import { endPanelDesign, rememberEndPanels } from '../../domain/kitchen/end-pane
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
-import { createKitchenCover, createKitchenDesign, kitchenPreset } from '../../domain/kitchen/kitchen-design';
-import { isFixture, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
+import { createKitchenCover, createKitchenDesign, createKitchenFiller, kitchenPreset } from '../../domain/kitchen/kitchen-design';
+import { installationKind, isFixture, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -101,23 +101,37 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       if (preset.unit === 'end-panel' && anchor) {
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
         for (const side of [1, -1] as const) {
-          const { design } = stampNewPiece(endPanelDesign(anchor.state, side));
+          const design = endPanelDesign(anchor.state, side);
           const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false };
           const panel = { ...pose, state, ...besidePose(anchor, state.w, state.d, side, anchor.y) };
           if (fits(panel)) return add(panel);
         }
         return keep(null, preset.name);
       }
-      const { design } = stampNewPiece(createKitchenDesign(preset.unit, preset.key));
-      const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false };
-      const fresh: EditorCabinet = { ...pose, state };
-      const near = anchor ? placeNear(anchor, structuredClone(fresh)) : null;
+      const raw = createKitchenDesign(preset.unit, preset.key);
+      const installation = installationKind(raw);
+      const design = installation ? raw : stampNewPiece(raw).design;
+      const selection = { sel: 0, item: -1, divider: -1, space: null, open: false };
+      const fresh: EditorCabinet = { ...pose, state: { ...design, ...selection } };
+      const addNear = (source: EditorCabinet) => {
+        if (installation !== 'filler' || !isKitchenUnit(source)) return placeNear(source, structuredClone(fresh));
+        const run = runOf(source);
+        for (const side of [1, -1] as const) {
+          const neighbour = side === 1 ? run[run.length - 1]! : run[0]!;
+          const state = { ...createKitchenFiller(neighbour.state), ...selection };
+          const candidate = { ...fresh, state };
+          const placed = at(candidate, besidePanel(neighbour, candidate, side));
+          if (fits(placed)) return placed;
+        }
+        return null;
+      };
+      const near = anchor ? addNear(anchor) : null;
       if (beside || !wall || !studio) return keep(near ?? placeAlone(fresh, spot), preset.name);
       // On the wall in view: beside the kitchen already against it (the unit nearest the point in view), else in front of the viewer.
       const line = wallLine(studio, studio.walls.find(w => w.id === wall)!), alongOf = (c: EditorCabinet) => line ? (c.x - line.a.x) * line.ux + (c.z - line.a.z) * line.uz : 0;
       const onWall = scene.wardrobes.filter(c => isKitchenUnit(c) && standsAgainst(studio, wall, c, c.state))
         .sort((p, q) => Math.abs(alongOf(p) - (spot.placementAlong ?? alongOf(p))) - Math.abs(alongOf(q) - (spot.placementAlong ?? alongOf(q))));
-      const local = onWall.map(c => placeNear(c, structuredClone(fresh))).find(c => !!c && standsAgainst(studio, wall, c, c.state)) ?? null;
+      const local = onWall.map(addNear).find(c => !!c && standsAgainst(studio, wall, c, c.state)) ?? null;
       return keep(local ?? placeAlone(structuredClone(fresh), spot) ?? near ?? placeAlone(fresh), preset.name);
     },
 
@@ -169,7 +183,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     extendKitchenRun(side: 1 | -1, recordHistory = true): EditorCabinet | null {
       const scene = getScene(), original = active();
       if (!original || !isKitchenUnit(original)) return null;
-      const run = runOf(original), end = side > 0 ? run[run.length - 1]! : run[0]!, y = original.y || 0, d = original.state.d;
+      const run = runOf(original), end = side > 0 ? run[run.length - 1]! : run[0]!, y = original.y || 0;
       const probeAt = (w: number): EditorCabinet => at({ ...original, id: scene.nextWardrobeId, state: { ...original.state, w } }, besidePanel(end, { ...original, state: { ...original.state, w } }, side, y));
       const fitsWidth = (w: number) => w >= .1 && fits(probeAt(w));
       const isPerpCabinet = (o: EditorCabinet, angle: number) =>
@@ -229,13 +243,13 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const coverW = pocketW >= .1 ? pocketW : clearW;
       if (coverW >= .1) {
         const id = scene.nextWardrobeId;
-        const raw = coverW < 5
-          ? { ...createKitchenDesign('filler'), w: coverW, h: original.state.h, d, fin: original.state.fin, materials: structuredClone(original.state.materials) }
-          : createKitchenCover(original.state, coverW);
-        const state = { ...stampNewPiece(raw).design,
+        const inherited = coverW < 5
+          ? createKitchenFiller(end.state, coverW)
+          : createKitchenCover(end.state, coverW);
+        const state = { ...inherited,
           leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined, endPanelSides: undefined,
           sel: 0, item: -1, divider: -1, space: null, open: false };
-        const cover = at({ ...structuredClone(original), id, name: 'Corner cover ' + id, state }, besidePanel(end, { ...original, state }, side, y));
+        const cover = at({ ...structuredClone(end), id, name: 'Corner cover ' + id, state }, besidePanel(end, { ...end, state }, side));
         if (!fits(cover)) return null;
         if (recordHistory) checkpoint();
         applyMaxReach(cover.state, scene.maxReach);

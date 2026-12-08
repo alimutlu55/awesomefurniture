@@ -96,16 +96,17 @@ until that installation completes. B36 supplies the business's profile at editor
 
 ## Stamping
 
-`stampNewPiece(design)` applies the explicit defaults of the active business once at creation. The wardrobe factory and
-the kitchen commands call it for new pieces, including fillers, corner covers and end panels. Presets, starter links,
-design specs and new Sketch pieces use these creation paths. Reset stamps the fresh defaults before merging them into
-the piece and keeps the existing envelope and shape.
+`stampNewPiece(design)` applies the active business's explicit defaults to new wardrobes and kitchen units. Presets,
+starter links, design specs and new Sketch pieces use these creation paths. Reset reapplies the defaults to these pieces
+while keeping the existing envelope and shape.
 
 1. The collection slots apply explicit business defaults for the piece's kind. Materials are set before thickness
    parameters so a parameter can depend on the material.
 2. Parameters apply in registry order when they apply to the piece. Defaults outside the piece's range or refused by
    its assignment leave the piece's value in place. The result lists their keys, values and reasons in `skipped`.
 
-Duplicates, pulled arrays and narrowed copies retain the source's choices. The public catalog returns the original design
-unchanged. A saved piece supplies its own values to the editor and model, so later profile default changes affect
-future pieces.
+Duplicates, pulled arrays and narrowed copies retain the source's choices. Corner covers, fillers and end panels also
+inherit from their neighbour so their height, finish and, where applicable, plinth match the installation. Reset keeps
+these inherited settings. A standalone filler or end panel uses the platform design. The public catalog returns the
+original design unchanged. A saved piece supplies its own values to the editor and model, so later profile default
+changes affect future pieces.
