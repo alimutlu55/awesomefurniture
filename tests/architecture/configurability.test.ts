@@ -98,7 +98,7 @@ test('the constant ratchet counts distinct identifier lines and excludes comment
   ].join('\n'));
   const uses = constantUseLines(source);
   assert.deepEqual([...uses], [['PANEL', new Set([3, 8])]]);
-  assert.match(constantUseIssues(carcassFile, uses, { PANEL: 1 }).join('\n'), /PANEL occurs on 2 lines, limit 1.*B08–B10/);
+  assert.match(constantUseIssues(carcassFile, uses, { PANEL: 1 }).join('\n'), /PANEL occurs on 2 lines, limit 1.*B08, B09/);
   assert.deepEqual(constantUseIssues(carcassFile, uses, { PANEL: 2 }), []);
 });
 

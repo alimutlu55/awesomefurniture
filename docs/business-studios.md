@@ -15,8 +15,8 @@ The profile follows the registries and field descriptors in code. The admin will
 | A number: board, back, front and shelf thickness, plinth or leg height, setbacks, reveals, rail drop, worktop thickness, unit sizes, size limits | **Parameter registry** (`src/domain/construction/`, [adding-a-parameter.md](adding-a-parameter.md)) | B01 (the ten kitchen settings and the two board stocks; more in B08–B17) |
 | A library: materials, finishes, hardware, handles, interior fittings, unit types, presets, furniture kinds | **Collection registry** (`src/domain/catalog/`, [adding-a-collection.md](adding-a-collection.md)) | B02 (fifteen libraries registered; own items and the other hardware in B19–B24) |
 | A way of building: joint method, back fixing, base, edge banding, drawer system, carcass layout | **Method registry** | Not yet (B26–B31) |
-| A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check | **Feature registry** | Not yet (B45, B46) |
-| Who the studio is: name, logo, accent colour, default units and language | **Profile `studio` section** | B03 (shown in the editor in B36) |
+| A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check | **Feature registry** | Not yet (B45; the server in B38) |
+| Who the studio is: name, logo, accent colour, default units and language | **Profile `studio` section** | B03 (shown in the editor in B35) |
 
 ## The profile
 
@@ -31,7 +31,7 @@ another business. Methods and features gain sections when their registries arriv
 | `collections` | Entries in `COLLECTIONS`. Each uses `CollectionChoice` for selections, own item values, defaults by slot and kind, and retired IDs. |
 
 `business-profile-codec.ts` limits JSON to 2 MB in UTF-8. It migrates the input to the current version and keys,
-then checks the shape and field values. Problems carry their field paths. B36 uses the studio settings when opening
+then checks the shape and field values. Problems carry their field paths. B35 uses the studio settings when opening
 the editor. B42 uses the field descriptors to build the admin form.
 
 ```json
@@ -110,7 +110,7 @@ and changing either throws. `activeCatalog()` falls back to `platformCatalog()` 
 
 The editor installs the public catalog before startup creates any pieces. The planner and spec clients use
 `installedCatalogSource()` to send the same business and profile in their first worker message. The workers refuse jobs
-until that installation completes. B36 supplies the business's profile at editor startup.
+until that installation completes. B35 supplies the business's profile at editor startup.
 
 ## Stamping
 
