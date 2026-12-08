@@ -1,3 +1,5 @@
+import { stampNewPiece } from '../../domain/catalog/stamp';
+import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import type { EditorCabinet } from '../projects/editor-scene';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { designToSketch, type SketchRead } from '../../domain/sketch/sketch-read';
@@ -16,7 +18,7 @@ export interface SketchCheck { readonly design: EditorDesign; readonly problems:
 export function createSketchCommands({ active, checkpoint }: { active(): EditorCabinet; checkpoint(): void }) {
   /** The design a sketch makes, from the piece it redraws (or a fresh one), and every problem to put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(sketch, base);
+    const { design, leaves } = sketchToDesign(sketch, base ?? stampNewPiece(createInitialDesign()).design);
     return { design, problems: sketchProblems(sketch, design, leaves) };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */
