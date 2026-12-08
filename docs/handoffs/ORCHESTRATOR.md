@@ -165,7 +165,9 @@ the owner in one line.
 - **Done:** B01–B07, B45, B18, B19, B21 (all in `feature/business-studios`).
 - **B21 merged** (`49a54e44`): own hinges and handles. The other hardware types are B48; own drawer runners are B30.
   Both must turn `pieceHardwareLimits`' hinge-only step into one general step (written into B30 and B48).
-- **Next:** write the B35 handoff (the studio by address, from profile files), which finishes the pilot
-  (M2: B18 → B19 → B21 → B35). After the pilot, follow the Overview order and dependencies.
+- **B35 handoff written** (`docs/handoffs/B35-studio-by-address.md`): the last pilot task (M2: B18 → B19 → B21 → B35).
+  Review it against its decisions: the Worker never parses a profile (the build checks them), a platform host answers
+  exactly as before, and a business's studio sends nothing to Supabase, analytics or `/api/*` until B38 (written into
+  B38). After the pilot, follow the Overview order and dependencies.
 - **Open offer, not answered:** planning carpenter pricing as new tasks after the pilot. Do not start it unless asked.
 - `feature/business-studios` is fast-forwarded to the plan branch after each merge.
