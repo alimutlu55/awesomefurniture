@@ -267,7 +267,8 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
-| B21 | Hardware: every type with variants, own products with geometry | 3 | B18 | L | — |
+| B21 | Hardware: own hinges and handles | 3 | B18 | L | — |
+| B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | — |
 | B23 | Interior fittings, unit types and presets | 3 | B18 | L | — |
 | B24 | Furniture kinds and categories | 3 | B23 | S | — |
@@ -275,11 +276,11 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B47 | Appliances and their models | 3 | B23 | M | — |
 | B26 | Method registry kit and joint methods: domain | 4 Construction methods | B06 | L | — |
 | B27 | Joint methods: editor and 3D | 4 | B26 | M | — |
-| B28 | Base methods: plinth, legs | 4 | B11, B27 | M | — |
+| B28 | Base methods: plinth, legs | 4 | B11, B27, B48 | M | — |
 | B29 | Edge banding | 4 | B19, B27 | M | — |
 | B30 | Drawer systems | 4 | B21, B27 | L | — |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | — |
-| B32 | Certification, and the live check reads the piece | 4 | B17, B19–B24, B28–B31 | M | — |
+| B32 | Certification, and the live check reads the piece | 4 | B17, B19–B24, B28–B31, B48 | M | — |
 | B33 | Laundry rooms and dressings | 5 Kitchen, laundry, dressing | B32, B47 | L | — |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | — |
@@ -1026,7 +1027,7 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
   the **known** items of the lookup it is given (`knownItems(catalog)`, passed in from `src/app`; infrastructure never
   calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
   fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B13; `joints`, `back` B26; `template`,
-  `shape` B24; `basketStyle` B21).
+  `shape` B24; `basketStyle` B48).
 - Businesses are isolated (D13): a design only ever opens under the business it was made with (B38 stores `business_id`,
   lists and shares per host), so the design file records no catalog and nothing handles another business's design.
 - **Retire.** Retired items stay known and load, render and draw, but are not offered. A profile cannot drop an item an
@@ -1126,54 +1127,57 @@ with the same ids.
 
 **Verify.** `handles.test.ts`, `fronts-saving.test.ts`, `door-styles-3d.test.ts`.
 
-### B21 Hardware: every type with variants, own products with geometry
+### B21 Hardware: own hinges and handles
 
-**Size** L · **Depends on** B18
+**Size** L · **Depends on** B18 · Handoff: `docs/handoffs/B21-own-hardware.md`
+
+Split on 2026-12-08: the other hardware types went to B48, own drawer runners to B30.
 
 **Do.**
-- Every hardware type has variants, as connectors, drawers, handles, hinges, kitchen and sliding do today; give legs and
-  brackets, pull-outs, rails and supports their variant structure (`docs/adding-hardware.md`), behaviour unchanged.
-- **First declare what each entry's variants are** (found in B02): **alternatives** a person or a rule picks between
-  (hinges, handles, sliding gear, possibly the drawer lock); **parts of one set** (the cargo mechanism: frame, baskets,
-  bracket, screw); or **sizes chosen by the code** for a job (screws, dowels, nails, confirmat, bolt). Only alternatives
-  get an allow list and a default; parts and sizes are allowed or replaced as a whole product. A set can hold
-  alternatives too: the cargo pull-out's basket is wire or solid (`basketStyle`, saved per fitting), so the declaration
-  is per variant group, not per entry. Register the hardware
-  collections from that declaration, never from a hand list (B02 registered `handles`, `hinges`, `sliding-systems`).
-- Hinges are chosen by rule (`hingeFor`: glass, zero protrusion, tight side, the kitchen corner); decide what a business
-  that does not offer a hinge the rule wants gets, and say it in the docs.
-- Each hardware entry declares which `HardwareVariantSpec` fields an own variant may set, and their limits from the
-  entry's rules (D7). An **own product** is a variant with the business's name, code, supplier, picture and datasheet
-  values (for a hinge: cup diameter, depth and distance from the edge, angle, load; for a runner: lengths, load,
-  clearances). It is checked by its entry's rules and drilled and drawn from its own values.
-- Per hardware type the business allows variants and picks a default; Make, the hardware list and the drawings use the
-  piece's choice where they use the platform's today (`wardrobe/hinges.ts`, `make/make-hardware.ts`,
-  `wardrobe/drawer-runners.ts`, `wardrobe/drawer-mechanism.ts`).
-- **Own handles** within a platform handle kind and its sizes.
-- `hardware`, `requireHardware`, `hardwareByCategory` and the handle lookups (`HANDLE_KINDS` becomes lazy) ask the
-  installed catalog's known items through `installed-items.ts` (B19), never `activeCatalog()`: the server worker reaches
-  `hardware-registry.ts`, `handles.ts` and `hinges.ts` (through the AI image contract), and B06's guard forbids it to
-  reach the active catalog. Pickers read offered items through B19's `CatalogPort`. Give the hinge slot an `assign` when its choice has a saved field so B05 can stamp
-  the business's default.
-- **Limits follow the chosen variant (B07).** `pieceHardware` returns registry entries today, and the thickness limits
-  read each entry's `boardThicknessMm`. An own variant may declare its own `boardThicknessMm` inside its entry's, and
-  `pieceHardware` and `parameter-limits.ts` read the piece's chosen variant.
-- A fitting that needs an accessory the business does not offer (a cargo pull-out without a pull-out mechanism, a
-  lift-up door without a lift fitting) is not offered in Add item, by asking the fitting's hardware, never by listing
-  kinds.
-- `docs/adding-an-accessory-for-a-business.md`: datasheet fields per type, and when a product is a new mechanism
-  (platform entry) rather than new numbers (own variant).
+- Every entry with variants declares what they are (`variantChoice`): **alternatives** a person or a rule picks between
+  (hinges, handles, sliding gear); **parts** of one set (the drawer lock, the cargo mechanism, whose basket is an
+  alternative inside it); **sizes** chosen by the code (connectors, screws, dowels, nails). A test ties each
+  alternatives entry to exactly one collection and keeps collections off parts and sizes.
+- An **own product** is a variant built from fields its entry declares (`ownVariant`), checked by the entry's rules and
+  mapped to the same type as the platform's (D7). Own hinges (role, angle, cup diameter, depth and rim distance, load,
+  soft close, door thicknesses) and own handles (a platform kind's behaviour, sizes among its sizes, projection).
+- Hinges are picked by one table of rules (corner, glass, pull-outs behind, by a wall, else standard). Each rule is a
+  slot; a piece saves which hinge fills each (`fronts.hinges`, stamped by B05). A business that offers no hinge for a
+  rule cannot publish.
+- Hinge and handle lookups read the installed catalog's items through `installed-items.ts` (B19); entry lookups
+  (`hardware`, `requireHardware`) stay compiled, because a business never adds an entry. Doors & handles reads offered
+  handles through `CatalogPort`.
+- Make, the drawings and the hardware list use the piece's hinge and handle by id; the thickness limits and the
+  hinged-leaf finding read the piece's hinges (B07).
 
 **Acceptance criteria.**
-- [ ] Every hardware type has at least one variant; `hardware.test.ts` walks every variant through every consumer.
+- [ ] Every entry with variants declares `variantChoice`; `hardware.test.ts` walks every variant through every consumer.
 - [ ] `joinery`'s own hinge with a 40 mm cup is drilled at 40 mm in Make and the drawings; a cup the entry's rules forbid
       is refused with the rule named.
 - [ ] An own hinge declaring 16–22 mm boards narrows the front thickness range to 16–22 mm and names the hinge.
 - [ ] Own products show by their names, codes and pictures in Doors & handles, Make, the hardware list and the drawings.
-- [ ] Under `kitchen-studio` a fitting needing an accessory it lacks is not in Add item. Public app unchanged.
+- [ ] Public app unchanged.
 
-**Verify.** `hardware.test.ts`, `handles.test.ts`, `hinges.test.ts`, `hinge-choice.test.ts`, new
-`business-accessories.test.ts`.
+**Verify.** `hardware.test.ts`, `handles.test.ts`, `hinges.test.ts`, `hinge-choice.test.ts`, `parameter-limits.test.ts`,
+new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
+
+### B48 Hardware: the other types
+
+**Size** M · **Depends on** B21
+
+**Do.**
+- Legs and brackets, pull-outs, rails and supports get their variant structure and `variantChoice`
+  (`docs/adding-hardware.md`), behaviour unchanged, and own products through `ownVariant` where they are alternatives.
+- Sliding systems get a slot: decide how a business's choice meets today's pick by carriage and track count
+  (`slidingSystem`).
+- A fitting that needs hardware the business does not offer (a cargo pull-out without a pull-out mechanism, a lift-up
+  door without a lift fitting) is not offered in Add item, by asking the fitting's hardware, never by listing kinds.
+
+**Acceptance criteria.**
+- [ ] Every hardware type has at least one variant and declares `variantChoice`.
+- [ ] Under `kitchen-studio` a fitting needing hardware it lacks is not in Add item. Public app unchanged.
+
+**Verify.** `hardware.test.ts`, `fittings.test.ts`, new `business-hardware-types.test.ts`.
 
 ### B22 Supplier libraries
 
@@ -1351,10 +1355,10 @@ new pieces are stamped with its defaults (D3). Add the method rows to `CLAUDE.md
 
 ### B28 Base methods: plinth, legs
 
-**Size** M · **Depends on** B11, B27
+**Size** M · **Depends on** B11, B27, B48
 
 **Do.** A `base` family: `plinth` (today) and `legs` with a clip-on plinth, using the leg hardware and its variants
-(B21), each with its parameters (plinth height and setback; leg height and adjustment range). Make sets out legs and
+(B48), each with its parameters (plinth height and setback; leg height and adjustment range). Make sets out legs and
 clips, the drawings show them, the 3D draws them.
 
 **Acceptance criteria.**
@@ -1383,7 +1387,8 @@ deducts banding from cut sizes and lists banded edges per board; the drawings ma
 **Size** L · **Depends on** B21, B27
 
 **Do.** A `drawer` family: today's knock-down box on bottom-mounted runners (default), side-mount runners, undermount
-runners. Each takes its box clearances and runner lengths from its runner variants, own ones included (B21), and sets
+runners. Each takes its box clearances and runner lengths from its runner variants, and a business adds its own
+runners (lengths, load, clearances) through the runner entry's `ownVariant` (B21's pattern). Each sets
 out its box in Make (`docs/drawer-assembly.md`). The box constants (`BOTTOM_GROOVE`, `BOTTOM_PLAY`,
 `BOTTOM_THICKNESS`, `GROOVE_WIDTH`, `make/drawer-box.ts`) become the drawer methods' parameters.
 
@@ -1412,7 +1417,7 @@ read by every hardware hole pattern, and the stand-up clearance (`STAND_UP_CLEAR
 
 ### B32 Certification, and the live check reads the piece
 
-**Size** M · **Depends on** B17, B19–B24, B28–B31
+**Size** M · **Depends on** B17, B19–B24, B28–B31, B48
 
 **Do.**
 - **Live check (D6).** Confirm by test that the engine's evaluation, the assembly gate and the drawing release read each
