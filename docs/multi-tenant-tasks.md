@@ -287,7 +287,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B32 | Certification, and the live check reads the piece | 4 | B17, B19–B24, B28–B31, B48 | M | — |
 | B33 | Laundry rooms and dressings | 5 Kitchen, laundry, dressing | B32, B47 | L | — |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
-| B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | — |
+| B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B37 | Database: businesses, addresses, members, profiles | 6 | B32 | M | — |
 | B38 | Directory from the database; designs and features belong to their business | 6 | B35, B37, B45 | L | — |
@@ -1554,9 +1554,10 @@ no washing machine or dryer, and dressings are today's wardrobes with the walk-i
 `business-host.test.ts` and `business-worker.test.ts`.
 
 **Human steps.** Set `BUSINESS_BASE_DOMAIN`, a wildcard DNS record and certificate, and the Worker route (a preview
-domain is enough for the pilot; deploy a non-`main` build there so the fixture businesses are present).
+domain is enough for the pilot; deploy a non-`main` build there so the fixture businesses are present). Live routing
+and the pilot smoke test are still pending.
 
-**Built (B35, pending review).** Implemented `businessHost` + `SITE_ORIGIN` (`src/domain/business/business-host.ts`),
+**Built and reviewed (`578e4603`).** Implemented `businessHost` + `SITE_ORIGIN` (`src/domain/business/business-host.ts`),
 `BusinessDirectory` port (`src/application/business/business-directory.ts`), file adapter
 (`src/infrastructure/business/file-business-directory.ts`), `businessDirectory()` Vite build/dev plugin
 (`scripts/business-directory.ts`), `platformOnly` + `price-estimates` feature (D9), `supportEmail` + resolved
@@ -1617,9 +1618,9 @@ addresses or audit; a non-member reads nothing.
 - The directory returns the business's `agreement` with its profile; it reaches `installCatalog` as
   `CatalogSource.agreement` (B45).
 - **Lift B35's pilot limits.** On a business's host: cloud saving (with `business_id`), analytics (tagged with the
-  business), and `/api/*` behind the server's feature checks below. The agreements stop leaving out `credits`, `account`
-  and `sharing` by default: the operator chooses. A profile is resolved once per published revision and kept (by business
-  and revision), never per request.
+  business), and `/api/*` behind the server's feature checks below. The file adapter keeps B35's pilot agreement check. The
+  database adapter allows operators to agree `credits`, `account` and `sharing` once their routes enforce business
+  isolation. Resolve and cache the published profile and its page branding by business and revision.
 - **The server enforces features (was B46).** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
   feature is off for that business and the caller's audience: `/api/design-images`, and the credit endpoints
   `/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
