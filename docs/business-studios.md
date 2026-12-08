@@ -153,7 +153,7 @@ The feature registry (`src/domain/features/feature-registry.ts`) classifies ever
 
 Each feature resolves under `profile.features["<key>"]: { clients, staff }` (defaulting missing entries to `defaultFor`, rejecting unknown keys and rejecting switching a feature on when something in `requires` is off). `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`.
 
-`featureOn(catalog, key, audience, piece?)` (`src/domain/features/feature-on.ts`) checks platform existence, `appliesTo(piece)`, operator `agreement`, business audience choice and transitive `requires` purely from the resolved catalog. `src/app/audience.ts` builds the editor's `FeaturesPort` via `sessionAudience(session)` (`'clients'` until B40). Switching a feature off hides ways in and avoids mounting panels, listeners and credit/agent surfaces while keeping any existing room, sketch or drawing data in saved designs intact.
+`featureOn(catalog, key, audience, piece?)` (`src/domain/features/feature-on.ts`) checks platform existence, `appliesTo(piece)`, operator `agreement`, business audience choice and transitive `requires` purely from the resolved catalog. `src/app/audience.ts` builds the editor's `FeaturesPort` via `sessionAudience(session)` (`'clients'` until B39). Switching a feature off hides ways in and avoids mounting panels, listeners and credit/agent surfaces while keeping any existing room, sketch or drawing data in saved designs intact.
 
 ## Guards
 
