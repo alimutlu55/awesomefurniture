@@ -7,6 +7,10 @@ export type SizeRange = readonly [number, number];
 /** The parts of a design a module reads to decide its rules. */
 export type FurnitureDesign = Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape' | 'product' | 'unit' | 'piecePreset'>;
 
+/** What kind of furniture a design is. Older projects have no product: they are wardrobes. */
+export const furnitureKind = (design: Pick<FurnitureDesign, 'product'>): FurnitureKind => design.product ?? 'wardrobe';
+export const isKitchen = (design: Pick<FurnitureDesign, 'product'>) => furnitureKind(design) === 'kitchen';
+
 /**
  * What makes one kind of furniture different from another. The editor's shared tools (moving,
  * resizing, shaping, sections, undo, the room) ask the module of the selected furniture instead of

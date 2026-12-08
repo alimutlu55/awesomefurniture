@@ -1,10 +1,16 @@
-import { constructionOf, validShelfThickness, type Construction } from '../make/make-construction';
+import { isKitchen } from '../furniture/furniture-module';
+import {
+  type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness,
+} from '../make/board-values';
+import { constructionOf } from '../make/make-construction';
 import type { EditorDivider } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { NAIL_ENTRY } from '../hardware/connectors-hardware';
 import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
 import { PANEL, PLINTH } from './catalog.js';
 import { kitchenUnit } from '../kitchen/kitchen-units';
+
+export { type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness };
 
 /** How a wardrobe carcass is built up, in centimetres: the one place every board deduction comes from.
  *
@@ -17,10 +23,9 @@ import { kitchenUnit } from '../kitchen/kitchen-units';
  * Intentional back/stock intersections are removed by recorded machining. */
 export const BACK_PANEL = .6;
 export const BACK_REAR_LIP = .6;
-export interface PanelStockDesign { product?: string | undefined; construction?: Partial<Construction> | undefined }
 /** Legacy backs remain thin until a whole wardrobe stock is specified. */
 export const wardrobeBackThickness = (design: PanelStockDesign) =>
-  design.product === 'kitchen' ? BACK_PANEL : (constructionOf(design).panelThicknessMm ?? BACK_PANEL * 10) / 10;
+  isKitchen(design) ? BACK_PANEL : (constructionOf(design).panelThicknessMm ?? BACK_PANEL * 10) / 10;
 export const supportsNailedBack = (design: PanelStockDesign) => wardrobeBackThickness(design) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
 export const backFaceOf = (design: PanelStockDesign) => wardrobeBackThickness(design) + (constructionOf(design).back === 'grooved' ? BACK_REAR_LIP : 0);
 export const PARTITION_SETBACK = .5;
@@ -28,20 +33,6 @@ export const PARTITION_SETBACK = .5;
 export const partitionSetbackFor = (design: { readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }) =>
   design.doors && design.doors !== 'none' && design.fronts?.style !== 'sliding' ? 0 : PARTITION_SETBACK;
 export const FITTING_SETBACK = 1.4;
-export const wardrobePanelThickness = (design: PanelStockDesign) =>
-  design.product === 'kitchen' ? PANEL : (constructionOf(design).panelThicknessMm ?? PANEL * 10) / 10;
-export const wardrobeItemThickness = (design: PanelStockDesign, part?: { thicknessMm?: number | undefined }) =>
-  design.product !== 'kitchen' && part?.thicknessMm !== undefined && validShelfThickness(part.thicknessMm)
-    ? part.thicknessMm / 10 : wardrobePanelThickness(design);
-/** A fitting or explicit board can override its wardrobe's stock. Centimetres. */
-export function wardrobeShelfThickness(design: PanelStockDesign, part?: { thicknessMm?: number | undefined }): number {
-  if (design.product === 'kitchen') return PANEL;
-  const selected = part?.thicknessMm, construction = constructionOf(design);
-  return (selected !== undefined && validShelfThickness(selected)
-    ? selected : construction.shelfThicknessMm ?? construction.panelThicknessMm ?? PANEL * 10) / 10;
-}
-export const wardrobeDividerThickness = (design: PanelStockDesign, part: EditorDivider) =>
-  part.orientation === 'horizontal' || part.thicknessMm !== undefined ? wardrobeShelfThickness(design, part) : wardrobePanelThickness(design);
 export function dividerBoardRect(design: PanelStockDesign, part: EditorDivider) {
   const thickness = wardrobeDividerThickness(design, part);
   if (part.orientation !== 'horizontal') return { x0: part.x! - thickness / 2, x1: part.x! + thickness / 2, y0: part.y0!, y1: part.y1! };

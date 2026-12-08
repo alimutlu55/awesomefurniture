@@ -1,8 +1,9 @@
 import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
+import { isKitchen } from '../furniture/furniture-module';
 import { installationKind } from '../kitchen/kitchen-units';
 import { fixedPanelScrew } from '../hardware/fixed-panel-screw';
 import { SCREW_ENTRY } from '../hardware/hardware-registry';
-import { wardrobePanelThickness } from '../wardrobe/carcass';
+import { carcassThicknessMm } from '../make/board-values';
 import { pieceHardwareLimits, hasGlassFronts, type HardwareThicknessRecord } from '../hardware/piece-hardware';
 import type { HardwareEntry, MountTarget } from '../hardware/hardware-types';
 import type { ParameterDefinition, ParameterDesign, ParameterRange } from './parameter-types';
@@ -22,7 +23,7 @@ export function thicknessLimitText({ min, max }: ThicknessLimit): string {
 }
 
 /** The carcass board a fixed panel's screw passes through first: the piece's own stock, whole millimetres. */
-export const fixedPanelThroughMm = (design: ParameterDesign) => Math.round(wardrobePanelThickness(design) * 10);
+export const fixedPanelThroughMm = (design: ParameterDesign) => carcassThicknessMm(design);
 
 /** The entries with the tightest bounds, in piece order when entries tie. `fixedPanelThroughMm`, for a screwed-on
  * fixed panel: the carcass board its screw passes through first. */
@@ -44,7 +45,7 @@ export function parameterHardwareLimits(
 ) {
   const roles = parameter.boards ?? [];
   if (!roles.length) return hardwareThicknessLimits([], []);
-  const kitchenFront = design.product === 'kitchen' && roles.some(role => role === 'front' || role === 'door');
+  const kitchenFront = isKitchen(design) && roles.some(role => role === 'front' || role === 'door');
   const installation = kitchenFront ? installationKind(design) : undefined;
   const glass = kitchenFront && hasGlassFronts(design);
   const layout = kitchenFront && !installation && !glass ? piecefronts(design) : undefined;
