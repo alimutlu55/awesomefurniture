@@ -24,6 +24,15 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
   for (const key of ['allow', 'retired', 'own'] as const) {
     if (choice[key] !== undefined && !Array.isArray(choice[key])) problems.push({ path: key, message: 'must be an array' });
   }
+  for (const key of ['allow', 'retired'] as const) {
+    if (Array.isArray(choice[key])) {
+      choice[key].forEach((value, index) => {
+        if (typeof value !== 'string' || value.trim() === '') {
+          problems.push({ path: `${key}[${index}]`, message: 'must be a non-empty string' });
+        }
+      });
+    }
+  }
   const fields = [OWN_ID_FIELD, ...(collection.ownItem?.fields ?? [])];
   if (Array.isArray(choice.own)) choice.own.forEach((item, index) => {
     const path = `own[${index}]`;

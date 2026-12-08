@@ -175,6 +175,17 @@ test('own material profile problems are refused with their field paths in both c
     withoutAssets.problems.some(p => p.path === 'collections.materials.own[0].texture'),
     `expected missing assets problem at texture path, got ${JSON.stringify(withoutAssets.problems)}`,
   );
+
+  // Non-string or empty allow/retired entries are refused cleanly without crashing.
+  const badLists = resolveCatalog({
+    schemaVersion: 1,
+    collections: { materials: { allow: [5] as unknown as string[], retired: [''] } },
+  }, { business: 'acme' });
+  assert.ok(!badLists.ok);
+  assert.deepEqual(badLists.problems, [
+    { path: 'collections.materials.allow[0]', message: 'must be a non-empty string' },
+    { path: 'collections.materials.retired[0]', message: 'must be a non-empty string' },
+  ]);
 });
 
 test('useInstalledItems is refused outside active-catalog.ts by the business-code guard', () => {
