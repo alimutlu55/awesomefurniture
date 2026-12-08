@@ -107,7 +107,10 @@ export const HINGE_ENTRY: HardwareEntry = {
       const cupDepth = values['cupDepthMm'] as number | undefined;
       const cupRim = values['cupRimMm'] as number | undefined;
       const hasCup = cupD !== undefined || cupDepth !== undefined || cupRim !== undefined;
-      const cup = hasCup ? { d: cupD ?? 0, depth: cupDepth ?? 0, fromEdge: (cupD ?? 0) / 2 + (cupRim ?? -1) } : null;
+      const allCup = cupD !== undefined && cupDepth !== undefined && cupRim !== undefined;
+      const cup = !hasCup ? null : allCup
+        ? { d: cupD, depth: cupDepth, fromEdge: cupD / 2 + cupRim }
+        : { d: cupD ?? Number.NaN, depth: cupDepth ?? Number.NaN, fromEdge: Number.NaN };
       const picture = values['picture'] as string | undefined;
       const platform = HINGE_VARIANTS.find(v => v.key === role);
       return {
@@ -136,15 +139,19 @@ export const HINGE_ENTRY: HardwareEntry = {
         problems.push({ path: 'cupDiameterMm', message: `a cup diameter, depth and rim distance are required (${rule})` });
       } else if (!isGlass && variant.cup) {
         const { d, depth, fromEdge } = variant.cup;
-        const rim = Number((fromEdge - d / 2).toPrecision(12));
-        if (d < HINGE_CUP_LIMITS.d.min || d > HINGE_CUP_LIMITS.d.max) {
-          problems.push({ path: 'cupDiameterMm', message: `the cup must be ${HINGE_CUP_LIMITS.d.min}–${HINGE_CUP_LIMITS.d.max} mm across (${rule})` });
-        }
-        if (rim < HINGE_CUP_LIMITS.rim.min || rim > HINGE_CUP_LIMITS.rim.max) {
-          problems.push({ path: 'cupRimMm', message: `the cup rim must be ${HINGE_CUP_LIMITS.rim.min}–${HINGE_CUP_LIMITS.rim.max} mm from the edge (${rule})` });
-        }
-        if (variant.boardThicknessMm && (depth <= 0 || depth > variant.boardThicknessMm.min - HINGE_CUP_LIMITS.behind)) {
-          problems.push({ path: 'cupDepthMm', message: `the cup must leave at least ${HINGE_CUP_LIMITS.behind} mm of door behind it (${rule})` });
+        if (!Number.isFinite(d) || !Number.isFinite(depth) || !Number.isFinite(fromEdge)) {
+          problems.push({ path: 'cupDiameterMm', message: `give all three cup values: diameter, depth and rim distance (${rule})` });
+        } else {
+          const rim = Number((fromEdge - d / 2).toPrecision(12));
+          if (d < HINGE_CUP_LIMITS.d.min || d > HINGE_CUP_LIMITS.d.max) {
+            problems.push({ path: 'cupDiameterMm', message: `the cup must be ${HINGE_CUP_LIMITS.d.min}–${HINGE_CUP_LIMITS.d.max} mm across (${rule})` });
+          }
+          if (rim < HINGE_CUP_LIMITS.rim.min || rim > HINGE_CUP_LIMITS.rim.max) {
+            problems.push({ path: 'cupRimMm', message: `the cup rim must be ${HINGE_CUP_LIMITS.rim.min}–${HINGE_CUP_LIMITS.rim.max} mm from the edge (${rule})` });
+          }
+          if (variant.boardThicknessMm && (depth <= 0 || depth > variant.boardThicknessMm.min - HINGE_CUP_LIMITS.behind)) {
+            problems.push({ path: 'cupDepthMm', message: `the cup must leave at least ${HINGE_CUP_LIMITS.behind} mm of door behind it (${rule})` });
+          }
         }
       }
       if (variant.boardThicknessMm) {

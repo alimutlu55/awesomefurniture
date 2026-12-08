@@ -13,7 +13,7 @@
 import type { DecorCategory } from '../materials/decor-types';
 import type { KnownItems } from '../catalog/known-items';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
-import { HINGE_KINDS, HINGE_RULES, type HingeRole } from './hinges';
+import { HINGE_KINDS, HINGE_RULES, findHinge, type HingeRole } from './hinges';
 import type { HandleFinish } from '../materials/configured-materials';
 import type { HandleKind, HandleSize } from './handles';
 
@@ -169,6 +169,14 @@ export const parseLeafKey = (key: string): { bay: number; row: number; leaf?: nu
   return m ? { bay: Number(m[1]), row: Number(m[2]), ...(m[3] === undefined ? {} : { leaf: Number(m[3]) }) } : undefined;
 };
 
+/** Problem with one `fronts.hinges[role]` entry: unknown hinge id, or a hinge whose role does not match the rule. */
+export function hingeRoleProblem(role: string, id: string, known?: KnownItems): string | undefined {
+  const def = known ? known.get('hinges', id)?.item : findHinge(id);
+  if (!def) return `Hinge for "${role}": unknown hinge "${id}": use ${HINGE_KINDS.join(', ')}.`;
+  if (def.role !== role) return `Hinge for "${role}": "${id}" has role "${def.role}", not "${role}".`;
+  return undefined;
+}
+
 /** What is wrong with saved fronts, each as a sentence naming the bad value and what is allowed. `bays` is the cabinet's
  * bay count, when known. */
 export function frontsProblems(fronts: DesignFronts, bays?: number, known?: KnownItems): string[] {
@@ -207,7 +215,10 @@ export function frontsProblems(fronts: DesignFronts, bays?: number, known?: Know
   const validRoles = new Set<string>(HINGE_RULES.map(r => r.role));
   for (const [role, id] of Object.entries(fronts.hinges ?? {})) {
     if (!validRoles.has(role)) problems.push(`Unknown hinge role "${role}": use ${list(HINGE_RULES.map(r => r.role))}.`);
-    else if (id !== undefined && !hasHinge(id)) problems.push(`Hinge for "${role}": unknown hinge "${id}": use ${list(HINGE_KINDS)}.`);
+    else if (id !== undefined) {
+      const problem = hingeRoleProblem(role, id, known);
+      if (problem) problems.push(problem);
+    }
   }
   if (fronts.sliding) problems.push(...slidingProblems(fronts.sliding, style, lookupDecor));
   return problems;
