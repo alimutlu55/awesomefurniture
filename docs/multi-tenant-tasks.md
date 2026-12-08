@@ -184,8 +184,11 @@ business paying, an allowance) are not planned; when one is, it is another featu
    (`claude/furnidraw-multitenant-saas-kchlnn`), which holds both the code and the plan. The agent never pushes to
    `develop`, `main` or the plan branch. The reviewer reviews the pull request, merges it into the plan branch by
    fast-forward to the reviewed commit (never a branch name that may have moved), marks the task done, and writes the
-   next handoff in `docs/handoffs/`. `develop` is fast-forwarded to the plan branch when the owner asks. The next task
-   starts from the plan branch. A task's *Status* in the Overview says `Handoff ready`, then `Done`.
+   next handoff in `docs/handoffs/`. **`feature/business-studios`** is the feature's integration branch: it is
+   fast-forwarded to the plan branch when the owner asks. `develop` and `main` do not carry this work until the owner
+   merges the whole feature at once (decided 2026-12-08: `develop` was reset to `main`, `ce0c846`, and everything up to
+   `911bcd1` moved to `feature/business-studios`). The next task starts from the plan branch. A task's *Status* in the
+   Overview says `Handoff ready`, then `Done`.
 2. **The public app must stay the same.** Its version-only profile resolves against today's registries, and each
    parameter keeps its existing fallback. Unless a task says *behaviour change*, these stay
    green **without re-recording**: `tests/architecture/golden.test.ts`, the hashes in
@@ -237,13 +240,13 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | ID | Task | Part | Depends on | Size | Status |
 |---|---|---|---|---|---|
 | B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | — |
-| B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `develop`, 2026-12-07) |
-| B02 | Collection registry | 1 | B01 | M | Done (in `develop`, 2026-12-07) |
-| B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `develop`, 2026-12-07) |
-| B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
-| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08). B06 completed the stamping follow-ups. |
-| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `develop`, 2026-12-08) |
-| B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `develop`, 2026-12-08) |
+| B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `feature/business-studios`, 2026-12-07) |
+| B02 | Collection registry | 1 | B01 | M | Done (in `feature/business-studios`, 2026-12-07) |
+| B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `feature/business-studios`, 2026-12-07) |
+| B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `feature/business-studios`, 2026-12-08) |
+| B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `feature/business-studios`, 2026-12-08). B06 completed the stamping follow-ups. |
+| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
+| B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Handoff ready |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | — |
