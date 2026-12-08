@@ -271,7 +271,7 @@ test('architecture guard fails on unclassified action keys and panels', () => {
 test('business fixtures resolve client and staff feature switches accurately', () => {
   const loadFixture = (name: string) => {
     const profile = parseBusinessProfile(JSON.parse(readFileSync(`tests/fixtures/businesses/${name}.json`, 'utf8')));
-    const resolved = resolveCatalog(profile, { business: name });
+    const resolved = resolveCatalog(profile, { business: name, assets: `/businesses/${name}/` });
     assert.ok(resolved.ok);
     return resolved.catalog;
   };

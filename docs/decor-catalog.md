@@ -43,6 +43,12 @@ Manufacturer decor names and surface structures were checked on 2026-10-22:
 
 The 18mm boards, 38mm laminate worktop and edge treatments are this configurator's chosen stock
 specification, rather than a claim that every manufacturer supplies every thickness in every region.
+Each stock thickness is its own `BoardDecorSKU` item (preserving derived IDs such as `-worktop-38`, `-backing-6`,
+`-backsplash-12` and `-compact-12`). `stocksOf(items, id, zone?)` (`src/domain/materials/material-stocks.ts`) groups
+all stocks of the same board by `manufacturer`, `code` and `surfaceStructure`, sorted by `thicknessMm`. Alongside the
+display string `edgeBandingSpec`, every item carries structured `edgeBand: { thicknessMm, matching }` set at the source
+where the item is defined (concealed, postformed, polished-glass and exposed-core edges have `thicknessMm: 0`), ready
+for B29's edge-banding deductions.
 PM denotes the lacquered PerfectSense product, not ST9 melamine with an anti-fingerprint coating.
 Back panels remain the separately dimensioned 6mm backing in the cutting list. Untouched legacy
 wardrobe doors remain 16mm; selecting materials makes solid doors 18mm. Unselected legacy worktops

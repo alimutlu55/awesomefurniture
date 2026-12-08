@@ -265,7 +265,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B19 | Materials and their stock thicknesses | 3 | B18 | L | Handoff ready |
+| B19 | Materials and their stock thicknesses | 3 | B18 | L | Done |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
 | B21 | Hardware: every type with variants, own products with geometry | 3 | B18 | L | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | — |
@@ -1078,14 +1078,22 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
   `joinery` to B35, the first task that can install a profile in the editor.
 
 **Acceptance criteria.**
-- [ ] Every derived id resolves to the same thickness, zones, appearance, edge text and substrate as before (a test over
+- [x] Every derived id resolves to the same thickness, zones, appearance, edge text and substrate as before (a test over
       every one), and `stocksOf` groups it with its panel.
-- [ ] Under `kitchen-studio` the lists hold only its materials in every zone, and new pieces use its defaults. The public
+- [x] Under `kitchen-studio` the lists hold only its materials in every zone, and new pieces use its defaults. The public
       app's lists and palettes are unchanged.
-- [ ] `joinery`'s own oak (18 mm, with an 8 mm backing stock of the same code) is offered, renders with its texture from
+- [x] `joinery`'s own oak (18 mm, with an 8 mm backing stock of the same code) is offered, renders with its texture from
       its asset prefix, keeps its grain in the cut layout, is named with its code in the cutting list and drawings, and
       is plywood to the engine.
-- [ ] A texture outside the asset prefix, a URL, or assets without a prefix is refused with the field path.
+- [x] A texture outside the asset prefix, a URL, or assets without a prefix is refused with the field path.
+
+**As built.**
+- Added `stocksOf(items, id, zone?)` (`src/domain/materials/material-stocks.ts`), structured `edgeBand: { thicknessMm, matching }` on `BoardDecorSKU` set at each source (`decor-base.ts`, `decor-factory.ts`, `decor-library.ts`, `decor-catalog.ts`), and deduplicated `'drawers'` in `decor-catalog.ts`.
+- Added leaf module `src/domain/catalog/installed-items.ts` (`installedItems`, `useInstalledItems`), called only by `installCatalog` (enforced in `scripts/architecture/business-code.mjs`). Routed `getDecor`, `findDecor`, `front-styles.ts` and `sketch-design.ts` through it so `worker.ts` never reaches `active-catalog.ts`.
+- Added `CatalogPort` (`src/domain/catalog/catalog-port.ts`), built in `src/app/audience.ts` (`appCatalog`) and passed through `editor.ts` → `design-workspace.ts` → `mount-editor.ts` → `editor-runtime.ts` → `mount-editor-bindings.js` → `bindings/cabinet.js` → `decor-picker.ts` → `material-panel.ts` / `decor-browser.ts` and `sketch-wiring.ts`. Updated `browseMaterials(items, zone, query, filter)`, `boardFinishGroups` / `withBoardFinish`, `offeredPalettes`, and `sketchToDesign` / `glassDecor` to take offered items / resolve known items.
+- Added `multiple?: true` on `ChoiceFieldDescriptor` (and `z.array(z.string())` in `business-profile-codec.ts`), `assets?: string` on `CatalogSource` / `resolveCatalog` / `resolveCollection`, `{ asset(ref) }` build context (`OwnItemBuildContext`), `MATERIALS.ownItem`, and opened `manufacturer: string` (removing `BoardManufacturer` from `closed-lists.json`, `architecture-baseline.json` and `scripts/architecture/configurability.ts`).
+- Added `plywood` construction (`CONSTRUCTIONS` in `decor-types.ts`) and EN 636 birch plywood substrate (`680 kg/m³`, `7450 MPa`, `creep: 1.3` from the Handbook of Finnish Plywood / UPM WISA & Metsä Wood datasheets) in `substrate.ts`, keeping thin plywood as `plywood` rather than `hdf`, and made `BOARD_EUR_M2` `Partial` in `price-list.ts`.
+- Differences from the handoff: (1) `tests/architecture/collections.test.ts:153` asserted no real collection declared `ownItem` yet, and `tests/architecture/business-profile.test.ts:47,106` used `materials` to test collections without `ownItem`; those assertions were updated (`handle-finishes` now tests the no-`ownItem` path). (2) Adding `asset:` textures to `joinery.json` required passing `assets` in the four existing tests that resolve `joinery.json` (`business-profile.test.ts`, `resolve-catalog.test.ts`, `stamp-joinery.test.ts`, `features.test.ts`). (3) `scripts/architecture/configurability.ts:74` also listed `BoardManufacturer` in `namedDomainLists` and was updated alongside `closed-lists.json` and `architecture-baseline.json`. (4) `business-profile-codec.ts` runs `ownItem.check` in its `.superRefine` so domain checks like glass-in-carcass are refused by both the codec and `resolveCatalog` without breaking `resolve-catalog.test.ts`'s cross-collection resolution test.
 
 **Verify.** `npm run check`; `decor-catalog.test.ts`, `decor-collection.test.ts`, `decor-textures.test.ts`, new
 `business-materials.test.ts`.

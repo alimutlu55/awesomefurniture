@@ -37,6 +37,50 @@
         "egger-u708-st9",
         "kronospan-5981-bs"
       ],
+      "own": [
+        {
+          "id": "oak",
+          "name": "Atelier Oiled Oak",
+          "code": "ADB-OAK-18",
+          "supplier": "Atelier du Bois",
+          "surface": "Oiled",
+          "category": "natural_veneer",
+          "construction": "plywood",
+          "zones": [
+            "carcass",
+            "fronts",
+            "drawers"
+          ],
+          "thicknessMm": 18,
+          "edgeBandMm": 1,
+          "edgeBandMatching": "matching",
+          "edgeBanding": "1mm matching oak veneer lipping",
+          "grain": "vertical",
+          "colour": "#b38b5d",
+          "texture": "asset:textures/oak.webp",
+          "description": "Atelier du Bois oiled European oak veneered birch plywood with vertical grain"
+        },
+        {
+          "id": "oak-backing",
+          "name": "Atelier Oiled Oak Backing",
+          "code": "ADB-OAK-18",
+          "supplier": "Atelier du Bois",
+          "surface": "Oiled",
+          "category": "natural_veneer",
+          "construction": "plywood",
+          "zones": [
+            "backing"
+          ],
+          "thicknessMm": 8,
+          "edgeBandMm": 0,
+          "edgeBandMatching": "matching",
+          "edgeBanding": "8mm oiled oak birch plywood backing; concealed cut edges",
+          "grain": "vertical",
+          "colour": "#b38b5d",
+          "texture": "asset:textures/oak.webp",
+          "description": "Atelier du Bois 8mm oiled oak birch plywood backing with vertical grain"
+        }
+      ],
       "defaults": {
         "carcass": {
           "wardrobe": "egger-h3170-st12",

@@ -16,7 +16,7 @@ import { alone } from './rule-fixtures';
 
 const business = 'joinery';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
-installCatalog({ business, profile });
+installCatalog({ business, profile, assets: `/businesses/${business}/` });
 
 test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their own construction', () => {
   const model = createEditorModel();

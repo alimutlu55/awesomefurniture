@@ -80,7 +80,7 @@ test('the public profile uses all platform entries and defaults and is cached on
 
 function fixture(business: string) {
   const json = readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8');
-  return catalogOf(resolveCatalog(deserializeBusinessProfile(json), { business }));
+  return catalogOf(resolveCatalog(deserializeBusinessProfile(json), { business, assets: `/businesses/${business}/` }));
 }
 
 test('business fixtures resolve to their own offers and workshop defaults', () => {
@@ -213,7 +213,7 @@ test('collection dependencies reject missing targets, self-references and cycles
 
 test('catalog-owned data is frozen and borrowed objects are left alone', () => {
   const profile = { ...empty, studio: { name: 'Studio' }, parameters: { plinthHeight: { defaults: { kitchen: 12 } } } };
-  const catalog = catalogOf(resolveCatalog(profile, { business: 'biz' }));
+  const catalog = catalogOf(resolveCatalog(profile, { business: 'biz', assets: '/businesses/biz/' }));
   const materials = catalog.collections.get('materials');
   const material = materials.known[0]!;
   const plinth = catalog.parameters.get('plinthHeight');
@@ -262,7 +262,7 @@ test('the hardware rejects a 27 mm wardrobe default by name', () => {
 
 test('the business front range narrows separately for each kitchen design', () => {
   const profile = deserializeBusinessProfile(readFileSync('tests/fixtures/businesses/joinery.json', 'utf8'));
-  const catalog = catalogOf(resolveCatalog(profile, { business: 'biz' }));
+  const catalog = catalogOf(resolveCatalog(profile, { business: 'biz', assets: '/businesses/biz/' }));
   const fronts = catalog.parameters.get('frontThickness');
   assert.equal(fronts.defaultFor('kitchen'), 2.2);
   assert.deepEqual(fronts.range, { min: 1.8, max: 2.6 });
