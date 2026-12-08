@@ -1,12 +1,6 @@
-import type { BusinessEntry } from '../../application/business/business-directory';
-import { STUDIO_FIELDS, type StudioSettings } from '../../domain/catalog/business-profile';
-import { resolveAssetRef } from '../../domain/catalog/resolve-asset';
+import type { BusinessEntry, BusinessPageStudio } from '../../application/business/business-directory';
 
-export interface PageStudio {
-  readonly name: string;
-  readonly logo?: string | undefined;
-  readonly accent?: string | undefined;
-}
+export type PageStudio = BusinessPageStudio;
 
 const DEFAULT_ACCENT = '#0071e3';
 
@@ -17,45 +11,21 @@ const escapeHtml = (value: string) => value
   .replaceAll('>', '&gt;')
   .replaceAll("'", '&#39;');
 
-function replaceOnce(html: string, pattern: RegExp, replacement: string | ((match: string, ...groups: string[]) => string), label: string): string {
+function replaceOnce(
+  html: string,
+  pattern: RegExp,
+  replacement: string | ((match: string, ...groups: string[]) => string),
+  label: string,
+): string {
   const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
   const globalPattern = new RegExp(pattern.source, flags);
   const matches = [...html.matchAll(globalPattern)];
   if (matches.length !== 1) {
     throw new Error(`businessEditorPage: expected exactly 1 ${label} in editor HTML, found ${matches.length}`);
   }
-  return html.replace(globalPattern, replacement as string);
-}
-
-/**
- * Reads the studio branding values needed for the HTML shell and manifest directly from the profile JSON
- * using `STUDIO_FIELDS`, never installing or resolving a catalog.
- */
-export function readPageStudio(profileJson: string, assetsPrefix: string): PageStudio {
-  const parsed = JSON.parse(profileJson) as { readonly studio?: Readonly<Record<string, unknown>> };
-  const studio = parsed.studio;
-  if (!studio || typeof studio !== 'object') {
-    throw new Error('Business profile is missing its studio section');
-  }
-  const values: Record<string, unknown> = {};
-  for (const field of STUDIO_FIELDS) {
-    if (studio[field.key] !== undefined) values[field.key] = studio[field.key];
-  }
-  const raw = values as unknown as Partial<StudioSettings>;
-  if (typeof raw.name !== 'string' || !raw.name.trim()) {
-    throw new Error('Business profile is missing studio.name');
-  }
-  let logo: string | undefined;
-  if (typeof raw.logo === 'string') {
-    const resolved = resolveAssetRef(raw.logo, assetsPrefix, 'studio.logo');
-    if (resolved.ok === false) throw new Error(`${resolved.problem.path}: ${resolved.problem.message}`);
-    logo = resolved.url;
-  }
-  return {
-    name: raw.name,
-    logo,
-    accent: typeof raw.accent === 'string' ? raw.accent : undefined,
-  };
+  // Always use a replacer function so `$` sequences (e.g. `$$`, `$&`) in studio names or profile JSON are inserted literally.
+  const replacer = typeof replacement === 'string' ? () => replacement : replacement;
+  return html.replace(globalPattern, replacer);
 }
 
 /** A clean SVG data URI showing the studio's first letter on its accent colour when it has no logo file. */

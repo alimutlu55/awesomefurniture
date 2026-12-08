@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { businessHost } from '../../src/domain/business/business-host';
-import { createFileBusinessDirectory, BUSINESS_ASSETS_PREFIX } from '../../src/infrastructure/business/file-business-directory';
+import {
+  BUSINESS_ASSETS_PREFIX,
+  businessAssetRelativePath,
+  createFileBusinessDirectory,
+} from '../../src/infrastructure/business/file-business-directory';
 
 test('businessHost classifies platform, business and unknown hosts', () => {
   const base = 'studio.furnidraw.com';
@@ -104,4 +108,16 @@ test('createFileBusinessDirectory resolves active, suspended, platform and unkno
   assert.deepEqual(await directory.byHost('unknown.localhost:5173'), { kind: 'unknown' });
   assert.deepEqual(await directory.byHost('furnidraw.localhost:5173'), { kind: 'unknown' });
   assert.deepEqual(await directory.byHost('a.joinery.localhost:5173'), { kind: 'unknown' });
+});
+
+test('businessAssetRelativePath accepts safe relative asset paths and rejects traversal or bad encoding', () => {
+  assert.equal(businessAssetRelativePath('/business-assets/studio/logo.png'), 'studio/logo.png');
+  assert.equal(businessAssetRelativePath('/business-assets/textures/oak.webp'), 'textures/oak.webp');
+  assert.equal(businessAssetRelativePath('/business-assets/'), null);
+  assert.equal(businessAssetRelativePath('/other/studio/logo.png'), null);
+  assert.equal(businessAssetRelativePath('/business-assets/../other/logo.png'), null);
+  assert.equal(businessAssetRelativePath('/business-assets/%2e%2e/other/logo.png'), null);
+  assert.equal(businessAssetRelativePath('/business-assets/a//b.png'), null);
+  assert.equal(businessAssetRelativePath('/business-assets/a\\b.png'), null);
+  assert.equal(businessAssetRelativePath('/business-assets/%E0%A4%A'), null);
 });

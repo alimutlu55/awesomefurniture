@@ -29,6 +29,8 @@ export interface FeatureDefinition<Key extends string = string> {
   readonly paidAs?: CreditFeatureKey;
   /** True for features offered only on the public platform (never agreed for a business studio). */
   readonly platformOnly?: true;
+  /** True for features that need per-business database isolation (B38) and cannot be agreed for a file-backed business yet. */
+  readonly requiresBusinessId?: true;
   readonly defaultFor: { readonly clients: boolean; readonly staff: boolean };
   readonly surfaces: FeatureSurfaces;
 }
@@ -201,6 +203,7 @@ export const {
   defineFeature({
     key: 'credits', label: 'Credits',
     help: 'Shows the credit balance, wallet, pack checkout and credit confirmation prompts.',
+    requiresBusinessId: true,
     defaultFor: { clients: true, staff: true },
     surfaces: {
       panels: ['credits'],
@@ -264,12 +267,14 @@ export const {
   defineFeature({
     key: 'sharing', label: 'Sharing',
     help: 'Shares a design link from the menu and opens shared #design= links.',
+    requiresBusinessId: true,
     defaultFor: { clients: true, staff: true },
     surfaces: { panels: ['share'], links: ['design'] },
   }),
   defineFeature({
     key: 'account', label: 'Accounts',
     help: 'Allows signing in, creating an account and keeping guest work in an account.',
+    requiresBusinessId: true,
     defaultFor: { clients: true, staff: true },
     surfaces: { panels: ['account'] },
   }),

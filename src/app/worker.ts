@@ -4,12 +4,12 @@ import { protectRequest, type RequestLimiter } from '../infrastructure/http/requ
 import { safeError } from '../infrastructure/http/safe-error';
 import {
   BUSINESS_ASSETS_PREFIX,
+  businessAssetRelativePath,
   createFileBusinessDirectory,
 } from '../infrastructure/business/file-business-directory';
 import {
   businessEditorPage,
   businessManifest,
-  readPageStudio,
   unavailablePage,
 } from '../infrastructure/business/business-page';
 import type { BusinessEntry } from '../application/business/business-directory';
@@ -33,15 +33,6 @@ function isInternalBusinessPath(pathname: string): boolean {
     || pathname.startsWith(`${BUSINESS_INTERNAL_PREFIX}/`)
     || pathname === '/business-assets'
     || pathname.startsWith(BUSINESS_ASSETS_PREFIX);
-}
-
-function safeAssetRelativePath(pathname: string): string | null {
-  let decoded: string;
-  try { decoded = decodeURIComponent(pathname.slice(BUSINESS_ASSETS_PREFIX.length)); } catch { return null; }
-  if (!decoded || decoded.startsWith('/') || decoded.includes('\\')) return null;
-  const parts = decoded.split('/');
-  if (parts.some(part => !part || part === '.' || part === '..')) return null;
-  return parts.join('/');
 }
 
 async function fetchAssetText(env: WorkerEnvironment, origin: string, assetPath: string): Promise<string | null> {
@@ -74,15 +65,14 @@ async function handleBusinessRequest(
   if (path === '/manifest.json') {
     const raw = await fetchAssetText(env, url.origin, '/manifest.json');
     if (raw === null) return notFound();
-    const studio = readPageStudio(business.profile, business.assets);
-    return new Response(businessManifest(raw, studio), {
+    return new Response(businessManifest(raw, business.studio), {
       status: 200,
       headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store' },
     });
   }
 
   if (path.startsWith(BUSINESS_ASSETS_PREFIX)) {
-    const rel = safeAssetRelativePath(path);
+    const rel = businessAssetRelativePath(path);
     if (!rel) return notFound();
     const assetUrl = new URL(`${BUSINESS_INTERNAL_PREFIX}/${business.id}/assets/${rel}`, url.origin);
     const res = await env.ASSETS.fetch(new Request(assetUrl, { method: request.method }));
@@ -90,11 +80,11 @@ async function handleBusinessRequest(
   }
 
   if (path === '/' || path === '/editor' || path === '/editor/' || path === '/editor.html') {
-    const rawHtml = await fetchAssetText(env, url.origin, '/editor/index.html')
-      ?? await fetchAssetText(env, url.origin, '/editor.html');
+    // Under Cloudflare html_handling: "auto-trailing-slash", /editor/ is the canonical 200 path
+    // (/editor/index.html and /editor.html both redirect to /editor/).
+    const rawHtml = await fetchAssetText(env, url.origin, '/editor/');
     if (rawHtml === null) return notFound();
-    const studio = readPageStudio(business.profile, business.assets);
-    return new Response(businessEditorPage(rawHtml, studio, business), {
+    return new Response(businessEditorPage(rawHtml, business.studio, business), {
       status: 200,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
     });

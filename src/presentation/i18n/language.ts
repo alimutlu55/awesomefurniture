@@ -38,7 +38,9 @@ export async function initializeLanguage(options?: { readonly firstVisit?: AppLa
   try { stored = localStorage.getItem(LANGUAGE_KEY); } catch { /* Use the URL or browser preference. */ }
   const query = new URL(location.href).searchParams.get('lang');
   const chosen = chooseLanguage(query, stored, navigator.languages ?? [navigator.language], options?.firstVisit);
-  const persist = query !== null || stored !== null;
+  // Preserve public app behaviour (first visit saves the chosen language); for a business studio's firstVisit
+  // default, avoid persisting until the visitor explicitly picks a language.
+  const persist = options?.firstVisit === undefined || query !== null || stored !== null;
   try { await setLanguage(chosen, persist); }
   catch { await setLanguage('en', persist); }
   // A URL-selected language is now a preference; a later in-app choice must survive refresh.

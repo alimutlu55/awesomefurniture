@@ -1,10 +1,13 @@
 import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import type { BusinessPageStudio } from '../src/application/business/business-directory';
 import { isValidBusinessId } from '../src/domain/business/business-host';
 import { resolveCatalog } from '../src/domain/catalog/resolve-catalog';
+import { checkPilotAgreement } from '../src/domain/features/features-section';
 import {
   BUSINESS_ASSETS_PREFIX,
+  businessAssetRelativePath,
   createFileBusinessDirectory,
   type DirectoryFile,
   type DirectoryRecord,
@@ -12,7 +15,6 @@ import {
 import {
   businessEditorPage,
   businessManifest,
-  readPageStudio,
   unavailablePage,
 } from '../src/infrastructure/business/business-page';
 import { parseBusinessProfile } from '../src/infrastructure/serialization/business-profile-codec';
@@ -93,6 +95,12 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
         throw new Error(`Business "${id}" (${indexPath}): agreement must be a list of feature keys`);
       }
 
+      const pilotProblems = checkPilotAgreement(record.agreement);
+      if (pilotProblems.length > 0) {
+        const detail = pilotProblems.map(p => `${p.path}: ${p.message}`).join('; ');
+        throw new Error(`Business "${id}" (${indexPath}): ${detail}`);
+      }
+
       const profilePath = resolve(dir, record.profile);
       if (!(await exists(profilePath))) {
         throw new Error(`Business "${id}" (${record.profile}): profile file not found`);
@@ -140,6 +148,13 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
         }
       }
 
+      const resolvedStudio = resolved.catalog.studio!;
+      const studio: BusinessPageStudio = {
+        name: resolvedStudio.name,
+        ...(resolvedStudio.logo ? { logo: resolvedStudio.logo } : {}),
+        ...(resolvedStudio.accent ? { accent: resolvedStudio.accent } : {}),
+      };
+
       builtRecords.push({
         id,
         status: record.status,
@@ -147,6 +162,7 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
         agreement: record.agreement,
         profile: `${id}/profile.json`,
         assets: `${id}/assets/`,
+        studio,
       });
       staged.push({ id, rawProfile, sourceAssetsDir: assetsDir });
     }
@@ -179,15 +195,6 @@ const ASSET_MIME: Readonly<Record<string, string>> = {
   '.json': 'application/json; charset=utf-8',
 };
 
-function safeDevAssetRelative(pathname: string): string | null {
-  let decoded: string;
-  try { decoded = decodeURIComponent(pathname.slice(BUSINESS_ASSETS_PREFIX.length)); } catch { return null; }
-  if (!decoded || decoded.startsWith('/') || decoded.includes('\\')) return null;
-  const parts = decoded.split('/');
-  if (parts.some(part => !part || part === '.' || part === '..')) return null;
-  return parts.join('/');
-}
-
 async function readDevSources(root: string): Promise<{
   readonly index: DirectoryFile;
   readonly profilePaths: ReadonlyMap<string, string>;
@@ -203,8 +210,25 @@ async function readDevSources(root: string): Promise<{
     const parsed = JSON.parse(await readFile(indexPath, 'utf8')) as DirectoryFile;
     for (const record of parsed.businesses) {
       const profileKey = `${record.id}/profile.json`;
-      businesses.push({ ...record, profile: profileKey, assets: `${record.id}/assets/` });
-      profilePaths.set(profileKey, resolve(dir, record.profile));
+      const profileFile = resolve(dir, record.profile);
+      let studio: BusinessPageStudio | undefined;
+      if (record.status === 'active' && (await exists(profileFile))) {
+        const profile = parseBusinessProfile(JSON.parse(await readFile(profileFile, 'utf8')));
+        const resolved = resolveCatalog(profile, {
+          business: record.id,
+          agreement: record.agreement,
+          assets: BUSINESS_ASSETS_PREFIX,
+        });
+        if (resolved.ok && resolved.catalog.studio) {
+          studio = {
+            name: resolved.catalog.studio.name,
+            ...(resolved.catalog.studio.logo ? { logo: resolved.catalog.studio.logo } : {}),
+            ...(resolved.catalog.studio.accent ? { accent: resolved.catalog.studio.accent } : {}),
+          };
+        }
+      }
+      businesses.push({ ...record, profile: profileKey, assets: `${record.id}/assets/`, ...(studio ? { studio } : {}) });
+      profilePaths.set(profileKey, profileFile);
       assetDirs.set(record.id, resolve(dir, record.assets));
     }
   }
@@ -276,14 +300,13 @@ export function businessDirectory(): Plugin {
 
           if (path === '/manifest.json') {
             const raw = await readFile(resolve(server.config.root, 'public/manifest.json'), 'utf8');
-            const studio = readPageStudio(business.profile, business.assets);
             response.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8' });
-            response.end(businessManifest(raw, studio));
+            response.end(businessManifest(raw, business.studio));
             return;
           }
 
           if (path.startsWith(BUSINESS_ASSETS_PREFIX)) {
-            const rel = safeDevAssetRelative(path);
+            const rel = businessAssetRelativePath(path);
             const dir = sources.assetDirs.get(business.id);
             const file = rel && dir ? resolve(dir, rel) : null;
             if (!file || !dir || (!file.startsWith(dir + '/') && file !== dir) || !(await exists(file))) {
@@ -300,9 +323,8 @@ export function businessDirectory(): Plugin {
           if (path === '/' || path === '/editor' || path === '/editor/' || path === '/editor.html') {
             const raw = await readFile(resolve(server.config.root, 'editor.html'), 'utf8');
             const transformed = await server.transformIndexHtml(request.url ?? '/editor.html', raw);
-            const studio = readPageStudio(business.profile, business.assets);
             response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-            response.end(businessEditorPage(transformed, studio, business));
+            response.end(businessEditorPage(transformed, business.studio, business));
             return;
           }
 

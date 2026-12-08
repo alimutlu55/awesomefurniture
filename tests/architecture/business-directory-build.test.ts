@@ -23,6 +23,15 @@ test('buildBusinessDirectory validates and copies the fixture folder and passes 
     assert.equal(emittedIndex.businesses.length, 4);
     assert.equal(emittedIndex.businesses[0].profile, 'joinery/profile.json');
     assert.equal(emittedIndex.businesses[0].assets, 'joinery/assets/');
+    assert.deepEqual(emittedIndex.businesses[0].studio, {
+      name: 'Atelier du Bois',
+      logo: '/business-assets/studio/atelier-du-bois.png',
+      accent: '#315d49',
+    });
+    assert.deepEqual(emittedIndex.businesses[1].studio, {
+      name: 'Nordic Kitchen Studio',
+      accent: '#b45309',
+    });
 
     const joineryProfile = readFileSync(join(out, '_businesses/joinery/profile.json'), 'utf8');
     assert.equal(joineryProfile, readFileSync(resolve('tests/fixtures/businesses/joinery.json'), 'utf8'));
@@ -106,4 +115,21 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
       (error: Error) => /priced/.test(error.message) && /Price estimates is the platform's own and cannot be agreed/.test(error.message),
     );
   });
+
+  // 5. Pilot feature limits (credits, account, sharing, drawings, ai-images) rejected via feature registry for any new business
+  for (const forbidden of ['sharing', 'account', 'credits', 'drawings', 'ai-images'] as const) {
+    await withTempDir(async dir => {
+      const src = join(dir, 'src'), out = join(dir, 'out');
+      mkdirSync(src, { recursive: true });
+      writeFileSync(join(src, 'newbiz.json'), JSON.stringify(validBase));
+      writeFileSync(join(src, 'directory.json'), JSON.stringify({
+        businesses: [{ id: 'newbiz', status: 'active', name: 'New Biz', agreement: ['studio', forbidden], profile: 'newbiz.json', assets: 'assets/newbiz/' }],
+      }));
+      await assert.rejects(
+        () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+        (error: Error) => /newbiz/.test(error.message) && /B38/.test(error.message),
+        `expected buildBusinessDirectory to reject pilot-disallowed feature "${forbidden}"`,
+      );
+    });
+  }
 });

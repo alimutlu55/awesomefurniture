@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BUSINESS_SCRIPT_ID, readBusinessCatalogSource } from '../../src/app/business-entry';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { chooseLanguage } from '../../src/presentation/i18n/languages';
+import { chooseLanguage, LANGUAGE_KEY } from '../../src/presentation/i18n/languages';
+import { currentLanguage, initializeLanguage, setLanguage } from '../../src/presentation/i18n/language';
 import { currentLengthUnit, setLengthUnit, useFirstVisitLengthUnit } from '../../src/presentation/editor/length-unit-state';
 
 const fakeDoc = (content: string | null): Pick<Document, 'getElementById'> => ({
@@ -73,5 +74,60 @@ test('useFirstVisitLengthUnit applies the business default when nothing is store
   } finally {
     if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage);
     else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
+});
+
+test('initializeLanguage preserves public app persistence on first visit while keeping business firstVisit unpersisted', async () => {
+  const store = new Map<string, string>();
+  const prevStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  const prevLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  const prevNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  let languages = ['en-US'];
+
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+      removeItem: (k: string) => { store.delete(k); },
+    },
+  });
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: { href: 'http://localhost:5173/editor/' },
+  });
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: { get languages() { return languages; }, get language() { return languages[0]; } },
+  });
+
+  try {
+    // Public app: first visit in English persists 'en' so a later browser change to French keeps 'en'.
+    await initializeLanguage();
+    assert.equal(currentLanguage(), 'en');
+    assert.equal(store.get(LANGUAGE_KEY), 'en');
+    languages = ['fr-FR'];
+    await initializeLanguage();
+    assert.equal(currentLanguage(), 'en', 'public app keeps saved English after browser language changes');
+
+    // Business studio: firstVisit default ('fr') applies without persisting until the user chooses.
+    store.clear();
+    languages = ['en-US'];
+    await initializeLanguage({ firstVisit: 'fr' });
+    assert.equal(currentLanguage(), 'fr');
+    assert.equal(store.has(LANGUAGE_KEY), false, 'business firstVisit default must not be persisted');
+
+    // Once the user picks a language, it persists and wins over firstVisit.
+    await setLanguage('de');
+    assert.equal(store.get(LANGUAGE_KEY), 'de');
+    await initializeLanguage({ firstVisit: 'fr' });
+    assert.equal(currentLanguage(), 'de', 'explicit user choice wins over business firstVisit');
+  } finally {
+    if (prevStorage) Object.defineProperty(globalThis, 'localStorage', prevStorage);
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+    if (prevLocation) Object.defineProperty(globalThis, 'location', prevLocation);
+    else delete (globalThis as { location?: unknown }).location;
+    if (prevNavigator) Object.defineProperty(globalThis, 'navigator', prevNavigator);
+    else delete (globalThis as { navigator?: unknown }).navigator;
   }
 });

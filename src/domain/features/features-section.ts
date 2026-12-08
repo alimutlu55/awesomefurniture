@@ -1,7 +1,7 @@
 import type { FieldProblem } from '../construction/field-descriptors';
 import type { ProfileSectionContext, SectionResult } from '../catalog/profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from '../catalog/profile-shape';
-import type { Feature } from './feature-registry';
+import { FEATURES, type Feature } from './feature-registry';
 
 export interface FeatureChoice {
   readonly clients?: boolean | undefined;
@@ -24,6 +24,41 @@ export interface ResolvedFeatures<Keys extends string = string> {
 }
 
 const AUDIENCES = ['clients', 'staff'] as const;
+
+/**
+ * Checks a file-backed business directory agreement against the feature registry: rejects features
+ * (directly or through `requires`) that need per-business database isolation (B38).
+ */
+export function checkPilotAgreement(
+  agreement: readonly string[],
+  features: readonly Feature[] = FEATURES,
+): readonly FieldProblem[] {
+  const byKey = new Map(features.map(entry => [entry.key, entry]));
+  const needsBusinessId = (entry: Feature, seen = new Set<string>()): Feature | null => {
+    if (entry.requiresBusinessId) return entry;
+    if (seen.has(entry.key)) return null;
+    seen.add(entry.key);
+    for (const reqKey of entry.requires) {
+      const req = byKey.get(reqKey);
+      const blocker = req && needsBusinessId(req, seen);
+      if (blocker) return blocker;
+    }
+    return null;
+  };
+  const problems: FieldProblem[] = [];
+  for (const key of agreement) {
+    const entry = byKey.get(key);
+    if (!entry) continue;
+    const blocker = needsBusinessId(entry);
+    if (blocker) {
+      const detail = blocker.key === entry.key
+        ? `${entry.label} requires per-business database storage (B38) and cannot be agreed yet`
+        : `${entry.label} requires ${blocker.label}, which needs per-business database storage (B38) and cannot be agreed yet`;
+      problems.push({ path: 'agreement', message: detail });
+    }
+  }
+  return problems;
+}
 
 export function checkFeatures(choices: FeatureChoices, { registries }: ProfileSectionContext): readonly FieldProblem[] {
   if (!isProfileRecord(choices)) return [objectProblem()];
