@@ -264,7 +264,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15 | M | — |
-| B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Handoff ready |
+| B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | As built |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | — |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
 | B21 | Hardware: every type with variants, own products with geometry | 3 | B18 | L | — |
@@ -1032,10 +1032,18 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
   earlier published version offered unless it retires it (pure `checkRetirement` here; B37/B41 call it on publish).
 
 **Acceptance criteria.**
-- [ ] Every existing fixture and golden loads and saves unchanged.
-- [ ] A design with a `b:joinery:` material (test-bound own item) saves and loads under `joinery`; the public lookup
+- [x] Every existing fixture and golden loads and saves unchanged.
+- [x] A design with a `b:joinery:` material (test-bound own item) saves and loads under `joinery`; the public lookup
       refuses it with the field path.
-- [ ] A retired item loads, renders and draws but is not offered.
+- [x] A retired item loads, renders and draws but is not offered.
+
+**As built.** `knownItems(catalog)` and `platformKnownItems()` live in `src/domain/catalog/known-items.ts`;
+`collectionId(known, collection, { zone? })` lives in `src/infrastructure/serialization/collection-id.ts`;
+`checkRetirement(previous, next)` lives in `src/domain/catalog/retirement.ts`. Differences found in the code:
+`frontsProblems` (`src/domain/wardrobe/front-styles.ts`) also checks `style`, `overlay`, `hingeKind` and leaf/sliding
+decors inside the codec `superRefine`, so it now accepts an optional `KnownItems`; `ResolvedCollection` now exposes
+`retired` and `isRetired(id)` and `ResolvedCollections` exposes `keys` so `checkRetirement` can distinguish retired
+items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` also accept/pass `known`.
 
 **Verify.** `npm run check`; `editor-migration.test.ts`, `fronts-saving.test.ts`, new `catalog-codec.test.ts`.
 

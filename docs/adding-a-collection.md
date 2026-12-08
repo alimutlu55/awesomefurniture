@@ -8,7 +8,9 @@ follow from that entry. The plan is [multi-tenant-tasks.md](multi-tenant-tasks.m
 (`domain/materials/decor-collection.ts`), which is a wider set of decors and unrelated.
 
 **The rule:** a list a company could narrow or extend is a collection, never a new hand-written list. A collection
-**reads** today's registry (`items: () => HINGES`): it never retypes an id, a label, a colour or a default.
+**reads** today's registry (`items: () => HINGES`): it never retypes an id, a label, a colour or a default. Any field
+in the saved-design or design-spec format that holds an id of a collection validates it with `collectionId`
+(`src/infrastructure/serialization/collection-id.ts`) against `KnownItems`, never a compiled `z.enum`.
 
 A collection added to `COLLECTIONS` becomes an optional key in the profile's `collections` section without a codec
 edit. Its slots and own item descriptors supply the accepted structure. When an own item references another
