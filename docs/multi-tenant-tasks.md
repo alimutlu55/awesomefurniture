@@ -239,7 +239,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08). B06 completed the stamping follow-ups. |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `develop`, 2026-12-08) |
-| B07 | Limits between settings from the hardware | 1 | B06 | M | As built |
+| B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `develop`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
 | B09 | Board thickness: drawings, Make, sketch, commands, studio | 2 | B08 | L | — |
