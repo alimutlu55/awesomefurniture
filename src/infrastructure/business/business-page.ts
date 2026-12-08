@@ -74,6 +74,12 @@ export function businessEditorPage(html: string, studio: PageStudio, entry: Busi
     'description meta tag',
   );
   out = replaceOnce(out, /<link rel="help"[^>]*>/, '', 'rel="help" link');
+  out = replaceOnce(
+    out,
+    /<p>The full guide, with every option and allowed name, is at \/llms\.txt\. In a browser that runs JavaScript, call window\.furnidraw\.help\(\)\.<\/p>/,
+    '<p>In a browser that runs JavaScript, call window.furnidraw.help() for the full guide, with every option and allowed name.</p>',
+    'agent guide /llms.txt paragraph',
+  );
 
   const iconHref = studio.logo ? escapeHtml(studio.logo) : letterIconDataUri(studio.name, studio.accent);
   const iconTags = studio.logo

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'vite';
 import { buildBusinessDirectory, resolveDevBusinessHost } from '../../scripts/business-directory';
+import { auditBuiltBusinessDist } from '../../scripts/check-business-build.mjs';
 import { auditPublicAssets } from '../../scripts/security-build';
 
 function withTempDir(fn: (dir: string) => Promise<void>) {
@@ -210,7 +211,7 @@ test('Vite dev middleware chain enforces business routing before API and static 
     });
     assert.equal(apiRes.status, 404, 'business host /api/design-images must return 404 before designImageDev');
 
-    // Raw studio source files must be 404 on both business and platform hosts (D13).
+    // Raw studio source files must be blocked on both business and platform hosts, including Vite /@fs/ paths (D13).
     for (const url of [
       `http://joinery.localhost:${port}/tests/fixtures/businesses/kitchen-studio.json`,
       `http://joinery.localhost:${port}/businesses/directory.json`,
@@ -222,11 +223,43 @@ test('Vite dev middleware chain enforces business routing before API and static 
       assert.equal(res.status, 404, `${url} must return 404`);
     }
 
-    // Business host root still serves the studio page.
+    // Vite filesystem layer (server.fs.deny) denies private studio files even via /@fs/ and keeps Vite defaults.
+    assert.ok(server.config.server.fs.deny.includes('.env'), 'retains Vite default .env fs.deny rule');
+    assert.ok(server.config.server.fs.deny.includes('**/.git/**'), 'retains Vite default .git fs.deny rule');
+    for (const absPath of [
+      resolve('businesses/directory.json'),
+      resolve('tests/fixtures/businesses/joinery.json'),
+    ]) {
+      const fsRes = await fetch(`http://localhost:${port}/@fs${absPath}`);
+      assert.ok(fsRes.status === 403 || fsRes.status === 404, `/@fs${absPath} must be denied (got ${fsRes.status})`);
+    }
+
+    // Business host root still serves the studio page without /llms.txt.
     const pageRes = await fetch(`http://joinery.localhost:${port}/`);
     assert.equal(pageRes.status, 200);
-    assert.match(await pageRes.text(), /<title>Atelier du Bois<\/title>/);
+    const pageHtml = await pageRes.text();
+    assert.match(pageHtml, /<title>Atelier du Bois<\/title>/);
+    assert.ok(!pageHtml.includes('/llms.txt'), 'business page must not reference /llms.txt');
   } finally {
     await server.close();
   }
+});
+
+test('auditBuiltBusinessDist accepts valid studio names containing HTML entities like Mills & Joinery', async () => {
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), dist = join(dir, 'dist');
+    mkdirSync(src, { recursive: true });
+    mkdirSync(join(dist, 'editor'), { recursive: true });
+    writeFileSync(join(dist, 'editor/index.html'), readFileSync(resolve('editor.html'), 'utf8'));
+    writeFileSync(join(dist, 'manifest.json'), readFileSync(resolve('public/manifest.json'), 'utf8'));
+    writeFileSync(join(src, 'mills.json'), JSON.stringify({
+      schemaVersion: 1,
+      studio: { name: 'Mills & Joinery', accent: '#234567' },
+    }));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'mills', status: 'active', name: 'Mills & Joinery', agreement: ['studio'], profile: 'mills.json', assets: 'assets/mills/' }],
+    }));
+    await buildBusinessDirectory({ sourceDirs: [src], outputDir: dist });
+    assert.equal(auditBuiltBusinessDist(dist), 1);
+  });
 });

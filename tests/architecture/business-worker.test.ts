@@ -90,6 +90,7 @@ test('businessEditorPage rewrites editor.html literally (including $ sequences) 
   assert.match(out, /<meta name="robots" content="noindex,nofollow">/);
   assert.match(out, /<meta name="description" content="Atelier du Bois">/);
   assert.doesNotMatch(out, /rel="help"/);
+  assert.doesNotMatch(out, /\/llms\.txt/);
   assert.match(out, /<link rel="icon" href="\/business-assets\/studio\/atelier-du-bois\.png">/);
   assert.match(out, /<script type="application\/json" id="fd-business">/);
   assert.doesNotMatch(out, /favicon\.ico/);
