@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { AnyCollection } from '../../src/domain/catalog/collection-registry';
+import type { ResolvedCollection } from '../../src/domain/catalog/resolve-collection';
+import { COLLECTIONS } from '../../src/domain/catalog/collections';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { DEFAULT_HINGE } from '../../src/domain/wardrobe/hinges';
+
+test('settable slots round-trip offered items and preserve new pieces at the platform defaults', () => {
+  for (const collection of COLLECTIONS as readonly AnyCollection[]) {
+    const { offered }: ResolvedCollection<unknown> = platformCatalog().collections.get(collection.key as typeof COLLECTIONS[number]['key']);
+    for (const slot of collection.slots) {
+      if (!slot.assign) continue;
+      for (const module of FURNITURE.filter(module => slot.kinds(module.key))) {
+        const design = module.newDesign(), before = structuredClone(design);
+        const label = `${collection.key}.${slot.key}.${module.key}`;
+        const platformId = slot.platformDefault(design);
+        for (const { id, item } of offered) {
+          if (slot.accepts && !slot.accepts(item)) continue;
+          const changed = slot.assign(design, id);
+          assert.equal(slot.platformDefault(changed), id, label);
+          if (id === platformId) assert.deepEqual(changed, before, label);
+        }
+        assert.deepEqual(design, before, label);
+      }
+    }
+  }
+});
+
+test('a hinge default is refused until the hinge slot can write it', () => {
+  const result = resolveCatalog({
+    schemaVersion: 1, collections: { hinges: { defaults: { doors: { wardrobe: DEFAULT_HINGE } } } },
+  }, { business: 'test-shop' });
+  assert.deepEqual(result, { ok: false, problems: [{
+    path: 'collections.hinges.defaults.doors.wardrobe', message: 'cannot be set on a piece yet',
+  }] });
+});

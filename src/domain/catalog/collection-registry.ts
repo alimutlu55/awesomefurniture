@@ -32,6 +32,8 @@ export interface CollectionSlot<T> {
   accepts?(item: T): boolean;
   /** The id today's code gives a new piece of that kind, read from the new piece; undefined where the slot follows something else. */
   platformDefault(design: EditorDesign): string | undefined;
+  /** Apply a default using the piece's finish or front rules. Absent until the piece can store the choice. */
+  assign?(design: EditorDesign, id: string): EditorDesign;
 }
 
 /** How a business describes an item of its own. Declared by the task that builds each library's own items, not by the registry. */

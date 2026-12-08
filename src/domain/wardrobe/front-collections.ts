@@ -1,7 +1,7 @@
 import { defineCollection, everyKind } from '../catalog/collection-registry';
-import { resolveMaterials } from '../materials/configured-materials';
+import { resolveMaterials, withHandle } from '../materials/configured-materials';
 import { FITTINGS } from './fittings';
-import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts } from './front-styles';
+import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontOverlay, withFrontStyle } from './front-styles';
 import { HANDLES, resolveHandle } from './handles';
 import { DEFAULT_HINGE, HINGES } from './hinges';
 import { SLIDING_SYSTEMS } from './sliding-doors';
@@ -11,21 +11,22 @@ export const FRONT_STYLES_COLLECTION = defineCollection({
   key: 'front-styles', label: 'Front styles',
   items: () => FRONT_STYLES,
   idOf: style => style.key, labelOf: style => style.name,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).style }],
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).style, assign: withFrontStyle }],
 });
 
 export const FRONT_OVERLAYS_COLLECTION = defineCollection({
   key: 'front-overlays', label: 'Front overlays',
   items: () => FRONT_OVERLAYS,
   idOf: overlay => overlay.key, labelOf: overlay => overlay.name,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).overlay }],
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).overlay, assign: withFrontOverlay }],
 });
 
 export const HANDLES_COLLECTION = defineCollection({
   key: 'handles', label: 'Handles',
   items: () => HANDLES,
   idOf: handle => handle.key, labelOf: handle => handle.name,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveHandle(resolveMaterials(design)).kind.key }],
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveHandle(resolveMaterials(design)).kind.key,
+    assign: (design, id) => resolveHandle(resolveMaterials(design)).kind.key === id ? design : withHandle(design, id) ?? design }],
 });
 
 export const HINGES_COLLECTION = defineCollection({
