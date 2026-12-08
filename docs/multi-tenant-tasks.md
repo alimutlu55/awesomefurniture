@@ -231,8 +231,8 @@ catalog. The database enforces it (B37, `business_isolation.sql`).
 **Defaults.** A business's studio lives at `<business>.<BUSINESS_BASE_DOMAIN>` (a Worker variable). Its clients are
 guests by default, as on FurniDraw today. One sign-in system for everyone; a business's staff are its members.
 
-**Fixtures** in `tests/fixtures/businesses/`, used by tests throughout. Until B00 brings real ones, they are
-placeholders chosen so that every framework is exercised with values other than the public app's. The table is the
+**Fixtures** in `tests/fixtures/businesses/`, used by automated tests throughout. The sample profiles exercise each
+framework with values other than the public app’s. B00 adds real workshop examples when it resumes. The table is the
 target: **each value is added by the task that registers what it sets** (B45 adds the feature switches, B08 the 19 mm
 stock, B26 the dowels, and so on). What each fixture holds today is in its README.
 
@@ -249,7 +249,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 
 | ID | Task | Part | Depends on | Size | Status |
 |---|---|---|---|---|---|
-| B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | Handoff ready |
+| B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | Deferred. Handoff ready for later. |
 | B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `feature/business-studios`, 2026-12-07) |
 | B02 | Collection registry | 1 | B01 | M | Done (in `feature/business-studios`, 2026-12-07) |
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `feature/business-studios`, 2026-12-07) |
@@ -258,7 +258,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 and first B00 sheet | L | Handoff ready. First B00 sheet pending. |
+| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Handoff ready |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | — |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | — |
@@ -311,9 +311,9 @@ takes the next free number and is listed in the part where it belongs; a task me
 through, pointing at the task that now holds it.
 
 **Order of work** (one task at a time; each line starts only when its *Depends on* is done):
-1. **B45** (handoff ready). B00 runs alongside, led by the owner.
-2. **Pilot:** B18 → B19 → B21 → B35. Show the pilot to B00's businesses.
-3. **Dimensions:** Once the first real B00 construction sheet is in, start B08 → B09. Then B11, B12, B13, B14, B15, B16 in any order, followed by B17.
+1. **B45** establishes the feature registry.
+2. **Pilot code:** B18 → B19 → B21 → B35. Workshop validation in B00 is deferred.
+3. **Dimensions:** Start B08 → B09 using sample studios. Then B11, B12, B13, B14, B15, B16 in any order, followed by B17.
 4. **Lists:** B20, B23 → B24, B47, B22, B25.
 5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
 6. **Rooms:** B33.
@@ -329,8 +329,8 @@ through, pointing at the task that now holds it.
 
 **Handoff** [B00 real construction sheets](handoffs/B00-real-construction-sheets.md).
 
-B00 validates the platform against real workshop practices. Get at least one construction sheet before starting B08.
-Use the real sheets to add or replace sample fixtures.
+B00 is deferred until the owner resumes workshop validation. B08 proceeds with automated tests using
+sample studios. Real workshop examples can be added to the fixtures when B00 resumes.
 
 **Goal.** Test every framework against what real businesses build, not against guesses.
 
@@ -833,9 +833,9 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 
 ### B08 Board thickness: domain
 
-**Size** L · **Depends on** B07, B19 and the first B00 construction sheet · **Run** `npm run check`
+**Size** L · **Depends on** B07, B19 · **Run** `npm run check`
 
-**Handoff** [B08 board thickness](handoffs/B08-board-thickness-domain.md). The implementation handoff is prepared. Start after the first real B00 construction sheet arrives.
+**Handoff** [B08 board thickness](handoffs/B08-board-thickness-domain.md). Use sample studios for implementation and verification.
 
 **Do.**
 - Board thickness per zone follows D4: `carcassThickness`, `shelfThickness`, `drawerThickness` are the stock thickness

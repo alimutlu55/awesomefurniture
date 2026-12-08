@@ -6,8 +6,8 @@ construction and geometry so every downstream reader can use the same dimensions
 
 ## Before starting
 
-- B07 and B19 are merged. Wait for the first real B00 construction sheet before starting implementation. Use it
-  to ground the fixture and keep sample 18 mm and 19 mm stocks to test the same material at two thicknesses.
+- B07 and B19 are merged. Start with sample studio profiles that offer 18 mm and 19 mm stocks for the same
+  material. Run the tests automatically using those profiles. Real workshop validation is deferred to B00.
 - Read [CLAUDE.md](../../CLAUDE.md), [plan decisions D2–D5 and B08–B09](../multi-tenant-tasks.md),
   [B07](B07-hardware-limits.md), [B19](B19-own-materials.md), and [Adding a
   parameter](../adding-a-parameter.md).
@@ -66,6 +66,8 @@ construction and geometry so every downstream reader can use the same dimensions
 
 ## Acceptance and review
 
+- In a 600 mm wide rectangular cabinet with one bay, two 18 mm sides leave 564 mm clear. Two 19 mm sides
+  leave 562 mm clear. Verify both in the board geometry.
 - A kitchen base unit and a wardrobe using a 19 mm stock report 19 mm board thickness through `pieceBoards` and
   `buildModel`. Their clear internal widths reflect both side boards, and `verifyPiece` returns no defects for
   the valid fixtures.
