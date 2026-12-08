@@ -14,8 +14,9 @@ import { noopAnalytics, type AnalyticsPort } from '../application/analytics/anal
 import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
+import type { CatalogPort } from '../domain/catalog/catalog-port';
 import type { FeaturesPort } from '../domain/features/feature-on';
-import { appFeatures } from './audience';
+import { appCatalog, appFeatures } from './audience';
 
 interface WorkspaceOptions {
   root: HTMLElement;
@@ -30,10 +31,11 @@ interface WorkspaceOptions {
   /** A guest who may be offered an account once, in the first design this visit opens. */
   keepWork?: KeepWorkOffer | null;
   features?: FeaturesPort;
+  catalog?: CatalogPort;
 }
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
-export function createDesignWorkspace({ root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics, returnVisit = null, keepWork = null, features = appFeatures(platform) }: WorkspaceOptions) {
+export function createDesignWorkspace({ root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics, returnVisit = null, keepWork = null, features = appFeatures(platform), catalog = appCatalog() }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
   let sessions: ReturnType<typeof connectSessions> | null = null;
@@ -121,7 +123,7 @@ export function createDesignWorkspace({ root, platform, changed, initialLink, ch
     analytics.setDesign(design.draft.document.id);
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
-      root, initialScene:projectToScene(design.draft.document), credits, account, analytics, features,
+      root, initialScene:projectToScene(design.draft.document), credits, account, analytics, features, catalog,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;

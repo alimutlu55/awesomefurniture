@@ -69,7 +69,7 @@ export function bindCabinetDimensions(ports) {
     });
 }
 /** @param {import('./cabinet.ports').BindFinishSwatchesPorts} ports */
-export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime }) {
+export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime, catalog }) {
     // Select in the panels: the pieces a person taps take the finish together.
     const picker = createPiecePicker({ view: dom.$('#view'), keys: dom.window, lifetime, pieceAt: e => picking.pieceAt(e), pieceScreen: id => picking.pieceScreen(id),
         activeId: () => model.scene.wardrobes.length ? model.scene.activeWardrobe : undefined, paint: (ids, change) => sceneCommands.paintSomePieces(ids, change),
@@ -80,7 +80,7 @@ export function bindFinishSwatches({ dom, commands, sceneCommands, model, inspec
     const body = dom.$('#left-body'), heading = dom.document.createElement('h2'), handles = dom.document.createElement('div');
     heading.dataset.wardrobeSection = 'handles'; heading.textContent = 'Doors & handles'; handles.id = 'hnds'; handles.className = 'handles-picker';
     if (body) { const reset = body.querySelector('.reset-row'); body.insertBefore(heading, reset); body.insertBefore(handles, reset); }
-    bindDecorPicker(dom.$('#fins'), commands, all, body ? handles : null);
+    bindDecorPicker(dom.$('#fins'), commands, all, body ? handles : null, catalog);
     return picker;
 }
 /** @param {import('./cabinet.ports').BindDoorChoicePorts} ports */

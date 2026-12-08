@@ -191,10 +191,10 @@ test('material library: 8 families, code search, zone priorities, palettes and s
   const { materialSurfaceRule } = await import('../../src/application/projects/material-surface-rules');
   assert.equal(new Set(decorCatalog.map(s => s.category)).size, 8);
   assert.ok(decorCatalog.length >= 52);
-  assert.ok(browseMaterials('fronts', 'U702').some(s => s.code === 'U702'));
-  assert.ok(browseMaterials('fronts', 'H1180').some(s => s.code === 'H1180'));
-  assert.ok(browseMaterials('fronts', 'fenix').every(s => s.manufacturer === 'Fenix'));
-  assert.match(browseMaterials('carcass')[0]!.code, /F416|F433/);
+  assert.ok(browseMaterials(decorCatalog, 'fronts', 'U702').some(s => s.code === 'U702'));
+  assert.ok(browseMaterials(decorCatalog, 'fronts', 'H1180').some(s => s.code === 'H1180'));
+  assert.ok(browseMaterials(decorCatalog, 'fronts', 'fenix').every(s => s.manufacturer === 'Fenix'));
+  assert.match(browseMaterials(decorCatalog, 'carcass')[0]!.code, /F416|F433/);
   assert.equal(designerPalettes.length, 6);
   for (const p of designerPalettes) for (const id of [p.materials.carcassDecorId, p.materials.frontDecorId]) assert.ok(getDecor(id), id);
   assert.match(materialSurfaceRule(getDecor('egger-f416-st10'), 'Interior'), /woven linen cross-hatch/);

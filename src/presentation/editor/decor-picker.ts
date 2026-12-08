@@ -1,6 +1,7 @@
+import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import { decorBadge, getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
-import { designerPalettes } from '../../domain/materials/designer-palettes';
+import { offeredPalettes } from '../../domain/materials/designer-palettes';
 import { createMaterialPanel } from './material-panel';
 import { createHandlesPanel } from './handles-panel';
 import { appendDecorBrowser } from './decor-browser';
@@ -28,14 +29,16 @@ const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createH
  * (handles-panel.ts) is mounted there: the doors' style, the handle, its colour and size, the fittings' metal. A finish
  * chosen goes on the selected piece; All puts it on every piece.
  */
-export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPorts, handles?: HTMLElement | null) {
+export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPorts, handles?: HTMLElement | null, catalog: CatalogPort = defaultCatalogPort()) {
   const document = root.ownerDocument;
   root.classList.add('decor-picker');
   root.replaceChildren();
   const commands = piece;
+  const materials = catalog.offered('materials').map(entry => entry.item);
   const panel = createMaterialPanel(document, {
     decor: (zone, id) => commands.setOwnDecor(zone, id),
     pieces: () => all?.pieces() ?? 1,
+    materials,
     ...(all ? { pick: part => all.pick(decorPick(part.zone, part.id)) } : {}),
   });
   panels.set(root, panel);
@@ -47,16 +50,17 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPor
   root.append(more);
   const palettes = document.createElement('div'); palettes.className = 'decor-palettes';
   palettes.setAttribute('role', 'group'); palettes.setAttribute('aria-label', 'Designer palettes');
-  for (const palette of designerPalettes) {
+  const visiblePalettes = offeredPalettes(materials);
+  for (const palette of visiblePalettes) {
     const button = document.createElement('button'); button.type = 'button'; button.dataset.designerPalette = palette.id;
     button.textContent = palette.name; button.onclick = () => commands.applyDesignerPalette(palette.id); palettes.appendChild(button);
   }
-  more.append(palettes);
+  if (visiblePalettes.length) more.append(palettes);
   for (const [zone, title] of [['drawers', 'Drawer interiors'], ['backing', 'Back panels']] as const) {
     const section = document.createElement('details');
     section.dataset.decorSection = zone;
     section.innerHTML = `<summary>${title}<small data-decor-summary="${zone}"></small></summary>`;
-    appendDecorBrowser(section, zone, title, commands.setOwnDecor);
+    appendDecorBrowser(section, zone, title, commands.setOwnDecor, materials);
     more.appendChild(section);
   }
   if (!handles) return;

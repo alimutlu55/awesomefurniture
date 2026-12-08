@@ -32,11 +32,11 @@ test('wider collection: Egger structures, PerfectSense lacquers and Kronospan ti
 });
 
 test('every wood lands in exactly one of light or dark, and each filter offers something on fronts', () => {
-  const light = new Set(browseMaterials('fronts', '', 'oak').map(s => s.id)), dark = new Set(browseMaterials('fronts', '', 'dark').map(s => s.id));
-  for (const sku of browseMaterials('fronts').filter(s => s.category === 'wood_melamine' || s.category === 'natural_veneer'))
+  const light = new Set(browseMaterials(decorCatalog, 'fronts', '', 'oak').map(s => s.id)), dark = new Set(browseMaterials(decorCatalog, 'fronts', '', 'dark').map(s => s.id));
+  for (const sku of browseMaterials(decorCatalog, 'fronts').filter(s => s.category === 'wood_melamine' || s.category === 'natural_veneer'))
     assert.ok(light.has(sku.id) !== dark.has(sku.id), sku.id);
   for (const id of ['egger-h3734-st9', 'egger-h1199-st12', 'egger-h3043-st12']) assert.ok(dark.has(id), id);
   for (const id of ['egger-h1318-st10', 'egger-h3860-st9', 'kronospan-k022-sn']) assert.ok(light.has(id), id);
-  for (const filter of materialFilters) assert.ok(browseMaterials('fronts', '', filter.id).length, filter.id);
-  assert.ok(browseMaterials('fronts', 'egger st10').every(s => s.manufacturer === 'Egger' && s.surfaceStructure === 'ST10'));
+  for (const filter of materialFilters) assert.ok(browseMaterials(decorCatalog, 'fronts', '', filter.id).length, filter.id);
+  assert.ok(browseMaterials(decorCatalog, 'fronts', 'egger st10').every(s => s.manufacturer === 'Egger' && s.surfaceStructure === 'ST10'));
 });

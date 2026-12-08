@@ -5,6 +5,8 @@ import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { designToSketch, type SketchRead } from '../../domain/sketch/sketch-read';
 import { sketchProblems, type SketchProblem } from '../../domain/sketch/sketch-rules';
 import { furnitureModule } from '../../domain/furniture/furniture';
+import type { BoardDecorSKU } from '../../domain/materials/decor-types';
+import { decorCatalog } from '../../domain/materials/decor-catalog';
 import type { Sketch } from '../../domain/sketch/sketch';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 
@@ -15,10 +17,14 @@ export interface SketchCheck { readonly design: EditorDesign; readonly problems:
  * a piece as one undo step. The piece keeps its name, place, materials, front style and what it holds; its size, boards,
  * fittings and doors become the sketch's.
  */
-export function createSketchCommands({ active, checkpoint }: { active(): EditorCabinet; checkpoint(): void }) {
+export function createSketchCommands({ active, checkpoint, materials = decorCatalog }: {
+  active(): EditorCabinet;
+  checkpoint(): void;
+  materials?: readonly BoardDecorSKU[];
+}) {
   /** The design a sketch makes, from the piece it redraws (or a fresh one), and every problem to put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(sketch, base ?? stampNewPiece(createInitialDesign()).design);
+    const { design, leaves } = sketchToDesign(sketch, base ?? stampNewPiece(createInitialDesign()).design, materials);
     return { design, problems: sketchProblems(sketch, design, leaves) };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */

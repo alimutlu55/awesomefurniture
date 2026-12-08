@@ -1,4 +1,4 @@
-import { getDecor, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
+import { decorCatalog, getDecor, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../domain/materials/material-browser';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -27,6 +27,8 @@ export interface MaterialPanelPorts {
   /** Picks the pieces that take the shown part's finish (piece-picker.ts); absent or 1 piece: no Select. */
   pick?(part: { zone: TargetZone; id: string }): void;
   pieces(): number;
+  /** Offered materials from the active catalog; defaults to the platform catalog. */
+  materials?: readonly BoardDecorSKU[];
 }
 
 /**
@@ -109,10 +111,11 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
   /** One row of a zone's samples, its first ROW_PREVIEW until its count is opened. */
   const zoneRow = (key: string, title: string, zone: TargetZone, items: readonly BoardDecorSKU[]) =>
     row(key, title, (open.has(key) ? items : items.slice(0, ROW_PREVIEW)).map(s => card(s, zone)), items.length);
+  const materials = ports.materials ?? decorCatalog;
   function decorRows(zone: TargetZone) {
     const q = search.value.trim();
     if (q) {
-      const found = browseMaterials(zone, q);
+      const found = browseMaterials(materials, zone, q);
       open.add('results');
       return found.length ? [row('results', 'Results', found.map(s => card(s, zone)), found.length, false)]
         : [Object.assign(document.createElement('p'), { className: 'mp-empty', textContent: 'No finishes match.' })];
@@ -120,11 +123,11 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
     // Every family the library has gets a row: those in ROW_ORDER first, any other after them, by the library's name.
     const families = [...ROW_ORDER, ...materialFilters.map(f => f.id).filter(id => id !== 'all' && !ROW_ORDER.includes(id))];
     const rows = families.flatMap(f => {
-      const items = browseMaterials(zone, '', f);
+      const items = browseMaterials(materials, zone, '', f);
       return items.length ? [zoneRow(f, ROW_TITLES[f] ?? materialFilters.find(x => x.id === f)!.label, zone, items)] : [];
     });
     // The backsplash goes with the worktop.
-    if (zone === 'worktop') { const splash = browseMaterials('backsplash', ''); if (splash.length) rows.push(zoneRow('backsplash', 'Backsplash', 'backsplash', splash)); }
+    if (zone === 'worktop') { const splash = browseMaterials(materials, 'backsplash', ''); if (splash.length) rows.push(zoneRow('backsplash', 'Backsplash', 'backsplash', splash)); }
     return rows;
   }
   /** Inside: one tap gives it the fronts' decor, when the carcass can take it. */

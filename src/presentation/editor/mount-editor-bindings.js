@@ -31,9 +31,10 @@ import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture
 import { isFixture, installationKind } from '../../domain/kitchen/kitchen-units';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { selectedPiece } from '../../domain/pieces/pieces';
+import { defaultCatalogPort } from '../../domain/catalog/catalog-port';
 import { defaultFeaturesPort } from '../../domain/features/feature-on';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
-export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features = defaultFeaturesPort() }) {
+export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features = defaultFeaturesPort(), catalog = defaultCatalogPort() }) {
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings });
@@ -56,7 +57,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
     // The Finish and Doors & handles panels: a finish goes on the selected piece, Select on the pieces picked, All on every piece.
-    const picker = bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime });
+    const picker = bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime, catalog });
     // Doors in Doors & handles: layouts for the whole piece, and doors drawn over its spaces (door-mode.ts).
     const doors = createDoorMode({ view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
         panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),

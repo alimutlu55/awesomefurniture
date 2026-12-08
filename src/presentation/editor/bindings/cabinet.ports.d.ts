@@ -19,6 +19,7 @@ readonly model: Pick<ReturnType<typeof import('../../../application/projects/edi
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'update'>>;
 readonly picking: Readonly<Pick<ReturnType<typeof import('../scene-picking.js').createScenePicking>, 'pieceAt' | 'pieceScreen'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'cleanup'>>;
+readonly catalog?: import('../../../domain/catalog/catalog-port').CatalogPort;
 }
 
 export interface BindDoorChoicePorts {

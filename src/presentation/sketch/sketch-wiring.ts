@@ -1,6 +1,7 @@
 import { createSketchCommands } from '../../application/commands/sketch-commands';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
+import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { layoutSketch, sketchBays, type Sketch } from '../../domain/sketch/sketch';
 import { emptyDrawing, type SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { drawingFromSketch } from '../../domain/sketch/sketch-recognize';
@@ -27,14 +28,15 @@ export interface SketchWiringPorts {
   closePanels(): void;
   toast(message: string): void;
   track: TrackEvent;
+  materials?: readonly BoardDecorSKU[];
 }
 
 /**
  * Sketch in the editor: "Draw your own" in Add furniture opens a blank frame for a new piece, and the Sketch tool on a
  * selected wardrobe or storage piece opens it redrawn, ready to change. Built, the sketch is the piece, in one undo step.
  */
-export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track }: SketchWiringPorts) {
-  const commands = createSketchCommands({ active, checkpoint });
+export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, materials }: SketchWiringPorts) {
+  const commands = createSketchCommands({ active, checkpoint, ...(materials ? { materials } : {}) });
   let mode: 'new' | 'redraw' = 'new', opened = 0, draft: SketchDrawing | null = null, built = false;
   const sheet = createSketchSheet({
     dom, lifetime,
@@ -59,7 +61,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     }
     if (problems.length) return problems;
     refresh();
-    const leaves = sketchToDesign(sketch).leaves.length;
+    const leaves = sketchToDesign(sketch, undefined, materials).leaves.length;
     track('sketch_built', { mode, bays: sketchBays(sketch).length, spaces: layoutSketch(sketch).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
     // A new piece says what any piece added says ("Wardrobe 2 added", from adding it); a redraw says it was redrawn.
     if (mode === 'redraw') toast('Redrawn from the sketch');
