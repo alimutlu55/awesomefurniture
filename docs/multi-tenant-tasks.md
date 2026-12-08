@@ -258,7 +258,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Handoff ready. B00 sheet pending. |
+| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Handoff ready |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | — |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | — |
@@ -325,8 +325,10 @@ through, pointing at the task that now holds it.
 
 ### B00 Real construction sheets from businesses
 
-**Size** S, human-led · **Depends on** — · **Blocks** the replacement of placeholder fixtures; B08 should not start
-before at least one sheet is in.
+**Size** S, human-led · **Depends on** —
+
+B00 validates the platform against real workshop practices. It runs alongside B08, which uses the existing sample
+profiles. Use the real sheets to add or replace fixtures when they arrive.
 
 **Goal.** Test every framework against what real businesses build, not against guesses.
 
@@ -735,9 +737,8 @@ Make can switch connectors for access, uses the bolt with cams and buys a separa
 Make fixes kitchen fillers, blind panels and end panels with a 4 × 30 mm screw through the adjacent
 carcass board. The minimum is the screw length less that board, plus 2 mm of material in front of the tip
 (`fixedPanelScrew`), with no maximum from this fixing. The board is read from the piece
-(`fixedPanelThroughMm`, today's 18 mm kitchen stock, so 14 mm), never assumed, so a thicker carcass after B08 raises
-the minimum by itself. Hettich lists the physical 4 × 30 mm size. The generic screw range stays on its
-other mounting roles. The cabinet hanger's listed back target was removed because its fixings go into the
+(`fixedPanelThroughMm`). With 18 mm stock the minimum is 14 mm. With 25 mm stock the minimum is 7 mm.
+Hettich lists the physical 4 × 30 mm size. The generic screw range stays on its other mounting roles. The cabinet hanger's listed back target was removed because its fixings go into the
 sides and wall. [Hettich screw catalogue](https://catalog.hettich.com/General/FFA_2022_HIN/catalogs/FFA_2022_en_IN/pdf/complete.pdf#page=264)
 
 Manufacturing reads explicit board roles assigned where the boards are made. Drawer bottoms and sliding
@@ -834,15 +835,16 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 
 **Size** L · **Depends on** B07, B19 · **Run** `npm run check`
 
-**Handoff** [B08 board thickness](handoffs/B08-board-thickness-domain.md). Confirm the first B00 construction sheet before implementation.
+**Handoff** [B08 board thickness](handoffs/B08-board-thickness-domain.md). Use sample studio profiles for the implementation and tests.
 
 **Do.**
 - Board thickness per zone follows D4: `carcassThickness`, `shelfThickness`, `drawerThickness` are the stock thickness
   of the zone's material, chosen among the stocks it comes in (`stocksOf`, B19: items with the same maker, code and
   surface; choosing a thickness swaps the zone's item for that stock), with today's values as fallbacks. Kitchens get it too:
   `wardrobePanelThickness` (`carcass.ts`) stops returning `PANEL` for kitchens.
-- Move `PANEL` out of `src/domain/` (geometry and wardrobe rules, wardrobe, kitchen, furniture, Make's readers,
-  `pieceBoards`, engine `buildModel`), outside the planner.
+- Move the board geometry and its readers to the resolved values. This includes wardrobe and kitchen geometry,
+  the physical boards used by `pieceBoards`, Make stock geometry, and the engine build model. B09 migrates the
+  remaining readers. Save any new per-piece value through the existing project codec and mapper so it survives reload.
 - **One source for board thickness.** After B01 the board entries (`make/board-parameters.ts`) and the `carcass.ts`
   accessors (`wardrobePanelThickness`, `wardrobeShelfThickness`, `wardrobeItemThickness`) each hold the same fallback
   logic; B01's baseline test proves they agree today. Make the accessors read the registry, so the logic lives once.
@@ -856,13 +858,14 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
   `fixedPanelThroughMm(design)` reading the piece's own carcass thickness.
 
 **Acceptance criteria.**
-- [ ] `PANEL` ratchet is zero in `src/domain/` outside the planner.
+- [ ] The migrated board-geometry paths no longer read `PANEL`. Reduce their ratchet entries. B09 removes
+      the remaining allowances outside the planner.
 - [ ] A kitchen base unit and a wardrobe in a 19 mm stock: `pieceBoards`, `buildModel` and `verifyPiece` give 19 mm
       boards, internal widths follow, and the live check finds nothing.
 - [ ] Choosing a material that has no 19 mm stock in a 19 mm piece is refused with a clear message.
 - [ ] Goldens, buildability and engine tests pass without re-recording.
-- [ ] A 25 mm kitchen carcass raises a filler's front minimum to 7 mm through `fixedPanelThroughMm` (B07), with no
-      change to the screw rule.
+- [ ] The same B07 screw rule gives a filler front minimum of 14 mm with an 18 mm carcass and 7 mm with a
+      25 mm carcass, using `fixedPanelThroughMm`.
 
 **Verify.** `npm run check`; new `parameter-board-thickness.test.ts`.
 
@@ -871,7 +874,7 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 **Size** L · **Depends on** B08 (B10 is merged into this task)
 
 **Do.** A mechanical move once B08 has the source. One commit per layer, so each is reviewed on its own.
-- Domain and application: move `PANEL` out of `src/domain/drawings/`, `src/domain/make/`, `src/domain/sketch/`,
+- Domain and application: migrate the remaining `PANEL` readers in `src/domain/drawings/`, `src/domain/make/`, `src/domain/sketch/`,
   `src/domain/studio/`, `src/application/` (commands, projects, spec) and `src/infrastructure/serialization/`.
   `plinthAndBase` in `drawings/construction-details.ts` (its `frontThickness = PANEL` default) takes the piece's values.
 - Presentation: move `PANEL` out of `src/presentation/` (viewport builders, dimensions, overlays, resize, door spaces,
