@@ -3,6 +3,7 @@ import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { FurnitureKind } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { platformEntries, type Collection, type CollectionEntry } from './collection-registry';
+import { resolveAssetRef } from './resolve-asset';
 
 /**
  * The four operations a business has on one collection: **allow** some of the platform's items, **add own** items,
@@ -120,24 +121,23 @@ export function checkOwnItem<T>(
   if (problems.length > 0) return { ok: false, problems };
 
   const full = ownItemId(options.business, record['id'] as string);
-  const prefix = options.assets && options.assets !== 'defer'
-    ? (options.assets.endsWith('/') ? options.assets : `${options.assets}/`) : undefined;
-  const missingAssets: string[] = [];
+  const missingAssets: FieldProblem[] = [];
   const context = {
     asset(ref: string): string {
       if (options.assets === 'defer') return ref;
-      if (!prefix) {
-        const field = definition.fields.find(f => f.kind === 'asset' && record[f.key] === ref);
-        missingAssets.push(field ? `${at}.${field.key}` : at);
+      const field = definition.fields.find(f => f.kind === 'asset' && record[f.key] === ref);
+      const resolved = resolveAssetRef(ref, options.assets, field ? `${at}.${field.key}` : at);
+      if (resolved.ok === false) {
+        missingAssets.push(resolved.problem);
         return '';
       }
-      return `${prefix}${ref.slice('asset:'.length)}`;
+      return resolved.url;
     },
   };
   try {
     const item = definition.build(record, full, context);
     if (missingAssets.length > 0) {
-      return { ok: false, problems: missingAssets.map(path => ({ path, message: 'requires an assets prefix on the catalog source' })) };
+      return { ok: false, problems: missingAssets };
     }
     if (collection.idOf(item) !== full) {
       return { ok: false, problems: [{ path: at, message: 'the item was not built with the id it was given' }] };
