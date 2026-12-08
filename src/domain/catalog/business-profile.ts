@@ -82,13 +82,6 @@ export function checkCollectionShape(
   collection: AnyCollection, choice: CollectionChoice, kinds: readonly FurnitureModule[] = FURNITURE,
 ): FieldProblem[] {
   const problems: FieldProblem[] = [];
-  for (const key of ['allow', 'retired'] as const) {
-    choice[key]?.forEach((value, index) => {
-      if (typeof value !== 'string' || value.trim() === '') {
-        problems.push({ path: `${key}[${index}]`, message: 'must be a non-empty string' });
-      }
-    });
-  }
 
   const ownItem = collection.ownItem;
   if (choice.own !== undefined && !ownItem) {
