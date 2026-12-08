@@ -16,7 +16,7 @@ import type { HardwareCategory } from '../../hardware/hardware-types';
 export const PRICES_AS_OF = '2026-11';
 
 /** Finished board per square metre at the decor's own thickness, by how the decor is made. */
-export const BOARD_EUR_M2: Readonly<Record<NonNullable<BoardDecorSKU['construction']>, number>> = {
+export const BOARD_EUR_M2: Readonly<Partial<Record<NonNullable<BoardDecorSKU['construction']>, number>>> = {
   melamine: 14, laminate_on_mdf: 40, lacquered_mdf: 70, veneered_mdf: 65, compact_hpl: 110, glass: 60, mirror: 55,
 };
 /** A thin back or drawer bottom (HDF), per square metre. */
@@ -60,7 +60,7 @@ export function boardEurM2(decorId: string, thicknessCm: number): number {
   if (thicknessCm < THIN) return THIN_BOARD_EUR_M2;
   let construction: NonNullable<BoardDecorSKU['construction']> = 'melamine';
   try { construction = getDecor(decorId).construction ?? 'melamine'; } catch { /* unknown decor: melamine */ }
-  return BOARD_EUR_M2[construction];
+  return BOARD_EUR_M2[construction] ?? BOARD_EUR_M2.melamine!;
 }
 
 /** Price of one item of hardware `key` (a pair, a piece, a set), or of one of `sizeMm` length for hardware sold by the metre. */

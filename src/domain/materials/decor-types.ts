@@ -8,6 +8,7 @@ export const CONSTRUCTIONS = [
   { value: 'laminate_on_mdf', label: 'Laminate on MDF' },
   { value: 'veneered_mdf', label: 'Veneered MDF' },
   { value: 'compact_hpl', label: 'Compact HPL' },
+  { value: 'plywood', label: 'Plywood' },
   { value: 'glass', label: 'Glass' },
   { value: 'mirror', label: 'Mirror' },
 ] as const;
