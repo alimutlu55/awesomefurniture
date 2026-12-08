@@ -121,13 +121,23 @@ test('a filler matches the cabinet it touches when a different cabinet is select
   }
 });
 
-test('standalone installation parts take business finishes and keep their platform dimensions', () => {
+test('standalone installation parts take applicable business defaults', () => {
   for (const preset of ['end-panel', 'filler'] as const) {
     const scene = kitchenScene();
-    const added = createSceneCommands(() => scene).addKitchenUnit(preset);
+    const commands = createSceneCommands(() => scene);
+    const added = commands.addKitchenUnit(preset);
     assert.ok(added);
-    assert.equal(added.state.h, createKitchenDesign(preset).h);
-    assert.equal(added.state.plinthHeight, undefined);
+    if (preset === 'filler') {
+      const base = commands.addKitchenUnit('base');
+      assert.ok(base);
+      assert.equal(added.state.h, 88);
+      assert.equal(added.state.h, base.state.h);
+      assert.equal(added.state.plinthHeight, 10);
+      assert.equal(added.state.plinthHeight, base.state.plinthHeight);
+    } else {
+      assert.equal(added.state.h, createKitchenDesign(preset).h);
+      assert.equal(added.state.plinthHeight, undefined);
+    }
     const defaults = profile.collections!.materials!.defaults!;
     assert.equal(added.state.materials?.carcassDecorId, defaults.carcass!.kitchen);
     assert.equal(added.state.materials?.frontDecorId, defaults.fronts!.kitchen);

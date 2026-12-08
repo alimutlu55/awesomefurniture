@@ -112,7 +112,8 @@ thickness rule (decision 6).
      - **reset** (`resetCabinetState`): new defaults for wardrobes and regular kitchen units are stamped before merging, keeping the piece's size.
    - Duplicates, pull-to-array and narrowed copies keep their source settings. Fillers, corner covers and end panels
      keep the settings of the unit they are fitted to. Standalone fillers and end panels take the business's finish
-     defaults without explicit construction overrides.
+     defaults and any applicable parameter defaults as of B06. A standalone filler follows the business's plinth
+     height, and an end panel has no plinth.
    - Do not stamp inside `createInitialDesign()` (see the facts table).
    - **The creators are found, not listed.** A test searches `src/application`, `src/presentation` and `src/app` for
      calls of the creation primitives (`createEditorState(`, `createKitchenDesign(`, `createKitchenCover(`,
