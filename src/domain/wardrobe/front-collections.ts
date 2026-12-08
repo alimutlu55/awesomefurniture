@@ -50,8 +50,8 @@ export const HINGES_COLLECTION = defineCollection<HingeDef, 'hinges'>({
     label: rule.label,
     kinds: rule.kinds,
     accepts: hinge => hinge.role === rule.role,
-    platformDefault: () => rule.role,
-    assign: (design, id) => withFrontHinge(design, rule.role, id),
+    platformDefault: design => design.fronts?.hinges?.[rule.role] ?? rule.role,
+    assign: (design, id) => (design.fronts?.hinges?.[rule.role] ?? rule.role) === id ? design : withFrontHinge(design, rule.role, id),
   })),
   ...(HINGE_ENTRY.ownVariant ? {
     ownItem: {

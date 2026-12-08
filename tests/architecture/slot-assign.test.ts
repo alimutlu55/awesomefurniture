@@ -29,11 +29,15 @@ test('settable slots round-trip offered items and preserve new pieces at the pla
   }
 });
 
-test('a hinge default is refused until the hinge slot can write it', () => {
-  const result = resolveCatalog({
+test('hinge slots accept matching roles and refuse mismatched roles', () => {
+  const ok = resolveCatalog({
     schemaVersion: 1, collections: { hinges: { defaults: { doors: { wardrobe: DEFAULT_HINGE } } } },
   }, { business: 'test-shop' });
-  assert.deepEqual(result, { ok: false, problems: [{
-    path: 'collections.hinges.defaults.doors.wardrobe', message: 'cannot be set on a piece yet',
+  assert.equal(ok.ok, true);
+  const bad = resolveCatalog({
+    schemaVersion: 1, collections: { hinges: { defaults: { doors: { wardrobe: 'wide' } } } },
+  }, { business: 'test-shop' });
+  assert.deepEqual(bad, { ok: false, problems: [{
+    path: 'collections.hinges.defaults.doors.wardrobe', message: 'the doors slot does not accept "wide"',
   }] });
 });
