@@ -250,8 +250,15 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
         continue;
       }
       if (platformId === undefined) continue;
-      if (!offeredIds.has(platformId)) add(`defaults.${slot.key}.${kind}`, `the platform default ${platformId} is not offered; choose one`);
-      else (defaults[slot.key] ??= Object.create(null))[kind] = platformId;
+      if (!offeredIds.has(platformId)) {
+        const noneAccepted = offered.length > 0 && slot.accepts !== undefined && !offered.some(entry => slot.accepts!(entry.item));
+        add(
+          `defaults.${slot.key}.${kind}`,
+          noneAccepted
+            ? `${slot.label}: offer an item for this`
+            : `the platform default ${platformId} is not offered; choose one`,
+        );
+      } else (defaults[slot.key] ??= Object.create(null))[kind] = platformId;
     }
   }
 
