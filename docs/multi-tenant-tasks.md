@@ -50,8 +50,8 @@ installed catalog, saved in the business profile, edited by a generated admin fo
 | A number: board, back, front and shelf thickness, plinth or leg height, setbacks, reveals and gaps, rail drop, drilling line, worktop thickness, end panels, unit heights and depths, wall unit height, size limits, stock sheet, kerf, trim | **Parameter registry** | Sets a default and narrows the range | B01, B07, B08–B17 |
 | A library: materials and their stock thicknesses, material families, handle and accessory finishes, front styles and profiles, glass, hardware of every type, handles, interior fittings, kitchen unit types, presets, appliances, furniture kinds, categories | **Collection registry** | Chooses what is offered, adds its own items, sets defaults, retires items | B02, B18–B25, B33 |
 | A way of building: joint method, back fixing, base (plinth, legs), edge banding, drawer system, carcass layout | **Method registry** | Allows some methods, picks the default | B26–B31 |
-| A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check... | **Feature registry** | Turns each one on for its clients, its own staff, or both, within what its agreement includes | B45, B46 |
-| Who the studio is: name, logo, accent colour, default length unit and language | **Profile `studio` section** | Fills it in | B03, B36 |
+| A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check... | **Feature registry** | Turns each one on for its clients, its own staff, or both, within what its agreement includes | B45, B38 |
+| Who the studio is: name, logo, accent colour, default length unit and language | **Profile `studio` section** | Fills it in | B03, B35 |
 
 The **admin** (B42) draws its forms and its spreadsheet import from these registries, and **certification** (B32) runs
 their combinations, so a parameter, collection or method added later appears in both with no admin or certification
@@ -141,7 +141,7 @@ items, **supplier libraries** (a maker's products, entered once by the platform 
 construction, but it is used only to price "build it three ways" (`engine-service.ts:87`); the design's own construction
 is what is built and checked. Prices are outside this plan, so a business's construction is **not** a builder profile.
 On a business's studio those three-way quotes are hidden, because they would show methods the business does not offer
-(B36).
+(B35).
 
 **D10. Saved profiles survive platform changes.** A key stays reserved once a business saves it. Renamed parameter,
 collection and slot keys are retained in `formerKeys`. Splits, unit or meaning changes and structural changes use
@@ -180,10 +180,12 @@ business paying, an allowance) are not planned; when one is, it is another featu
 ## Rules for every task
 
 1. **One task at a time, in order.** A task starts when everything in its *Depends on* is merged. Each task is one pull
-   request on a branch `claude/biz-<task id>-<short-name>`. Never push to `develop` or `main`: the owner merges a
-   finished task into `develop`, `develop` is then merged into the plan branch (`claude/furnidraw-multitenant-saas-kchlnn`),
-   and the next task starts from the plan branch, which holds both the code and the plan. The Overview's *Status* column
-   and each task's *Status* line are updated when a task is merged.
+   request from a branch `claude/biz-<task id>-<short-name>` against the plan branch
+   (`claude/furnidraw-multitenant-saas-kchlnn`), which holds both the code and the plan. The agent never pushes to
+   `develop`, `main` or the plan branch. The reviewer reviews the pull request, merges it into the plan branch by
+   fast-forward to the reviewed commit (never a branch name that may have moved), marks the task done, and writes the
+   next handoff in `docs/handoffs/`. `develop` is fast-forwarded to the plan branch when the owner asks. The next task
+   starts from the plan branch. A task's *Status* in the Overview says `Handoff ready`, then `Done`.
 2. **The public app must stay the same.** Its version-only profile resolves against today's registries, and each
    parameter keeps its existing fallback. Unless a task says *behaviour change*, these stay
    green **without re-recording**: `tests/architecture/golden.test.ts`, the hashes in
@@ -217,13 +219,15 @@ business paying, an allowance) are not planned; when one is, it is another featu
 guests by default, as on FurniDraw today. One sign-in system for everyone; a business's staff are its members.
 
 **Fixtures** in `tests/fixtures/businesses/`, used by tests throughout. Until B00 brings real ones, they are
-placeholders chosen so that every framework is exercised with values other than the public app's:
+placeholders chosen so that every framework is exercised with values other than the public app's. The table is the
+target: **each value is added by the task that registers what it sets** (B45 adds the feature switches, B08 the 19 mm
+stock, B26 the dowels, and so on). What each fixture holds today is in its README.
 
 | Fixture | What it exercises |
 |---|---|
 | `joinery.json` | Kitchens, laundry rooms and dressings. 19 mm carcass stock, 8 mm grooved backs, 22 mm fronts, 2 mm reveals, 120 mm legs, own unit heights; own oak and lacquer with textures; own hinge and runner with datasheet geometry; a supplier library's handles; own washing machine model; own laundry preset; own category names; dowels, legs with a clip-on plinth, 1 mm edge banding on visible edges, side-mount drawer runners, top between the sides |
 | `kitchen-studio.json` | Kitchens only. 18 mm stock, 100 mm plinth, narrowed base unit widths; a narrow selection of platform materials and accessories; cam joints only |
-| `minimal.json` | Dressings only. One material, one handle, one value or method wherever a choice exists, to catch anything that assumes more |
+| `minimal.json` | Dressings only (wardrobes stand in until B33 adds the Dressing category). One material, one handle, one value or method wherever a choice exists, to catch anything that assumes more |
 | `real-*.json` | From B00: the construction sheets of real businesses, replacing placeholders where they cover the same ground |
 
 ---
@@ -242,15 +246,15 @@ placeholders chosen so that every framework is exercised with values other than 
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `develop`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Handoff ready |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
-| B09 | Board thickness: drawings, Make, sketch, commands, studio | 2 | B08 | L | — |
-| B10 | Board thickness: viewport and editor | 2 | B09 | L | — |
+| B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | — |
+| B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | — |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | — |
 | B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M | — |
-| B14 | Interior: rail drop, fitting sizes, shelf thickness | 2 | B07 | M | — |
+| B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
-| B17 | Auto design reads the piece construction | 2 | B10–B15 | M | — |
+| B17 | Auto design reads the piece construction | 2 | B09, B11–B15 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | — |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | — |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
@@ -267,29 +271,39 @@ placeholders chosen so that every framework is exercised with values other than 
 | B30 | Drawer systems | 4 | B21, B27 | L | — |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | — |
 | B32 | Certification, and the live check reads the piece | 4 | B17, B19–B24, B28–B31 | M | — |
-| B33 | Laundry rooms | 5 Kitchen, laundry, dressing | B32, B47 | L | — |
-| B34 | Dressings | 5 | B32 | S | — |
-| B35 | The business from the address (file directory) | 6 Many businesses | B05 | M | — |
-| B36 | Studio opens as the business | 6 | B35 | M | — |
+| B33 | Laundry rooms and dressings | 5 Kitchen, laundry, dressing | B32, B47 | L | — |
+| B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
+| B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | — |
+| B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B37 | Database: businesses, addresses, members, profiles | 6 | B32 | M | — |
-| B38 | Directory from the database; designs belong to their business | 6 | B36, B37 | M | — |
-| B46 | The server enforces features per business | 6 | B38, B45 | S | — |
-| B39 | Operator: create and manage businesses | 7 Self-service | B38 | M | — |
-| B40 | Business admin: sign-in and members | 7 | B39 | M | — |
-| B41 | Drafts: preview, certify, publish, roll back | 7 | B40 | M | — |
+| B38 | Directory from the database; designs and features belong to their business | 6 | B35, B37, B45 | L | — |
+| B46 | ~~The server enforces features per business~~ | 6 | — | — | Merged into B38 |
+| B39 | Operator and business admin: businesses, sign-in, members | 7 Self-service | B38 | L | — |
+| B40 | ~~Business admin: sign-in and members~~ | 7 | — | — | Merged into B39 |
+| B41 | Drafts: preview, certify, publish, roll back | 7 | B39 | M | — |
 | B42 | Admin generated from the registries | 7 | B41, B25 | L | — |
 | B43 | Pictures and textures | 7 | B41 | M | — |
 | B44 | Acceptance: two businesses side by side | 8 | all | M | — |
 
 **Milestones.**
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
-- **M2 Pilot** (M1 + B18, B19, B21, B35, B36): a real business's studio, from a profile file, on a preview address,
+- **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
 - **M3 Construction** (Parts 2 and 4): every dimension and method configurable.
 - **M4 Self-service** (Parts 5–7) and **M5 Acceptance** (B44).
 
 Parts 2, 3 and 4 can run in parallel after M1, as their dependencies allow. Task ids are stable: a task added later
-takes the next free number and is listed in the part where it belongs.
+takes the next free number and is listed in the part where it belongs; a task merged into another keeps its row, struck
+through, pointing at the task that now holds it.
+
+**Order of work** (one task at a time; each line starts only when its *Depends on* is done):
+1. **B45** (handoff ready). B00 runs alongside, led by the owner.
+2. **Pilot:** B18 → B19 → B21 → B35. Show the pilot to B00's businesses.
+3. **Dimensions:** B08 → B09; B11, B12, B13, B14, B15, B16 in any order; then B17.
+4. **Lists:** B20, B23 → B24, B47, B22, B25.
+5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
+6. **Rooms:** B33.
+7. **Self-service:** B37 → B38 → B39 → B41 → B42, B43 → B44.
 
 ---
 
@@ -357,7 +371,7 @@ generalises `KITCHEN_CONSTRUCTION_LIMITS` (`domain/kitchen/construction-limits.t
 - `src/domain/construction/piece-construction.ts`: `pieceConstruction(design)` returns every applicable parameter's
   value for the piece in one frozen object, with no identity cache (D2). *As built:* today's accessors in `carcass.ts`
   keep their signatures and do **not** read it yet; nothing outside its test calls `pieceConstruction`. Later tasks
-  (B08–B10) move callers one by one.
+  (B08, B09) move callers one by one.
 - Storage does not change: existing settings keep their saved fields. Parameters with no saved field today (from B08 on)
   are saved sparsely in `construction.params`.
 - Re-express the ten kitchen construction settings, the wardrobe board stock and the shelf thickness as entries, with
@@ -477,7 +491,7 @@ into a registry before B26 and B45 add theirs.
   Value rules come from `checkField` and the domain section checks. The codec caps JSON at 2 MB in UTF-8 (D11).
   B04 calls `resolveCollection` to match allow entries, check whether a default is offered and look up retired IDs.
 - The placeholder fixtures in `tests/fixtures/businesses/` with a README; values for things registered later are added
-  by the task that registers them. `minimal` uses wardrobes until dressings are registered in B34.
+  by the task that registers them. `minimal` uses wardrobes until dressings are registered in B33.
 
 **Acceptance criteria.**
 - [ ] The fixtures parse, resolve and round-trip byte for byte.
@@ -753,7 +767,7 @@ switchable everywhere with no other change (D12).
   platform rules, agreement, business choice and `requires`.
 - Every surface asks `featureOn`: `contextual-actions.js` (`toolsOf` and the menus), panel and binding mounts (a feature
   that is off is not mounted, so it has no listeners), keyboard shortcuts, deep links and starter links, the agent API.
-  The audience comes from the session: staff are the business's signed-in members (B40); until then everyone is a
+  The audience comes from the session: staff are the business's signed-in members (B39); until then everyone is a
   client.
 - Designs keep what a switched-off feature made (D12): a test opens a design with a sketch and a room under a profile
   with Sketch and Studio off, and saves it back unchanged.
@@ -779,7 +793,10 @@ switchable everywhere with no other change (D12).
 Each task here: registers its parameters (fallbacks from today's code), makes `pieceConstruction` carry them, moves the
 callers to it (D2), lowers the ratchet to zero for its constants, adds values to the fixtures, and proves a non-default
 value end to end: built, drawn, set out in Make, and passing the live check. Goldens and baseline hashes stay unchanged
-at the defaults.
+at the defaults. **Which constants a task owns** is recorded twice and the two agree: the name-to-task map in
+`scripts/architecture/constant-uses.mjs` (uses counted by the `constantUses` ratchet) and the `planned:<task>` reasons
+in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry and its ratchet rows; the
+`constantUses` and `plannedConstants` baseline keys go when their last row does.
 
 ### B08 Board thickness: domain
 
@@ -797,6 +814,11 @@ at the defaults.
   This needs the import cycle B01 avoided (`kitchen-parameters.ts` imports `plinthOf` from `carcass.ts`) broken first,
   for example by moving `plinthOf` next to the kitchen entries. In the same change, the board entries' `appliesTo` asks
   the furniture module (`isKitchen`) instead of comparing `product !== 'kitchen'`.
+- **A second cycle from B07.** `parameter-registry.ts` imports `parameter-limits.ts`, which imports
+  `wardrobe/carcass.ts` (`fixedPanelThroughMm` reads `wardrobePanelThickness`) and `hardware/piece-hardware.ts`. Once the
+  `carcass.ts` accessors read the registry, that is a loop. Break it in the same change: for example, the limits take
+  the panel thickness as an argument, or the accessors move next to the board entries. Keep
+  `fixedPanelThroughMm(design)` reading the piece's own carcass thickness.
 
 **Acceptance criteria.**
 - [ ] `PANEL` ratchet is zero in `src/domain/` outside the planner.
@@ -809,45 +831,46 @@ at the defaults.
 
 **Verify.** `npm run check`; new `parameter-board-thickness.test.ts`.
 
-### B09 Board thickness: drawings, Make, sketch, commands, studio
+### B09 Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor
 
-**Size** L · **Depends on** B08
+**Size** L · **Depends on** B08 (B10 is merged into this task)
 
-**Do.** Move `PANEL` out of `src/domain/drawings/`, `src/domain/make/`, `src/domain/sketch/`, `src/domain/studio/`,
-`src/application/` (commands, projects, spec). `construction-details.ts:35`'s defaults come from the piece.
+**Do.** A mechanical move once B08 has the source. One commit per layer, so each is reviewed on its own.
+- Domain and application: move `PANEL` out of `src/domain/drawings/`, `src/domain/make/`, `src/domain/sketch/`,
+  `src/domain/studio/`, `src/application/` (commands, projects, spec) and `src/infrastructure/serialization/`.
+  `plinthAndBase` in `drawings/construction-details.ts` (its `frontThickness = PANEL` default) takes the piece's values.
+- Presentation: move `PANEL` out of `src/presentation/` (viewport builders, dimensions, overlays, resize, door spaces,
+  the marketing page's preview). Remove `PANEL` from `wardrobe/catalog.js` once only the planner reads it (B17 removes
+  the last reader).
+- `constantUses` lists every file and count (about 78 uses here: drawings 10, sketch 10, studio 6, make 2, application
+  13, serialization 1, viewport 20, editor 17, marketing 2).
 
 **Acceptance criteria.**
-- [ ] `PANEL` ratchet is zero outside `src/presentation/` and the planner.
+- [ ] `PANEL` ratchet is zero everywhere but the planner.
 - [ ] At 19 mm: cutting list, cut layout, drawings, Make steps and hole positions, and a sketched piece all use 19 mm.
-
-**Verify.** `technical-drawings.test.ts`, `make.test.ts`, `sketch*.test.ts`, `buildability.test.ts`,
-`assembly-plan.test.ts`.
-
-### B10 Board thickness: viewport and editor
-
-**Size** L · **Depends on** B09
-
-**Do.** Move `PANEL` out of `src/presentation/` (viewport builders, dimensions, overlays, resize, door spaces, the
-marketing page's preview). Remove `PANEL` from `catalog.js` once no reader remains.
-
-**Acceptance criteria.**
-- [ ] `PANEL` ratchet is zero everywhere but the planner; the constant exists only as a fallback source.
 - [ ] At 19 mm the 3D boards, dimensions and fitting edges agree with Make (a test compares viewport board boxes with
       `pieceBoards`).
 - [ ] Public app screenshots unchanged.
 
-**Verify.** Viewport tests covering boards; `scripts/check-add-item-flow.cjs`; a Playwright screenshot at 19 mm.
+**Verify.** `technical-drawings.test.ts`, `make.test.ts`, `sketch*.test.ts`, `buildability.test.ts`,
+`assembly-plan.test.ts`, viewport tests covering boards, `scripts/check-add-item-flow.cjs`, a Playwright screenshot at
+19 mm.
+
+### B10 Board thickness: viewport and editor
+
+**Merged into B09.**
 
 ### B11 Plinth and base height
 
 **Size** M · **Depends on** B07
 
 **Do.** One `plinthHeight` for every kind (today `PLINTH` from the leg entry's `bottomGap` for wardrobes, and the
-kitchen setting: one parameter, not two) and `plinthSetback`. `plinthOf` (`carcass.ts`) reads the piece construction.
+kitchen setting: one parameter, not two) and `plinthSetback` (today `KITCHEN_PLINTH_SETBACK`, `kitchen-units.ts`, from
+the leg entry's `frontSetback`). `plinthOf` (`carcass.ts`) reads the piece construction.
 The run-wide edit stays a command writing every unit of the run (D1).
 
 **Acceptance criteria.**
-- [ ] `PLINTH` ratchet is zero outside the planner.
+- [ ] `PLINTH` ratchet is zero outside the planner; no `planned:B11` entry is left.
 - [ ] A wardrobe and a kitchen run at 100 mm and at 150 mm build, draw and pass the live check; the worktop follows.
 
 **Verify.** `kitchen.test.ts`, `kitchen-runs.test.ts`, `buildability.test.ts`, new parameter test.
@@ -858,6 +881,9 @@ The run-wide edit stays a command writing every unit of the run (D1).
 
 **Do.** `backThickness` (the backing material's stock, D4; today `BACK_PANEL`), `backGrooveLip` (`BACK_REAR_LIP`, the
 grooved method's own parameter after B26), `partitionSetback`, `fittingSetback`.
+- Today's fallback is not simply `BACK_PANEL`: once a wardrobe's stock is set, `wardrobeBackThickness` (`carcass.ts`)
+  returns the whole stock thickness, and setting the stock switches a nailed back to grooved (`supportsNailedBack`).
+  The fallback reproduces both, proven by test, before anything reads the new parameter.
 
 **Acceptance criteria.**
 - [ ] Ratchet zero for these constants.
@@ -871,26 +897,32 @@ grooved method's own parameter after B26), `partitionSetback`, `fittingSetback`.
 
 **Size** M · **Depends on** B07
 
-**Do.** `frontThickness` (the front material's stock, D4; today `DOOR.thickness`, the kitchen setting, and
-`kitchenFrontThickness`'s fallback: one parameter), `frontStandoff` (`DOOR.standoff`), `frontReveal` (the fixed list
-`FRONT_REVEALS_MM` becomes a range and step), `innerFrontGap`, `innerFrontReveal`. The overlay's offered values come from
-B20. Hinge choice follows through the hinge variant's rules (B07).
+**Do.** `frontThickness` (the front material's stock, D4): extend the existing kitchen entry
+(`kitchen-parameters.ts`, with B07's `boards: ['front', 'door']`) to every kind, so `DOOR.thickness`, the kitchen
+setting and `kitchenFrontThickness`'s fallback are one parameter. Also `frontStandoff` (`DOOR.standoff`), `frontReveal`
+(the fixed list `FRONT_REVEALS_MM` becomes a range and step), `innerFrontGap`, `innerFrontReveal`, and the kitchen
+front gaps (`FRONT_GAP`, `KITCHEN_REVEAL_MM`, `kitchen-fronts.ts`) and the full-height handle length
+(`HANDLE_HEIGHT_MM`, `handles-hardware.ts`). The overlay's offered values come from B20. Hinge choice follows through
+the hinge variant's rules (B07).
 
 **Acceptance criteria.**
-- [ ] Ratchet zero for `DOOR`, `INNER_FRONT_*`, `FRONT_REVEALS_MM`.
+- [ ] Ratchet zero for `DOOR`, `INNER_FRONT_*`, `FRONT_REVEALS_MM`; no `planned:B13` entry is left.
 - [ ] 22 mm inset fronts with 2 mm reveals: door sizes, hinge choice, drawings and Make follow and pass the live check.
 
 **Verify.** `hinge-choice.test.ts`, `door-geometry.test.ts`, `door-styles-3d.test.ts`, `buildability.test.ts`.
 
-### B14 Interior: rail drop, fitting sizes, shelf thickness
+### B14 Interior: rail drop, fitting sizes, kitchen shelves
 
 **Size** M · **Depends on** B07
 
-**Do.** `railDrop`, `minHangingDepth`, and each fitting kind's size limits, registered from the fitting entries so a
-new fitting brings its parameters with it.
+**Do.** `railDrop`, `minHangingDepth`, the rail radius (`RAIL_RADIUS`), the cargo pull-out's tiers and tall height
+(`CARGO_TIERS`, `TALL_CARGO_HEIGHT`, `cargo-pullout.ts`), and each fitting kind's size limits, registered from the
+fitting entries so a new fitting brings its parameters with it. Kitchen shelves (`KITCHEN_SHELF` in
+`drawings/cabinet-boards.ts`: 16 mm, inset 2 cm at the back, 4 cm at the front, 0.5 cm at the sides): their thickness
+becomes the shelf zone's stock (D4) and the insets parameters. The wardrobe `shelfThickness` exists since B01.
 
 **Acceptance criteria.**
-- [ ] Ratchet zero for these constants outside the planner.
+- [ ] Ratchet zero for these constants outside the planner; no `planned:B14` entry is left.
 - [ ] `fittings.test.ts` checks every fitting's size parameters reach Add item, resize and the clearances.
 - [ ] A business's narrower drawer heights are offered in Add item and resize, and kept by the clearances.
 
@@ -901,6 +933,7 @@ new fitting brings its parameters with it.
 **Size** M · **Depends on** B07
 
 **Do.** Default sizes and limits of every kind as parameters with the `business` level: wardrobe width, height, depth;
+the worktop overhang (the rest of `WORKTOP`, `kitchen-units.ts`; its thickness is already `worktopThickness`);
 kitchen base, wall and tall unit sizes (today 60×86×58, 60×70×35 at 142, 60×215×58 in `KITCHEN_UNITS`); wall unit
 height; each preset's sizes. `furnitureModule(design).sizes` reads them; every caller (resize commands, size fields and
 sliders, on-model pills, agent API) is unchanged.
@@ -912,7 +945,7 @@ sliders, on-model pills, agent API) is unchanged.
 **Acceptance criteria.**
 - [ ] Under `kitchen-studio`, base units stop at its widths when dragged, typed or built by the agent API, with today's
       messages; a new wall unit sits at its height.
-- [ ] Public app limits unchanged.
+- [ ] Public app limits unchanged; no `planned:B15` entry is left.
 
 **Verify.** `kitchen.test.ts`, `kitchen-runs.test.ts`, `tests/resize-target.test.cjs`, `tests/size-slider-session.test.cjs`.
 
@@ -931,18 +964,20 @@ level. (The derived material thicknesses of `decor-catalog.ts` are stocks of mat
 
 ### B17 Auto design reads the piece construction
 
-**Size** M · **Depends on** B10–B15 · **Run** `npm run check`
+**Size** M · **Depends on** B09, B11–B15 · **Run** `npm run check`
 
-**Do.** The planner (`domain/planner/`, five files name `PANEL` today, and `wardrobe-planner.js` lines 4 and 14) takes
-the piece construction instead of importing `PANEL` and `PLINTH`. Lift travel, floor clearance and fold thickness become
-parameters or are classified as fixed with a reason. **Refresh the `wardrobe-planner.js` hash** in
+**Do.** The planner (`src/domain/planner/`: 15 uses of `PANEL` today, listed by `constantUses`; `wardrobe-planner.js`
+imports `PANEL` and `PLINTH` on line 4 and derives `BASE` on line 14) takes the piece construction instead. Lift travel,
+floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and the default storage box
+(`DEFAULT_BOX`, `storage-boxes.ts`) become parameters or are classified as fixed with a reason. **Refresh the `wardrobe-planner.js` hash** in
 `editor-baseline.json` in the same commit, with the reason.
 
 **Acceptance criteria.**
 - [ ] Goldens unchanged at the defaults.
 - [ ] Auto design at 19 mm and a 120 mm base plans every wardrobe from 60 to 300 cm, and each result passes the live
       check.
-- [ ] The constants ratchet is zero everywhere: its rows are removed from the baseline.
+- [ ] Ratchet zero for `PANEL`, `PLINTH`, `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`; no `planned:B17` entry is left.
+      `PANEL` and `PLINTH` leave `wardrobe/catalog.js`.
 
 **Verify.** `npm run check`.
 
@@ -1062,6 +1097,9 @@ offered items, and every lookup by id (finishes, front styles, overlays, glass s
 - `hardware`, `requireHardware`, `hardwareByCategory` and the handle lookups (`HANDLE_KINDS` becomes lazy) ask
   `activeCatalog()`'s known items. Give the hinge slot an `assign` when its choice has a saved field so B05 can stamp
   the business's default.
+- **Limits follow the chosen variant (B07).** `pieceHardware` returns registry entries today, and the thickness limits
+  read each entry's `boardThicknessMm`. An own variant may declare its own `boardThicknessMm` inside its entry's, and
+  `pieceHardware` and `parameter-limits.ts` read the piece's chosen variant.
 - A fitting that needs an accessory the business does not offer (a cargo pull-out without a pull-out mechanism, a
   lift-up door without a lift fitting) is not offered in Add item, by asking the fitting's hardware, never by listing
   kinds.
@@ -1072,6 +1110,7 @@ offered items, and every lookup by id (finishes, front styles, overlays, glass s
 - [ ] Every hardware type has at least one variant; `hardware.test.ts` walks every variant through every consumer.
 - [ ] `joinery`'s own hinge with a 40 mm cup is drilled at 40 mm in Make and the drawings; a cup the entry's rules forbid
       is refused with the rule named.
+- [ ] An own hinge declaring 16–22 mm boards narrows the front thickness range to 16–22 mm and names the hinge.
 - [ ] Own products show by their names, codes and pictures in Doors & handles, Make, the hardware list and the drawings.
 - [ ] Under `kitchen-studio` a fitting needing an accessory it lacks is not in Add item. Public app unchanged.
 
@@ -1130,7 +1169,9 @@ offered items, and every lookup by id (finishes, front styles, overlays, glass s
 **Do.** Furniture kinds (`FURNITURE`) and categories (`FURNITURE_CATEGORIES`, `ROOMS`) as collections: the business
 offers kinds and categories, renames categories and places its own presets in them. The Add sheet
 (`furniture-catalog.ts`) hides empty categories. `furnitureModule` and the furniture taxonomy look up known items through
-`activeCatalog()`. `FURNITURE`'s offered list and the menus of `contextual-actions.js` read the active catalog lazily.
+`activeCatalog()`. Only the Add sheet and the starter links read the **offered** kinds: `contextual-actions.js` keeps a
+toolbar for every **known** kind, so a saved design of a kind no longer offered still edits, and tools are switched by
+B45's features, not here.
 Wardrobe shapes (`SHAPE_TEMPLATES`: regular, sloped, stepped, under-stairs, recessed, attic, around a window, custom) are a
 collection too: a business that does not build attic or under-stairs pieces does not offer them, and the starter links
 (`STARTER_WARDROBE_SHAPES`, `project/starter-design.ts`) offer only offered shapes. A saved shaped design still opens.
@@ -1214,6 +1255,12 @@ ten files.
   Move the per-method branches out of `make-joints.ts`, `make-fixing.ts`, `make-verify.ts`, `bore-clearance.ts`,
   `assembly-plan.ts` and `make-commands.ts`.
 - `back` family: nailed and grooved, from `BACK_FIXINGS`, with the groove lip as the grooved method's parameter.
+- `hardware/piece-hardware.ts` (B07) branches on the joint key (the connector, the other connector Make may switch
+  to for access, the bolt with cams). Those become the joint methods' declared hardware.
+- The constants planned for this task (`planned:B26` in `fixed-constants.json`): the labour estimates
+  (`BOARD_MINUTES`, `FIT_MINUTES`, `fit-time.ts`), bore clearances (`MIN_BETWEEN_ENDS`, `MIN_WALL`,
+  `bore-clearance.ts`; B07's fixed-panel screw reads `MIN_WALL`) and fixing rules (`FLANGE`, `MIN_COVER`,
+  `MIN_THREAD`, `make-fixings.ts`) become parameters of the methods or are classified as fixed with a reason.
 - `JOINT_SYSTEMS` and `BACK_FIXINGS` stop being literal unions; the registry is in `REGISTRY_FILES`. `BUILDER_PROFILES`
   keep naming methods by key (D9).
 - Add the `methods` profile section in `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04).
@@ -1221,7 +1268,7 @@ ten files.
 - `docs/adding-a-construction-method.md`.
 
 **Acceptance criteria.**
-- [ ] No comparison with a method's key remains in `src/domain` or `src/application`.
+- [ ] No comparison with a method's key remains in `src/domain` or `src/application`; no `planned:B26` entry is left.
 - [ ] Buildability, assembly-plan, golden and Make tests pass without re-recording.
 - [ ] A test-only family with two methods is walked and certified by the kit alone.
 
@@ -1277,12 +1324,13 @@ deducts banding from cut sizes and lists banded edges per board; the drawings ma
 
 **Do.** A `drawer` family: today's knock-down box on bottom-mounted runners (default), side-mount runners, undermount
 runners. Each takes its box clearances and runner lengths from its runner variants, own ones included (B21), and sets
-out its box in Make (`docs/drawer-assembly.md`).
+out its box in Make (`docs/drawer-assembly.md`). The box constants (`BOTTOM_GROOVE`, `BOTTOM_PLAY`,
+`BOTTOM_THICKNESS`, `GROOVE_WIDTH`, `make/drawer-box.ts`) become the drawer methods' parameters.
 
 **Acceptance criteria.**
 - [ ] A wardrobe and a kitchen drawer unit with side-mount runners build, set out the box with its clearances and pass
       the live check.
-- [ ] Public app drawers unchanged.
+- [ ] Public app drawers unchanged; no `planned:B30` entry is left.
 
 **Verify.** `buildability.test.ts`, `drawer-installation.test.ts`, `drawer-mechanism.test.ts`, `make.test.ts`.
 
@@ -1291,13 +1339,14 @@ out its box in Make (`docs/drawer-assembly.md`).
 **Size** M · **Depends on** B27
 
 **Do.** A `carcass` family: top and bottom over the sides (today) or between the sides; `pieceBoards`, Make, the cutting
-list and the 3D follow. Parameter `drillingLine` (`SYSTEM_LINE`, 37 mm, `make-hardware.ts:40`) and the hole pitch, both
-read by every hardware hole pattern.
+list and the 3D follow. Parameter `drillingLine` (`SYSTEM_LINE`, 37 mm, `make-hardware.ts`) and the hole pitch, both
+read by every hardware hole pattern, and the stand-up clearance (`STAND_UP_CLEARANCE`, `make/stand-up.ts`).
 
 **Acceptance criteria.**
 - [ ] Top between the sides gives the right board lengths in Make and the 3D, and passes the live check in every joint
       method.
-- [ ] Moving the line from 37 to 35 mm moves every runner, plate and pin hole; `SYSTEM_LINE` ratchet zero.
+- [ ] Moving the line from 37 to 35 mm moves every runner, plate and pin hole; `SYSTEM_LINE` ratchet zero; no
+      `planned:B31` entry is left.
 
 **Verify.** `make.test.ts`, `buildability.test.ts`.
 
@@ -1334,12 +1383,12 @@ read by every hardware hole pattern.
 
 ## Part 5: Kitchens, laundry rooms and dressings
 
-### B33 Laundry rooms
+### B33 Laundry rooms and dressings
 
-**Size** L · **Depends on** B32, B47
+**Size** L · **Depends on** B32, B47 (B34 is merged into this task)
 
-**Goal.** Clients can design a laundry room. Today the platform has a pull-out laundry basket but no washing machine or
-dryer.
+**Goal.** Clients can design a laundry room and a walk-in dressing. Today the platform has a pull-out laundry basket but
+no washing machine or dryer, and dressings are today's wardrobes with the walk-in room template.
 
 **Do.**
 - A washing machine and a tumble dryer join B47's appliances: platform entries
@@ -1351,37 +1400,33 @@ dryer.
   (the housing, no boards for the appliance), the cards in the Cabinets panel.
 - Laundry presets as data (B23): washer under the worktop, washer and dryer side by side, stacked tower, tall cleaning
   cupboard, sink unit, wall cupboards, with a pull-out laundry basket where it fits. A "Laundry" category (B24).
+- **Dressings (was B34).** A "Dressing" category (B24) with dressing presets as data (B23), and the walk-in room template
+  (`domain/studio/studio-templates.ts`) as a starting room, its sizes as parameters. `minimal.json` becomes dressings
+  only.
 
 **Acceptance criteria.**
 - [ ] A laundry room with a stacked tower and a washer under a worktop can be designed from the Add sheet.
 - [ ] `joinery`'s own washer model sets its housing's size; it draws with appliance symbols and Make sets out housings.
 - [ ] Every laundry preset certifies; existing kitchen presets are unchanged.
+- [ ] Under `minimal`, a client starts a walk-in dressing room, adds wardrobes, and sees only its materials, handles,
+      sizes and construction. Public app unchanged.
 
 **Verify.** `buildability.test.ts`, `fittings.test.ts`, `appliance-drawings.test.ts`, `kitchen-fit.test.ts`,
-`furniture-taxonomy.test.ts`, new `laundry.test.ts`.
+`furniture-taxonomy.test.ts`, new `laundry.test.ts`, a Playwright run of the walk-in start.
 
 ### B34 Dressings
 
-**Size** S · **Depends on** B32
-
-**Do.** Dressings are today's wardrobes and the walk-in room template (`domain/studio/studio-templates.ts`). A
-"Dressing" category (B24) with dressing presets as data (B23) and the walk-in template as a starting room; the template's
-sizes are parameters.
-
-**Acceptance criteria.**
-- [ ] Under `minimal`, a client starts a walk-in dressing room, adds wardrobes, and sees only its materials, handles,
-      sizes and construction.
-- [ ] Public app unchanged.
-
-**Verify.** `furniture-taxonomy.test.ts`, a Playwright run of the walk-in start.
+**Merged into B33.**
 
 ---
 
 ## Part 6: Many businesses, one app
 
-### B35 The business from the address (file directory)
+### B35 The studio by address, from profile files
 
-**Size** M · **Depends on** B05
+**Size** L · **Depends on** B05 (B36 is merged into this task)
+
+**Goal.** The pilot (M2): a business's address opens its own studio from a profile file, before the database exists.
 
 **Do.**
 - A `BusinessDirectory` port: `byHost(host)` returns the business, its status and its published profile. This task
@@ -1390,19 +1435,6 @@ sizes are parameters.
 - The Worker (`worker.ts`) and the development server resolve every request: FurniDraw's own hosts map to `PUBLIC_BUSINESS`;
   `<business>.<BUSINESS_BASE_DOMAIN>` is that business; `<business>.localhost` in development; anything else is 404,
   never the public app. A suspended business gets a plain "unavailable" page.
-
-**Acceptance criteria.**
-- [ ] Each kind of host maps correctly in tests; unknown hosts get 404.
-- [ ] `cloudflare-production.test.ts` passes.
-
-**Human steps.** Set `BUSINESS_BASE_DOMAIN`, a wildcard DNS record and certificate, and the Worker route (a preview
-domain is enough for the pilot).
-
-### B36 Studio opens as the business
-
-**Size** M · **Depends on** B35
-
-**Do.**
 - The Worker writes the business's settings and offered item ids into the editor page (`HTMLRewriter`, a JSON script
   element); item details load per collection (D11). The development server does the same. `run_worker_first` covers
   the editor page.
@@ -1418,20 +1450,30 @@ domain is enough for the pilot).
   (`pdf-writer.ts:66`) names the business.
 
 **Acceptance criteria.**
-- [ ] `joinery.localhost:5173/editor/` opens with its name, logo and colour, settings, libraries and methods, with no
-      flash of FurniDraw.
+- [ ] Each kind of host maps correctly in tests; unknown hosts get 404.
+- [ ] `cloudflare-production.test.ts` passes.
+- [ ] `joinery.localhost:5173/editor/` opens with its name, logo and colour and every setting and library its profile
+      holds by then, with no flash of FurniDraw.
 - [ ] `localhost:5173/editor/` is the public app, unchanged.
 - [ ] New `scripts/check-businesses.cjs` (Playwright) opens each fixture business and checks the above, including that
       the first paint does not wait for item details.
 
-**Verify.** The new script, `scripts/check-editor-entry.mjs`, `npm run check:seo`.
+**Verify.** The new script, `scripts/check-editor-entry.mjs`, `npm run check:seo`. `cloudflare-production.test.ts`.
+
+**Human steps.** Set `BUSINESS_BASE_DOMAIN`, a wildcard DNS record and certificate, and the Worker route (a preview
+domain is enough for the pilot).
+
+### B36 Studio opens as the business
+
+**Merged into B35.**
 
 ### B37 Database: businesses, addresses, members, profiles
 
 **Size** M · **Depends on** B32
 
 **Do.** One migration:
-- `businesses` (id, name, status, published profile), with the row `furnidraw`;
+- `businesses` (id, name, status, published profile, `agreement`: the feature keys the operator allows, B45's
+  `CatalogSource.agreement`; null means every feature), with the row `furnidraw`;
 - `business_addresses` (host, business, verified);
 - `business_members` (business, user, role: `owner`, `admin`);
 - `business_profiles` (immutable versions: document, schema version, status `draft`/`certified`/`published`/`retired`,
@@ -1454,9 +1496,9 @@ addresses or audit; a non-member reads nothing.
 
 **Human steps.** Apply to development, run the SQL tests there, then apply to production.
 
-### B38 Directory from the database; designs belong to their business
+### B38 Directory from the database; designs and features belong to their business
 
-**Size** M · **Depends on** B36, B37
+**Size** L · **Depends on** B35, B37, B45 (B46 is merged into this task)
 
 **Do.**
 - The Supabase adapter of `BusinessDirectory`, with a 60-second cache; the file adapter stays for development and tests.
@@ -1466,67 +1508,66 @@ addresses or audit; a non-member reads nothing.
   (`infrastructure/persistence/browser-drafts.ts`).
 - Shared links: a design shared on one business's host opens on that host only; elsewhere it says it belongs to another
   studio. Replace the open read in `session_read` with `open_shared_session(id, business)`.
+- The directory returns the business's `agreement` with its profile; it reaches `installCatalog` as
+  `CatalogSource.agreement` (B45).
+- **The server enforces features (was B46).** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
+  feature is off for that business and the caller's audience: `/api/design-images`, and the credit endpoints
+  `/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
+  (`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code). **Payment webhooks**
+  (`/api/payments/<provider>/webhook`) are exempt: the payment provider calls them on FurniDraw's own host, for a payment
+  that was already allowed at checkout.
 
 **Acceptance criteria.**
 - [ ] A newly published profile is served within 60 seconds with no deploy.
 - [ ] SQL tests: a shared design of one business is not returned for another; a design cannot move between businesses.
 - [ ] Sharing on the public app works as before.
-
-**Verify.** `supabase/tests/session_access.sql` (extended), `automatic-session.test.ts`, `design-link.test.ts`,
-`scripts/check-design-workspace.cjs`.
-
-### B46 The server enforces features per business
-
-**Size** S · **Depends on** B38, B45
-
-**Do.** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
-feature is off for that business and the caller's audience: `/api/design-images`, and the credit endpoints
-`/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
-(`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code). **Payment webhooks**
-(`/api/payments/<provider>/webhook`) are exempt: the payment provider calls them on FurniDraw's own host, for a payment
-that was already allowed at checkout.
-
-**Acceptance criteria.**
 - [ ] A request for an AI image, a checkout or a spend on a business without that feature is refused with 403,
       whatever the page sends.
 - [ ] A payment completed before a business switched credits off is still credited by its webhook.
 - [ ] The public app's endpoints behave as today.
 
-**Verify.** `cloudflare-production.test.ts`, new `feature-endpoints.test.ts`.
+**Verify.** `supabase/tests/session_access.sql` (extended), `automatic-session.test.ts`, `design-link.test.ts`,
+`scripts/check-design-workspace.cjs`, `cloudflare-production.test.ts`, new `feature-endpoints.test.ts`.
+
+### B46 The server enforces features per business
+
+**Merged into B38.**
 
 ---
 
 ## Part 7: Businesses manage it themselves
 
-### B39 Operator: create and manage businesses
+### B39 Operator and business admin: businesses, sign-in, members
 
-**Size** M · **Depends on** B38
+**Size** L · **Depends on** B38 (B40 is merged into this task)
 
-**Do.** An operator page (`admin.html`, a Vite entry, on FurniDraw's own host, for operators only): create a business
-(id, name, address), invite its first owner by email, set the features its agreement includes (D12), suspend and resume
-it, see its profile versions and certification, and import supplier libraries (B22, B25). Every action goes through checked database functions and the
-audit.
+**Do.**
+- **Operator.** An operator page (`admin.html`, a Vite entry, on FurniDraw's own host, for operators only): create a business
+  (id, name, address), invite its first owner by email, set the features its agreement includes (D12), suspend and resume
+  it, see its profile versions and certification, and import supplier libraries (B22, B25). Every action goes through checked database functions and the
+  audit.
+- **Business admin.** `admin.html` on a business's host: sign in, then a shell whose sections are generated in B42. Owners invite and
+  remove admins; the last owner cannot be removed. Reuse the editor's components and tokens so the admin carries the
+  business's look.
+- **Staff.** Signed-in members of a business are its staff: B45's `sessionAudience(session)` returns `'staff'` for
+  them on that business's host, so features switched on for staff only appear for them (and the server checks the same
+  in B38's endpoints).
 
 **Acceptance criteria.**
 - [ ] An operator creates `acme`, and `acme.<BUSINESS_BASE_DOMAIN>` opens a studio named Acme with platform defaults
       within a minute, with no deploy.
 - [ ] A non-operator is refused by every function (SQL test).
+- [ ] An owner invites an admin who then signs in and sees the shell.
+- [ ] Members of one business cannot see or change another (SQL and function tests).
+- [ ] Under `joinery`, a signed-in member sees Make and drawings; a client on the same address does not.
 
 ### B40 Business admin: sign-in and members
 
-**Size** M · **Depends on** B39
-
-**Do.** `admin.html` on a business's host: sign in, then a shell whose sections are generated in B42. Owners invite and
-remove admins; the last owner cannot be removed. Reuse the editor's components and tokens so the admin carries the
-business's look.
-
-**Acceptance criteria.**
-- [ ] An owner invites an admin who then signs in and sees the shell.
-- [ ] Members of one business cannot see or change another (SQL and function tests).
+**Merged into B39.**
 
 ### B41 Drafts: preview, certify, publish, roll back
 
-**Size** M · **Depends on** B40
+**Size** M · **Depends on** B39
 
 **Do.** The mechanics every admin form uses: a change saves a **draft** version, validated with the codec, errors shown
 next to their fields; **Preview** opens the studio with the draft for members only (checked by the Worker); **Certify**

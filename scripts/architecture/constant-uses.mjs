@@ -2,7 +2,7 @@ import ts from 'typescript';
 import { lineAt, walk } from './source.mjs';
 
 const tasks = {
-  PANEL: 'B08–B10',
+  PANEL: 'B08, B09',
   PLINTH: 'B11',
   BACK_PANEL: 'B12',
   BACK_REAR_LIP: 'B12',

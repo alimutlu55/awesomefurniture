@@ -14,7 +14,7 @@ today.
 Background, in this order:
 1. `CLAUDE.md`: commands, layers, guards, how we work.
 2. `docs/multi-tenant-tasks.md`: "Decisions" (**D12** is this task), "Rules for every task", and the B45 section. Also
-   B46 (the server enforces the same switches), B39 (the operator sets the agreement) and B40 (staff sign in), which
+   B38 (the server enforces the same switches) and B39 (the operator sets the agreement; staff sign in), which
    build on what you build.
 3. What B02–B06 built: `src/domain/catalog/` (`profile-sections.ts`, `resolve-catalog.ts`, `active-catalog.ts`),
    `src/infrastructure/serialization/business-profile-codec.ts` (`PROFILE_SECTION_SCHEMAS`), the guards
@@ -73,7 +73,7 @@ report it.
   - Presentation: `src/presentation/credits/` (wallet, gate, client) and `src/presentation/ai/design-image-credits.ts`.
   - Platform: `src/app/credit-platform.ts`, mounted in `src/app/design-workspace.ts`.
   - Marketing prices: `src/presentation/marketing/credit-prices.ts`.
-  - Server: `src/app/api-router.ts`, `infrastructure/credits/`. The server side is **B46**, not this task.
+  - Server: `src/app/api-router.ts`, `infrastructure/credits/`. The server side is **B38**, not this task.
 - **Sketch entry points:**
   - The toolbar `sketch` action.
   - "Draw your own" in Add furniture (`editor/furniture-catalog.ts`, `sketch/sketch-wiring.ts`, `editor-runtime.ts`).
@@ -101,7 +101,7 @@ report it.
        links?: string[],               // URL parameters or hash keys the editor ignores when off
        agentTools?: string[],          // agent-api tool names that refuse when off
        shortcuts?: string[],
-       endpoints?: string[],           // for B46; declared now, enforced there
+       endpoints?: string[],           // for B38; declared now, enforced there
      },
    })
    ```
@@ -122,7 +122,7 @@ report it.
    - the business's choice for that audience is on;
    - every feature in `requires` is on, by the same rules.
 
-   Pure, with no DOM and no `activeCatalog()` inside it: the catalog is an argument, so the Worker (B46) uses the same
+   Pure, with no DOM and no `activeCatalog()` inside it: the catalog is an argument, so the Worker (B38) uses the same
    function. Also give `featuresOn(catalog, audience, piece?) => ReadonlySet<FeatureKey>`, for surfaces that filter
    lists.
 
@@ -141,9 +141,9 @@ report it.
    resolves with that feature off and reports it in the catalog's notes. It is not an error, because the operator can
    change the agreement after the business saved its choice.
 
-5. **Audience.** Until B40 everyone is a client. `src/app` provides the audience (a `features` port:
+5. **Audience.** Until B39 everyone is a client. `src/app` provides the audience (a `features` port:
    `on(key, piece?)`) built from `activeCatalog()` and the session. Presentation never calls `activeCatalog()` or
-   reads the audience itself (B06 catalog boundary). Write the B40 hook as one function, `sessionAudience(session)`,
+   reads the audience itself (B06 catalog boundary). Write the B39 hook as one function, `sessionAudience(session)`,
    that returns `'clients'` today.
 
 6. **Every surface asks, through the registry's `surfaces`.**
