@@ -18,7 +18,7 @@ import { APP_LANGUAGES as presentationLanguages } from '../../src/presentation/i
 test('business defaults belong to workshop standards that apply to a new piece', () => {
   const parameters = businessParameters();
   assert.deepEqual(parameters.map(parameter => parameter.key), [
-    'plinthHeight', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness',
+    'plinthHeight', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness', 'drawerThickness',
   ]);
   const newPieces = FURNITURE.map(module => module.newDesign());
   for (const parameter of parameters) {
@@ -36,9 +36,12 @@ test('the domain keeps the original presentation language list and order', () =>
 
 test('parameter choices are checked against the workshop range and the new piece', () => {
   const carcass = parameter('carcassThickness');
-  assert.deepEqual(checkParameterChoice(carcass, { min: 18, max: 22, defaults: { wardrobe: 19 } }), []);
+  assert.deepEqual(checkParameterChoice(carcass, { min: 18, max: 22, defaults: { wardrobe: 19, kitchen: 19 } }), []);
   assert.deepEqual(checkParameterChoice(carcass, { min: 19, max: 22, defaults: { wardrobe: 18, kitchen: 19, other: 19 } })
-    .map(problem => problem.path), ['defaults.wardrobe', 'defaults.kitchen', 'defaults.other']);
+    .map(problem => problem.path), ['defaults.wardrobe', 'defaults.other']);
+  const plinth = parameter('plinthHeight');
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 12 } })
+    .map(problem => problem.path), ['defaults.wardrobe']);
 });
 
 test('collection shape validates slots and kind applicability independently of item availability', () => {
@@ -92,7 +95,7 @@ const invalidProfiles: readonly [string, object, Path][] = [
   ['collection slot', { collections: { materials: { defaults: { surface: {} } } } }, ['collections', 'materials', 'defaults', 'surface']],
   ['parameter kind', { parameters: { plinthHeight: { defaults: { 'unknown.kind': 10 } } } }, ['parameters', 'plinthHeight', 'defaults', 'unknown.kind']],
   ['collection kind', { collections: { materials: { defaults: { fronts: { unknown: 'oak' } } } } }, ['collections', 'materials', 'defaults', 'fronts', 'unknown']],
-  ['parameter applicability', { parameters: { carcassThickness: { defaults: { kitchen: 19 } } } }, ['parameters', 'carcassThickness', 'defaults', 'kitchen']],
+  ['parameter applicability', { parameters: { plinthHeight: { defaults: { wardrobe: 12 } } } }, ['parameters', 'plinthHeight', 'defaults', 'wardrobe']],
   ['slot applicability', { collections: { materials: { defaults: { worktop: { wardrobe: 'oak' } } } } }, ['collections', 'materials', 'defaults', 'worktop', 'wardrobe']],
   ['inverted range', { parameters: { plinthHeight: { min: 12, max: 8 } } }, ['parameters', 'plinthHeight', 'max']],
   ['default outside business range', { parameters: { plinthHeight: { min: 10, defaults: { kitchen: 8 } } } }, ['parameters', 'plinthHeight', 'defaults', 'kitchen']],

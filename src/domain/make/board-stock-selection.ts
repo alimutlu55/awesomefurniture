@@ -58,7 +58,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
   if (zone === 'carcass' && hasCarcass(design)) {
     const targetCarcassMm = savedCarcassThicknessMm(design) ?? chosen.thicknessMm;
     const carcassStock = resolveBoardStock(offered, decorId, targetCarcassMm, 'carcass');
-    if (!carcassStock.ok) return carcassStock;
+    if (carcassStock.ok === false) return carcassStock;
     const carcassRange = rangeForParameter({ boards: ['side', 'partition', 'top', 'base'], platform: BOARD_MM, unit: 'mm' }, design);
     if (carcassStock.value.thicknessMm < carcassRange.min || carcassStock.value.thicknessMm > carcassRange.max) {
       return {
@@ -71,7 +71,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
     let nextShelfId: string | undefined;
     if (savedShelfMm !== undefined && savedShelfMm !== carcassStock.value.thicknessMm) {
       const shelfStock = resolveBoardStock(offered, decorId, savedShelfMm, 'carcass');
-      if (!shelfStock.ok) return shelfStock;
+      if (shelfStock.ok === false) return shelfStock;
       const shelfRange = rangeForParameter({ boards: ['shelf'], platform: BOARD_MM, unit: 'mm' }, design);
       if (shelfStock.value.thicknessMm < shelfRange.min || shelfStock.value.thicknessMm > shelfRange.max) {
         return {
@@ -86,7 +86,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
     let nextDrawerId = materials.drawerDecorId;
     if (savedDrawerMm !== undefined && !materials.drawerDecorId) {
       const drawerStock = resolveBoardStock(offered, decorId, savedDrawerMm, 'drawers');
-      if (!drawerStock.ok) return drawerStock;
+      if (drawerStock.ok === false) return drawerStock;
       const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
       if (drawerStock.value.thicknessMm < drawerRange.min || drawerStock.value.thicknessMm > drawerRange.max) {
         return {
@@ -116,7 +116,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
   if (zone === 'drawers' && hasCarcass(design)) {
     const targetDrawerMm = savedDrawerThicknessMm(design) ?? chosen.thicknessMm;
     const drawerStock = resolveBoardStock(offered, decorId, targetDrawerMm, 'drawers');
-    if (!drawerStock.ok) return drawerStock;
+    if (drawerStock.ok === false) return drawerStock;
     const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
     if (drawerStock.value.thicknessMm < drawerRange.min || drawerStock.value.thicknessMm > drawerRange.max) {
       return {

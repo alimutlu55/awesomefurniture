@@ -15,8 +15,8 @@ const zoneSlot = (zone: TargetZone): CollectionSlot<BoardDecorSKU> => ({
   accepts: decor => decor.allowedZones.includes(zone),
   // Absent where the zone follows another (backing, drawers and backsplash follow the carcass).
   platformDefault: design => resolveMaterials(design)[materialZoneFields[zone]],
-  assign: (design, id) => resolveMaterials(design)[materialZoneFields[zone]] === id
-    ? design : withOwnBoardFinish(design, zone, id) ?? design,
+  assign: (design, id, item) => resolveMaterials(design)[materialZoneFields[zone]] === id
+    ? design : withOwnBoardFinish(design, zone, id, item) ?? design,
 });
 
 const CATEGORY_OPTIONS = (Object.entries(MATERIAL_FAMILIES) as [DecorCategory, string][]).map(([value, label]) => ({ value, label }));

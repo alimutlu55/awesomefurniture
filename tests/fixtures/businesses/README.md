@@ -4,7 +4,7 @@ These fictional profiles are placeholders until B00 provides real construction s
 registers something the plan expects a fixture to exercise, add its values to that fixture.
 
 - `joinery.json` exercises studio branding (name, logo, accent, support email), units and language, different workshop ranges and defaults, a material
-  glob mixed with exact IDs, own plywood oak materials in two stock thicknesses (18 mm and 8 mm backing) with
+  glob mixed with exact IDs, own plywood oak materials in three stock thicknesses (18 mm, 19 mm and 8 mm backing) with
   `asset:` textures, an own hinge (`blum-110`, 40 mm cup, 16–22 mm doors) and an own handle (`oak-bar`) with pictures,
   per-kind material defaults, retirement, and client-off / staff-on feature switches
   (`make`, `assembly`, `drawings`, `ai-images`).

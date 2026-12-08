@@ -61,9 +61,9 @@ export const boardFinishGroups = (design: BoardFinishDesign, items: readonly Boa
     .map(id => ({ id, choices: items.filter(decor => decor.allowedZones.includes(id)) }));
 
 /** The same board finish edit used by the materials panel and by room-piece commands. */
-export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: string, id: string): D | null {
+export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: string, id: string, resolved?: BoardDecorSKU): D | null {
   const zone = boardZones.find(z => z === group && (design.product === 'kitchen' || !kitchenOnlyZone(z)));
-  const decor = zone ? findDecor(id) : undefined;
+  const decor = zone ? (resolved && resolved.id === id ? resolved : findDecor(id)) : undefined;
   if (!zone || !decor || !decor.allowedZones.includes(zone)) return null;
   const materials = { ...resolveMaterials({ materials: design.materials, fin: design.fin ?? 'Oak' }) };
   const linked = (zone === 'carcass' || zone === 'fronts') && materials.linkedDecors;
@@ -81,9 +81,9 @@ export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: s
 }
 
 /** Paint one zone independently of the linked carcass and fronts. */
-export function withOwnBoardFinish<D extends BoardFinishDesign>(design: D, zone: TargetZone, id: string): D | null {
+export function withOwnBoardFinish<D extends BoardFinishDesign>(design: D, zone: TargetZone, id: string, resolved?: BoardDecorSKU): D | null {
   const materials = { ...resolveMaterials(design), linkedDecors: false };
-  return withBoardFinish({ ...design, materials }, zone, id);
+  return withBoardFinish({ ...design, materials }, zone, id, resolved);
 }
 
 export function withHandleFinish<D extends BoardFinishDesign>(design: D, finish: string): D | null {

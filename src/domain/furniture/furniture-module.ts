@@ -9,7 +9,7 @@ export type FurnitureDesign = Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape
 
 /** What kind of furniture a design is. Older projects have no product: they are wardrobes. */
 export const furnitureKind = (design: Pick<FurnitureDesign, 'product'>): FurnitureKind => design.product ?? 'wardrobe';
-export const isKitchen = (design: Pick<FurnitureDesign, 'product'>) => furnitureKind(design) === 'kitchen';
+export const isKitchen = (design: { readonly product?: string | undefined }) => design.product === 'kitchen';
 
 /**
  * What makes one kind of furniture different from another. The editor's shared tools (moving,

@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
+import { knownItems } from '../../src/domain/catalog/known-items';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { pieceBoards } from '../../src/domain/drawings/unit-detail';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { createProject } from '../../src/domain/project/project';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { alone } from './rule-fixtures';
+
+const near = (a: number, b: number, label: string) =>
+  assert.ok(Math.abs(a - b) < 1e-6, `${label}: expected ${b}, got ${a}`);
+
+const profile = {
+  schemaVersion: 1,
+  parameters: {
+    carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } },
+    shelfThickness: { defaults: { wardrobe: 18, kitchen: 18 } },
+    drawerThickness: { defaults: { wardrobe: 19, kitchen: 19 } },
+  },
+  collections: {
+    materials: {
+      allow: ['egger-h3170-st12', 'egger-u708-st9', 'egger-h3170-st12-backing-6'],
+      own: [
+        {
+          id: 'oak-18', name: 'Board Studio Oak 18mm', code: 'BS-OAK', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+          thicknessMm: 18, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
+          grain: 'vertical', colour: '#b38b5d', description: '18mm board studio oak',
+        },
+        {
+          id: 'oak-19', name: 'Board Studio Oak 19mm', code: 'BS-OAK', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+          thicknessMm: 19, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
+          grain: 'vertical', colour: '#b38b5d', description: '19mm board studio oak',
+        },
+        {
+          id: 'oak-22', name: 'Board Studio Oak 22mm', code: 'BS-OAK', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+          thicknessMm: 22, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
+          grain: 'vertical', colour: '#b38b5d', description: '22mm board studio oak',
+        },
+        {
+          id: 'retired-19', name: 'Retired Elm 19mm', code: 'BS-ELM', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+          thicknessMm: 19, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm elm',
+          grain: 'vertical', colour: '#8d6e63', description: 'Retired 19mm elm',
+        },
+      ],
+      defaults: {
+        carcass: { wardrobe: 'b:board-studio:oak-18', kitchen: 'b:board-studio:oak-18' },
+        fronts: { wardrobe: 'egger-h3170-st12', kitchen: 'egger-u708-st9' },
+        backing: { wardrobe: 'egger-h3170-st12-backing-6', kitchen: 'egger-h3170-st12-backing-6' },
+      },
+      retired: ['b:board-studio:retired-19'],
+    },
+  },
+} as const;
+
+installCatalog({ business: 'board-studio', profile });
+
+test('installed 19 mm stock builds valid Make pieces and engine models with independent 18 mm shelves and per-part overrides', () => {
+  const catalog = activeCatalog();
+
+  // Wardrobe: 19 mm carcass, 18 mm shelves, 19 mm drawer box, one 25 mm per-part shelf override.
+  const baseWardrobe: EditorDesign = {
+    ...createInitialDesign(), w: 60, n: 1, doors: 'hinged',
+    secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+  };
+  const wStamped = stampNewPiece(baseWardrobe, catalog);
+  assert.deepEqual(wStamped.skipped, []);
+  const wDesign = wStamped.design;
+  wDesign.secs[0]![2]!.thicknessMm = 25;
+
+  const [wPiece] = placePieces(alone(wDesign));
+  const wBoards = pieceBoards(wPiece!, [wPiece!]);
+  const wSides = wBoards.filter(b => b.role === 'side').sort((a, b) => a.x0 - b.x0);
+  assert.equal(Math.round((wSides[1]!.x0 - wSides[0]!.x1) * 10), 562);
+  for (const s of wSides) near(s.cut.thickness, 1.9, 'wardrobe side');
+
+  // Shelves: regular shelves use 18 mm oak-18; the per-part override shelf is 25 mm.
+  const wShelves = wBoards.filter(b => b.role === 'shelf');
+  assert.ok(wShelves.some(s => Math.abs(s.cut.thickness - 1.8) < 1e-6 && s.decorId === 'b:board-studio:oak-18'));
+  assert.ok(wShelves.some(s => Math.abs(s.cut.thickness - 2.5) < 1e-6));
+
+  // Fronts and backing stayed independent.
+  const wDoor = wBoards.find(b => b.role === 'door')!;
+  near(wDoor.cut.thickness, 1.8, 'wardrobe door stays 18 mm');
+  const wBack = wBoards.find(b => b.role === 'back')!;
+  near(wBack.cut.thickness, 0.6, 'wardrobe back stays 6 mm');
+
+  const wBuilt = makePiece(alone(wDesign), 1)!;
+  assert.ok(wBuilt);
+  assert.deepEqual(verifyPiece(wBuilt), []);
+  const wModel = buildModel(alone(wDesign));
+  assert.ok(wModel.pieces[0]!.make.parts.some(p => p.name === 'Side' && p.decorId === 'b:board-studio:oak-19' && Math.abs(p.cut.thickness - 1.9) < 1e-6));
+  assert.ok(wModel.pieces[0]!.make.parts.some(p => p.name === 'Shelf' && p.decorId === 'b:board-studio:oak-18' && Math.abs(p.cut.thickness - 1.8) < 1e-6));
+  assert.ok(wModel.pieces[0]!.make.parts.some(p => p.name === 'Box side' && p.decorId === 'b:board-studio:oak-19' && Math.abs(p.cut.thickness - 1.9) < 1e-6));
+
+  // Kitchen base cupboard + kitchen drawer unit: 19 mm carcass, 18 mm shelves, 19 mm drawer box, valid Make.
+  const kCupboard = stampNewPiece(createKitchenDesign('base'), catalog).design;
+  const kBuilt = makePiece(alone(kCupboard), 1)!;
+  assert.ok(kBuilt);
+  assert.deepEqual(verifyPiece(kBuilt), []);
+  const kModel = buildModel(alone(kCupboard));
+  assert.ok(kModel.pieces[0]!.make.parts.some(p => p.name === 'Side' && p.decorId === 'b:board-studio:oak-19' && Math.abs(p.cut.thickness - 1.9) < 1e-6));
+  assert.ok(kModel.pieces[0]!.make.parts.some(p => p.name === 'Shelf' && p.decorId === 'b:board-studio:oak-18' && Math.abs(p.cut.thickness - 1.8) < 1e-6));
+
+  const kDrawers = stampNewPiece(createKitchenDesign('base', 'drawers'), catalog).design;
+  const kdBuilt = makePiece(alone(kDrawers), 1)!;
+  assert.ok(kdBuilt);
+  assert.deepEqual(verifyPiece(kdBuilt), []);
+  const kdModel = buildModel(alone(kDrawers));
+  assert.ok(kdModel.pieces[0]!.make.parts.some(p => p.name === 'Box side' && p.decorId === 'b:board-studio:oak-19' && Math.abs(p.cut.thickness - 1.9) < 1e-6));
+  assert.ok(kdModel.pieces[0]!.make.parts.some(p => p.stock === 'front' && p.decorId === 'egger-u708-st9' && Math.abs(p.cut.thickness - 1.8) < 1e-6));
+});
+
+test('saved pieces survive studio default changes and retired stock reopens with its own 19 mm geometry', () => {
+  const catalog = activeCatalog();
+  const known = knownItems(catalog);
+
+  const wardrobe = stampNewPiece({
+    ...createInitialDesign(), w: 60, n: 1,
+    secs: [[{ k: 'shelf', h: 30 }], [], [], [], [], []],
+  }, catalog).design;
+  wardrobe.secs[0]![0]!.thicknessMm = 25;
+  const kitchen = stampNewPiece(createKitchenDesign('base'), catalog).design;
+
+  const savedJson = serializeProject(sceneToProject(createProject('p', 'Studio'), {
+    activeWardrobe: 1, nextWardrobeId: 3,
+    wardrobes: [
+      { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...wardrobe } },
+      { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...kitchen } },
+    ],
+  }), known);
+
+  // Change studio defaults to 22 mm and reopen the saved project: nothing is restamped.
+  const updatedProfile = {
+    ...profile,
+    parameters: { carcassThickness: { defaults: { wardrobe: 22, kitchen: 22 } } },
+  };
+  const nextCatalog = resolveCatalog(updatedProfile, { business: 'board-studio' });
+  assert.ok(nextCatalog.ok);
+  const reopened = projectToScene(deserializeProject(savedJson, knownItems(nextCatalog.catalog)))!;
+
+  const wRe = reopened.wardrobes[0]!.state;
+  const kRe = reopened.wardrobes[1]!.state;
+  assert.equal(wRe.materials?.carcassDecorId, 'b:board-studio:oak-19');
+  assert.equal(wRe.materials?.shelfDecorId, 'b:board-studio:oak-18');
+  assert.equal(wRe.materials?.drawerDecorId, 'b:board-studio:oak-19');
+  assert.equal(wRe.secs[0]![0]!.thicknessMm, 25);
+  assert.equal(kRe.materials?.carcassDecorId, 'b:board-studio:oak-19');
+  assert.equal(kRe.materials?.shelfDecorId, 'b:board-studio:oak-18');
+
+  const [wPiece] = placePieces(alone(wRe));
+  const wSides = pieceBoards(wPiece!, [wPiece!]).filter(b => b.role === 'side').sort((a, b) => a.x0 - b.x0);
+  assert.equal(Math.round((wSides[1]!.x0 - wSides[0]!.x1) * 10), 562);
+
+  const [kPiece] = placePieces(alone(kRe));
+  const kSides = pieceBoards(kPiece!, [kPiece!]).filter(b => b.role === 'side').sort((a, b) => a.x0 - b.x0);
+  assert.equal(Math.round((kSides[1]!.x0 - kSides[0]!.x1) * 10), 562);
+
+  // Retired 19 mm stock already saved on a piece still loads and builds with 19 mm boards.
+  const retiredDesign: EditorDesign = {
+    ...createInitialDesign(), w: 60, n: 1,
+    materials: {
+      carcassDecorId: 'b:board-studio:retired-19',
+      frontDecorId: 'egger-h3170-st12',
+      handleFinish: 'brushed_brass',
+      internalAccessoryFinish: 'anodized_champagne',
+      linkedDecors: false,
+    },
+  };
+  const retiredJson = serializeProject(sceneToProject(createProject('r', 'Retired'), {
+    activeWardrobe: 1, nextWardrobeId: 2,
+    wardrobes: [{ id: 1, name: 'R', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...retiredDesign } }],
+  }), known);
+  const retiredRestored = projectToScene(deserializeProject(retiredJson, known))!.wardrobes[0]!.state;
+  const [rPiece] = placePieces(alone(retiredRestored));
+  const rSides = pieceBoards(rPiece!, [rPiece!]).filter(b => b.role === 'side').sort((a, b) => a.x0 - b.x0);
+  assert.equal(Math.round((rSides[1]!.x0 - rSides[0]!.x1) * 10), 562);
+  near(rSides[0]!.cut.thickness, 1.9, 'retired 19 mm stock opens at 19 mm');
+});
