@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import configureVite from '../../vite.config';
+import { buildBusinessDirectory, includeFixtureBusinesses } from '../../scripts/business-directory';
 
 test('Cloudflare production builds select the production database without changing development or explicit overrides', async () => {
   assert.equal(typeof configureVite, 'function');
@@ -39,5 +40,23 @@ test('Cloudflare production builds select the production database without changi
       else process.env[name] = previous[index];
     });
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('a main build carries an empty business directory while non-main builds include fixture businesses', async () => {
+  assert.equal(includeFixtureBusinesses('main'), false);
+  assert.equal(includeFixtureBusinesses('develop'), true);
+  assert.equal(includeFixtureBusinesses('claude/biz-B35-studio-by-address'), true);
+  assert.equal(includeFixtureBusinesses(undefined), true);
+
+  const out = mkdtempSync(join(tmpdir(), 'furnidraw-main-biz-'));
+  try {
+    const sourceDirs = [resolve('businesses')];
+    if (includeFixtureBusinesses('main')) sourceDirs.push(resolve('tests/fixtures/businesses'));
+    await buildBusinessDirectory({ sourceDirs, outputDir: out });
+    const emitted = JSON.parse(readFileSync(join(out, '_businesses/index.json'), 'utf8'));
+    assert.deepEqual(emitted, { businesses: [] });
+  } finally {
+    rmSync(out, { recursive: true, force: true });
   }
 });

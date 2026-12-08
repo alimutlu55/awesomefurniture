@@ -1,0 +1,109 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { buildBusinessDirectory } from '../../scripts/business-directory';
+import { auditPublicAssets } from '../../scripts/security-build';
+
+function withTempDir(fn: (dir: string) => Promise<void>) {
+  const dir = mkdtempSync(join(tmpdir(), 'furnidraw-biz-build-'));
+  return fn(dir).finally(() => rmSync(dir, { recursive: true, force: true }));
+}
+
+test('buildBusinessDirectory validates and copies the fixture folder and passes auditPublicAssets', async () => {
+  await withTempDir(async out => {
+    const index = await buildBusinessDirectory({
+      sourceDirs: [resolve('businesses'), resolve('tests/fixtures/businesses')],
+      outputDir: out,
+    });
+    assert.deepEqual(index.businesses.map(b => b.id), ['joinery', 'kitchen-studio', 'minimal', 'closed']);
+
+    const emittedIndex = JSON.parse(readFileSync(join(out, '_businesses/index.json'), 'utf8'));
+    assert.equal(emittedIndex.businesses.length, 4);
+    assert.equal(emittedIndex.businesses[0].profile, 'joinery/profile.json');
+    assert.equal(emittedIndex.businesses[0].assets, 'joinery/assets/');
+
+    const joineryProfile = readFileSync(join(out, '_businesses/joinery/profile.json'), 'utf8');
+    assert.equal(joineryProfile, readFileSync(resolve('tests/fixtures/businesses/joinery.json'), 'utf8'));
+
+    // Every joinery asset file is copied.
+    for (const rel of [
+      'studio/atelier-du-bois.png',
+      'textures/oak.webp',
+      'hardware/hinge-110.webp',
+      'hardware/oak-bar.webp',
+    ]) {
+      assert.ok(readFileSync(join(out, '_businesses/joinery/assets', rel)).byteLength > 0, rel);
+    }
+
+    // auditPublicAssets accepts the emitted _businesses folder.
+    await auditPublicAssets(out);
+  });
+});
+
+test('buildBusinessDirectory fails naming the business and path on bad profile, missing studio name, missing asset, and platform-only agreement', async () => {
+  const validBase = {
+    schemaVersion: 1,
+    studio: { name: 'Test Woodwork' },
+  };
+
+  // 1. Bad profile
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'bad.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Bad', unknownField: 123 } }));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'badbiz', status: 'active', name: 'Bad', agreement: ['studio'], profile: 'bad.json', assets: 'assets/badbiz/' }],
+    }));
+    await assert.rejects(
+      () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+      (error: Error) => /badbiz/.test(error.message) && /unknownField/.test(error.message),
+    );
+  });
+
+  // 2. Missing studio.name
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'nameless.json'), JSON.stringify({ schemaVersion: 1 }));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'nameless', status: 'active', name: 'Nameless', agreement: ['studio'], profile: 'nameless.json', assets: 'assets/nameless/' }],
+    }));
+    await assert.rejects(
+      () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+      (error: Error) => /nameless/.test(error.message) && /studio\.name/.test(error.message),
+    );
+  });
+
+  // 3. Missing asset file
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'logo.json'), JSON.stringify({
+      schemaVersion: 1,
+      studio: { name: 'Missing Logo Co', logo: 'asset:studio/missing.png' },
+    }));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'nologo', status: 'active', name: 'Missing Logo Co', agreement: ['studio'], profile: 'logo.json', assets: 'assets/nologo/' }],
+    }));
+    await assert.rejects(
+      () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+      (error: Error) => /nologo/.test(error.message) && /studio\.logo/.test(error.message) && /missing\.png/.test(error.message),
+    );
+  });
+
+  // 4. Platform-only agreement key
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'ok.json'), JSON.stringify(validBase));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'priced', status: 'active', name: 'Priced', agreement: ['studio', 'price-estimates'], profile: 'ok.json', assets: 'assets/priced/' }],
+    }));
+    await assert.rejects(
+      () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+      (error: Error) => /priced/.test(error.message) && /Price estimates is the platform's own and cannot be agreed/.test(error.message),
+    );
+  });
+});

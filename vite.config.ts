@@ -4,6 +4,7 @@ import { PRODUCTION_SUPABASE_PROJECT } from './src/infrastructure/supabase/proje
 import { auditPublicAssets } from './scripts/security-build';
 import { resolve } from 'node:path';
 import { marketingSite } from './scripts/marketing-site';
+import { businessDirectory } from './scripts/business-directory';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -20,7 +21,7 @@ export default defineConfig(({ mode }) => {
         'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(productionProject.publishableKey),
       } : {}),
     },
-    plugins: [designImageDev(), marketingSite(), {
+    plugins: [designImageDev(), marketingSite(), businessDirectory(), {
       name: 'public-asset-security',
       apply: 'build',
       async closeBundle() { await auditPublicAssets(resolve('dist')); },
