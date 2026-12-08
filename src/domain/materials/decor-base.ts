@@ -6,6 +6,7 @@ const board = (code: string, surfaceStructure: string, name: string, baseHex: st
   category: DecorCategory, description: string): BoardDecorSKU => ({
   id: `egger-${code.toLowerCase()}-${surfaceStructure.toLowerCase()}`, manufacturer: 'Egger', code, surfaceStructure, name, category,
   allowedZones: ['carcass', 'fronts'], thicknessMm: 18,
+  edgeBand: { thicknessMm: 1, matching: true },
   edgeBandingSpec: surfaceStructure === 'PM' ? '1mm matching ABS PerfectSense matte edging' : '1mm matching ABS edge-banding',
   grainDirection: category === 'wood_melamine' ? 'vertical' : 'none',
   pbr: { baseHex, roughness, metalness: 0,
@@ -34,7 +35,7 @@ const boardDecors: readonly BoardDecorSKU[] = [
     'Egger U702 PM Cashmere Grey — warm greige-taupe unicolor with an ultra-matte anti-fingerprint velvet '
     + 'lacquered surface (PerfectSense Matt), subdued specular reflection, no woodgrain'),
   { id: 'kronospan-5981-bs', manufacturer: 'Kronospan', code: '5981', surfaceStructure: 'BS', name: 'Cashmere',
-    category: 'unicolor_matte', allowedZones: ['carcass', 'fronts'], thicknessMm: 18, edgeBandingSpec: '1mm matching ABS edge-banding', grainDirection: 'none',
+    category: 'unicolor_matte', allowedZones: ['carcass', 'fronts'], thicknessMm: 18, edgeBand: { thicknessMm: 1, matching: true }, edgeBandingSpec: '1mm matching ABS edge-banding', grainDirection: 'none',
     pbr: { baseHex: '#cbc4ba', roughness: .8, metalness: 0, swatchUrl: '/textures/decors/kronospan-5981-bs.jpg' },
     aiPromptDescriptor: 'Kronospan 5981 BS Cashmere — soft warm beige-grey solid color board with fine Bureau Structure satin-matte texture, no woodgrain',
     sourceUrl: 'https://www.kronospan.com/en_US/decors/view/kronodesign/color/K5981/' },
@@ -43,7 +44,7 @@ const boardDecors: readonly BoardDecorSKU[] = [
   board('W1100', 'ST9', 'Alpine White', '#fefffa', .85, 'unicolor_matte',
     'Egger W1100 ST9 Alpine White — crisp architectural white unicolor with a smooth matte finish (ST9 Smoothtouch Matt), no woodgrain'),
   { id: 'swiss-krono-d3025-ow', manufacturer: 'Swiss Krono', code: 'D3025', surfaceStructure: 'OW', name: 'Sonoma Oak',
-    category: 'wood_melamine', allowedZones: ['carcass', 'fronts'], thicknessMm: 18, edgeBandingSpec: '1mm matching grain ABS edge-banding', grainDirection: 'vertical',
+    category: 'wood_melamine', allowedZones: ['carcass', 'fronts'], thicknessMm: 18, edgeBand: { thicknessMm: 1, matching: true }, edgeBandingSpec: '1mm matching grain ABS edge-banding', grainDirection: 'vertical',
     pbr: { baseHex: '#ccb79d', roughness: .78, metalness: 0, textureUrl: '/textures/decors/swiss-krono-d3025-ow.jpg',
       textureGrainAxis: 'v', textureSizeCm: [60, 32.74] },
     aiPromptDescriptor: 'Swiss Krono D3025 OW Sonoma Oak — pale natural oak with fine linear grain, subtle cathedrals and matte ONE Wood surface, vertical grain on upright panels',
@@ -58,6 +59,7 @@ const boardDecors: readonly BoardDecorSKU[] = [
 
 export const baseDecors: readonly BoardDecorSKU[] = [...boardDecors, {
   ...boardDecors[0]!, id: 'egger-h1318-st10-worktop-38', allowedZones: ['worktop'], thicknessMm: 38, grainDirection: 'horizontal',
+  edgeBand: { thicknessMm: 0, matching: true },
   edgeBandingSpec: 'Postformed long edge; 1mm matching ABS on exposed cut ends',
   aiPromptDescriptor: 'Egger H1318 ST10 Natural Wild Oak laminate worktop — warm golden oak with rustic dark knots, '
     + 'matte Deepskin Rough pore texture, grain running along the worktop length',

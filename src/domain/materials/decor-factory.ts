@@ -21,7 +21,7 @@ export function materialSku(manufacturer: BoardManufacturer, code: string, surfa
     ...(category === 'unicolor_matte' || category === 'high_gloss' ? { swatchUrl: asset.url } : { textureUrl: asset.url }) } : {}),
     ...options.pbr, ...(asset ? { baseHex: asset.hex } : {}) };
   return { id, manufacturer, code, surfaceStructure, name, category, allowedZones: zones, thicknessMm: 18,
-    grainDirection: wood ? 'vertical' : 'none', edgeBandingSpec: '1mm matching ABS edge-banding',
+    grainDirection: wood ? 'vertical' : 'none', edgeBand: { thicknessMm: 1, matching: true }, edgeBandingSpec: '1mm matching ABS edge-banding',
     construction: 'melamine', sourceUrl: asset?.source ?? '',
     aiPromptDescriptor: `${manufacturer} ${code} ${surfaceStructure} ${name} — ${description}`,
     ...options, pbr };
