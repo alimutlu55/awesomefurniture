@@ -19,9 +19,10 @@ export function openSceneAdd({ dom, inspector, shell }, context) {
  * chosen by tapping it. Keep the view: its facing wall decides where.
  * @param {import('./shell-bindings.ports').BindFurnitureButtonsPorts} ports */
 export function bindFurnitureButtons(ports) {
-    const { dom, camera, lifetime } = ports, { $ } = dom;
-    lifetime.listen($('#walls-btn'), 'click', () => { openSceneAdd(ports, 'room'); camera.frameScene(); });
-    lifetime.listen($('#add-furniture-btn'), 'click', () => openSceneAdd(ports, 'furniture'));
+    const { dom, camera, lifetime } = ports, { document } = dom;
+    const walls = document.querySelector(dom.selector('#walls-btn'));
+    if (walls) lifetime.listen(walls, 'click', () => { openSceneAdd(ports, 'room'); camera.frameScene(); });
+    lifetime.listen(dom.$('#add-furniture-btn'), 'click', () => openSceneAdd(ports, 'furniture'));
 }
 /** @param {import('./shell-bindings.ports').BindDropdownOpenPorts} ports */
 export function bindDropdownOpen({ dom, shell, lifetime }) {
@@ -192,6 +193,8 @@ export function bindResponsiveInspectors({ dom, inspector, model, lifetime, elem
     const { $, document, matchMedia } = dom;
     const desktop = matchMedia?.('(min-width:901px)') ?? { matches: false };
     const left = $('#left');
+    const wizardEl = document.querySelector(dom.selector('#wizard'));
+    const wizard = wizardEl?.querySelector('.wizard-shell');
     /** @type {Array<[HTMLElement, string, () => void]>} */
     const sheets = [
         [left, 'Settings', () => {
@@ -206,9 +209,8 @@ export function bindResponsiveInspectors({ dom, inspector, model, lifetime, elem
         [$('#pop4'), 'Divider settings', () => inspector.hidePop()],
         [$('#plan-panel'), 'Storage details', () => $('#fitchip').click()],
         [$('#menu'), 'Menu', () => $('#menu-btn').click()],
-        [/** @type {HTMLElement} */ ($('#wizard').querySelector('.wizard-shell')), 'Auto design', () => $('#close-wizard').click()],
     ];
-    const wizard = $('#wizard').querySelector('.wizard-shell');
+    if (wizard) sheets.push([/** @type {HTMLElement} */ (wizard), 'Auto design', () => $('#close-wizard').click()]);
     for (const [panel, name, close] of sheets) {
         mountMobileSheet({ document, lifetime, panel, name, close, scene: elements.app,
             fullscreen: panel === wizard, bottom: [left, $('#pop2'), $('#pop3'), $('#pop4'), wizard].includes(panel), docked: desktop });

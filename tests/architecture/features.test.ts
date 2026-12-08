@@ -2,21 +2,26 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
+import { sessionAudience } from '../../src/app/audience';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { creditFeature } from '../../src/domain/credits/credit-catalog';
-import { featureOn, featuresOn } from '../../src/domain/features/feature-on';
+import { featureOn, featuresOn, featuresPort } from '../../src/domain/features/feature-on';
 import {
   CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureRegistry,
 } from '../../src/domain/features/feature-registry';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
+import { nextStep } from '../../src/domain/project/next-step';
 import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/domain/project/starter-design';
 import {
-  contextualActions, furnitureMoreFor, installationMoreActions, itemMoreActions,
-  leafCountActions, makeViewActions, roomPieceMoreActions, studioMoreActions, wallMoreActions,
+  contextualActions, furnitureMoreActionsFor, furnitureMoreFor, installationMoreActions, itemMoreActions,
+  leafCountActions, makeViewActions, makeViewActionsFor, moreActionsFor, roomPieceMoreActions, studioMoreActions, wallMoreActions,
 } from '../../src/domain/wardrobe/contextual-actions.js';
 import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
+import { parseSource } from '../../scripts/architecture/source.mjs';
 
 const publicSurfaces = JSON.parse(readFileSync('tests/fixtures/public-surfaces.json', 'utf8'));
 
@@ -167,4 +172,80 @@ test('a test-only feature works through schema, resolveCatalog and featureOn wit
   assert.ok(defaulted.ok);
   assert.equal(featureOn(defaulted.catalog, 'custom-quote', 'clients', undefined, registry), false);
   assert.equal(featureOn(defaulted.catalog, 'custom-quote', 'staff', undefined, registry), true);
+});
+
+test('every surface filters disabled features through featuresPort and the registry', () => {
+  assert.equal(sessionAudience({}), 'clients');
+
+  const resolved = resolveCatalog({
+    schemaVersion: 1,
+    features: {
+      'auto-design': { clients: false },
+      sketch: { clients: false },
+      make: { clients: false },
+      credits: { clients: false },
+      studio: { clients: false },
+      'design-check': { clients: false },
+    },
+  }, { business: 'biz' });
+  assert.ok(resolved.ok);
+  const port = featuresPort(resolved.catalog, 'clients');
+  const allowed = (actionKey: string) => port.action(actionKey);
+
+  const wardrobeKeys = (compact: boolean) => contextualActions('wardrobe', undefined, compact, allowed).map(([k]) => k);
+  assert.deepEqual(wardrobeKeys(false), ['add-item', 'resize', 'more', 'undo', 'redo']);
+  assert.deepEqual(wardrobeKeys(true), ['add-item', 'resize', 'more', 'undo', 'redo']);
+  assert.ok(!(furnitureMoreFor('wardrobe', true, allowed) ?? []).some(([k]) => k === 'auto'));
+  assert.deepEqual((furnitureMoreActionsFor('wardrobe', allowed) ?? []).map(([k]) => k), ['fronts', 'handles', 'duplicate', 'reset', 'remove']);
+  assert.deepEqual((moreActionsFor('wall', allowed) ?? []).map(([k]: readonly string[]) => k), ['remove']);
+  assert.deepEqual(roomPieceMoreActions({ mobility: 'floor', turnable: true, resizable: true, duplicable: true, finishable: true, typed: true }, allowed).map(([k]) => k), ['duplicate', 'remove']);
+
+  const creditsOnlyOff = resolveCatalog({ schemaVersion: 1, features: { assembly: { clients: false }, make: { clients: true } } }, { business: 'biz' });
+  assert.ok(creditsOnlyOff.ok);
+  const noAssemblyPort = featuresPort(creditsOnlyOff.catalog, 'clients');
+  assert.ok(!contextualActions('make', undefined, false, k => noAssemblyPort.action(k)).some(([k]) => k === 'make-assembly'));
+  assert.equal(makeViewActionsFor(k => noAssemblyPort.action(k)).length, makeViewActions.length);
+
+  const tools: string[] = [];
+  const api = createAgentApi(() => null, { href: 'https://example.test/' }, undefined, () => port);
+  registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}, port);
+  assert.ok(!tools.includes('inspect_design'), 'inspect_design omitted from WebMCP tools');
+  assert.deepEqual(api.inspect(), { ok: false, problems: [{ path: '', message: 'Design check is not available here' }] });
+
+  const layoutSpec = {
+    specVersion: 1,
+    wardrobes: [{ width: 110, height: 220, depth: 60, layout: { fill: 'empty', front: 'open' } }],
+  } as const;
+  const refused = buildFromSpec(layoutSpec, 'preview', { sketch: port.on('sketch') });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) {
+    assert.deepEqual(refused.problems, [{ path: 'wardrobes[0].layout', message: 'Sketch is not available here.' }]);
+  }
+  assert.equal(buildFromSpec(layoutSpec, 'preview', { sketch: true }).ok, true);
+
+  const noSteps = nextStep({ wardrobes: [{ id: 1, state: FURNITURE[0]!.newDesign() }] } as never, () => 2, s => s === 'add-furniture');
+  assert.equal(noSteps, 'add-furniture');
+
+  const testFeature = defineFeature({
+    key: 'no-duplicate', label: 'Duplicate lock', help: 'Switches duplicate.',
+    defaultFor: { clients: false, staff: true },
+    surfaces: { actions: ['duplicate'] },
+  });
+  const testRegistry = [...FEATURES, testFeature] as const;
+  const customResolved = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: testRegistry } });
+  assert.ok(customResolved.ok);
+  const customPort = featuresPort(customResolved.catalog, 'clients', testRegistry);
+  assert.ok(!(furnitureMoreFor('wardrobe', false, k => customPort.action(k)) ?? []).some(([k]) => k === 'duplicate'));
+});
+
+test('architecture guard fails on unclassified action keys and panels', () => {
+  const declared = readDeclaredSurfaces();
+  const badActions = parseSource('src/domain/wardrobe/contextual-actions.js', "export const extra = [['invented-tool', 'Invented']];");
+  assert.match(actionKeyIssues(badActions, declared.actions)[0] ?? '', /invented-tool/);
+
+  const badHtml = '<aside id="unregistered-drawer" aria-label="Mystery"></aside>';
+  assert.match(panelIssues(badHtml, [], declared.panels)[0] ?? '', /unregistered-drawer/);
+
+  const badDialog = parseSource('src/presentation/unknown/secret-modal.ts', 'export const m = \'<div role="dialog"></div>\';');
+  assert.match(panelIssues('', [badDialog], declared.panels)[0] ?? '', /secret-modal\.ts/);
 });

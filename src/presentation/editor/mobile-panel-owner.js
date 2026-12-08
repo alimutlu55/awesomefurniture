@@ -17,6 +17,7 @@ export function takeMobilePanel(dom, panel) {
         other.hidden = true;
         $('#' + trigger).setAttribute('aria-expanded','false');
     }
-    if (panel !== $('#wizard') && !$('#wizard').hidden) $('#close-wizard').click();
+    const wizard = dom.document.querySelector(dom.selector('#wizard'));
+    if (wizard && panel !== wizard && !wizard.hidden) $('#close-wizard').click();
     dismissMobileSheetExits(app.getRootNode());
 }

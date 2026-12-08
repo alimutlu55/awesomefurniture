@@ -28,6 +28,8 @@ export interface ReturnCardPorts {
   /** Opens the account sheet to create an account for this browser's work. */
   readonly keepSafe: () => void;
   readonly track?: TrackEvent | undefined;
+  /** Filter for which next steps may be offered. */
+  readonly allowedSteps?: ((step: NextStep) => boolean) | undefined;
   readonly now?: (() => number) | undefined;
 }
 

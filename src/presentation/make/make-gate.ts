@@ -45,7 +45,7 @@ export function createMakeGate(host: Host) {
     get shut() { return shut; },
     clear() { shut = null; },
     /** The closed gate as the panel's body. */
-    markup: (piece: MakePiece) => shut ? gateView(shut.gate, piece, shut.wanted) : '',
+    markup: (piece: MakePiece, designCheck = true) => shut ? gateView(shut.gate, piece, shut.wanted, designCheck) : '',
     /** A click in the closed gate; true when it was one of its buttons. */
     click(target: Element): boolean {
       if (target.closest('[data-gate-check]')) {

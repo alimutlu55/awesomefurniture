@@ -24,6 +24,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { businessCodeIssues, publicBusinessId } from './architecture/business-code.mjs';
 import { constantUseIssues, constantUseLines } from './architecture/constant-uses.mjs';
+import { featureSurfaceIssues } from './architecture/features.mjs';
 import { parseSource, sourceFiles } from './architecture/source.mjs';
 
 const MAX_LINES = 400, MAX_LINE = 240;
@@ -74,10 +75,12 @@ function measure(file, text) {
 }
 
 const errors = [];
+const sourcesByFile = new Map();
 let listed = 0;
 for (const file of files) {
   const text = readFileSync(file, 'utf8');
   const source = parseSource(file, text);
+  sourcesByFile.set(file, source);
   errors.push(...businessCodeIssues(source, publicId));
   const uses = constantUseLines(source);
   const limits = baseline.constantUses?.[file];
@@ -104,6 +107,7 @@ for (const [rule, entries] of Object.entries(baseline)) {
   if (rule.startsWith('_')) continue;
   for (const file of Object.keys(entries)) if (!existingFiles.has(file)) errors.push(`scripts/architecture-baseline.json lists ${file} under ${rule}, but it does not exist. Remove the entry.`);
 }
+errors.push(...featureSurfaceIssues(sourcesByFile));
 if (errors.length) {
   console.error(`Architecture check failed:\n\n${errors.join('\n\n')}\n\nSee the rules at the top of scripts/check-architecture.mjs and in CLAUDE.md.`);
   process.exit(1);

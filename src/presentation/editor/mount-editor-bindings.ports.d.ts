@@ -23,13 +23,14 @@ readonly history: Readonly<ReturnType<typeof import('../../application/history/s
 readonly lifetime: Readonly<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>>;
 readonly elements: ReturnType<typeof import('./editor-dom.js').getEditorElements>;
 /** The room editor and its Size fields, for the contextual toolbar. */
-readonly room: Pick<ReturnType<typeof import('./room-wiring').createRoomWiring>, 'editor' | 'fields' | 'surface' | 'resizePanel' | 'actOnWall' | 'paintPanel' | 'openShape'>;
+readonly room?: Pick<ReturnType<typeof import('./room-wiring').createRoomWiring>, 'editor' | 'fields' | 'surface' | 'resizePanel' | 'actOnWall' | 'paintPanel' | 'openShape'> | null;
 /** Make: the selected piece taken down to its parts, opened from its toolbar. */
-readonly make: Readonly<Pick<ReturnType<typeof import('../make/make-view').createMakeView>, 'open' | 'act' | 'pick' | 'active'>>;
+readonly make?: Readonly<Pick<ReturnType<typeof import('../make/make-view').createMakeView>, 'open' | 'act' | 'pick' | 'active'>> | null;
 /** Show the existing technical drawings viewer from a toolbar control. */
-readonly openDrawings: (trigger?: HTMLElement) => void;
+readonly openDrawings?: ((trigger?: HTMLElement) => void) | undefined;
 /** Sketch: the selected piece redrawn from the front (its Sketch tool). */
-readonly sketch: Readonly<Pick<ReturnType<typeof import('../sketch/sketch-wiring').createSketchWiring>, 'openRedraw'>>;
+readonly sketch?: Readonly<Pick<ReturnType<typeof import('../sketch/sketch-wiring').createSketchWiring>, 'openRedraw'>> | null;
 /** Pull-to-array on a selected kitchen unit, for the canvas bindings and Escape. */
 readonly kitchenArray?: ReturnType<typeof import('./kitchen-array-gesture').createKitchenArrayGesture>;
+readonly features?: import('../../domain/features/feature-on').FeaturesPort;
 }

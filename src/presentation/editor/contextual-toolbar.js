@@ -1,12 +1,12 @@
-import { contextualActions, furnitureMenus, furnitureMoreFor, wardrobeMoreActions, itemMoreActions, wallMoreActions, studioMoreActions, installationMoreActions, roomPieceMoreActions, fieldActions,
-    makeViewActions, leafCountActions } from '../../domain/wardrobe/contextual-actions.js';
+import { contextualActions, furnitureMenus, furnitureMoreFor, moreActionsFor, roomPieceMoreActions, fieldActions,
+    makeViewActionsFor, leafCountActionsFor } from '../../domain/wardrobe/contextual-actions.js';
 import { icon, ibIcon } from './editor-format.js';
 const mounted = new WeakMap();
 /** Reusable selection toolbar. Command execution and selection stay with its host. `autoDesign` is the Auto design
  * button: it waits hidden among the defaults and the Auto design action presses it. `state`, when given, says what a tool
  * shows now (`label`, e.g. "Hinged left"), which of a menu's choices is the current one (`checked`) and which it leaves out
  * now (`offered` false). */
-export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getRoomPiece, execute, replacements, controls, lifetime, autoDesign, state, compactLayout }) {
+export function createContextualToolbar({ document, root, app, undo, redo, getSelection, getRoomPiece, execute, replacements, controls, lifetime, autoDesign, state, compactLayout, allowed = () => true }) {
     const defaults = document.createElement('div');
     defaults.className = 'contextual-defaults';
     defaults.append(...root.childNodes);
@@ -50,13 +50,11 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'add-wall':icon('room-wall'),split:icon('split'),'wall-size':icon('sliders'),
         'view-iso':icon('make'),'view-front':icon('front'),'view-side':icon('side'),'view-top':icon('top'),'look-lines':icon('lines'),'look-material':icon('material'),
         'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-doors':icon('open')};
-    const moreActions = {...Object.fromEntries(Object.entries(furnitureMenus).map(([kind, menus]) => [kind, menus.more])),installation:installationMoreActions,
-        item:itemMoreActions,wall:wallMoreActions,studio:studioMoreActions};
     /** The tools that open a menu, and what each lists for the selection. */
     const menuOf = (key, selection, capabilities) => key === 'more'
-        ? capabilities ? roomPieceMoreActions(capabilities) : furnitureMoreFor(selection, compactLayout?.matches) ?? moreActions[selection] ?? wardrobeMoreActions
-        : key === 'interior' ? furnitureMenus[selection]?.interior : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActions
-        : key === 'leaf-leaves' ? leafCountActions : undefined;
+        ? capabilities ? roomPieceMoreActions(capabilities, allowed) : furnitureMoreFor(selection, compactLayout?.matches, allowed) ?? moreActionsFor(selection, allowed)
+        : key === 'interior' ? furnitureMenus[selection]?.interior : key === 'replace' ? replacements() : key === 'make-view' ? makeViewActionsFor(allowed)
+        : key === 'leaf-leaves' ? leafCountActionsFor(allowed) : undefined;
     const opensMenu = key => key === 'more' || key === 'interior' || key === 'replace' || key === 'make-view' || key === 'leaf-leaves';
     function positionMenu(trigger) {
         menuTrigger = trigger;
@@ -128,10 +126,12 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
     const render = () => {
         const selection = getSelection(), capabilities = getRoomPiece?.()?.capabilities;
         const compact = compactLayout?.matches ?? false;
-        const next = selection + JSON.stringify(capabilities) + compact;
+        const actions = contextualActions(selection, capabilities, compact, allowed);
+        const next = selection + JSON.stringify(capabilities) + compact + actions.map(([k]) => k).join(',');
         if (next === context) { sync(); return; }
         context = next;
-        const actions = contextualActions(selection, capabilities, compact);
+        undo.hidden = !actions.some(([key]) => key === 'undo');
+        redo.hidden = !actions.some(([key]) => key === 'redo');
         close();
         root.dataset.context = selection;
         root.style.setProperty('--contextual-action-count', String(actions.length));

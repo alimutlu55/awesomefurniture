@@ -13,7 +13,13 @@ export interface MakeViewPorts {
   /** Redraws the bottom toolbar for the current selection (Make's tools while it is open). */
   refreshToolbar(): void;
   /** Opens the full technical drawing set (a paid feature). */
-  openDrawings(): void;
+  openDrawings?(): void;
+  /** Whether Assembly Studio is enabled (default true). */
+  assembly?: boolean;
+  /** Whether Drawings & paid cut list exports are enabled (default true). */
+  drawings?: boolean;
+  /** Whether links into Design check are enabled (default true). */
+  designCheck?: boolean;
   /** A short message over the editor. */
   toast(message: string): void;
   /** Saves how a piece goes together with the design, as one undo step; false when nothing changed. */

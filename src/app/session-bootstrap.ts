@@ -12,7 +12,7 @@ import { authCaptchaOptions } from '../infrastructure/account/auth-captcha';
  * signing in, a guest that has real work is offered to the person (nothing moves unless they agree), and the editor
  * opens the account's own designs meanwhile.
  */
-export async function prepareSession(url: URL, starter?: ProjectDocument | null) {
+export async function prepareSession(url: URL, starter?: ProjectDocument | null, allowDesignLink = true) {
   const project = resolveSupabaseProject(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
   const client = createBrowserSupabase(project.url, project.publishableKey);
   async function identity() {
@@ -40,7 +40,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null)
   });
   const repository = client && user ? new SupabaseProjectRepository(client, user.id) : null;
   const drafts = createBrowserDrafts(localStorage, user?.id ?? 'guest');
-  const hasInline = /(?:^#|&)(?:design|spec)=/.test(url.hash);
+  const hasInline = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
   const requestedId = hasInline ? null : url.searchParams.get('session') ?? url.searchParams.get('project');
   let draft: SessionDraft | null = null;
   let saved = false;

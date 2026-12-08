@@ -43,7 +43,9 @@ test('check builds without changing the editor; build shows it as one undo step 
 
 test('a design link carries the spec and opens the same design', () => {
   const api = createAgentApi(() => editor(), { href: 'https://example.test/editor?x=1#old' });
-  const url = new URL(api.link(EXAMPLE_SPEC));
+  const href = api.link(EXAMPLE_SPEC);
+  assert.equal(typeof href, 'string');
+  const url = new URL(href as string);
   assert.equal(url.pathname, '/editor');
   const spec = JSON.parse(fromBase64Url(new URLSearchParams(url.hash.slice(1)).get('spec')!));
   assert.deepEqual(spec, EXAMPLE_SPEC);
@@ -74,7 +76,9 @@ test('a design link takes the JSON as written, URL-encoded, or as base64url', ()
   const json = JSON.stringify(LINK_EXAMPLE), api = createAgentApi(() => editor(), { href: 'https://example.test/' });
   assert.deepEqual(specFromLink('#spec=' + json), LINK_EXAMPLE, 'as written');
   assert.deepEqual(specFromLink('#spec=' + encodeURIComponent(json)), LINK_EXAMPLE, 'URL-encoded');
-  assert.deepEqual(specFromLink(new URL(api.link(LINK_EXAMPLE)).hash), LINK_EXAMPLE, 'base64url');
+  const linkHref = api.link(LINK_EXAMPLE);
+  assert.equal(typeof linkHref, 'string');
+  assert.deepEqual(specFromLink(new URL(linkHref as string).hash), LINK_EXAMPLE, 'base64url');
   assert.equal(specFromLink('#other=1'), null);
 });
 

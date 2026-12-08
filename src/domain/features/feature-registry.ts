@@ -148,6 +148,7 @@ export const CORE_ACTIONS: Readonly<Record<string, string>> = Object.freeze({
 /** Core panels mounted by the editor that are always on, with the reason each cannot be switched off. */
 export const CORE_PANELS: Readonly<Record<string, string>> = Object.freeze({
   'add-menu': 'Add furniture and Add item sheets (#pop2); nothing can be placed without them',
+  'pill-menu': 'Add-to-section menu (#pill-menu) for interior fittings',
   'item-panel': 'Fitting size, alignment, purpose and finish popover (#pop3)',
   'divider-panel': 'Divider and shelf gap and height popover (#pop4)',
   'left-panel': 'Cabinet Size, Sections, Finish and Doors & handles sidebar (#left)',

@@ -171,3 +171,18 @@ export function createStudioController(host: Host) {
   }
   return { studio, enterStudio, leaveStudio, inspect, stageForPart, studioAction, historyChanged, fittedCamera, filmFacts };
 }
+
+/** No-op controller used when Assembly Studio is switched off. */
+export function noopStudioController(fittedCamera: MakeViewPorts['camera']['fittedCamera']): ReturnType<typeof createStudioController> {
+  return {
+    studio: { wake() {} } as unknown as ReturnType<typeof createAssemblyStudio>,
+    enterStudio() {},
+    leaveStudio() {},
+    inspect() {},
+    stageForPart: () => 0,
+    studioAction() {},
+    historyChanged() {},
+    fittedCamera,
+    filmFacts: () => ({ steps: 0, atStep: 0, furthestStep: 0, finished: false, watched: 0, duration: 0 }),
+  };
+}

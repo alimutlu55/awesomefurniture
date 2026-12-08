@@ -15,7 +15,7 @@ const DRAW_YOUR_OWN = '<button type="button" class="fc-tile fc-sketch" data-sket
  * sheet, each tagged with its category: a tile's picture is its first piece's, and a category with no pieces has no tile.
  * A new kind of furniture is a taxonomy entry and an item pointing at it; nothing here changes.
  */
-export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement, show: (category: string) => void, state: CatalogState) {
+export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement, show: (category: string) => void, state: CatalogState, allowSketch = true) {
   const cards = (id: string) => Array.from(products.querySelectorAll<HTMLElement>(`[data-product-category="${id}"]`));
   function draw() {
     const open = state.category ? furnitureCategory(state.category) : undefined;
@@ -31,7 +31,7 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
     const tiles = leafCategories().filter(c => cards(c.id).length > 0 && (state.room === 'all' || c.rooms.includes(state.room)));
     host.innerHTML = '<div class="fc-rooms" role="group" aria-label="Room">'
       + rooms.map(([key, label]) => `<button type="button" data-fc-room="${key}" aria-pressed="${state.room === key}">${esc(label)}</button>`).join('')
-      + '</div><div class="fc-tiles">' + DRAW_YOUR_OWN + tiles.map(c => {
+      + '</div><div class="fc-tiles">' + (allowSketch ? DRAW_YOUR_OWN : '') + tiles.map(c => {
         const items = cards(c.id), art = items[0]?.querySelector('svg')?.outerHTML ?? '';
         return `<button type="button" class="fc-tile" data-fc-category="${c.id}" title="${esc(c.label)}">${art}<b>${esc(c.label)}</b></button>`;
       }).join('') + '</div>';

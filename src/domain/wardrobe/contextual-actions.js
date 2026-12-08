@@ -32,22 +32,29 @@ const actions = {
     // A ceiling is drawn and sized in the same Size section.
     ceiling: [['ceiling-size', 'Size'], ['flip', 'Flip'], ['remove', 'Remove']],
 };
+/** @param {string} _key @returns {boolean} */
+const allAllowed = _key => true;
 /** The menus of each kind of furniture's tools, by its furniture kind. */
 export const furnitureMenus = Object.fromEntries(FURNITURE.map(m => [m.key, menusOf()]));
 /** The More menu of each kind of furniture, by its furniture kind. */
 export const furnitureMoreActions = Object.fromEntries(FURNITURE.map(m => [m.key, menusOf().more]));
-export function furnitureMoreFor(selection, compact = false) {
+export function furnitureMoreActionsFor(selection, allowed = allAllowed) {
+    return furnitureMoreActions[selection]?.filter(([key]) => allowed(key));
+}
+export function furnitureMoreFor(selection, compact = false, allowed = allAllowed) {
     const menu = furnitureMenus[selection]?.more;
     if (!menu) return undefined;
-    return compact && actions[selection]?.some(([key]) => key === 'auto') ? [['auto', 'Auto design'], ...menu] : menu;
+    const items = compact && actions[selection]?.some(([key]) => key === 'auto') ? [['auto', 'Auto design'], ...menu] : menu;
+    return items.filter(([key]) => allowed(key));
 }
 export const wardrobeMoreActions = furnitureMoreActions.wardrobe;
 export const studioMoreActions = [];
 export const wallMoreActions = [['split', 'Split'], ['remove', 'Remove wall']];
 export const installationMoreActions = [['duplicate', 'Duplicate'], ['remove', 'Remove']];
 /** @param {import('../pieces/piece-model').Capabilities} capabilities */
-export function roomPieceMoreActions(capabilities) {
-    return [...(capabilities.turnable ? [['turn', 'Turn 90°']] : []), ...(capabilities.duplicable ? [['duplicate', 'Duplicate']] : []), ['remove', 'Remove']];
+export function roomPieceMoreActions(capabilities, allowed = allAllowed) {
+    const items = [...(capabilities.turnable ? [['turn', 'Turn 90°']] : []), ...(capabilities.duplicable ? [['duplicate', 'Duplicate']] : []), ['remove', 'Remove']];
+    return items.filter(([key]) => allowed(key));
 }
 const roomPieceType = {
     'room-fixture': ['fixture-type', 'Type', 'How it is fitted'],
@@ -67,13 +74,22 @@ export const leafCountActions = [...Array.from({ length: MAX_LEAVES }, (_, n) =>
 /** Make's View menu: the camera squared on the piece, how its boards look, and part numbers beside it. */
 export const makeViewActions = [['view-iso', '3D'], ['view-front', 'Front'], ['view-side', 'Side'], ['view-top', 'Top'],
     ['look-lines', 'Lines'], ['look-material', 'Material'], ['look-xray', 'X-ray'], ['make-open', 'Open doors'], ['make-numbers', 'Part numbers'], ['make-apart', 'Take apart']];
+export const makeViewActionsFor = (allowed = allAllowed) => makeViewActions.filter(([key]) => allowed(key));
+export const leafCountActionsFor = (allowed = allAllowed) => leafCountActions.filter(([key]) => allowed(key));
+export function moreActionsFor(selection, allowed = allAllowed) {
+    const list = furnitureMenus[selection]?.more
+        ?? ({ installation: installationMoreActions, item: itemMoreActions, wall: wallMoreActions, studio: studioMoreActions }[selection])
+        ?? wardrobeMoreActions;
+    return list.filter(([key]) => allowed(key));
+}
 /** Actions whose button opens fields in a popover instead of running a command. */
 export const fieldActions = ['leaf-facts'];
 /** Selections whose toolbar is a piece of furniture's: one per furniture kind. */
 export const furnitureContexts = FURNITURE.map(m => m.key);
 /** @param {string} selection
  * @param {import('../pieces/piece-model').Capabilities} [capabilities] */
-export function contextualActions(selection, capabilities, compact = false) {
+export function contextualActions(selection, capabilities, compact = false, allowed = allAllowed) {
     const type = roomPieceType[selection], tools = type ? capabilities ? roomPieceActions(type, capabilities) : [] : actions[selection] || actions.none;
-    return [...(compact && furnitureMenus[selection] ? tools.filter(([key]) => key !== 'auto') : tools), ['undo', 'Undo'], ['redo', 'Redo']];
+    const base = [...(compact && furnitureMenus[selection] ? tools.filter(([key]) => key !== 'auto') : tools), ['undo', 'Undo'], ['redo', 'Redo']];
+    return base.filter(([key]) => allowed(key));
 }

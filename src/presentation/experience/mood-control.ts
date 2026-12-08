@@ -17,7 +17,7 @@ export interface MoodControlPorts {
   readonly docked: { readonly matches: boolean };
   mood(): Mood;
   change(next: Partial<Mood>): void;
-  drawings(): void;
+  drawings?: (() => void) | undefined;
   closeMenu(): void;
 }
 
@@ -47,7 +47,7 @@ export function createMoodControl(ports: MoodControlPorts) {
     <section class="xp-workshop-tools"><h2>Workshop</h2>
       <label class="xp-apart"><span>Take apart</span><input type="range" min="0" max="100" value="0" aria-label="Take the wardrobe apart"></label>
       <label class="xp-switch"><input type="checkbox" class="xp-flat"><span>Flat front elevation</span></label>
-      <button type="button" class="xp-drawings">${svg(BLUEPRINT)}Open shop drawings</button></section>
+      ${ports.drawings ? `<button type="button" class="xp-drawings">${svg(BLUEPRINT)}Open shop drawings</button>` : ''}</section>
     <footer><label class="xp-switch"><input type="checkbox" class="xp-sounds"><span>Sounds</span></label></footer>`;
   ports.container.append(panel);
   // The same dropdown as the menu: on phones it closes with its handle, a pull down or a tap.
@@ -72,7 +72,7 @@ export function createMoodControl(ports: MoodControlPorts) {
   lifetime.listen(panel, 'click', e => {
     const t = e.target as HTMLElement, look = t.closest<HTMLElement>('[data-look]');
     if (look) ports.change({ look: look.dataset.look as SceneLook });
-    else if (t.closest('.xp-drawings')) { toggle(false); ports.drawings(); return; }
+    else if (t.closest('.xp-drawings') && ports.drawings) { toggle(false); ports.drawings(); return; }
     else return;
     render();
   });

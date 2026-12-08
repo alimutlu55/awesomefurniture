@@ -11,4 +11,5 @@ readonly plannerService: Readonly<Pick<ReturnType<typeof import('../../applicati
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>, 'cancelFrame' | 'cancelTimeout' | 'frame' | 'timeout' | 'cleanup'>>;
 /** Product analytics: Auto design opened, proposals made and used. */
 readonly track?: import('../../application/analytics/analytics-port').TrackEvent | undefined;
+readonly allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
 }

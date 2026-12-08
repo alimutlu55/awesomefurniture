@@ -45,11 +45,15 @@ export interface ExperiencePorts {
   scene(): EditorScene;
   /** Shows a design without an undo step (a preview), or puts one in as one undo step, framed whole. */
   readonly design: { preview(project: ProjectDocument): void; replace(project: ProjectDocument): void; snapshot(): string; restore(snapshot: string): void };
-  drawings(): void;
-  autoDesign(cabinetId?: number): void;
+  drawings?: (() => void) | undefined;
+  autoDesign?: ((cabinetId?: number) => void) | undefined;
   closeMenu(): void;
   /** Product analytics: the welcome, the reveal and changes of mood. */
   track?: TrackEvent | undefined;
+  welcome?: boolean;
+  moods?: boolean;
+  autoDesignOn?: boolean;
+  drawingsOn?: boolean;
 }
 
 const KNOCKS: Record<AssemblyPhase, 'board' | 'fitting' | 'door'> = { base: 'board', side: 'board', back: 'board', top: 'board', fitting: 'fitting', door: 'door' };
@@ -61,6 +65,8 @@ const KNOCKS: Record<AssemblyPhase, 'board' | 'fitting' | 'door'> = { base: 'boa
  * the person builds a design, which is one undo step.
  */
 export function mountExperience(ports: ExperiencePorts) {
+  const moodsOn = ports.moods !== false, welcomeOn = ports.welcome !== false;
+  const drawingsOn = ports.drawingsOn ?? !!ports.drawings, autoDesignOn = ports.autoDesignOn ?? !!ports.autoDesign;
   const { dom, lifetime, resources, renderState, cameraState } = ports, doc = dom.document, page = dom.host.ownerDocument, view = page.defaultView;
   const storage = () => { try { return view?.localStorage ?? null; } catch { return null; } };
   const saved = readPreferences(storage);
@@ -92,7 +98,7 @@ export function mountExperience(ports: ExperiencePorts) {
     dom.host.dataset.look = mood.look;
     dom.host.dataset.time = workshop ? 'midday' : time.id;
     if (save) writePreferences(storage, { ...readPreferences(storage), look: mood.look, hour: mood.hour, lamp: mood.lamp, sounds: mood.sounds });
-    control.render(); dial.render();
+    control?.render(); dial?.render();
   }
   const track: TrackEvent = ports.track ?? (() => {});
   /** `commit` false while the sun is dragged: the light follows live; it is saved and counted when let go. */
@@ -127,27 +133,33 @@ export function mountExperience(ports: ExperiencePorts) {
     resources.lighting.set(room.light); resources.lighting.setLamp(room.lamp); resources.lighting.setBoards(room.boardTint, room.boardExposure);
     resources.R.shadowMap.needsUpdate = true;
   }
-  const control = createMoodControl({ menuAnchor: dom.$('#fitchip'), container: dom.$('#app'), document: doc, lifetime, docked, mood: () => mood,
-    change, drawings: () => ports.drawings(), closeMenu: () => ports.closeMenu() });
-  const dial = createDayDial({ bar: dom.$('#topright'), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
-    mood: () => mood, change, now: () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } });
-  lifetime.cleanup(() => { control.dispose(); dial.dispose(); });
-  const reveal = createReveal({ container: dom.$('#app'), document: doc, lifetime, docked,
-    night: () => { track('fit_reveal_action_clicked', { action: 'see_at_night' }); change({ hour: NAMED_HOURS.night!, look: mood.look === 'workshop' ? 'living' : mood.look }); },
-    workshop: () => { track('fit_reveal_action_clicked', { action: 'workshop' }); change({ look: 'workshop' }); },
-    autoDesign: () => {
-      track('fit_reveal_action_clicked', { action: 'adjust_layout' });
-      const scene = ports.scene();
-      const shortage = describeScene(scene).wardrobes.findIndex(wardrobe => Object.values(wardrobe.holds).some(item => item.holds < item.asked));
-      ports.autoDesign(scene.wardrobes[shortage]?.id);
-    },
-    drawings: () => { track('fit_reveal_action_clicked', { action: 'view_drawings' }); ports.drawings(); } });
-  lifetime.cleanup(() => reveal.dispose());
+  const control = moodsOn ? createMoodControl({ menuAnchor: dom.$('#fitchip'), container: dom.$('#app'), document: doc, lifetime, docked, mood: () => mood,
+    change, ...(drawingsOn && ports.drawings ? { drawings: () => ports.drawings!() } : {}), closeMenu: () => ports.closeMenu() }) : null;
+  const dial = moodsOn ? createDayDial({ bar: dom.$('#topright'), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
+    mood: () => mood, change, now: () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } }) : null;
+  lifetime.cleanup(() => { control?.dispose(); dial?.dispose(); });
+  const reveal = welcomeOn ? createReveal({ container: dom.$('#app'), document: doc, lifetime, docked,
+    ...(moodsOn ? {
+      night: () => { track('fit_reveal_action_clicked', { action: 'see_at_night' }); change({ hour: NAMED_HOURS.night!, look: mood.look === 'workshop' ? 'living' : mood.look }); },
+      workshop: () => { track('fit_reveal_action_clicked', { action: 'workshop' }); change({ look: 'workshop' }); },
+    } : {}),
+    ...(autoDesignOn && ports.autoDesign ? {
+      autoDesign: () => {
+        track('fit_reveal_action_clicked', { action: 'adjust_layout' });
+        const scene = ports.scene();
+        const shortage = describeScene(scene).wardrobes.findIndex(wardrobe => Object.values(wardrobe.holds).some(item => item.holds < item.asked));
+        ports.autoDesign!(scene.wardrobes[shortage]?.id);
+      },
+    } : {}),
+    ...(drawingsOn && ports.drawings ? {
+      drawings: () => { track('fit_reveal_action_clicked', { action: 'view_drawings' }); ports.drawings!(); },
+    } : {}) }) : null;
+  lifetime.cleanup(() => reveal?.dispose());
 
   // The welcome: the room previews behind it; Build plans in the background, then the wardrobe assembles.
   let before: string | null = null, shown: EditorScene | null = null, building = false;
   const projectOf = (spec: ReturnType<typeof spaceSpec>) => { const built = buildFromSpec(spec, 'preview'); return built.ok ? built.project : null; };
-  const welcome = createWelcome({
+  const welcome = welcomeOn ? createWelcome({
     container: dom.$('#app'), document: doc, lifetime, view: view as (Window & typeof globalThis) | null, docked, track,
     preview(space: Space) {
       before ??= ports.design.snapshot();
@@ -168,11 +180,11 @@ export function mountExperience(ports: ExperiencePorts) {
         ports.design.replace(built.project);
         void play().then(() => {
           const focused = doc.activeElement as HTMLElement | null, report = describeScene(ports.scene());
-          reveal.show(report);
+          reveal?.show(report);
           const fit = fitSummary(report);
           if (fit.rows.length) track('fit_reveal_shown', { everything_fits: fit.all, placed_count: fit.placed, missing_count: fit.asked - fit.placed });
           // The welcome closed under the keyboard focus: it moves to the reveal.
-          if (!focused || focused.closest('.xp-welcome') || focused === dom.host) reveal.focus();
+          if (!focused || focused.closest('.xp-welcome') || focused === dom.host) reveal?.focus();
           if (fit.all) sounds.fits();
         });
         return { ok: true as const };
@@ -183,8 +195,8 @@ export function mountExperience(ports: ExperiencePorts) {
       before = shown = null;
     },
     layout: rect => framing.around(rect),
-  });
-  lifetime.cleanup(() => welcome.dispose());
+  }) : null;
+  lifetime.cleanup(() => welcome?.dispose());
   const friendly = (messages: string[]) => messages.some(m => /no layout|ask for less/i.test(m))
     ? 'That is more than this space can hold. Count a little less, or choose a bigger space.'
     : messages[0] ?? 'The design could not be built.';
@@ -234,7 +246,7 @@ export function mountExperience(ports: ExperiencePorts) {
     const moved = assembly.frame();
     // A design put in by anyone else (a shared link, an assistant, undo) ends the welcome where it is.
     const now = ports.scene();
-    if (now !== previous) { if (welcome.isOpen() && !building && now !== shown) { before = shown = null; welcome.close(); } previous = now; layouts.clear(); waiting = null; }
+    if (now !== previous) { if (welcome?.isOpen() && !building && now !== shown) { before = shown = null; welcome.close(); } previous = now; layouts.clear(); waiting = null; }
     noticeLayouts(now, !layouts.size && now.wardrobes.length > 0);
     if (renderState.buildStamp !== stamp) {
       stamp = renderState.buildStamp;
@@ -252,26 +264,28 @@ export function mountExperience(ports: ExperiencePorts) {
   });
   applyMood(false);
 
-  // The menu offers the welcome again: a new design from what someone owns, which Undo takes back.
-  const item = doc.createElement('button');
-  item.type = 'button'; item.className = 'mi'; item.setAttribute('role', 'menuitem');
-  item.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-6h4v6"/></svg><span>Plan from what I own</span>';
-  dom.$('#fitchip').before(item);
-  lifetime.listen(item, 'click', () => { ports.closeMenu(); reveal.hide(); welcome.open('menu_plan_from_owned'); });
-  lifetime.cleanup(() => item.remove());
+  if (welcome) {
+    // The menu offers the welcome again: a new design from what someone owns, which Undo takes back.
+    const item = doc.createElement('button');
+    item.type = 'button'; item.className = 'mi'; item.setAttribute('role', 'menuitem');
+    item.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-6h4v6"/></svg><span>Plan from what I own</span>';
+    dom.$('#fitchip').before(item);
+    lifetime.listen(item, 'click', () => { ports.closeMenu(); reveal?.hide(); welcome.open('menu_plan_from_owned'); });
+    lifetime.cleanup(() => item.remove());
 
-  const fresh = () => { const s = ports.scene(); return !s.wardrobes.length && (!s.studio || JSON.stringify(s.studio) === JSON.stringify(createStudio('bedroom'))); };
-  const params = new URLSearchParams(view?.location.search ?? ''), hash = view?.location.hash ?? '';
-  const asked = params.get('welcome'), automated = !!(view?.navigator as Navigator | undefined)?.webdriver;
-  // Automated browsers (scripted checks, assistants) drive the editor directly unless they ask for the welcome.
-  const linked = /(^|[#&])(design|spec)=/.test(hash), opening = ports.scene();
-  // A design link wins: it opens the design it carries, a moment after the editor starts.
-  if (!linked && (asked === '1' || (asked !== '0' && !automated && fresh()))) lifetime.frame(() => { if (ports.scene() === opening) welcome.open(); });
+    const fresh = () => { const s = ports.scene(); return !s.wardrobes.length && (!s.studio || JSON.stringify(s.studio) === JSON.stringify(createStudio('bedroom'))); };
+    const params = new URLSearchParams(view?.location.search ?? ''), hash = view?.location.hash ?? '';
+    const asked = params.get('welcome'), automated = !!(view?.navigator as Navigator | undefined)?.webdriver;
+    // Automated browsers (scripted checks, assistants) drive the editor directly unless they ask for the welcome.
+    const linked = /(^|[#&])(design|spec)=/.test(hash), opening = ports.scene();
+    // A design link wins: it opens the design it carries, a moment after the editor starts.
+    if (!linked && (asked === '1' || (asked !== '0' && !automated && fresh()))) lifetime.frame(() => { if (ports.scene() === opening) welcome.open(); });
+  }
 
   let kept: { snapshot: string; scene: EditorScene } | null = null;
   return {
     playAssembly: play,
-    welcome: () => { reveal.hide(); welcome.open(); },
+    welcome: () => { if (!welcome) return; reveal?.hide(); welcome.open(); },
     /** The design as it was before the welcome, while the welcome previews spaces over it: what is saved. */
     persisted(): EditorScene | null {
       if (before === null) { kept = null; return null; }
