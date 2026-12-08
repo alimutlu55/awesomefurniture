@@ -1,4 +1,4 @@
-import { hardwareThicknessLimits, thicknessLimitText } from '../../construction/parameter-limits';
+import { fixedPanelThroughMm, hardwareThicknessLimits, thicknessLimitText } from '../../construction/parameter-limits';
 import { HINGE_ENTRY, NAIL_ENTRY, SLIDING_PROFILE_ENTRY, DRAWER_LOCK_ENTRY } from '../../hardware/hardware-registry';
 import { pieceHardware } from '../../hardware/piece-hardware';
 import { drawerBoxes } from '../../make/drawer-box';
@@ -46,7 +46,7 @@ export function hardwareThicknessFindings(piece: PlacedPiece, pieces: readonly P
     const target = role === 'drawer-bottom' ? 'drawer-box'
       : role === 'sliding-door' || role === 'sliding-infill' ? 'door'
       : role === 'fixed-front' ? 'front' : role === 'end-panel' ? undefined : role;
-    const limits = hardwareThicknessLimits(mounted, target ? [target] : [], role === 'fixed-front' || role === 'end-panel');
+    const limits = hardwareThicknessLimits(mounted, target ? [target] : [], role === 'fixed-front' || role === 'end-panel' ? fixedPanelThroughMm(design) : undefined);
     const entry = measured < limits.min ? limits.lower : measured > limits.max ? limits.upper : undefined;
     if (!entry) return;
     const limit = measured < limits.min ? limits.min : limits.max;

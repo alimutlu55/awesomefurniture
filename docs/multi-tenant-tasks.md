@@ -705,9 +705,10 @@ preset and storage preset. Each initial setting remains inside its recorded rang
 
 Make can switch connectors for access, uses the bolt with cams and buys a separate kit for appliance fronts.
 Make fixes kitchen fillers, blind panels and end panels with a 4 × 30 mm screw through the adjacent
-18 mm carcass board. That leaves 12 mm of screw in the panel. Keeping 2 mm of material in front of the tip
-gives a 14 mm minimum and no maximum from this fixing. Hettich lists the physical 4 × 30 mm size. The
-14 mm minimum follows from Make's assembly geometry and clearance. The generic screw range stays on its
+carcass board. The minimum is the screw length less that board, plus 2 mm of material in front of the tip
+(`fixedPanelScrew`), with no maximum from this fixing. The board is read from the piece
+(`fixedPanelThroughMm`, today's 18 mm kitchen stock, so 14 mm), never assumed, so a thicker carcass after B08 raises
+the minimum by itself. Hettich lists the physical 4 × 30 mm size. The generic screw range stays on its
 other mounting roles. The cabinet hanger's listed back target was removed because its fixings go into the
 sides and wall. [Hettich screw catalogue](https://catalog.hettich.com/General/FFA_2022_HIN/catalogs/FFA_2022_en_IN/pdf/complete.pdf#page=264)
 
@@ -803,6 +804,8 @@ at the defaults.
       boards, internal widths follow, and the live check finds nothing.
 - [ ] Choosing a material that has no 19 mm stock in a 19 mm piece is refused with a clear message.
 - [ ] Goldens, buildability and engine tests pass without re-recording.
+- [ ] A 25 mm kitchen carcass raises a filler's front minimum to 7 mm through `fixedPanelThroughMm` (B07), with no
+      change to the screw rule.
 
 **Verify.** `npm run check`; new `parameter-board-thickness.test.ts`.
 
