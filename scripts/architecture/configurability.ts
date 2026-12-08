@@ -71,7 +71,7 @@ export function numericExports(source: ts.SourceFile): string[] {
 }
 
 const namedDomainLists = new Map([
-  [domainPath + 'materials/decor-types.ts', new Set(['BoardManufacturer', 'DecorCategory', 'TargetZone'])],
+  [domainPath + 'materials/decor-types.ts', new Set(['DecorCategory', 'TargetZone'])],
   [domainPath + 'materials/configured-materials.ts', new Set(['ACCESSORY_FINISHES', 'LegacyFinish'])],
   [domainPath + 'make/make-construction.ts', new Set(['JOINT_SYSTEMS', 'BACK_FIXINGS'])],
   [wardrobe + 'handles.ts', new Set(['HANDLE_FINISHES', 'HANDLE_KINDS'])],

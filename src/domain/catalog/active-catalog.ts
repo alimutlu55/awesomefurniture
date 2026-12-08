@@ -10,6 +10,8 @@ export interface CatalogSource {
   readonly business: string;
   readonly profile: BusinessProfile;
   readonly agreement?: readonly FeatureKey[] | undefined;
+  /** URL prefix ending in `/` where this business's uploaded files live. */
+  readonly assets?: string | undefined;
 }
 
 let installed: { readonly source: CatalogSource; readonly catalog: Catalog; readonly signature: string } | undefined;
@@ -26,8 +28,8 @@ export function installCatalog(source: CatalogSource): void {
     if (signature === installed.signature) return;
     throw new Error(`A different catalog is already installed for ${installed.source.business}`);
   }
-  const { business, profile, agreement } = source;
-  const resolved = resolveCatalog(profile, { business, agreement });
+  const { business, profile, agreement, assets } = source;
+  const resolved = resolveCatalog(profile, { business, agreement, assets });
   if (resolved.ok === false) {
     const problems = resolved.problems.map(({ path, message }) => `${path || 'profile'}: ${message}`);
     throw new Error(`Invalid catalog: ${problems.join(', ')}`);

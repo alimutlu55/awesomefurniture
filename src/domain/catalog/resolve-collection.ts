@@ -29,6 +29,8 @@ export interface ResolveOptions {
   /** Answers whether an id is a known item of another collection, for choice fields. Default: nothing is known. */
   readonly lookup?: CollectionLookup | undefined;
   readonly kinds?: readonly FurnitureModule[];
+  /** URL prefix ending in `/` where this business's uploaded files live (e.g. textures, swatches). */
+  readonly assets?: string | undefined;
 }
 
 export interface ResolvedCollection<T> {
@@ -109,11 +111,29 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
         else seen.set(id, index);
       }
       for (const key of Object.keys(values)) if (key !== 'id' && !fieldKeys.has(key)) add(`${at}.${key}`, 'is not a field of this item');
-      for (const field of definition.fields) problems.push(...checkField(field, values[field.key], lookup, `${at}.${field.key}`));
+      for (const field of definition.fields) {
+        problems.push(...checkField(field, values[field.key], lookup, `${at}.${field.key}`));
+      }
       if (problems.length > before) return;
       const full = ownItemId(options.business, id as string);
+      const prefix = options.assets ? (options.assets.endsWith('/') ? options.assets : `${options.assets}/`) : undefined;
+      const missingAssets: string[] = [];
+      const context = {
+        asset(ref: string): string {
+          if (!prefix) {
+            const field = definition.fields.find(f => f.kind === 'asset' && values[f.key] === ref);
+            missingAssets.push(field ? `${at}.${field.key}` : at);
+            return '';
+          }
+          return `${prefix}${ref.slice('asset:'.length)}`;
+        },
+      };
       try {
-        const item = definition.build(values, full);
+        const item = definition.build(values, full, context);
+        if (missingAssets.length > 0) {
+          for (const path of missingAssets) add(path, 'requires an assets prefix on the catalog source');
+          return;
+        }
         if (collection.idOf(item) !== full) { add(at, 'the item was not built with the id it was given'); return; }
         const found = definition.check?.(item) ?? [];
         for (const p of found) add(p.path ? `${at}.${p.path}` : at, p.message);

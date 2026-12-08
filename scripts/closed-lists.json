@@ -82,10 +82,6 @@
     }
   },
   "src/domain/materials/decor-types.ts": {
-    "BoardManufacturer": {
-      "collection": "materials",
-      "opens": "B19"
-    },
     "DecorCategory": {
       "collection": "material-families",
       "opens": "B20"

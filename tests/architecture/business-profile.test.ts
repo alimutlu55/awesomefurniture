@@ -44,8 +44,10 @@ test('parameter choices are checked against the workshop range and the new piece
 test('collection shape validates slots and kind applicability independently of item availability', () => {
   const materials = collection('materials');
   assert.deepEqual(checkCollectionShape(materials, { allow: ['no-such-item'], defaults: { fronts: { kitchen: 'unknown' } } }), []);
-  assert.deepEqual(checkCollectionShape(materials, { own: [], defaults: { unknown: {}, worktop: { wardrobe: 'unknown' } } })
-    .map(problem => problem.path), ['own', 'defaults.unknown', 'defaults.worktop.wardrobe']);
+  assert.deepEqual(checkCollectionShape(materials, { defaults: { unknown: {}, worktop: { wardrobe: 'unknown' } } })
+    .map(problem => problem.path), ['defaults.unknown', 'defaults.worktop.wardrobe']);
+  assert.deepEqual(checkCollectionShape(collection('handle-finishes'), { own: [] })
+    .map(problem => problem.path), ['own']);
 });
 
 for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
@@ -103,7 +105,7 @@ const invalidProfiles: readonly [string, object, Path][] = [
   ['unknown length unit', { studio: { name: 'Joinery', lengthUnit: 'ft' } }, ['studio', 'lengthUnit']],
   ['unknown language', { studio: { name: 'Joinery', language: 'ja' } }, ['studio', 'language']],
   ['wrong type', { studio: { name: 'Joinery', logo: null } }, ['studio', 'logo']],
-  ['own items not supported', { collections: { materials: { own: [{ id: 'oak' }] } } }, ['collections', 'materials', 'own']],
+  ['own items not supported', { collections: { 'handle-finishes': { own: [{ id: 'bronze' }] } } }, ['collections', 'handle-finishes', 'own']],
   ['empty allow pattern', { collections: { materials: { allow: [''] } } }, ['collections', 'materials', 'allow', 0]],
   ['blank retired id', { collections: { materials: { retired: [' '] } } }, ['collections', 'materials', 'retired', 0]],
   ['wrong allow entry type', { collections: { materials: { allow: [1] } } }, ['collections', 'materials', 'allow', 0]],

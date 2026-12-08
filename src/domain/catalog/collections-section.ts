@@ -114,7 +114,7 @@ function knownOnFailure(collection: AnyCollection, choice: CollectionChoice, bus
 }
 
 export function resolveCollections(
-  choices: CollectionChoices | undefined, { business, registries }: ProfileSectionContext,
+  choices: CollectionChoices | undefined, { business, registries, assets }: ProfileSectionContext,
 ): SectionResult<ResolvedCollections> {
   const byKey = new Map(registries.collections.map(collection => [collection.key, collection] as const));
   const resolved = new Map<string, ResolvedCollection<unknown>>();
@@ -129,7 +129,7 @@ export function resolveCollections(
   for (const collection of resolutionOrder(registries.collections)) {
     const { key } = collection;
     const choice = choices && Object.hasOwn(choices, key) ? choices[key]! : {};
-    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup });
+    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets });
     if (result.ok === true) {
       resolved.set(key, result.collection);
       known.set(key, (id, accepts) => {

@@ -1,10 +1,21 @@
-export type BoardManufacturer = 'Egger' | 'Kronospan' | 'Swiss Krono' | 'Fenix' | 'Pfleiderer' | 'Cleaf' | 'AGC Glass' | 'ALPI';
 export type DecorCategory = 'wood_melamine' | 'natural_veneer' | 'unicolor_matte' | 'high_gloss'
   | 'textile_leather' | 'stone_mineral' | 'metallic_brushed' | 'glass_mirror';
 export type TargetZone = 'carcass' | 'fronts' | 'worktop' | 'backing' | 'drawers' | 'backsplash';
+
+export const CONSTRUCTIONS = [
+  { value: 'melamine', label: 'Melamine on chipboard' },
+  { value: 'lacquered_mdf', label: 'Lacquered MDF' },
+  { value: 'laminate_on_mdf', label: 'Laminate on MDF' },
+  { value: 'veneered_mdf', label: 'Veneered MDF' },
+  { value: 'compact_hpl', label: 'Compact HPL' },
+  { value: 'glass', label: 'Glass' },
+  { value: 'mirror', label: 'Mirror' },
+] as const;
+export type BoardConstruction = typeof CONSTRUCTIONS[number]['value'];
+
 export interface BoardDecorSKU {
   readonly id: string;
-  readonly manufacturer: BoardManufacturer;
+  readonly manufacturer: string;
   readonly code: string;
   readonly surfaceStructure: string;
   readonly name: string;
@@ -15,7 +26,7 @@ export interface BoardDecorSKU {
   readonly edgeBand: { readonly thicknessMm: number; readonly matching: boolean };
   readonly edgeBandingSpec: string;
   readonly grainDirection: 'vertical' | 'horizontal' | 'none';
-  readonly construction?: 'melamine' | 'lacquered_mdf' | 'laminate_on_mdf' | 'veneered_mdf' | 'compact_hpl' | 'glass' | 'mirror';
+  readonly construction?: BoardConstruction;
   readonly glassStyle?: 'smoked' | 'fluted' | 'silver_mirror' | 'bronze_mirror';
   readonly pbr: {
     readonly baseHex: string; readonly roughness: number; readonly metalness: number;
