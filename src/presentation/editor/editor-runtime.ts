@@ -248,13 +248,13 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
         // is the paid one (bound below).
         const closePanels = () => { shell.closeDD(); inspector.hidePop(); elements.app.classList.remove('props-open'); elements.app.classList.add('props-hidden'); };
-        const pieceQuotes = createPieceQuotes();
+        const pieceQuotes = createPieceQuotes(), priceEstimatesOn = features.on('price-estimates');
         const make = makeOn ? createMakeView({ dom, lifetime, resources, camera, scene: () => model.scene,
             ...(drawingsOn ? { openDrawings: () => drawings?.open() } : {}), toast: message => shell.toast(message),
             setConstruction: (id, change) => { const changed = makeCommands.setConstruction(id, change); if (changed) rendering.build(); return changed; },
             note: createMakeUsage({ track, product: () => furnitureKind(model.activeCabinet().state) }).note,
-            estimate: id => pieceQuotes(model.scene, id, currency),
-            openPrice: () => { make?.act('make-done'); insight?.open('price'); }, pay: async () => !credits || await credits.charge('technical-drawings'),
+            ...(priceEstimatesOn ? { estimate: (id: number) => pieceQuotes(model.scene, id, currency), openPrice: () => { make?.act('make-done'); insight?.open('price'); } } : {}),
+            pay: async () => !credits || await credits.charge('technical-drawings'),
             // The gate into assembly: the engine's own check of the design as it is now, for the piece Make has open.
             gate: id => { engine.refresh(model.scene); const checked = engine.current(); return checked ? assemblyGate(checked.evaluation, id) : { open: true, blockers: [], notes: [] }; },
             openCheck: () => { make?.act('make-done'); insight?.open(); }, refreshToolbar: () => refreshContextualToolbar(dom.$('#toolbar')), closePanels,
@@ -285,7 +285,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         let currency = currencyForLanguage(dom.host.ownerDocument.documentElement.lang || navigator.language);
         const engine = createEngineService({ currency: () => currency });
         const insight = designCheckOn ? bindInsightPanel({ dom, lifetime, scene: () => model.scene, engine, closeMenu: () => shell.closeDD(), toast: message => shell.toast(message),
-            currency, setCurrency: next => { currency = next; },
+            currency, setCurrency: next => { currency = next; }, priceEstimates: priceEstimatesOn,
             fix: action => applyFix(action, { scene: () => model.scene, select: id => { model.scene.activeWardrobe = id; inspector.update(false); },
                 splitSelectedBay: () => commands.splitBay(), setConstruction: (id, change) => makeCommands.setConstruction(id, change),
                 setBayWidths: widths => commands.setBayWidths(widths), setSliding: change => commands.setSlidingDoors(change), raiseItem: (bay, item, by) => commands.raiseItem(bay, item, by),
