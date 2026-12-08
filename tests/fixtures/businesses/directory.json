@@ -1,0 +1,72 @@
+{
+  "businesses": [
+    {
+      "id": "joinery",
+      "status": "active",
+      "name": "Atelier du Bois",
+      "agreement": [
+        "auto-design",
+        "sketch",
+        "make",
+        "assembly",
+        "studio",
+        "design-check",
+        "welcome",
+        "moods"
+      ],
+      "profile": "joinery.json",
+      "assets": "assets/joinery/"
+    },
+    {
+      "id": "kitchen-studio",
+      "status": "active",
+      "name": "Nordic Kitchen Studio",
+      "agreement": [
+        "auto-design",
+        "sketch",
+        "make",
+        "assembly",
+        "studio",
+        "design-check",
+        "welcome",
+        "moods"
+      ],
+      "profile": "kitchen-studio.json",
+      "assets": "assets/kitchen-studio/"
+    },
+    {
+      "id": "minimal",
+      "status": "active",
+      "name": "Minimal Dressing",
+      "agreement": [
+        "auto-design",
+        "sketch",
+        "make",
+        "assembly",
+        "studio",
+        "design-check",
+        "welcome",
+        "moods"
+      ],
+      "profile": "minimal.json",
+      "assets": "assets/minimal/"
+    },
+    {
+      "id": "closed",
+      "status": "suspended",
+      "name": "Closed Workshop",
+      "agreement": [
+        "auto-design",
+        "sketch",
+        "make",
+        "assembly",
+        "studio",
+        "design-check",
+        "welcome",
+        "moods"
+      ],
+      "profile": "minimal.json",
+      "assets": "assets/closed/"
+    }
+  ]
+}
