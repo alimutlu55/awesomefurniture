@@ -1,7 +1,9 @@
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
-import { materialsSchema } from './materials-schema';
+import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import { materialsSchemaFor } from './materials-schema';
+import { collectionId } from './collection-id';
 import { fixtureSchema, furnishingSchema } from './fixture-schema';
 import { withoutRetiredFixtures } from './retired-fixtures';
 import type { ProjectDocument } from '../../domain/project/project';
@@ -19,8 +21,8 @@ import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/w
 import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS } from '../../domain/wardrobe/fittings';
-import { PIECE_PRESET_IDS } from '../../domain/furniture/piece-presets';
-import { frontsSchema } from './fronts-schema';
+import type { PiecePresetId } from '../../domain/furniture/piece-presets';
+import { frontsSchemaFor } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES } from '../../domain/studio/studio-templates';
 import type { StudioTemplateId } from '../../domain/studio/studio-templates';
@@ -28,7 +30,7 @@ import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
-import { KITCHEN_UNIT_KEYS, installationKind } from '../../domain/kitchen/kitchen-units';
+import { installationKind, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { CARGO_TIERS } from '../../domain/kitchen/cargo-pullout';
 import { SHAPE_TEMPLATE_IDS, maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
@@ -107,43 +109,45 @@ const divider = z.strictObject({
 const section = z.strictObject({
   id, width: pieceLength('w').positive(), items: z.array(item), dividers: z.array(divider),
 });
-const wardrobe = z.strictObject({
-  editorLayout: editorLayout.optional(),
-  id, name,
-  dimensions: z.strictObject({ width: positive, height: positive, depth: positive }),
-  position: z.strictObject({ x: finite, y: nonnegative, z: finite }),
-  rotation: finite,
-  finish: z.enum(['Oak', 'White', 'Walnut', 'Graphite', 'Sage']),
-  construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
-    shelfThicknessMm: construction('shelfThickness'), panelThicknessMm: construction('carcassThickness') }).optional(),
-  materials: materialsSchema.optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
-  fridgeSplit: construction('fridgeSplit'),
-  leftPanelThickness: construction('leftPanelThickness'),
-  rightPanelThickness: construction('rightPanelThickness'),
-  endPanelThickness: construction('endPanelThickness'),
-  endPanelSides: z.array(z.union([z.literal(-1), z.literal(1)])).max(2).optional(),
-  ventilationWidth: construction('ventilationWidth'), ventilationHeight: construction('ventilationHeight'),
-  frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'),
-  doors: z.enum(['none', 'solid', 'glass']),
-  fronts: frontsSchema.optional(),
-  sections: z.array(section),
-  shape: shape.optional(),
-  // Furniture other than a wardrobe (domain/furniture). Absent in every older project.
-  product: z.enum(['kitchen']).optional(),
-  piecePreset: z.enum(PIECE_PRESET_IDS).optional(),
-  unit: z.enum(KITCHEN_UNIT_KEYS as unknown as [string, ...string[]]).optional() as unknown as z.ZodOptional<z.ZodEnum<{ [K in typeof KITCHEN_UNIT_KEYS[number]]: K }>>,
-  preferences: z.strictObject({
-    boxWidth:positive.max(100).optional(), boxHeight:positive.max(60).optional(), boxDepth:positive.max(100).optional(),
-    composition:z.enum(['balanced','storage']).optional(),
-    needs: needsSchema,
-    reach, longDrop: finite.min(LONG_DROP.min).max(LONG_DROP.max),
-    upper: z.enum(['none', 'auto', 'more', 'fill']),
-    drawers: z.enum(['none', 'auto', 'more']),
-    allowLift: z.boolean(), density: z.enum(['compact', 'comfort', 'spacious']),
-    growth: nonnegative.max(MAX_GROWTH_PERCENT), jackets: count.max(possession('short')!.need.max), coats: count.max(possession('long')!.need.max),
-    accessible: z.boolean(), budget: nonnegative,
-  }),
-}).superRefine((cabinet, context) => {
+const preferences = z.strictObject({
+  boxWidth:positive.max(100).optional(), boxHeight:positive.max(60).optional(), boxDepth:positive.max(100).optional(),
+  composition:z.enum(['balanced','storage']).optional(),
+  needs: needsSchema,
+  reach, longDrop: finite.min(LONG_DROP.min).max(LONG_DROP.max),
+  upper: z.enum(['none', 'auto', 'more', 'fill']),
+  drawers: z.enum(['none', 'auto', 'more']),
+  allowLift: z.boolean(), density: z.enum(['compact', 'comfort', 'spacious']),
+  growth: nonnegative.max(MAX_GROWTH_PERCENT), jackets: count.max(possession('short')!.need.max), coats: count.max(possession('long')!.need.max),
+  accessible: z.boolean(), budget: nonnegative,
+});
+function buildWardrobeSchema(known: KnownItems) {
+  return z.strictObject({
+    editorLayout: editorLayout.optional(),
+    id, name,
+    dimensions: z.strictObject({ width: positive, height: positive, depth: positive }),
+    position: z.strictObject({ x: finite, y: nonnegative, z: finite }),
+    rotation: finite,
+    finish: z.enum(['Oak', 'White', 'Walnut', 'Graphite', 'Sage']),
+    construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
+      shelfThicknessMm: construction('shelfThickness'), panelThicknessMm: construction('carcassThickness') }).optional(),
+    materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
+    fridgeSplit: construction('fridgeSplit'),
+    leftPanelThickness: construction('leftPanelThickness'),
+    rightPanelThickness: construction('rightPanelThickness'),
+    endPanelThickness: construction('endPanelThickness'),
+    endPanelSides: z.array(z.union([z.literal(-1), z.literal(1)])).max(2).optional(),
+    ventilationWidth: construction('ventilationWidth'), ventilationHeight: construction('ventilationHeight'),
+    frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'),
+    doors: z.enum(['none', 'solid', 'glass']),
+    fronts: frontsSchemaFor(known).optional(),
+    sections: z.array(section),
+    shape: shape.optional(),
+    // Furniture other than a wardrobe (domain/furniture). Absent in every older project.
+    product: z.enum(['kitchen']).optional(),
+    piecePreset: collectionId<PiecePresetId>(known, 'piece-presets').optional(),
+    unit: collectionId<KitchenUnitKey>(known, 'kitchen-units').optional(),
+    preferences,
+  }).superRefine((cabinet, context) => {
   const fail = (message: string) => context.addIssue({code:'custom', message});
   const close = (a: number, b: number) => Math.abs(a-b)<.001;
   const { width: w, height: h, depth: d } = cabinet.dimensions;
@@ -188,7 +192,8 @@ const wardrobe = z.strictObject({
         || !close(x,d.x) || !close(y,d.y) || !close(length,d.length) || !close(d.thickness,thickness)) fail('Divider layout intent disagrees with the canonical divider.');
     });
   });
-});
+  });
+}
 // A saved room must be buildable by the same rules the editor uses.
 const openingKind = z.enum(OPENING_KINDS as unknown as [string, ...string[]]) as unknown as z.ZodEnum<{ [K in typeof OPENING_KINDS[number]]: K }>;
 const outlinePoints = z.array(z.strictObject({ t: finite, y: finite, roof: z.boolean().optional(), pinned: z.boolean().optional() })).min(3);
@@ -213,53 +218,63 @@ const studio = z.strictObject({
   // Saved rooms may hold points that meet (from rounding in an earlier edit): they are cleaned above, then checked.
   for (const message of studioProblems(room)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });
 });
-const projectSchema = z.strictObject({
-  schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(wardrobe), studio: studio.optional(), maxReach: z.number().min(100).max(250).optional(),
-}).superRefine((project, context) => {
-  const ids = new Set<string>([project.id]);
-  const cabinetIds = new Set<number>();
-  const check = (entity: { id: string }) => {
-    if (ids.has(entity.id)) context.addIssue({ code: 'custom', message: `Duplicate entity ID: ${entity.id}` });
-    ids.add(entity.id);
-  };
-  for (const cabinet of project.wardrobes) {
-    check(cabinet);
-    if(cabinet.editorLayout){
-      const id=cabinet.editorLayout.cabinetId;
-      if(cabinetIds.has(id)) context.addIssue({code:'custom',message:'Duplicate editor cabinet ID'});
-      cabinetIds.add(id);
+const schemaCache = new WeakMap<KnownItems, { project: z.ZodType<ProjectDocument>; stored: z.ZodType<StoredProject> }>();
+
+function schemasFor(known: KnownItems) {
+  const existing = schemaCache.get(known);
+  if (existing) return existing;
+  const project = z.strictObject({
+    schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(known)),
+    studio: studio.optional(), maxReach: z.number().min(100).max(250).optional(),
+  }).superRefine((doc, context) => {
+    const ids = new Set<string>([doc.id]);
+    const cabinetIds = new Set<number>();
+    const check = (entity: { id: string }) => {
+      if (ids.has(entity.id)) context.addIssue({ code: 'custom', message: `Duplicate entity ID: ${entity.id}` });
+      ids.add(entity.id);
+    };
+    for (const cabinet of doc.wardrobes) {
+      check(cabinet);
+      if (cabinet.editorLayout) {
+        const cabId = cabinet.editorLayout.cabinetId;
+        if (cabinetIds.has(cabId)) context.addIssue({ code: 'custom', message: 'Duplicate editor cabinet ID' });
+        cabinetIds.add(cabId);
+      }
+      for (const bay of cabinet.sections) {
+        check(bay);
+        bay.items.forEach(check);
+        bay.dividers.forEach(check);
+      }
     }
-    for (const bay of cabinet.sections) {
-      check(bay);
-      bay.items.forEach(check);
-      bay.dividers.forEach(check);
-    }
-  }
-});
-const storedSchema = z.strictObject({
-  document: projectSchema,
-  revision: z.number().int().positive(),
-  updatedAt: z.iso.datetime(),
-});
+  }) as unknown as z.ZodType<ProjectDocument>;
+  const stored = z.strictObject({
+    document: project,
+    revision: z.number().int().positive(),
+    updatedAt: z.iso.datetime(),
+  }) as unknown as z.ZodType<StoredProject>;
+  const entry = { project, stored };
+  schemaCache.set(known, entry);
+  return entry;
+}
 
 /** Add explicit sequential migrations here when schemaVersion 2 is introduced.
  * Unknown versions are rejected, never silently reset or written over.
  * This validates persisted shape; geometry rules belong in the domain layer.
  */
-export function parseProject(value: unknown): ProjectDocument {
+export function parseProject(value: unknown, known: KnownItems = platformKnownItems()): ProjectDocument {
   // Designs saved by the reverted fixtures build (version 3) open with what this editor can build of them.
-  return projectSchema.parse(withoutRetiredFixtures(value));
+  return schemasFor(known).project.parse(withoutRetiredFixtures(value));
 }
 
-export function parseStoredProject(value: unknown): StoredProject {
+export function parseStoredProject(value: unknown, known: KnownItems = platformKnownItems()): StoredProject {
   const stored = value !== null && typeof value === 'object' && 'document' in value ? { ...value, document: withoutRetiredFixtures(value.document) } : value;
-  return storedSchema.parse(stored);
+  return schemasFor(known).stored.parse(stored);
 }
 
-export function serializeProject(project: ProjectDocument): string {
-  return JSON.stringify(parseProject(project), null, 2);
+export function serializeProject(project: ProjectDocument, known: KnownItems = platformKnownItems()): string {
+  return JSON.stringify(parseProject(project, known), null, 2);
 }
 
-export function deserializeProject(json: string): ProjectDocument {
-  return parseProject(JSON.parse(json) as unknown);
+export function deserializeProject(json: string, known: KnownItems = platformKnownItems()): ProjectDocument {
+  return parseProject(JSON.parse(json) as unknown, known);
 }

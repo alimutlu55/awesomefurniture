@@ -3,6 +3,8 @@ import { createBrowserDrafts } from '../infrastructure/persistence/browser-draft
 import { loadPublicSession, SupabaseProjectRepository } from '../infrastructure/supabase/project-repository';
 import { resolveSupabaseProject } from '../infrastructure/supabase/project-config';
 import { handOver, refreshGuest, type Handover } from '../infrastructure/account/guest-handover';
+import { activeCatalog } from '../domain/catalog/active-catalog';
+import { knownItems } from '../domain/catalog/known-items';
 import { createProject, type ProjectDocument } from '../domain/project/project';
 import type { SessionDraft } from '../application/projects/session-autosave';
 import { authCaptchaOptions } from '../infrastructure/account/auth-captcha';
@@ -31,15 +33,16 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
     user = navigator.locks
       ? await navigator.locks.request('wardrobe-identity', identity) : await identity();
   } catch { warning = 'Cloud saving is unavailable. Your design can still be edited in this browser.'; }
-  const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage) : { status: 'none' };
+  const known = knownItems(activeCatalog());
+  const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, fetch, known) : { status: 'none' };
   // Another tab signed in or out: this one stops saving as the old identity and reloads (src/app/account-platform.ts).
   let switched = false;
   client?.auth.onAuthStateChange((event, session) => {
     if (user && (session?.user.id ?? null) !== user.id) switched = true;
     if (event === 'TOKEN_REFRESHED' && session?.user.is_anonymous) refreshGuest(localStorage, session);
   });
-  const repository = client && user ? new SupabaseProjectRepository(client, user.id) : null;
-  const drafts = createBrowserDrafts(localStorage, user?.id ?? 'guest');
+  const repository = client && user ? new SupabaseProjectRepository(client, user.id, known) : null;
+  const drafts = createBrowserDrafts(localStorage, user?.id ?? 'guest', known);
   const hasInline = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
   const requestedId = hasInline ? null : url.searchParams.get('session') ?? url.searchParams.get('project');
   let draft: SessionDraft | null = null;
@@ -67,7 +70,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
       } catch { /* a new design opens instead */ }
     }
     if (!draft && user) {
-      const guest = createBrowserDrafts(localStorage, 'guest').read();
+      const guest = createBrowserDrafts(localStorage, 'guest', known).read();
       if (guest) draft = { document: { ...guest.document, id: crypto.randomUUID() }, expectedRevision: null };
     }
   }
@@ -87,7 +90,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
       await restore();
     } else if (!draft) {
       try {
-        const shared = await loadPublicSession(client, requestedId);
+        const shared = await loadPublicSession(client, requestedId, known);
         // The recipient sees the shared design but edits an independently owned session.
         draft = { document: {
           ...shared.document, id: crypto.randomUUID(), name: shared.document.name.slice(0, 113) + ' · Copy',

@@ -1,0 +1,35 @@
+import { z } from 'zod';
+import type { CollectionKey } from '../../domain/catalog/collections-section';
+import type { KnownItems } from '../../domain/catalog/known-items';
+import type { TargetZone } from '../../domain/materials/decor-types';
+
+export interface CollectionIdOptions {
+  readonly zone?: TargetZone;
+  readonly message?: string | ((input: unknown) => string);
+}
+
+/**
+ * Validates a saved-design id against a resolved catalog's known items for one collection.
+ * For `materials` with a `zone`, also checks that the known material allows that zone.
+ */
+export function collectionId<T extends string = string>(
+  known: KnownItems,
+  collection: CollectionKey,
+  options: CollectionIdOptions = {},
+): z.ZodType<T> {
+  const { zone, message } = options;
+  const check = (id: string): boolean => {
+    if (!known.has(collection, id)) return false;
+    if (collection === 'materials' && zone !== undefined) {
+      return known.get('materials', id)?.item.allowedZones.includes(zone) ?? false;
+    }
+    return true;
+  };
+  const fallback = collection === 'materials' && zone !== undefined
+    ? `Unknown or incompatible ${zone} board SKU`
+    : `Unknown ${collection} id`;
+  const error = typeof message === 'function'
+    ? (issue: { input?: unknown }) => message(issue.input)
+    : () => message ?? fallback;
+  return z.string().refine(check, { error }) as unknown as z.ZodType<T>;
+}

@@ -511,23 +511,15 @@
       "ANGLE_CUT_KINDS"
     ],
     "src/infrastructure/serialization/design-spec-codec.ts": [
-      "finish",
-      "kind@2",
       "shape@2"
     ],
     "src/infrastructure/serialization/fronts-schema.ts": [
       "build",
       "carriage",
-      "hingeKind",
-      "overlay",
-      "reveal",
-      "style"
+      "reveal"
     ],
     "src/infrastructure/serialization/materials-schema.ts": [
-      "frontProfile",
-      "handleFinish",
-      "handleKind",
-      "internalAccessoryFinish"
+      "frontProfile"
     ],
     "src/infrastructure/serialization/project-codec.ts": [
       "back",
@@ -537,10 +529,8 @@
       "finish",
       "joints",
       "kindEnum",
-      "piecePreset",
       "product",
-      "template",
-      "unit"
+      "template"
     ],
     "src/infrastructure/serialization/sketch-schema.ts": [
       "fill",

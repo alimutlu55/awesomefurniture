@@ -2,20 +2,25 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Json } from './database.types';
 import { ProjectConflictError } from '../../application/ports/project-repository';
 import type { ProjectRepository, StoredProject } from '../../application/ports/project-repository';
+import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../domain/project/project';
 import { parseProject, parseStoredProject } from '../serialization/project-codec';
 
 const fields = 'document,revision,updated_at';
-function record(row: { document: unknown; revision: number; updated_at: string }): StoredProject {
-  return parseStoredProject({ document: row.document, revision: row.revision, updatedAt: new Date(row.updated_at).toISOString() });
+function record(row: { document: unknown; revision: number; updated_at: string }, known: KnownItems): StoredProject {
+  return parseStoredProject({ document: row.document, revision: row.revision, updatedAt: new Date(row.updated_at).toISOString() }, known);
 }
-function payload(document: ProjectDocument): Json {
-  const value = JSON.stringify(parseProject(document));
+function payload(document: ProjectDocument, known: KnownItems): Json {
+  const value = JSON.stringify(parseProject(document, known));
   if (new TextEncoder().encode(value).length > 2 * 1024 * 1024) throw new Error('Design exceeds the 2 MiB save limit.');
   return JSON.parse(value) as Json;
 }
 export class SupabaseProjectRepository implements ProjectRepository {
-  constructor(private readonly client: SupabaseClient<Database>, private readonly ownerId: string) {}
+  constructor(
+    private readonly client: SupabaseClient<Database>,
+    private readonly ownerId: string,
+    private readonly known: KnownItems = platformKnownItems(),
+  ) {}
 
   async list() {
     const records = new Map<string, { id: string; name: string; revision: number; updatedAt: string }>();
@@ -34,18 +39,18 @@ export class SupabaseProjectRepository implements ProjectRepository {
     const { data, error } = await this.client.from('design_sessions').select(fields)
       .eq('id', id).eq('owner_id', this.ownerId).is('deleted_at', null).maybeSingle();
     if (error) throw new Error(error.message);
-    return data ? record(data) : null;
+    return data ? record(data, this.known) : null;
   }
   async save(document: ProjectDocument, expectedRevision: number | null) {
     const query = expectedRevision === null
-      ? this.client.from('design_sessions').insert({ id: document.id, owner_id: this.ownerId, document: payload(document) })
-      : this.client.from('design_sessions').update({ document: payload(document) })
+      ? this.client.from('design_sessions').insert({ id: document.id, owner_id: this.ownerId, document: payload(document, this.known) })
+      : this.client.from('design_sessions').update({ document: payload(document, this.known) })
         .eq('id', document.id).eq('owner_id', this.ownerId).eq('revision', expectedRevision).is('deleted_at', null);
     const { data, error } = await query.select(fields).maybeSingle();
     if (error?.code === '23505') throw new ProjectConflictError();
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
-    return record(data);
+    return record(data, this.known);
   }
   async delete(id: string, expectedRevision: number) {
     const { data, error } = await this.client.from('design_sessions').update({ deleted_at: new Date().toISOString() })
@@ -58,14 +63,14 @@ export class SupabaseProjectRepository implements ProjectRepository {
       .eq('id', id).eq('owner_id', this.ownerId).eq('revision', revision).is('deleted_at', null).select(fields).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
-    return record(data);
+    return record(data, this.known);
   }
 }
 
-export async function loadPublicSession(client: SupabaseClient<Database>, id: string) {
+export async function loadPublicSession(client: SupabaseClient<Database>, id: string, known: KnownItems = platformKnownItems()) {
   const { data, error } = await client.from('design_sessions').select(`${fields},owner_id`)
     .eq('id', id).eq('visibility', 'public').is('deleted_at', null).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('This shared session is private, removed, or unavailable.');
-  return { ...record(data), ownerId: data.owner_id };
+  return { ...record(data, known), ownerId: data.owner_id };
 }
