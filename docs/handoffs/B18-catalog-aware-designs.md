@@ -7,9 +7,13 @@ You are picking up the first task of the pilot (M2: B18 → B19 → B21 → B35)
 Today the saved-design codec checks every material, finish, handle, hinge, front style, overlay, unit and preset id
 against lists compiled into the app (`decorCatalog`, `HANDLE_FINISHES`, `FRONT_STYLES`…), so an id a business adds
 itself would be refused when a design is saved or opened. This task makes the codec check each id that belongs to a
-**collection** against the **known** items of the catalog it is given. A design also records which business's catalog
-it was made with, so that B19 (own materials) and B21 (own hardware) only have to register their items. For the public
-app nothing changes: its catalog knows exactly today's items.
+**collection** against the **known** items of the catalog it is given, so that B19 (own materials) and B21 (own
+hardware) only have to register their items. For the public app nothing changes: its catalog knows exactly today's
+items.
+
+**Businesses are isolated.** A design is only ever opened under the business it was made with: B38 stores
+`business_id` on each design, lists only that business's designs and keeps shared links on their own host. So this
+task does **not** handle opening one business's design under another, and the design file records no catalog.
 
 Background, in this order:
 1. `CLAUDE.md`: commands, layers, guards, how we work.
@@ -42,8 +46,7 @@ difference and report it.
 - The hashes in `tests/fixtures/editor-baseline.json` (`editor.html`, `editor.css`, `wardrobe-planner.js`). The
   notice below uses the existing toast or notify port, not new markup.
 - Golden output, buildability, assembly-plan and engine tests, and every B01–B45 test.
-- **The saved format stays `schemaVersion: 1`.** The new `catalog` field is optional, and a file without it is a
-  public-app design.
+- **The saved format stays `schemaVersion: 1`**, with no new field.
 
 ## What exists today (verified at `f90158e`)
 
@@ -110,48 +113,26 @@ difference and report it.
      if one exists. A test proves that a field bound to a collection accepts a test-bound own id and refuses an id no
      catalog knows.
 
-3. **A design records its catalog.**
-   - `ProjectDocument` gains `catalog?: { business: string; revision?: string }`, round-tripped by `editor-mapper.ts`
-     and the codec.
-   - It is written when a design is saved under a business. Leave it absent for the public business, so public files
-     stay byte for byte as today.
-   - `revision` stays undefined until B35 or B38 supply one through `CatalogSource` (add `revision?: string` there).
-   - Reading a design without `catalog` means `PUBLIC_BUSINESS`.
+3. **An id no catalog knows is refused**, as today, with the field path. With businesses isolated (B38) and items
+   only ever retired, never removed (decision 4), this only happens to a damaged file.
 
-4. **Opening a design made with another catalog.**
-   - When a design's `catalog.business` differs from the installed business, or it holds ids this catalog does not
-     know, the pure function `adoptDesign(project, known, catalog)` (in `src/application/projects/`) returns
-     `{ project, replacements: [{ path, collection, from, to }] }`.
-   - Each unknown id is replaced by the catalog's default for that slot and kind (`defaultFor`). Where no slot
-     applies, the collection's first offered item.
-   - The editor opens that **copy** under a new id and shows one notice through the existing notify port: "Made with
-     another studio: N items were replaced", with the list in the notice's details. The original stored design is
-     never overwritten.
-
-   This replaces the plan's read-only mode. The editor has no read-only mode to reuse, and B38 already keeps a shared
-   design on its own business's host. Correct the B18 section of the plan to say so.
-
-   A design whose catalog is unknown (a deleted business) is treated the same way.
-
-5. **Retired items.** They are known, so they load, render and draw. They are not offered, so no picker shows them.
+4. **Retired items.** They are known, so they load, render and draw. They are not offered, so no picker shows them.
    - Add `checkRetirement(previous, next)` in `src/domain/catalog/retirement.ts`. It is pure and compares two
      resolved catalogs. Every item that `previous` offered must be offered or retired in `next`. Otherwise there is a
      problem naming the collection and id.
    - B37/B41 call it on publish. Here it is a function with tests only.
 
-6. **No business-specific code** (B06):
-   - Nothing compares `catalog.business` with a literal. The only comparison is with the installed catalog's
-     business.
+5. **No business-specific code** (B06):
+   - Nothing compares a business id with a literal.
    - Own ids keep the `b:<business>:<id>` form made by `ownItemId`, and only `src/domain/catalog/` builds or parses
      them.
 
-7. **Commits, in order:**
+6. **Commits, in order:**
    - (a) `knownItems` and `platformKnownItems`, with tests;
    - (b) the codec takes `known`, bound fields through `collectionId`, callers pass it, with no behaviour change (all
      existing codec tests green);
-   - (c) `catalog` on the design and `adoptDesign` with the notice;
-   - (d) `checkRetirement`;
-   - (e) docs.
+   - (c) `checkRetirement`;
+   - (d) docs.
 
 ## Tests
 
@@ -163,8 +144,6 @@ difference and report it.
   - **Unknown ids:** the public lookup refuses that design with the field path.
   - **Retired items:** a retired material still loads, renders and appears in `pieceBoards`, but is not in
     `offered`.
-  - **Adopting a design:** `adoptDesign` on that design under the public catalog replaces `b:joinery:oak` with the
-    public carcass default and lists it. The original document is unchanged (deep-equal before and after).
   - **`checkRetirement`:** dropping a previously offered item without retiring it is a problem; retiring it is fine.
 - Existing: `editor-migration.test.ts`, `fronts-saving.test.ts`, `business-profile*.test.ts`, `resolve-catalog.test.ts`,
   `configurability.test.ts`, `golden.test.ts`, the design-spec and agent-api tests.
@@ -173,14 +152,12 @@ difference and report it.
 
 - `docs/business-studios.md`, a "Saved designs and their catalog" section:
   - what the codec checks against;
-  - the `catalog` field;
-  - what happens when a design from another catalog is opened;
+  - why a design is never opened under another business (B38);
   - retirement.
 - `docs/adding-a-collection.md`: a field in the saved format that holds an id of a collection uses `collectionId`,
   never a compiled enum.
 - `docs/multi-tenant-tasks.md`:
   - B18's status line "As built";
-  - the corrected open-as-copy decision;
   - any place the code disagreed.
 
 ## Verify
@@ -195,6 +172,5 @@ In the pull request:
 - every codec field you bound, with its collection;
 - the ratchet rows removed;
 - each caller that now passes `known`;
-- what `adoptDesign` replaces when no slot applies;
 - where the code disagreed with this handoff;
 - what you did not verify.

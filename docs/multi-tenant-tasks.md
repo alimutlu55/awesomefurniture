@@ -1020,19 +1020,15 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
   calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
   fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B13; `joints`, `back` B26; `template`,
   `shape` B24; `basketStyle` B21).
-- Designs record `catalog: { business, revision? }` (optional; absent means `PUBLIC_BUSINESS`, so public files stay byte
-  for byte), round-tripped by `editor-mapper.ts`. `revision` stays empty until B35/B38 supply one.
+- Businesses are isolated: a design only ever opens under the business it was made with (B38 stores `business_id`,
+  lists and shares per host), so the design file records no catalog and nothing handles another business's design.
 - **Retire.** Retired items stay known and load, render and draw, but are not offered. A profile cannot drop an item an
   earlier published version offered unless it retires it (pure `checkRetirement` here; B37/B41 call it on publish).
-- A design from another business's catalog, or one holding ids this catalog does not know, opens as an **editable copy**
-  under a new id: `adoptDesign` replaces each unknown item with this business's default and the editor lists each
-  replacement in one "Made with another studio" notice. The stored original is never changed. (Changed from read-only:
-  the editor has no read-only mode, and B38 keeps a shared design on its own business's host.)
 
 **Acceptance criteria.**
 - [ ] Every existing fixture and golden loads and saves unchanged.
-- [ ] A design with a `b:joinery:` material (test-bound own item) saves and loads under `joinery`; under the public app
-      it opens as a copy that replaces it and says so, and the original is unchanged.
+- [ ] A design with a `b:joinery:` material (test-bound own item) saves and loads under `joinery`; the public lookup
+      refuses it with the field path.
 - [ ] A retired item loads, renders and draws but is not offered.
 
 **Verify.** `npm run check`; `editor-migration.test.ts`, `fronts-saving.test.ts`, new `catalog-codec.test.ts`.
