@@ -1,3 +1,5 @@
+import { optionalControl } from './editor-dom.js';
+
 interface ViewModePorts {
     dom: ReturnType<typeof import('./editor-dom').createEditorDom>;
     selectionState: ReturnType<typeof import('./selection-state.js').createSelectionState>;
@@ -67,7 +69,7 @@ export function createViewModes({ dom, selectionState, camera, inspector, shell,
         if (!allowStudio && mode === 'studio') return;
         if (selectionState.viewMode === mode) return;
         shell.closeDD();
-        const wizard = dom.document.querySelector<HTMLElement>(dom.selector('#wizard'));
+        const wizard = optionalControl(dom, '#wizard');
         if (wizard && !wizard.hidden) planner.closeWizard();
         selectionState.pendingStudioAction = null;
         selectionState.room = null;

@@ -1,4 +1,5 @@
 import { takeMobilePanel } from './mobile-panel-owner.js';
+import { optionalControl } from './editor-dom.js';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { mountMobileSheet } from './mobile-sheet.js';
 import { dropdowns } from './editor-dom.js';
@@ -19,8 +20,8 @@ export function openSceneAdd({ dom, inspector, shell }, context) {
  * chosen by tapping it. Keep the view: its facing wall decides where.
  * @param {import('./shell-bindings.ports').BindFurnitureButtonsPorts} ports */
 export function bindFurnitureButtons(ports) {
-    const { dom, camera, lifetime } = ports, { document } = dom;
-    const walls = document.querySelector(dom.selector('#walls-btn'));
+    const { dom, camera, lifetime } = ports;
+    const walls = optionalControl(dom, '#walls-btn');
     if (walls) lifetime.listen(walls, 'click', () => { openSceneAdd(ports, 'room'); camera.frameScene(); });
     lifetime.listen(dom.$('#add-furniture-btn'), 'click', () => openSceneAdd(ports, 'furniture'));
 }
@@ -193,7 +194,7 @@ export function bindResponsiveInspectors({ dom, inspector, model, lifetime, elem
     const { $, document, matchMedia } = dom;
     const desktop = matchMedia?.('(min-width:901px)') ?? { matches: false };
     const left = $('#left');
-    const wizardEl = document.querySelector(dom.selector('#wizard'));
+    const wizardEl = optionalControl(dom, '#wizard');
     const wizard = wizardEl?.querySelector('.wizard-shell');
     /** @type {Array<[HTMLElement, string, () => void]>} */
     const sheets = [

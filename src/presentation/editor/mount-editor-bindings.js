@@ -1,3 +1,4 @@
+import { optionalControl } from './editor-dom.js';
 import { takeMobilePanel } from './mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
@@ -277,7 +278,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     });
     const allowStudio = features.panel('studio');
     if (!allowStudio) {
-        document.querySelector(dom.selector('#walls-btn'))?.remove();
+        optionalControl(dom, '#walls-btn')?.remove();
         $('#pop2').querySelector('.room-add')?.remove();
     }
     planner2D = allowStudio && room ? createStudio2DPlanner({

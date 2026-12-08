@@ -1,3 +1,4 @@
+import { optionalControl } from './editor-dom.js';
 import { createPlannerState } from './planner-state.js';
 import { createShellState } from './shell-state.js';
 import { dismissMobileSheetExits } from './mobile-sheet-motion.js';
@@ -18,7 +19,8 @@ export function bindSceneReset({ dom, selectionState, interactionState, plannerS
         interactions.cancelMovement();
         interactionState.ptrs.clear();
         interactionState.panGesture = null;
-        if (!$('#wizard').hidden) planner.closeWizard();
+        const wizard = optionalControl(dom, '#wizard');
+        if (wizard && !wizard.hidden) planner.closeWizard();
         shell.closeDD();
         inspector.closeItemMenus();
         inspector.hidePop();

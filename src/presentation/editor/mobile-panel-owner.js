@@ -1,4 +1,4 @@
-import { dropdowns } from './editor-dom.js';
+import { dropdowns, optionalControl } from './editor-dom.js';
 import { dismissMobileSheetExits } from './mobile-sheet-motion.js';
 /** Every editor panel takes ownership of the same bottom editing surface. */
 /** @param {ReturnType<typeof import('./editor-dom.js').createEditorDom>} dom
@@ -17,7 +17,7 @@ export function takeMobilePanel(dom, panel) {
         other.hidden = true;
         $('#' + trigger).setAttribute('aria-expanded','false');
     }
-    const wizard = dom.document.querySelector(dom.selector('#wizard'));
+    const wizard = optionalControl(dom, '#wizard');
     if (wizard && panel !== wizard && !wizard.hidden) $('#close-wizard').click();
     dismissMobileSheetExits(app.getRootNode());
 }

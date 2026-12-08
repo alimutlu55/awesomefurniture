@@ -1,3 +1,4 @@
+import { optionalControl } from '../editor-dom.js';
 /** Undo, redo and edit keyboard shortcuts.
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./history.ports').BindUndoButtonPorts} ports */
@@ -14,7 +15,8 @@ export function bindRedoButton({ dom, inspector }) {
 export function bindEditShortcuts({ dom, inspector, selectionState, model, commands, lifetime }) {
     const { $, window } = dom;
     lifetime.listen(window, 'keydown', e => {
-        if (!(e.metaKey || e.ctrlKey) || e.altKey || !$('#wizard').hidden || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
+        const wizard = optionalControl(dom, '#wizard');
+        if (!(e.metaKey || e.ctrlKey) || e.altKey || (wizard && !wizard.hidden) || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) {
             return;
         }
         const k = e.key.toLowerCase();
