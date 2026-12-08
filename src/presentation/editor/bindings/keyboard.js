@@ -1,3 +1,4 @@
+import { optionalControl } from '../editor-dom.js';
 import { quarterTurnCabinet } from '../../../application/commands/cabinet-turn';
 import { cabinetPiece } from '../../../domain/pieces/pieces';
 import { MODS } from '../../../domain/wardrobe/catalog.js';
@@ -6,8 +7,8 @@ import { chosenLeaf } from '../selection-state.js';
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./keyboard.ports').BindEscapeKeyPorts} ports */
 export function bindEscapeKey({ dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime }) {
-    const { $, window, document } = dom;
-    const wizard = () => document.querySelector(dom.selector('#wizard'));
+    const { $, window } = dom;
+    const wizard = () => optionalControl(dom, '#wizard');
     lifetime.listen(window, 'keydown', e => {
         if (e.key === 'Escape') {
             if (interactionState.drag || interactionState.moveMode) {

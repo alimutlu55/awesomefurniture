@@ -1,3 +1,4 @@
+import { optionalControl } from './editor-dom.js';
 import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { createKitchenPlan } from './kitchen-plan';
 import { takeMobilePanel } from './mobile-panel-owner.js';
@@ -16,7 +17,7 @@ import { createLoadingState, createLoadingPlaceholder } from '../components/load
 export function createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track = () => {}, allowAutoDesign = piece => furnitureModule(piece).autoDesign }) {
     const kitchenPlan = createKitchenPlan({ $: dom.$, model });
     const { $, document } = dom;
-    const wizardEl = () => document.querySelector(dom.selector('#wizard'));
+    const wizardEl = () => optionalControl(dom, '#wizard');
     let ideasLoading;
     lifetime?.cleanup?.(() => ideasLoading?.stop());
     const planned = k => Math.ceil((model.activeCabinet().state.profile.needs[k] || 0) * (1 + (model.activeCabinet().state.profile.growth ?? 15) / 100) - 1e-9);
@@ -218,7 +219,7 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
         wizard.hidden = true;
         $('#app').classList.remove('auto-design-open');
         $('#app').inert = false;
-        (plannerState.wizardTrigger || document.querySelector(dom.selector('#launch-wizard')))?.focus();
+        (plannerState.wizardTrigger || optionalControl(dom, '#launch-wizard'))?.focus();
     }
     function storedNow(a) {
         const rows = /** @type {[string, number][]} */ (POSSESSION_KEYS.map(k => [PURPOSE[k], Math.floor(a.capacities[k] ?? 0)])).concat([['Seasonal boxes', Math.floor(a.capacities.seasonalBoxes)]]).filter(r => r[1] > 0);
