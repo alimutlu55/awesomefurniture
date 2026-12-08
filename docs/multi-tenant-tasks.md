@@ -265,7 +265,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B19 | Materials and their stock thicknesses | 3 | B18 | L | Done |
+| B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
 | B21 | Hardware: every type with variants, own products with geometry | 3 | B18 | L | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | — |
