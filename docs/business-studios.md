@@ -167,9 +167,23 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   mirror constructions outside `fronts`.
 - **Stocks grouped by code.** Each stock thickness stays its own item (preserving existing derived IDs such as
   `-worktop-38` and `-backing-6`). `stocksOf(items, id, zone?)` (`src/domain/materials/material-stocks.ts`) groups items
-  sharing `manufacturer`, `code` and `surfaceStructure`, sorted by `thicknessMm`. A business offers one board in several
+  sharing `manufacturer`, `code` and `surfaceStructure` (`sameBoardStock`), sorted by `thicknessMm`. A business offers one board in several
   thicknesses by declaring several own items with the same supplier, code and surface, or adds a thickness to a platform
   board by matching its maker, code and surface.
+- **Stock-backed board thicknesses (B08).** `carcassThickness`, `shelfThickness` and `drawerThickness` (`src/domain/make/board-parameters.ts`)
+  apply to wardrobes, storage pieces and kitchen cabinets (excluding fixtures and installation slabs), saved in whole millimetres
+  under `construction.panelThicknessMm`, `construction.shelfThicknessMm` and `construction.drawerThicknessMm`. When
+  offered material items are supplied (`ParameterAssignContext.materials`, passed by `stampNewPiece` and stock-backed
+  material edits in `src/domain/make/board-stock-selection.ts`), assigning a thickness swaps the zone's SKU within the
+  same board family (`stocksOf`) after B07 hardware-range and fit checks pass, or rejects with `missing-stock`,
+  `outside-range` or `does-not-fit` leaving the original piece intact. A shelf thickness that differs from the carcass
+  saves its SKU in `materials.shelfDecorId` (checked by `materialsSchemaFor` with `collectionId(known, 'materials', { zone: 'carcass' })`
+  and `sameBoardStock`) and attaches it to `Board.decorId`. Carcass stock swaps keep `frontDecorId` and `backingDecorId`
+  unchanged (unlinking `linkedDecors` when carcass and front SKUs differ); changing a material on a piece with saved
+  thicknesses validates every affected board role together (`applyBoardMaterial`).
+- **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
+  Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
+  with their own board geometry and later changes to studio defaults never restamp saved pieces.
 - **Where files live (`assets`).** `CatalogSource.assets` supplies the business's URL prefix (ending in `/`, set by B35
   from the profile folder and B43 from storage). `resolveCollection` passes `{ asset(ref) }` into `ownItem.build`,
   mapping `asset:textures/oak.webp` to `<assets>textures/oak.webp` so every texture and swatch reader works unchanged.

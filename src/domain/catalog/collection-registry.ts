@@ -33,7 +33,7 @@ export interface CollectionSlot<T> {
   /** The id today's code gives a new piece of that kind, read from the new piece; undefined where the slot follows something else. */
   platformDefault(design: EditorDesign): string | undefined;
   /** Apply a default using the piece's finish or front rules. Absent until the piece can store the choice. */
-  assign?(design: EditorDesign, id: string): EditorDesign;
+  assign?(design: EditorDesign, id: string, item?: T): EditorDesign;
 }
 
 /** Helpers passed to `ownItem.build` when resolving a business's own items. */

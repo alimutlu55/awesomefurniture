@@ -73,7 +73,7 @@ export const CARCASS_THICKNESS = defineParameter({
     if (context?.materials) {
       const materials = { ...resolveMaterials(candidate) };
       const stock = resolveBoardStock(context.materials, materials.carcassDecorId, panelThicknessMm, 'carcass');
-      if (!stock.ok) {
+      if (stock.ok === false) {
         context.onReject?.(stock.reason, stock.message);
         return null;
       }
@@ -117,7 +117,7 @@ export const SHELF_THICKNESS = defineParameter({
     if (context?.materials) {
       const materials = { ...resolveMaterials(candidate) };
       const stock = resolveBoardStock(context.materials, materials.carcassDecorId, shelfThicknessMm, 'carcass');
-      if (!stock.ok) {
+      if (stock.ok === false) {
         context.onReject?.(stock.reason, stock.message);
         return null;
       }
@@ -150,7 +150,7 @@ export const DRAWER_THICKNESS = defineParameter({
       const materials = { ...resolveMaterials(candidate) };
       const currentId = materials.drawerDecorId ?? materials.carcassDecorId;
       const stock = resolveBoardStock(context.materials, currentId, drawerThicknessMm, 'drawers');
-      if (!stock.ok) {
+      if (stock.ok === false) {
         context.onReject?.(stock.reason, stock.message);
         return null;
       }

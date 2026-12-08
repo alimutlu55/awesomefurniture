@@ -258,7 +258,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Handoff ready |
+| B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `claude/biz-B08-board-thickness-domain`, 2026-12-08) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | — |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | — |
@@ -860,14 +860,16 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
   `fixedPanelThroughMm(design)` reading the piece's own carcass thickness.
 
 **Acceptance criteria.**
-- [ ] The migrated board-geometry paths no longer read `PANEL`. Reduce their ratchet entries. B09 removes
+- [x] The migrated board-geometry paths no longer read `PANEL`. Reduce their ratchet entries. B09 removes
       the remaining allowances outside the planner.
-- [ ] A kitchen base unit and a wardrobe in a 19 mm stock: `pieceBoards`, `buildModel` and `verifyPiece` give 19 mm
+- [x] A kitchen base unit and a wardrobe in a 19 mm stock: `pieceBoards`, `buildModel` and `verifyPiece` give 19 mm
       boards, internal widths follow, and the live check finds nothing.
-- [ ] Choosing a material that has no 19 mm stock in a 19 mm piece is refused with a clear message.
-- [ ] Goldens, buildability and engine tests pass without re-recording.
-- [ ] The same B07 screw rule gives a filler front minimum of 14 mm with an 18 mm carcass and 7 mm with a
+- [x] Choosing a material that has no 19 mm stock in a 19 mm piece is refused with a clear message.
+- [x] Goldens, buildability and engine tests pass without re-recording.
+- [x] The same B07 screw rule gives a filler front minimum of 14 mm with an 18 mm carcass and 7 mm with a
       25 mm carcass, using `fixedPanelThroughMm`.
+
+*As built:* Low-level board thickness readers (`savedCarcassThicknessMm`, `carcassThicknessMm`, `savedShelfThicknessMm`, `shelfThicknessMm`, `savedDrawerThicknessMm`, `drawerThicknessMm`, `hasCarcass`, `hasLegacyWholePieceStock`, and centimetre helpers) live in the leaf module `src/domain/make/board-values.ts` (re-exported by `carcass.ts`), and `furnitureKind` / `isKitchen` moved to `furniture-module.ts` so `carcass.ts`, `parameter-limits.ts` and `parameters.ts` remain acyclic. `CARCASS_THICKNESS` and `SHELF_THICKNESS` extend to kitchen cabinets (`base`, `upper`, `tall`) alongside the new `DRAWER_THICKNESS` (`construction.drawerThicknessMm`, `boards: ['drawer-box']`, filtering out 6 mm bottom `nail` and `drawerLock` limits in `parameter-limits.ts`). Stock-backed selection (`src/domain/make/board-stock-selection.ts`) resolves offered siblings via `stocksOf`, persists explicit shelf SKUs in `materials.shelfDecorId` (checked with `sameBoardStock`), unlinks `linkedDecors` when carcass and front SKUs diverge, and validates multi-role material changes together. `CollectionSlot.assign` passes the resolved catalog item from `stampNewPiece` so explicit catalogs work without global installation. `cabinet-boards.ts`, `kitchen-design.ts`, `kitchen-fronts.ts`, `drawings/fronts.ts` and `drawer-box.ts` build from the resolved thicknesses while preserving the 16 mm legacy kitchen shelf fallback, legacy whole-piece numeric overrides, and independent fronts/backing on stock-backed carcass selections. Covered by `parameter-board-thickness.test.ts` and `parameter-board-thickness-catalog.test.ts`.
 
 **Verify.** `npm run check`; new `parameter-board-thickness.test.ts`.
 

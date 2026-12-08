@@ -23,7 +23,10 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()): 
     for (const slot of slots) {
       if (!slot.assign || !collection.hasBusinessDefault(slot.key, kind)) continue;
       const id = collection.defaultFor(slot.key, kind);
-      if (id !== undefined) design = slot.assign(design, id);
+      if (id !== undefined) {
+        const assignSlot = slot.assign as (d: EditorDesign, itemId: string, item?: unknown) => EditorDesign;
+        design = assignSlot(design, id, collection.get(id)?.item);
+      }
     }
   }
 
