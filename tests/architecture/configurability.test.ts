@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { businessCodeIssues, knownBusinessIds } from '../../scripts/architecture/business-code.mjs';
+import { infrastructureCatalogIssues, moduleReferences, workerCatalogIssues } from '../../scripts/architecture/catalog-boundary.mjs';
+import { constantUseIssues, constantUseLines } from '../../scripts/architecture/constant-uses.mjs';
+import {
+  closedLists, constantClassificationIssues, domainPath, isConstructionFile, listClassificationIssues, numericExports, serializationPath,
+} from '../../scripts/architecture/configurability';
+import { parseSource, sourceFiles } from '../../scripts/architecture/source.mjs';
+import { platformEntries, type AnyCollection } from '../../src/domain/catalog/collection-registry';
+import { COLLECTIONS } from '../../src/domain/catalog/collections';
+import { PARAMETERS } from '../../src/domain/construction/parameters';
+import baseline from '../../scripts/architecture-baseline.json';
+import fixedConstants from '../../scripts/fixed-constants.json';
+import closedListEntries from '../../scripts/closed-lists.json';
+
+const businessIds = knownBusinessIds();
+const parameterKeys = new Set<string>(PARAMETERS.map(({ key }) => key));
+const collectionIds = new Map<string, ReadonlySet<string>>(COLLECTIONS.map((collection: AnyCollection) => [
+  collection.key, new Set(platformEntries(collection).map(({ id }) => id)),
+]));
+const plan = readFileSync('docs/multi-tenant-tasks.md', 'utf8');
+const taskIds = new Set([...plan.matchAll(/^### (B\d\d)\b/gm)].map(match => match[1]!));
+
+const catalogFile = 'src/domain/catalog/stamp.ts';
+const carcassFile = 'src/domain/wardrobe/carcass.ts';
+const schemaFile = 'src/infrastructure/serialization/fronts-schema.ts';
+
+test('business-specific comparisons and item IDs fail outside their allowed locations', () => {
+  for (const snippet of [
+    'catalog.business === PUBLIC_BUSINESS',
+    "catalog['business'] !== 'another-company'",
+    "'kitchen-studio' == studioId",
+    "switch (catalog.business) { case 'acme': break; }",
+    "switch (PUBLIC_BUSINESS) { case studioId: break; }",
+  ]) {
+    assert.match(businessCodeIssues(parseSource(catalogFile, snippet), businessIds).join('\n'), /Use profile data/);
+  }
+  for (const snippet of ["'b:acme:oak'", '`b:${business}:oak`']) {
+    assert.match(businessCodeIssues(parseSource('src/domain/materials/decor-types.ts', snippet), businessIds).join('\n'), /ownItemId/);
+    assert.deepEqual(businessCodeIssues(parseSource(catalogFile, snippet), businessIds), []);
+  }
+  for (const snippet of [
+    'business === undefined', "problem.path !== 'business'", 'design.catalog.business !== catalog.business',
+    "// catalog.business === 'acme'",
+  ]) {
+    assert.deepEqual(businessCodeIssues(parseSource(catalogFile, snippet), businessIds), []);
+  }
+});
+
+test('only app and design worker entry points can install the catalog', () => {
+  const installation = 'installCatalog(source);';
+  assert.match(businessCodeIssues(parseSource('src/presentation/editor/picker.ts', installation), businessIds).join('\n'), /Install in src\/app/);
+  for (const file of ['src/app/editor.ts', 'src/presentation/editor/planner-worker.ts', 'src/presentation/experience/spec-worker.ts']) {
+    assert.deepEqual(businessCodeIssues(parseSource(file, installation), businessIds), []);
+  }
+});
+
+test('the server Worker and infrastructure cannot read the active catalog', () => {
+  const worker = 'src/app/worker.ts';
+  const router = 'src/infrastructure/api/router.ts';
+  const stamp = 'src/domain/catalog/stamp.ts';
+  const catalog = 'src/domain/catalog/active-catalog.ts';
+  const references = (file: string, text: string) => moduleReferences(parseSource(file, text), () => assert.fail('Unexpected computed import'));
+  const graph = new Map([
+    [worker, references(worker, "import '../infrastructure/api/router.js';")],
+    [router, references(router, "export { stamp } from '../../domain/catalog/stamp';")],
+    [stamp, references(stamp, "import { activeCatalog } from './active-catalog.ts';")],
+    [catalog, []],
+  ]);
+  assert.match(workerCatalogIssues(graph).join('\n'),
+    /worker\.ts -> .*router\.ts -> .*stamp\.ts -> .*active-catalog\.ts.*Pass the catalog as a parameter/);
+  for (const text of [
+    "import type { Catalog } from './active-catalog';",
+    "import { type Catalog } from './active-catalog';",
+    "export { type Catalog } from './active-catalog';",
+  ]) {
+    graph.set(stamp, references(stamp, text));
+    assert.deepEqual(workerCatalogIssues(graph), []);
+  }
+  assert.match(infrastructureCatalogIssues(parseSource(router, 'activeCatalog()')).join('\n'), /Pass the catalog as a parameter/);
+  assert.deepEqual(infrastructureCatalogIssues(parseSource(stamp, 'activeCatalog()')), []);
+});
+
+test('the constant ratchet counts distinct identifier lines and excludes comments, strings and import/export declarations', () => {
+  const source = parseSource(carcassFile, [
+    'import {',
+    '  PANEL,',
+    "} from './catalog'; const x = PANEL + PANEL;",
+    "export { PANEL } from './catalog';",
+    '// PANEL',
+    "const label = 'PANEL';",
+    'const regex = /PANEL/;',
+    'const template = `PANEL ${PANEL} PANEL`;',
+  ].join('\n'));
+  const uses = constantUseLines(source);
+  assert.deepEqual([...uses], [['PANEL', new Set([3, 8])]]);
+  assert.match(constantUseIssues(carcassFile, uses, { PANEL: 1 }).join('\n'), /PANEL occurs on 2 lines, limit 1.*B08–B10/);
+  assert.deepEqual(constantUseIssues(carcassFile, uses, { PANEL: 2 }), []);
+});
+
+test('numeric exports require classification and planned entries cannot be added', () => {
+  const source = parseSource(carcassFile, [
+    'export const NEW_GAP = 3, X = OTHER;',
+    'export const DEPTH = (hardware.depth ?? 60) / 10;',
+    'export const RANGE = Object.freeze({ min: -2, values: [1, 2 * 3] });',
+    'export const MIXED = { min: 2, label: "mm" };',
+    'const LOCALLY_EXPORTED = 5, PRIVATE = 6;',
+    'export { LOCALLY_EXPORTED as EXPORTED };',
+  ].join('\n'));
+  assert.ok(isConstructionFile(carcassFile));
+  const exports = numericExports(source);
+  assert.deepEqual(exports, ['NEW_GAP', 'DEPTH', 'RANGE', 'LOCALLY_EXPORTED']);
+  assert.match(constantClassificationIssues(carcassFile, exports, {}, [], parameterKeys, taskIds).join('\n'),
+    /NEW_GAP: register a parameter or classify this export with a reason/);
+  assert.match(constantClassificationIssues(carcassFile, ['NEW_GAP'], {
+    NEW_GAP: { reason: { planned: 'B12' }, note: 'Fitting gap.' },
+  }, [], parameterKeys, taskIds).join('\n'), /planned constant added/);
+});
+
+test('closed schemas and lists of registered IDs require classification and collection entries cannot be added', () => {
+  const source = parseSource(schemaFile, [
+    "const schema = { style: z.enum(['slab', 'shaker']), side: z.union([z.literal('left'), z.literal('right')]) };",
+    'const tracks = z.union(TRACKS.map(t => z.literal(t)) as unknown as Tuple);',
+    "const options = ['full', 'inset'] as const;",
+    "type Layout = 'full' | 'inset';",
+  ].join('\n'));
+  const lists = closedLists(source, collectionIds);
+  assert.deepEqual(lists.map(({ key }) => key), ['style', 'side', 'tracks', 'options', 'Layout']);
+  assert.deepEqual(lists.filter(({ collections }) => collections.includes('front-overlays')).map(({ key }) => key), ['options', 'Layout']);
+  assert.match(listClassificationIssues(schemaFile, lists, {}, [], taskIds).join('\n'),
+    /style: use a registered collection or classify the list/);
+  assert.match(listClassificationIssues(schemaFile, lists, { style: { collection: 'front-styles', opens: 'B20' } }, [], taskIds).join('\n'),
+    /style: closed collection list added/);
+});
+
+test('construction exports and closed lists match the checked-in classifications', () => {
+  const files = new Set([
+    ...sourceFiles('src').filter(file => isConstructionFile(file) || file.startsWith(domainPath) || file.startsWith(serializationPath)),
+    ...Object.keys(fixedConstants), ...Object.keys(closedListEntries),
+  ]);
+  const errors = [];
+  for (const file of files) {
+    const source = parseSource(file, readFileSync(file, 'utf8'));
+    const exports = isConstructionFile(file) ? numericExports(source) : [];
+    errors.push(...constantClassificationIssues(file, exports, fixedConstants[file as keyof typeof fixedConstants] ?? {},
+      baseline.plannedConstants[file as keyof typeof baseline.plannedConstants] ?? [], parameterKeys, taskIds));
+    errors.push(...listClassificationIssues(file, closedLists(source, collectionIds), closedListEntries[file as keyof typeof closedListEntries] ?? {},
+      baseline.collectionLists[file as keyof typeof baseline.collectionLists] ?? [], taskIds));
+  }
+  assert.deepEqual(errors, [], errors.join('\n'));
+});

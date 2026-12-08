@@ -10,6 +10,9 @@
 //   5. No hand-written list of hardware kinds, e.g. ['confirmat','cam','dowel','hinge'].includes(k).
 //      Use HARDWARE, hardware(key), or hardwareByCategory(category) from src/domain/hardware/hardware-registry.ts.
 //   6. The domain layer has no HTML or UI copy markup. Build markup in src/presentation.
+//   7. No business comparisons or own-ID literals outside the catalog. Install only at entry points.
+//   8. Uses of legacy construction constants stay at or below their per-file baselines.
+//   The same baseline tracks planned numeric exports and closed collection lists in configurability.test.ts.
 //
 // Older code that predates a rule is listed in scripts/architecture-baseline.json with its current
 // count. A listed file may never get worse; when you improve it, lower or remove its entry. Never
@@ -18,7 +21,10 @@
 //   node scripts/check-architecture.mjs           check
 //   node scripts/check-architecture.mjs --report  also list every counted occurrence
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join } from 'node:path';
+import { businessCodeIssues, knownBusinessIds } from './architecture/business-code.mjs';
+import { constantUseIssues, constantUseLines } from './architecture/constant-uses.mjs';
+import { parseSource, sourceFiles } from './architecture/source.mjs';
 
 const MAX_LINES = 400, MAX_LINE = 240;
 const ROOT = 'src', REGISTRY_FILES = new Set(['src/domain/wardrobe/fittings.ts', 'src/domain/wardrobe/possessions.ts', 'src/domain/wardrobe/purposes.ts', 'src/domain/make/make-construction.ts',
@@ -26,9 +32,8 @@ const ROOT = 'src', REGISTRY_FILES = new Set(['src/domain/wardrobe/fittings.ts',
 const baseline = JSON.parse(readFileSync('scripts/architecture-baseline.json', 'utf8'));
 const report = process.argv.includes('--report');
 
-const files = (function walk(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(join(dir, e.name)) : /\.(js|ts)$/.test(e.name) && !e.name.endsWith('.d.ts') ? [join(dir, e.name)] : []);
-})(ROOT).map(f => relative('.', f).split(sep).join('/'));
+const files = sourceFiles(ROOT);
+const businessIds = knownBusinessIds();
 
 const kinds = [...readFileSync('src/domain/wardrobe/fittings.ts', 'utf8').matchAll(/^ {2}\{ key: '([a-z]+)'/gm)].map(m => m[1]);
 const possessions = [...readFileSync('src/domain/wardrobe/possessions.ts', 'utf8').matchAll(/key: '([a-z]+)', label:/g)].map(m => m[1]);
@@ -46,8 +51,8 @@ const RULES = {
   domainMarkup: { what: 'HTML markup in the domain layer', fix: 'Build markup in src/presentation; the domain returns data.' },
 };
 
-function measure(file) {
-  const text = readFileSync(file, 'utf8'), lines = text.split('\n'), found = {};
+function measure(file, text) {
+  const lines = text.split('\n'), found = {};
   const add = (rule, line, detail) => (found[rule] ??= []).push(`${file}:${line} ${detail}`);
   if (lines.length > MAX_LINES) add('fileLines', lines.length, `${lines.length} lines`);
   lines.forEach((l, i) => { if (l.length > MAX_LINE) add('longLines', i + 1, `${l.length} characters`); });
@@ -71,7 +76,20 @@ function measure(file) {
 const errors = [];
 let listed = 0;
 for (const file of files) {
-  const found = measure(file);
+  const text = readFileSync(file, 'utf8');
+  const source = parseSource(file, text);
+  errors.push(...businessCodeIssues(source, businessIds));
+  const uses = constantUseLines(source);
+  const limits = baseline.constantUses?.[file];
+  errors.push(...constantUseIssues(file, uses, limits));
+  for (const [name, lines] of uses) {
+    if (report) for (const line of lines) console.log(`  constantUses: ${file}:${line} ${name}`);
+    if (limits?.[name]) listed++;
+  }
+
+  // Keep the original size and handwritten-list rules scoped to implementation .js and .ts files.
+  if (!/\.(js|ts)$/.test(file) || file.endsWith('.d.ts')) continue;
+  const found = measure(file, text);
   for (const [rule, items] of Object.entries(found)) {
     const allowed = baseline[rule]?.[file] ?? 0, count = rule === 'fileLines' ? Number(items[0].split(' ')[1]) : items.length;
     if (report) items.forEach(i => console.log(`  ${rule}: ${i}`));
@@ -81,9 +99,10 @@ for (const file of files) {
     errors.push(`${file}: ${amount}. ${RULES[rule].fix}\n    ${items.slice(0, 3).join('\n    ')}`);
   }
 }
+const existingFiles = new Set(files);
 for (const [rule, entries] of Object.entries(baseline)) {
   if (rule.startsWith('_')) continue;
-  for (const file of Object.keys(entries)) if (!files.includes(file)) errors.push(`scripts/architecture-baseline.json lists ${file} under ${rule}, but it does not exist. Remove the entry.`);
+  for (const file of Object.keys(entries)) if (!existingFiles.has(file)) errors.push(`scripts/architecture-baseline.json lists ${file} under ${rule}, but it does not exist. Remove the entry.`);
 }
 if (errors.length) {
   console.error(`Architecture check failed:\n\n${errors.join('\n\n')}\n\nSee the rules at the top of scripts/check-architecture.mjs and in CLAUDE.md.`);

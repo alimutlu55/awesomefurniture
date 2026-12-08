@@ -111,3 +111,26 @@ these inherited settings. A standalone filler or end panel takes the business's 
 parameter defaults. A plinth default changes the height of a standalone filler. An end panel has no plinth. The public
 catalog returns the original design unchanged. A saved piece supplies its own values to the editor and model, so later
 profile default changes affect future pieces.
+
+
+## Guards
+
+`npm run check` enforces four configurability rules.
+
+- **Studio isolation.** Business choices come from the profile and resolved catalog. Construct own item IDs with
+  `ownItemId` in the catalog module. Install the active catalog at app or design-worker entry points. Pass the
+  catalog explicitly to server and infrastructure code so each request can use its own catalog.
+- **Legacy construction constants.** The architecture check counts lines naming each tracked identifier per file.
+  A read that exceeds its allowance fails and names the task that moves it to piece construction.
+- **Exported construction numbers.** Register a parameter for a business choice and record its fallback source
+  with `{ "reason": { "parameter": "<key>" } }` in `scripts/fixed-constants.json`. For a fixed number, give its reason
+  and a note. The supported reasons are `maths`, `physics`, `unit`, `platform-proven-limit` and `not-construction`.
+  Existing values awaiting migration record the plan task under `reason.planned` and explain the choice in a note.
+- **Closed lists.** A list a business could narrow or extend belongs in a registry. Read choices from the registry
+  and let saved designs carry catalog item IDs. For a list that describes platform geometry or a format
+  discriminator, explain its purpose under `platform` in `scripts/closed-lists.json`. Legacy lists awaiting migration
+  record `collection` and the plan task under `opens`.
+
+`scripts/architecture-baseline.json` holds the allowances for all three ratchets. Lower or remove an allowance
+as a use disappears. Planned constants and closed collection entries can only be removed. Remove stale
+classifications when the export or list goes away.

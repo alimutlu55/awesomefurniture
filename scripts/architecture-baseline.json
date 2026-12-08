@@ -72,5 +72,482 @@
   },
   "possessionLists": {
     "src/domain/planner/wardrobe-planner.js": 1
+  },
+  "constantUses": {
+    "src/app/agent-api.ts": {
+      "FRONT_REVEALS_MM": 1
+    },
+    "src/application/commands/accordion-shelves.ts": {
+      "PANEL": 1
+    },
+    "src/application/commands/design-commands.ts": {
+      "PANEL": 1
+    },
+    "src/application/commands/kitchen-commands.ts": {
+      "PANEL": 1
+    },
+    "src/application/commands/kitchen-construction.ts": {
+      "PANEL": 1
+    },
+    "src/application/commands/kitchen-fit-commands.ts": {
+      "PANEL": 1
+    },
+    "src/application/commands/layout-commands.ts": {
+      "PANEL": 1
+    },
+    "src/application/commands/section-change-plan.ts": {
+      "PANEL": 4
+    },
+    "src/application/commands/sliding-commands.ts": {
+      "MIN_HANGING_DEPTH": 3
+    },
+    "src/application/projects/editor-mapper.ts": {
+      "PANEL": 2
+    },
+    "src/application/projects/image-design-specification.ts": {
+      "PANEL": 1,
+      "PLINTH": 1
+    },
+    "src/domain/drawings/appliance-setout.ts": {
+      "PANEL": 2
+    },
+    "src/domain/drawings/cabinet-boards.ts": {
+      "PANEL": 1
+    },
+    "src/domain/drawings/construction-details.ts": {
+      "BACK_PANEL": 1,
+      "FITTING_SETBACK": 1,
+      "PANEL": 4,
+      "PARTITION_SETBACK": 4,
+      "PLINTH": 1
+    },
+    "src/domain/drawings/cutting-list.ts": {
+      "STOCK": 2
+    },
+    "src/domain/drawings/fronts.ts": {
+      "PANEL": 2,
+      "RAIL_DROP": 1
+    },
+    "src/domain/drawings/manufacturing-rules/hanging-depth.ts": {
+      "MIN_HANGING_DEPTH": 2
+    },
+    "src/domain/drawings/manufacturing-rules/stock-size.ts": {
+      "STOCK": 2
+    },
+    "src/domain/drawings/piece-front.ts": {
+      "PANEL": 1
+    },
+    "src/domain/engine/catalog/quote.ts": {
+      "STOCK": 1
+    },
+    "src/domain/engine/passport.ts": {
+      "STOCK": 1
+    },
+    "src/domain/engine/physics/structure.ts": {
+      "PANEL": 1
+    },
+    "src/domain/geometry/shared-board-spans.ts": {
+      "PANEL": 4
+    },
+    "src/domain/geometry/wardrobe-rules/clearances.js": {
+      "RAIL_DROP": 1
+    },
+    "src/domain/geometry/wardrobe-rules/sliding-access.ts": {
+      "INNER_FRONT_REVEAL": 1,
+      "PANEL": 3
+    },
+    "src/domain/kitchen/cabinet-lighting.ts": {
+      "PANEL": 3
+    },
+    "src/domain/kitchen/end-panels.ts": {
+      "PANEL": 3
+    },
+    "src/domain/kitchen/installation-parts.ts": {
+      "PANEL": 1
+    },
+    "src/domain/kitchen/kitchen-design.ts": {
+      "PANEL": 1
+    },
+    "src/domain/kitchen/kitchen-fronts.ts": {
+      "PANEL": 4
+    },
+    "src/domain/kitchen/kitchen-runs.ts": {
+      "PANEL": 1
+    },
+    "src/domain/make/back-construction.ts": {
+      "BACK_REAR_LIP": 1
+    },
+    "src/domain/make/board-stock.ts": {
+      "PANEL": 1
+    },
+    "src/domain/make/drawer-box.ts": {
+      "PANEL": 1
+    },
+    "src/domain/make/make-cut-layout.ts": {
+      "STOCK": 1
+    },
+    "src/domain/make/make-hardware.ts": {
+      "SYSTEM_LINE": 4
+    },
+    "src/domain/make/stock-sheet.ts": {
+      "STOCK": 2
+    },
+    "src/domain/planner/bay-ceilings.ts": {
+      "PANEL": 3,
+      "PLINTH": 1
+    },
+    "src/domain/planner/daily-storage-composer.ts": {
+      "PANEL": 1,
+      "PLINTH": 1
+    },
+    "src/domain/planner/selection-config.ts": {
+      "PANEL": 2,
+      "PLINTH": 1
+    },
+    "src/domain/planner/wardrobe-composer.ts": {
+      "PANEL": 2,
+      "PLINTH": 2
+    },
+    "src/domain/planner/wardrobe-planner.js": {
+      "FLOOR_CLEAR": 3,
+      "FOLD_T": 2,
+      "LIFT_TRAVEL": 3,
+      "PANEL": 7,
+      "PLINTH": 1,
+      "RAIL_DROP": 2
+    },
+    "src/domain/sketch/sketch-design.ts": {
+      "PANEL": 2
+    },
+    "src/domain/sketch/sketch-read.ts": {
+      "PANEL": 6
+    },
+    "src/domain/sketch/sketch.ts": {
+      "PANEL": 2
+    },
+    "src/domain/studio/studio-fit.ts": {
+      "PANEL": 6
+    },
+    "src/domain/wardrobe/carcass.ts": {
+      "BACK_PANEL": 8,
+      "BACK_REAR_LIP": 2,
+      "DOOR": 1,
+      "FITTING_SETBACK": 3,
+      "INNER_FRONT_GAP": 3,
+      "INNER_FRONT_REVEAL": 2,
+      "MIN_HANGING_DEPTH": 1,
+      "PANEL": 7,
+      "PARTITION_SETBACK": 3,
+      "PLINTH": 2,
+      "RAIL_DROP": 1
+    },
+    "src/domain/wardrobe/catalog.js": {
+      "PANEL": 1,
+      "PLINTH": 1
+    },
+    "src/domain/wardrobe/door-groups.ts": {
+      "PANEL": 1
+    },
+    "src/domain/wardrobe/door-layout.ts": {
+      "DOOR": 2,
+      "PLINTH": 1
+    },
+    "src/domain/wardrobe/drawer-mechanism.ts": {
+      "PANEL": 1
+    },
+    "src/domain/wardrobe/drawer-runners.ts": {
+      "BACK_PANEL": 1
+    },
+    "src/domain/wardrobe/front-styles.ts": {
+      "FRONT_REVEALS_MM": 4
+    },
+    "src/domain/wardrobe/shape/angle-cut.ts": {
+      "PANEL": 1
+    },
+    "src/domain/wardrobe/shape/shape-templates.ts": {
+      "PANEL": 7
+    },
+    "src/domain/wardrobe/shape/wardrobe-shape.ts": {
+      "PANEL": 5,
+      "PLINTH": 2
+    },
+    "src/infrastructure/serialization/fronts-schema.ts": {
+      "FRONT_REVEALS_MM": 2
+    },
+    "src/infrastructure/serialization/project-codec.ts": {
+      "PANEL": 1
+    },
+    "src/presentation/editor/accordion-gestures.ts": {
+      "PANEL": 1
+    },
+    "src/presentation/editor/door-style-picker.ts": {
+      "FRONT_REVEALS_MM": 1
+    },
+    "src/presentation/editor/editor-gestures.js": {
+      "PANEL": 3
+    },
+    "src/presentation/editor/inspector-panels.js": {
+      "PANEL": 1
+    },
+    "src/presentation/editor/inspector-presenter.js": {
+      "PANEL": 1
+    },
+    "src/presentation/editor/interior-smart-guides.ts": {
+      "PANEL": 3
+    },
+    "src/presentation/editor/item-actions.js": {
+      "PANEL": 1
+    },
+    "src/presentation/editor/item-resize.js": {
+      "PANEL": 1
+    },
+    "src/presentation/editor/kitchen-art.ts": {
+      "PANEL": 1,
+      "PLINTH": 1
+    },
+    "src/presentation/editor/kitchen-suggestions.ts": {
+      "PANEL": 1
+    },
+    "src/presentation/editor/planner-presenter.js": {
+      "PANEL": 3,
+      "PLINTH": 2
+    },
+    "src/presentation/editor/shape-handle-editing.ts": {
+      "PANEL": 1
+    },
+    "src/presentation/make/make-export.ts": {
+      "STOCK": 4
+    },
+    "src/presentation/make/make-panel-tabs.ts": {
+      "STOCK": 2
+    },
+    "src/presentation/marketing/door-swing.ts": {
+      "DOOR": 1
+    },
+    "src/presentation/marketing/home-figures.ts": {
+      "BACK_PANEL": 1,
+      "FITTING_SETBACK": 1,
+      "PANEL": 2,
+      "PLINTH": 2,
+      "RAIL_DROP": 1
+    },
+    "src/presentation/viewport/camera-focus.ts": {
+      "PANEL": 2
+    },
+    "src/presentation/viewport/fitting-renderer.ts": {
+      "PANEL": 3,
+      "RAIL_DROP": 1
+    },
+    "src/presentation/viewport/frame-geometry.ts": {
+      "PLINTH": 1
+    },
+    "src/presentation/viewport/furniture-parts.ts": {
+      "BACK_PANEL": 1,
+      "PANEL": 4
+    },
+    "src/presentation/viewport/kitchen-fitting-renderer.ts": {
+      "PANEL": 7
+    },
+    "src/presentation/viewport/kitchen-run-renderer.ts": {
+      "PANEL": 2
+    },
+    "src/presentation/viewport/movement-overlays.js": {
+      "PANEL": 2
+    }
+  },
+  "plannedConstants": {
+    "src/domain/hardware/fit-time.ts": [
+      "BOARD_MINUTES",
+      "FIT_MINUTES"
+    ],
+    "src/domain/hardware/handles-hardware.ts": [
+      "HANDLE_HEIGHT_MM"
+    ],
+    "src/domain/kitchen/cargo-pullout.ts": [
+      "CARGO_TIERS",
+      "TALL_CARGO_HEIGHT"
+    ],
+    "src/domain/kitchen/kitchen-fronts.ts": [
+      "FRONT_GAP",
+      "KITCHEN_REVEAL_MM"
+    ],
+    "src/domain/kitchen/kitchen-runs.ts": [
+      "RUN_TOLERANCE"
+    ],
+    "src/domain/kitchen/kitchen-units.ts": [
+      "KITCHEN_PLINTH_SETBACK",
+      "WORKTOP"
+    ],
+    "src/domain/make/bore-clearance.ts": [
+      "MIN_BETWEEN_ENDS",
+      "MIN_WALL"
+    ],
+    "src/domain/make/drawer-box.ts": [
+      "BOTTOM_GROOVE",
+      "BOTTOM_PLAY",
+      "BOTTOM_THICKNESS",
+      "GROOVE_WIDTH"
+    ],
+    "src/domain/make/make-fixings.ts": [
+      "FLANGE",
+      "MIN_COVER",
+      "MIN_THREAD"
+    ],
+    "src/domain/make/make-hardware.ts": [
+      "SYSTEM_LINE"
+    ],
+    "src/domain/make/stand-up.ts": [
+      "STAND_UP_CLEARANCE"
+    ],
+    "src/domain/make/stock-sheet.ts": [
+      "STOCK"
+    ],
+    "src/domain/planner/storage-boxes.ts": [
+      "DEFAULT_BOX"
+    ],
+    "src/domain/wardrobe/carcass.ts": [
+      "BACK_PANEL",
+      "BACK_REAR_LIP",
+      "DOOR",
+      "FITTING_SETBACK",
+      "INNER_FRONT_GAP",
+      "INNER_FRONT_REVEAL",
+      "MIN_HANGING_DEPTH",
+      "PARTITION_SETBACK",
+      "RAIL_DROP",
+      "RAIL_RADIUS"
+    ],
+    "src/domain/wardrobe/front-styles.ts": [
+      "FRONT_REVEALS_MM"
+    ]
+  },
+  "collectionLists": {
+    "src/domain/furniture/furniture-module.ts": [
+      "FurnitureKind"
+    ],
+    "src/domain/furniture/furniture-taxonomy.ts": [
+      "rooms"
+    ],
+    "src/domain/furniture/piece-presets.ts": [
+      "fittings",
+      "fittings@2",
+      "fittings@3",
+      "fittings@4"
+    ],
+    "src/domain/geometry/wardrobe-rules/costing.js": [
+      "<anonymous>"
+    ],
+    "src/domain/make/make-construction.ts": [
+      "BACK_FIXINGS",
+      "JOINT_SYSTEMS"
+    ],
+    "src/domain/materials/configured-materials.ts": [
+      "ACCESSORY_FINISHES",
+      "LegacyFinish"
+    ],
+    "src/domain/materials/decor-types.ts": [
+      "BoardManufacturer",
+      "DecorCategory"
+    ],
+    "src/domain/planner/daily-storage-composer.ts": [
+      "<anonymous>"
+    ],
+    "src/domain/planner/design-archetypes.ts": [
+      "<anonymous>",
+      "bias",
+      "bias@2",
+      "bias@3",
+      "bias@4",
+      "folds"
+    ],
+    "src/domain/planner/layout-score.ts": [
+      "ergonomicSafety"
+    ],
+    "src/domain/planner/selection-modules.ts": [
+      "<anonymous>"
+    ],
+    "src/domain/planner/selection-search.ts": [
+      "bays"
+    ],
+    "src/domain/planner/storage-fitting-limits.ts": [
+      "<anonymous>"
+    ],
+    "src/domain/planner/wardrobe-composer.ts": [
+      "priority"
+    ],
+    "src/domain/planner/wardrobe-planner.js": [
+      "WardrobePlanner",
+      "WardrobePlanner@2",
+      "WardrobePlanner@3",
+      "order",
+      "order@2"
+    ],
+    "src/domain/wardrobe/fittings.ts": [
+      "fittingProduct",
+      "menuOrder",
+      "units",
+      "units@2",
+      "units@3",
+      "units@4",
+      "units@5",
+      "units@6",
+      "units@7",
+      "units@8",
+      "units@9",
+      "whole"
+    ],
+    "src/domain/wardrobe/front-styles.ts": [
+      "overlays",
+      "overlays@2",
+      "overlays@3",
+      "overlays@4"
+    ],
+    "src/domain/wardrobe/handles.ts": [
+      "HANDLE_FINISHES",
+      "HANDLE_KINDS",
+      "HandleKind"
+    ],
+    "src/domain/wardrobe/hinges.ts": [
+      "HingeKind"
+    ],
+    "src/domain/wardrobe/shape/angle-cut.ts": [
+      "ANGLE_CUT_KINDS"
+    ],
+    "src/infrastructure/serialization/design-spec-codec.ts": [
+      "finish",
+      "kind@2",
+      "shape@2"
+    ],
+    "src/infrastructure/serialization/fronts-schema.ts": [
+      "build",
+      "carriage",
+      "hingeKind",
+      "overlay",
+      "reveal",
+      "style"
+    ],
+    "src/infrastructure/serialization/materials-schema.ts": [
+      "frontProfile",
+      "handleFinish",
+      "handleKind",
+      "internalAccessoryFinish"
+    ],
+    "src/infrastructure/serialization/project-codec.ts": [
+      "back",
+      "basketStyle",
+      "basketStyle@2",
+      "f",
+      "finish",
+      "joints",
+      "kindEnum",
+      "piecePreset",
+      "product",
+      "template",
+      "unit"
+    ],
+    "src/infrastructure/serialization/sketch-schema.ts": [
+      "fill",
+      "glass"
+    ]
   }
 }

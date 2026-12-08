@@ -238,7 +238,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `develop`, 2026-12-07) |
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08). B06 completed the stamping follow-ups. |
-| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Handoff ready |
+| B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | As built on `claude/biz-B06-guards` |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | — |
 | B45 | Feature registry and switches | 1 | B05 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
@@ -606,6 +606,20 @@ A filler added first follows the same plinth and height defaults as a base unit.
 
 **Size** M · **Depends on** B05 · Handoff: `docs/handoffs/B06-guards.md`
 
+**Status: As built.** The baseline records 245 identifier-use lines across 81 files, 34 planned constants,
+and 77 closed collection lists. The classifier covers 56 exported numbers in 23 files and 127 lists overall
+(77 collection entries and 50 platform entries). The measured source counts differ from the handoff for
+`PANEL` (140 lines in 60 files), `PLINTH` (20/15), `STOCK` (15/8), `FRONT_REVEALS_MM` (8/4),
+`MIN_HANGING_DEPTH` (6/3), and `SYSTEM_LINE` (4/1). These counts include identifier tokens in type expressions
+and count each identifier once per line. The exported-number scan also finds `CARGO_MOVIX_SPECS`, an object
+of hardware dimensions and numeric fallbacks, and `DEFAULT_BOX`, a frozen numeric object.
+The list scan covers registry-derived enums, literal unions, literal format discriminators, and matching domain lists.
+
+The provisional migration assignments are `HANDLE_HEIGHT_MM` to B13 (full-height front hardware),
+`RUN_TOLERANCE` to B15 (run geometry), `DEFAULT_BOX` to B17 (planner input), `FIT_MINUTES` and
+`BOARD_MINUTES` to B26 (labour estimates), and `STAND_UP_CLEARANCE` to B31 (carcass assembly).
+Each fixed constant and platform list has an individual explanation in the classification files.
+
 **Do.** Extend `scripts/check-architecture.mjs` and `scripts/check-boundaries.mjs`, and add
 `tests/architecture/configurability.test.ts`. Everything that may only go down is recorded in
 `scripts/architecture-baseline.json`, the one ratchet store. First, B05's two leftovers: remove the public-business check
@@ -621,14 +635,14 @@ businesses only).
   `PLINTH`, `BACK_PANEL`, `BACK_REAR_LIP`, `PARTITION_SETBACK`, `FITTING_SETBACK`, `INNER_FRONT_GAP`,
   `INNER_FRONT_REVEAL`, `DOOR`, `RAIL_DROP`, `MIN_HANGING_DEPTH`, `SYSTEM_LINE`, `FRONT_REVEALS_MM`, `STOCK`, and the
   literals in `wardrobe-planner.js` line 14 (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`, and its own `RAIL_DROP`). Names are
-  counted as code tokens, not in comments, strings or imports: at B05's merge `PANEL` is on 132 lines in 58 files. A
-  count may only go down; Part 2 brings each to zero.
+  counted as identifier tokens in code, excluding comments, strings and import or export declarations. A count may
+  only go down. Part 2 brings each to zero.
 - **Coverage.** Every exported number, or object of numbers, in the construction modules (`domain/wardrobe/carcass.ts`,
   `catalog.js`, `front-styles.ts`, `domain/kitchen/`, `domain/make/`, `domain/furniture/`, `domain/planner/`,
   `hardware/*` rules) is either a parameter's fallback source or listed in `scripts/fixed-constants.json` with a reason
   (`maths`, `physics`, `unit`, `platform-proven-limit`, `not-construction`, or `planned` with the task that turns it
-  into a parameter or method rule). At B05's merge there are 54 such exports in 22 files. A new exported constant fails
-  until it is one or the other; a `planned` entry may only be removed.
+  into a parameter or method rule). Each new numeric export needs a classification. A `planned` entry may only
+  be removed.
 - **Closed lists.** A `z.enum` or literal union over items of a registered collection or methods, in
   `src/infrastructure/serialization/` or `src/domain/`, fails (ratchet: `frontProfile` in `materials-schema.ts:14`,
   `BoardManufacturer`, `DecorCategory`, the finish enums, `JOINT_SYSTEMS`, `BACK_FIXINGS`, and the others found). Lists
