@@ -7,7 +7,7 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { KITCHEN_PLINTH_SETBACK, WORKTOP, kitchenUnit } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
 import { type Item, type P, type View, line, mm, note, rect, stops } from './drawing';
-import { type Board, cabinetBoards } from './cabinet-boards';
+import { type Board, type MountedBoard, cabinetBoards } from './cabinet-boards';
 import { piecefronts } from './fronts';
 import { pieceFront } from './piece-front';
 import type { PlacedPiece } from './room-pieces';
@@ -66,10 +66,10 @@ function clearSpaces(boards: readonly (readonly [number, number])[], lo: number,
 
 /** The boards of a piece, as cut: a cabinet's carcass, shelves and fronts; a wall shelf's one board; nothing for a sink
  * or hob (they are bought). Centimetres, from the piece's left face, bottom and back. */
-export function pieceBoards(p: PlacedPiece, pieces: readonly PlacedPiece[] = [p]): Board[] {
+export function pieceBoards(p: PlacedPiece, pieces: readonly PlacedPiece[] = [p]): MountedBoard[] {
   if (p.fixture === 'sink' || p.fixture === 'hob') return [];
   const { w, h, d } = p.design;
-  if (p.fixture === 'shelf') return [{ name: 'Shelf board', stock: 'carcass', x0: 0, x1: w, y0: 0, y1: h, z0: 0, z1: d, cut: { length: w, width: d, thickness: h }, edges: 'L1 W2' }];
+  if (p.fixture === 'shelf') return [{ name: 'Shelf board', role: 'shelf', stock: 'carcass', x0: 0, x1: w, y0: 0, y1: h, z0: 0, z1: d, cut: { length: w, width: d, thickness: h }, edges: 'L1 W2' }];
   return cabinetBoards(p.design, cornerFaceWidths(p, pieces));
 }
 

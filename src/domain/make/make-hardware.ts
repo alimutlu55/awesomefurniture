@@ -1,3 +1,4 @@
+import { FIXED_PANEL_SCREW } from '../hardware/fixed-panel-screw';
 import type { Board } from '../drawings/cabinet-boards';
 import { innerFrontBehindDoor, isFrontBoard, piecefronts, type Front } from '../drawings/fronts';
 import { cornerFaceWidths } from '../drawings/corner-widths';
@@ -15,7 +16,6 @@ import {
   LEG_ENTRY,
   RAIL_ENTRY,
   RUNNER_ENTRY,
-  SCREW_ENTRY,
   SHELF_BRACKET_ENTRY,
   SHELF_PIN_ENTRY,
   WALL_BRACKET_ENTRY,
@@ -57,8 +57,6 @@ function inTheWay(boards: readonly Board[], holes: readonly Hole[], post: { b: B
 /** Whether a fitting's hardware is a set bought whole and mounted as one thing (the registry sells it as a set). The
  * cargo mechanism is one too, but Make sets it out part by part above. */
 const isSet = (key: FittingHardware) => key !== 'cargoMechanism' && hardwareEntry(FITTING_HARDWARE_KEYS[key])?.unit === 'set';
-/** The screw a fixed panel is held by, through the board beside it: 18 mm of that board, then 12 mm into the panel. */
-const PANEL_SCREW = SCREW_ENTRY.variants?.find(v => v.key === '4x30')?.sizeLabel ?? '4 × 30';
 /** Where a fixed panel's screws go: two rows up its length, 5 cm in from each end and no more than 30 cm apart, on
  * the lines a quarter of its width in from each long edge (one row down the middle of a strip under 10 cm wide). */
 function fixedPanelStations(b: Board): Vec3[] {
@@ -335,13 +333,13 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const f = b.stock === 'front' ? frontOf(fronts, b) : undefined;
     if (f?.label && (f.opens === 'side' || f.opens === 'down')) fittings.push({ kind: 'applianceKit', at: centre(b), axis: 2, boards: [i], size: APPLIANCE_KIT_ENTRY.display.listLine.defaultSpec });
     // A front that does not open (a blind corner panel, a filler cover) is screwed on from inside the carcass.
-    else if (f?.opens === 'fixed') for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: PANEL_SCREW, purpose: 'front-fixing' });
+    else if (f?.opens === 'fixed') for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: FIXED_PANEL_SCREW.sizeLabel, purpose: 'front-fixing' });
   });
   // A filler strip or an end panel is one board, screwed on from inside the cabinet beside it; a wall shelf stands on
   // brackets, one at each end and one more every 800 mm.
   if (installationKind(design) && boards.length === 1) {
     const slab = boards[0]!, axis = ({ x: 0, y: 1, z: 2 } as const)[thinAxis(slab)];
-    for (const at of fixedPanelStations(slab)) fittings.push({ kind: 'screw', at, axis, boards: [0], size: PANEL_SCREW, purpose: 'front-fixing' });
+    for (const at of fixedPanelStations(slab)) fittings.push({ kind: 'screw', at, axis, boards: [0], size: FIXED_PANEL_SCREW.sizeLabel, purpose: 'front-fixing' });
   }
   if (piece.fixture === 'shelf' && boards.length === 1) {
     const b = boards[0]!, count = 2 + Math.floor((Math.round((b.x1 - b.x0) * 10) - 1) / (SHELF_BRACKET_ENTRY.rules.maxSpacingMm ?? 800)), inset = Math.min(5, (b.x1 - b.x0) / 4);

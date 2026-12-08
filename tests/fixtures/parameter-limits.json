@@ -13,7 +13,7 @@
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.5,"limitedBy":{"min":"hinge","max":"screw"}}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"hinge"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}}
   },
   "unit:upper": {
@@ -21,7 +21,7 @@
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.5,"limitedBy":{"min":"hinge","max":"screw"}}}
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"hinge"}}}
   },
   "unit:tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -29,11 +29,11 @@
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.5,"limitedBy":{"min":"hinge","max":"screw"}}}
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"hinge"}}}
   },
   "unit:filler": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.2,"max":2.5,"limitedBy":{"min":"screw","max":"screw"}}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.4,"max":5,"limitedBy":{"min":"screw"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}}
   },
   "unit:end-panel": {
@@ -44,7 +44,7 @@
   "unit:shelf": {},
   "kitchen-preset:filler": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.2,"max":2.5,"limitedBy":{"min":"screw","max":"screw"}}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.4,"max":5,"limitedBy":{"min":"screw"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}}
   },
   "kitchen-preset:end-panel": {
@@ -144,7 +144,7 @@
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.5,"limitedBy":{"min":"hinge","max":"screw"}}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"hinge"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}}
   },
   "kitchen-preset:tall": {

@@ -1,5 +1,4 @@
-import { rangeForParameter, type LimitedParameterRange } from '../construction/parameter-limits';
-import { hardware } from '../hardware/hardware-registry';
+import { parameterHardwareLimits, rangeForParameter, thicknessLimitText, type LimitedParameterRange } from '../construction/parameter-limits';
 import type { Parameter, ParameterDesign, ParameterRange } from '../construction/parameter-registry';
 import { businessParameters, checkParameterChoice, type ParameterChoice } from './business-profile';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
@@ -38,9 +37,11 @@ export function checkParameters(choices: ParameterChoices, { registries }: Profi
           const design = registries.kinds.find(module => module.key === kind)!.newDesign();
           const range = rangeForParameter(parameter, design);
           if (value >= range.min && value <= range.max) continue;
-          const limiting = [value < range.min ? range.limitedBy?.min : undefined, value > range.max ? range.limitedBy?.max : undefined];
-          const entries = [...new Set(limiting)].flatMap(key => key ? [hardware(key)!] : []);
-          const detail = entries.map(({ key, rules: { boardThicknessMm: { min, max } } }) => `${key} (${min ?? 'any'}–${max ?? 'any'} mm)`).join(' and ');
+          const { lower, upper } = parameterHardwareLimits(parameter, design);
+          const limiting = [value < range.min && range.limitedBy?.min ? lower : undefined,
+            value > range.max && range.limitedBy?.max ? upper : undefined];
+          const detail = [...new Set(limiting)].flatMap(limit => limit
+            ? [`${limit.key} (${thicknessLimitText(limit)})`] : []).join(' and ');
           problems.push({ path: `defaults.${kind}`, message: `${value} ${parameter.unit} cannot be built `
             + (detail ? `with ${detail}` : `within the piece's range (${range.min}–${range.max} ${parameter.unit})`) });
         }

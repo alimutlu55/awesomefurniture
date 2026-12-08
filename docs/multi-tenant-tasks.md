@@ -696,26 +696,31 @@ preset and storage preset. Each initial setting remains inside its recorded rang
 |---|---:|---:|---|
 | Carcass stock, wardrobe, wardrobe with drawers and all storage presets | 18–28 mm | 18–25 mm | — / `confirmat` |
 | Shelf stock, same pieces | 18–40 mm | 18–25 mm | — / `confirmat` |
-| Fronts, base, upper and tall units and corner preset | 0.4–5 cm | 1.6–2.5 cm | `hinge` / `screw` |
-| Fronts, filler unit and preset | 0.4–5 cm | 1.2–2.5 cm | `screw` / `screw` |
+| Fronts, base, upper and tall units and corner preset | 0.4–5 cm | 1.6–2.8 cm | `hinge` / `hinge` |
+| Fronts, filler unit and preset | 0.4–5 cm | 1.4–5 cm | `screw` (4 × 30) / — |
 | Fronts, drawers, oven-under, cargo, cargo-tall, oven-tower and larder presets | 0.4–5 cm | 1.6–2.5 cm | `runner` / `runner` |
 | Fronts, lift preset | 0.4–5 cm | 1.6–2.5 cm | `liftFitting` / `liftFitting` |
 | Fronts, dishwasher, fridge-under, fridge and fridge-tall presets | 0.4–5 cm | 1.6–2.2 cm | `applianceKit` / `applianceKit` |
 | Fronts, base, upper, tall, microwave and hood presets without cut fronts | 0.4–5 cm | 0.4–5 cm | — |
 
 Make can switch connectors for access, uses the bolt with cams and buys a separate kit for appliance fronts.
-Hardware's general `screw` entry covers multiple fixings, including front fixings. Its default fixing is a
-4 × 40 mm plinth screw, but the entry gives 12–25 mm as the shared range and gives no specific reason for the
-25 mm maximum. The cabinet hanger's listed back target was removed because its fixings go into the sides and
-wall. The glass clamp is bought under Make's hinge kind, while the wood-hinge thickness range does not apply
+Make fixes kitchen fillers, blind panels and end panels with a 4 × 30 mm screw through the adjacent
+18 mm carcass board. That leaves 12 mm of screw in the panel. Keeping 2 mm of material in front of the tip
+gives a 14 mm minimum and no maximum from this fixing. Hettich lists the physical 4 × 30 mm size. The
+14 mm minimum follows from Make's assembly geometry and clearance. The generic screw range stays on its
+other mounting roles. The cabinet hanger's listed back target was removed because its fixings go into the
+sides and wall. [Hettich screw catalogue](https://catalog.hettich.com/General/FFA_2022_HIN/catalogs/FFA_2022_en_IN/pdf/complete.pdf#page=264)
+
+Manufacturing reads explicit board roles assigned where the boards are made. Drawer bottoms and sliding
+infill have their own roles to identify the hardware they take. The glass clamp is bought under Make's hinge kind, while the wood-hinge thickness range does not apply
 to the glass leaf. The mounting plate still attaches to the upright.
 
 The profile uses one `kitchen` default. `rangeFor(design)` narrows the offer per unit and preset. The
 `joinery` fixture keeps its 2.2 cm default. Its 1.8–2.6 cm offer ends at 2.2 cm for the four appliance
-presets in the table, at 2.5 cm for the other fitted fronts, and at 2.6 cm for the presets without cut fronts.
+presets in the table, at 2.5 cm for runner- or lift-limited fronts, and at 2.6 cm for hinged fronts,
+fillers and presets without cut fronts.
 
-Saved design fixtures with new findings include `kitchen:end-panels-both` (30 mm pane, screw),
-`kitchen:thin-front` (4 mm wood front, hinge), `wardrobe:stock-30` and
+Saved design fixtures with new findings include `kitchen:thin-front` (4 mm wood front, hinge), `wardrobe:stock-30` and
 `wardrobe:shelf-18-stock-30` (30 mm stock, confirmat), `wardrobe:stock-18-saved`
 (18 mm nailed back), and `wardrobe:part-overrides` (24 mm nailed back and 36 mm shelf).
 B12 still owns the dedicated back-thickness parameter. Tests that previously expected 26–40 mm edits now

@@ -1,4 +1,4 @@
-import { piecefronts } from '../drawings/fronts';
+import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { constructionOf } from '../make/make-construction';
@@ -24,7 +24,7 @@ export function hasGlassFronts(design: EditorDesign): boolean {
 }
 
 /** The entries Make can use on the piece, without setting out joints, drilling or fixings. */
-export function pieceHardware(design: EditorDesign): readonly HardwareEntry[] {
+export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareEntry[] {
   const unit = design.product === 'kitchen' ? kitchenUnit(design.unit) : undefined;
   if (unit?.fixture) return unit.fixture === 'shelf' ? [SHELF_BRACKET_ENTRY, SCREW_ENTRY] : [];
   if (installationKind(design)) return [SCREW_ENTRY];
@@ -46,7 +46,7 @@ export function pieceHardware(design: EditorDesign): readonly HardwareEntry[] {
     entries.add(DRAWER_LOCK_ENTRY).add(DOWEL_ENTRY).add(BOLT_ENTRY).add(CAM_ENTRY).add(SCREW_ENTRY);
   }
 
-  const { fronts, inside } = piecefronts(design);
+  const { fronts, inside } = layout ?? piecefronts(design);
   const made = fronts.filter(front => !front.own && front.opens !== 'open');
   const hinged = made.filter(front => front.opens === 'side' && !front.label);
   if (hinged.length) entries.add(PLATE_ENTRY);

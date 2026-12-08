@@ -1,3 +1,4 @@
+import type { MountTarget } from '../hardware/hardware-types';
 import { backBoards } from '../make/back-construction';
 import type { FaceWidth } from '../kitchen/corner-widths';
 import { installationSlab } from '../kitchen/installation-parts';
@@ -48,10 +49,15 @@ export interface Board {
 const span = (pts: readonly P[], axis: 'x' | 'y') => Math.max(...pts.map(p => p[axis])) - Math.min(...pts.map(p => p[axis]));
 /** A board's cutting size from its extent: the thinnest way is its thickness; its length runs with the grain, across
  * the cabinet for a horizontal board (`x`), upright for a side, partition, back or front (`y`), front to back for a bearer (`z`). */
-function board(name: string, stock: BoardStock, box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }, edges: string, grain: 'x' | 'y' | 'z', extra: Partial<Board> = {}): Board {
+/** The board's function in the assembly, independent of its stock and display name. */
+export type BoardRole = Exclude<MountTarget, 'wall' | 'floor' | 'worktop'>
+  | 'fixed-front' | 'end-panel' | 'drawer-bottom' | 'sliding-door' | 'sliding-infill';
+export interface MountedBoard extends Board { readonly role: BoardRole }
+
+function board(name: string, stock: BoardStock, role: BoardRole, box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }, edges: string, grain: 'x' | 'y' | 'z', extra: Partial<Board> = {}): MountedBoard {
   const extent = { x: box.x1 - box.x0, y: box.y1 - box.y0, z: box.z1 - box.z0 }, thin = (Object.keys(extent) as ('x' | 'y' | 'z')[]).sort((a, b) => extent[a] - extent[b])[0]!;
   const along = grain === thin ? (grain === 'x' ? 'y' : 'x') : grain, across = (['x', 'y', 'z'] as const).find(k => k !== along && k !== thin)!;
-  return { name, stock, ...box, cut: { length: extent[along], width: extent[across], thickness: extent[thin] }, edges, ...extra };
+  return { name, stock, role, ...box, cut: { length: extent[along], width: extent[across], thickness: extent[thin] }, edges, ...extra };
 }
 
 /** The outline of an upright board from `y0` up to the underside of the top over x0..x1 (shaped tops cut it to slope). */
@@ -60,9 +66,9 @@ function underTop(design: EditorDesign, x0: number, x1: number, y0: number): P[]
   return [{ x: x0, y: y0 }, { x: x1, y: y0 }, ...ceilingPolyline(pieces, x0, x1).reverse()];
 }
 /** An upright under the top: its box, and its outline and a note when the top slopes over it. */
-function upright(name: string, stock: BoardStock, design: EditorDesign, x0: number, x1: number, y0: number, z0: number, z1: number, edges: string) {
+function upright(name: string, stock: BoardStock, role: BoardRole, design: EditorDesign, x0: number, x1: number, y0: number, z0: number, z1: number, edges: string) {
   const outline = underTop(design, x0, x1, y0), top = Math.max(...outline.map(p => p.y)), sloped = span(outline.slice(2), 'y') > .05;
-  return board(name, stock, { x0, x1, y0, y1: top, z0, z1 }, edges, 'y', sloped ? { outline, note: 'cut to the top, see Inside' } : {});
+  return board(name, stock, role, { x0, x1, y0, y1: top, z0, z1 }, edges, 'y', sloped ? { outline, note: 'cut to the top, see Inside' } : {});
 }
 
 /** The centre lines of the partitions between bays, from the left face. */
@@ -83,7 +89,7 @@ function partitionLines(widths: readonly number[], thickness: number): number[] 
  * piece is joined into its face like a shelf, with connectors on the centre line of its own thickness. Two boards
  * sharing the 18 mm edge of one partition would leave 9 mm for each, and a connector 1 mm from a face.
  */
-function overPartitions(x0: number, x1: number, lines: readonly number[], decor: string, make: (x0: number, x1: number) => Board, gap = 0): Board[] {
+function overPartitions(x0: number, x1: number, lines: readonly number[], decor: string, make: (x0: number, x1: number) => MountedBoard, gap = 0): MountedBoard[] {
   const whole = make(x0, x1), inside = lines.filter(x => x > x0 + .5 && x < x1 - .5);
   if (!inside.length || fitsStock(Math.round(whole.cut.length * 10), Math.round(whole.cut.width * 10), decor)) return [whole];
   const middle = (x0 + x1) / 2, at = inside.reduce((a, b) => Math.abs(b - middle) < Math.abs(a - middle) ? b : a);
@@ -100,10 +106,10 @@ const near = (lines: readonly number[], x: number) => lines.some(v => Math.abs(v
  * fittings and the shelves, the fronts or doors, and a wardrobe drawer's own front. A kitchen run's worktop and plinth
  * belong to the run, not to a unit.
  */
-export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWidth[] = []): Board[] {
+export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const slab = installationSlab(design);
   if (slab) return [slab];
-  const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: Board[] = [];
+  const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: MountedBoard[] = [];
   const shelfThickness = kitchen ? (design.materials ? PANEL : KITCHEN_SHELF.thickness) : wardrobeShelfThickness(design);
   const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
   const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = partitionDepth(d, 0, back), inside = frontInside(design), fit = fittingDepth(d, inside, backFaceOf(design));
@@ -115,29 +121,29 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const sloped = Math.abs(b.points[0]!.y - b.points[1]!.y) > .05, run = Math.hypot(b.points[1]!.x - b.points[0]!.x, b.points[1]!.y - b.points[0]!.y);
     const x0 = Math.min(...b.points.map(p => p.x)), x1 = Math.max(...b.points.map(p => p.x)), y0 = Math.min(...b.points.map(p => p.y)), y1 = Math.max(...b.points.map(p => p.y));
     const name = b.kind === 'riser' ? 'Top riser' : 'Top';
-    if (sloped) out.push({ ...board(name, 'carcass', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x', { outline: b.points, note: 'sloped, ends cut to the angle' }),
+    if (sloped) out.push({ ...board(name, 'carcass', 'top', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x', { outline: b.points, note: 'sloped, ends cut to the angle' }),
       cut: { length: run, width: d, thickness: stock } });
-    else if (b.kind === 'riser') out.push(board(name, 'carcass', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'));
+    else if (b.kind === 'riser') out.push(board(name, 'carcass', 'partition', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'));
     else {
-      const pieces = overPartitions(x0, x1, lines, carcass, (a, z) => board(name, 'carcass', { x0: a, x1: z, y0, y1, z0: 0, z1: d }, 'L1', 'x'), stock / 2);
+      const pieces = overPartitions(x0, x1, lines, carcass, (a, z) => board(name, 'carcass', 'top', { x0: a, x1: z, y0, y1, z0: 0, z1: d }, 'L1', 'x'), stock / 2);
       for (const x of seamsOf(pieces)) topSeams.set(Math.round(x * 100), y1);
       out.push(...pieces);
     }
   }
-  out.push(upright('Side', 'carcass', design, 0, stock, sidesFrom, 0, d, 'L1'), upright('Side', 'carcass', design, w - stock, w, sidesFrom, 0, d, 'L1'));
-  const bases = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Base', 'carcass', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
+  out.push(upright('Side', 'carcass', 'side', design, 0, stock, sidesFrom, 0, d, 'L1'), upright('Side', 'carcass', 'side', design, w - stock, w, sidesFrom, 0, d, 'L1'));
+  const bases = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
   const baseSeams = seamsOf(bases);
   out.push(...bases);
-  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, (x0, x1) => upright('Back', 'back', design, x0, x1, lift, 0, back, '—')));
+  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, (x0, x1) => upright('Back', 'back', 'back', design, x0, x1, lift, 0, back, '—')));
   if (!kitchen && lift > 0) {
     // The plinth: a frame of a front and a back rail with a bearer between them at each end and one under each rail end
     // where rails are split to fit the sheet, set back as the 3D plinth.
     // Keep the plinth screws behind the routed track grooves with custom stock.
     const setback = slides(design) && design.construction?.panelThicknessMm !== undefined ? Math.max(4, inside) : 4;
     const z0 = 2, z1 = d - setback, inner = { y0: 0, y1: lift };
-    const front = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Plinth rail', 'plinth', { x0, x1, ...inner, z0: z1 - stock, z1 }, 'L1', 'x'));
-    const rear = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Plinth rail', 'plinth', { x0, x1, ...inner, z0, z1: z0 + stock }, '—', 'x'));
-    const bearer = (x0: number) => board('Plinth bearer', 'plinth', { x0, x1: x0 + stock, ...inner, z0: z0 + stock, z1: z1 - stock }, '—', 'z');
+    const front = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0: z1 - stock, z1 }, 'L1', 'x'));
+    const rear = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0, z1: z0 + stock }, '—', 'x'));
+    const bearer = (x0: number) => board('Plinth bearer', 'plinth', 'plinth', { x0, x1: x0 + stock, ...inner, z0: z0 + stock, z1: z1 - stock }, '—', 'z');
     // Where the rails are split, a bearer stands under each end of the base beside the partition that runs through it,
     // so the base, the rails and the bearers are all screwed through the middle of a board.
     out.push(...front, ...rear, bearer(stock), ...front.slice(1).flatMap(r => [bearer(r.x0 - stock * 1.5), bearer(r.x0 + stock / 2)]), bearer(w - 2 * stock));
@@ -149,15 +155,15 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       const line = bayL + sw + stock / 2, from = near(baseSeams, line) ? lift : iy, through = topSeams.get(Math.round(line * 100));
       // Behind sliding doors a partition stops behind their tracks, so the leaves run past it (door-layout.ts).
       const between = partitionDepth(d, partitionInside(design), back);
-      const standing = upright('Partition', 'carcass', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1');
-      out.push(through === undefined ? standing : board('Partition', 'carcass', { x0: standing.x0, x1: standing.x1, y0: from, y1: through, z0: between.z0, z1: between.z1 }, 'L1', 'y'));
+      const standing = upright('Partition', 'carcass', 'partition', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1');
+      out.push(through === undefined ? standing : board('Partition', 'carcass', 'partition', { x0: standing.x0, x1: standing.x1, y0: from, y1: through, z0: between.z0, z1: between.z1 }, 'L1', 'y'));
     }
     const lay = geometry.computeLayout(i), items = design.secs[i] ?? [];
     if (kitchen) {
       lay.forEach((pos, j) => {
         const it = items[j]!;
         if (!hasTrait(it.k, 'appliance') && fitting(it.k)?.opens === 'side' && it.k !== 'corner') for (const y of shelfHeights(pos.y0, pos.y0 + it.h)) {
-          out.push(board('Shelf', 'shelf', { x0: bayL + pos.off + KITCHEN_SHELF.side, x1: bayL + pos.off + pos.w - KITCHEN_SHELF.side, y0: y - shelfThickness / 2,
+          out.push(board('Shelf', 'shelf', 'shelf', { x0: bayL + pos.off + KITCHEN_SHELF.side, x1: bayL + pos.off + pos.w - KITCHEN_SHELF.side, y0: y - shelfThickness / 2,
             y1: y + shelfThickness / 2, z0: KITCHEN_SHELF.back, z1: d - KITCHEN_SHELF.front }, 'L1', 'x', { note: 'adjustable' }));
         }
       });
@@ -169,18 +175,20 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         const it = items[j]!, pos = lay[j]!, frontStock = wardrobeItemThickness(design, it), front = fitting(it.k)?.innerFront ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, inside, frontStock) : null;
         // The boards over and under a drawer stop behind its front (carcass.ts).
         const deck = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), frontStock) : fit;
-        for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x'));
+        for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x'));
         // The side a drawer stack's runners are screwed to where it has no upright (shared-board-spans.ts).
-        for (const s of p.side) out.push(board('Divider', 'carcass', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'y'));
+        for (const s of p.side) out.push(board('Divider', 'carcass', 'partition', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'y'));
         if (front) {
           const extent = { x0: bayL + pos.off + .2, x1: bayL + pos.off + pos.w - .2, y0: front.y0, y1: front.y1, z0: front.z0, z1: front.z1 };
-          out.push(board('Drawer front', 'front', extent, 'L2 W2', 'y', { kind: it.k, ...(it.f ? { decorId: defaultMaterials(it.f).frontDecorId } : {}),
+          out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', 'y', { kind: it.k, ...(it.f ? { decorId: defaultMaterials(it.f).frontDecorId } : {}),
             ...(innerFrontBehindDoor(design, it) ? { note: 'finger grip' } : {}) }));
         }
       });
       for (const q of geometry.sectionDividers(i)) {
         const r = geometry.visibleRect(q);
-        out.push(board(q.orientation === 'horizontal' ? 'Shelf' : 'Divider', 'carcass', { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', q.orientation === 'horizontal' ? 'x' : 'y'));
+        const shelf = q.orientation === 'horizontal';
+        out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
+          { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', shelf ? 'x' : 'y'));
       }
     }
     bayL += sw + stock;
@@ -190,7 +198,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (f.own || f.opens === 'open') continue;
     if (kitchen) {
       const gap = f.installation ? 0 : kitchenReveal(design) / 2;
-      out.push(board(f.name, 'front', { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y'));
+      out.push(board(f.name, 'front', f.opens === 'fixed' ? 'fixed-front' : 'front', { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y'));
       continue;
     }
     // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is
@@ -198,10 +206,10 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (f.sliding) {
       const l = f.sliding;
       if (l.build === 'board') {
-        out.push(board('Sliding door', 'door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', 'y', l.decorId ? { decorId: l.decorId } : {}));
+        out.push(board('Sliding door', 'door', 'sliding-door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', 'y', l.decorId ? { decorId: l.decorId } : {}));
       } else for (const r of infillRects(l)) {
         const t = infillCm(r.decorId);
-        out.push(board('Sliding door panel', 'door', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', 'y',
+        out.push(board('Sliding door panel', 'door', 'sliding-infill', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', 'y',
           { decorId: r.decorId, note: 'infill, set in the aluminium frame' }));
       }
       continue;
@@ -211,7 +219,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const sloped = Math.max(...top.map(p => p.y)) - Math.min(...top.map(p => p.y)) > .05;
     // A leaf in its own decor (a glass or mirror leaf among wood ones) is cut from it, at its thickness.
     const t = leafThickness(design, f), own = f.decorId ? { decorId: f.decorId } : {};
-    out.push(board('Door', 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
+    out.push(board('Door', 'door', 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
       { ...own, ...(sloped ? { outline: [{ x: f.x0, y: f.y0 }, { x: f.x1, y: f.y0 }, ...top.slice().reverse()], note: 'top cut to the slope, see Front' } : {}) }));
   }
   return backBoards(out, design);

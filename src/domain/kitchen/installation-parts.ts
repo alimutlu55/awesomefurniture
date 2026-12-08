@@ -1,3 +1,4 @@
+import type { MountedBoard } from '../drawings/cabinet-boards';
 import { unitAxes, type UnitPose } from './kitchen-runs';
 import { plinthOf } from '../wardrobe/carcass';
 import { installationKind } from './kitchen-units';
@@ -8,11 +9,11 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 
 /** Cabinet-local centimetres. The envelope reserves the exact installation width; only this slab is cut.
  * A strip occupies the front of that envelope, an end panel its full depth. Neither has a carcass. */
-export function installationSlab(d: Pick<EditorDesign, 'product' | 'unit' | 'w' | 'h' | 'd' | 'materials' | 'fin' | 'plinthHeight' | 'frontThickness' | 'shape'>) {
+export function installationSlab(d: Pick<EditorDesign, 'product' | 'unit' | 'w' | 'h' | 'd' | 'materials' | 'fin' | 'plinthHeight' | 'frontThickness' | 'shape'>): MountedBoard | undefined {
   const kind = installationKind(d);
   if (!kind) return undefined;
   const thickness = kitchenFrontThickness(d);
-  return { name: kind === 'filler' ? 'Installation strip' : 'End/Separator pane',
+  return { role: kind === 'filler' ? 'fixed-front' : 'end-panel', name: kind === 'filler' ? 'Installation strip' : 'End/Separator pane',
     stock: kind === 'filler' ? 'front' as const : 'carcass' as const,
     x0: 0, x1: d.w, y0: kind === 'filler' ? Math.min(plinthOf(d), d.h - .1) : 0, y1: d.h,
     z0: kind === 'filler' ? d.d : 0, z1: kind === 'filler' ? d.d + thickness : d.d,

@@ -1,4 +1,4 @@
-import type { Board } from '../drawings/cabinet-boards';
+import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { piecefronts } from '../drawings/fronts';
 import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY, RUNNER_ENTRY } from '../hardware/hardware-registry';
@@ -57,10 +57,10 @@ export interface DrawerBox {
 }
 
 /** A box board, cut with its length along `grain` (0 across, 1 up, 2 front to back). */
-function part(name: string, stock: Board['stock'], x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, grain: 0 | 1 | 2, edges: string, decorId: string): Board {
+function part(name: string, role: 'drawer-box' | 'drawer-bottom', x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, grain: 0 | 1 | 2, edges: string, decorId: string): MountedBoard {
   const e = [x1 - x0, y1 - y0, z1 - z0], order = [0, 1, 2].sort((a, b) => e[a]! - e[b]!), t = order[0]!;
   const along = grain === t ? order[2]! : grain, across = [0, 1, 2].find(a => a !== along && a !== t)!;
-  return { name, stock, decorId, x0, x1, y0, y1, z0, z1, cut: { length: e[along]!, width: e[across]!, thickness: e[t]! }, edges, note: 'drawer box' };
+  return { name, role, stock: role === 'drawer-bottom' ? 'back' : 'carcass', decorId, x0, x1, y0, y1, z0, z1, cut: { length: e[along]!, width: e[across]!, thickness: e[t]! }, edges, note: 'drawer box' };
 }
 
 /** Whether `f` is a front a drawer box is built behind: a wardrobe drawer's inner front, or a pull-out front. */
@@ -74,8 +74,8 @@ function drawerFront(f: Board, piece: PlacedPiece): boolean {
  * front, a box front. 12.5 mm clear of each upright for the runner, as long as the runner, standing 15 mm above the
  * board under it on the runner's foot.
  */
-export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Board[] {
-  const { design } = piece, out: Board[] = [], h = design.h;
+export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): MountedBoard[] {
+  const { design } = piece, out: MountedBoard[] = [], h = design.h;
   const m = resolveMaterials(design), decor = m.drawerDecorId ?? m.carcassDecorId, bottomDecor = m.backingDecorId ?? decor;
   const clearance = RUNNER_ENTRY.rules.clearanceMm, standoff = (clearance.standoff ?? 2) / 10;
   const bottomGap = (clearance.bottomGap ?? 15) / 10, topDrop = (clearance.topDrop ?? 40) / 10;
@@ -111,11 +111,11 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Board
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < MIN_TALL) continue;
     const g = BOTTOM_GROOVE, yb = ys + g.fromEdge, into = g.depth - BOTTOM_PLAY;
-    if (applied) out.push(part('Box front', 'carcass', x0, x1, ys, ys + tall, face - T, face, 0, 'L1', decor));
-    out.push(part('Box side', 'carcass', x0, x0 + T, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),
-      part('Box side', 'carcass', x1 - T, x1, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),
-      part('Box back', 'carcass', x0, x1, ys, ys + tall, zb, zb + T, 0, 'L1', decor),
-      part('Box bottom', 'back', x0 + T - into, x1 - T + into, yb, yb + BOTTOM_THICKNESS, zb + T - into, sideFront + into, 0, '—', bottomDecor));
+    if (applied) out.push(part('Box front', 'drawer-box', x0, x1, ys, ys + tall, face - T, face, 0, 'L1', decor));
+    out.push(part('Box side', 'drawer-box', x0, x0 + T, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),
+      part('Box side', 'drawer-box', x1 - T, x1, ys, ys + tall, zb + T, sideFront, 2, 'L1', decor),
+      part('Box back', 'drawer-box', x0, x1, ys, ys + tall, zb, zb + T, 0, 'L1', decor),
+      part('Box bottom', 'drawer-bottom', x0 + T - into, x1 - T + into, yb, yb + BOTTOM_THICKNESS, zb + T - into, sideFront + into, 0, '—', bottomDecor));
   }
   return out;
 }

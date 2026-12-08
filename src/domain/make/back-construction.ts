@@ -1,5 +1,5 @@
 import { constructionOf } from './make-construction';
-import type { Board } from '../drawings/cabinet-boards';
+import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { BACK_REAR_LIP, interiorFloorOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape } from '../wardrobe/shape/wardrobe-shape';
@@ -9,7 +9,7 @@ import { thinAxis } from './make-measures';
 export const BACK_JOINERY = { engagement: .6, lip: BACK_REAR_LIP } as const;
 
 /** Stock envelopes. Their intentional overlap with the back is removed by backMachining. */
-export function backBoards(boards: readonly Board[], design: EditorDesign): Board[] {
+export function backBoards(boards: readonly MountedBoard[], design: EditorDesign): MountedBoard[] {
   const lip = constructionOf(design).back === 'grooved' ? BACK_JOINERY.lip : 0, e = BACK_JOINERY.engagement;
   const thickness = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
   const roof = ceilingPieces({ ...resolveShape(design), back: undefined }, thickness);

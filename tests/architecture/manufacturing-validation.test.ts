@@ -1,7 +1,10 @@
+import { drawerBoxes } from '../../src/domain/make/drawer-box';
+import { hardwareThicknessFindings } from '../../src/domain/drawings/manufacturing-rules/hardware-thickness';
+import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { modelRevision, validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
-import type { DrawingPiece } from '../../src/domain/drawings/room-pieces';
+import { placePieces, type DrawingPiece } from '../../src/domain/drawings/room-pieces';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -100,4 +103,28 @@ test('a glass front is exempt and a thick hinged leaf keeps its finding ID and w
   assert.ok(leaf);
   assert.equal(leaf.rule, 'The available hinges take up to 28 mm board');
   assert.equal(leaf.severity, 'critical');
+});
+
+test('renaming cut boards does not change their hardware limits', () => {
+  const design = createKitchenDesign('base', 'drawers');
+  const pieces = placePieces({ pieces: [wardrobe(1, 120, design)] });
+  const piece = pieces[0]!;
+  const cut = pieceBoards(piece, pieces);
+  const boards = [...cut, ...drawerBoxes(piece, cut)].map(board => board.role === 'drawer-bottom'
+    ? { ...board, cut: { ...board.cut, thickness: .9 } } : board);
+  const original = hardwareThicknessFindings(piece, pieces, boards);
+  assert.ok(original.some(finding => finding.id.endsWith(':drawerLock')));
+  const renamed = boards.map((board, index) => ({ ...board, name: `Part ${index}` }));
+  const withoutMessage = (findings: typeof original) => findings.map(({ message: _message, ...finding }) => finding);
+  assert.deepEqual(withoutMessage(hardwareThicknessFindings(piece, pieces, renamed)), withoutMessage(original));
+});
+
+test('fixed panels check for screw breakthrough while hinged boards use the hinge range', () => {
+  const thicknessFindings = (design: ReturnType<typeof createKitchenDesign>) =>
+    validateForManufacture({ pieces: [wardrobe(1, 120, design)] }).findings.filter(finding => finding.id.startsWith('hardware-thickness:'));
+  const filler = createKitchenDesign('filler');
+  assert.match(thicknessFindings({ ...filler, frontThickness: 1.3 })[0]!.rule, /4 × 30.*at least 14 mm/);
+  assert.deepEqual(thicknessFindings({ ...filler, frontThickness: 1.4 }), []);
+  assert.deepEqual(thicknessFindings({ ...filler, frontThickness: 3 }), []);
+  assert.deepEqual(thicknessFindings({ ...createKitchenDesign('base'), frontThickness: 2.7 }), []);
 });

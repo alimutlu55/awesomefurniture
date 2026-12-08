@@ -1,27 +1,54 @@
+import { piecefronts, type PiecefrontsResult } from '../drawings/fronts';
 import { installationKind } from '../kitchen/kitchen-units';
-import { fitting } from '../wardrobe/fittings';
+import { FIXED_PANEL_SCREW } from '../hardware/fixed-panel-screw';
 import { pieceHardware, hasGlassFronts } from '../hardware/piece-hardware';
 import type { HardwareEntry, MountTarget } from '../hardware/hardware-types';
-import { fromMillimetres, type ParameterDefinition, type ParameterDesign, type ParameterRange } from './parameter-registry';
+import type { ParameterDefinition, ParameterDesign, ParameterRange } from './parameter-types';
+import { fromMillimetres } from './parameter-units';
 
-type HardwareFor = (design: ParameterDesign) => readonly HardwareEntry[];
+type HardwareFor = (design: ParameterDesign, layout?: PiecefrontsResult) => readonly HardwareEntry[];
 type RangeDefinition = Pick<ParameterDefinition, 'boards' | 'platform' | 'range' | 'unit'>;
+interface ThicknessLimit extends ParameterRange { readonly key: string; readonly sizeLabel?: string }
 
 export interface LimitedParameterRange extends ParameterRange {
   readonly limitedBy?: { readonly min?: string; readonly max?: string };
 }
 
+export function thicknessLimitText({ min, max }: ThicknessLimit): string {
+  return Number.isFinite(max) ? `${min}–${max} mm` : `at least ${min} mm`;
+}
+
 /** The entries with the tightest bounds, in piece order when entries tie. */
-export function hardwareThicknessLimits(entries: readonly HardwareEntry[], boards: readonly MountTarget[]) {
-  let min = -Infinity, max = Infinity;
-  let lower: HardwareEntry | undefined, upper: HardwareEntry | undefined;
-  for (const entry of entries) {
-    if (!entry.mountsOn.some(role => boards.includes(role))) continue;
-    const thickness = entry.rules.boardThicknessMm;
-    if (thickness.min !== undefined && thickness.min > min) { min = thickness.min; lower = entry; }
-    if (thickness.max !== undefined && thickness.max < max) { max = thickness.max; upper = entry; }
+export function hardwareThicknessLimits(entries: readonly HardwareEntry[], boards: readonly MountTarget[], fixedPanel = false) {
+  const limits: ThicknessLimit[] = entries
+    .filter(entry => entry.mountsOn.some(role => boards.includes(role)))
+    .map(entry => ({ key: entry.key, ...entry.rules.boardThicknessMm }));
+  if (fixedPanel && entries.some(entry => entry.key === FIXED_PANEL_SCREW.key)) limits.push(FIXED_PANEL_SCREW);
+  let lower: ThicknessLimit | undefined, upper: ThicknessLimit | undefined;
+  for (const limit of limits) {
+    if (limit.min > (lower?.min ?? -Infinity)) lower = limit;
+    if (limit.max < (upper?.max ?? Infinity)) upper = limit;
   }
-  return { min, max, lower, upper };
+  return { min: lower?.min ?? -Infinity, max: upper?.max ?? Infinity, lower, upper };
+}
+
+export function parameterHardwareLimits(
+  parameter: RangeDefinition, design: ParameterDesign, hardwareFor: HardwareFor = pieceHardware,
+) {
+  const roles = parameter.boards ?? [];
+  if (!roles.length) return hardwareThicknessLimits([], []);
+  const kitchenFront = design.product === 'kitchen' && roles.some(role => role === 'front' || role === 'door');
+  const installation = kitchenFront ? installationKind(design) : undefined;
+  const glass = kitchenFront && hasGlassFronts(design);
+  const layout = kitchenFront && !installation && !glass ? piecefronts(design) : undefined;
+  const fronts = layout?.fronts.filter(front => !front.own && front.opens !== 'open');
+  // Kitchen front stock is selected by one decor. Glass uses its own fittings.
+  const noFrontStock = kitchenFront && (glass || (!installation && !fronts?.length));
+  const boards = noFrontStock ? roles.filter(role => role !== 'front' && role !== 'door') : roles;
+  if (!boards.length) return hardwareThicknessLimits([], []);
+  const fixedPanel = kitchenFront && !noFrontStock
+    && (installation === 'filler' || !!fronts?.some(front => front.opens === 'fixed'));
+  return hardwareThicknessLimits(hardwareFor(design, layout), boards, fixedPanel);
 }
 
 export function rangeForParameter(
@@ -30,17 +57,7 @@ export function rangeForParameter(
   const { min, max } = parameter.platform;
   const rule = parameter.range?.(design, { min, max });
   const base = { min: Math.max(min, rule?.min ?? min), max: Math.min(max, rule?.max ?? max) };
-  const roles = parameter.boards;
-  if (!roles?.length) return base;
-  // Kitchen front stock is selected by one decor. Glass uses its own fittings.
-  const noFrontStock = design.product === 'kitchen' && roles.some(role => role === 'front' || role === 'door')
-    && (hasGlassFronts(design) || (!installationKind(design) && !design.secs.some(section => section.some(item => {
-      const definition = fitting(item.k);
-      return definition?.opens && !definition.ownFront;
-    }))));
-  const boards = noFrontStock ? roles.filter(role => role !== 'front' && role !== 'door') : roles;
-  if (!boards.length) return base;
-  const limit = hardwareThicknessLimits(hardwareFor(design), boards);
+  const limit = parameterHardwareLimits(parameter, design, hardwareFor);
   const low = fromMillimetres(limit.min, parameter.unit), high = fromMillimetres(limit.max, parameter.unit);
   const lower = low > base.min || low > high ? limit.lower : undefined;
   const upper = high < base.max || low > high ? limit.upper : undefined;
