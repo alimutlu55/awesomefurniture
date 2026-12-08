@@ -1072,6 +1072,9 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
   material's construction points at, and add **plywood** with sourced density and stiffness. Solid wood waits for B00's
   answer.
 - Item details and textures load per collection when first needed (D11).
+- Note: the AI image request contract (`src/infrastructure/gemini/design-image-contract.ts`) still validates against
+  the platform catalog until B38 threads the host's resolved catalog into `/api/design-images`, so server-side AI
+  images for designs using own materials are enabled in B38.
 
 **Acceptance criteria.**
 - [ ] Every derived id loads to the same thickness, zones and appearance as before (a test over every one).
@@ -1552,7 +1555,9 @@ addresses or audit; a non-member reads nothing.
 - **The server enforces features (was B46).** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
   feature is off for that business and the caller's audience: `/api/design-images`, and the credit endpoints
   `/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
-  (`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code). **Payment webhooks**
+  (`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code). Thread `knownItems(catalog)`
+  into `design-image-contract.ts` (`materialsSchemaFor`, `frontsSchemaFor` and leaf-decor checks) so `/api/design-images`
+  accepts designs using a business's own materials and hardware. **Payment webhooks**
   (`/api/payments/<provider>/webhook`) are exempt: the payment provider calls them on FurniDraw's own host, for a payment
   that was already allowed at checkout.
 
