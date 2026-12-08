@@ -7,20 +7,29 @@ export * from './decor-types';
 // Decor identity and stock assembly are separate: the same facing can cover 18mm
 // furniture boards, a 6mm backing or a 38mm laminate worktop.
 const panels = [...baseDecors.filter(s => !s.allowedZones.includes('worktop')), ...libraryDecors, ...collectionDecors, ...glassDecors]
-  .map(s => ({ ...s, allowedZones: s.allowedZones.includes('carcass') ? [...s.allowedZones, 'drawers'] as const : s.allowedZones }));
+  .map(s => ({
+    ...s,
+    allowedZones: s.allowedZones.includes('carcass') && !s.allowedZones.includes('drawers') ? [...s.allowedZones, 'drawers'] as const : s.allowedZones,
+  }));
 export const decorCatalog: readonly BoardDecorSKU[] = [
   ...panels,
   ...baseDecors.filter(s => s.allowedZones.includes('worktop')),
   ...panels.filter(s => s.category === 'stone_mineral').map(s => ({ ...s, id: `${s.id}-worktop-38`,
     allowedZones: ['worktop'] as const, thicknessMm: 38, grainDirection: 'horizontal' as const,
+    edgeBand: { thicknessMm: 1, matching: true },
     edgeBandingSpec: 'Matching laminate on 38mm worktop substrate; sealed exposed cut ends' })),
   ...panels.filter(s => s.category === 'textile_leather' || s.allowedZones.includes('carcass')).map(s => ({ ...s,
     id: `${s.id}-backing-6`, allowedZones: ['backing'] as const, thicknessMm: 6,
+    edgeBand: { thicknessMm: 0, matching: true },
     edgeBandingSpec: 'Matching facing on 6mm backing; concealed cut edges' })),
   ...panels.filter(s => s.category === 'stone_mineral').map(s => ({ ...s, id: `${s.id}-backsplash-12`,
-    allowedZones: ['backsplash'] as const, thicknessMm: 12, edgeBandingSpec: 'Matching laminate on 12mm panel; sealed exposed edges' })),
+    allowedZones: ['backsplash'] as const, thicknessMm: 12,
+    edgeBand: { thicknessMm: 1, matching: true },
+    edgeBandingSpec: 'Matching laminate on 12mm panel; sealed exposed edges' })),
   ...panels.filter(s => s.manufacturer === 'Fenix').map(s => ({ ...s, id: `${s.id}-compact-12`, allowedZones: ['worktop'] as const,
-    thicknessMm: 12, construction: 'compact_hpl' as const, edgeBandingSpec: 'Exposed black compact HPL core; eased and polished edges' })),
+    thicknessMm: 12, construction: 'compact_hpl' as const,
+    edgeBand: { thicknessMm: 0, matching: false },
+    edgeBandingSpec: 'Exposed black compact HPL core; eased and polished edges' })),
 ];
 
 export function getDecor(id: string): BoardDecorSKU {
@@ -28,5 +37,7 @@ export function getDecor(id: string): BoardDecorSKU {
   if (!decor) throw new Error(`Unknown board decor SKU: ${id}`);
   return decor;
 }
-export const decorBadge = (sku: BoardDecorSKU) => `${sku.manufacturer} · ${sku.code} ${sku.surfaceStructure} · ${sku.thicknessMm}mm`;
-export const decorCode = (sku: BoardDecorSKU) => `${sku.manufacturer} ${sku.code} ${sku.surfaceStructure}`;
+export const decorBadge = (sku: BoardDecorSKU) =>
+  `${sku.manufacturer} · ${sku.code}${sku.surfaceStructure ? ` ${sku.surfaceStructure}` : ''} · ${sku.thicknessMm}mm`;
+export const decorCode = (sku: BoardDecorSKU) =>
+  sku.surfaceStructure ? `${sku.manufacturer} ${sku.code} ${sku.surfaceStructure}` : `${sku.manufacturer} ${sku.code}`;

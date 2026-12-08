@@ -12,6 +12,7 @@ export interface BoardDecorSKU {
   readonly allowedZones: readonly TargetZone[];
   /** Configurator's finished stock/assembly thickness, not the raw laminate/veneer sheet. */
   readonly thicknessMm: number;
+  readonly edgeBand: { readonly thicknessMm: number; readonly matching: boolean };
   readonly edgeBandingSpec: string;
   readonly grainDirection: 'vertical' | 'horizontal' | 'none';
   readonly construction?: 'melamine' | 'lacquered_mdf' | 'laminate_on_mdf' | 'veneered_mdf' | 'compact_hpl' | 'glass' | 'mirror';
