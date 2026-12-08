@@ -130,6 +130,27 @@ parameter defaults. A plinth default changes the height of a standalone filler. 
 catalog returns the original design unchanged. A saved piece supplies its own values to the editor and model, so later
 profile default changes affect future pieces.
 
+## Saved designs and their catalog
+
+Saved designs stay at `schemaVersion: 1` with no catalog metadata recorded in the file. Instead, the domain builds a
+read-only `KnownItems` lookup (`knownItems(catalog)` in `src/domain/catalog/known-items.ts`, or the memoized
+`platformKnownItems()` for the public app) over every resolved collection's `known` items — platform, supplier and
+own items, including retired ones.
+
+- **What the codec checks against.** The serialization codecs (`project-codec.ts`, `materials-schema.ts`,
+  `fronts-schema.ts`, `design-spec-codec.ts`) and `frontsProblems` take `known` (defaulting to `platformKnownItems()`)
+  and validate every collection-bound ID through `collectionId(known, collection, { zone? })`, memoizing the built
+  Zod schemas per lookup. Infrastructure never calls `activeCatalog()`; `src/app` passes `knownItems(activeCatalog())`
+  into the persistence repositories, browser drafts, guest handover, share links and agent API. An ID no catalog knows
+  is refused with its field path.
+- **Why a design is never opened under another business (D13, B38).** Businesses are isolated: B38 stores `business_id`
+  on each saved design, lists only that business's designs on its host, scopes browser drafts per business and opens
+  shared links on their own host only. A design is therefore only ever parsed under the business catalog it was made
+  with.
+- **Retirement.** Retired items remain in `known` (so saved designs keep loading, rendering and drawing) while being
+  removed from `offered` (so pickers stop offering them). `checkRetirement(previous, next)` in
+  `src/domain/catalog/retirement.ts` compares two resolved catalogs and reports any previously offered or retired item
+  that was dropped without being retired; B37/B41 call it before publishing a new profile version.
 
 ## Features
 
