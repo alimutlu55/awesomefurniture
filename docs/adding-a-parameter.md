@@ -33,7 +33,9 @@ export const WORKTOP_THICKNESS = defineParameter({
 });
 ```
 
-Then add it to the list in its entry file and, if it is a new file, to `parameters.ts`.
+Then add it to the list in its entry file and, if it is a new file, to `parameters.ts`. For a thickness that sizes
+boards, declare their roles in `boards` and read the buildable bounds from `parameterRange`. Keep hardware caps
+in the hardware entries. See [Limits from the hardware](business-studios.md#limits-from-the-hardware).
 
 | Field | Meaning |
 |---|---|
@@ -44,6 +46,7 @@ Then add it to the list in its entry file and, if it is a new file, to `paramete
 | `saved` | The value the design saved, read **where it is saved today** (`undefined` when none). Do not add a design field for a new parameter without a reason; the plan keeps new ones in `construction.params` from B08. |
 | `fallback` | The value when nothing is saved. **A call to today's function**, never a retyped number. Where an old reader mixed the two, split it (`saved` reads the field; `fallback` calls the reader with the field cleared). |
 | `assign(design, value)` | Required with the `business` level. Applies the piece-level edit without changing the input. Return the updated design or `null` if the piece cannot take the value. |
+| `boards` | Declare the hardware mounting roles this setting sizes. The hardware registry supplies any thickness cap. |
 | `range` | Narrows the platform range for one piece (a grille no wider than the unit; the heights a unit is made in). Optional. |
 | `appliesTo` | Whether the setting exists for this piece. Ask the unit, the module or a trait, not a list of kinds. |
 | `group`, `label` | Where its field goes and the label it shows, word for word. |

@@ -239,7 +239,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B04 | `resolveCatalog` and profile migrations | 1 | B03 | M | Done (in `develop`, 2026-12-08) |
 | B05 | Install the catalog; stamp new pieces | 1 | B04 | L | Done (in `develop`, 2026-12-08). B06 completed the stamping follow-ups. |
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `develop`, 2026-12-08) |
-| B07 | Limits between settings from the hardware | 1 | B06 | M | Handoff ready |
+| B07 | Limits between settings from the hardware | 1 | B06 | M | As built |
 | B45 | Feature registry and switches | 1 | B05 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | — |
 | B09 | Board thickness: drawings, Make, sketch, commands, studio | 2 | B08 | L | — |
@@ -282,7 +282,7 @@ placeholders chosen so that every framework is exercised with values other than 
 | B44 | Acceptance: two businesses side by side | 8 | all | M | — |
 
 **Milestones.**
-- **M1 Frameworks** (B01–B07, B45): no visible change; every later task builds on them.
+- **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35, B36): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
 - **M3 Construction** (Parts 2 and 4): every dimension and method configurable.
@@ -678,15 +678,48 @@ hardware entries narrow. This is a *behaviour change*; every new piece still sta
   limit comes with its parameter in B12.
 
 **Acceptance criteria.**
-- [ ] A wardrobe's carcass range is 18–25 mm, limited by its joint system's connector; a business default of 27 mm
+- [x] A wardrobe's carcass range is 18–25 mm, limited by its joint system's connector; a business default of 27 mm
       fails, naming it.
-- [ ] A recorded table gives every parameter's old and new range for a new wardrobe, a wardrobe with drawers, every
+- [x] A recorded table gives every parameter's old and new range for a new wardrobe, a wardrobe with drawers, every
       kitchen unit and every preset; each new range lies inside the old one and each new piece's own value inside its
       new range.
-- [ ] A saved 28 mm wardrobe opens and gets one critical finding naming the connector; glass fronts get none.
+- [x] A saved 28 mm wardrobe opens and gets one critical finding naming the connector; glass fronts get none.
 
 **Verify.** `piece-hardware.test.ts`, `parameter-limits.test.ts`, `parameters.test.ts`, `resolve-catalog.test.ts`,
 the manufacturing-validation tests, `npm run check`.
+
+**As built.** The public ranges below are recorded with every unchanged parameter and piece in
+[the range fixture](../tests/fixtures/parameter-limits.json). The fixture covers every kitchen unit, kitchen
+preset and storage preset. Each initial setting remains inside its recorded range.
+
+| Setting and new pieces | Before | After | Hardware bounds, min / max |
+|---|---:|---:|---|
+| Carcass stock, wardrobe, wardrobe with drawers and all storage presets | 18–28 mm | 18–25 mm | — / `confirmat` |
+| Shelf stock, same pieces | 18–40 mm | 18–25 mm | — / `confirmat` |
+| Fronts, base, upper and tall units and corner preset | 0.4–5 cm | 1.6–2.5 cm | `hinge` / `screw` |
+| Fronts, filler unit and preset | 0.4–5 cm | 1.2–2.5 cm | `screw` / `screw` |
+| Fronts, drawers, oven-under, cargo, cargo-tall, oven-tower and larder presets | 0.4–5 cm | 1.6–2.5 cm | `runner` / `runner` |
+| Fronts, lift preset | 0.4–5 cm | 1.6–2.5 cm | `liftFitting` / `liftFitting` |
+| Fronts, dishwasher, fridge-under, fridge and fridge-tall presets | 0.4–5 cm | 1.6–2.2 cm | `applianceKit` / `applianceKit` |
+| Fronts, base, upper, tall, microwave and hood presets without cut fronts | 0.4–5 cm | 0.4–5 cm | — |
+
+Make can switch connectors for access, uses the bolt with cams and buys a separate kit for appliance fronts.
+Hardware's general `screw` entry covers multiple fixings, including front fixings. Its default fixing is a
+4 × 40 mm plinth screw, but the entry gives 12–25 mm as the shared range and gives no specific reason for the
+25 mm maximum. The cabinet hanger's listed back target was removed because its fixings go into the sides and
+wall. The glass clamp is bought under Make's hinge kind, while the wood-hinge thickness range does not apply
+to the glass leaf. The mounting plate still attaches to the upright.
+
+The profile uses one `kitchen` default. `rangeFor(design)` narrows the offer per unit and preset. The
+`joinery` fixture keeps its 2.2 cm default. Its 1.8–2.6 cm offer ends at 2.2 cm for the four appliance
+presets in the table, at 2.5 cm for the other fitted fronts, and at 2.6 cm for the presets without cut fronts.
+
+Saved design fixtures with new findings include `kitchen:end-panels-both` (30 mm pane, screw),
+`kitchen:thin-front` (4 mm wood front, hinge), `wardrobe:stock-30` and
+`wardrobe:shelf-18-stock-30` (30 mm stock, confirmat), `wardrobe:stock-18-saved`
+(18 mm nailed back), and `wardrobe:part-overrides` (24 mm nailed back and 36 mm shelf).
+B12 still owns the dedicated back-thickness parameter. Tests that previously expected 26–40 mm edits now
+use the hardware limits. The legacy fixture and saved-file hashes still describe the original format.
 
 ### B45 Feature registry and switches
 
