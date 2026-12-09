@@ -265,7 +265,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
-| B13 | Fronts: thickness and hinge choice | 2 | B07 | M | Handoff ready |
+| B13 | Fronts: thickness and hinge choice | 2 | B07 | M | In progress (owner's session `session_01AfDXVkCWSxCeTDUS7gLHmY`) |
 | B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | — |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
