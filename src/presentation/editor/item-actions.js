@@ -1,6 +1,5 @@
 import { furnitureModule } from '../../domain/furniture/furniture';
 import * as THREE from "three";
-import { PLINTH } from '../../domain/wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { capWord } from './editor-format.js';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */

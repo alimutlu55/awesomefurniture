@@ -175,9 +175,6 @@
     "src/presentation/editor/door-style-picker.ts": {
       "FRONT_REVEALS_MM": 1
     },
-    "src/presentation/editor/kitchen-art.ts": {
-      "PLINTH": 1
-    },
     "src/presentation/make/make-export.ts": {
       "STOCK": 4
     },
@@ -190,14 +187,10 @@
     "src/presentation/marketing/home-figures.ts": {
       "BACK_PANEL": 1,
       "FITTING_SETBACK": 1,
-      "PLINTH": 2,
       "RAIL_DROP": 1
     },
     "src/presentation/viewport/fitting-renderer.ts": {
       "RAIL_DROP": 1
-    },
-    "src/presentation/viewport/frame-geometry.ts": {
-      "PLINTH": 1
     },
     "src/presentation/viewport/furniture-parts.ts": {
       "BACK_PANEL": 1

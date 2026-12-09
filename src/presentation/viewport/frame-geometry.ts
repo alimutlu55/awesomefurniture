@@ -2,8 +2,7 @@ import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { rearShape } from '../../domain/wardrobe/shape/depth-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
-import { PLINTH } from '../../domain/wardrobe/catalog.js';
-import { partitionDepth, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { partitionDepth, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../../domain/wardrobe/shape/wardrobe-shape';
 export type BoxBuilder = (w: number, h: number, d: number, x: number, y: number, z: number, material: Material, group?: Object3D) => Object3D;
 export interface Point2 { x: number; y: number }
@@ -44,7 +43,7 @@ export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism:
     panel: Material;
     back: Material;
     plinth: Material;
-}, { sidesFrom = 0, plinth = true, base: lift = PLINTH }: { sidesFrom?: number; plinth?: boolean; base?: number } = {}): void {
+}, { sidesFrom = 0, plinth = true, base: lift = plinthOf(design) }: { sidesFrom?: number; plinth?: boolean; base?: number } = {}): void {
     const { w, d } = design, panel = panelBuilder(box, prism), shape = resolveShape(design);
     if (!shape.back) {
         const frame = cabinetBoards(design).filter(b => ['Top','Top riser','Side','Base','Back'].includes(b.name) || plinth && b.stock === 'plinth');
