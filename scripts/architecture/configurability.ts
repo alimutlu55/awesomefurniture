@@ -6,6 +6,7 @@ export const domainPath = 'src/domain/';
 const wardrobe = domainPath + 'wardrobe/';
 const constructionFiles = new Set([
   wardrobe + 'carcass.ts', wardrobe + 'catalog.js', wardrobe + 'front-styles.ts', wardrobe + 'plinth-values.ts',
+  wardrobe + 'back-values.ts',
 ]);
 const constructionDirectories = ['kitchen', 'make', 'furniture', 'planner', 'hardware'];
 

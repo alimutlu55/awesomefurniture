@@ -8,7 +8,7 @@ export const JOINT_SYSTEMS = ['confirmat', 'cam', 'dowel'] as const;
 export type JointSystem = typeof JOINT_SYSTEMS[number];
 export const BACK_FIXINGS = ['nailed', 'grooved'] as const;
 export type BackFixing = typeof BACK_FIXINGS[number];
-export const BOARD_STOCK_ROLES = ['carcass', 'shelf', 'drawer'] as const;
+export const BOARD_STOCK_ROLES = ['carcass', 'shelf', 'drawer', 'back'] as const;
 export type BoardStockRole = typeof BOARD_STOCK_ROLES[number];
 
 /** Whole millimetres inside the board stock range the saved format accepts (board-stock.ts declares it). */
@@ -27,8 +27,31 @@ export interface Construction {
   readonly drawerThicknessMm?: number | undefined;
   /** Board roles that explicitly opted into stock-backed selection (keeping independent fronts and backing). */
   readonly stockBacked?: readonly BoardStockRole[] | undefined;
+  /** Finished thickness of the back board, in whole millimetres (the backing material's stock). */
+  readonly backThicknessMm?: number | undefined;
+  /** How far a grooved back stands in from the rear edge of the boards around it, in whole millimetres. */
+  readonly backLipMm?: number | undefined;
+  /** How far the base and partitions stop behind the front edge, in whole millimetres. */
+  readonly partitionSetbackMm?: number | undefined;
+  /** How far shelves and fitting boards stop behind the front edge, in whole millimetres. */
+  readonly fittingSetbackMm?: number | undefined;
 }
 export const DEFAULT_CONSTRUCTION: Construction = { joints: 'confirmat', back: 'nailed' };
+
+/** What the saved format accepts for the back and the setbacks, in whole millimetres: the platform ranges of the
+ * parameters that set them (back-parameters.ts). A back reaches 40 mm because an old whole-piece stock sets it. */
+export const BACK_CONSTRUCTION_MM = {
+  backThicknessMm: { min: 3, max: 40, step: 1 },
+  backLipMm: { min: 4, max: 20, step: 1 },
+  partitionSetbackMm: { min: 0, max: 30, step: 1 },
+  fittingSetbackMm: { min: 0, max: 50, step: 1 },
+} as const;
+type BackConstructionField = keyof typeof BACK_CONSTRUCTION_MM;
+const BACK_CONSTRUCTION_FIELDS = Object.keys(BACK_CONSTRUCTION_MM) as BackConstructionField[];
+const validBackField = (field: BackConstructionField, mm: unknown): mm is number => {
+  const { min, max } = BACK_CONSTRUCTION_MM[field];
+  return typeof mm === 'number' && Number.isInteger(mm) && mm >= min && mm <= max;
+};
 
 /** Canonicalize stock-backed roles into registry order without duplicates. */
 export function normalizeStockBacked(roles: readonly BoardStockRole[] | undefined): readonly BoardStockRole[] | undefined {
@@ -59,5 +82,13 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
     ...(panel !== undefined ? { panelThicknessMm: panel } : {}),
     ...(drawer !== undefined ? { drawerThicknessMm: drawer } : {}),
     ...(stockBacked ? { stockBacked } : {}),
+    ...Object.fromEntries(BACK_CONSTRUCTION_FIELDS.flatMap(field => validBackField(field, saved[field]) ? [[field, saved[field]]] : [])),
   };
+}
+
+/** Whether a construction saves nothing beyond the defaults, so a piece need not keep it. Every saved field counts, so a
+ * field added later cannot be forgotten. */
+export function isDefaultConstruction(construction: Construction): boolean {
+  return Object.entries(construction).every(([key, value]) => value === undefined
+    || (key === 'joints' || key === 'back') && value === DEFAULT_CONSTRUCTION[key]);
 }

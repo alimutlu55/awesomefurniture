@@ -1,6 +1,6 @@
 import { activeCatalog } from '../../domain/catalog/active-catalog';
 import { isKitchen } from '../../domain/furniture/furniture';
-import { type Construction, constructionOf, DEFAULT_CONSTRUCTION, validShelfThickness } from '../../domain/make/make-construction';
+import { type Construction, constructionOf, isDefaultConstruction, validShelfThickness } from '../../domain/make/make-construction';
 import { parameterRange } from '../../domain/construction/parameters';
 import { CARCASS_THICKNESS, DRAWER_THICKNESS, SHELF_THICKNESS } from '../../domain/make/board-parameters';
 import { resolveBoardStock } from '../../domain/make/board-stock-selection';
@@ -19,9 +19,7 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
     checkpoint();
     Object.assign(state, candidate);
     const next = constructionOf(candidate);
-    if (next.joints === DEFAULT_CONSTRUCTION.joints && next.back === DEFAULT_CONSTRUCTION.back
-      && next.shelfThicknessMm === undefined && next.panelThicknessMm === undefined
-      && next.drawerThicknessMm === undefined && !next.stockBacked?.length) delete state.construction;
+    if (isDefaultConstruction(next)) delete state.construction;
     else state.construction = next;
     return true;
   };

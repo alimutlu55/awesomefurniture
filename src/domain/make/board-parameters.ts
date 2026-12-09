@@ -115,12 +115,10 @@ export const CARCASS_THICKNESS = defineParameter({
     if (addDrawerRole) nextStockBacked = withStockBackedRole(nextStockBacked, 'drawer');
     candidate.construction = constructionOf({
       construction: {
-        joints: now.joints,
-        back: now.back,
+        ...now,
         panelThicknessMm,
-        ...(preservedShelfMm !== undefined ? { shelfThicknessMm: preservedShelfMm } : {}),
-        ...(now.drawerThicknessMm !== undefined ? { drawerThicknessMm: now.drawerThicknessMm } : {}),
-        ...(nextStockBacked ? { stockBacked: nextStockBacked } : {}),
+        shelfThicknessMm: preservedShelfMm,
+        stockBacked: nextStockBacked,
       },
     });
     if (!isKitchen(candidate) && !supportsNailedBack(candidate)) {

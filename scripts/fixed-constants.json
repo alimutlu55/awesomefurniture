@@ -134,6 +134,12 @@
       "note": "Sets the thickness of the animated assembly bench mat."
     }
   },
+  "src/domain/make/make-construction.ts": {
+    "BACK_CONSTRUCTION_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The saved format's range for the back and setback parameters (their platform ranges)."
+    }
+  },
   "src/domain/make/make-fixing.ts": {
     "WAIT": {
       "reason": "not-construction",

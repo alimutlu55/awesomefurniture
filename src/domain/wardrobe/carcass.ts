@@ -1,15 +1,20 @@
 import {
-  hasLegacyWholePieceStock, horizontalDividerCenterOffset, horizontalDividerOrdinate, horizontalDividerUnderside,
+  horizontalDividerCenterOffset, horizontalDividerOrdinate, horizontalDividerUnderside,
   type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness,
   wardrobePanelThickness, wardrobeShelfThickness,
 } from '../make/board-values';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
-import { constructionOf } from '../make/make-construction';
 import type { EditorDivider } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { NAIL_ENTRY } from '../hardware/connectors-hardware';
 import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
 import { plinthOf } from './plinth-values';
+import { carcassRearFaceOf, partitionSetbackFor, wardrobeBackThickness } from './back-values';
+
+export {
+  backFaceOf, backLipOf, carcassRearFaceOf, fittingSetbackOf, isGroovedBack, partitionSetbackFor, partitionSetbackOf,
+  type BackDesign, wardrobeBackThickness,
+} from './back-values';
 
 export {
   DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, hasPlinth, hasPlinthSetback, plinthOf, plinthSetbackOf, type PlinthDesign,
@@ -32,15 +37,8 @@ export {
  * Intentional back/stock intersections are removed by recorded machining. */
 export const BACK_PANEL = .6;
 export const BACK_REAR_LIP = .6;
-/** Legacy whole-wardrobe overrides resize the back; stock-backed carcass selections keep the backing independent. */
-export const wardrobeBackThickness = (design: PanelStockDesign) =>
-  hasLegacyWholePieceStock(design) ? (constructionOf(design).panelThicknessMm ?? BACK_PANEL * 10) / 10 : BACK_PANEL;
 export const supportsNailedBack = (design: PanelStockDesign) => wardrobeBackThickness(design) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
-export const backFaceOf = (design: PanelStockDesign) => wardrobeBackThickness(design) + (constructionOf(design).back === 'grooved' ? BACK_REAR_LIP : 0);
 export const PARTITION_SETBACK = .5;
-/** Hinged and glass doors clip onto partitions on the same 37 mm line as outer gables, so door-bearing partitions run flush to the front. */
-export const partitionSetbackFor = (design: { readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }) =>
-  design.doors && design.doors !== 'none' && design.fronts?.style !== 'sliding' ? 0 : PARTITION_SETBACK;
 export const FITTING_SETBACK = 1.4;
 export function dividerBoardRect(design: PanelStockDesign, part: EditorDivider) {
   const thickness = wardrobeDividerThickness(design, part);
@@ -94,7 +92,7 @@ export const besideInnerFrontDepth = (d: number, inside = 0, rearFace = BACK_PAN
 /** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
  * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
 export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>
-  boardDepth(design.d, partitionSetbackFor(design) + inside, constructionOf(design).back === 'grooved' ? 0 : wardrobeBackThickness(design));
+  boardDepth(design.d, partitionSetbackFor(design) + inside, carcassRearFaceOf(design));
 export const partitionDepth = (d: number, inside = 0, rearFace = BACK_PANEL) => boardDepth(d, PARTITION_SETBACK + inside, rearFace);
 /** Clear depth inside the carcass, from the back board to the front edge. */
 export const interiorDepth = (d: number) => d - BACK_PANEL;

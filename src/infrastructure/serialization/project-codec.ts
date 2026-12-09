@@ -17,7 +17,7 @@ import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-lim
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
-import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
+import { BACK_CONSTRUCTION_MM, BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { horizontalDividerUnderside, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
@@ -51,6 +51,8 @@ const needsSchema = z.strictObject(Object.fromEntries(POSSESSIONS.map(p => [p.ke
  * saved thinner fronts or worktops than any real board; they open at the thinnest real one. A corner strip of 0 is "not
  * set" (the usual 4 cm), and stays so. */
 const construction = (key: ParameterKey) => parameterSchema(parameter(key));
+const backMillimetres = (field: keyof typeof BACK_CONSTRUCTION_MM) =>
+  z.number().int().min(BACK_CONSTRUCTION_MM[field].min).max(BACK_CONSTRUCTION_MM[field].max).optional();
 /** One length inside a piece: no longer than the largest piece. */
 const pieceLength = (axis: 'w' | 'h') => finite.max(PIECE_ENVELOPE[axis][1]);
 const reach = finite.min(MIN_REACH).max(MAX_REACH);
@@ -135,6 +137,8 @@ function buildWardrobeSchema(known: KnownItems) {
     construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
       shelfThicknessMm: construction('shelfThickness'), panelThicknessMm: construction('carcassThickness'),
       drawerThicknessMm: construction('drawerThickness'),
+      backThicknessMm: backMillimetres('backThicknessMm'), backLipMm: backMillimetres('backLipMm'),
+      partitionSetbackMm: backMillimetres('partitionSetbackMm'), fittingSetbackMm: backMillimetres('fittingSetbackMm'),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional() }).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'),
@@ -166,6 +170,14 @@ function buildWardrobeSchema(known: KnownItems) {
   const carcassSku = cabinet.materials?.carcassDecorId
     ? known.get('materials', cabinet.materials.carcassDecorId)?.item : undefined;
   const stockBacked = cabinet.construction?.stockBacked ?? [];
+  if (stockBacked.includes('back')) {
+    const backingSku = cabinet.materials?.backingDecorId
+      ? known.get('materials', cabinet.materials.backingDecorId)?.item : undefined;
+    if (!backingSku || !backingSku.allowedZones.includes('backing')
+      || backingSku.thicknessMm !== cabinet.construction?.backThicknessMm) {
+      fail('Back stock must be a backing material that matches the saved back thickness.');
+    }
+  }
   if (stockBacked.length > 0 && cabinet.materials) {
     const hasRole = (role: (typeof BOARD_STOCK_ROLES)[number]) => stockBacked.includes(role);
     const shelfSku = cabinet.materials.shelfDecorId

@@ -1,0 +1,43 @@
+import { isKitchen } from '../furniture/furniture-module';
+import { hasLegacyWholePieceStock, type PanelStockDesign } from '../make/board-values';
+import { constructionOf } from '../make/make-construction';
+
+/**
+ * The back of a carcass and how far boards stop behind the front: one source for the carcass, the parameters, drawings,
+ * Make and the 3D view. Kept free of the parameter registry and hardware limits (like plinth-values.ts) so every reader
+ * stays acyclic. Saved on `Construction` in whole millimetres; the readers below answer in centimetres.
+ */
+/** Platform values when the piece saves none. Millimetres, as saved on Construction. */
+const DEFAULT_BACK_MM = 6;
+const DEFAULT_BACK_LIP_MM = 6;
+const DEFAULT_PARTITION_SETBACK_MM = 5;
+const DEFAULT_FITTING_SETBACK_MM = 14;
+
+export type BackDesign = PanelStockDesign;
+type DoorsDesign = BackDesign & {
+  readonly doors?: string | undefined;
+  readonly fronts?: { readonly style?: string | undefined } | undefined;
+};
+
+/** Old whole-piece stock still sets the back (unchanged); otherwise the saved back, else 6 mm. Centimetres. */
+export const wardrobeBackThickness = (d: BackDesign) => hasLegacyWholePieceStock(d)
+  ? (constructionOf(d).panelThicknessMm ?? DEFAULT_BACK_MM) / 10
+  : (constructionOf(d).backThicknessMm ?? DEFAULT_BACK_MM) / 10;
+/** How far a grooved back stands in from the rear edge of the boards around it. Centimetres. */
+export const backLipOf = (d: BackDesign) => (constructionOf(d).backLipMm ?? DEFAULT_BACK_LIP_MM) / 10;
+/** Whether the back slides into grooves, standing the lip in from the rear. */
+export const isGroovedBack = (d: BackDesign) => constructionOf(d).back === 'grooved';
+/** Where the back's front face is, measured from the rear (z = 0): the back, plus the lip when grooved. Centimetres. */
+export const backFaceOf = (d: BackDesign) => wardrobeBackThickness(d) + (isGroovedBack(d) ? backLipOf(d) : 0);
+/** Where the base and partitions start, measured from the rear: 0 when they are grooved for the back (they run on
+ * past it), else the back's thickness (a nailed back covers their rear edges). Centimetres. */
+export const carcassRearFaceOf = (d: BackDesign) => isGroovedBack(d) ? 0 : wardrobeBackThickness(d);
+/** How far the base and free-standing partitions stop behind the front. Centimetres. */
+export const partitionSetbackOf = (d: BackDesign) => (constructionOf(d).partitionSetbackMm ?? DEFAULT_PARTITION_SETBACK_MM) / 10;
+/** Hinged and glass doors clip onto partitions on the 37 mm line, so door-bearing partitions stay flush (unchanged rule). */
+export const partitionSetbackFor = (d: DoorsDesign) =>
+  d.doors && d.doors !== 'none' && d.fronts?.style !== 'sliding' ? 0 : partitionSetbackOf(d);
+/** How far shelves and fitting boards stop behind the front. Kitchen shelves follow KITCHEN_SHELF (B14), so a kitchen
+ * unit keeps the platform value. Centimetres. */
+export const fittingSetbackOf = (d: BackDesign) =>
+  isKitchen(d) ? DEFAULT_FITTING_SETBACK_MM / 10 : (constructionOf(d).fittingSetbackMm ?? DEFAULT_FITTING_SETBACK_MM) / 10;
