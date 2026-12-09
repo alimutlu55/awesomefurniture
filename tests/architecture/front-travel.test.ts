@@ -34,6 +34,9 @@ test('a wardrobe opens its door before extending the drawer behind it', () => {
   const path = makeFrontTravel(piece, []);
   assert.ok(path(.25)[door]! > 0);
   assert.equal(path(.25)[drawer], 0);
+  assert.equal(path(.5)[door], 1, 'the door finishes at the stage boundary');
+  assert.equal(path(.5)[drawer], 0, 'the drawer is still shut at the stage boundary');
+  assert.ok(path(.75)[drawer]! > 0 && path(.75)[drawer]! < 1, 'the drawer has its own visible travel');
   assert.equal(path(1)[door], 1);
   assert.equal(path(1)[drawer], 1);
   for (let t = 0; t <= 1; t += .05) {

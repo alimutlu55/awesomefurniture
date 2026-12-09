@@ -76,7 +76,7 @@ function speed(part: MovingFront): number {
  * path can be played backwards. Check intermediate poses even when the requested final pose is clear. */
 export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly Solid[], room: readonly Obstacle[],
   desired: readonly number[], from: readonly number[] = parts.map(() => 0)): (progress: number) => readonly number[] {
-  const current = [...from], samples: number[][] = [[...current]];
+  const current = [...from], samples: number[][] = [[...current]], phases = [0];
   const speeds = parts.map(speed), at = (i: number, t: number) => {
     const p = parts[i]!;
     return frontSolids(p.boxes, p.pose, p.motion, t);
@@ -138,9 +138,14 @@ export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly 
       for (const [i, { value, boxes }] of next) { current[i] = value; poses[i] = boxes; }
       samples.push([...current]);
     }
+    const last = samples.length - 1;
+    if (last > phases.at(-1)!) phases.push(last);
   }
   return progress => {
-    const step = Math.max(0, Math.min(1, progress)) * (samples.length - 1), i = Math.floor(step);
+    // Each stage gets time on screen, even if its travel is short compared with the next stage.
+    const at = Math.max(0, Math.min(1, progress)) * (phases.length - 1), phase = Math.floor(at);
+    const start = phases[phase]!, end = phases[phase + 1] ?? start;
+    const step = start + (end - start) * (at - phase), i = Math.floor(step);
     const a = samples[i]!, b = samples[i + 1] ?? a;
     return a.map((v, j) => v + (b[j]! - v) * (step - i));
   };
