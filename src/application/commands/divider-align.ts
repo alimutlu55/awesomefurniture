@@ -1,5 +1,4 @@
-import { PANEL as T } from '../../domain/wardrobe/catalog.js';
-import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { horizontalDividerCenterOffset, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { resolveAlignment, type AlignTarget } from '../../domain/geometry/alignment';
 import { boardAlignTargets, type BayRect, type BayView, type BoardTarget } from '../../domain/geometry/board-alignment';
 type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
@@ -52,7 +51,7 @@ export function createDividerAlign({ getDesign, rules, moveDividerTo }: Ports) {
         if (!d) return { moved: false, line: null, guide: null };
         const key = d.orientation === 'horizontal' ? 'y' : 'x';
         const thickness = wardrobeDividerThickness(getDesign(), d);
-        const centerOffset = key === 'y' ? (thickness - T) / 2 : 0;
+        const centerOffset = key === 'y' ? horizontalDividerCenterOffset(thickness) : 0;
         const targets = free ? [] : boardAlignTargets(bays(), d.i, index, thickness).map(t => ({ ...t, v: mm({ ...t, v: t.v - centerOffset }) }));
         let moved: boolean | 'all' = false;
         for (let tries = 0; tries < 3; tries++) {

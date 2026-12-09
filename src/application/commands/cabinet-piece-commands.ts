@@ -7,6 +7,7 @@ import { piecePreset } from '../../domain/furniture/piece-presets';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -70,7 +71,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         // A size asked for (a design spec): set before the shape and the place are worked out.
         if (!copy) for (const k of ['w', 'h', 'd'] as const) if (size[k] !== undefined) state[k] = size[k]!;
         if (!copy && template && template !== 'regular') {
-            const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6 });
+            const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(state) });
             Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
         }
         let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : 0, z: original.z, angle: copy ? original.angle : 0, state };
@@ -85,7 +86,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         cabinet = placed;
         if (wall && !copy && cabinet.state.shape) {
             const geometry = createWardrobeGeometry(() => cabinet.state);
-            Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN()));
+            Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(cabinet.state)));
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
         createDesignCommands(() => cabinet.state, { report }).fitToShape(); if (!copy && size.preset) applyPiecePreset(cabinet, size.preset);
@@ -199,7 +200,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             if (blocked) return false;
         }
         if (next && key !== 'd') {
-            const problem = shapeProblems(next, key === 'w' ? requested : state.w)[0];
+            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(state))[0];
             if (problem) {
                 report(friendlyProblem(problem));
                 return false;

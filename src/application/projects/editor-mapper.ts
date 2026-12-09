@@ -9,8 +9,8 @@ import { defaultNeeds } from '../../domain/wardrobe/possessions';
 import { createStudio } from '../../domain/studio/studio-templates';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
-import { MODS, PANEL } from '../../domain/wardrobe/catalog.js';
-import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { MODS } from '../../domain/wardrobe/catalog.js';
+import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
 
 /** A fitting saved without a purpose takes its kind's starting purpose from the fittings registry. */
@@ -64,7 +64,7 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene): Pr
      dividers:s.dividers.filter(d=>d.i===i).map((d,j)=>({
       id:d.id??`${prefix}/section/${i}/divider/${j}`,orientation:d.orientation,
       x:d.orientation==='horizontal'?d.x0!:d.x!-wardrobeDividerThickness(s,d)/2,
-      y:d.orientation==='horizontal'?d.y!-PANEL/2:d.y0!,
+      y:d.orientation==='horizontal'?horizontalDividerUnderside(d.y!):d.y0!,
       length:d.orientation==='horizontal'?d.x1!-d.x0!:d.y1!-d.y0!,
       thickness:wardrobeDividerThickness(s,d),
       editorDivider:structuredClone(d),
@@ -94,7 +94,7 @@ export function projectToScene(project: ProjectDocument): EditorScene | undefine
   const dividers:EditorDivider[]=w.sections.flatMap((s,i)=>s.dividers.map(d=>{
    if(d.editorDivider)return structuredClone(d.editorDivider);
    if(d.orientation==='vertical')return {i,orientation:d.orientation,x:d.x+d.thickness/2,y0:d.y,y1:d.y+d.length};
-   return {i,orientation:d.orientation,x0:d.x,x1:d.x+d.length,y:d.y+(w.construction?.shelfThicknessMm===undefined?d.thickness:PANEL)/2};
+   return {i,orientation:d.orientation,x0:d.x,x1:d.x+d.length,y:horizontalDividerOrdinate(d.y)};
   }));
   const state:EditorState={
    w:w.dimensions.width,h:w.dimensions.height,d:w.dimensions.depth,n:w.sections.length,

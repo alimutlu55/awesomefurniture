@@ -4,7 +4,7 @@ import type { SectionChangePlan } from './section-change-plan';
 import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
 import { selectStorageLayouts,scoreLayout } from '../../domain/planner/selection-planner';
 import { buildDemand } from '../../domain/planner/selection-config';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 type Ports = {
@@ -65,7 +65,7 @@ export function createLayoutCommands({ getDesign, effects, rules }: Ports) {
         if(!checked)return false;
         // Revalidate detached geometry before committing a single history entry.
         const p=plan.proposal;
-        const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*PANEL;
+        const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*wardrobePanelThickness(getDesign());
         const valid=scoreLayout(p.sections,rules.plannerConfig(),p.dividers??[]).metrics.valid;
         if(!valid||p.sections.length!==plan.count||Math.abs(width-getDesign().w)>.03)return false;
         const candidate = { ...structuredClone(getDesign()), n: p.sections.length,

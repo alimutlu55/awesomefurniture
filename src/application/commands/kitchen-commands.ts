@@ -12,7 +12,7 @@ import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, r
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { roomHeight, wallLine } from '../../domain/studio/studio';
 import { CEILING_CLEARANCE_TOLERANCE } from '../../domain/studio/studio-clearance';
@@ -230,7 +230,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       if (unblockedW >= 30) {
         const id = scene.nextWardrobeId, state = copyOf(original);
         state.w = unblockedW;
-        for (const it of state.secs[0]!) if ((fitting(it.k)?.minWidth ?? 0) > unblockedW - 2 * PANEL) it.k = 'cupboard';
+        for (const it of state.secs[0]!) if ((fitting(it.k)?.minWidth ?? 0) > unblockedW - 2 * wardrobePanelThickness(state)) it.k = 'cupboard';
         const narrowed = at({ ...structuredClone(original), id, name: named(state.unit, id), state }, besidePanel(end, { ...original, state: { ...original.state, w: unblockedW } }, side, y));
         if (!fits(narrowed)) return null;
         if (recordHistory) checkpoint();
