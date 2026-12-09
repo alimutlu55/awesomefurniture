@@ -82,15 +82,40 @@ export function shelfThicknessMm(design: PanelStockDesign, part?: { thicknessMm?
 export const savedDrawerThicknessMm = (design: PanelStockDesign): number | undefined =>
   hasCarcass(design) ? constructionOf(design).drawerThicknessMm : undefined;
 
-/** Drawer-box thickness fallback when no numeric override is saved: the drawer SKU's stock when stock-backed, else 18 mm. */
-export const drawerFallbackMm = (design: PanelStockDesign): number =>
-  hasCarcass(design) && hasStockBackedRole(design, 'drawer')
-    ? (decorThicknessMm(design.materials?.drawerDecorId) ?? DEFAULT_BOARD_MM)
-    : DEFAULT_BOARD_MM;
+/** Drawer-box thickness fallback when no numeric override is saved: the drawer SKU's stock when stock-backed,
+ * the carcass thickness on legacy whole-wardrobe overrides (matching Make's drawer walls), else 18 mm. */
+export function drawerFallbackMm(design: PanelStockDesign): number {
+  if (!hasCarcass(design)) return DEFAULT_BOARD_MM;
+  if (hasStockBackedRole(design, 'drawer')) {
+    return decorThicknessMm(design.materials?.drawerDecorId) ?? DEFAULT_BOARD_MM;
+  }
+  if (hasLegacyWholePieceStock(design)) return carcassThicknessMm(design);
+  return DEFAULT_BOARD_MM;
+}
 
 /** Resolved drawer-box wall thickness in whole millimetres. */
 export const drawerThicknessMm = (design: PanelStockDesign): number =>
   savedDrawerThicknessMm(design) ?? drawerFallbackMm(design);
+
+/**
+ * Effective thickness (whole mm) of one drawer's box walls for Make and B09 readers.
+ * Uses explicit or stock-backed drawer stock when set; otherwise on a wardrobe follows the drawer's
+ * inner-front thickness (preserving per-part overrides and legacy whole-piece stock), and on a kitchen
+ * uses the piece's resolved drawer thickness.
+ */
+export function effectiveDrawerBoxThicknessMm(design: PanelStockDesign, innerFrontThicknessCm?: number): number {
+  if (savedDrawerThicknessMm(design) !== undefined || (hasStockBackedRole(design, 'drawer') && !!design.materials?.drawerDecorId)) {
+    return drawerThicknessMm(design);
+  }
+  if (!isKitchen(design) && innerFrontThicknessCm !== undefined) {
+    return Math.round(innerFrontThicknessCm * 10);
+  }
+  return drawerThicknessMm(design);
+}
+
+/** Effective thickness of one drawer's box walls in centimetres. */
+export const drawerBoxWallThickness = (design: PanelStockDesign, innerFrontThicknessCm?: number) =>
+  effectiveDrawerBoxThicknessMm(design, innerFrontThicknessCm) / 10;
 
 /**
  * Whether `design` uses the legacy whole-wardrobe numeric stock override: either a saved `panelThicknessMm`

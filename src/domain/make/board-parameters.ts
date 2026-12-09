@@ -118,7 +118,10 @@ export const CARCASS_THICKNESS = defineParameter({
       candidate.construction = { ...candidate.construction, back: 'grooved' };
     }
     if (!isKitchen(candidate) && !preserveShelves) {
-      for (const board of [...candidate.dividers, ...candidate.secs.flat()]) delete board.thicknessMm;
+      for (const board of [...candidate.dividers, ...candidate.secs.flat()]) {
+        delete board.thicknessMm;
+        delete board.decorId;
+      }
     }
     if (JSON.stringify(candidate) === JSON.stringify(design)) return candidate;
     const fitted = isKitchen(candidate)

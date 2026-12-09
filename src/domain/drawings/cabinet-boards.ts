@@ -118,12 +118,13 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;
   const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const stockBackedCarcassOrShelf = hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');
-  const partStockDecorId = (thicknessMm: number | undefined, fallbackDecor?: string): string | undefined => {
-    if (thicknessMm === undefined) return fallbackDecor;
+  const partStockDecorId = (part: { thicknessMm?: number | undefined; decorId?: string | undefined }, fallbackDecor?: string): string | undefined => {
+    if (part.decorId) return part.decorId;
+    if (part.thicknessMm === undefined) return fallbackDecor;
     if (!stockBackedCarcassOrShelf) return undefined;
-    if (shelfDecor && findDecor(shelfDecor)?.thicknessMm === thicknessMm) return shelfDecor;
-    if (findDecor(carcass)?.thicknessMm === thicknessMm) return carcass;
-    return stocksOf(knownDecors(), carcass, 'carcass').find(item => item.thicknessMm === thicknessMm)?.id;
+    if (shelfDecor && findDecor(shelfDecor)?.thicknessMm === part.thicknessMm) return shelfDecor;
+    if (findDecor(carcass)?.thicknessMm === part.thicknessMm) return carcass;
+    return stocksOf(knownDecors(), carcass, 'carcass').find(item => item.thicknessMm === part.thicknessMm)?.id;
   };
   // Where a split top or base stops either side of a partition, that partition runs through it (overPartitions).
   const topSeams = new Map<number, number>();
@@ -189,7 +190,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         const front = fitting(it.k)?.innerFront ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, inside, frontStock) : null;
         // The boards over and under a drawer stop behind its front (carcass.ts).
         const deck = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), frontStock) : fit;
-        const itemShelfDecor = partStockDecorId(it.thicknessMm, shelfDecor);
+        const itemShelfDecor = partStockDecorId(it, shelfDecor);
         const shelfExtra = itemShelfDecor ? { decorId: itemShelfDecor } : {};
         for (const s of [...p.top, ...p.bottom]) out.push(board('Shelf', 'carcass', 'shelf', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'x', shelfExtra));
         // The side a drawer stack's runners are screwed to where it has no upright (shared-board-spans.ts).
@@ -203,7 +204,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       for (const q of geometry.sectionDividers(i)) {
         const r = geometry.visibleRect(q);
         const shelf = q.orientation === 'horizontal';
-        const dividerDecor = partStockDecorId(q.thicknessMm, shelf ? shelfDecor : undefined);
+        const dividerDecor = partStockDecorId(q, shelf ? shelfDecor : undefined);
         out.push(board(shelf ? 'Shelf' : 'Divider', 'carcass', shelf ? 'shelf' : 'partition',
           { x0: bayL + r.x0, x1: bayL + r.x1, y0: iy + r.y0, y1: iy + r.y1, z0: fit.z0, z1: fit.z1 }, 'L1', shelf ? 'x' : 'y',
           dividerDecor ? { decorId: dividerDecor } : {}));

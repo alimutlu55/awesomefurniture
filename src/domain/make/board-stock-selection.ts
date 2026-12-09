@@ -43,6 +43,7 @@ interface CarcassFamilyResolution {
   readonly carcass: BoardDecorSKU;
   readonly shelfDecorId: string | undefined;
   readonly drawerDecorId: string | undefined;
+  readonly partDecorByMm: ReadonlyMap<number, string>;
 }
 
 /**
@@ -108,15 +109,33 @@ function resolveCarcassFamilyUpdate(
     if (drawerStock.value.id !== carcass.id) drawerDecorId = drawerStock.value.id;
   }
 
+  const partDecorByMm = new Map<number, string>();
   if (carcassStockBacked || shelfStockBacked) {
     for (const part of [...design.dividers, ...design.secs.flat()]) {
-      if (part.thicknessMm === undefined || part.thicknessMm === carcass.thicknessMm) continue;
-      const partStock = resolveBoardStock(offered, decorId, part.thicknessMm, 'carcass');
+      if (part.thicknessMm === undefined && !part.decorId) continue;
+      const targetMm = part.thicknessMm ?? carcass.thicknessMm;
+      const partStock = resolveBoardStock(offered, decorId, targetMm, 'carcass');
       if (partStock.ok === false) return partStock;
+      partDecorByMm.set(targetMm, partStock.value.id);
     }
   }
 
-  return { ok: true, value: { carcass, shelfDecorId, drawerDecorId } };
+  return { ok: true, value: { carcass, shelfDecorId, drawerDecorId, partDecorByMm } };
+}
+
+function updatePartDecors<D extends EditorDesign>(design: D, carcass: BoardDecorSKU, partDecorByMm: ReadonlyMap<number, string>): D {
+  if (!partDecorByMm.size) return design;
+  const remap = <T extends { thicknessMm?: number | undefined; decorId?: string | undefined }>(part: T): T => {
+    if (!part.decorId && part.thicknessMm === undefined) return part;
+    const targetMm = part.thicknessMm ?? carcass.thicknessMm;
+    const nextId = partDecorByMm.get(targetMm);
+    return nextId ? { ...part, decorId: nextId } : part;
+  };
+  return {
+    ...design,
+    dividers: design.dividers.map(remap),
+    secs: design.secs.map(sec => sec.map(remap)),
+  };
 }
 
 /**
@@ -142,7 +161,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
   if (zone === 'carcass' && hasCarcass(design)) {
     const resolved = resolveCarcassFamilyUpdate(design, decorId, chosen, materials, offered);
     if (resolved.ok === false) return resolved;
-    const { carcass, shelfDecorId, drawerDecorId } = resolved.value;
+    const { carcass, shelfDecorId, drawerDecorId, partDecorByMm } = resolved.value;
     const linked = !!materials.linkedDecors;
     materials.carcassDecorId = carcass.id;
     if (shelfDecorId) materials.shelfDecorId = shelfDecorId;
@@ -155,7 +174,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
         materials.linkedDecors = false;
       }
     }
-    return { ok: true, value: { ...design, materials } };
+    return { ok: true, value: updatePartDecors({ ...design, materials }, carcass, partDecorByMm) };
   }
 
   if (zone === 'drawers' && hasCarcass(design)) {
@@ -184,13 +203,18 @@ export function applyBoardMaterial<D extends EditorDesign>(
     if (linked && chosen.allowedZones.includes('carcass') && hasCarcass(design)) {
       const resolved = resolveCarcassFamilyUpdate(design, decorId, chosen, materials, offered);
       if (resolved.ok === false) return resolved;
-      const { carcass, shelfDecorId, drawerDecorId } = resolved.value;
+      const { carcass, shelfDecorId, drawerDecorId, partDecorByMm } = resolved.value;
       materials.carcassDecorId = carcass.id;
       if (shelfDecorId) materials.shelfDecorId = shelfDecorId;
       else delete materials.shelfDecorId;
       if (drawerDecorId) materials.drawerDecorId = drawerDecorId;
       materials.frontDecorId = chosen.id;
       if (carcass.id !== chosen.id) materials.linkedDecors = false;
+      const updated = updatePartDecors(next, carcass, partDecorByMm);
+      const glass = chosen.category === 'glass_mirror';
+      if (design.doors !== 'none') updated.doors = glass ? 'glass' : 'hinged';
+      if (glass) materials.frontProfile = 'slab';
+      return { ok: true, value: updated };
     } else {
       materials.frontDecorId = chosen.id;
       if (linked && materials.carcassDecorId !== chosen.id) materials.linkedDecors = false;
