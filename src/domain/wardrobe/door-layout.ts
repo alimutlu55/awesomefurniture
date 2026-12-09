@@ -9,7 +9,7 @@ import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts, type FrontStyle, type
 import { handleOnEdge, resolveLeafHandle } from './handles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
 import { slides, slidingDepth } from './sliding-doors';
-import { doorStandoff, frontThicknessFallback } from './front-values';
+import { doorStandoff, frontThicknessFallback, frontThicknessOf } from './front-values';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
@@ -24,14 +24,18 @@ export const leafDecorId = (design: Pick<EditorDesign, 'materials'>, leaf: { rea
  * it; it hangs on clamp hinges. */
 export const leafGlass = (design: Pick<EditorDesign, 'materials' | 'doors'>, leaf: { readonly decorId?: string | undefined }) =>
   design.doors === 'glass' || getDecor(leafDecorId(design, leaf)).category === 'glass_mirror';
-type DoorStock = Pick<EditorDesign, 'materials' | 'doors'> & PanelStockDesign;
-/** Glass keeps the thickness of the glazing stock. Legacy whole-wardrobe overrides resize wooden leaves; stock-backed carcass selections leave fronts independent. */
+type DoorStock = Pick<EditorDesign, 'materials' | 'doors' | 'frontThickness'> & PanelStockDesign;
+/** A leaf's thickness. Glass keeps the thickness of the glazing stock (a new piece's door for glass doors over a wooden
+ * front); an old whole-piece stock's wooden leaves follow its carcass; a leaf with its own decor takes that decor's;
+ * every other leaf is the piece's front thickness (front-values.ts), saved or not. Centimetres. */
 export function leafThickness(design: DoorStock, leaf: { readonly decorId?: string | undefined }): number {
-  const chosen = hasLegacyWholePieceStock(design) && !leafGlass(design, leaf);
-  if (chosen) return wardrobePanelThickness(design);
-  return leaf.decorId ? getDecor(leaf.decorId).thicknessMm / 10
-    : design.materials && (design.doors !== 'glass' || getDecor(design.materials.frontDecorId).category === 'glass_mirror')
-      ? getDecor(design.materials.frontDecorId).thicknessMm / 10 : frontThicknessFallback({});
+  if (leafGlass(design, leaf)) {
+    if (leaf.decorId) return getDecor(leaf.decorId).thicknessMm / 10;
+    const front = design.materials ? getDecor(design.materials.frontDecorId) : undefined;
+    return front?.category === 'glass_mirror' ? front.thicknessMm / 10 : frontThicknessFallback({});
+  }
+  if (hasLegacyWholePieceStock(design)) return wardrobePanelThickness(design);
+  return leaf.decorId ? getDecor(leaf.decorId).thicknessMm / 10 : frontThicknessOf(design);
 }
 export const doorThickness = (design: DoorStock) => leafThickness(design, {});
 
