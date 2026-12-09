@@ -1,12 +1,10 @@
 import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { piecefronts } from '../drawings/fronts';
-import { isKitchen } from '../furniture/furniture-module';
 import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY, RUNNER_ENTRY } from '../hardware/hardware-registry';
 import { resolveMaterials } from '../materials/configured-materials';
 import { backFaceOf } from '../wardrobe/carcass';
-import { DEFAULT_BOARD_MM } from './board-stock';
-import { drawerThicknessMm, hasStockBackedRole, savedDrawerThicknessMm } from './board-values';
+import { drawerBoxWallThickness } from './board-values';
 import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
@@ -84,10 +82,7 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
   const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string; stock: number }[] = [];
   for (const f of boards) {
     if (!drawerFront(f, piece)) continue;
-    const hasDrawerStock = savedDrawerThicknessMm(design) !== undefined
-      || (hasStockBackedRole(design, 'drawer') && !!design.materials?.drawerDecorId);
-    const stock = hasDrawerStock ? drawerThicknessMm(design) / 10
-      : isKitchen(design) ? DEFAULT_BOARD_MM / 10 : f.cut.thickness;
+    const stock = drawerBoxWallThickness(design, f.cut.thickness);
     const [cx, cy] = centre(f), { left, right } = uprightsAround(boards, cx, cy, h);
     if (!left || !right) continue;
     const x0 = Math.max(left.b.x1, f.x0 - .2) + RUNNER_CLEARANCE, x1 = Math.min(right.b.x0, f.x1 + .2) - RUNNER_CLEARANCE;

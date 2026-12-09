@@ -13,6 +13,7 @@ import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { createKitchenCover, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { applyBoardMaterial } from '../../src/domain/make/board-stock-selection';
+import { effectiveDrawerBoxThicknessMm } from '../../src/domain/make/board-values';
 import { constructionOf } from '../../src/domain/make/make-construction';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
@@ -446,4 +447,19 @@ test('19 mm drawer box reaches Make and engine on kitchen applied fronts and war
   for (const b of wBuilt.boards.filter(b => b.name === 'Box bottom')) near(b.cut.thickness, 0.6, 'wardrobe Box bottom');
   const wModel = buildModel(alone(w19));
   assert.ok(wModel.pieces[0]!.make.boards.some(b => b.name === 'Box back' && Math.abs(b.cut.thickness - 1.9) < 1e-6));
+
+  // Legacy 25 mm wardrobe: pieceConstruction, effectiveDrawerBoxThicknessMm and Make all agree on 25 mm drawer walls.
+  const legacy25: EditorDesign = {
+    ...createInitialDesign(), w: 80, n: 1,
+    secs: [[{ k: 'drawer', h: 28 }], [], [], [], [], []],
+    construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 25 },
+  };
+  assert.equal(param(legacy25, 'drawerThickness'), 25);
+  assert.equal(pieceConstruction(legacy25).drawerThickness, 25);
+  assert.equal(effectiveDrawerBoxThicknessMm(legacy25, 2.5), 25);
+  assert.equal(effectiveDrawerBoxThicknessMm(legacy25, 1.9), 19);
+  const legacy25Built = makePiece(alone(legacy25), 1)!;
+  const legacy25Walls = legacy25Built.boards.filter(b => b.name === 'Box side' || b.name === 'Box back');
+  assert.equal(legacy25Walls.length, 3);
+  for (const b of legacy25Walls) near(b.cut.thickness, 2.5, `legacy 25 mm ${b.name}`);
 });

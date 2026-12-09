@@ -15,6 +15,7 @@ import { parameterSchema } from './parameter-schema';
 import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-limits';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
+import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
@@ -55,9 +56,10 @@ const pieceLength = (axis: 'w' | 'h') => finite.max(PIECE_ENVELOPE[axis][1]);
 const reach = finite.min(MIN_REACH).max(MAX_REACH);
 const name = z.string().trim().min(1).max(120);
 const panelThicknessMm = construction('shelfThickness');
-const editorItem = z.strictObject({
+const editorItemFor = (known: KnownItems) => z.strictObject({
   id:id.optional(),
   thicknessMm: panelThicknessMm,
+  decorId: collectionId(known, 'materials', { zone: 'carcass' }).optional(),
   k: kindEnum,
   f: z.enum(['Oak','White','Walnut','Graphite','Sage']).nullable().optional(),
   decor: z.string().min(1).max(120).optional(),
@@ -67,9 +69,10 @@ const editorItem = z.strictObject({
   tiers: count.min(CARGO_TIERS.min).max(CARGO_TIERS.max).optional(), basketStyle: z.enum(['wire', 'solid']).optional(), cargoMount: z.enum(['left', 'right', 'bottom']).optional(),
 });
 const area = z.strictObject({x0:nonnegative,x1:positive,y0:nonnegative,y1:positive});
-const editorDivider = z.strictObject({
+const editorDividerFor = (known: KnownItems) => z.strictObject({
   id:id.optional(),
   thicknessMm: panelThicknessMm,
+  decorId: collectionId(known, 'materials', { zone: 'carcass' }).optional(),
   i: count.max(5), orientation:z.enum(['horizontal','vertical']), want: nonnegative.optional(), roofFit: z.boolean().optional(),
   x: nonnegative.optional(), y: nonnegative.optional(), x0: nonnegative.optional(), x1: positive.optional(), y0: nonnegative.optional(), y1: positive.optional(),
   area:area.optional(),
@@ -87,8 +90,8 @@ const shape = z.strictObject({
   back: z.array(positive).min(2).max(40).optional(),
   top: z.array(z.strictObject({ x: nonnegative, y: positive, partition: count.max(4).optional() })).min(2).max(40),
 });
-const item = z.strictObject({
-  editorItem: editorItem.optional(),
+const itemFor = (known: KnownItems) => z.strictObject({
+  editorItem: editorItemFor(known).optional(),
   id,
   kind: kindEnum,
   purpose: purposeEnum,
@@ -102,13 +105,13 @@ const item = z.strictObject({
   basketStyle: z.enum(['wire', 'solid']).nullable().optional(),
   cargoMount: z.enum(['left', 'right', 'bottom']).nullable().optional(),
 });
-const divider = z.strictObject({
-  editorDivider: editorDivider.optional(),
+const dividerFor = (known: KnownItems) => z.strictObject({
+  editorDivider: editorDividerFor(known).optional(),
   id, orientation: z.enum(['horizontal', 'vertical']),
   x: nonnegative, y: nonnegative, length: positive, thickness: positive,
 });
-const section = z.strictObject({
-  id, width: pieceLength('w').positive(), items: z.array(item), dividers: z.array(divider),
+const sectionFor = (known: KnownItems) => z.strictObject({
+  id, width: pieceLength('w').positive(), items: z.array(itemFor(known)), dividers: z.array(dividerFor(known)),
 });
 const preferences = z.strictObject({
   boxWidth:positive.max(100).optional(), boxHeight:positive.max(60).optional(), boxDepth:positive.max(100).optional(),
@@ -143,7 +146,7 @@ function buildWardrobeSchema(known: KnownItems) {
     frontThickness: construction('frontThickness'), worktopThickness: construction('worktopThickness'),
     doors: z.enum(['none', 'solid', 'glass']),
     fronts: frontsSchemaFor(known).optional(),
-    sections: z.array(section),
+    sections: z.array(sectionFor(known)),
     shape: shape.optional(),
     // Furniture other than a wardrobe (domain/furniture). Absent in every older project.
     product: z.enum(['kitchen']).optional(),
@@ -159,6 +162,21 @@ function buildWardrobeSchema(known: KnownItems) {
   if ((cabinet.product === 'kitchen') !== (cabinet.unit !== undefined)) fail('A kitchen cabinet names its unit, and only a kitchen cabinet has one.');
   if (cabinet.product === 'kitchen' && cabinet.piecePreset) fail('A kitchen cabinet uses its unit for its fitting context.');
   if (cabinet.materials?.worktopDecorId && cabinet.product !== 'kitchen') fail('Only kitchen furniture has a worktop decor.');
+  if (cabinet.materials?.carcassDecorId) {
+    const carcassSku = known.get('materials', cabinet.materials.carcassDecorId)?.item;
+    for (const sec of cabinet.sections) {
+      for (const partDecorId of [
+        ...sec.items.map(it => it.editorItem?.decorId),
+        ...sec.dividers.map(d => d.editorDivider?.decorId),
+      ]) {
+        if (!partDecorId) continue;
+        const partSku = known.get('materials', partDecorId)?.item;
+        if (!carcassSku || !partSku || !sameBoardStock(carcassSku, partSku)) {
+          fail('Part stock must belong to the carcass material family.');
+        }
+      }
+    }
+  }
   if (cabinet.fronts) for (const problem of frontsProblems(cabinet.fronts, cabinet.sections.length, known)) fail(problem);
   if (cabinet.editorLayout) {
     const n=cabinet.sections.length, weights=cabinet.editorLayout.weights;

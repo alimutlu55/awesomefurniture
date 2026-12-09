@@ -8,6 +8,7 @@ import type { PiecePresetId } from '../furniture/piece-presets';
 export interface EditorItem {
   id?: string | undefined;
   thicknessMm?: number | undefined;
+  decorId?: string | undefined;
   k: ItemKind; h: number; f?: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage' | null | undefined; decor?: string | undefined; purpose?: StoragePurpose | undefined;
   w?: number | undefined; x?: number | undefined; y?: number | undefined; ax?: 'l' | 'c' | 'r' | undefined; front?: boolean | undefined; boxes?: number | undefined;
   tiers?: number | undefined; basketStyle?: 'wire' | 'solid' | undefined; cargoMount?: 'left' | 'right' | 'bottom' | undefined;
@@ -17,6 +18,7 @@ export interface EditorItem {
 export interface EditorDivider {
   id?: string | undefined;
   thicknessMm?: number | undefined;
+  decorId?: string | undefined;
   i: number; orientation: 'horizontal' | 'vertical';
   /** Wanted top, in section coordinates. The drawn top is the lower of this and the slope, so a divider grows back when the slope rises. */
   want?: number | undefined;

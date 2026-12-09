@@ -37,6 +37,12 @@ const profile = {
       allow: ['egger-h3170-st12', 'egger-u708-st9', 'egger-h3170-st12-backing-6'],
       own: [
         {
+          id: 'oak-18-retired', name: 'Board Studio Oak 18mm (Retired)', code: 'BS-OAK', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+          thicknessMm: 18, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
+          grain: 'vertical', colour: '#b38b5d', description: 'Retired 18mm board studio oak',
+        },
+        {
           id: 'oak-18', name: 'Board Studio Oak 18mm', code: 'BS-OAK', supplier: 'Board Studio', surface: 'Matte',
           category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
           thicknessMm: 18, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
@@ -66,7 +72,7 @@ const profile = {
         fronts: { wardrobe: 'egger-h3170-st12', kitchen: 'egger-u708-st9' },
         backing: { wardrobe: 'egger-h3170-st12-backing-6', kitchen: 'egger-h3170-st12-backing-6' },
       },
-      retired: ['b:board-studio:retired-19'],
+      retired: ['b:board-studio:oak-18-retired', 'b:board-studio:retired-19'],
     },
   },
 } as const;
@@ -282,8 +288,19 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
   assert.equal(partMake.setPanelThickness(1, { kind: 'item', bay: 0, index: 0 }, 20), false);
   assert.equal(partState.secs[0]![0]!.thicknessMm, undefined);
   assert.equal(partMake.setPanelThickness(1, { kind: 'item', bay: 0, index: 0 }, 18), true);
+  assert.equal(partState.secs[0]![0]!.decorId, 'b:board-studio:oak-18');
   const builtPart = makePiece(alone(partState), 1)!;
   assert.ok(builtPart.parts.some(p => p.name === 'Shelf' && Math.abs(p.cut.thickness - 1.8) < 1e-6 && p.decorId === 'b:board-studio:oak-18'));
+  assert.ok(!builtPart.parts.some(p => p.decorId === 'b:board-studio:oak-18-retired'));
+
+  // Saving and reopening preserves the exact offered 18 mm SKU rather than re-picking the retired 18 mm sibling.
+  const partKnown = knownItems(catalog);
+  const partJson = serializeProject(sceneToProject(createProject('part', 'Part'), partScene), partKnown);
+  const partReopened = projectToScene(deserializeProject(partJson, partKnown))!.wardrobes[0]!.state;
+  assert.equal(partReopened.secs[0]![0]!.decorId, 'b:board-studio:oak-18');
+  const builtReopened = makePiece(alone(partReopened), 1)!;
+  assert.ok(builtReopened.parts.some(p => p.name === 'Shelf' && Math.abs(p.cut.thickness - 1.8) < 1e-6 && p.decorId === 'b:board-studio:oak-18'));
+  assert.ok(!builtReopened.parts.some(p => p.decorId === 'b:board-studio:oak-18-retired'));
 
   // Real designer palette ('warm-japandi') cannot assign an 18 mm SKU to a 22 mm stock-backed piece.
   assert.equal(designCommands.applyDesignerPalette('warm-japandi'), false);

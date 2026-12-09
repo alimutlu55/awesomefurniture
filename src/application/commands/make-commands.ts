@@ -37,14 +37,18 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
       }
       const { min, max } = parameterRange(state, 'shelfThickness');
       if (mm < min || mm > max) return false;
+      let resolvedDecorId: string | undefined;
       if (hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')) {
         const stock = resolveBoardStock(offeredMaterials(), resolveMaterials(state).carcassDecorId, mm, 'carcass');
         if (stock.ok === false) return false;
+        resolvedDecorId = stock.value.id;
       }
       const candidate = structuredClone(state);
       const part = target.kind === 'item' ? candidate.secs[target.bay]?.[target.index] : candidate.dividers[target.index];
-      if (!part || part.thicknessMm === mm) return false;
+      if (!part || (part.thicknessMm === mm && part.decorId === resolvedDecorId)) return false;
       part.thicknessMm = mm;
+      if (resolvedDecorId) part.decorId = resolvedDecorId;
+      else delete part.decorId;
       return save(state, fitPanelThickness(state, candidate));
     },
     setConstruction(id: number, change: Partial<Construction>): boolean {
