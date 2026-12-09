@@ -30,13 +30,13 @@ const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <
 const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'),
   { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 
-test('parameters · the registry holds the thirteen settings, once each, in a stable order', () => {
-  assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
+test('parameters · the registry holds the fourteen settings, once each, in a stable order', () => {
+  assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'frontThickness', 'worktopThickness', 'ventilationWidth', 'ventilationHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness']);
   assert.equal(parameter('plinthHeight').key, 'plinthHeight');
   assert.throws(() => parameter('nothing' as never), /Unknown parameter/);
   assert.throws(() => parameterRegistry([PARAMETERS[0], PARAMETERS[0]] as const), /share a key/);
-  const business = ['plinthHeight', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness', 'drawerThickness'];
+  const business = ['plinthHeight', 'plinthSetback', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness', 'drawerThickness'];
   for (const p of PARAMETERS) {
     const levels = [...(business.includes(p.key) ? ['business'] : []), 'piece', ...(p.key === 'shelfThickness' ? ['part'] : [])];
     assert.deepEqual(p.levels, levels, p.key);
@@ -64,7 +64,9 @@ test('parameters · every entry is sound', () => {
       assert.ok(range.min >= p.platform.min && range.max <= p.platform.max, `${p.key} on ${name}: the piece's range stays inside the platform's`);
     }
   }
-  assert.equal(PARAMETERS.some(p => applies(createEditorState(), p.key) && p.group === 'kitchen'), false, 'a wardrobe has no kitchen settings');
+  // B11 made plinthHeight shared by every floor-standing piece; a wardrobe has no other kitchen setting.
+  assert.deepEqual(PARAMETERS.filter(p => applies(createEditorState(), p.key) && p.group === 'kitchen').map(p => p.key), ['plinthHeight'],
+    'a wardrobe has no kitchen settings but its plinth');
 });
 
 test('parameters · millimetres convert both ways', () => {
@@ -81,6 +83,8 @@ test('parameters · values, visibility and non-hardware ranges match the pre-reg
       if (!was) continue;
       // B08 extended carcassThickness and shelfThickness to kitchen cabinets (including kitchen:stray-board-stock).
       const kitchenBoard = design.product === 'kitchen' && (p.key === 'carcassThickness' || p.key === 'shelfThickness');
+      // B11 extended plinthHeight to wardrobes and storage pieces: the value is the same 8 cm, the range and field are new.
+      const piecePlinth = design.product !== 'kitchen' && p.key === 'plinthHeight';
       if (kitchenBoard && name === 'kitchen:stray-board-stock') {
         near(param(design, p.key), 30, `${name} · ${p.key} value`);
       } else if (p.key === 'shelfThickness' && name === 'kitchen:no-materials') {
@@ -88,13 +92,13 @@ test('parameters · values, visibility and non-hardware ranges match the pre-reg
       } else {
         near(param(design, p.key), was.value, `${name} · ${p.key} value`);
       }
-      if (!p.boards) {
+      if (!p.boards && !piecePlinth) {
         const range = parameterRange(design, p.key);
         near(range.min, was.range.min, `${name} · ${p.key} range min`);
         near(range.max, was.range.max, `${name} · ${p.key} range max`);
       }
       if (was.visible === null) assert.equal(p.field, false, `${p.key}: no field was shown`);
-      else if (!kitchenBoard) assert.equal(applies(design, p.key), was.visible, `${name} · ${p.key} visibility`);
+      else if (!kitchenBoard && !piecePlinth) assert.equal(applies(design, p.key), was.visible, `${name} · ${p.key} visibility`);
     }
     for (const [part, mm] of Object.entries(baseline[name]!.parts ?? {})) {
       const item = design.secs.flat()[Number(part.replace('item', ''))];

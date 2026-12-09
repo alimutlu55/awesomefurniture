@@ -65,6 +65,7 @@ export function createKitchenFiller(from: EditorDesign, width?: number): EditorD
   return {
     ...filler, w: width ?? filler.w, h: from.h, d: from.d, fin: from.fin, materials: structuredClone(from.materials),
     ...(from.plinthHeight !== undefined || plinthHeight !== plinthOf(filler) ? { plinthHeight } : {}),
+    ...(from.plinthSetback !== undefined ? { plinthSetback: from.plinthSetback } : {}),
     ...(from.frontThickness !== undefined ? { frontThickness: from.frontThickness } : {}),
     ...(from.worktopThickness !== undefined ? { worktopThickness: from.worktopThickness } : {}),
   };

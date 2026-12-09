@@ -1,4 +1,3 @@
-import { isKitchen } from '../furniture/furniture-module';
 import {
   hasLegacyWholePieceStock, horizontalDividerCenterOffset, horizontalDividerOrdinate, horizontalDividerUnderside,
   type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness,
@@ -10,9 +9,12 @@ import type { EditorDivider } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { NAIL_ENTRY } from '../hardware/connectors-hardware';
 import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
-import { PLINTH } from './catalog.js';
-import { kitchenUnit } from '../kitchen/kitchen-units';
+import { plinthOf } from './plinth-values';
 
+export {
+  DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, hasPlinth, hasPlinthSetback, plinthOf, plinthSetbackOf, type PlinthDesign,
+  savedPlinthHeight, savedPlinthSetback,
+} from './plinth-values';
 export {
   horizontalDividerCenterOffset, horizontalDividerOrdinate, horizontalDividerUnderside,
   type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness,
@@ -21,8 +23,8 @@ export {
 
 /** How a wardrobe carcass is built up, in centimetres: the one place every board deduction comes from.
  *
- * Height: the plinth (PLINTH) carries the base board (PANEL); the clear interior starts on the base
- * board at PLINTH + PANEL and ends under the top boards (their vertical thickness grows with the slope,
+ * Height: the plinth (plinthOf, plinth-values.ts) carries the base board; the clear interior starts on the base
+ * board at plinth + board and ends under the top boards (their vertical thickness grows with the slope,
  * see shapeBoards). Width: two side panels and one PANEL-thick partition between bays (sectionWidths).
  * Depth, back to front: the 6 mm back engages explicit rebates or grooves in surrounding stock.
  * Grooves have a 6 mm rear lip. The base reaches the rear and stops PARTITION_SETBACK behind the
@@ -62,10 +64,6 @@ export function shelfSpanFor(thickness: number): number {
 }
 /** The clear fitting depth a side-facing hanging rail needs for clothes on hangers (decision D3). Centimetres. */
 export const MIN_HANGING_DEPTH = (RAIL_ENTRY.rules.minCarcassDepthMm ?? 530) / 10;
-/** The plinth under a carcass: 8 cm, except for a unit that hangs on a wall (a kitchen wall unit), whose bottom board is
- * its lower edge. Everything vertical in the engine starts from this, so a wall unit has no dead space under its floor. */
-export const plinthOf = (design: { product?: string | undefined; unit?: string | undefined; plinthHeight?: number | undefined }) =>
-  isKitchen(design) ? (kitchenUnit(design.unit).elevation > 0 || kitchenUnit(design.unit).installation === 'end-panel' ? 0 : design.plinthHeight ?? PLINTH) : PLINTH;
 /** Height of the top face of the base board of a design: where its clear interior starts. */
 export const interiorFloorOf = (design: PanelStockDesign & { unit?: string | undefined; plinthHeight?: number | undefined }) => plinthOf(design) + wardrobePanelThickness(design);
 /** Height of the base board's top face: where the clear interior starts. */

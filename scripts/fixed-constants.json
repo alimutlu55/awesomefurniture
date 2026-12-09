@@ -341,5 +341,17 @@
       "reason": "platform-proven-limit",
       "note": "The sliding geometry supports only the two- and three-track layouts."
     }
+  },
+  "src/domain/wardrobe/plinth-values.ts": {
+    "DEFAULT_PLINTH_CM": {
+      "reason": {
+        "parameter": "plinthHeight"
+      }
+    },
+    "DEFAULT_PLINTH_SETBACK_CM": {
+      "reason": {
+        "parameter": "plinthSetback"
+      }
+    }
   }
 }

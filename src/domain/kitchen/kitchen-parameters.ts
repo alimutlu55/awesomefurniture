@@ -1,5 +1,7 @@
 import { defineParameter, type ParameterDesign } from '../construction/parameter-registry';
-import { plinthOf } from '../wardrobe/carcass';
+import { hasPlinth, hasPlinthSetback, plinthOf, plinthSetbackOf, savedPlinthHeight, savedPlinthSetback } from '../wardrobe/plinth-values';
+import { resizeHeightMinimum } from '../wardrobe/cabinet-size-limits';
+import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { cornerStripWidth } from './corner-widths';
 import { endPanelThickness, sidePanelThickness } from './end-panels';
 import { kitchenFrontThickness } from './installation-parts';
@@ -18,29 +20,47 @@ const round = (v: number) => Math.round(v * 10) / 10;
 const cabinet = (d: ParameterDesign) => d.product === 'kitchen' && !isFixture(d);
 const hasFridge = (d: ParameterDesign) => d.secs.flat().some(i => i.k === 'fridge');
 
+/** The heights a piece with a plinth is made in, plinth included: a kitchen unit's own sizes; a wardrobe or storage
+ * piece from its resize minimum (or its carcass alone, for a piece already shorter) up to the tallest outer height. */
+const plinthHeights = (d: ParameterDesign): readonly [number, number] => d.product === 'kitchen'
+  ? kitchenUnit(d.unit).sizes.h
+  : [Math.min(d.h - plinthOf(d), resizeHeightMinimum(d)), MAX_OUTER_HEIGHT];
+
 export const PLINTH_HEIGHT = defineParameter({
   key: 'plinthHeight', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Plinth height', belowMin: 'raise',
   /** 0 is no plinth (legs or a wall unit); kitchen plinths are 10–15 cm, adjustable legs reach 30 cm. */
   platform: { min: 0, max: 30, step: CM },
-  saved: d => d.product === 'kitchen' && kitchenUnit(d.unit).plinth ? d.plinthHeight : undefined,
-  fallback: plinthOf,
+  saved: savedPlinthHeight,
+  fallback: d => plinthOf({ ...d, plinthHeight: undefined }),
   assign: (design, plinthHeight) => {
-    if (!kitchenUnit(design.unit).plinth) return null;
-    const delta = plinthHeight - plinthOf(design);
+    if (!hasPlinth(design)) return null;
+    const delta = plinthHeight - plinthOf(design), h = Math.round((design.h + delta) * 100) / 100, [lowest, tallest] = plinthHeights(design);
+    if (h < lowest - 1e-6 || h > tallest + 1e-6) return null;
     // Keep carcass and fitting heights, moving only the plinth and the top it supports.
     const { shape } = design;
     return {
-      ...design, plinthHeight, h: design.h + delta,
+      ...design, plinthHeight, h,
       ...(shape ? { shape: { ...shape, top: shape.top.map(p => ({ ...p, y: p.y + delta })),
         ...(shape.back ? { back: shape.back.map(y => y + delta) } : {}) } } : {}),
     };
   },
-  // The plinth is part of the unit's height, so it may only change as far as keeps the unit a height it is made in.
+  // The plinth is part of the piece's height, so it may only change as far as keeps the piece a height it is made in.
   range: (d, platform) => {
-    const [lowest, tallest] = kitchenUnit(d.unit).sizes.h, plinth = plinthOf(d);
+    const [lowest, tallest] = plinthHeights(d), plinth = plinthOf(d);
     return { min: Math.max(platform.min, round(plinth - (d.h - lowest))), max: Math.min(platform.max, round(plinth + (tallest - d.h))) };
   },
-  appliesTo: d => cabinet(d) && kitchenUnit(d.unit).plinth,
+  appliesTo: hasPlinth,
+});
+
+export const PLINTH_SETBACK = defineParameter({
+  key: 'plinthSetback', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Plinth setback', belowMin: 'raise', field: false,
+  /** 0 is a plinth flush with the fronts; 15 cm is a deep toe-kick. Never past half the unit's depth. */
+  platform: { min: 0, max: 15, step: CM },
+  saved: savedPlinthSetback,
+  fallback: d => plinthSetbackOf({ ...d, plinthSetback: undefined }),
+  assign: (design, plinthSetback) => hasPlinthSetback(design) ? { ...design, plinthSetback } : null,
+  range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, round(d.d / 2)) }),
+  appliesTo: hasPlinthSetback,
 });
 
 export const CORNER_STRIP = defineParameter({
@@ -130,6 +150,6 @@ export const FRIDGE_SPLIT = defineParameter({
 });
 
 /** In the order the Size panel lists them. */
-export const KITCHEN_PARAMETERS = [PLINTH_HEIGHT, CORNER_STRIP, LEFT_PANEL_THICKNESS, RIGHT_PANEL_THICKNESS, END_PANEL_THICKNESS,
+export const KITCHEN_PARAMETERS = [PLINTH_HEIGHT, PLINTH_SETBACK, CORNER_STRIP, LEFT_PANEL_THICKNESS, RIGHT_PANEL_THICKNESS, END_PANEL_THICKNESS,
   FRONT_THICKNESS, WORKTOP_THICKNESS, VENTILATION_WIDTH, VENTILATION_HEIGHT, FRIDGE_SPLIT] as const;
 export type KitchenConstructionKey = typeof KITCHEN_PARAMETERS[number]['key'];
