@@ -78,7 +78,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     built = false;
     opened = performance.now();
     const base = stampNewPiece(createInitialDesign()).design;
-    sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(base), base.plinthHeight), 'Build in 3D');
+    sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(base), plinthOf(base)), 'Build in 3D');
     track('sketch_opened', { mode });
   }
   function openRedraw() {
@@ -87,7 +87,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'redraw';
     opened = performance.now();
     const state = active().state;
-    sheet.open(drawingFromSketch(read.sketch, { x: 0 }, wardrobePanelThickness(state), state.plinthHeight), 'Update piece');
+    sheet.open(drawingFromSketch(read.sketch, { x: 0 }, wardrobePanelThickness(state), plinthOf(state)), 'Update piece');
     track('sketch_opened', { mode });
   }
   // "Draw your own" lives in sheets drawn by other presenters (Add furniture): one delegated listener finds it.

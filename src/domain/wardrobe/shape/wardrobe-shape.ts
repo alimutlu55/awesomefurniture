@@ -384,10 +384,4 @@ export function removePoint(shape: WardrobeShape, index: number): WardrobeShape 
   return withRear(shape, top);
 }
 
-/** Clear interior (relative to the base board) available to fittings in a section span. */
-export function sectionCeiling(pieces: readonly CeilingPiece[], origin: number, x0: number, x1: number, thickness = DEFAULT_THICKNESS,
-  plinth = DEFAULT_PLINTH_CM): number {
-  return ceilingMin(pieces, origin + x0, origin + x1) - (plinth + thickness);
-}
-
 export { friendlyProblem } from './shape-messages';
