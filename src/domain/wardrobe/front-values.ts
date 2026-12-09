@@ -24,6 +24,9 @@ const HINGE_STANDOFF_CM = (HINGE_ENTRY.rules.clearanceMm.standoff ?? 12) / 10;
 /** The bumper gap kept between the carcass's front edges and a closed door's back face, so a thick door clears. Cm. */
 const BUMPER_CM = (HINGE_ENTRY.rules.clearanceMm.bumper ?? 3) / 10;
 
+/** What the saved format and the domain accept for a front: 4 mm glass to a 5 cm framed or solid-wood door. Cm. */
+export const FRONT_THICKNESS_CM = { min: .4, max: 5, step: .1 } as const;
+
 const frontDecor = (d: FrontDesign) => getDecor(resolveMaterials(d).frontDecorId);
 
 /** The front thickness this piece saved, in cm; none on an old whole-piece stock, whose carcass sets its doors. */

@@ -270,6 +270,14 @@
       }
     }
   },
+  "src/domain/wardrobe/front-values.ts": {
+    "FRONT_THICKNESS_CM": {
+      "reason": {
+        "parameter": "frontThickness"
+      },
+      "note": "The frontThickness parameter's platform range, shared with the front stock check (board stock selection)."
+    }
+  },
   "src/domain/wardrobe/carcass.ts": {
     "INNER_FRONT_GAP": {
       "reason": {

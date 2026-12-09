@@ -23,6 +23,9 @@ test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their ow
   assert.equal(model.activeCabinet().state.construction?.panelThicknessMm, 19);
   assert.equal(model.activeCabinet().state.materials?.carcassDecorId, 'b:joinery:oak-19');
   assert.equal(model.activeCabinet().state.materials?.frontDecorId, 'egger-h3170-st12');
+  // B13: the wardrobe's 1.8 default resolves its 18 mm front to itself and makes the fronts stock-backed.
+  assert.equal(param(model.activeCabinet().state, 'frontThickness'), 1.8);
+  assert.ok(model.activeCabinet().state.construction?.stockBacked?.includes('front'));
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene);
   const wardrobe = commands.addCabinet();
@@ -36,7 +39,10 @@ test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their ow
   assert.ok(kitchen);
   assert.equal(param(kitchen.state, 'plinthHeight'), 12);
   assert.equal(param(kitchen.state, 'frontThickness'), 2.2);
-  assert.equal(kitchen.state.construction, undefined);
+  // B13: 2.2 is the front material's stock, so the oak front is its 22 mm board; the carcass keeps its own construction.
+  assert.equal(kitchen.state.materials?.frontDecorId, 'b:joinery:oak-22');
+  assert.deepEqual(kitchen.state.construction?.stockBacked, ['front']);
+  assert.equal(kitchen.state.construction?.panelThicknessMm, undefined);
 });
 
 test('Sketch checks and adds a piece with joinery stock', () => {

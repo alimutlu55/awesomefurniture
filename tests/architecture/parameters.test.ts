@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { doorThickness } from '../../src/domain/wardrobe/door-layout';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -66,9 +67,10 @@ test('parameters · every entry is sound', () => {
       assert.ok(range.min >= p.platform.min && range.max <= p.platform.max, `${p.key} on ${name}: the piece's range stays inside the platform's`);
     }
   }
-  // B11 made plinthHeight shared by every floor-standing piece; a wardrobe has no other kitchen setting.
-  assert.deepEqual(PARAMETERS.filter(p => applies(createEditorState(), p.key) && p.group === 'kitchen').map(p => p.key), ['plinthHeight'],
-    'a wardrobe has no kitchen settings but its plinth');
+  // B11 made plinthHeight shared by every floor-standing piece, and B13 frontThickness every piece with fronts; a wardrobe
+  // has no other kitchen setting.
+  assert.deepEqual(PARAMETERS.filter(p => applies(createEditorState(), p.key) && p.group === 'kitchen').map(p => p.key), ['plinthHeight', 'frontThickness'],
+    'a wardrobe has no kitchen settings but its plinth and fronts');
 });
 
 test('parameters · millimetres convert both ways', () => {
@@ -86,8 +88,12 @@ test('parameters · values, visibility and non-hardware ranges match the pre-reg
       // B08 extended carcassThickness and shelfThickness to kitchen cabinets (including kitchen:stray-board-stock).
       const kitchenBoard = design.product === 'kitchen' && (p.key === 'carcassThickness' || p.key === 'shelfThickness');
       // B11 extended plinthHeight to wardrobes and storage pieces: the value is the same 8 cm, the range and field are new.
-      const piecePlinth = design.product !== 'kitchen' && p.key === 'plinthHeight';
-      if (kitchenBoard && name === 'kitchen:stray-board-stock') {
+      // B13 extended frontThickness to wardrobes and storage pieces in the same way.
+      const piecePlinth = design.product !== 'kitchen' && (p.key === 'plinthHeight' || p.key === 'frontThickness');
+      if (design.product !== 'kitchen' && p.key === 'frontThickness') {
+        // Before B13 a wardrobe's value was the kitchen fallback, which nothing read; it is now the doors' own thickness.
+        near(param(design, p.key), doorThickness(design), `${name} · ${p.key} value is the doors' thickness`);
+      } else if (kitchenBoard && name === 'kitchen:stray-board-stock') {
         near(param(design, p.key), 30, `${name} · ${p.key} value`);
       } else if (p.key === 'shelfThickness' && name === 'kitchen:no-materials') {
         near(param(design, p.key), 16, `${name} · ${p.key} value`);
@@ -115,7 +121,7 @@ test('parameters · the Size panel offers the same nine fields, and the old "bot
     'Vent grille width', 'Vent grille height', 'Lower fridge door height']);
   assert.equal(parameter('endPanelThickness').field, false);
   const base = createKitchenDesign('base');
-  assert.deepEqual(numberField(parameter('frontThickness')), { kind: 'number', key: 'frontThickness', label: 'Front thickness', unit: 'cm', min: .4, max: 5, step: .1, help: undefined });
+  assert.deepEqual(numberField(parameter('frontThickness')), { kind: 'number', key: 'frontThickness', label: 'Front thickness', unit: 'cm', min: .4, max: 5, step: .1, help: parameter('frontThickness').help });
   assert.equal(pieceNumberField(parameter('plinthHeight'), base).max, parameterRange(base, 'plinthHeight').max);
 });
 

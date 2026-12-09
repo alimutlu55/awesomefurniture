@@ -64,8 +64,10 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
     [backingId, 8],
     [oakId, 18],
     ['b:joinery:oak-19', 19],
+    ['b:joinery:oak-22', 22],
   ]);
   assert.deepEqual(stocksOf(offered, oakId, 'backing').map(s => s.id), [backingId]);
+  assert.deepEqual(stocksOf(offered, oakId, 'fronts').map(s => s.id), [oakId, 'b:joinery:oak-19', 'b:joinery:oak-22'], 'the 22 mm stock is fronts only');
 
   // Own oak on a wardrobe: withOwnBoardFinish accepts it, cutLayout preserves vertical grain (no rotation),
   // technical drawings print its code, and the engine gives it the plywood substrate.

@@ -21,6 +21,7 @@
       "min": 1.8,
       "max": 2.6,
       "defaults": {
+        "wardrobe": 1.8,
         "kitchen": 2.2
       }
     },
@@ -86,6 +87,26 @@
           "description": "Atelier du Bois 19mm oiled European oak veneered birch plywood with vertical grain"
         },
         {
+          "id": "oak-22",
+          "name": "Atelier Oiled Oak 22mm",
+          "code": "ADB-OAK",
+          "supplier": "Atelier du Bois",
+          "surface": "Oiled",
+          "category": "natural_veneer",
+          "construction": "plywood",
+          "zones": [
+            "fronts"
+          ],
+          "thicknessMm": 22,
+          "edgeBandMm": 1,
+          "edgeBandMatching": "matching",
+          "edgeBanding": "1mm matching oak veneer lipping",
+          "grain": "vertical",
+          "colour": "#b38b5d",
+          "texture": "asset:textures/oak.webp",
+          "description": "Atelier du Bois 22mm oiled European oak veneered birch plywood fronts with vertical grain"
+        },
+        {
           "id": "oak-backing",
           "name": "Atelier Oiled Oak Backing",
           "code": "ADB-OAK",
@@ -113,7 +134,7 @@
         },
         "fronts": {
           "wardrobe": "egger-h3170-st12",
-          "kitchen": "egger-u708-st9"
+          "kitchen": "b:joinery:oak"
         }
       },
       "retired": [

@@ -12,6 +12,7 @@ import {
 import { BOARD_MM, DEFAULT_BOARD_MM } from './board-stock';
 import { BACK_CONSTRUCTION_MM, constructionOf, type Construction, withStockBackedRole } from './make-construction';
 import { wardrobeBackThickness } from '../wardrobe/back-values';
+import { keepFrontStock } from './front-stock';
 
 export type BoardStockResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -374,7 +375,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
       const glass = chosen.category === 'glass_mirror';
       if (design.doors !== 'none') updated.doors = glass ? 'glass' : 'hinged';
       if (glass) materials.frontProfile = 'slab';
-      return { ok: true, value: updated };
+      return keepFrontStock(design, updated, chosen);
     } else {
       materials.frontDecorId = chosen.id;
       if (linked && materials.carcassDecorId !== chosen.id) materials.linkedDecors = false;
@@ -382,6 +383,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
     const glass = chosen.category === 'glass_mirror';
     if (design.doors !== 'none') next.doors = glass ? 'glass' : 'hinged';
     if (glass) materials.frontProfile = 'slab';
+    return keepFrontStock(design, next, chosen);
   } else if (zone === 'worktop') materials.worktopDecorId = chosen.id;
   else if (zone === 'backsplash') materials.backsplashDecorId = chosen.id;
 

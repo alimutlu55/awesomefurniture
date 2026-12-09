@@ -1,10 +1,16 @@
-import { defineParameter, type ParameterDesign } from '../construction/parameter-registry';
+import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
+import { isKitchen } from '../furniture/furniture-module';
+import { resolveBoardStock } from '../make/board-stock-selection';
+import { withFrontStock, withoutFrontStock } from '../make/front-stock';
+import { hasCarcass, hasLegacyWholePieceStock } from '../make/board-values';
+import { resolveMaterials } from '../materials/configured-materials';
+import { findDecor } from '../materials/decor-catalog';
+import { FRONT_THICKNESS_CM, frontThicknessFallback, savedFrontThickness } from '../wardrobe/front-values';
 import { hasPlinth, hasPlinthSetback, plinthOf, plinthSetbackOf, savedPlinthHeight, savedPlinthSetback } from '../wardrobe/plinth-values';
 import { resizeHeightMinimum } from '../wardrobe/cabinet-size-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { cornerStripWidth } from './corner-widths';
 import { endPanelThickness, sidePanelThickness } from './end-panels';
-import { kitchenFrontThickness } from './installation-parts';
 import { worktopThickness } from '../materials/configured-materials';
 import { installationKind, isFixture, kitchenUnit } from './kitchen-units';
 
@@ -100,15 +106,43 @@ export const END_PANEL_THICKNESS = defineParameter({
   appliesTo: d => cabinet(d) && !installationKind(d),
 });
 
+/** Every piece with fronts: a kitchen unit (an installation strip too, not an end panel), and a wardrobe or storage piece
+ * with a carcass, doors or not (its drawer fronts and flaps are fronts, and a business default must reach it before its
+ * doors go on). Not an old whole-piece stock, whose doors follow its carcass. */
+const hasFronts = (d: ParameterDesign) =>
+  (cabinet(d) && installationKind(d) !== 'end-panel') || (!isKitchen(d) && hasCarcass(d) && !hasLegacyWholePieceStock(d));
+
+/** The fronts' thickness is the front material's stock (D4). With offered materials (stamping, a business's choice) it
+ * picks the front material of the same board at that thickness and marks the fronts stock-backed; without them (the
+ * kitchen Size field) it sets the thickness alone, and fronts whose material is no longer that thickness stop being
+ * stock-backed. The hinges narrow it (`boards`): a door at least as thick as the thick-door hinge takes hangs on it. */
 export const FRONT_THICKNESS = defineParameter({
   key: 'frontThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Front thickness', belowMin: 'raise',
+  help: 'Doors, drawer fronts and flaps. Glass keeps its own thickness.',
   /** The thinnest front is 4 mm glass; 5 cm is a framed or solid-wood door. */
-  platform: { min: .4, max: 5, step: CM },
+  platform: FRONT_THICKNESS_CM,
   boards: ['front', 'door'],
-  assign: (design, frontThickness) => ({ ...design, frontThickness }),
-  saved: d => d.frontThickness,
-  fallback: d => kitchenFrontThickness({ ...d, frontThickness: undefined }),
-  appliesTo: d => cabinet(d) && installationKind(d) !== 'end-panel',
+  assign: (design, frontThickness, context?: ParameterAssignContext) => {
+    if (hasLegacyWholePieceStock(design)) {
+      context?.onReject?.('does-not-fit', 'frontThickness follows the carcass stock on this piece');
+      return null;
+    }
+    const mm = Math.round(frontThickness * 10);
+    if (context?.materials) {
+      const stock = resolveBoardStock(context.materials, resolveMaterials(design).frontDecorId, mm, 'fronts');
+      if (stock.ok === false) {
+        context.onReject?.(stock.reason, stock.message);
+        return null;
+      }
+      return withFrontStock(structuredClone(design), stock.value);
+    }
+    const matches = findDecor(resolveMaterials(design).frontDecorId)?.thicknessMm === mm;
+    const next = { ...structuredClone(design), frontThickness };
+    return matches ? next : withoutFrontStock(next);
+  },
+  saved: savedFrontThickness,
+  fallback: frontThicknessFallback,
+  appliesTo: hasFronts,
 });
 
 export const WORKTOP_THICKNESS = defineParameter({

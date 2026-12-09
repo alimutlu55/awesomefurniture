@@ -32,10 +32,12 @@ test('business parameters round-trip across each applicable new piece without mu
         assert.deepEqual(design, before, label);
         for (const other of PARAMETERS) {
           if (other.key === entry.key) continue;
-          // Shelves without a saved thickness follow the carcass stock; legacy whole-wardrobe carcass edits also size drawer walls.
+          // Shelves without a saved thickness follow the carcass stock; legacy whole-wardrobe carcass edits also size drawer walls,
+          // and the doors of a whole-piece stock follow its carcass (as they always did; B13 made that the frontThickness value).
           const followsCarcass = entry.key === 'carcassThickness'
-            && (other.key === 'shelfThickness' || (module.key === 'wardrobe' && other.key === 'drawerThickness'));
-          const expected = followsCarcass ? value : param(design, other.key);
+            && (other.key === 'shelfThickness' || (module.key === 'wardrobe' && other.key === 'drawerThickness')
+              || (design.product !== 'kitchen' && other.key === 'frontThickness'));
+          const expected = followsCarcass ? (other.unit === entry.unit ? value : value / 10) : param(design, other.key);
           assert.equal(param(updated, other.key), expected, `${label}: ${other.key}`);
         }
       }
