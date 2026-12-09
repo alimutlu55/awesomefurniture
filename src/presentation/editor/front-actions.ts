@@ -72,7 +72,7 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
             host.innerHTML = '';
             const doc = host.ownerDocument;
             const design = ports.model.activeCabinet().state;
-            const panel = key === 'leaf-style' ? leafStylePopover(doc, design, key0, ports.commands.setLeafStyle)
+            const panel = key === 'leaf-style' ? leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, ports.commands.setLeafDecor)
                 : key === 'leaf-handle' ? leafHandlePopover(doc, design, key0, ports.commands.setLeafHandle)
                 : leafMaterialPopover(doc, design, key0, ports.commands.setLeafDecor);
             host.appendChild(panel);
