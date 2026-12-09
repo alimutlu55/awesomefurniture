@@ -389,9 +389,31 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   const commands = createDesignCommands(() => stockBacked19, { report: msg => reports.push(msg) });
   assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.setDecor('carcass', 'egger-w1100-st9'), false);
+  assert.equal(commands.applyDesignerPalette('warm-japandi'), false);
   assert.equal(stockBacked19.materials?.carcassDecorId, before.materials?.carcassDecorId);
   assert.equal(stockBacked19.construction?.panelThicknessMm, 19);
   assert.ok(reports.some(msg => msg.includes('19 mm')));
+
+  // A valid palette on a stock-backed 18 mm piece applies its board finishes AND handles, accessories, profile and lighting.
+  const stockBacked18: ReturnType<typeof createEditorState> = {
+    ...createEditorState(),
+    construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 18, stockBacked: ['carcass', 'drawer'] },
+    materials: {
+      carcassDecorId: 'egger-h1318-st10', frontDecorId: 'egger-h1318-st10',
+      handleFinish: 'brushed_brass', internalAccessoryFinish: 'anodized_champagne',
+      frontProfile: 'micro_shaker', integratedLed: true, linkedDecors: true,
+    },
+  };
+  const paletteCommands = createDesignCommands(() => stockBacked18);
+  assert.equal(paletteCommands.applyDesignerPalette('warm-japandi'), true);
+  assert.equal(stockBacked18.materials?.carcassDecorId, 'egger-f416-st10');
+  assert.equal(stockBacked18.materials?.frontDecorId, 'egger-h3157-st12');
+  assert.equal(stockBacked18.materials?.drawerDecorId, 'egger-f416-st10');
+  assert.equal(stockBacked18.materials?.backingDecorId, 'egger-f416-st10-backing-6');
+  assert.equal(stockBacked18.materials?.handleFinish, 'matte_black');
+  assert.equal(stockBacked18.materials?.internalAccessoryFinish, 'matte_black');
+  assert.equal(stockBacked18.materials?.frontProfile, 'slab');
+  assert.equal(stockBacked18.materials?.integratedLed, false);
 });
 
 test('19 mm drawer box reaches Make and engine on kitchen applied fronts and wardrobe inner fronts', () => {

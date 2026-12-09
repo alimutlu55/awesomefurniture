@@ -50,10 +50,12 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
   const panel = validBoardMillimetres(saved.panelThicknessMm) ? saved.panelThicknessMm : undefined;
   const drawer = validBoardMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;
   const stockBacked = normalizeStockBacked(saved.stockBacked);
+  const keepMatchingShelf = stockBacked?.includes('shelf') ?? false;
   return {
     joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
     back: BACK_FIXINGS.includes(saved.back as BackFixing) ? saved.back as BackFixing : DEFAULT_CONSTRUCTION.back,
-    ...(shelf !== undefined && shelf !== (panel ?? DEFAULT_BOARD_MM) && validShelfThickness(shelf) ? { shelfThicknessMm: shelf } : {}),
+    ...(shelf !== undefined && validShelfThickness(shelf) && (keepMatchingShelf || shelf !== (panel ?? DEFAULT_BOARD_MM))
+      ? { shelfThicknessMm: shelf } : {}),
     ...(panel !== undefined ? { panelThicknessMm: panel } : {}),
     ...(drawer !== undefined ? { drawerThicknessMm: drawer } : {}),
     ...(stockBacked ? { stockBacked } : {}),

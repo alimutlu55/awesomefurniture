@@ -11,6 +11,7 @@ import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { applyPiecePreset } from './piece-preset-commands';
+import { resolveCabinetBoardDecor } from './board-finish-command';
 import { placeCreatedCabinet, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
@@ -150,10 +151,14 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         return commitPose(cabinet, pieceOf(cabinet).turnTo(room(), angle, from ?? null));
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
-        const next = pieceOf(cabinet).withFinish(group, id);
-        if (!next || JSON.stringify(next.state) === JSON.stringify(cabinet.state)) return false;
+        const result = resolveCabinetBoardDecor(cabinet.state, group, id);
+        if (result.ok === false) {
+            if (result.message) report(result.message);
+            return false;
+        }
+        if (JSON.stringify(result.state) === JSON.stringify(cabinet.state)) return false;
         if (recordHistory) checkpoint();
-        Object.assign(cabinet.state, next.state);
+        Object.assign(cabinet.state, result.state);
         return true;
     },
     setCabinetSize(key: string, value: number, recordHistory = true, cabinet = active()) {

@@ -33,6 +33,10 @@ export const decorCatalog: readonly BoardDecorSKU[] = [
     edgeBandingSpec: 'Exposed black compact HPL core; eased and polished edges' })),
 ];
 
+export function knownDecors(): readonly BoardDecorSKU[] {
+  return installedItems()?.all('materials').map(entry => entry.item) ?? decorCatalog;
+}
+
 export function findDecor(id: string): BoardDecorSKU | undefined {
   return installedItems()?.get('materials', id)?.item ?? decorCatalog.find(sku => sku.id === id);
 }
