@@ -173,7 +173,7 @@ function buildWardrobeSchema(known: KnownItems) {
       const partSku = known.get('materials', part.decorId)?.item;
       if (cabinet.materials?.carcassDecorId && (!carcassSku || !partSku || !sameBoardStock(carcassSku, partSku))) {
         fail('Part stock must belong to the carcass material family.');
-      } else if (part.thicknessMm !== undefined && partSku && partSku.thicknessMm !== part.thicknessMm) {
+      } else if (part.thicknessMm === undefined || !partSku || partSku.thicknessMm !== part.thicknessMm) {
         fail('Part stock thickness must match the saved part thickness.');
       }
     }
