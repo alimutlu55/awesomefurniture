@@ -14,7 +14,8 @@ import {
   resolveAssemblyStages,
 } from '../../src/domain/hardware/hardware-registry';
 import type { AssemblyStage } from '../../src/domain/hardware/hardware-types';
-import { DOOR, MIN_HANGING_DEPTH, RAIL_DROP, RAIL_RADIUS } from '../../src/domain/wardrobe/carcass';
+import { MIN_HANGING_DEPTH, RAIL_DROP, RAIL_RADIUS } from '../../src/domain/wardrobe/carcass';
+import { doorStandoff } from '../../src/domain/wardrobe/front-values';
 import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
 import { RUNNER_CLEARANCE, RUNNER_LENGTHS, RUNNER_REAR_GAP } from '../../src/domain/wardrobe/drawer-runners';
 import { FITTINGS, FITTING_HARDWARE_KEYS, type FittingDef } from '../../src/domain/wardrobe/fittings';
@@ -235,7 +236,7 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
   assert.equal(HINGES[0]!.plate.line, HINGE_ENTRY.rules.systemLineMm, 'hinge: System 32 line matches registry');
   assert.equal(TIGHT_SIDE * 10, HINGE_ENTRY.rules.clearanceMm.side, 'hinge: tight side clearance matches registry');
   assert.equal(hingesFor(1800), 4, 'hinge: hingesFor quantityByHeightMm matches registry');
-  assert.equal(DOOR.standoff * 10, HINGE_ENTRY.rules.clearanceMm.standoff, 'hinge: door standoff matches registry');
+  assert.equal(doorStandoff(1.6, false) * 10, HINGE_ENTRY.rules.clearanceMm.standoff, 'hinge: door standoff matches registry');
   assert.equal(DOOR_LIMITS.width * 10, HINGE_ENTRY.rules.maxLeafMm?.width, 'hinge: max door leaf width matches registry');
   assert.equal(DOOR_LIMITS.height * 10, HINGE_ENTRY.rules.maxLeafMm?.height, 'hinge: max door leaf height matches registry');
   assert.equal(MIN_HANGING_DEPTH * 10, RAIL_ENTRY.rules.minCarcassDepthMm, 'rail: min hanging depth matches registry');

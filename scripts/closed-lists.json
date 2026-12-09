@@ -342,7 +342,7 @@
     },
     "reveal": {
       "collection": "front-reveals",
-      "opens": "B13"
+      "opens": "B49"
     },
     "tracks": {
       "platform": "Track count selects the platform two- or three-track sliding geometry."

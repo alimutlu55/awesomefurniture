@@ -22,7 +22,7 @@
   "src/domain/hardware/handles-hardware.ts": {
     "HANDLE_HEIGHT_MM": {
       "reason": {
-        "planned": "B13"
+        "planned": "B49"
       },
       "note": "The full-height handle geometry currently uses one nominal length."
     }
@@ -48,13 +48,13 @@
   "src/domain/kitchen/kitchen-fronts.ts": {
     "FRONT_GAP": {
       "reason": {
-        "planned": "B13"
+        "planned": "B49"
       },
       "note": "Reads the kitchen front reveal through a fixed default today."
     },
     "KITCHEN_REVEAL_MM": {
       "reason": {
-        "planned": "B13"
+        "planned": "B49"
       },
       "note": "The default kitchen front reveal should come from the front settings."
     }
@@ -271,21 +271,15 @@
     }
   },
   "src/domain/wardrobe/carcass.ts": {
-    "DOOR": {
-      "reason": {
-        "planned": "B13"
-      },
-      "note": "Door-leaf thickness and standoff come from the front construction."
-    },
     "INNER_FRONT_GAP": {
       "reason": {
-        "planned": "B13"
+        "planned": "B49"
       },
       "note": "The inner-front gap becomes a front parameter."
     },
     "INNER_FRONT_REVEAL": {
       "reason": {
-        "planned": "B13"
+        "planned": "B49"
       },
       "note": "The inner-front reveal becomes a front parameter."
     },
@@ -323,7 +317,7 @@
   "src/domain/wardrobe/front-styles.ts": {
     "FRONT_REVEALS_MM": {
       "reason": {
-        "planned": "B13"
+        "planned": "B49"
       },
       "note": "Front reveal becomes a parameter range and step."
     },

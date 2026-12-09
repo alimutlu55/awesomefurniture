@@ -1,5 +1,5 @@
 import { HINGE_ENTRY } from '../../domain/hardware/hinges-hardware';
-import { DOOR } from '../../domain/wardrobe/carcass';
+import { frontThicknessOf } from '../../domain/wardrobe/front-values';
 
 /**
  * The home page's door study: one hinged leaf seen from above, opening on the standard concealed hinge. Every figure the
@@ -9,8 +9,8 @@ import { DOOR } from '../../domain/wardrobe/carcass';
 export const DOOR_STUDY = {
   /** The leaf's width. */
   leaf: 600,
-  /** Its thickness, the wardrobe's default door board. */
-  thickness: Math.round(DOOR.thickness * 10),
+  /** Its thickness, a new piece's door (front-values.ts). */
+  thickness: Math.round(frontThicknessOf({}) * 10),
   /** How far the standard hinge opens. */
   maxAngle: HINGE_ENTRY.motion?.kind === 'swing' ? HINGE_ENTRY.motion.maxAngleDeg : 110,
   /** The carcass behind it: two leaves wide, a wardrobe's depth. */

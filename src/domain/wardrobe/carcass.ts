@@ -101,16 +101,6 @@ export const interiorDepth = (design: BackDesign & { d: number }) => design.d - 
 /** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepthOf with no doors). */
 export const depthForFitting = (usable: number, design: BackDesign) => usable + backFaceOf(design) + fittingSetbackOf(design);
 
-/** A wardrobe door leaf hung over the carcass: its thickness when no decor says otherwise, and how far its middle stands
- * in front of the carcass's front edges. The gaps round it are its fronts' reveal (front-styles.ts, door-layout.ts).
- * Centimetres. */
-export const DOOR = {
-  thickness: (HINGE_ENTRY.rules.boardThicknessMm.min ?? 16) / 10,
-  standoff: (HINGE_ENTRY.rules.clearanceMm.standoff ?? 12) / 10,
-  /** Fixed bumper gap between carcass front edge and closed door back face (from HINGE_ENTRY), preserved for thick doors. */
-  gap: (HINGE_ENTRY.rules.clearanceMm.bumper ?? 3) / 10,
-} as const;
-
 /** A hanging rail: its centre sits RAIL_DROP below the top of the fitting's clear space, so hanger hooks
  * clear the board above; garments hang from RAIL_RADIUS below the centre. */
 export const RAIL_DROP = (RAIL_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;

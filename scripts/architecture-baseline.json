@@ -138,7 +138,6 @@
       "RAIL_DROP": 2
     },
     "src/domain/wardrobe/carcass.ts": {
-      "DOOR": 1,
       "INNER_FRONT_GAP": 3,
       "INNER_FRONT_REVEAL": 2,
       "MIN_HANGING_DEPTH": 1,
@@ -147,9 +146,6 @@
     "src/domain/wardrobe/catalog.js": {
       "PANEL": 1,
       "PLINTH": 1
-    },
-    "src/domain/wardrobe/door-layout.ts": {
-      "DOOR": 2
     },
     "src/domain/wardrobe/front-styles.ts": {
       "FRONT_REVEALS_MM": 4
@@ -165,9 +161,6 @@
     },
     "src/presentation/make/make-panel-tabs.ts": {
       "STOCK": 2
-    },
-    "src/presentation/marketing/door-swing.ts": {
-      "DOOR": 1
     },
     "src/presentation/marketing/home-figures.ts": {
       "RAIL_DROP": 1
@@ -223,7 +216,6 @@
       "DEFAULT_BOX"
     ],
     "src/domain/wardrobe/carcass.ts": [
-      "DOOR",
       "INNER_FRONT_GAP",
       "INNER_FRONT_REVEAL",
       "MIN_HANGING_DEPTH",
