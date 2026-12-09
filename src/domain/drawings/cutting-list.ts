@@ -27,7 +27,10 @@ function material(b: Pick<Board, 'stock' | 'cut' | 'decorId'>, design: EditorDes
   if (b.stock === 'back' && !selected.backingDecorId) return 'Back panel ' + mm(b.cut.thickness);
   const id = b.decorId ?? (b.stock === 'back' ? selected.backingDecorId! : b.stock === 'door' ? selected.frontDecorId
     : b.stock === 'front' && fronts.category !== 'glass_mirror' ? selected.frontDecorId : selected.carcassDecorId);
-  return STOCK[b.stock] + ' ' + mm(b.cut.thickness) + ' · ' + decorCode(getDecor(id));
+  const decor = getDecor(id);
+  // A back or drawer bottom is never labelled with a backing of another thickness: it names its cut alone.
+  if (b.stock === 'back' && Math.round(decor.thicknessMm) !== Math.round(b.cut.thickness * 10)) return 'Back panel ' + mm(b.cut.thickness);
+  return STOCK[b.stock] + ' ' + mm(b.cut.thickness) + ' · ' + decorCode(decor);
 }
 
 /** A piece's boards as rows, identical boards counted together. */

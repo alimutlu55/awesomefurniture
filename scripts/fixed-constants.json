@@ -248,6 +248,28 @@
       "note": "Fallback size of the storage box the wardrobe planner fits."
     }
   },
+  "src/domain/wardrobe/back-values.ts": {
+    "DEFAULT_BACK_LIP_MM": {
+      "reason": {
+        "parameter": "backGrooveLip"
+      }
+    },
+    "DEFAULT_BACK_MM": {
+      "reason": {
+        "parameter": "backThickness"
+      }
+    },
+    "DEFAULT_FITTING_SETBACK_MM": {
+      "reason": {
+        "parameter": "fittingSetback"
+      }
+    },
+    "DEFAULT_PARTITION_SETBACK_MM": {
+      "reason": {
+        "parameter": "partitionSetback"
+      }
+    }
+  },
   "src/domain/wardrobe/carcass.ts": {
     "BACK_PANEL": {
       "reason": {

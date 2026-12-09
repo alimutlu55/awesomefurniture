@@ -8,10 +8,10 @@ import { constructionOf } from '../make/make-construction';
  * stays acyclic. Saved on `Construction` in whole millimetres; the readers below answer in centimetres.
  */
 /** Platform values when the piece saves none. Millimetres, as saved on Construction. */
-const DEFAULT_BACK_MM = 6;
-const DEFAULT_BACK_LIP_MM = 6;
-const DEFAULT_PARTITION_SETBACK_MM = 5;
-const DEFAULT_FITTING_SETBACK_MM = 14;
+export const DEFAULT_BACK_MM = 6;
+export const DEFAULT_BACK_LIP_MM = 6;
+export const DEFAULT_PARTITION_SETBACK_MM = 5;
+export const DEFAULT_FITTING_SETBACK_MM = 14;
 
 export type BackDesign = PanelStockDesign;
 type DoorsDesign = BackDesign & {
@@ -19,10 +19,14 @@ type DoorsDesign = BackDesign & {
   readonly fronts?: { readonly style?: string | undefined } | undefined;
 };
 
-/** Old whole-piece stock still sets the back (unchanged); otherwise the saved back, else 6 mm. Centimetres. */
-export const wardrobeBackThickness = (d: BackDesign) => hasLegacyWholePieceStock(d)
-  ? (constructionOf(d).panelThicknessMm ?? DEFAULT_BACK_MM) / 10
-  : (constructionOf(d).backThicknessMm ?? DEFAULT_BACK_MM) / 10;
+/** The back this piece saved, in whole millimetres; none on an old whole-piece stock, whose carcass sets its back. */
+export const savedBackThicknessMm = (d: BackDesign): number | undefined =>
+  hasLegacyWholePieceStock(d) ? undefined : constructionOf(d).backThicknessMm;
+/** The back when the piece saves none: an old whole-piece stock's own thickness (unchanged), else 6 mm. Millimetres. */
+export const backFallbackMm = (d: BackDesign): number =>
+  hasLegacyWholePieceStock(d) ? constructionOf(d).panelThicknessMm ?? DEFAULT_BACK_MM : DEFAULT_BACK_MM;
+/** The back's finished thickness. Centimetres. */
+export const wardrobeBackThickness = (d: BackDesign) => (savedBackThicknessMm(d) ?? backFallbackMm(d)) / 10;
 /** How far a grooved back stands in from the rear edge of the boards around it. Centimetres. */
 export const backLipOf = (d: BackDesign) => (constructionOf(d).backLipMm ?? DEFAULT_BACK_LIP_MM) / 10;
 /** Whether the back slides into grooves, standing the lip in from the rear. */

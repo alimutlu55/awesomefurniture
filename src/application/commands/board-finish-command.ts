@@ -5,6 +5,7 @@ import { applyBoardMaterial, ensureDrawerStock } from '../../domain/make/board-s
 import { hasCarcass, hasDrawers, isDrawerBoxFitting, isStockBacked } from '../../domain/make/board-values';
 import { materialZoneFields, resolveMaterials, withBoardFinish, withOwnBoardFinish } from '../../domain/materials/configured-materials';
 import type { TargetZone } from '../../domain/materials/decor-types';
+import { wardrobeBackThickness } from '../../domain/wardrobe/carcass';
 import type { EditorState } from '../projects/editor-scene';
 
 const BOARD_ZONES = Object.keys(materialZoneFields) as readonly TargetZone[];
@@ -43,6 +44,7 @@ export function resolveCabinetBoardDecor(
     }
   }
   const needsStockFlow = isStockBacked(design)
+    || (zone === 'backing' && hasCarcass(design) && offeredItem.thicknessMm !== Math.round(wardrobeBackThickness(design) * 10))
     || (needsDrawerValidation && offeredItem.thicknessMm !== DEFAULT_BOARD_MM)
     || (zone === 'carcass' && hasCarcass(design) && hasDrawers(design)
       && !resolveMaterials(design).drawerDecorId && !offeredItem.allowedZones.includes('drawers'));

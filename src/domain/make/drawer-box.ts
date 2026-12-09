@@ -3,6 +3,7 @@ import type { PlacedPiece } from '../drawings/room-pieces';
 import { piecefronts } from '../drawings/fronts';
 import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY, RUNNER_ENTRY } from '../hardware/hardware-registry';
 import { resolveMaterials } from '../materials/configured-materials';
+import { stockAt } from '../materials/material-stocks';
 import { backFaceOf } from '../wardrobe/carcass';
 import { drawerBoxWallStock } from './board-values';
 import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/drawer-runners';
@@ -110,7 +111,8 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
     const alike = drawers.filter(o => o.key === d.key), lift = Math.max(...alike.map(o => o.lift));
     const tall = Math.min(25, d.f.y1 - d.f.y0 - topDrop, ...alike.map(o => o.room - lift - bottomGap));
     const { f, x0, x1, applied, face, zb, sideFront, stock: T, decor } = d, ys = f.y0 + lift;
-    const bottomDecor = m.backingDecorId ?? decor;
+    // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one.
+    const bottomDecor = m.backingDecorId ? stockAt(m.backingDecorId, Math.round(BOTTOM_THICKNESS * 10), 'backing')?.id ?? m.backingDecorId : decor;
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < MIN_TALL) continue;
     const g = BOTTOM_GROOVE, yb = ys + g.fromEdge, into = g.depth - BOTTOM_PLAY;

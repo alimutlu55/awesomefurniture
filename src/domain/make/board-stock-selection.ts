@@ -6,11 +6,12 @@ import type { BoardDecorSKU, TargetZone } from '../materials/decor-types';
 import { stocksOf } from '../materials/material-stocks';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
-  carcassThicknessMm, drawerThicknessMm, hasCarcass, hasDrawers, hasStockBackedRole, savedCarcassThicknessMm,
-  savedDrawerThicknessMm, savedShelfThicknessMm, shelfThicknessMm,
+  carcassThicknessMm, drawerThicknessMm, hasCarcass, hasDrawers, hasLegacyWholePieceStock, hasStockBackedRole,
+  savedCarcassThicknessMm, savedDrawerThicknessMm, savedShelfThicknessMm, shelfThicknessMm,
 } from './board-values';
 import { BOARD_MM, DEFAULT_BOARD_MM } from './board-stock';
-import { constructionOf, withStockBackedRole } from './make-construction';
+import { BACK_CONSTRUCTION_MM, constructionOf, type Construction, withStockBackedRole } from './make-construction';
+import { wardrobeBackThickness } from '../wardrobe/back-values';
 
 export type BoardStockResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -41,6 +42,38 @@ export function resolveBoardStock(
     };
   }
   return { ok: true, value: match };
+}
+
+/** The range a piece's back may take: the back's platform range narrowed by the hardware fixing it (a nailed back's nail).
+ * Read through `parameterRange(design, 'backThickness')` where the registry is in reach; this is the same rule. */
+export const backThicknessRange = (design: EditorDesign) =>
+  rangeForParameter({ boards: ['back'], platform: BACK_CONSTRUCTION_MM.backThicknessMm, unit: 'mm' }, design);
+
+/** A piece's back cut from `sku`: the backing material and the back's thickness saved together, as one stock-backed
+ * choice. The caller has checked the range. */
+export function withBackStock<D extends EditorDesign>(design: D, sku: BoardDecorSKU): D {
+  const now = constructionOf(design);
+  const construction: Construction = constructionOf({
+    construction: { ...now, backThicknessMm: sku.thicknessMm, stockBacked: withStockBackedRole(now.stockBacked, 'back') },
+  });
+  return { ...design, materials: { ...resolveMaterials(design), backingDecorId: sku.id }, construction };
+}
+
+/** Choosing a backing finish keeps the back's thickness true: a backing of another thickness sets the back to it when its
+ * range allows, else it is refused with the limit. An old whole-piece stock keeps its back, which follows the carcass. */
+function chooseBacking<D extends EditorDesign>(design: D, chosen: BoardDecorSKU): BoardStockResult<D> {
+  const same = !hasCarcass(design) || hasLegacyWholePieceStock(design)
+    || chosen.thicknessMm === Math.round(wardrobeBackThickness(design) * 10);
+  if (same) return { ok: true, value: { ...design, materials: { ...resolveMaterials(design), backingDecorId: chosen.id } } };
+  const { min, max, limitedBy } = backThicknessRange(design);
+  if (chosen.thicknessMm < min || chosen.thicknessMm > max) {
+    const by = chosen.thicknessMm > max ? limitedBy?.max : limitedBy?.min;
+    return {
+      ok: false, reason: 'outside-range',
+      message: `backThickness ${chosen.thicknessMm} mm is outside ${min}–${max} mm${by ? ` (${by})` : ''}`,
+    };
+  }
+  return { ok: true, value: withBackStock(design, chosen) };
 }
 
 export interface InheritedDrawerResolution {
@@ -313,7 +346,9 @@ export function applyBoardMaterial<D extends EditorDesign>(
     return { ok: true, value: { ...design, materials, ...(nextConstruction ? { construction: nextConstruction } : {}) } };
   }
 
-  // Other zones (fronts, worktop, backing, backsplash).
+  if (zone === 'backing') return chooseBacking({ ...design, materials }, chosen);
+
+  // Other zones (fronts, worktop, backsplash).
   const next: D = { ...design, materials };
   if (zone === 'fronts') {
     const linked = !!materials.linkedDecors;
@@ -348,7 +383,6 @@ export function applyBoardMaterial<D extends EditorDesign>(
     if (design.doors !== 'none') next.doors = glass ? 'glass' : 'hinged';
     if (glass) materials.frontProfile = 'slab';
   } else if (zone === 'worktop') materials.worktopDecorId = chosen.id;
-  else if (zone === 'backing') materials.backingDecorId = chosen.id;
   else if (zone === 'backsplash') materials.backsplashDecorId = chosen.id;
 
   return { ok: true, value: next };

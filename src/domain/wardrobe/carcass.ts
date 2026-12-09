@@ -12,7 +12,8 @@ import { plinthOf } from './plinth-values';
 import { carcassRearFaceOf, partitionSetbackFor, wardrobeBackThickness } from './back-values';
 
 export {
-  backFaceOf, backLipOf, carcassRearFaceOf, fittingSetbackOf, isGroovedBack, partitionSetbackFor, partitionSetbackOf,
+  backFaceOf, backFallbackMm, backLipOf, carcassRearFaceOf, DEFAULT_BACK_LIP_MM, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM,
+  DEFAULT_PARTITION_SETBACK_MM, fittingSetbackOf, savedBackThicknessMm, isGroovedBack, partitionSetbackFor, partitionSetbackOf,
   type BackDesign, wardrobeBackThickness,
 } from './back-values';
 
