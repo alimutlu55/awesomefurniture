@@ -11,7 +11,7 @@ import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { hinge, hingeClashes, hingeFor, hingeStationsClear } from '../../domain/wardrobe/hinges';
+import { hinge, hingeFor, staggerHingeStations } from '../../domain/wardrobe/hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
@@ -117,16 +117,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             ? [uprightKeyOf(area.bay, true, area.x0), uprightKeyOf(area.bay, false, bayBounds[area.bay]?.x1 ?? area.x1)]
             : [uprightKeyOf(area.bay, area.hinge === 'left', area.hinge === 'left' ? area.x0 : area.x1)];
         const taken = keys.flatMap(k => usedPlates.get(k) ?? []);
-        const hung: number[] = [];
-        const steps = [0, pitch, -pitch, 2 * pitch, -2 * pitch, 3 * pitch, -3 * pitch];
-        const stations = hingeStationsClear(edgeTop - base, rawSpans).map(s => {
-            const ok = (off: number) => base + s + off >= base + 7 && base + s + off <= edgeTop - 7
-                && hung.every(q => Math.abs(q - (s + off)) >= 2 * pitch)
-                && taken.every(y => Math.abs(y - (base + s + off)) >= pitch - .1);
-            const dy = steps.find(off => ok(off) && !hingeClashes([s + off], rawSpans).length) ?? steps.find(ok) ?? 0;
-            hung.push(s + dy);
-            return base + s + dy;
-        });
+        const stations = staggerHingeStations(base, edgeTop, rawSpans, pitch,
+            y => y >= base + 7 && y <= edgeTop - 7 && taken.every(t => Math.abs(t - y) >= pitch - .1));
         for (const k of keys) usedPlates.set(k, [...(usedPlates.get(k) ?? []), ...stations]);
         openingStations.set(openingKey, stations);
         return stations;

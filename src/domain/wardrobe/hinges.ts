@@ -137,3 +137,26 @@ export function hingeStationsClear(length: number, blocked: readonly (readonly [
 /** The hinge centres among `stations` that still sit in a blocked span (see hingeStationsClear). */
 export const hingeClashes = (stations: readonly number[], blocked: readonly (readonly [number, number])[]) =>
   stations.filter(y => blocked.some(([a, b]) => y > a - HINGE_PULLOUT_CLEAR + 1e-9 && y < b + HINGE_PULLOUT_CLEAR - 1e-9));
+
+/**
+ * Deterministic System 32 hinge-station staggering shared by Editor 3D and Make:
+ * takes `hingeStationsClear(edgeTop - base, blocked)` and steps each station by whole `pitch`
+ * increments when `isClear(worldY)` fails, never stepping back into a drawer or shelf span and
+ * keeping this door's own hinges at least `2 * pitch` apart. Returns world-Y stations (cm).
+ */
+export function staggerHingeStations(
+  base: number,
+  edgeTop: number,
+  blocked: readonly (readonly [number, number])[],
+  pitch: number,
+  isClear: (worldY: number) => boolean,
+): number[] {
+  const steps = [0, pitch, -pitch, 2 * pitch, -2 * pitch, 3 * pitch, -3 * pitch];
+  const hung: number[] = [];
+  return hingeStationsClear(edgeTop - base, blocked).map(s => {
+    const ok = (dy: number) => isClear(base + s + dy) && hung.every(q => Math.abs(q - (s + dy)) >= 2 * pitch);
+    const dy = steps.find(d => ok(d) && !hingeClashes([s + d], blocked).length) ?? steps.find(ok) ?? 0;
+    hung.push(s + dy);
+    return base + s + dy;
+  });
+}

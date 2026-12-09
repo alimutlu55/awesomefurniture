@@ -8,7 +8,7 @@ import {
   SHELF_PIN_ENTRY,
 } from '../../domain/hardware/hardware-registry';
 import type { HardwareEntry } from '../../domain/hardware/hardware-types';
-import { HANDLES, handleKind, type HandleSize, type resolveHandle } from '../../domain/wardrobe/handles';
+import { EDGE_LIP_CM, HANDLES, handleKind, type HandleSize, type resolveHandle } from '../../domain/wardrobe/handles';
 import type { Fitting } from '../../domain/make/make-joints';
 import type { MakePiece } from '../../domain/make/make-parts';
 import {
@@ -178,7 +178,7 @@ export function handleMesh(handle: ReturnType<typeof resolveHandle>, run: number
       post.rotation.x = Math.PI / 2; post.position.z = 1; head.position.z = 2.4; head.scale.z = .7;
       group.add(post, head);
     } else if (kind.key === 'recessed') group.add(box(2.4, span + 2, .1, .05));
-    else { const proud = Math.max(.2, kind.projectionMm / 10); group.add(box(.15, kind.key === 'profile' ? run : span + 2, proud, proud / 2)); }
+    else { const proud = Math.max(.2, kind.projectionMm / 10); group.add(box(EDGE_LIP_CM, kind.key === 'profile' ? run : span + 2, proud, proud / 2)); }
   }
   if (!vertical) group.rotation.z = Math.PI / 2;
   group.traverse(o => { o.castShadow = true; });

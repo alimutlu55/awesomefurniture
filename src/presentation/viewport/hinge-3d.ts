@@ -79,7 +79,7 @@ export function createHingeAssembly3D(
   const platePt = toWorld(rest.plateAnchorMm);
   const armKnuckle = toWorld(rest.armKnuckleMm);
   const armInner = toWorld(rest.armInnerMm);
-  const plateHeightCm = (8.5 + cfg.plateHeightMm) / 10;
+  const plateHeightCm = (cfg.spec.plateBaseThicknessMm + cfg.plateHeightMm) / 10;
 
   // 1. Cruciform mounting plate fixed to the upright's inner face on the System 32 line.
   const plateFlange = makeBox(0.24, 5.2, 1.8, metal);
@@ -125,7 +125,7 @@ export function createHingeAssembly3D(
     clamp.position.set(0, 0, clampD / 2);
     cupGroup.add(clamp);
   } else {
-    const cup = makeCyl(1.75, 1.15, metal, 'z');
+    const cup = makeCyl(cfg.spec.cupDiameterMm / 20, 1.15, metal, 'z');
     cup.position.set(0, 0, 0.58);
     const flange = makeBox(2.2, 5.4, 0.22, metal);
     flange.position.set(-dir * 0.4, 0, -0.06);

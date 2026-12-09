@@ -49,9 +49,16 @@ function leafDoorType(design: EditorDesign, leafKey: string): LeafDoorType {
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-const scopeBar = (own: boolean) =>
-  `<div class="lp-bar"><span>${own ? 'Custom for this door' : 'Using cabinet default'}</span>`
+const scopeBar = (own: boolean, noun = 'this door') =>
+  `<div class="lp-bar"><span>${own ? `Custom for ${noun}` : 'Using cabinet default'}</span>`
   + `${own ? '<button type="button" class="lp-reset" data-leaf-reset>Use default</button>' : ''}</div>`;
+
+const decorCardHtml = (sku: ReturnType<typeof browseMaterials>[number], currentId: string, dataAttr: string) => {
+  const on = currentId === sku.id;
+  const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
+  return `<button type="button" class="mp-card${on ? ' on' : ''}" ${dataAttr}="${esc(sku.id)}" aria-pressed="${on}">`
+    + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
+};
 
 /** Native `#left` drawer panel for one door leaf's Type (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). */
 export function leafStylePopover(
@@ -250,19 +257,13 @@ export function leafMaterialPopover(
     const doorType = leafDoorType(design, leafKey);
     const isSolid = doorType === 'solid';
     wrap.innerHTML = scopeBar(!!own)
-      + (isSolid ? `<input type="search" class="lp-search" placeholder="Search Egger, oak, matte, stone…" value="${esc(query)}">` : '')
+      + (isSolid ? `<input type="search" class="lp-search" placeholder="Search wood, matte, stone, colour…" value="${esc(query)}">` : '')
       + '<div class="mp-body" data-leaf-body></div>';
 
     wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafDecor(leafKey, null); render(); });
     const search = wrap.querySelector<HTMLInputElement>('.lp-search');
     const body = wrap.querySelector<HTMLElement>('[data-leaf-body]')!;
-
-    const cardHtml = (sku: ReturnType<typeof browseMaterials>[number]) => {
-      const on = currentId === sku.id;
-      const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
-      return `<button type="button" class="mp-card${on ? ' on' : ''}" data-leaf-decor-id="${esc(sku.id)}" aria-pressed="${on}">`
-        + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
-    };
+    const cardHtml = (sku: ReturnType<typeof browseMaterials>[number]) => decorCardHtml(sku, currentId, 'data-leaf-decor-id');
 
     const renderBody = () => {
       if (!isSolid) {
@@ -328,20 +329,14 @@ export function drawerMaterialPopover(
     const own = it?.decor;
     const mats = resolveMaterials(design);
     const currentId = own ?? mats.drawerDecorId ?? mats.carcassDecorId;
-    wrap.innerHTML = scopeBar(!!own).replace('this door', 'this drawer')
+    wrap.innerHTML = scopeBar(!!own, 'this drawer')
       + `<input type="search" class="lp-search" placeholder="Search wood, linen, leather, colour…" value="${esc(query)}">`
       + '<div class="mp-body" data-drawer-body></div>';
 
     wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setItemDecor(bay, index, null); render(); });
     const search = wrap.querySelector<HTMLInputElement>('.lp-search')!;
     const body = wrap.querySelector<HTMLElement>('[data-drawer-body]')!;
-
-    const cardHtml = (sku: ReturnType<typeof browseMaterials>[number]) => {
-      const on = currentId === sku.id;
-      const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
-      return `<button type="button" class="mp-card${on ? ' on' : ''}" data-drawer-decor-id="${esc(sku.id)}" aria-pressed="${on}">`
-        + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
-    };
+    const cardHtml = (sku: ReturnType<typeof browseMaterials>[number]) => decorCardHtml(sku, currentId, 'data-drawer-decor-id');
 
     const renderBody = () => {
       if (query.trim()) {

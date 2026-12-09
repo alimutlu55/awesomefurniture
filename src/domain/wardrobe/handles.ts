@@ -103,8 +103,10 @@ export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
 export const handleOnEdge = (kind: HandleDef) => kind.key === 'edge' || kind.key === 'profile';
 /** How far in from the free edge a handle's centre stands on a door. Cm. */
 const FROM_EDGE = (HANDLE_ENTRY.rules.edgeInsetMm ?? 40) / 10;
-/** Half of a 1.5 mm edge/profile pull lip: seats the pull flush with the door's edge so it never crosses into the reveal. Cm. */
-const EDGE_LIP_INSET = 0.08;
+/** Stamped lip thickness of an edge/profile pull (from HANDLE_ENTRY), cm. */
+export const EDGE_LIP_CM = (HANDLE_ENTRY.rules.clearanceMm.edgeLip ?? 1.5) / 10;
+/** Half of the edge/profile pull lip: seats the pull flush with the door's edge so it never crosses into the reveal. Cm. */
+const EDGE_LIP_INSET = EDGE_LIP_CM / 2;
 /** How far below the top of a drawer front (>= 20 cm tall) a horizontal handle sits. Cm. */
 const DRAWER_TOP_DROP = (HANDLE_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;
 /** Door handles sit at this height from the floor where the leaf spans it, so the handles of a piece line up. Cm. */

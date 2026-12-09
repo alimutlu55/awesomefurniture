@@ -18,7 +18,7 @@ import { fitting, FITTING_HARDWARE_KEYS, type FittingHardware } from '../wardrob
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
 import type { DrawerBox } from './drawer-box';
-import { hinge as hingeOf, hingeClashes, hingeFor, hingeStationsClear } from '../wardrobe/hinges';
+import { hinge as hingeOf, hingeFor, staggerHingeStations } from '../wardrobe/hinges';
 import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
 import { doorFit } from '../wardrobe/door-layout';
 import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
@@ -115,13 +115,8 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       // Drawers and horizontal shelves beside the upright clear the hinges' plates and arms (hingeStationsClear).
       const shelfSpans: [number, number][] = post ? boards.filter(q => thinAxis(q) === 'y' && q.stock === 'carcass' && q.z1 > b.z0 - 12
         && q.y0 > b.y0 + 2 && q.y1 < b.y1 - 2 && (hinge === 'left' ? Math.abs(q.x0 - face) < 1 : Math.abs(q.x1 - face) < 1)).map(q => [q.y0 - b.y0, q.y1 - b.y0]) : [];
-      const spans = post ? [...pulloutSpans(boards, post.b, hinge, b), ...shelfSpans] : [], hung: number[] = [];
-      for (const s of hingeStationsClear(edgeTop - b.y0, spans)) {
-        // Stepped a pitch at a time out of other holes' way, still clear of the drawers and of this door's other hinges.
-        const steps = [0, PITCH, -PITCH, 2 * PITCH, -2 * PITCH, 3 * PITCH, -3 * PITCH], apart = (dy: number) => hung.every(q => Math.abs(q - s - dy) >= 2 * PITCH);
-        const dy = steps.find(dy => clear(b.y0 + s + dy) && apart(dy) && !hingeClashes([s + dy], spans).length) ?? steps.find(dy => clear(b.y0 + s + dy) && apart(dy)) ?? 0;
-        hung.push(s + dy);
-        const y = b.y0 + s + dy;
+      const spans = post ? [...pulloutSpans(boards, post.b, hinge, b), ...shelfSpans] : [];
+      for (const y of staggerHingeStations(b.y0, edgeTop, spans, PITCH, clear)) {
         const inset = (kind.cup?.fromEdge ?? 22.5) / 10, cup: Vec3 = [edgeX + (hinge === 'left' ? inset : -inset), y, b.z0];
         if (kind.cup) holes.push({ board: i, kind: 'cup', at: cup, axis: 2, sign: 1, d: kind.cup.d, depth: kind.cup.depth, of: fittings.length });
         const crank = post ? (hinge === 'left' ? post.b.x1 - edgeX : edgeX - post.b.x0) * 10 : 16;

@@ -12,11 +12,12 @@
 import type { EditorDesign } from './editor-design';
 import { wardrobePanelThickness } from './carcass';
 import { cabinetDoorLeaves, doorTop } from './door-layout';
+import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { hingeClashes, hingeStationsClear } from './hinges';
 import { slides } from './sliding-doors';
 
-/** Width of a hinge-side drawer packer strip: clears the ~22 mm hinge plate/arm + 4 mm margin. Cm. */
-export const HINGE_SPACER_CM = 2.6;
+/** Width of a hinge-side drawer packer strip: derived from HINGE_ENTRY (default 26 mm). Cm. */
+export const HINGE_SPACER_CM = (HINGE_ENTRY.rules.clearanceMm.spacer ?? 26) / 10;
 
 export interface DrawerSpacers {
   readonly left: number;
@@ -36,6 +37,7 @@ export function drawerHingeSpacers(
   y0: number,
   y1: number,
   bayPulloutSpans: readonly (readonly [number, number])[],
+  spacerCm: number = HINGE_SPACER_CM,
 ): DrawerSpacers {
   if (design.doors === 'none' || slides(design)) return { left: 0, right: 0 };
   const stock = wardrobePanelThickness(design);
@@ -58,8 +60,8 @@ export function drawerHingeSpacers(
     // Apply the spacer consistently to every drawer behind this leaf whenever ANY drawer in the
     // stack shares height with a hinge, so stacked drawers always keep identical widths and align flush.
     if (hingeClashes(stations, blocked).length > 0) {
-      if (onLeft) left = HINGE_SPACER_CM;
-      if (onRight) right = HINGE_SPACER_CM;
+      if (onLeft) left = spacerCm;
+      if (onRight) right = spacerCm;
     }
   }
   return { left, right };

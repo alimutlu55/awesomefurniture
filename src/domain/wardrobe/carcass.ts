@@ -111,8 +111,8 @@ export const depthForFitting = (usable: number) => usable + BACK_PANEL + FITTING
 export const DOOR = {
   thickness: (HINGE_ENTRY.rules.boardThicknessMm.min ?? 16) / 10,
   standoff: (HINGE_ENTRY.rules.clearanceMm.standoff ?? 12) / 10,
-  /** Fixed bumper gap between carcass front edge and closed door back face (3 mm), preserved for thick doors. */
-  gap: .3,
+  /** Fixed bumper gap between carcass front edge and closed door back face (from HINGE_ENTRY), preserved for thick doors. */
+  gap: (HINGE_ENTRY.rules.clearanceMm.bumper ?? 3) / 10,
 } as const;
 
 /** A hanging rail: its centre sits RAIL_DROP below the top of the fitting's clear space, so hanger hooks

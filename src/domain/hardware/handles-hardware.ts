@@ -38,6 +38,7 @@ export const HANDLE_ENTRY: HardwareEntry = {
       side: 40,
       topDrop: 60,
       endCutShort: 100,
+      edgeLip: 1.5,
     },
     boardThicknessMm: { min: 16, max: 28, standard: [16, 18, 19, 22] },
     edgeInsetMm: 40,

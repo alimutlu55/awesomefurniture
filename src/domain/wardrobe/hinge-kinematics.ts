@@ -28,6 +28,39 @@ import type { HingeKind } from './hinges';
 
 export type HingeCranking = 'full' | 'half' | 'inset';
 
+/**
+ * Hardware-family geometry parameters (millimetres unless noted) for concealed hinges.
+ * Defaults match Blum CLIP top BLUMOTION 155° / 110°; multi-tenant workshops using other
+ * hardware families (Hettich Sensys, Grass Tiomos, Salice) can override any field via `spec`.
+ */
+export interface HingeGeometrySpec {
+  readonly cupDiameterMm: number;
+  readonly plateBaseThicknessMm: number;
+  readonly insetPlateHeightMm: number;
+  readonly standardProtrusion90Mm: number;
+  readonly zeroClearZMm: number;
+  readonly zeroThrowStartRatio: number;
+  readonly scissorLinkMm: number;
+  readonly crankFullArmMm: number;
+  readonly crankHalfArmMm: number;
+  readonly crankInsetArmMm: number;
+  readonly glassClampOffsetMm: number;
+}
+
+export const DEFAULT_HINGE_SPEC: HingeGeometrySpec = Object.freeze({
+  cupDiameterMm: 35,
+  plateBaseThicknessMm: 8.5,
+  insetPlateHeightMm: 9,
+  standardProtrusion90Mm: 12,
+  zeroClearZMm: 5.0,
+  zeroThrowStartRatio: 0.74,
+  scissorLinkMm: 26,
+  crankFullArmMm: 2.5,
+  crankHalfArmMm: 5.5,
+  crankInsetArmMm: 9.5,
+  glassClampOffsetMm: 18,
+});
+
 export interface HingeKinematicsConfig {
   readonly kind: HingeKind;
   readonly cranking: HingeCranking;
@@ -57,6 +90,8 @@ export interface HingeKinematicsConfig {
   readonly doorBackZ: number;
   /** Opening stop angle, radians. */
   readonly maxAngleRad: number;
+  /** Hardware-family geometry parameters (defaults to DEFAULT_HINGE_SPEC). */
+  readonly spec: HingeGeometrySpec;
 }
 
 export interface SwingTransform {
@@ -96,17 +131,19 @@ export interface HingeConfigInput {
   readonly plateSetbackMm: number;
   readonly maxAngleRad: number;
   readonly plateHeightMm?: number | undefined;
+  readonly spec?: Partial<HingeGeometrySpec> | undefined;
 }
 
 /** Derive the full mounting configuration from the actual door and upright geometry. */
 export function buildHingeConfig(input: HingeConfigInput): HingeKinematicsConfig {
+  const spec: HingeGeometrySpec = input.spec ? { ...DEFAULT_HINGE_SPEC, ...input.spec } : DEFAULT_HINGE_SPEC;
   const doorThicknessMm = input.doorThicknessCm * 10;
   const overlayMm = input.dir * (input.uprightFaceX - input.hingeEdgeX) * 10;
   const standoffMm = (input.doorBackZ - input.carcassFrontZ) * 10;
   const cranking: HingeCranking = overlayMm < -0.5 ? 'inset' : overlayMm < 12 ? 'half' : 'full';
   const cupFromEdgeMm = input.cupFromEdgeMm ?? 0;
-  const cupDrillingDistanceMm = input.cupFromEdgeMm !== null ? Math.max(3, cupFromEdgeMm - 17.5) : 0;
-  const plateHeightMm = input.plateHeightMm ?? (cranking === 'inset' && isZeroProtrusionKind(input.kind) ? 9 : 0);
+  const cupDrillingDistanceMm = input.cupFromEdgeMm !== null ? Math.max(3, cupFromEdgeMm - spec.cupDiameterMm / 2) : 0;
+  const plateHeightMm = input.plateHeightMm ?? (cranking === 'inset' && isZeroProtrusionKind(input.kind) ? spec.insetPlateHeightMm : 0);
   return {
     kind: input.kind,
     cranking,
@@ -123,6 +160,7 @@ export function buildHingeConfig(input: HingeConfigInput): HingeKinematicsConfig
     hingeEdgeX: input.hingeEdgeX,
     doorBackZ: input.doorBackZ,
     maxAngleRad: input.maxAngleRad,
+    spec,
   };
 }
 
@@ -143,16 +181,13 @@ export function hingePoseMm(theta: number, cfg: HingeKinematicsConfig): readonly
   const fBump = Math.max(0, (FD - 15) * 0.12 - (TB - 5) * 0.05) * Math.sin(Math.min(a, Math.PI / 2) * 2);
 
   if (isZeroProtrusionKind(cfg.kind)) {
-    const nominalMD = cfg.cranking === 'inset' ? 9 : 0;
+    const nominalMD = cfg.cranking === 'inset' ? cfg.spec.insetPlateHeightMm : 0;
     const protrusion90 = Math.max(0, MD - nominalMD);
     const dx90 = protrusion90 - (-FA + FD);
     // Forward scissor throw clears the closed adjacent door (z = g + FD) before the outward throw ramps in.
-    // On Blum 71B7550/71B7650, the door stays within minimum reveal F through ~70° and completes its
-    // zero-protrusion outward throw between ~70° and 95°, so twin doors on an 18 mm partition can open
-    // cleanly to ~75°–80° together, while a single door clears its closed neighbour and reaches 0 mm protrusion.
-    const clearZ = (g < 0 ? -g : 0) + 5.0;
+    const clearZ = (g < 0 ? -g : 0) + cfg.spec.zeroClearZMm;
     const zThrow = clearZ * Math.sin(Math.min(a, Math.PI * 0.75) * (2 / 3));
-    const throwStart = 0.74; // ~67°
+    const throwStart = cfg.spec.zeroThrowStartRatio;
     const mainThrow = ss((u90 - throwStart) / (1 - throwStart));
     if (a <= Math.PI / 2) {
       return [
@@ -171,7 +206,7 @@ export function hingePoseMm(theta: number, cfg: HingeKinematicsConfig): readonly
   // Standard 4-bar concealed hinge (110° standard, 95° thick / glass / corner):
   // Protrudes ~12 mm into clear opening at 90° (Blum 71B3550/3650); inset pulls forward out of carcass first.
   const pullOut = g < 0 ? (-g + 2) * Math.sin(Math.min(a, Math.PI / 2)) : 1.5 * Math.sin(Math.min(a, Math.PI / 2));
-  const targetP90 = Math.max(-FA + FD, 12 + MD);
+  const targetP90 = Math.max(-FA + FD, cfg.spec.standardProtrusion90Mm + MD);
   const dx90 = (targetP90 - (-FA + FD)) * ss(u90);
   return [
     -FA + FD * s + dx90 - fBump,
@@ -235,14 +270,15 @@ export function hingeLinkagePose(theta: number, cfg: HingeKinematicsConfig): Hin
   const isZero = isZeroProtrusionKind(cfg.kind);
   const isGlass = cfg.kind === 'glass';
 
-  const plateHeight = 8.5 + cfg.plateHeightMm;
+  const plateHeight = cfg.spec.plateBaseThicknessMm + cfg.plateHeightMm;
   const plateAnchorMm: readonly [number, number] = [0, -cfg.plateSetbackMm];
   // Hinge arm projects forward from the mounting plate to the front knuckle near the carcass edge.
-  const armX = plateHeight + (cfg.cranking === 'half' ? 5.5 : cfg.cranking === 'inset' ? 9.5 : 2.5);
+  const crankArm = cfg.cranking === 'half' ? cfg.spec.crankHalfArmMm : cfg.cranking === 'inset' ? cfg.spec.crankInsetArmMm : cfg.spec.crankFullArmMm;
+  const armX = plateHeight + crankArm;
   const armKnuckleMm: readonly [number, number] = [armX, -6];
   const armInnerMm: readonly [number, number] = [armX + 2.5, -16];
 
-  const cupU = isGlass ? 18 : cfg.cupFromEdgeMm;
+  const cupU = isGlass ? cfg.spec.glassClampOffsetMm : cfg.cupFromEdgeMm;
   const cupCenterMm: readonly [number, number] = [xBH + cupU * c, zBH + cupU * s];
   const cupOuterMm: readonly [number, number] = [xBH + (cupU - 7) * c, zBH + (cupU - 7) * s];
   const cupInnerMm: readonly [number, number] = [xBH + (cupU + 6) * c, zBH + (cupU + 6) * s];
@@ -250,7 +286,7 @@ export function hingeLinkagePose(theta: number, cfg: HingeKinematicsConfig): Hin
 
   // For zero-protrusion 7-joint hinges, solve the central scissor knuckle between armKnuckle and cupOuter
   // so the two scissor arms unfold visibly without detaching or stretching.
-  const midJointMm = isZero ? solveElbow(armKnuckleMm, cupOuterMm, 26, 26, -1) : null;
+  const midJointMm = isZero ? solveElbow(armKnuckleMm, cupOuterMm, cfg.spec.scissorLinkMm, cfg.spec.scissorLinkMm, -1) : null;
 
   return {
     plateAnchorMm,
@@ -276,8 +312,9 @@ export function hingeFixedBox(
   dir: 1 | -1,
   yCm: number,
 ): { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number; readonly z1: number } {
-  const plateHeight = 8.5 + cfg.plateHeightMm;
-  const armReachCm = (plateHeight + (cfg.cranking === 'half' ? 5.5 : cfg.cranking === 'inset' ? 9.5 : 2.5) + 5) / 10;
+  const plateHeight = cfg.spec.plateBaseThicknessMm + cfg.plateHeightMm;
+  const crankArm = cfg.cranking === 'half' ? cfg.spec.crankHalfArmMm : cfg.cranking === 'inset' ? cfg.spec.crankInsetArmMm : cfg.spec.crankFullArmMm;
+  const armReachCm = (plateHeight + crankArm + 5) / 10;
   const a = cfg.uprightFaceX, b = a + dir * armReachCm;
   return {
     x0: Math.min(a, b),
