@@ -11,7 +11,7 @@ import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { hinge, hingeFor, hingeStationsClear } from '../../domain/wardrobe/hinges';
+import { hinge, hingeClashes, hingeFor, hingeStationsClear } from '../../domain/wardrobe/hinges';
 import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
@@ -170,9 +170,15 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         const rawSpans = (pulloutSpansByBay.get(area.bay) ?? []).map(([y0, y1]): [number, number] => [y0 - base, y1 - base]);
         const uprightKey = String(Math.round((uprightFaceFromLeft - (left ? stock / 2 : -stock / 2)) * 10));
         const taken = usedPlates.get(uprightKey) ?? [];
+        const hung: number[] = [];
         const stations = hingeCfg ? hingeStationsClear(edgeTop - base, rawSpans).map(s => {
             const pitch = kind.plate.pitch / 10;
-            const dy = [0, pitch, -pitch, 2 * pitch, -2 * pitch].find(off => taken.every(y => Math.abs(y - (base + s + off)) >= pitch - .1)) ?? 0;
+            const steps = [0, pitch, -pitch, 2 * pitch, -2 * pitch, 3 * pitch, -3 * pitch];
+            const ok = (off: number) => base + s + off >= base + 7 && base + s + off <= edgeTop - 7
+                && hung.every(q => Math.abs(q - (s + off)) >= 2 * pitch)
+                && taken.every(y => Math.abs(y - (base + s + off)) >= pitch - .1);
+            const dy = steps.find(off => ok(off) && !hingeClashes([s + off], rawSpans).length) ?? steps.find(ok) ?? 0;
+            hung.push(s + dy);
             return base + s + dy;
         }) : [];
         if (hingeCfg) usedPlates.set(uprightKey, [...taken, ...stations]);

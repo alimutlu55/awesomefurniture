@@ -250,4 +250,26 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
   assert.equal(stackedFronts.length, 2, 'two stacked drawer fronts built');
   assert.ok(Math.abs(stackedFronts[0]!.x0 - stackedFronts[1]!.x0) < 0.01, `stacked drawers align on left (${stackedFronts[0]!.x0} vs ${stackedFronts[1]!.x0})`);
   assert.ok(Math.abs(stackedFronts[0]!.x1 - stackedFronts[1]!.x1) < 0.01, `stacked drawers align on right (${stackedFronts[0]!.x1} vs ${stackedFronts[1]!.x1})`);
+
+  // 6. Shared-partition hinge stagger in door-renderer.ts never pushes a hinge down into a drawer's Y-span.
+  const staggeredDesign = {
+    ...createEditorState(),
+    w: 240, h: 240, d: 60, n: 2, wt: [1, 1], doors: 'hinged' as const,
+    secs: [[], [{ k: 'drawer' as const, h: 28.8 }, { k: 'drawer' as const, h: 28.8 }], [], [], [], []],
+  };
+  const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial();
+  const bx = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = g) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
+  };
+  const dGroup = new THREE.Group();
+  const dMesh = new THREE.Mesh(new THREE.BoxGeometry(114, 57.6, 50), mat);
+  dMesh.position.set(60, 8.2 + 28.8, 0);
+  dGroup.add(dMesh);
+  g.add(dGroup);
+  const pivots = renderCabinetDoors(staggeredDesign, createWardrobeGeometry(() => staggeredDesign).widths(), g, bx as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat, undefined, [{ it: { k: 'drawer' }, group: dGroup }]);
+  const bay1Hinges = pivots.filter(p => p.userData.bay === 1).flatMap(p => (p.userData.hingeBoxes ?? []) as { y0: number; y1: number }[]);
+  assert.ok(bay1Hinges.length > 0, 'bay 1 has visible hinges');
+  for (const hb of bay1Hinges) {
+    assert.ok(hb.y0 >= 8.2 + 57.6, `staggered hinge box [${hb.y0}, ${hb.y1}] must stay clear above drawer stack top (${8.2 + 57.6})`);
+  }
 });
