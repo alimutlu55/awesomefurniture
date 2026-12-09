@@ -23,8 +23,8 @@ import type { P } from './drawing';
 
 /** What a board is cut from. */
 export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth';
-/** Kitchen shelves are 16 mm boards set 30 mm in from each side of the depth (furniture-parts.ts). Centimetres. */
-const KITCHEN_SHELF = { thickness: 1.6, back: 2, front: 4, side: .5 } as const;
+/** Kitchen shelf setbacks from the carcass edges (furniture-parts.ts). Centimetres. */
+const KITCHEN_SHELF = { back: 2, front: 4, side: .5 } as const;
 
 /**
  * One board of a cabinet as it is built, centimetres: across its width from the left face (`x`), up from its bottom
@@ -111,9 +111,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const slab = installationSlab(design);
   if (slab) return [slab];
   const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: MountedBoard[] = [];
-  const hasKitchenShelfStock = design.construction?.shelfThicknessMm !== undefined
-    || design.construction?.panelThicknessMm !== undefined || !!design.materials;
-  const shelfThickness = kitchen && !hasKitchenShelfStock ? KITCHEN_SHELF.thickness : wardrobeShelfThickness(design);
+  const shelfThickness = wardrobeShelfThickness(design);
   const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
   const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = partitionDepth(d, 0, back), inside = frontInside(design), fit = fittingDepth(d, inside, backFaceOf(design));
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;

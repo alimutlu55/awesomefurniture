@@ -130,7 +130,7 @@ function buildWardrobeSchema(known: KnownItems) {
     finish: z.enum(['Oak', 'White', 'Walnut', 'Graphite', 'Sage']),
     construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
       shelfThicknessMm: construction('shelfThickness'), panelThicknessMm: construction('carcassThickness'),
-      drawerThicknessMm: construction('drawerThickness') }).optional(),
+      drawerThicknessMm: construction('drawerThickness'), stockBacked: z.boolean().optional() }).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     fridgeSplit: construction('fridgeSplit'),
     leftPanelThickness: construction('leftPanelThickness'),

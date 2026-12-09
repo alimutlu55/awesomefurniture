@@ -1,3 +1,6 @@
+import { activeCatalog } from '../../domain/catalog/active-catalog';
+import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
+import { isStockBacked, savedCarcassThicknessMm, savedDrawerThicknessMm, savedShelfThicknessMm } from '../../domain/make/board-values';
 import {
   assertDecorZone, defaultMaterials, resolveMaterials, withBoardFinish, withOwnBoardFinish, withHandleFinish, withAccessoryFinish, withHandle,
   type HandleFinish, type AccessoryFinish,
@@ -10,7 +13,7 @@ import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
-    effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed'>;
+    effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed'> & { report?: (message: string) => void };
     run(fn: () => void): void;
 };
 export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
@@ -38,18 +41,40 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     function setFinish(finish: EditorState['fin']) {
         run(() => { getDesign().fin = finish; getDesign().materials = defaultMaterials(finish); });
     }
+    const offeredMaterials = () => activeCatalog().collections.get('materials').offered.map(entry => entry.item);
+    const hasThicknessConstraint = (design: EditorState) =>
+        isStockBacked(design)
+        || savedCarcassThicknessMm(design) !== undefined
+        || savedShelfThicknessMm(design) !== undefined
+        || savedDrawerThicknessMm(design) !== undefined;
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        const next = withBoardFinish(getDesign(), zone, id);
-        if (!next) return false;
-        run(() => { Object.assign(getDesign(), next); });
+        const design = getDesign(), offered = offeredMaterials();
+        if (!hasThicknessConstraint(design) && !offered.some(item => item.id === id)) {
+            const next = withBoardFinish(design, zone, id);
+            if (!next) return false;
+            run(() => { Object.assign(getDesign(), next); });
+            return true;
+        }
+        const result = applyBoardMaterial(design, zone, id, offered);
+        if (result.ok === false) { effects.report?.(result.message); return false; }
+        run(() => { Object.assign(getDesign(), result.value); });
         return true;
     }
     /** One part's decor on its own (fronts, inside, worktop...): fronts linked to the carcass are unlinked first, so
      * choosing for one part never changes another. One undo step; false when nothing changes. */
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        const design = getDesign(), next = withOwnBoardFinish(design, zone, id);
+        const design = getDesign(), offered = offeredMaterials();
+        let next: EditorState | null;
+        if (!hasThicknessConstraint(design) && !offered.some(item => item.id === id)) {
+            next = withOwnBoardFinish(design, zone, id);
+        } else {
+            const unlinked = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
+            const result = applyBoardMaterial(unlinked, zone, id, offered);
+            if (result.ok === false) { effects.report?.(result.message); return false; }
+            next = result.value;
+        }
         if (!next || (JSON.stringify(next.materials) === JSON.stringify(design.materials) && next.doors === design.doors)) return false;
         run(() => { Object.assign(getDesign(), next); });
         return true;

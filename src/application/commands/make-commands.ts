@@ -16,7 +16,7 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
     const next = constructionOf(candidate);
     if (next.joints === DEFAULT_CONSTRUCTION.joints && next.back === DEFAULT_CONSTRUCTION.back
       && next.shelfThicknessMm === undefined && next.panelThicknessMm === undefined
-      && next.drawerThicknessMm === undefined) delete state.construction;
+      && next.drawerThicknessMm === undefined && !next.stockBacked) delete state.construction;
     else state.construction = next;
     return true;
   };

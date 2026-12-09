@@ -170,9 +170,10 @@ test('saved pieces survive studio default changes and retired stock reopens with
   const kSides = pieceBoards(kPiece!, [kPiece!]).filter(b => b.role === 'side').sort((a, b) => a.x0 - b.x0);
   assert.equal(Math.round((kSides[1]!.x0 - kSides[0]!.x1) * 10), 562);
 
-  // Retired 19 mm stock already saved on a piece still loads and builds with 19 mm boards.
+  // Retired 19 mm stock already saved on a stock-backed piece still loads and builds with 19 mm boards.
   const retiredDesign: EditorDesign = {
     ...createInitialDesign(), w: 60, n: 1,
+    construction: { joints: 'confirmat', back: 'nailed', stockBacked: true },
     materials: {
       carcassDecorId: 'b:board-studio:retired-19',
       frontDecorId: 'egger-h3170-st12',
@@ -190,4 +191,23 @@ test('saved pieces survive studio default changes and retired stock reopens with
   const rSides = pieceBoards(rPiece!, [rPiece!]).filter(b => b.role === 'side').sort((a, b) => a.x0 - b.x0);
   assert.equal(Math.round((rSides[1]!.x0 - rSides[0]!.x1) * 10), 562);
   near(rSides[0]!.cut.thickness, 1.9, 'retired 19 mm stock opens at 19 mm');
+
+  // Pre-B08 kitchen with a 19 mm carcass/drawer SKU (no stockBacked) keeps 18 mm carcass and drawer boxes on reopen.
+  const legacyKitchen19Sku: EditorDesign = {
+    ...createKitchenDesign('base', 'drawers'),
+    materials: {
+      carcassDecorId: 'b:board-studio:oak-19',
+      frontDecorId: 'egger-u708-st9',
+      drawerDecorId: 'b:board-studio:oak-19',
+      handleFinish: 'brushed_brass',
+      internalAccessoryFinish: 'anodized_champagne',
+      linkedDecors: false,
+    },
+  };
+  const legacyKitchenBuilt = makePiece(alone(legacyKitchen19Sku), 1)!;
+  const legacyKSides = legacyKitchenBuilt.boards.filter(b => b.name === 'Side');
+  const legacyKBoxSides = legacyKitchenBuilt.boards.filter(b => b.name === 'Box side');
+  assert.ok(legacyKSides.length === 2 && legacyKBoxSides.length > 0);
+  for (const s of legacyKSides) near(s.cut.thickness, 1.8, 'pre-B08 kitchen keeps 18 mm carcass');
+  for (const b of legacyKBoxSides) near(b.cut.thickness, 1.8, 'pre-B08 kitchen keeps 18 mm drawer box');
 });

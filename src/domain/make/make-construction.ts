@@ -23,6 +23,8 @@ export interface Construction {
   readonly panelThicknessMm?: number | undefined;
   /** Finished board stock for drawer-box walls (sides and back, plus applied-front box front), in whole millimetres. */
   readonly drawerThicknessMm?: number | undefined;
+  /** True when the piece explicitly opted into stock-backed board selection (keeping fronts and backing independent). */
+  readonly stockBacked?: boolean | undefined;
 }
 export const DEFAULT_CONSTRUCTION: Construction = { joints: 'confirmat', back: 'nailed' };
 
@@ -32,11 +34,13 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
   const shelf = saved.shelfThicknessMm;
   const panel = validBoardMillimetres(saved.panelThicknessMm) ? saved.panelThicknessMm : undefined;
   const drawer = validBoardMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;
+  const stockBacked = saved.stockBacked === true ? true : undefined;
   return {
     joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
     back: BACK_FIXINGS.includes(saved.back as BackFixing) ? saved.back as BackFixing : DEFAULT_CONSTRUCTION.back,
     ...(shelf !== undefined && shelf !== (panel ?? DEFAULT_BOARD_MM) && validShelfThickness(shelf) ? { shelfThicknessMm: shelf } : {}),
     ...(panel !== undefined ? { panelThicknessMm: panel } : {}),
     ...(drawer !== undefined ? { drawerThicknessMm: drawer } : {}),
+    ...(stockBacked ? { stockBacked } : {}),
   };
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { knownItems } from '../../src/domain/catalog/known-items';
@@ -228,15 +229,27 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
 });
 
 test('old projects preserve 16 mm kitchen shelf fallback and B07 fixed filler front minimum', () => {
-  // Old kitchen without saved materials keeps 16 mm shelves.
+  // Old kitchen without saved materials keeps 16 mm shelves in both pieceConstruction and physical boards.
   const legacyKitchen: EditorDesign = { ...createKitchenDesign('base'), materials: undefined };
+  assert.equal(param(legacyKitchen, 'shelfThickness'), 16);
+  assert.equal(pieceConstruction(legacyKitchen).shelfThickness, 16);
   const [legacyPiece] = placePieces(alone(legacyKitchen));
   const legacyShelves = pieceBoards(legacyPiece!, [legacyPiece!]).filter(b => b.role === 'shelf');
   assert.ok(legacyShelves.length > 0);
   for (const shelf of legacyShelves) near(shelf.cut.thickness, 1.6, 'legacy 16 mm kitchen shelf');
 
-  // Kitchen with saved materials (no construction override) keeps 18 mm shelves.
+  // Legacy wardrobe with explicit 18 mm panelThicknessMm and 18 mm SKU (no stockBacked) keeps an 18 mm back.
+  const legacyWardrobe18: EditorDesign = {
+    ...createInitialDesign(),
+    construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 18 },
+  };
+  const [legacyWPiece] = placePieces(alone(legacyWardrobe18));
+  const legacyBack = pieceBoards(legacyWPiece!, [legacyWPiece!]).find(b => b.role === 'back')!;
+  near(legacyBack.cut.thickness, 1.8, 'legacy wardrobe with panelThicknessMm=18 keeps 18 mm back');
+
+  // Kitchen with saved materials (no construction override) keeps 18 mm shelves in both paths.
   const modernKitchen = createKitchenDesign('base');
+  assert.equal(pieceConstruction(modernKitchen).shelfThickness, 18);
   const [modernPiece] = placePieces(alone(modernKitchen));
   const modernShelves = pieceBoards(modernPiece!, [modernPiece!]).filter(b => b.role === 'shelf');
   assert.ok(modernShelves.length > 0);
@@ -254,6 +267,55 @@ test('old projects preserve 16 mm kitchen shelf fallback and B07 fixed filler fr
   const range25 = parameterRange(filler25, 'frontThickness');
   near(range25.min, 0.7, '25 mm carcass fixed filler min');
   assert.equal(range25.limitedBy?.min, 'screw');
+});
+
+test('reapplying carcass thickness preserves independent shelf stock and per-part overrides', () => {
+  const catalog = studioCatalog({
+    carcassDefault: { wardrobe: 19 },
+    shelfDefault: { wardrobe: 18 },
+  });
+  const offered = catalog.collections.get('materials').offered.map(e => e.item);
+  const stamped = stampNewPiece({
+    ...createInitialDesign(), w: 80, n: 1,
+    secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+  }, catalog).design;
+  stamped.secs[0]![1]!.thicknessMm = 25;
+
+  // Reapplying 19 mm keeps 18 mm shelf SKU/thickness and the 25 mm per-part override.
+  const reapplied = parameter('carcassThickness').assign!(stamped, 19, { materials: offered });
+  assert.ok(reapplied);
+  assert.equal(reapplied.construction?.panelThicknessMm, 19);
+  assert.equal(reapplied.construction?.shelfThicknessMm, 18);
+  assert.equal(reapplied.construction?.stockBacked, true);
+  assert.equal(reapplied.materials?.carcassDecorId, 'b:studio:oak-19');
+  assert.equal(reapplied.materials?.shelfDecorId, 'b:studio:oak-18');
+  assert.equal(reapplied.secs[0]![1]!.thicknessMm, 25);
+
+  // If the 18 mm shelf stock is no longer offered, reapplying carcass thickness is rejected atomically.
+  const no18Offered = offered.filter(item => item.id !== 'b:studio:oak-18');
+  let reason: string | undefined;
+  assert.equal(
+    parameter('carcassThickness').assign!(stamped, 19, { materials: no18Offered, onReject: r => { reason = r; } }),
+    null,
+  );
+  assert.equal(reason, 'missing-stock');
+});
+
+test('material commands reject missing stock on a 19 mm carcass and leave the piece unchanged', () => {
+  const state = {
+    ...createEditorState(),
+    ...parameter('carcassThickness').assign!(createInitialDesign(), 19)!,
+  };
+  const before = structuredClone(state);
+  const reports: string[] = [];
+  const commands = createDesignCommands(() => state, { report: msg => reports.push(msg) });
+
+  // Alpine White (egger-w1100-st9) is only offered in 18 mm on the public catalog, so both setDecor and setOwnDecor refuse it.
+  assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-st9'), false);
+  assert.equal(commands.setDecor('carcass', 'egger-w1100-st9'), false);
+  assert.equal(state.materials?.carcassDecorId, before.materials?.carcassDecorId);
+  assert.equal(state.construction?.panelThicknessMm, 19);
+  assert.ok(reports.some(msg => msg.includes('19 mm')));
 });
 
 test('19 mm drawer box reaches Make and engine on kitchen applied fronts and wardrobe inner fronts', () => {
