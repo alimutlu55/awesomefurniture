@@ -13,6 +13,7 @@
       "min": 10,
       "max": 16,
       "defaults": {
+        "wardrobe": 12,
         "kitchen": 12
       }
     },
@@ -27,7 +28,8 @@
       "min": 19,
       "max": 22,
       "defaults": {
-        "wardrobe": 19
+        "wardrobe": 19,
+        "kitchen": 19
       }
     }
   },

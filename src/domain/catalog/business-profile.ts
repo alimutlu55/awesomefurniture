@@ -84,6 +84,19 @@ export function checkParameterChoice(
       problems.push({ path, message: 'must be inside the business range' });
     }
   }
+  // A range that leaves out what the platform would give a new piece must say what that piece gets instead.
+  const rangeProblems = problems.some(problem => problem.path === 'min' || problem.path === 'max');
+  for (const module of rangeProblems ? [] : kinds) {
+    const piece = module.newDesign();
+    if (!parameter.appliesTo(piece) || Object.hasOwn(defaults ?? {}, module.key)) continue;
+    const platformDefault = parameter.saved(piece) ?? parameter.fallback(piece);
+    if ((min !== undefined && platformDefault < min) || (max !== undefined && platformDefault > max)) {
+      problems.push({
+        path: `defaults.${module.key}`,
+        message: `needs a default: a new ${module.key} starts at ${platformDefault} ${parameter.unit}, outside the business range`,
+      });
+    }
+  }
   return problems;
 }
 

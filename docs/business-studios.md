@@ -78,7 +78,9 @@ at full paths such as `collections.materials.defaults.fronts.kitchen`. The profi
   items, including retired ones, and enforce the target slot's acceptance rule when the field names a slot.
 - `catalog.parameters.get(key)` gives a parameter's chosen `range` and its buildable `rangeFor(design)`. For
   business-level parameters, a profile may narrow either bound and set per-kind defaults. `defaultFor(kind)`
-  returns `undefined` when the piece should use the parameter's fallback.
+  returns `undefined` when the piece should use the parameter's fallback. A range that leaves out what a new piece of a
+  kind starts at (8 cm plinth, 18 mm board) must give a default for every kind the parameter applies to, or a new piece
+  of that kind would start outside the studio's own range (`checkParameterChoice`).
 - `platformCatalog()` resolves the version-only profile on first use and caches it under the public business ID `PUBLIC_BUSINESS` (`furnidraw`).
 
 The catalog freezes its studio copy, resolved parameter ranges and defaults, collection wrappers and lists, and the
