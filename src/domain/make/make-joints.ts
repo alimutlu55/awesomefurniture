@@ -128,6 +128,10 @@ export function connectorStations(length: number): number[] {
 const STEPS_ASIDE = [0, 1, -1, 2, -2, 3, -3].map(k => k * CONNECTOR_PITCH_CM);
 /** The same steps, towards the back first: for a connector moved off a sliding track's groove. */
 const BACK_FIRST = [0, -1, -2, -3, 1, 2, 3].map(k => k * CONNECTOR_PITCH_CM);
+/** When no whole step is clear (a short joint, such as a low plinth rail with screws from two directions), the
+ * connector keeps looking in 4 mm steps, nearest first, either side, out to 12 cm: there is often room between the
+ * holes already set out that a 32 mm step jumps over. */
+const FINE_STEPS = Array.from({ length: 30 }, (_, k) => [(k + 1) * .4, -(k + 1) * .4]).flat();
 
 /**
  * The connectors at every joint and the holes they need. Carcass joints follow the piece's joint system: a confirmat
@@ -136,7 +140,7 @@ const BACK_FIRST = [0, -1, -2, -3, 1, 2, 3].map(k => k * CONNECTOR_PITCH_CM);
  *
  * No connector is drilled into another: one whose holes would come within 2 mm of a hole already set out, in either
  * board and in any direction (bore-clearance.ts), or within 2 mm of a sliding track's groove (`grooves`), steps along
- * its joint a System 32 pitch at a time until it is clear.
+ * its joint a System 32 pitch at a time until it is clear, then in 4 mm steps when no whole pitch is.
  * So shelves level either side of a partition, a divider standing near the end of a shelf and a plinth rail screwed
  * from its face and into its end all keep their connectors apart. `system` chooses another connector for one joint.
  */
@@ -194,9 +198,15 @@ export function jointFittings(boards: readonly Board[], joints: readonly Joint[]
       const inJoint = (at: number) => at >= r0 + Math.min(CONNECTOR_END_CM, (r1 - r0) / 2) - 1e-9 && at <= r1 - Math.min(CONNECTOR_END_CM, (r1 - r0) / 2) + 1e-9;
       // A connector that would run into a track's groove (at the front, by the plinth) steps back into the carcass first.
       const onTrack = run === 2 && grooves.length > 0 && build(r0 + station, 0).holes.some(h => grooves.some(g => boreMeetsGroove(boards[h.board]!, h, g) !== null));
-      const tries = (onTrack ? BACK_FIRST : STEPS_ASIDE).map(step => r0 + station + step).filter(inJoint).map(at => build(at, fittings.length));
+      let made: { holes: Hole[]; fittings: Fitting[] } | undefined;
+      for (const step of [...(onTrack ? BACK_FIRST : STEPS_ASIDE), ...FINE_STEPS]) {
+        const at = r0 + station + step;
+        if (!inJoint(at)) continue;
+        const tried = build(at, fittings.length);
+        if (clear(tried)) { made = tried; break; }
+      }
       // Its own place when no step is clear: the drilling check then names the two holes, and nothing is issued.
-      const made = tries.find(clear) ?? build(r0 + station, fittings.length);
+      made ??= build(r0 + station, fittings.length);
       holes.push(...made.holes); fittings.push(...made.fittings);
     }
   }
