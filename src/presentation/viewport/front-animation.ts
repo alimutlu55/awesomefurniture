@@ -11,6 +11,8 @@ import { frontSolids, type MovingFront, solveFrontTravel } from '../../domain/wa
 import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
 import type { HingeAssembly3D } from './hinge-3d';
 
+// A tenth of a degree is about 1 mm at the edge of a 60 cm door.
+const SHUT_SWING_RADIANS = Math.PI / 1800;
 type Boxes = MovingFront['boxes'];
 export type FrontScene = DrawingInput & { readonly poseKey: string };
 
@@ -68,7 +70,8 @@ export function createFrontAnimation(fronts: FrontMotionState) {
       keys = pivots.map(pivot => frontKey(pivot, fronts));
       fronts.bind(new Map(pivots.map((pivot, i) => {
         const { motion, boxes } = pivot.userData.frontMotion as FrontPivot;
-        return [keys[i]!, JSON.stringify([motion, boxes])];
+        const shutTravel = motion.kind === 'swing' ? SHUT_SWING_RADIANS / motion.angle : undefined;
+        return [keys[i]!, { geometry: JSON.stringify([motion, boxes]), shutTravel }];
       })));
     }
     if (rebuilt || resetVersion !== fronts.resetVersion()) {

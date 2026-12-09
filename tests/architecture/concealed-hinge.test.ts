@@ -175,7 +175,13 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   frontMotion.start([middle], 1);
   step();
   assert.ok(frontMotion.travel(middle) < 1, 'the neighboring door cannot finish opening');
+  const blockedSwing = Math.abs(bay1Doors[0]!.rotation.y) / DEG;
+  assert.ok(blockedSwing > .016 && blockedSwing < .1, `the middle door stops within hinge clearance (${blockedSwing}°)`);
+  assert.equal(frontMotion.label(middle), 'Open', 'a swing within hinge clearance still offers Open');
   assert.equal(frontMotion.request(), null, 'the blocked request has finished');
+  assert.ok(frontMotion.start([middle]));
+  assert.equal(frontMotion.request()?.get(middle), 1, 'pressing Open retries opening');
+  step();
   const before = doorPivots.map(travel);
   toggleDrawer();
   step(.35);

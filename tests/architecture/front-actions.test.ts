@@ -11,7 +11,7 @@ test('a selected drawer requests only its own motion and uses the achieved posit
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState();
   const key = frontMotion.itemKey(1, d0), neighbor = frontMotion.itemKey(1, d1), door = doorFrontKey(1, '0.0.0');
-  frontMotion.bind(new Map([[key, 'drawer'], [neighbor, 'drawer'], [door, 'door']]));
+  frontMotion.bind(new Map([[key, { geometry: 'drawer' }], [neighbor, { geometry: 'drawer' }], [door, { geometry: 'door' }]]));
   const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [80], frontMotion });
 
   assert.equal(tool.label('open-drawer'), 'Open');
@@ -43,7 +43,7 @@ test('per-leaf contextual actions: Open/Close, Style, Handle and Material act on
   const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } } as never;
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0);
-  frontMotion.bind(new Map([[door, 'door'], [drawer, 'drawer']]));
+  frontMotion.bind(new Map([[door, { geometry: 'door' }], [drawer, { geometry: 'drawer' }]]));
   const tool = leafToolState({ selectionState, model, widths: () => [116.4], frontMotion });
   const click = () => leafAction('leaf-open', { selectionState, model, commands, openControls: () => {}, $: () => null, frontMotion });
 

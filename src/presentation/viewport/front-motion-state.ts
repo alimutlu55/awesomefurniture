@@ -1,9 +1,12 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 
-const SHUT = 0.0001;
+const SHUT_TRAVEL = 0.0001;
 type Target = 0 | 1;
-interface FrontState {
-    geometry: string;
+interface FrontGeometry {
+    readonly geometry: string;
+    readonly shutTravel?: number | undefined;
+}
+interface FrontState extends FrontGeometry {
     travel: number;
 }
 
@@ -19,14 +22,15 @@ export function createFrontMotionState() {
     let request: ReadonlyMap<string, Target> | null = null;
     const notify = () => listeners.forEach(listener => listener());
     const travel = (key: string) => fronts.get(key)?.travel ?? 0;
-    const isShut = (value: number) => value <= SHUT;
+    const isShut = (front: FrontState | undefined, position = front?.travel ?? 0) =>
+        position <= (front?.shutTravel ?? SHUT_TRAVEL);
 
     function start(keys: readonly string[], target?: Target) {
         const commands = new Map<string, Target>();
         for (const key of keys) {
             const front = fronts.get(key);
             if (!front) continue;
-            commands.set(key, target ?? (isShut(front.travel) ? 1 : 0));
+            commands.set(key, target ?? (isShut(front) ? 1 : 0));
         }
         if (!commands.size) return false;
         if (request?.size !== commands.size || [...commands].some(([key, value]) => request?.get(key) !== value)) {
@@ -42,14 +46,14 @@ export function createFrontMotionState() {
             if (key === undefined) { key = nextItemKey++; itemKeys.set(item, key); }
             return `${cabinet}:legacy-item:${key}`;
         },
-        bind(keys: ReadonlyMap<string, string>) {
+        bind(keys: ReadonlyMap<string, FrontGeometry>) {
             let changed = false;
             for (const key of fronts.keys()) {
                 if (!keys.has(key)) { fronts.delete(key); changed = true; }
             }
-            for (const [key, geometry] of keys) {
-                if (fronts.get(key)?.geometry === geometry) continue;
-                fronts.set(key, { geometry, travel: 0 });
+            for (const [key, front] of keys) {
+                if (fronts.get(key)?.geometry === front.geometry) continue;
+                fronts.set(key, { ...front, travel: 0 });
                 changed = true;
             }
             if (changed) {
@@ -72,7 +76,7 @@ export function createFrontMotionState() {
         travel,
         update(key: string, value: number) {
             const front = fronts.get(key)!;
-            const crossedShutPosition = isShut(front.travel) !== isShut(value);
+            const crossedShutPosition = isShut(front) !== isShut(front, value);
             front.travel = value;
             if (crossedShutPosition) notify();
         },
@@ -80,7 +84,7 @@ export function createFrontMotionState() {
             if (request === completed) request = null;
         },
         label(key: string) {
-            return isShut(travel(key)) ? 'Open' : 'Close';
+            return isShut(fronts.get(key)) ? 'Open' : 'Close';
         },
         subscribe(listener: () => void) {
             listeners.add(listener);
