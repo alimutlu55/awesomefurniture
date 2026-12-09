@@ -264,7 +264,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
-| B12 | Backs, setbacks and the groove lip | 2 | B07 | M | — |
+| B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Handoff ready |
 | B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M | — |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
@@ -968,19 +968,39 @@ The run-wide edit stays a command writing every unit of the run (D1).
 
 **Size** M · **Depends on** B07
 
-**Do.** `backThickness` (the backing material's stock, D4; today `BACK_PANEL`), `backGrooveLip` (`BACK_REAR_LIP`, the
-grooved method's own parameter after B26), `partitionSetback`, `fittingSetback`.
-- Today's fallback is not simply `BACK_PANEL`: once a wardrobe's stock is set, `wardrobeBackThickness` (`carcass.ts`)
-  returns the whole stock thickness, and setting the stock switches a nailed back to grooved (`supportsNailedBack`).
-  The fallback reproduces both, proven by test, before anything reads the new parameter.
+**Handoff** [B12 backs, setbacks and the groove lip](handoffs/B12-backs-setbacks-groove-lip.md).
+
+**Do.** Four parameters read through the piece, saved on `Construction` in millimetres (`backThicknessMm`, `backLipMm`,
+`partitionSetbackMm`, `fittingSetbackMm`), with values in a leaf `wardrobe/back-values.ts` re-exported by `carcass.ts`:
+- `backThickness` (today `BACK_PANEL`): the backing material's stock (D4), through a new `'back'` board-stock role and
+  `resolveBoardStock` in the `'backing'` zone. It declares `boards: ['back']`.
+- `backGrooveLip` (today `BACK_REAR_LIP`): it applies to every carcass piece and takes effect when the back is grooved.
+  B26 moves it into the grooved method, keeping the key.
+- `partitionSetback` (today `PARTITION_SETBACK`): the base board, and partitions where no hinged or glass door bears on
+  them.
+- `fittingSetback` (today `FITTING_SETBACK`): wardrobes and storage pieces. Kitchen shelves stay on `KITCHEN_SHELF`
+  (B14).
+
+The fallback reproduces today exactly: an old file's whole-piece stock still sets its back; otherwise 6 mm.
+
+*Checked against the code (2026-12-09)*:
+- The switch from nailed to grooved happens only on that legacy path (`board-parameters.ts:126`). `backThickness`
+  refuses a thick back on a nailed piece instead of switching it.
+- The registry's own refusal message names no entry. "Naming the nail entry" is `parameterRange(...).limitedBy`.
+- Choosing a backing finish today never changes the back's thickness, so an 8 mm SKU labels a 6 mm board. B12 makes the
+  finish and the thickness agree.
+- Readers that assumed a 6 mm nailed back give wrong numbers for grooved and legacy backs: `drawerExtension`,
+  `interiorDepth`, `depthForFitting`, D4 and D5, `unit-detail`, and the 3D depth-shaped frame. B12 corrects them in
+  one stated behaviour-change commit.
 
 **Acceptance criteria.**
-- [ ] Ratchet zero for these constants.
+- [ ] Ratchet zero for these constants; no `planned:B12` entry is left.
 - [ ] An 8 mm grooved back: the groove in Make, the cutting list and the interior depth follow and pass the live check.
-- [ ] `backThickness` declares `boards: ['back']`: with a nailed back, more than 8 mm is refused, naming the nail entry
-      (moved here from B07, which had no back parameter to test).
+- [ ] `backThickness` declares `boards: ['back']`: with a nailed back, its range stops at 8 mm, limited by the nail
+      entry, and more is refused (moved here from B07, which had no back parameter to test).
+- [ ] Default pieces give exactly today's depths, by test.
 
-**Verify.** `make.test.ts`, `buildability.test.ts`, new parameter test.
+**Verify.** `make.test.ts`, `buildability.test.ts`, new parameter test, `npm run check`.
 
 ### B13 Fronts: thickness, standoff, overlay, reveals, inner fronts
 
@@ -1065,6 +1085,9 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
 - [ ] Goldens unchanged at the defaults.
 - [ ] Auto design at 19 mm and a 120 mm base plans every wardrobe from 60 to 300 cm, and each result passes the live
       check.
+- [ ] Auto design's depth rules read the piece (B12): `wardrobe-planner.js:43` (`d - 10`, `d - 8`),
+      `selection-config.ts:18` (`rearDepth: 450`, `minDepth: 350`) and `selection-modules.ts:36,76` (`< 500`, `< 550`;
+      550 is today's `depthForFitting(MIN_HANGING_DEPTH)`) come from the piece's back, lip and fitting setback.
 - [ ] On a raised plinth (15 cm and 25 cm) no fitting rises above the clear interior of its section: assert the
       geometry itself (tallest fitting top against the section's ceiling), not only the live check, which did not
       catch the B11 overflow.
@@ -1395,7 +1418,8 @@ ten files.
   spacing, assembly steps and their wording keys, 3D model key, and whether it needs drilling or grooving by machine.
   Move the per-method branches out of `make-joints.ts`, `make-fixing.ts`, `make-verify.ts`, `bore-clearance.ts`,
   `assembly-plan.ts` and `make-commands.ts`.
-- `back` family: nailed and grooved, from `BACK_FIXINGS`, with the groove lip as the grooved method's parameter.
+- `back` family: nailed and grooved, from `BACK_FIXINGS`. The grooved method takes B12's `backGrooveLip` (same key, D10)
+  and the groove's depth (`BACK_JOINERY.engagement`, `planned:B26` since B12) as its parameters.
 - `hardware/piece-hardware.ts` (B07) branches on the joint key (the connector, the other connector Make may switch
   to for access, the bolt with cams). Those become the joint methods' declared hardware.
 - The constants planned for this task (`planned:B26` in `fixed-constants.json`): the labour estimates
@@ -1471,6 +1495,8 @@ runners. Each takes its box clearances and runner lengths from its runner varian
 runners (lengths, load, clearances) through the runner entry's `ownVariant` (B21's pattern). Each sets
 out its box in Make (`docs/drawer-assembly.md`). The box constants (`BOTTOM_GROOVE`, `BOTTOM_PLAY`,
 `BOTTOM_THICKNESS`, `GROOVE_WIDTH`, `make/drawer-box.ts`) become the drawer methods' parameters.
+Since B12, a drawer bottom takes the backing material's sibling at its own thickness (`stockAt`, `material-stocks.ts`),
+because the back may be thicker; keep that when `BOTTOM_THICKNESS` becomes a parameter.
 The piece's runner limits its boards as its hinges do (B21): turn `pieceHardwareLimits`' hinge-only step
 (`piece-hardware.ts`) into one general step, where each entry says which of its variants the piece uses, so runners and
 hinges go through the same code, never a second special case.
