@@ -240,13 +240,16 @@ kitchens.
 - No other variant changes.
 
 **Rule:**
-- Add to `HINGE_RULES`, **after glass and before zero**:
+- Add to `HINGE_RULES`, **after wide and before the standard rule** (corrected in review: an earlier version of this
+  handoff said after glass and before zero, which hangs a thick door over a pull-out on the 95° hinge):
   `{ role: 'thick', slot: 'thick-doors', label: 'Doors thicker than the others take', kinds: () => true, applies }`.
 - `applies` is true when the leaf's thickness in mm is at least the minimum of the piece's thick-door hinge:
   `hinge(design.fronts?.hinges?.thick ?? 'thick').boardThicknessMm?.min`. With no minimum the rule never applies.
 - A business's own thick-door hinge therefore sets its own threshold (D7).
 - The order puts a corner first (it is a mechanism, not a door choice), and glass next (it is clamped, whatever its
-  thickness).
+  thickness). Zero-protrusion and by-a-wall come before thick: their hinges take doors up to 28 mm
+  (`HINGE_BOARD_LIMITS`), and the thick-door hinge would lose what they are for (a pull-out clearing the door, a door
+  opening against a wall). So the thick-door hinge replaces only the standard 110° hinge.
 
 **The leaf's thickness:**
 - `applies` needs it, so `HingeRule.applies` and `hingeFor` take a wider design:
