@@ -18,8 +18,7 @@ import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
-import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS } from '../../domain/wardrobe/fittings';
@@ -237,7 +236,7 @@ function buildWardrobeSchema(known: KnownItems) {
       if(!hint)return;
       const thickness=wardrobeDividerThickness(cabinet,hint);
       const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-thickness/2;
-      const y=hint.orientation==='horizontal'?hint.y!-PANEL/2:hint.y0!;
+      const y=hint.orientation==='horizontal'?horizontalDividerUnderside(hint.y!):hint.y0!;
       const length=hint.orientation==='horizontal'?hint.x1!-hint.x0!:hint.y1!-hint.y0!;
       if((hint.id!==undefined&&hint.id!==d.id) || hint.i!==i || hint.orientation!==d.orientation
         || !close(x,d.x) || !close(y,d.y) || !close(length,d.length) || !close(d.thickness,thickness)) fail('Divider layout intent disagrees with the canonical divider.');

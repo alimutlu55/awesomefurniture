@@ -1,7 +1,9 @@
 import type { EditorScene } from './editor-scene';
 import { sceneToProject } from './editor-mapper';
 import { technicalDrawings } from '../../domain/drawings/technical-drawings';
-import { FIN, PANEL, PLINTH, MODS } from '../../domain/wardrobe/catalog.js';
+import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { FIN, PLINTH, MODS } from '../../domain/wardrobe/catalog.js';
 
 /** Full resolved geometry, rather than the smaller intent spec used to create a design. */
 export function imageDesignSpecification(scene: EditorScene) {
@@ -19,7 +21,10 @@ export function imageDesignSpecification(scene: EditorScene) {
       sections: 'Items and dividers use coordinates from the internal bottom-left of their section.',
       drawings: 'Technical drawing coordinates and dimensions are millimetres; drawing y is elevation or negative world z in plan.',
     },
-    construction: { panelThickness: PANEL, wardrobePlinthHeight: PLINTH },
+    construction: {
+      panelThickness: scene.wardrobes[0] ? wardrobePanelThickness(scene.wardrobes[0].state) : DEFAULT_BOARD_MM / 10,
+      wardrobePlinthHeight: PLINTH,
+    },
     finishes: Object.fromEntries(Object.entries(FIN).map(([name, values]) => [name, { color: values[0] }])),
     fittings: Object.fromEntries(Object.entries(MODS).map(([key, value]) => [key, { name: value.n, purpose: value.purpose }])),
     design: {

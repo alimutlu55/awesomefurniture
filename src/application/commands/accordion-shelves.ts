@@ -1,7 +1,6 @@
 import type { EditorState } from '../projects/editor-scene';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
-import { PANEL } from '../../domain/wardrobe/catalog';
-import { interiorFloorOf, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { horizontalDividerCenterOffset, interiorFloorOf, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 
 /** Add an independent shelf in open space, or remove the nearest shelf board.
  * Existing fittings and their positions must survive unchanged. */
@@ -9,7 +8,7 @@ export function changeAccordionShelf(state: EditorState, section: number, x: num
     const geometry = createWardrobeGeometry(() => state), before = state.dividers;
     const selected = () => { state.sel = section; state.item = -1; state.divider = -1; state.space = null; state.proposal = null; };
     const layouts = () => JSON.stringify(geometry.computeLayout(section).map(q => [q.x0, q.x1, q.relY0, q.relY1]));
-    const originalLayout = layouts(), thickness = wardrobeShelfThickness(state), centerOffset = (thickness - PANEL) / 2;
+    const originalLayout = layouts(), thickness = wardrobeShelfThickness(state), centerOffset = horizontalDividerCenterOffset(thickness);
     if (direction > 0) {
         const spaces = geometry.sectionSpaces(section).filter(q => q.x0 !== undefined && q.x1 !== undefined
             && q.x0 <= x && q.x1 >= x && q.w >= 25 && q.hMin >= 32 + thickness)

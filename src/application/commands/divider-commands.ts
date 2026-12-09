@@ -1,5 +1,4 @@
-import { PANEL as T } from '../../domain/wardrobe/catalog.js';
-import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { horizontalDividerOrdinate, horizontalDividerUnderside, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector'>;
@@ -35,7 +34,7 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         const horizontal = d.orientation === 'horizontal', key = horizontal ? 'y' : 'x', start = d[key];
         if (start === undefined)
             return false;
-        const width = rules.widths()[d.i]!, thickness = wardrobeDividerThickness(getDesign(), d), lo = horizontal ? T / 2 : thickness / 2;
+        const width = rules.widths()[d.i]!, thickness = wardrobeDividerThickness(getDesign(), d), lo = horizontal ? horizontalDividerOrdinate(0) : thickness / 2;
         const hi = horizontal ? rules.ceilingTop(d.i, 0, width) - thickness + lo : width - lo;
         const end = Math.max(lo, Math.min(hi, value));
         // Step by centimetres so nothing is jumped over; the last step is found exactly by halving.
@@ -110,7 +109,7 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         if (!m) {
             return false;
         }
-        const beforeOffset = m.hor ? T / 2 : m.width / 2, afterOffset = m.hor ? m.height - T / 2 : m.width / 2;
+        const beforeOffset = m.hor ? horizontalDividerOrdinate(0) : m.width / 2, afterOffset = m.hor ? m.height - horizontalDividerOrdinate(0) : m.width / 2;
         return !!moveDividerTo(index, side === 'before' ? m.low + value + beforeOffset : m.high - value - afterOffset);
     }
     function addSpaceDivider() {
@@ -161,7 +160,7 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         }
         if (space.x0 === undefined || space.x1 === undefined)
             return;
-        const floor = interiorFloorOf(getDesign()), y = (space.y0 + space.y1 - wardrobeShelfThickness(getDesign()) + T) / 2 - floor;
+        const floor = interiorFloorOf(getDesign()), y = horizontalDividerOrdinate((space.y0 + space.y1 - wardrobeShelfThickness(getDesign())) / 2 - floor);
         const d = { i, orientation: ('horizontal' as const), x0: space.x0, x1: space.x1, y,
             area: { x0: space.x0, x1: space.x1, y0: space.y0 - floor, y1: space.y1 - floor } };
         run(() => {
@@ -169,7 +168,7 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
             getDesign().item = -1;
             getDesign().divider = -1;
             getDesign().proposal = null;
-            getDesign().space = { i, x: (space.x0! + space.x1!) / 2, y: (space.y0 + y + interiorFloorOf(getDesign()) - T / 2) / 2 };
+            getDesign().space = { i, x: (space.x0! + space.x1!) / 2, y: (space.y0 + horizontalDividerUnderside(y) + interiorFloorOf(getDesign())) / 2 };
         });
     }
     function removeDivider() {

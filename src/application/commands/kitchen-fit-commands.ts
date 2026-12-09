@@ -1,7 +1,7 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { smallestFront, takesWholeFront, wholeFrontProblem } from '../../domain/kitchen/kitchen-fit';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
 
@@ -60,7 +60,7 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
       const limit = Math.min(...(d.secs[i] ?? []).filter(it => !it.w || it.w >= w - .01).map(it => fitting(it.k)?.maxWidth ?? Infinity));
       if (Number.isFinite(limit) && w > 0) most = Math.min(most, limit * inner / w);
     });
-    return Number.isFinite(most) ? Math.floor((most + (d.n + 1) * PANEL) * 10) / 10 : Infinity;
+    return Number.isFinite(most) ? Math.floor((most + (d.n + 1) * wardrobePanelThickness(d)) * 10) / 10 : Infinity;
   }
 
   /** `requested` width, or the widest the unit can be for what it holds (never narrower than it is now). */

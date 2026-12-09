@@ -77,35 +77,10 @@
     "src/app/agent-api.ts": {
       "FRONT_REVEALS_MM": 1
     },
-    "src/application/commands/accordion-shelves.ts": {
-      "PANEL": 1
-    },
-    "src/application/commands/design-commands.ts": {
-      "PANEL": 1
-    },
-    "src/application/commands/kitchen-commands.ts": {
-      "PANEL": 1
-    },
-    "src/application/commands/kitchen-construction.ts": {
-      "PANEL": 1
-    },
-    "src/application/commands/kitchen-fit-commands.ts": {
-      "PANEL": 1
-    },
-    "src/application/commands/layout-commands.ts": {
-      "PANEL": 1
-    },
-    "src/application/commands/section-change-plan.ts": {
-      "PANEL": 4
-    },
     "src/application/commands/sliding-commands.ts": {
       "MIN_HANGING_DEPTH": 3
     },
-    "src/application/projects/editor-mapper.ts": {
-      "PANEL": 2
-    },
     "src/application/projects/image-design-specification.ts": {
-      "PANEL": 1,
       "PLINTH": 1
     },
     "src/domain/drawings/construction-details.ts": {
@@ -205,9 +180,6 @@
     },
     "src/infrastructure/serialization/fronts-schema.ts": {
       "FRONT_REVEALS_MM": 2
-    },
-    "src/infrastructure/serialization/project-codec.ts": {
-      "PANEL": 1
     },
     "src/presentation/editor/accordion-gestures.ts": {
       "PANEL": 1
