@@ -9,7 +9,6 @@ import { renderCabinetFrame, renderUpright, panelBuilder } from './frame-geometr
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
-import { PLINTH } from '../../domain/wardrobe/catalog.js';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, interiorFloorOf, partitionDepthOf, plinthOf, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';

@@ -16,7 +16,6 @@ import { createViewportHandles } from './viewport-handles.js';
 import { createFrameRenderer } from './frame-renderer.js';
 import { createMovementOverlays } from './movement-overlays.js';
 import { createDimensionRenderer } from './dimension-renderer.js';
-import { PLINTH } from '../../domain/wardrobe/catalog.js';
 import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';

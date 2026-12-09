@@ -2,7 +2,7 @@ import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
 import { kitchenUnit, WORKTOP } from '../../domain/kitchen/kitchen-units';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
-import { PLINTH } from '../../domain/wardrobe/catalog.js';
+import { DEFAULT_PLINTH_CM } from '../../domain/wardrobe/carcass';
 
 type Preset = { readonly unit: typeof KITCHEN_PRESETS[number]['unit']; readonly parts: readonly (readonly [string, number])[]; readonly size?: { readonly w?: number; readonly h?: number } };
 const W = 146, H = 110, FLOOR = 104;
@@ -30,7 +30,7 @@ export function kitchenPresetArt(preset: Preset, className = 'product-art kitche
   const unit = { ...def, ...own }, tall = unit.h + (unit.worktop ? WORKTOP.thickness : 0);
   const S = Math.min(96 / tall, 110 / unit.w), w = unit.w * S, x = (W - w) / 2;
   const top = unit.elevation ? (H - unit.h * S) / 2 : FLOOR - unit.h * S, bottom = top + unit.h * S;
-  const base = unit.elevation > 0 ? 0 : PLINTH, inside = unit.h - base - 2 * (DEFAULT_BOARD_MM / 10), total = preset.parts.reduce((s, [, share]) => s + share, 0);
+  const base = unit.elevation > 0 ? 0 : DEFAULT_PLINTH_CM, inside = unit.h - base - 2 * (DEFAULT_BOARD_MM / 10), total = preset.parts.reduce((s, [, share]) => s + share, 0);
   const out: string[] = [];
   // The carcass, the plinth (or a wall unit's light rail) and the worktop.
   out.push(`<rect x="${x}" y="${top}" width="${w}" height="${unit.h * S}" rx="1" fill="#efe9df" stroke="#8d7d65" stroke-width="1"/>`);

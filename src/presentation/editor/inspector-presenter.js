@@ -13,7 +13,7 @@ import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createMeasurementInspector } from './measurement-inspector.js';
 import { createItemActions } from './item-actions.js';
 import { createInspectorPanels } from './inspector-panels.js';
-import { PLINTH, MODS, PURPOSE, compatiblePurposes, itemName } from '../../domain/wardrobe/catalog.js';
+import { MODS, PURPOSE, compatiblePurposes, itemName } from '../../domain/wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { measureNumber, capWord, esc, icon, ICONP, RANKS, unitSuffix } from './editor-format.js';
 import { scoreLayout } from '../../domain/planner/layout-score';

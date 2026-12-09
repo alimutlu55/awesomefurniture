@@ -929,8 +929,30 @@ value. Keep `PLINTH` in `wardrobe/catalog.js` for `src/domain/planner/*` only un
 The run-wide edit stays a command writing every unit of the run (D1).
 
 **Acceptance criteria.**
-- [ ] `PLINTH` ratchet is zero outside the planner; no `planned:B11` entry is left.
-- [ ] A wardrobe and a kitchen run at 100 mm and at 150 mm build, draw and pass the live check; the worktop follows.
+- [x] `PLINTH` ratchet is zero outside the planner; no `planned:B11` entry is left.
+- [x] A wardrobe and a kitchen run at 100 mm and at 150 mm build, draw and pass the live check; the worktop follows.
+
+**As built.**
+- `src/domain/wardrobe/plinth-values.ts` (re-exported by `carcass.ts`, imports only the leg entry, `isKitchen`,
+  `isFixture` and `kitchenUnit`) holds `DEFAULT_PLINTH_CM` (8 cm, the leg's `bottomGap`), `DEFAULT_PLINTH_SETBACK_CM`
+  (6 cm, its `frontSetback`), `hasPlinth`, `hasPlinthSetback`, `plinthOf`, `plinthSetbackOf` and the saved readers. Both
+  defaults are classified as parameter-backed; the file joins the configurability guard's construction files.
+- `plinthHeight` applies to wardrobes, storage presets and kitchen floor units (`group: 'kitchen'`, so the wardrobe
+  Size panel is unchanged). Kitchen ranges are the old ones; a wardrobe or storage piece ranges from its resize minimum
+  (or its carcass alone, for a piece already shorter, such as the TV unit) to 300 cm, which gives 0–30 cm on every
+  preset and narrows near 300 cm. `assign` moves the top and refuses a height the piece is not made in.
+- `plinthSetback` (`business`/`piece`, 0–15 cm, at most half the unit's depth, `field: false`) applies to kitchen floor
+  units. It is saved on the design (`EditorDesign`, `Wardrobe`, mapper, codec) and inherited by fillers and covers.
+- Doors start above the piece's plinth; `shapeProblems` / `sectionCeiling`, Sketch (`sketchInterior`, `layoutSketch`,
+  `resizeFrame`, `baseLine`, `drawingFromSketch`, `SketchDrawing.plinthHeight`), the 3D frame of a shaped wardrobe,
+  the image specification and the marketing elevation read the piece's plinth. Kitchen runs join a plinth only across
+  equal finish, height and setback; the run plinth, vent grille, unit section, cutting list note and D2 detail use the
+  unit's setback (D2 names a setback other than 60 mm in its title). The run renderer's cache key includes it.
+- Wardrobe plinth rails keep their 4 cm setback (base methods are B28). Auto design still plans on `PLINTH` until B17.
+- `KITCHEN_PLINTH_SETBACK` is gone with its `planned:B11` entries; six dead `PLINTH` imports are removed.
+  `parameters.test.ts` and `parameter-limits.test.ts` compare a wardrobe's `plinthHeight` with the platform range rather
+  than the pre-registry record, which held no range the piece had. Covered by `parameter-plinth.test.ts` and
+  `parameter-plinth-catalog.test.ts`.
 
 **Verify.** `kitchen.test.ts`, `kitchen-runs.test.ts`, `buildability.test.ts`, new parameter test.
 
