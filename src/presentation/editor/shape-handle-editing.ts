@@ -1,6 +1,6 @@
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import type { createSceneCommands, ShapeFrame } from '../../application/commands/scene-commands';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { friendlyProblem, partitionPositions, resolveShape, shapeProblems, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { moveShapeHandle, profileAt, type ShapeSide } from '../../domain/wardrobe/shape/shape-handle-edit';
 import { AUTO_ALIGN_CM, alignTo, type Align } from '../../domain/geometry/alignment';
@@ -42,8 +42,8 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
             ...(model.scene?.studio?.walls ?? []).map(w => ({ v: w.height - base, label: 'Level with wall' }))];
     }
     function positionTargets(shape: WardrobeShape, index: number): Align[] {
-        const w = state().w, out: Align[] = [{ v: w / 2, label: 'Centred' }];
-        for (const x of partitionPositions(state())) out.push({ v: x, label: 'Aligned with partition' }, { v: x + PANEL, label: 'Aligned with partition' });
+        const s = state(), w = s.w, stock = wardrobePanelThickness(s), out: Align[] = [{ v: w / 2, label: 'Centred' }];
+        for (const x of partitionPositions(s)) out.push({ v: x, label: 'Aligned with partition' }, { v: x + stock, label: 'Aligned with partition' });
         shape.top.forEach((p, k) => { if (k !== index) out.push({ v: p.x, label: 'Aligned with break ' + (k + 1) }); });
         return out;
     }
@@ -87,7 +87,7 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
             const shape = g.side === 'front' ? sceneCommands.growFrontShape(edit.shape, g.original, frame) : edit.shape;
             return { shape: editable(shape), frame, dx: atX, dy: atY };
         };
-        const want = candidate(1), problem = shapeProblems(want.shape, want.frame.w)[0];
+        const want = candidate(1), problem = shapeProblems(want.shape, want.frame.w, wardrobePanelThickness(state()))[0];
         g.reason = problem ? friendlyProblem(problem) : null;
         const valid = (t: number) => {
             const edit = candidate(t);

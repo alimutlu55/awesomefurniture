@@ -1,6 +1,6 @@
 import { framedExtent } from './framed-extent';
 import * as THREE from "three";
-import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
+import { PLINTH } from '../../domain/wardrobe/catalog.js';
 import { studioBounds } from '../../domain/studio/studio';
 import { zoomOutTarget } from './zoom-out';
 import { selectionFocusBox as calculateFocusBox, cameraAnchoredTarget, modelHalfWidthPx as calculateModelHalfWidth, measurePanelRight, PANEL_GAP } from './camera-focus';

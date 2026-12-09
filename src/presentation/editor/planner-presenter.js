@@ -3,7 +3,8 @@ import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { createKitchenPlan } from './kitchen-plan';
 import { takeMobilePanel } from './mobile-panel-owner.js';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
-import { PANEL, PLINTH, PURPOSE, purposeName, itemName, r1 } from '../../domain/wardrobe/catalog.js';
+import { PURPOSE, purposeName, itemName, r1 } from '../../domain/wardrobe/catalog.js';
+import { dividerBoardRect, interiorFloorOf } from '../../domain/wardrobe/carcass';
 import { esc, measureNumber, zoneColor, zoneText, unitSuffix } from './editor-format.js';
 import { tags, issueTags } from './storage-tags.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -22,24 +23,25 @@ export function createPlannerPresenter({ dom, inspector, shell, plannerState, ge
     lifetime?.cleanup?.(() => ideasLoading?.stop());
     const planned = k => Math.ceil((model.activeCabinet().state.profile.needs[k] || 0) * (1 + (model.activeCabinet().state.profile.growth ?? 15) / 100) - 1e-9);
     function miniPlan(p) {
-        const H = geometry.ih(), reach = model.activeCabinet().state.profile.reach;
+        const state = model.activeCabinet().state, floor = interiorFloorOf(state);
+        const H = geometry.ih(), reach = state.profile.reach;
         const previewHeight = Math.max(300, Math.min(420, H * 1.5));
         return '<div class="mini-plan" style="height:'+previewHeight+'px" role="img" aria-label="'+esc(p.sections.map(s=>s.role).join('; '))+'">'+p.sections.map((s,i)=>{
             const positions=WardrobePlanner.layoutSection(s.items,s.width);
             const zones=s.items.map((it,j)=>{
                 const q=positions[j];
-                const access = WardrobePlanner.accessInfo(it, q.y0 + PLINTH + PANEL, model.activeCabinet().state.profile);
+                const access = WardrobePlanner.accessInfo(it, q.y0 + floor, state.profile);
                 const high = access.type === 'occasional' && access.aboveReach;
                 const label = high ? (it.k === 'seasonal' ? 'High boxes' : 'High storage') : it.purpose === 'small' ? 'Socks' : zoneText(it);
                 const detail = purposeName(it)+' · '+itemName(it)+' · Height '+measureNumber(it.h)+unitSuffix() + ' · '+access.label;
                 return '<div class="mini-zone" title="'+esc(detail)+'" aria-label="'+esc(detail)+'" style="position:absolute;box-sizing:border-box;min-height:0;border-top:1px solid #ffffff80;left:'+q.x0/s.width*100+'%;bottom:'+q.y0/H*100+'%;width:'+q.w/s.width*100+'%;height:'+q.h/H*100+'%;background:'+zoneColor(it)+'"><span>'+esc(label)+' · '+measureNumber(it.h)+unitSuffix() + '</span></div>';
             }).join('');
             const boards=(p.dividers||[]).filter(d=>d.i===i).map(d=>{
-                const horizontal=d.orientation==='horizontal',x=horizontal?d.x0:d.x-PANEL/2,y=horizontal?d.y-PANEL/2:d.y0,w=horizontal?d.x1-d.x0:PANEL,h=horizontal?PANEL:d.y1-d.y0;
+                const r=dividerBoardRect(state,d),x=r.x0,y=r.y0,w=r.x1-r.x0,h=r.y1-r.y0;
                 return '<div aria-hidden="true" style="position:absolute;left:'+x/s.width*100+'%;bottom:'+y/H*100+'%;width:'+w/s.width*100+'%;height:'+h/H*100+'%;background:var(--line)"></div>';
             }).join('');
             const reachLabel = i===0?'<span>'+measureNumber(reach)+unitSuffix()+'</span>':'';
-            return '<div class="mini-bay" style="flex:'+s.width+'">'+zones+boards+'<div class="mini-reach" style="bottom:'+Math.max(0,Math.min(100,(reach-PLINTH-PANEL)/H*100))+'%">'+reachLabel+'</div></div>';
+            return '<div class="mini-bay" style="flex:'+s.width+'">'+zones+boards+'<div class="mini-reach" style="bottom:'+Math.max(0,Math.min(100,(reach-floor)/H*100))+'%">'+reachLabel+'</div></div>';
         }).join('')+'</div><div class="mini-widths">'+p.sections.map(s=>'<span style="flex:'+s.width+'">'+measureNumber(s.width)+unitSuffix() + '</span>').join('')+'</div>';
     }
     function renderIdeas() {

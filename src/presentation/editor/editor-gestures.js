@@ -4,9 +4,8 @@ import { createSceneSelection } from './scene-selection.js';
 import { createItemResize } from './item-resize.js';
 import { createCabinetDrag } from './cabinet-drag.js';
 import { createDividerDrag } from './divider-drag.js';
-import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
-import { interiorFloorOf } from '../../domain/wardrobe/carcass';
+import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fittingSmartGuides } from './interior-smart-guides';
 import { autoGuideTranslation } from './smart-guides';
 import { INTERIOR_SNAP_CM, snapToleranceCm } from '../../domain/geometry/alignment';
@@ -74,13 +73,14 @@ export function createEditorGestures({ dom, camera, rendering, inspector, shell,
         }
         rendering.holdOverlay(true);
         const swap = interactionState.moveMode === 'swap' || e.shiftKey;
-        let to = -1, bayL = -model.activeCabinet().state.w / 2 + PANEL;
+        const state = model.activeCabinet().state, stock = wardrobePanelThickness(state);
+        let to = -1, bayL = -state.w / 2 + stock;
         // The pointer is held inside the wardrobe interior, so the item stops at the borders instead of following the pointer out.
         // More than 30 cm outside is the cancel zone. The gaps between sections snap to the nearest section.
-        const xL = -model.activeCabinet().state.w / 2 + PANEL, xR = model.activeCabinet().state.w / 2 - PANEL, yB = interiorFloorOf(model.activeCabinet().state), yT = model.activeCabinet().state.h - PANEL, cancelZone = !p || Math.max(xL - p.x, p.x - xR, yB - p.y, p.y - yT) > 30, px = p ? Math.max(xL, Math.min(xR, p.x)) : 0, py = p ? Math.max(yB, Math.min(yT, p.y)) : 0;
+        const xL = -state.w / 2 + stock, xR = state.w / 2 - stock, yB = interiorFloorOf(state), yT = state.h - stock, cancelZone = !p || Math.max(xL - p.x, p.x - xR, yB - p.y, p.y - yT) > 30, px = p ? Math.max(xL, Math.min(xR, p.x)) : 0, py = p ? Math.max(yB, Math.min(yT, p.y)) : 0;
         if (!cancelZone) {
             let best = Infinity;
-            for (let i = 0, l = xL; i < model.activeCabinet().state.n; l += ws[i] + PANEL, i++) {
+            for (let i = 0, l = xL; i < state.n; l += ws[i] + stock, i++) {
                 const gap = Math.max(l - px, px - (l + ws[i]), 0);
                 if (gap < best - 1e-9) {
                     best = gap;

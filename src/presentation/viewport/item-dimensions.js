@@ -2,7 +2,7 @@ import { MIN_CABINET_DEPTH } from '../../domain/wardrobe/cabinet-limits';
 import { fittingDepth } from '../../domain/wardrobe/carcass';
 import * as THREE from "three";
 import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
-import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
+import { PLINTH } from '../../domain/wardrobe/catalog.js';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { createComponentDimensions } from './component-dimensions.js';
 

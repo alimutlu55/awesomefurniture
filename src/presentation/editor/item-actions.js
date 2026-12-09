@@ -1,6 +1,7 @@
 import { furnitureModule } from '../../domain/furniture/furniture';
 import * as THREE from "three";
-import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
+import { PLINTH } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { capWord } from './editor-format.js';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
 export function createItemActions({ dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, callbacks }) {
@@ -61,7 +62,8 @@ export function createItemActions({ dom, selectionState, model, commands, intera
             }
             if (!selectionState.itemBarCache || selectionState.itemBarCache.stamp !== renderState.buildStamp || selectionState.itemBarCache.S !== model.activeCabinet().state || selectionState.itemBarCache.sel !== model.activeCabinet().state.sel || selectionState.itemBarCache.item !== model.activeCabinet().state.item || selectionState.itemBarCache.dv !== model.activeCabinet().state.divider) {
                 if (dvt) {
-                    const m = geometry.dividerMeasurements(model.activeCabinet().state.divider), ws = geometry.widths(), bayL = PANEL + ws.slice(0, dvt.i).reduce((a, b) => a + b + PANEL, 0);
+                    const state = model.activeCabinet().state, stock = wardrobePanelThickness(state);
+                    const m = geometry.dividerMeasurements(state.divider), ws = geometry.widths(), bayL = stock + ws.slice(0, dvt.i).reduce((a, b) => a + b + stock, 0);
                     selectionState.itemBarCache = { stamp: renderState.buildStamp, S: model.activeCabinet().state, sel: model.activeCabinet().state.sel, item: model.activeCabinet().state.item, dv: model.activeCabinet().state.divider, g: m && { x0: bayL + m.x0, x1: bayL + m.x1, y0: geometry.interiorFloor() + m.y0, y1: geometry.interiorFloor() + m.y1 }, canDup: geometry.dividerDupSpot(model.activeCabinet().state.divider) != null };
                 }
                 else {

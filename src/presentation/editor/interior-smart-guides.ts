@@ -1,4 +1,4 @@
-import { PANEL } from '../../domain/wardrobe/catalog';
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { boardAlignTargets, type BayView } from '../../domain/geometry/board-alignment';
 import { axisGuide, type GuideFrame, type SmartGuide } from './smart-guides';
 type Geometry = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
@@ -11,7 +11,7 @@ export interface GuideRect { x0: number; x1: number; y0: number; y1: number }
  * another part's middle reads as a mistake, so it is never offered. */
 export function fittingSmartGuides(state: State, geometry: Geometry, section: number, index: number,
     rect: GuideRect, frame: GuideFrame, axis?: 'x' | 'y', edge?: string): SmartGuide[] {
-    const widths = geometry.widths(), left = (i: number) => PANEL + widths.slice(0, i).reduce((a, w) => a + w + PANEL, 0);
+    const widths = geometry.widths(), stock = wardrobePanelThickness(state), left = (i: number) => stock + widths.slice(0, i).reduce((a, w) => a + w + stock, 0);
     const base = left(section), floor = geometry.interiorFloor(), out: SmartGuide[] = [];
     const add = (key: string, label: string, a: 'x' | 'y', value: number, target: number, span: [number, number]) => {
         if (!axis || axis === a) out.push(axisGuide(key, label, a, value, target, span, frame));
@@ -63,14 +63,14 @@ export function fittingSmartGuides(state: State, geometry: Geometry, section: nu
 export function boardSmartGuides(state: State, geometry: Geometry, index: number, frame: GuideFrame): SmartGuide[] {
     const d = state.dividers?.[index];
     if (!d) return [];
-    const ws = geometry.widths(), floor = geometry.interiorFloor();
-    const left = (i: number) => PANEL + ws.slice(0, i).reduce((a, w) => a + w + PANEL, 0);
+    const ws = geometry.widths(), floor = geometry.interiorFloor(), stock = wardrobePanelThickness(state);
+    const left = (i: number) => stock + ws.slice(0, i).reduce((a, w) => a + w + stock, 0);
     const bays: BayView[] = ws.map((width: number, i: number) => ({ width, top: geometry.ceilingTop(i, 0, width),
         items: geometry.computeLayout(i).map((q: GuideRect & { relY0: number; relY1: number }) => ({ ...q, y0: q.relY0, y1: q.relY1 })),
         boards: (state.dividers ?? []).flatMap((b, k) => b.i === i
             ? [{ index: k, orientation: b.orientation, rect: geometry.dividerRect(geometry.clampDivider(b)) }] : []) }));
     const rect = geometry.dividerRect(geometry.clampDivider(d)), horizontal = d.orientation === 'horizontal';
-    return boardAlignTargets(bays, d.i, index, PANEL).map((t, k) => {
+    return boardAlignTargets(bays, d.i, index, wardrobeDividerThickness(state, d)).map((t, k) => {
         const source = t.src!, other = source.rect ?? rect;
         const span: [number, number] = horizontal
             ? [Math.min(left(d.i) + rect.x0, left(source.bay) + other.x0), Math.max(left(d.i) + rect.x1, left(source.bay) + other.x1)]

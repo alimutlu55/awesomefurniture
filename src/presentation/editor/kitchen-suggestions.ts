@@ -3,7 +3,7 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { kitchenInside } from '../../domain/kitchen/kitchen-design';
 import { wholeFrontProblem, withinMadeWidth } from '../../domain/kitchen/kitchen-fit';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness, type PanelStockDesign } from '../../domain/wardrobe/carcass';
 import type { EditorState } from '../../application/projects/editor-scene';
 import type { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { measureNumber, unitSuffix } from './editor-format.js';
@@ -13,7 +13,7 @@ type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'i
 /** Add item cards for a space in a kitchen unit: the fittings its unit allows, ranked by the fittings registry
  * (`kitchen.score`), with the reason it gives and a hint when one does not fit. A unit's sink or hob is
  * suggested once: a second one goes last. Same shape as the wardrobe suggestions (add-suggestions.js). */
-export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'unit' | 'product' | 'w' | 'h' | 'wt' | 'shape'>, rules: Rules) {
+export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'unit' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign, rules: Rules) {
   const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, H = sp.h, unit = kitchenUnit(design.unit);
   const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
   const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));
@@ -29,7 +29,7 @@ export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' |
     const s = def.kitchen!.score - (hasTrait(k, 'worktop') && has(k) ? 40 : 0);
     return { k: k as string, o, fit, s, why: def.kitchen!.why, hint, warn: false };
   });
-  const divider = (w - PANEL) / 2 >= 25;
+  const divider = (w - wardrobePanelThickness(design)) / 2 >= 25;
   list.push({ k: 'divider', o: list.length, fit: divider, s: w >= 80 ? 35 : 10, why: 'Splits this space side by side', hint: divider ? '' : 'Space too narrow', warn: false });
   const intent = '<b>Inside the ' + unit.name.toLowerCase() + '.</b> Drawers, doors and shelves' + (unit.worktop ? ', or a sink or hob under the worktop.' : '.');
   return { list, intent };

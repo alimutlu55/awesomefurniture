@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { BACK_PANEL } from '../../domain/wardrobe/carcass';
 import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
 import { RUNNER_ENTRY } from '../../domain/hardware/hardware-registry';
@@ -30,10 +30,13 @@ export function partMesh(geometry: THREE.BufferGeometry, material: THREE.Materia
   return m;
 }
 
+const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
+
 /** Overlay fronts on a carcass whose front face is at `face`: panels, hinged doors, drawer boxes, shelves, pulls. */
-export function createFrontParts({ box, group, face, depth, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6, fixedFront = () => false,
+export function createFrontParts({ box, group, face, depth, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
+  frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, fixedFront = () => false,
   handle = resolveHandle(undefined), reveal }: {
-  handleless?: boolean; shelfThickness?: number;
+  handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal (cm); without a reveal, the gap is 3 mm (2 mm handleless). */
   handle?: ReturnType<typeof resolveHandle>; reveal?: number | undefined;
   box: BoxBuilder; group: THREE.Object3D; face: number; depth: number; front: THREE.Material; inside: THREE.Material; metal: THREE.Material;
@@ -45,12 +48,12 @@ export function createFrontParts({ box, group, face, depth, front, inside, metal
   const pull = (run: number, x: number, y: number, vertical = false, on: THREE.Object3D = group) => {
     const mesh = handleless ? null : handleMesh(handle, run, metal, vertical);
     if (!mesh) return;
-    mesh.position.set(x, y, face + (front.userData.panelThickness ?? PANEL) / 2);
+    mesh.position.set(x, y, face + (front.userData.panelThickness ?? frontThickness) / 2);
     on.add(mesh);
   };
   /** One front panel from y0 to y1 across x0..x1, a hairline gap all round. */
   const panel = (x0: number, x1: number, y0: number, y1: number, material = front, on: THREE.Object3D = group) => {
-    const thickness = material.userData.panelThickness ?? PANEL;
+    const thickness = material.userData.panelThickness ?? frontThickness;
     const mesh = box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on);
     decorateFront([{ x: x0 + gap / 2, y: y0 + gap / 2 }, { x: x1 - gap / 2, y: y0 + gap / 2 },
       { x: x1 - gap / 2, y: y1 - gap / 2 }, { x: x0 + gap / 2, y: y1 - gap / 2 }], thickness, face, material, on);
@@ -72,21 +75,21 @@ export function createFrontParts({ box, group, face, depth, front, inside, metal
   /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
    * runners. Returns the part that travels, for the front and its pull to go on. */
   const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism({
-    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - STANDOFF, rear: BACK_PANEL - depth / 2, applied: true,
+    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - STANDOFF, rear: BACK_PANEL - depth / 2, applied: true, thickness: drawerThickness,
   }), { box: drawer, metal });
   return { panel, doors, shelves, drawerBox, pull };
 }
 
 /** A slab along a run: `length` along its direction, `depth` from its footprint's back. A plinth is a board set
  * back under the fronts, so it stands at the front of its footprint. */
-export function spanSlab(span: { kind: string; x: number; z: number; y: number; angle: number; length: number; depth: number; height: number }, material: THREE.Material, parent: THREE.Object3D) {
-  const board = span.kind === 'plinth', depth = board ? PANEL : span.depth;
+export function spanSlab(span: { kind: string; x: number; z: number; y: number; angle: number; length: number; depth: number; height: number }, material: THREE.Material, parent: THREE.Object3D, plinthThickness = DEFAULT_THICKNESS) {
+  const board = span.kind === 'plinth', depth = board ? plinthThickness : span.depth;
   const geometry = material.userData.board
     ? boardUVs(boardBox(span.length, span.height, depth), 0, 'horizontal', material.userData.boardMapping) : new THREE.BoxGeometry(span.length, span.height, depth);
   const m = partMesh(geometry, material, parent, span.x, span.y + span.height / 2, span.z);
   m.rotation.y = span.angle * Math.PI / 180;
   if (board) {
-    const a = span.angle * Math.PI / 180, shift = span.depth / 2 - PANEL / 2;
+    const a = span.angle * Math.PI / 180, shift = span.depth / 2 - plinthThickness / 2;
     m.position.x += Math.sin(a) * shift;
     m.position.z += Math.cos(a) * shift;
   }

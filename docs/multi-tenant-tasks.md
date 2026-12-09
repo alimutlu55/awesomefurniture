@@ -259,7 +259,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
-| B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Handoff ready |
+| B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | — |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | — |
@@ -886,11 +886,27 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 - Tighten `scripts/architecture/constant-uses.mjs` so aliased imports (`import { PANEL as T }`) are counted too. `constantUses` lists 50 non-planner files (113 lines) plus 4 aliased files at `b2c9a22e`.
 
 **Acceptance criteria.**
-- [ ] `PANEL` ratchet is zero everywhere but the planner.
-- [ ] At 19 mm: cutting list, cut layout, drawings, Make steps and hole positions, and a sketched piece all use 19 mm.
-- [ ] At 19 mm the 3D boards, dimensions and fitting edges agree with Make (a test compares viewport board boxes with
+- [x] `PANEL` ratchet is zero everywhere but the planner.
+- [x] At 19 mm: cutting list, cut layout, drawings, Make steps and hole positions, and a sketched piece all use 19 mm.
+- [x] At 19 mm the 3D boards, dimensions and fitting edges agree with Make (a test compares viewport board boxes with
       `pieceBoards`).
-- [ ] Public app screenshots unchanged.
+- [x] Public app screenshots unchanged.
+
+**As built.**
+- Added `DEFAULT_BOARD_MM = 18` (`src/domain/make/board-stock.ts`, classified in `scripts/fixed-constants.json`) and
+  horizontal-divider datum helpers (`horizontalDividerUnderside`, `horizontalDividerOrdinate`,
+  `horizontalDividerCenterOffset` in `src/domain/make/board-values.ts`, re-exported from `carcass.ts`), fixing the
+  0.5 mm reload drift on canonical 19 mm dividers without `editorDivider` (`editor-mapper.ts`) and Sketch horizontal
+  splits (`sketch-design.ts` / `sketch-read.ts`).
+- Threaded resolved board thicknesses through `shared-board-spans.ts`, `dividers.js`, `sliding-access.ts`,
+  `door-groups.ts` (+ `doorJoinAcross` for joined doors across 19/25 mm boards), `drawer-mechanism.ts`, `shape/*`,
+  `kitchen/*`, `engine/physics/structure.ts`, `drawings/*` (including `plinthBoardThickness` preserving legacy 16 mm
+  kitchen plinths and per-thickness D1–D5 details), `studio-fit.ts`, `domain/sketch/*` + `presentation/sketch/*`,
+  `application/commands/*`, `project-codec.ts`, `presentation/viewport/*` (including 19 mm drawer boxes, plinth slabs,
+  and `kitchen-run-renderer.ts` cache key), `presentation/editor/*`, and `presentation/marketing/home-figures.ts`.
+- Tightened `scripts/architecture/constant-uses.mjs` to count aliased named imports (`import { PANEL as T }`), removed
+  all non-planner `PANEL` entries from `scripts/architecture-baseline.json`, and added
+  `tests/architecture/board-thickness-everywhere.test.ts`.
 
 **Verify.** `technical-drawings.test.ts`, `make.test.ts`, `sketch*.test.ts`, `buildability.test.ts`,
 `assembly-plan.test.ts`, viewport tests covering boards, `scripts/check-add-item-flow.cjs`, a Playwright screenshot at

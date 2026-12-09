@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -116,11 +116,11 @@ export function createMovementOverlays({ dom, geometry, callbacks, renderState, 
             m.visible = true;
             boxCount++;
         };
-        const d = getRenderDesign().d;
+        const d = getRenderDesign().d, stock = wardrobePanelThickness(getRenderDesign());
         if (plan.valid) {
             for (const [iStr, lay] of Object.entries(plan.layouts)) {
                 const i = +iStr, old = geometry.computeLayout(i);
-                const left = -getRenderDesign().w / 2 + PANEL + ws.slice(0, i).reduce((a, b) => a + b + PANEL, 0);
+                const left = -getRenderDesign().w / 2 + stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0);
                 lay.forEach((q, j) => {
                     const isTarget = i === plan.to && j === plan.index;
                     const isChanged = !old[j] || Math.abs(old[j].y0 - q.y0) > .01 || Math.abs(old[j].x0 - q.x0) > .01;
@@ -148,7 +148,8 @@ export function createMovementOverlays({ dom, geometry, callbacks, renderState, 
         if (!q) {
             return;
         }
-        const left = -getRenderDesign().w / 2 + PANEL + ws.slice(0, i).reduce((a, b) => a + b + PANEL, 0), bw = ws[i];
+        const stock = wardrobePanelThickness(getRenderDesign());
+        const left = -getRenderDesign().w / 2 + stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0), bw = ws[i];
         const zf = fittingDepthOf(getRenderDesign()).z1 - getRenderDesign().d / 2, f = measureNumber;
         const x0 = left + q.x0, x1 = left + q.x1, midY = (q.y0 + q.y1) / 2;
         const lab = (key, x, y, text, cls = 'lbl dim clearance preview') => {

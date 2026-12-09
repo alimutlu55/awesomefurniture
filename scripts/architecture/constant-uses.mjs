@@ -33,6 +33,72 @@ function rangesToSkip(source) {
   return ranges;
 }
 
+function aliasedImports(source) {
+  const aliases = new Map();
+  for (const stmt of source.statements) {
+    if (!ts.isImportDeclaration(stmt) || stmt.importClause?.isTypeOnly) continue;
+    const bindings = stmt.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const el of bindings.elements) {
+      if (el.isTypeOnly || !el.propertyName) continue;
+      const orig = el.propertyName.text, local = el.name.text;
+      if (Object.hasOwn(tasks, orig) && local !== orig) aliases.set(local, orig);
+    }
+  }
+  return aliases;
+}
+
+function bindingNames(name, out) {
+  if (ts.isIdentifier(name)) out.add(name.text);
+  else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name)) {
+    for (const el of name.elements) if (ts.isBindingElement(el)) bindingNames(el.name, out);
+  }
+}
+
+function collectAliasUses(source, aliases, uses) {
+  const add = (orig, node) => {
+    if (!uses.has(orig)) uses.set(orig, new Set());
+    uses.get(orig).add(lineAt(source, node.getStart(source)));
+  };
+  const visit = (node, shadowed) => {
+    if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node) || ts.isExportDeclaration(node) || ts.isTypeNode(node)) return;
+    if (ts.isIdentifier(node)) {
+      const orig = aliases.get(node.text);
+      if (orig && !shadowed.has(node.text)) {
+        const p = node.parent;
+        const isPropName = (ts.isPropertyAccessExpression(p) && p.name === node)
+          || (ts.isPropertyAssignment(p) && p.name === node)
+          || (ts.isMethodDeclaration(p) && p.name === node)
+          || (ts.isPropertyDeclaration(p) && p.name === node)
+          || (ts.isLabeledStatement(p) && p.label === node);
+        if (!isPropName) add(orig, node);
+      }
+      return;
+    }
+    let nextShadowed = shadowed;
+    const shadow = name => {
+      if (nextShadowed === shadowed) nextShadowed = new Set(shadowed);
+      bindingNames(name, nextShadowed);
+    };
+    if (ts.isFunctionLike(node)) {
+      if (node.name && ts.isIdentifier(node.name)) shadow(node.name);
+      for (const param of node.parameters) shadow(param.name);
+    } else if (ts.isCatchClause(node) && node.variableDeclaration) {
+      shadow(node.variableDeclaration.name);
+    } else if (ts.isBlock(node) || ts.isModuleBlock(node)) {
+      for (const s of node.statements) {
+        if (ts.isVariableStatement(s)) for (const d of s.declarationList.declarations) shadow(d.name);
+        else if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s)) && s.name) shadow(s.name);
+      }
+    } else if ((ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node))
+      && node.initializer && ts.isVariableDeclarationList(node.initializer)) {
+      for (const d of node.initializer.declarations) shadow(d.name);
+    }
+    ts.forEachChild(node, child => visit(child, nextShadowed));
+  };
+  ts.forEachChild(source, child => visit(child, new Set()));
+}
+
 export function constantUseLines(source) {
   const ranges = rangesToSkip(source);
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, true, source.languageVariant, source.text);
@@ -49,6 +115,8 @@ export function constantUseLines(source) {
     if (!uses.has(name)) uses.set(name, new Set());
     uses.get(name).add(lineAt(source, start));
   }
+  const aliases = aliasedImports(source);
+  if (aliases.size > 0) collectAliasUses(source, aliases, uses);
   return uses;
 }
 

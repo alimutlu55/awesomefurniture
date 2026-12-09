@@ -1,5 +1,6 @@
 import { SHELF_POSSESSIONS, shelfFits, unitsOnShelf } from '../../domain/wardrobe/possessions';
-import { MODS, ADD_ORDER, r1, PANEL as T, PLINTH as PL } from '../../domain/wardrobe/catalog.js';
+import { MODS, ADD_ORDER } from '../../domain/wardrobe/catalog.js';
+import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
@@ -17,11 +18,11 @@ export function createAddSuggestions(getDesign, rules) {
         const design = getDesign();
         if (isKitchen(design)) return kitchenSuggestions(design, rules);
         const preset = piecePreset(design.piecePreset), module = furnitureModule(design);
-        const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7))), onFloor = b - (PL + T) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
+        const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7))), onFloor = b - interiorFloorOf(design) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
         [...ADD_ORDER.filter(k => module.allows(k, design)), 'divider'].forEach((k, o) => {
             let fit = true, s = 0, why = '', hint = '', warn = false;
             if (k === 'divider') {
-                fit = (w - T) / 2 >= 25;
+                fit = (w - wardrobePanelThickness(design)) / 2 >= 25;
                 s = (w >= 100 ? 45 : 30) + (H >= 100 ? 8 : 0) - (high ? 15 : 0);
                 why = 'Splits this space side by side';
                 if (!fit) {
