@@ -20,7 +20,7 @@ export const hangingDepth: Rule = (_input, pieces) => {
     const doors = p.design.doors !== 'none';
     p.design.secs.slice(0, p.design.n).forEach((items, bay) => items.forEach((it, j) => {
       if (!hasTrait(it.k, 'hanging') || it.front) return;
-      const deep = Math.ceil(depthForFitting(MIN_HANGING_DEPTH) + frontInside(p.design)), fixed = hasTrait(it.k, 'fixedRail');
+      const deep = Math.ceil(depthForFitting(MIN_HANGING_DEPTH, p.design) + frontInside(p.design)), fixed = hasTrait(it.k, 'fixedRail');
       const fix = fixed ? 'Use a front-facing rail' : 'Make it ' + deep + ' cm deep';
       out.push({ id: 'hanging-depth:' + p.mark + ':' + bay + ':' + j, severity: doors ? 'critical' : 'warning', area: 'assembly', marks: [p.mark],
         message: p.mark + ' section ' + (bay + 1) + ': hangers need ' + limit + ' mm, the fitting depth is ' + measured + ' mm',

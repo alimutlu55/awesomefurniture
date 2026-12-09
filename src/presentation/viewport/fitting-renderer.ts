@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { drawerBoxWallThickness } from '../../domain/make/board-values';
-import { backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, interiorFloorOf, RAIL_DROP, RAIL_RADIUS, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { backFaceOf, besideInnerFrontDepth, innerFront, interiorFloorOf, RAIL_DROP, RAIL_RADIUS, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { drawerHingeSpacers } from '../../domain/wardrobe/hinge-spacers';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { drawerMechanism, drawerTravel } from '../../domain/wardrobe/drawer-mechanism';
@@ -93,7 +93,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
         // A drawer's own front, and the boards over and under it stopping behind that front (carcass.ts).
         // A drawer's front covers its share of its stack (shared-board-spans.ts): fronts stand at one even reveal.
         const inside = frontInside(getRenderDesign()), front = fitting(k)?.innerFront ? innerFront(d, frontSpan.y0, frontSpan.y1 - frontSpan.y0, inside, frontStock) : null;
-        const slab: BoxBuilder = cut ? cut.slab : box, board = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), frontStock) : fittingDepth(d, inside, backFaceOf(design));
+        const slab: BoxBuilder = cut ? cut.slab : box, board = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), frontStock) : fittingDepthOf(design);
         // Working core: the full fitting unless the top cuts into it.
         const coreX = cut ? cx - sw / 2 + (cut.core.x0 + cut.core.x1) / 2 : cx, coreW = cut ? cut.core.x1 - cut.core.x0 : sw, coreH = cut ? cut.core.h : hh;
         const clears = (x0: number, x1: number, top: number) => !cut || top <= cut.clearAt(x0, x1) + .01;

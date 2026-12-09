@@ -83,7 +83,7 @@ test('a shaped door sheet retains every modeled bore at its actual flat coordina
   }
 });
 
-import { plinthOf, fittingDepth, partitionDepth, RAIL_DROP } from '../../src/domain/wardrobe/carcass';
+import { baseDepthOf, fittingDepth, backFaceOf, fittingSetbackOf, plinthOf, RAIL_DROP } from '../../src/domain/wardrobe/carcass';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { STOCK } from '../../src/domain/make/make-cut-layout';
 for (const [name, design] of cases) test(`carcass and hardware inventory: ${name}`, () => {
@@ -95,8 +95,8 @@ for (const [name, design] of cases) test(`carcass and hardware inventory: ${name
     exact(b.z0*10,0,'base stock reaches rear; rebate removes back engagement');
     exact((design.d-b.z1)*10,5,'base front setback');
   }
-  exact(fittingDepth(design.d).depth*10,design.d*10-20,'fitting depth');
-  exact(partitionDepth(design.d).depth*10,design.d*10-11,'partition depth');
+  exact(fittingDepth(design.d, 0, backFaceOf(design), fittingSetbackOf(design)).depth*10,design.d*10-20,'fitting depth');
+  exact(baseDepthOf(design).depth*10,design.d*10-11,'base depth');
   assert.equal(RAIL_DROP*10,60);
   assert.equal(mp.buy.reduce((s,l) => s+l.qty,0),mp.fittings.length);
   assert.deepEqual(mp.steps.flatMap(s => s.boards).sort((a,b) => a-b),mp.boards.map((_,i) => i));

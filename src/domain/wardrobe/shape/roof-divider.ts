@@ -1,10 +1,10 @@
 import { rearShape, type SurfacePoint } from './depth-shape';
 import { shapeBoards, type WardrobeShape } from './wardrobe-shape';
-import { fittingDepth } from '../carcass';
+import type { boardDepth } from '../carcass';
 
 /** Roof underside patches clipped to a divider's actual footprint. Keeping the
  * roof's triangle diagonal also handles independently sloping front/rear edges. */
-export function dividerRoofPatches(shape: WardrobeShape, depth: number, x0: number, x1: number, thickness?: number, reach = fittingDepth(depth)): SurfacePoint[][] {
+export function dividerRoofPatches(shape: WardrobeShape, depth: number, x0: number, x1: number, thickness: number | undefined, reach: ReturnType<typeof boardDepth>): SurfacePoint[][] {
   // A divider is a fitting board: it runs from the back board's face to the fitting setback.
   const front = shapeBoards(shape, thickness), rear = shapeBoards(rearShape(shape), thickness), out: SurfacePoint[][] = [];
   front.forEach((board, i) => {

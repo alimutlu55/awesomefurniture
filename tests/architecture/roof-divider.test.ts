@@ -6,6 +6,7 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { roofDividerMesh } from '../../src/presentation/viewport/roof-divider-mesh';
 import { PANEL, PLINTH } from '../../src/domain/wardrobe/catalog.js';
+import { DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, fittingDepth } from '../../src/domain/wardrobe/carcass';
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
@@ -58,7 +59,7 @@ test('dividers below a shelf stop at its underside and fill the roof after movin
 
 test('a divider beside a roof step meets the riser underside without intersecting its board', () => {
   const patches = dividerRoofPatches({ template: 'custom', top: [{ x: 0, y: 230 }, { x: 100, y: 230 },
-    { x: 100, y: 140 }, { x: 200, y: 140 }] }, 80, 98.5, 99.5);
+    { x: 100, y: 140 }, { x: 200, y: 140 }] }, 80, 98.5, 99.5, undefined, fittingDepth(80, 0, DEFAULT_BACK_MM / 10, DEFAULT_FITTING_SETBACK_MM / 10));
   assert.ok(patches.length > 0);
   assert.ok(patches.flat().every(p => Math.abs(p.y - (140 - PANEL)) < .001));
 });

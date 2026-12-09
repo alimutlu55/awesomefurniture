@@ -9,7 +9,7 @@ import { renderCabinetFrame, renderUpright, panelBuilder } from './frame-geometr
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
-import { backFaceOf, besideInnerFrontDepth, fittingDepth, interiorFloorOf, partitionDepthOf, plinthOf, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, plinthOf, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -20,7 +20,8 @@ import { kitchenUnit as kitchenUnitDef } from '../../domain/kitchen/kitchen-unit
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
 export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWidthSegments = () => [], dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
-    const drawItemDims = createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke });
+    const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
+    const drawItemDims = createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth });
     const { $, document } = dom;
     const { shapeHandle, splitHandle, shapeHandlePool, splitPool } = createShapeHandleButtons({ document, shapeInspector });
     /** Takes a handle off the model. A focused one is blurred first: its blur handler rebuilds the model, which may
@@ -263,7 +264,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                         hor ? vr.x1 - vr.x0 : vr.y1 - vr.y0, hor ? 'horizontal' : 'vertical');
                     bindRuler(el, ra, rb, hor ? 'under' : 'height');
                     const sizeEntry = renderState.labs[renderState.labs.length - 1], da = new V(x + vr.x0, iy + vr.y0, fd.z0 - d / 2), db = new V(x + vr.x0, iy + vr.y0, fd.z1 - d / 2), depthLabel = label(da.clone().add(db).multiplyScalar(.5), 'D ' + measureNumber(fd.depth) + unitSuffix(), 'lbl dim space-ruler item-dimension');
-                    sceneMeasurementBadge(depthLabel, { kind: 'board-size', index: j, axis: 'd' }, 'Board depth', fd.depth, 'horizontal', fittingDepth(MIN_CABINET_DEPTH).depth, 78);
+                    sceneMeasurementBadge(depthLabel, { kind: 'board-size', index: j, axis: 'd' }, 'Board depth', fd.depth, 'horizontal', minFittingDepth(), 78);
                     bindRuler(depthLabel, da, db, 'depth');
                     const depthEntry = renderState.labs[renderState.labs.length - 1], clearances = createDividerClearances(j, x);
                     renderState.dividerVisuals[j] = { panel, hit, outline, sizeEntry, depthEntry, clearances, baseX: x };

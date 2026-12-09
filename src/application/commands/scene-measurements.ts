@@ -103,7 +103,7 @@ export function createSceneMeasurements(scene: () => EditorScene) {
             design.setItemClearance(ref.section, ref.index, ref.side, m[ref.side] - net + value);
         }
         else if (ref.kind === 'board-gap') design.setDividerClearance(ref.index, ref.side, value);
-        else if (ref.axis === 'd') commands.setCabinetSize('d', depthForFitting(value), false);
+        else if (ref.axis === 'd') commands.setCabinetSize('d', depthForFitting(value, state()), false);
         else if (ref.kind === 'item-size') {
             state().sel = ref.section; state().item = ref.index;
             if (ref.axis === 'w') design.setItemW(value); else design.setItemH(value);

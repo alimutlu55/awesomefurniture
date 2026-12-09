@@ -9,7 +9,10 @@ import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { NAIL_ENTRY } from '../hardware/connectors-hardware';
 import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
 import { plinthOf } from './plinth-values';
-import { carcassRearFaceOf, partitionSetbackFor, wardrobeBackThickness } from './back-values';
+import {
+  type BackDesign, carcassRearFaceOf, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, partitionSetbackFor, partitionSetbackOf,
+  wardrobeBackThickness,
+} from './back-values';
 
 export {
   backFaceOf, backFallbackMm, backLipOf, carcassRearFaceOf, DEFAULT_BACK_LIP_MM, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM,
@@ -32,15 +35,11 @@ export {
  * Height: the plinth (plinthOf, plinth-values.ts) carries the base board; the clear interior starts on the base
  * board at plinth + board and ends under the top boards (their vertical thickness grows with the slope,
  * see shapeBoards). Width: two side panels and one PANEL-thick partition between bays (sectionWidths).
- * Depth, back to front: the 6 mm back engages explicit rebates or grooves in surrounding stock.
- * Grooves have a 6 mm rear lip. The base reaches the rear and stops PARTITION_SETBACK behind the
- * front; shelves start at backFaceOf and stop FITTING_SETBACK behind the front, plus door intrusion.
- * Intentional back/stock intersections are removed by recorded machining. */
-export const BACK_PANEL = .6;
-export const BACK_REAR_LIP = .6;
+ * Depth, back to front (back-values.ts, each the piece's own): the back engages explicit rebates or grooves in
+ * surrounding stock; a grooved back stands its lip in from the rear. The base reaches the rear and stops the partition
+ * setback behind the front; shelves start at backFaceOf and stop the fitting setback behind the front, plus door
+ * intrusion. Intentional back/stock intersections are removed by recorded machining. */
 export const supportsNailedBack = (design: PanelStockDesign) => wardrobeBackThickness(design) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
-export const PARTITION_SETBACK = .5;
-export const FITTING_SETBACK = 1.4;
 export function dividerBoardRect(design: PanelStockDesign, part: EditorDivider) {
   const thickness = wardrobeDividerThickness(design, part);
   if (part.orientation !== 'horizontal') return { x0: part.x! - thickness / 2, x1: part.x! + thickness / 2, y0: part.y0!, y1: part.y1! };
@@ -70,13 +69,13 @@ export const INTERIOR_FLOOR = interiorFloorOf({});
 
 /** A board running from the back board's face to `setback` behind the front edge of a cabinet `d` deep.
  * `z0`/`z1` are measured from the back (z = 0); `centre` is cabinet-centred, as the renderer places boards. */
-export function boardDepth(d: number, setback: number, rearFace = BACK_PANEL) {
+export function boardDepth(d: number, setback: number, rearFace: number) {
   const z0 = rearFace, z1 = d - setback;
   return { z0, z1, depth: z1 - z0, centre: (z0 + z1) / 2 - d / 2 };
 }
 /** Shelves, fitting boards and the space a fitting may use. `inside` is depth the closed doors take from inside the
  * carcass (inset doors: door-layout.ts frontInside). */
-export const fittingDepth = (d: number, inside = 0, rearFace = BACK_PANEL) => boardDepth(d, FITTING_SETBACK + inside, rearFace);
+export const fittingDepth = (d: number, inside: number, rearFace: number, setback: number) => boardDepth(d, setback + inside, rearFace);
 /** The reveal between two stacked drawer fronts: the hinge registry's front reveal (3 mm), as between doors and kitchen
  * fronts. Centimetres. */
 export const INNER_FRONT_REVEAL = (HINGE_ENTRY.rules.clearanceMm.reveal ?? 3) / 10;
@@ -89,16 +88,17 @@ export function innerFront(d: number, y0: number, h: number, inside = 0, thickne
   const z1 = d - INNER_FRONT_GAP - inside, z0 = z1 - thickness, edge = INNER_FRONT_REVEAL / 2;
   return { y0: y0 + edge, y1: y0 + h - edge, z0, z1, centre: (z0 + z1) / 2 - d / 2 };
 }
-export const besideInnerFrontDepth = (d: number, inside = 0, rearFace = BACK_PANEL, thickness = DEFAULT_BOARD_MM / 10) => boardDepth(d, INNER_FRONT_GAP + thickness + .1 + inside, rearFace);
+export const besideInnerFrontDepth = (d: number, inside: number, rearFace: number, thickness = DEFAULT_BOARD_MM / 10) => boardDepth(d, INNER_FRONT_GAP + thickness + .1 + inside, rearFace);
 /** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
  * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
 export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>
   boardDepth(design.d, partitionSetbackFor(design) + inside, carcassRearFaceOf(design));
-export const partitionDepth = (d: number, inside = 0, rearFace = BACK_PANEL) => boardDepth(d, PARTITION_SETBACK + inside, rearFace);
+/** The base board: from the rear (grooved) or the back's face (nailed) to the partition setback behind the front. */
+export const baseDepthOf = (design: BackDesign & { d: number }) => boardDepth(design.d, partitionSetbackOf(design), carcassRearFaceOf(design));
 /** Clear depth inside the carcass, from the back board to the front edge. */
-export const interiorDepth = (d: number) => d - BACK_PANEL;
-/** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepth). */
-export const depthForFitting = (usable: number) => usable + BACK_PANEL + FITTING_SETBACK;
+export const interiorDepth = (design: BackDesign & { d: number }) => design.d - DEFAULT_BACK_MM / 10;
+/** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepthOf with no doors). */
+export const depthForFitting = (usable: number, _design: BackDesign) => usable + DEFAULT_BACK_MM / 10 + DEFAULT_FITTING_SETBACK_MM / 10;
 
 /** A wardrobe door leaf hung over the carcass: its thickness when no decor says otherwise, and how far its middle stands
  * in front of the carcass's front edges. The gaps round it are its fronts' reveal (front-styles.ts, door-layout.ts).

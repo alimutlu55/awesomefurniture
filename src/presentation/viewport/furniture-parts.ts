@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
-import { BACK_PANEL } from '../../domain/wardrobe/carcass';
+import { DEFAULT_BACK_MM } from '../../domain/wardrobe/carcass';
 import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
 import { RUNNER_ENTRY } from '../../domain/hardware/hardware-registry';
 import { drawerSlide } from './drawer-slide';
@@ -75,7 +75,7 @@ export function createFrontParts({ box, group, face, depth, front, inside, metal
   /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
    * runners. Returns the part that travels, for the front and its pull to go on. */
   const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism({
-    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - STANDOFF, rear: BACK_PANEL - depth / 2, applied: true, thickness: drawerThickness,
+    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - STANDOFF, rear: DEFAULT_BACK_MM / 10 - depth / 2, applied: true, thickness: drawerThickness,
   }), { box: drawer, metal });
   return { panel, doors, shelves, drawerBox, pull };
 }

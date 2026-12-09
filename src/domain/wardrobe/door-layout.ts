@@ -3,7 +3,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { hasLegacyWholePieceStock } from '../make/board-values';
-import { DOOR, fittingDepth, backFaceOf, dividerBoardRect, interiorFloorOf, plinthOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
+import { DOOR, fittingDepth, fittingSetbackOf, backFaceOf, dividerBoardRect, interiorFloorOf, plinthOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from './front-styles';
 import { handleOnEdge, resolveLeafHandle } from './handles';
@@ -66,7 +66,8 @@ export const frontInside = (design: Pick<EditorDesign, 'materials' | 'doors' | '
 /** Depth partitions between bays stop behind the front: a sliding door's tracks (see DoorFit.partitions). */
 export const partitionInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => doorFit(design).partitions;
 /** The depth shelves and fittings may use in a design: behind the carcass front, and behind inset doors. */
-export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => fittingDepth(design.d, frontInside(design), backFaceOf(design));
+export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) =>
+  fittingDepth(design.d, frontInside(design), backFaceOf(design), fittingSetbackOf(design));
 
 /** A door leaf's top edge between x0 and x1 (from the left outer face), left to right: one reveal under the outer top
  * plus any board an overlay leaves showing, or for an inset leaf one reveal under the top boards' underside. It follows a

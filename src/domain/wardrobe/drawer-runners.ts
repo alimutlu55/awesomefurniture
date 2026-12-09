@@ -1,5 +1,5 @@
 import { RUNNER_ENTRY } from '../hardware/hardware-registry';
-import { BACK_PANEL } from './carcass';
+import { DEFAULT_BACK_MM } from './back-values';
 
 /** Nominal runner lengths in centimetres, derived from the domain hardware registry (mm -> cm). */
 export const RUNNER_LENGTHS: readonly number[] = RUNNER_ENTRY.sizesMm.map(mm => mm / 10);
@@ -15,5 +15,5 @@ export const runnerForSpace = (available: number) =>
 
 /** The longest standard full-extension runner fitting the clear depth less the rear gap. Centimetres. */
 export function drawerExtension(depth: number): number {
-  return runnerForSpace(depth - BACK_PANEL - RUNNER_REAR_GAP) ?? RUNNER_LENGTHS[0]!;
+  return runnerForSpace(depth - DEFAULT_BACK_MM / 10 - RUNNER_REAR_GAP) ?? RUNNER_LENGTHS[0]!;
 }

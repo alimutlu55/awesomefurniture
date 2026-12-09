@@ -1,5 +1,3 @@
-import { MIN_CABINET_DEPTH } from '../../domain/wardrobe/cabinet-limits';
-import { fittingDepth } from '../../domain/wardrobe/carcass';
 import * as THREE from "three";
 import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
@@ -13,8 +11,9 @@ import { createComponentDimensions } from './component-dimensions.js';
  * divider or fitting it would meet (width), or to what is above it (height). Everything else waits until the
  * drag ends.
  * @param {{ geometry: any; renderState: any; interactionState: any; inspector: any; label: (p: THREE.Vector3, text: string, cls: string) => HTMLElement;
- *   bindRuler: (el: HTMLElement, a: THREE.Vector3, b: THREE.Vector3, axis: string) => void; dimensionStroke: (points: THREE.Vector3[], group?: THREE.Object3D, order?: number) => THREE.LineSegments }} ports */
-export function createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke }) {
+ *   bindRuler: (el: HTMLElement, a: THREE.Vector3, b: THREE.Vector3, axis: string) => void; dimensionStroke: (points: THREE.Vector3[], group?: THREE.Object3D, order?: number) => THREE.LineSegments;
+ *   minFittingDepth: () => number }} ports */
+export function createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth }) {
     const V = THREE.Vector3, f = measureNumber, componentDims = createComponentDimensions({ geometry, label, bindRuler });
     /** The clear run beside the fitting in its section: to the next fitting or divider, or to the side panels. */
     function sideGaps(i, j, g) {
@@ -47,7 +46,7 @@ export function createItemDimensions({ geometry, renderState, interactionState, 
             if (a.distanceTo(b) < .05) return;
             const el = label(a.clone().add(b).multiplyScalar(.5), text, 'lbl dim space-ruler item-dimension item-' + axis + (dragged ? ' assist-size' : ''));
             if (!edge) sceneMeasurementBadge(el, { kind: 'item-size', section: i, index: j, axis: axis === 'width' ? 'w' : axis === 'height' ? 'h' : 'd' },
-                'Item ' + axis, axis === 'width' ? g.w : axis === 'height' ? g.h : g.dep, axis === 'height' ? 'vertical' : 'horizontal', axis === 'depth' ? fittingDepth(MIN_CABINET_DEPTH).depth : 0, axis === 'depth' ? 78 : 2000);
+                'Item ' + axis, axis === 'width' ? g.w : axis === 'height' ? g.h : g.dep, axis === 'height' ? 'vertical' : 'horizontal', axis === 'depth' ? minFittingDepth() : 0, axis === 'depth' ? 78 : 2000);
             bindRuler(el, a, b, axis === 'width' ? 'under' : axis);
         };
         const vertical = edge === 'top' || edge === 'bottom';

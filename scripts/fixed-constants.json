@@ -271,29 +271,11 @@
     }
   },
   "src/domain/wardrobe/carcass.ts": {
-    "BACK_PANEL": {
-      "reason": {
-        "planned": "B12"
-      },
-      "note": "Backing stock supplies the back thickness."
-    },
-    "BACK_REAR_LIP": {
-      "reason": {
-        "planned": "B12"
-      },
-      "note": "Groove lip becomes a parameter of the grooved-back method."
-    },
     "DOOR": {
       "reason": {
         "planned": "B13"
       },
       "note": "Door-leaf thickness and standoff come from the front construction."
-    },
-    "FITTING_SETBACK": {
-      "reason": {
-        "planned": "B12"
-      },
-      "note": "The fitting setback becomes piece construction."
     },
     "INNER_FRONT_GAP": {
       "reason": {
@@ -312,12 +294,6 @@
         "planned": "B14"
       },
       "note": "The rail fitting rules supply its minimum usable depth."
-    },
-    "PARTITION_SETBACK": {
-      "reason": {
-        "planned": "B12"
-      },
-      "note": "The partition setback becomes piece construction."
     },
     "RAIL_DROP": {
       "reason": {

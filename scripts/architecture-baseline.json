@@ -80,11 +80,6 @@
     "src/application/commands/sliding-commands.ts": {
       "MIN_HANGING_DEPTH": 3
     },
-    "src/domain/drawings/construction-details.ts": {
-      "BACK_PANEL": 1,
-      "FITTING_SETBACK": 1,
-      "PARTITION_SETBACK": 4
-    },
     "src/domain/drawings/cutting-list.ts": {
       "STOCK": 2
     },
@@ -108,9 +103,6 @@
     },
     "src/domain/geometry/wardrobe-rules/sliding-access.ts": {
       "INNER_FRONT_REVEAL": 1
-    },
-    "src/domain/make/back-construction.ts": {
-      "BACK_REAR_LIP": 1
     },
     "src/domain/make/make-cut-layout.ts": {
       "STOCK": 1
@@ -146,14 +138,10 @@
       "RAIL_DROP": 2
     },
     "src/domain/wardrobe/carcass.ts": {
-      "BACK_PANEL": 8,
-      "BACK_REAR_LIP": 2,
       "DOOR": 1,
-      "FITTING_SETBACK": 3,
       "INNER_FRONT_GAP": 3,
       "INNER_FRONT_REVEAL": 2,
       "MIN_HANGING_DEPTH": 1,
-      "PARTITION_SETBACK": 3,
       "RAIL_DROP": 1
     },
     "src/domain/wardrobe/catalog.js": {
@@ -162,9 +150,6 @@
     },
     "src/domain/wardrobe/door-layout.ts": {
       "DOOR": 2
-    },
-    "src/domain/wardrobe/drawer-runners.ts": {
-      "BACK_PANEL": 1
     },
     "src/domain/wardrobe/front-styles.ts": {
       "FRONT_REVEALS_MM": 4
@@ -185,15 +170,10 @@
       "DOOR": 1
     },
     "src/presentation/marketing/home-figures.ts": {
-      "BACK_PANEL": 1,
-      "FITTING_SETBACK": 1,
       "RAIL_DROP": 1
     },
     "src/presentation/viewport/fitting-renderer.ts": {
       "RAIL_DROP": 1
-    },
-    "src/presentation/viewport/furniture-parts.ts": {
-      "BACK_PANEL": 1
     }
   },
   "plannedConstants": {
@@ -243,14 +223,10 @@
       "DEFAULT_BOX"
     ],
     "src/domain/wardrobe/carcass.ts": [
-      "BACK_PANEL",
-      "BACK_REAR_LIP",
       "DOOR",
-      "FITTING_SETBACK",
       "INNER_FRONT_GAP",
       "INNER_FRONT_REVEAL",
       "MIN_HANGING_DEPTH",
-      "PARTITION_SETBACK",
       "RAIL_DROP",
       "RAIL_RADIUS"
     ],

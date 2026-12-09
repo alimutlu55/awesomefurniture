@@ -1,16 +1,17 @@
 import { constructionOf } from './make-construction';
 import type { Board, MountedBoard } from '../drawings/cabinet-boards';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { BACK_REAR_LIP, interiorFloorOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backLipOf, interiorFloorOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { thinAxis } from './make-measures';
 
-/** Nominal joinery, cm: 6 mm engagement; a captured groove has a 6 mm rear lip. */
-export const BACK_JOINERY = { engagement: .6, lip: BACK_REAR_LIP } as const;
+/** Nominal joinery, cm: 6 mm engagement into the boards around the back. A captured groove's rear lip is the piece's
+ * own (backLipOf, back-values.ts). The engagement is the groove's depth; B26 makes it the grooved method's parameter. */
+const BACK_JOINERY = { engagement: .6 } as const;
 
 /** Stock envelopes. Their intentional overlap with the back is removed by backMachining. */
 export function backBoards(boards: readonly MountedBoard[], design: EditorDesign): MountedBoard[] {
-  const lip = constructionOf(design).back === 'grooved' ? BACK_JOINERY.lip : 0, e = BACK_JOINERY.engagement;
+  const lip = constructionOf(design).back === 'grooved' ? backLipOf(design) : 0, e = BACK_JOINERY.engagement;
   const thickness = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
   const roof = ceilingPieces({ ...resolveShape(design), back: undefined }, thickness);
   const stock = boards.map(b => {

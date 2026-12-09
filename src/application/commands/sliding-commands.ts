@@ -38,7 +38,7 @@ export function createSlidingCommands({ getDesign, run, effects }: Ports) {
     function sayDepth() {
         const d = getDesign(), track = slidingDepth(d), left = fittingDepthOf(d).depth;
         if (hangs(d) && left < MIN_HANGING_DEPTH - 1e-6) {
-            const deep = Math.ceil(depthForFitting(MIN_HANGING_DEPTH) + track);
+            const deep = Math.ceil(depthForFitting(MIN_HANGING_DEPTH, d) + track);
             const resize = effects.resizeCabinet;
             effects.report(`Sliding doors on. Their tracks take ${Math.round(track * 10)} mm of depth, so hangers have ${Math.round(left * 10)} mm of the ${Math.round(MIN_HANGING_DEPTH * 10)} they need.`,
                 resize ? { label: `Make it ${deep} cm deep`, fn: () => { resize('d', deep); } } : undefined);

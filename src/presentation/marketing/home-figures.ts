@@ -6,7 +6,7 @@ import { pieceFront } from '../../domain/drawings/piece-front';
 import type { Line, P } from '../../domain/drawings/drawing';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../domain/spec/design-spec';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
-import { BACK_PANEL, DEFAULT_PLINTH_CM, FITTING_SETBACK, plinthOf, RAIL_DROP, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, DEFAULT_PLINTH_CM, plinthOf, RAIL_DROP, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { DOOR_STUDY, doorSwing, swingArc } from './door-swing';
 
 /**
@@ -35,8 +35,8 @@ const mmOf = (cm: number) => Math.round(cm * 10);
 export const FIGURE_FACTS = [
   { key: 'board', code: 'A', mm: DEFAULT_BOARD_MM },
   { key: 'plinth', code: 'B', mm: mmOf(DEFAULT_PLINTH_CM) },
-  { key: 'back', code: '', mm: mmOf(BACK_PANEL) },
-  { key: 'setback', code: '', mm: mmOf(FITTING_SETBACK) },
+  { key: 'back', code: '', mm: DEFAULT_BACK_MM },
+  { key: 'setback', code: '', mm: DEFAULT_FITTING_SETBACK_MM },
   { key: 'rail', code: 'C', mm: mmOf(RAIL_DROP) },
 ] as const;
 

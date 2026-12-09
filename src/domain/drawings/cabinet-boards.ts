@@ -10,12 +10,11 @@ import { hasLegacyWholePieceStock, hasStockBackedRole } from '../make/board-valu
 import { fitsStock } from '../make/stock-sheet';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
-  backFaceOf, besideInnerFrontDepth, boardDepth, fittingDepth, innerFront, partitionDepth,
-  partitionSetbackFor, plinthOf, wardrobeBackThickness, wardrobeItemThickness,
+  backFaceOf, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, partitionSetbackOf, plinthOf, wardrobeBackThickness, wardrobeItemThickness,
   wardrobePanelThickness, wardrobeShelfThickness,
 } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
-import { doorFit, doorTop, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
+import { doorFit, doorTop, fittingDepthOf, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
 import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';
 import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -119,7 +118,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: MountedBoard[] = [];
   const shelfThickness = wardrobeShelfThickness(design);
   const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
-  const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = partitionDepth(d, 0, back), inside = frontInside(design), fit = fittingDepth(d, inside, backFaceOf(design));
+  const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = boardDepth(d, partitionSetbackOf(design), back), inside = frontInside(design), fit = fittingDepthOf(design);
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;
   const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const stockBackedCarcassOrShelf = hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');

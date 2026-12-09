@@ -24,7 +24,7 @@ export function applianceAllocations(p: PlacedPiece): ApplianceAllocation[] {
       const item = p.design.secs[bay]![index]!;
       if (!hasTrait(item.k, 'appliance')) return;
       out.push({ reference: p.mark + '.' + (out.length + 1), name: fitting(item.k)!.zone.label ?? fitting(item.k)!.name,
-        x: left + pos.off, y: pos.y0, width: pos.w, height: pos.y1 - pos.y0, depth: interiorDepth(p.design.d) });
+        x: left + pos.off, y: pos.y0, width: pos.w, height: pos.y1 - pos.y0, depth: interiorDepth(p.design) });
     });
     left += width + stock;
   });
