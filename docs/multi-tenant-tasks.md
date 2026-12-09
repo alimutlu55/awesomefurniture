@@ -261,7 +261,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
-| B11 | Plinth and base height | 2 | B07 | M | — |
+| B11 | Plinth and base height | 2 | B07 | M | Handoff ready |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | — |
 | B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M | — |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
@@ -920,9 +920,12 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 
 **Size** M · **Depends on** B07
 
+**Handoff** [B11 plinth and base height](handoffs/B11-plinth-and-base-height.md).
+
 **Do.** One `plinthHeight` for every kind (today `PLINTH` from the leg entry's `bottomGap` for wardrobes, and the
 kitchen setting: one parameter, not two) and `plinthSetback` (today `KITCHEN_PLINTH_SETBACK`, `kitchen-units.ts`, from
-the leg entry's `frontSetback`). `plinthOf` (`carcass.ts`) reads the piece construction.
+the leg entry's `frontSetback`). `plinthOf` (`carcass.ts`, backed by leaf `plinth-values.ts`) reads the piece's saved
+value. Keep `PLINTH` in `wardrobe/catalog.js` for `src/domain/planner/*` only until B17 removes the planner's reads.
 The run-wide edit stays a command writing every unit of the run (D1).
 
 **Acceptance criteria.**
