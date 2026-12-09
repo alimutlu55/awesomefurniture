@@ -1,4 +1,4 @@
-import { PANEL } from '../wardrobe/catalog.js';
+import { horizontalDividerOrdinate, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { decorCatalog, findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
@@ -19,8 +19,9 @@ export function sketchToDesign(
   base: EditorDesign = createInitialDesign(),
   materials: readonly BoardDecorSKU[] = decorCatalog,
 ): { design: EditorDesign; leaves: SketchLeaf[] } {
-  const bays = sketchBays(s), widths = bays.map(b => mm(b.x1 - b.x0));
-  const { H } = sketchInterior(s);
+  const panel = wardrobePanelThickness(base), shelf = wardrobeShelfThickness(base);
+  const bays = sketchBays(s, panel), widths = bays.map(b => mm(b.x1 - b.x0));
+  const { H } = sketchInterior(s, panel);
   const { leaves: _leaves, ...kept } = base.fronts ?? {}, keptFronts = { ...kept, ...definedOnly(s.fronts) };
   const design: EditorDesign = {
     ...base, w: s.w, h: s.h, d: s.d, n: bays.length,
@@ -39,10 +40,10 @@ export function sketchToDesign(
         return;
       }
       const divider: EditorDivider = node.axis === 'h'
-        ? { i, orientation: 'horizontal', x0: local.x0, x1: local.x1, y: node.at, area: local }
+        ? { i, orientation: 'horizontal', x0: local.x0, x1: local.x1, y: mm(horizontalDividerOrdinate(node.at - shelf / 2)), area: local }
         : { i, orientation: 'vertical', x: at(node.at), y0: local.y0, y1: local.y1, area: local, want: local.y1, roofFit: local.y1 >= H - 1e-6 };
       design.dividers.push(divider);
-      const [a, b] = splitRect(rect, node.axis, node.at);
+      const [a, b] = splitRect(rect, node.axis, node.at, node.axis === 'h' ? shelf : panel);
       visit(node.a, a);
       visit(node.b, b);
     };
@@ -54,13 +55,14 @@ export function sketchToDesign(
 /** The doors: on when any space closes, then each opening set to the space it covers (none, one leaf hinged as drawn,
  * or a pair). Returns the leaves as hung, each with its space, for the leaf-size rule. */
 function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'], materials: readonly BoardDecorSKU[]): SketchLeaf[] {
-  const cells = layoutSketch(s).cells;
+  const panel = wardrobePanelThickness(design), shelf = wardrobeShelfThickness(design);
+  const cells = layoutSketch(s, panel, shelf).cells;
   if (cells.every(c => c.cell.front === 'open')) return [];
   design.doors = doors;
-  const widths = sketchGeometry(design).widths(), floor = sketchInterior(s).floor + PANEL, top = sketchInterior(s).H;
+  const widths = sketchGeometry(design).widths(), interior = sketchInterior(s, panel), floor = interior.floor + panel, top = interior.H;
   const leaves: Record<string, LeafSettings> = {}, owner = new Map<string, PlacedCell>();
   for (const opening of cabinetDoorAreas(design, widths)) {
-    const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - PANEL, opening.y0 - floor, Math.min(opening.y1 - floor, top));
+    const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - panel, opening.y0 - floor, Math.min(opening.y1 - floor, top));
     if (!cell) continue;
     const key = leafKey(opening.bay, opening.row), { front, hinge, glass } = cell.cell, decor = glass && glassDecor(glass, materials);
     owner.set(key, cell);

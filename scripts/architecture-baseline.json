@@ -108,13 +108,9 @@
       "PANEL": 1,
       "PLINTH": 1
     },
-    "src/domain/drawings/appliance-setout.ts": {
-      "PANEL": 2
-    },
     "src/domain/drawings/construction-details.ts": {
       "BACK_PANEL": 1,
       "FITTING_SETBACK": 1,
-      "PANEL": 4,
       "PARTITION_SETBACK": 4,
       "PLINTH": 1
     },
@@ -129,9 +125,6 @@
     },
     "src/domain/drawings/manufacturing-rules/stock-size.ts": {
       "STOCK": 2
-    },
-    "src/domain/drawings/piece-front.ts": {
-      "PANEL": 1
     },
     "src/domain/engine/catalog/quote.ts": {
       "STOCK": 1
@@ -180,18 +173,6 @@
       "PANEL": 7,
       "PLINTH": 1,
       "RAIL_DROP": 2
-    },
-    "src/domain/sketch/sketch-design.ts": {
-      "PANEL": 2
-    },
-    "src/domain/sketch/sketch-read.ts": {
-      "PANEL": 6
-    },
-    "src/domain/sketch/sketch.ts": {
-      "PANEL": 2
-    },
-    "src/domain/studio/studio-fit.ts": {
-      "PANEL": 6
     },
     "src/domain/wardrobe/carcass.ts": {
       "BACK_PANEL": 8,

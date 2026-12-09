@@ -30,15 +30,20 @@ export interface SketchDrawing {
   readonly version: 1;
   /** Depth of the piece. */
   readonly d: number;
+  /** Board thickness (cm) for this drawing's carcass/boards; defaults to SKETCH_BOARD. */
+  readonly boardThickness?: number | undefined;
   readonly panels: readonly SketchPanel[];
   readonly marks: readonly SketchMark[];
   readonly fronts?: { readonly style?: string | undefined; readonly overlay?: string | undefined } | undefined;
 }
 
 export const T = SKETCH_BOARD;
+export const boardOf = (d: Pick<SketchDrawing, 'boardThickness'>): number => d.boardThickness ?? SKETCH_BOARD;
 /** The base board stands on the plinth (domain/wardrobe/carcass.ts): its centre line above the bottom of the sides. */
-export const baseLine = () => plinthOf({}) + T / 2;
-export const emptyDrawing = (d = 60): SketchDrawing => ({ version: 1, d, panels: [], marks: [] });
+export const baseLine = (t = T) => plinthOf({}) + t / 2;
+export const emptyDrawing = (d = 60, boardThickness?: number): SketchDrawing => ({
+  version: 1, d, ...(boardThickness !== undefined ? { boardThickness } : {}), panels: [], marks: [],
+});
 /** Where the piece's bottom is: the lowest end of its uprights (0 before any is drawn). */
 export const drawingBottom = (drawing: SketchDrawing) => {
   const ends = drawing.panels.filter(p => p.axis === 'v').map(p => p.from);
@@ -73,15 +78,16 @@ export function readDrag(drawing: SketchDrawing, a: { x: number; y: number }, b:
  * between two neighbours and whole millimetres; its ends to the faces and ends of the boards it meets, and
  * across the whole space when drawn inside one. */
 export function snapPanel(drawing: SketchDrawing, axis: 'v' | 'h', raw: number, lo: number, hi: number, tolerance: number): SketchDrag & { kind: 'panel' } {
+  const t = boardOf(drawing);
   const same = drawing.panels.filter(p => p.axis === axis), across = drawing.panels.filter(p => p.axis !== axis);
   const guides: SketchGuide[] = [];
   // Its line: another board's line, the middle between the two boards either side, or the end of a board across
   // (a side under the end of a top).
   const lines: AlignTarget<string>[] = same.filter(p => p.to >= lo - tolerance && p.from <= hi + tolerance).map(p => ({ v: p.at, label: 'line', kind: 'line' }));
   for (const p of same) lines.push({ v: p.at, label: 'line', kind: 'line', penalty: tolerance / 2 });
-  for (const p of across) lines.push({ v: p.from + T / 2, label: 'end', kind: 'end' }, { v: p.to - T / 2, label: 'end', kind: 'end' });
-  if (axis === 'h' && same.length + across.length) lines.push({ v: drawingBottom(drawing) + baseLine(), label: 'base', kind: 'base' });
-  const left = neighbour(same, raw, (lo + hi) / 2, -1), right = neighbour(same, raw, (lo + hi) / 2, 1);
+  for (const p of across) lines.push({ v: p.from + t / 2, label: 'end', kind: 'end' }, { v: p.to - t / 2, label: 'end', kind: 'end' });
+  if (axis === 'h' && same.length + across.length) lines.push({ v: drawingBottom(drawing) + baseLine(t), label: 'base', kind: 'base' });
+  const left = neighbour(same, raw, (lo + hi) / 2, -1, t), right = neighbour(same, raw, (lo + hi) / 2, 1, t);
   if (left && right) lines.push({ v: (left.at + right.at) / 2, label: 'middle', kind: 'middle' });
   const caught = resolveAlignment(raw, lines, { tolerance });
   const at = mm(caught ? caught.v : raw);
@@ -89,26 +95,26 @@ export function snapPanel(drawing: SketchDrawing, axis: 'v' | 'h', raw: number, 
   // Its ends: drawn across most of a space (between two boards across), an end that stops inside it reaches the face it
   // was heading for, whatever the other end does (one started over a side still meets the far one); any other end
   // catches the nearest face or board end.
-  const crossing = across.filter(p => covers(p, at, T / 2));
-  const below = crossing.filter(p => p.at < lo + T / 2 + tolerance).sort((x, y) => y.at - x.at)[0];
-  const above = crossing.filter(p => p.at > hi - T / 2 - tolerance).sort((x, y) => x.at - y.at)[0];
-  const long = !!below && !!above && hi - lo >= .35 * (above.at - below.at - T);
-  const from = mm(long && lo > below!.at + T / 2 - tolerance ? below!.at + T / 2 : endSnap(lo, crossing, same, tolerance));
-  const to = mm(long && hi < above!.at - T / 2 + tolerance ? above!.at - T / 2 : endSnap(hi, crossing, same, tolerance));
+  const crossing = across.filter(p => covers(p, at, t / 2));
+  const below = crossing.filter(p => p.at < lo + t / 2 + tolerance).sort((x, y) => y.at - x.at)[0];
+  const above = crossing.filter(p => p.at > hi - t / 2 - tolerance).sort((x, y) => x.at - y.at)[0];
+  const long = !!below && !!above && hi - lo >= .35 * (above.at - below.at - t);
+  const from = mm(long && lo > below!.at + t / 2 - tolerance ? below!.at + t / 2 : endSnap(lo, crossing, same, tolerance, t));
+  const to = mm(long && hi < above!.at - t / 2 + tolerance ? above!.at - t / 2 : endSnap(hi, crossing, same, tolerance, t));
   const panel: SketchPanel = { id: panelId(), axis, at, from, to };
-  const clash = same.find(p => Math.abs(p.at - at) < T - 1e-6 && p.from < to - 1e-6 && from < p.to - 1e-6);
-  return { kind: 'panel', panel, guides, ...(clash ? { problem: 'There is a board there already.' } : to - from < T ? { problem: 'Too short for a board.' } : {}) };
+  const clash = same.find(p => Math.abs(p.at - at) < t - 1e-6 && p.from < to - 1e-6 && from < p.to - 1e-6);
+  return { kind: 'panel', panel, guides, ...(clash ? { problem: 'There is a board there already.' } : to - from < t ? { problem: 'Too short for a board.' } : {}) };
 }
 
 /** The nearest board on the same axis to one side of `v` (-1 before, 1 after) that overlaps `along`. */
-function neighbour(same: readonly SketchPanel[], v: number, along: number, side: -1 | 1) {
-  return same.filter(p => (p.at - v) * side > T && covers(p, along)).sort((a, b) => Math.abs(a.at - v) - Math.abs(b.at - v))[0];
+function neighbour(same: readonly SketchPanel[], v: number, along: number, side: -1 | 1, t = T) {
+  return same.filter(p => (p.at - v) * side > t && covers(p, along)).sort((a, b) => Math.abs(a.at - v) - Math.abs(b.at - v))[0];
 }
 
 /** An end of a board, caught by a face of a board across it or the end of a board along it. */
-function endSnap(v: number, crossing: readonly SketchPanel[], same: readonly SketchPanel[], tolerance: number): number {
+function endSnap(v: number, crossing: readonly SketchPanel[], same: readonly SketchPanel[], tolerance: number, t = T): number {
   const ends: AlignTarget[] = [];
-  for (const p of crossing) ends.push({ v: p.at - T / 2, label: 'face' }, { v: p.at + T / 2, label: 'face' });
+  for (const p of crossing) ends.push({ v: p.at - t / 2, label: 'face' }, { v: p.at + t / 2, label: 'face' });
   for (const p of same) ends.push({ v: p.from, label: 'end', penalty: tolerance / 3 }, { v: p.to, label: 'end', penalty: tolerance / 3 });
   return resolveAlignment(v, ends, { tolerance })?.v ?? v;
 }
@@ -123,7 +129,7 @@ export const removePanel = (drawing: SketchDrawing, id: string): SketchDrawing =
 
 /** The board nearest a point, within `reach` of it (its thickness counts). */
 export function panelNear(drawing: SketchDrawing, x: number, y: number, reach: number): SketchPanel | undefined {
-  let best: SketchPanel | undefined, gap = reach + T / 2;
+  let best: SketchPanel | undefined, gap = reach + boardOf(drawing) / 2;
   for (const p of drawing.panels) {
     const [across, along] = p.axis === 'v' ? [x, y] : [y, x];
     if (!covers(p, along, reach)) continue;
@@ -138,40 +144,41 @@ export function panelNear(drawing: SketchDrawing, x: number, y: number, reach: n
  * shelves on it), so the drawing stays joined. Its line catches the other boards' lines and whole millimetres.
  */
 export function movePanel(drawing: SketchDrawing, id: string, raw: number, tolerance: number): { drawing: SketchDrawing; guide: SketchGuide | null } {
-  const moving = drawing.panels.find(p => p.id === id);
+  const moving = drawing.panels.find(p => p.id === id), t = boardOf(drawing);
   if (!moving) return { drawing, guide: null };
   const lines = drawing.panels.filter(p => p.axis === moving.axis && p.id !== id).map(p => ({ v: p.at, label: 'line' }));
   const caught = resolveAlignment(raw, lines, { tolerance }), at = mm(caught ? caught.v : raw), shift = at - moving.at;
   const panels = drawing.panels.map(p => {
     if (p.id === id) return { ...p, at };
-    if (p.axis === moving.axis || !covers(moving, p.at, T / 2)) return p;
+    if (p.axis === moving.axis || !covers(moving, p.at, t / 2)) return p;
     // An end resting on a face (or reaching the far face, as a top over the sides) moves with the board.
-    const touches = (v: number) => [moving.at - T / 2, moving.at + T / 2].some(f => Math.abs(v - f) < 1e-3);
+    const touches = (v: number) => [moving.at - t / 2, moving.at + t / 2].some(f => Math.abs(v - f) < 1e-3);
     return { ...p, from: touches(p.from) ? mm(p.from + shift) : p.from, to: touches(p.to) ? mm(p.to + shift) : p.to };
   });
   return { drawing: { ...drawing, panels }, guide: caught ? { axis: moving.axis, v: at, from: moving.from, to: moving.to, label: 'line' } : null };
 }
 
 /** Which end of a board is within `reach` of a point, if either: the handles a picked board is lengthened by. */
-export function panelEndNear(p: SketchPanel, x: number, y: number, reach: number): 'from' | 'to' | undefined {
+export function panelEndNear(p: SketchPanel, x: number, y: number, reach: number, t = T): 'from' | 'to' | undefined {
   const [across, along] = p.axis === 'v' ? [x, y] : [y, x];
-  if (Math.abs(across - p.at) > reach + T / 2) return undefined;
+  if (Math.abs(across - p.at) > reach + t / 2) return undefined;
   const dFrom = Math.abs(along - p.from), dTo = Math.abs(along - p.to);
   return Math.min(dFrom, dTo) > reach ? undefined : dFrom <= dTo ? 'from' : 'to';
 }
 
 /** Whether a board's end is free: not resting on a face of a board across it, nor meeting a board in line with it. */
 export function endIsFree(drawing: SketchDrawing, p: SketchPanel, end: 'from' | 'to'): boolean {
-  const v = p[end], at = (a: number, b: number) => Math.abs(a - b) < 1e-3;
+  const v = p[end], t = boardOf(drawing), at = (a: number, b: number) => Math.abs(a - b) < 1e-3;
   return !drawing.panels.some(o => o.id !== p.id && (o.axis !== p.axis
-    ? covers(o, p.at, T / 2) && (at(o.at - T / 2, v) || at(o.at + T / 2, v))
+    ? covers(o, p.at, t / 2) && (at(o.at - t / 2, v) || at(o.at + t / 2, v))
     : at(o.at, p.at) && (at(o.from, v) || at(o.to, v))));
 }
 
 /** Every free board end within `reach` of a point. A drag from one along its board lengthens or shortens it (the way a
  * board that stops short is put right); a drag across it, or from a joined end, draws a new board. */
 export function endsNear(drawing: SketchDrawing, x: number, y: number, reach: number): { id: string; axis: 'v' | 'h'; end: 'from' | 'to' }[] {
-  return drawing.panels.flatMap(p => { const end = panelEndNear(p, x, y, reach); return end && endIsFree(drawing, p, end) ? [{ id: p.id, axis: p.axis, end }] : []; });
+  const t = boardOf(drawing);
+  return drawing.panels.flatMap(p => { const end = panelEndNear(p, x, y, reach, t); return end && endIsFree(drawing, p, end) ? [{ id: p.id, axis: p.axis, end }] : []; });
 }
 
 /**
@@ -180,13 +187,13 @@ export function endsNear(drawing: SketchDrawing, x: number, y: number, reach: nu
  * board in line with it; a drag that would is held where it last fitted.
  */
 export function stretchPanel(drawing: SketchDrawing, id: string, end: 'from' | 'to', raw: number, tolerance: number): { drawing: SketchDrawing; guide: SketchGuide | null } {
-  const p = drawing.panels.find(x => x.id === id);
+  const p = drawing.panels.find(x => x.id === id), t = boardOf(drawing);
   if (!p) return { drawing, guide: null };
   const others = drawing.panels.filter(o => o.id !== id);
-  const crossing = others.filter(o => o.axis !== p.axis && covers(o, p.at, T / 2)), same = others.filter(o => o.axis === p.axis);
-  const v = mm(endSnap(raw, crossing, same, tolerance));
-  const from = end === 'from' ? Math.min(v, p.to - T) : p.from, to = end === 'to' ? Math.max(v, p.from + T) : p.to;
-  if (same.some(o => Math.abs(o.at - p.at) < T - 1e-6 && o.from < to - 1e-6 && from < o.to - 1e-6)) return { drawing, guide: null };
+  const crossing = others.filter(o => o.axis !== p.axis && covers(o, p.at, t / 2)), same = others.filter(o => o.axis === p.axis);
+  const v = mm(endSnap(raw, crossing, same, tolerance, t));
+  const from = end === 'from' ? Math.min(v, p.to - t) : p.from, to = end === 'to' ? Math.max(v, p.from + t) : p.to;
+  if (same.some(o => Math.abs(o.at - p.at) < t - 1e-6 && o.from < to - 1e-6 && from < o.to - 1e-6)) return { drawing, guide: null };
   const panels = drawing.panels.map(x => x.id === id ? { ...x, from: mm(from), to: mm(to) } : x);
   const caught = Math.abs(v - raw) > 1e-6 && Math.abs((end === 'from' ? from : to) - v) < 1e-6;
   return { drawing: { ...drawing, panels }, guide: caught ? { axis: p.axis === 'v' ? 'h' : 'v', v, from: p.at - 6, to: p.at + 6, label: 'end' } : null };
@@ -204,15 +211,15 @@ export function markSpace(drawing: SketchDrawing, rect: SketchRect, cell: Partia
  * bottom of the sides):
  * what a tape reads between the faces. `null` where nothing faces it. */
 export function panelGaps(drawing: SketchDrawing, id: string): { before: number | null; after: number | null } {
-  const p = drawing.panels.find(x => x.id === id);
+  const p = drawing.panels.find(x => x.id === id), t = boardOf(drawing);
   if (!p) return { before: null, after: null };
   const mid = (p.from + p.to) / 2, same = drawing.panels.filter(o => o.axis === p.axis && o.id !== id && mid >= o.from - .5 && mid <= o.to + .5);
   const before = same.filter(o => o.at < p.at).sort((x, y) => y.at - x.at)[0], after = same.filter(o => o.at > p.at).sort((x, y) => x.at - y.at)[0];
   // Under the lowest board across: the bottom of the sides.
   const sides = drawing.panels.some(o => o.axis === 'v');
   return {
-    before: before ? mm(p.at - before.at - T) : p.axis === 'h' && sides ? mm(p.at - T / 2 - drawingBottom(drawing)) : null,
-    after: after ? mm(after.at - p.at - T) : null,
+    before: before ? mm(p.at - before.at - t) : p.axis === 'h' && sides ? mm(p.at - t / 2 - drawingBottom(drawing)) : null,
+    after: after ? mm(after.at - p.at - t) : null,
   };
 }
 

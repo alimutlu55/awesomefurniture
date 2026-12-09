@@ -1,6 +1,6 @@
 import type { SketchCell, SketchRect } from '../../domain/sketch/sketch';
 import type { SketchDrawing, SketchGuide, SketchPanel } from '../../domain/sketch/sketch-panels';
-import { T, drawingBottom } from '../../domain/sketch/sketch-panels';
+import { boardOf, drawingBottom } from '../../domain/sketch/sketch-panels';
 import type { Recognition } from '../../domain/sketch/sketch-recognize';
 import { itemName } from '../../domain/sketch/sketch-fittings';
 import { hasTrait } from '../../domain/wardrobe/fittings';
@@ -30,11 +30,11 @@ const n = (v: number) => Math.round(v * 100) / 100;
 const len = (cm: number) => measureNumber(Math.round(cm * 10) / 10);
 const rectSvg = (r: SketchRect, cls: string, extra = '') =>
   `<rect class="${cls}" x="${n(r.x0)}" y="${n(-r.y1)}" width="${n(Math.max(0, r.x1 - r.x0))}" height="${n(Math.max(0, r.y1 - r.y0))}"${extra}/>`;
-const panelRect = (p: SketchPanel): SketchRect => p.axis === 'v'
-  ? { x0: p.at - T / 2, x1: p.at + T / 2, y0: p.from, y1: p.to } : { x0: p.from, x1: p.to, y0: p.at - T / 2, y1: p.at + T / 2 };
+const panelRect = (p: SketchPanel, t: number): SketchRect => p.axis === 'v'
+  ? { x0: p.at - t / 2, x1: p.at + t / 2, y0: p.from, y1: p.to } : { x0: p.from, x1: p.to, y0: p.at - t / 2, y1: p.at + t / 2 };
 
 export function sketchCanvasMarkup(s: SketchScene): string {
-  const { px, view, seen } = s, out: string[] = [];
+  const { px, view, seen } = s, t = boardOf(s.drawing), out: string[] = [];
   if (!s.thumb) {
     out.push(grid(view, px));
   }
@@ -42,11 +42,11 @@ export function sketchCanvasMarkup(s: SketchScene): string {
   for (const c of seen.cells) {
     const cls = 'skc-cell' + (s.picked?.cell === c.path ? ' is-picked' : '') + (s.badCells?.has(c.path) ? ' is-bad' : '');
     out.push(rectSvg(c.rect, cls, ` data-cell="${c.path}"`));
-    if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.rect, px, c.cell.front !== 'open'));
+    if (c.cell.front === 'open' || s.hideFronts) out.push(inside(c.cell, c.rect, px, c.cell.front !== 'open', t));
   }
   for (const p of s.drawing.panels) {
     const role = seen.roles.get(p.id), cls = 'skc-panel' + (role === 'loose' ? ' is-bad' : role === 'outside' ? ' is-outside' : '') + (s.picked?.panel === p.id ? ' is-picked' : '');
-    out.push(rectSvg(panelRect(p), cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));
+    out.push(rectSvg(panelRect(p, t), cls, ` data-panel="${p.id}" stroke-width="${n(px)}"`));
   }
   if (!s.hideFronts) for (const c of seen.cells) out.push(fronts(c.cell, c.rect, px));
   if (!s.thumb) out.push(sizes(s));
@@ -62,12 +62,12 @@ export function sketchCanvasMarkup(s: SketchScene): string {
     out.push(`<path class="skc-guide" d="${d}" stroke-width="${n(px)}" stroke-dasharray="${n(5 * px)} ${n(4 * px)}"/>`);
   }
   if (pv?.panel) {
-    const p = pv.panel, r = panelRect(p), along = p.to - p.from;
+    const p = pv.panel, r = panelRect(p, t), along = p.to - p.from;
     out.push(rectSvg(r, 'skc-panel is-drawing' + (pv.bad ? ' is-bad' : ''), ` stroke-width="${n(px)}"`));
     out.push(p.axis === 'v'
       ? label(p.at + 10 * px, (p.from + p.to) / 2, len(along), px, 'start', true)
       : label((p.from + p.to) / 2, p.at + 8 * px, len(along), px, 'middle'));
-    out.push(neighbourGap(s.drawing, p, px));
+    out.push(neighbourGap(s.drawing, p, px, t));
   }
   if (pv?.area) {
     const a = pv.area;
@@ -112,22 +112,22 @@ function sizes(s: SketchScene): string {
 
 /** While a board is drawn: how far it stands from the board before it (an upright from the one on its left, a shelf above
  * the one below or the bottom of the sides). */
-function neighbourGap(d: SketchDrawing, p: SketchPanel, px: number): string {
-  const mid = (p.from + p.to) / 2, before = d.panels.filter(o => o.axis === p.axis && o.at < p.at - T && mid >= o.from - 1 && mid <= o.to + 1)
+function neighbourGap(d: SketchDrawing, p: SketchPanel, px: number, t: number): string {
+  const mid = (p.from + p.to) / 2, before = d.panels.filter(o => o.axis === p.axis && o.at < p.at - t && mid >= o.from - 1 && mid <= o.to + 1)
     .sort((a, b) => b.at - a.at)[0];
-  const from = before ? before.at + T / 2 : p.axis === 'h' && d.panels.some(o => o.axis === 'v') ? drawingBottom(d) : null;
-  if (from === null || p.at - T / 2 - from < .5) return '';
-  return p.axis === 'v' ? dim('h', from, p.at - T / 2, mid, px, 'skc-dim is-live') : dim('v', from, p.at - T / 2, mid, px, 'skc-dim is-live');
+  const from = before ? before.at + t / 2 : p.axis === 'h' && d.panels.some(o => o.axis === 'v') ? drawingBottom(d) : null;
+  if (from === null || p.at - t / 2 - from < .5) return '';
+  return p.axis === 'v' ? dim('h', from, p.at - t / 2, mid, px, 'skc-dim is-live') : dim('v', from, p.at - t / 2, mid, px, 'skc-dim is-live');
 }
 
 /** What an open space holds (or, with the fronts hidden, a closed one): shelves, drawer boxes, a rail, or the fittings
  * it keeps, each where it is. */
-function inside(cell: SketchCell, r: SketchRect, px: number, behind: boolean): string {
+function inside(cell: SketchCell, r: SketchRect, px: number, behind: boolean, t: number): string {
   const w = r.x1 - r.x0, h = r.y1 - r.y0, k = Math.max(1, cell.count ?? 1), cls = behind ? ' is-behind' : '';
-  if (cell.fill === 'fittings') return (cell.boards ?? []).map(b => keptBoard(b, r, px)).join('') + (cell.items ?? []).map(it => kept(it, r, px, cls)).join('');
+  if (cell.fill === 'fittings') return (cell.boards ?? []).map(b => keptBoard(b, r, px, t)).join('') + (cell.items ?? []).map(it => kept(it, r, px, cls, t)).join('');
   if (cell.fill === 'shelves') {
-    const gap = (h - k * T) / (k + 1);
-    return Array.from({ length: k }, (_, i) => rectSvg({ ...r, y0: r.y0 + (i + 1) * gap + i * T, y1: r.y0 + (i + 1) * gap + (i + 1) * T }, 'skc-shelf' + cls)).join('');
+    const gap = (h - k * t) / (k + 1);
+    return Array.from({ length: k }, (_, i) => rectSvg({ ...r, y0: r.y0 + (i + 1) * gap + i * t, y1: r.y0 + (i + 1) * gap + (i + 1) * t }, 'skc-shelf' + cls)).join('');
   }
   if (cell.fill === 'drawers' && behind) {
     const each = h / k;
@@ -143,18 +143,18 @@ function inside(cell: SketchCell, r: SketchRect, px: number, behind: boolean): s
 }
 
 /** A board kept in a space as the editor has it, drawn like any board. */
-function keptBoard(b: NonNullable<SketchCell['boards']>[number], r: SketchRect, px: number): string {
+function keptBoard(b: NonNullable<SketchCell['boards']>[number], r: SketchRect, px: number, t: number): string {
   const box = b.orientation === 'horizontal'
-    ? { x0: r.x0 + (b.x0 ?? 0), x1: r.x0 + (b.x1 ?? r.x1 - r.x0), y0: r.y0 + (b.y ?? 0) - T / 2, y1: r.y0 + (b.y ?? 0) + T / 2 }
-    : { x0: r.x0 + (b.x ?? 0) - T / 2, x1: r.x0 + (b.x ?? 0) + T / 2, y0: r.y0 + (b.y0 ?? 0), y1: r.y0 + (b.want ?? b.y1 ?? r.y1 - r.y0) };
+    ? { x0: r.x0 + (b.x0 ?? 0), x1: r.x0 + (b.x1 ?? r.x1 - r.x0), y0: r.y0 + (b.y ?? 0) - t / 2, y1: r.y0 + (b.y ?? 0) + t / 2 }
+    : { x0: r.x0 + (b.x ?? 0) - t / 2, x1: r.x0 + (b.x ?? 0) + t / 2, y0: r.y0 + (b.y0 ?? 0), y1: r.y0 + (b.want ?? b.y1 ?? r.y1 - r.y0) };
   return rectSvg(box, 'skc-panel is-kept', ` stroke-width="${n(px)}"`);
 }
 
 /** One kept fitting: a shelf as its board, a rail as a rod with a hanger, anything else as its outline with its name. */
-function kept(it: NonNullable<SketchCell['items']>[number], r: SketchRect, px: number, cls: string): string {
+function kept(it: NonNullable<SketchCell['items']>[number], r: SketchRect, px: number, cls: string, t: number): string {
   const x0 = r.x0 + (it.x ?? 0), x1 = it.w === undefined ? r.x1 : Math.min(r.x1, x0 + it.w), y0 = r.y0 + it.y, y1 = Math.min(r.y1, y0 + it.h);
-  if (it.k === 'shelf') return rectSvg({ x0, x1, y0, y1: Math.min(y1, y0 + T) }, 'skc-shelf' + cls);
-  if (hasTrait(it.k, 'fixedRail')) return inside({ fill: 'rail', front: 'open' }, { x0, x1, y0, y1 }, px, cls !== '');
+  if (it.k === 'shelf') return rectSvg({ x0, x1, y0, y1: Math.min(y1, y0 + t) }, 'skc-shelf' + cls);
+  if (hasTrait(it.k, 'fixedRail')) return inside({ fill: 'rail', front: 'open' }, { x0, x1, y0, y1 }, px, cls !== '', t);
   const box = rectSvg({ x0: x0 + .6, x1: x1 - .6, y0: y0 + .6, y1: y1 - .6 }, 'skc-box' + cls, ` stroke-width="${n(px)}" stroke-dasharray="${n(4 * px)} ${n(3 * px)}"`);
   const room = (y1 - y0) / px > 16 && (x1 - x0) / px > 50;
   return box + (room ? `<text class="skc-label is-fitting${cls}" x="${n((x0 + x1) / 2)}" y="${n(-(y0 + y1) / 2 + 4 * px)}" font-size="${n(10 * px)}" `

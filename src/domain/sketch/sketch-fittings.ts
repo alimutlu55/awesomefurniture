@@ -1,7 +1,8 @@
 import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
+import { wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { furnitureModule } from '../furniture/furniture';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
-import { SKETCH_BOARD, keptReach, mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from './sketch';
+import { keptReach, mm, sketchGeometry, type SketchBoard, type SketchCell, type SketchItem, type SketchRect } from './sketch';
 import { FILL_KIND, railKind } from './sketch-rules';
 
 /**
@@ -31,9 +32,10 @@ export function spaceItems(design: EditorDesign, rules: Rules, cell: SketchCell,
     return Array.from({ length: n }, (_, k) => ({ ...rules.newItem(kind, k === n - 1 ? mm(h - each * (n - 1)) : each), ...place, y: mm(local.y0 + k * each) }));
   }
   // Shelves: n boards with n + 1 equal gaps; each shelf's slot runs from its board to the next board or the top.
-  const gap = Math.floor((h - n * SKETCH_BOARD) * 10 / (n + 1)) / 10;
+  const shelf = wardrobeShelfThickness(design);
+  const gap = Math.floor((h - n * shelf) * 10 / (n + 1)) / 10;
   return Array.from({ length: n }, (_, k) => {
-    const y = mm(local.y0 + (k + 1) * gap + k * SKETCH_BOARD), top = k === n - 1 ? local.y1 : mm(y + SKETCH_BOARD + gap);
+    const y = mm(local.y0 + (k + 1) * gap + k * shelf), top = k === n - 1 ? local.y1 : mm(y + shelf + gap);
     return { ...rules.newItem(kind, mm(top - y)), ...place, y };
   });
 }
@@ -97,7 +99,7 @@ export function addFitting(design: EditorDesign, cell: SketchCell, size: { reado
   const rules = sketchGeometry(design), def = fitting(kind);
   if (!def) return { message: 'That fitting is not in the catalogue.' };
   if (!rules.itemFeasible(kind, size.w)) return { message: `${def.name} needs ${def.minWidth} cm of width and ${def.minDepth} cm of depth.` };
-  const items = fittingsIn(design, cell, size), top = Math.max(keptReach({ ...cell, items }).top, 0);
+  const items = fittingsIn(design, cell, size), top = Math.max(keptReach({ ...cell, items }, wardrobePanelThickness(design), wardrobeShelfThickness(design)).top, 0);
   const free = mm(size.h - top), least = rules.effectiveMin(kind);
   if (free < least - 1e-6) {
     const left = free > .05 ? `only ${free} cm is free here` : 'nothing is free here';

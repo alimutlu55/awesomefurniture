@@ -2,8 +2,7 @@ import { ventilationGrille } from '../kitchen/ventilation';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { PANEL } from '../wardrobe/catalog.js';
-import { plinthOf } from '../wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { type Item, type Line, type P, line, mm, note, rect } from './drawing';
 import { type Front, piecefronts } from './fronts';
@@ -60,9 +59,9 @@ export function pieceFront(p: PlacedPiece, left: number, { inside: showInside = 
   out.push({ kind: 'line', stroke: 'outline', closed: true, points: [at(0, 0), at(d.w, 0), ...top.slice().reverse().map(q => at(q.x, q.y))] });
   const plinth = plinthOf(d);
   if (plinth > 0) out.push(line(at(0, plinth), at(d.w, plinth), 'thin'));
-  const { fronts, inside, covered } = piecefronts(d, faceWidths), behind = covered || fronts.length > 0;
+  const { fronts, inside, covered } = piecefronts(d, faceWidths), behind = covered || fronts.length > 0, stock = wardrobePanelThickness(d);
   for (const b of showInside ? inside : []) {
-    const y1 = Math.min(b.y1, under((b.x0 + b.x1) / 2) - PANEL), stroke = behind ? 'hidden' : b.kind === 'rail' ? 'centre' : 'thin';
+    const y1 = Math.min(b.y1, under((b.x0 + b.x1) / 2) - stock), stroke = behind ? 'hidden' : b.kind === 'rail' ? 'centre' : 'thin';
     // Behind the fronts each outline stands a little in, so two dashed edges never merge into what reads as a solid one.
     const k = behind && b.kind === 'box' ? Math.min(INSET, (b.x1 - b.x0) / 4, (y1 - b.y0) / 4) : 0;
     out.push(b.kind === 'box' ? rect(mm(left + b.x0 + k), mm(p.y + b.y0 + k), mm(left + b.x1 - k), mm(p.y + y1 - k), stroke) : line(at(b.x0 + 2, b.y0), at(b.x1 - 2, b.y0), stroke));
