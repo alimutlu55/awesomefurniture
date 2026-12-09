@@ -137,7 +137,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
             return;
         }
         const f = rules.free(getDesign().sel);
-        if (f < mn && addUnderSlope(k)) return;
+        if (f < mn && addUnderSlope(k, drawerStock.state)) return;
         if (f < mn) {
             const g = rules.edgeGap(k);
             if (g) {
@@ -161,11 +161,12 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
     }
     /** On top of the stack under a sloped top: the fitting spans the bay and is
      * cut to the angle, keeping the tallest working core that fits. */
-    function addUnderSlope(k: ItemKind) {
+    function addUnderSlope(k: ItemKind, drawerState?: import('../projects/editor-scene').EditorState) {
         const i = getDesign().sel, m = MODS[k], mn = rules.effectiveMin(k), y = rules.used(i), bw = rules.widths()[i]!;
         for (let h = Math.max(m.h, mn); h >= mn - .01; h = Math.round((h - .5) * 10) / 10) {
             if (!rules.itemFit(i, { x0: 0, x1: bw, relY0: y, relY1: y + h }, rules.newItem(k, h))) continue;
             run(() => {
+                if (drawerState && drawerState !== getDesign()) Object.assign(getDesign(), { materials: drawerState.materials, construction: drawerState.construction });
                 getDesign().secs[i]!.push({ ...rules.newItem(k, h), y });
                 getDesign().item = getDesign().secs[i]!.length - 1;
             });
@@ -291,19 +292,18 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
         const it = getDesign().secs[i]!?.[j]!;
         if (!it) return false;
         if (edit.kind) {
+            const drawerStock = resolveDrawerStockForFitting(getDesign(), edit.kind);
+            if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return false; }
             const m = MODS[edit.kind], f = it.h + rules.itemFreeAbove(i, j), mn = rules.effectiveMin(edit.kind), nh = Math.min(Math.max(m.h, mn), f);
             if (nh < mn || !rules.itemFeasible(edit.kind, rules.itemGeom(i, j)!.w)) {
-                if (nh < mn && rules.itemFeasible(edit.kind, rules.widths()[i]!) && rules.splitFor(edit.kind)) {
-                    return false;
-                }
+                if (nh < mn && rules.itemFeasible(edit.kind, rules.widths()[i]!) && rules.splitFor(edit.kind)) return false;
                 effects.report(m.n + ' does not fit the space or clearance, around the current items');
                 return false;
             }
             run(() => {
+                if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
                 Object.assign(it, rules.newItem(edit.kind, nh));
-                if (it.w && it.w < rules.itemMinW(it)) {
-                    delete it.w;
-                }
+                if (it.w && it.w < rules.itemMinW(it)) delete it.w;
                 it.front = !!rules.newItem(edit.kind, nh).front;
             });
             return true;

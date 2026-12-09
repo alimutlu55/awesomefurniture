@@ -1,3 +1,4 @@
+import { resolveDrawerStockForItems } from './board-finish-command';
 import { planSectionChange,sectionChangeKey } from './section-change-plan';
 import type { SectionChangePlan } from './section-change-plan';
 import type { PlannerProposal } from '../../domain/planner/wardrobe-planner';
@@ -24,6 +25,9 @@ export function createLayoutCommands({ getDesign, effects, rules }: Ports) {
             fixedSections: [{ width: rules.widths()[i]!, items: pinned }], fixedDividers: boards };
         const proposal = selectStorageLayouts(scoped)[0];
         if (!proposal) { effects.report('This bay cannot fit the current storage requirements'); return; }
+        const drawerStock = resolveDrawerStockForItems(getDesign(), proposal.sections[0]!.items);
+        if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
+        if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
         getDesign().secs[i] = structuredClone(proposal.sections[0]!.items);
         getDesign().dividers = getDesign().dividers.filter(d => d.i !== i).concat(proposal.dividers.map(d => ({ ...d, i })));
         getDesign().space = null;
@@ -31,7 +35,10 @@ export function createLayoutCommands({ getDesign, effects, rules }: Ports) {
         getDesign().profile.engaged = true;
     }
     function applyProposal(p: PlannerProposal,selected=0) {
+        const drawerStock = resolveDrawerStockForItems(getDesign(), p.sections.flatMap(s => s.items));
+        if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         effects.checkpoint();
+        if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
         // An idea planned for the wardrobe's own bays keeps their exact weights, so steps anchored to
         // bay boundaries do not shift by floating-point noise.
         const current = rules.widths(), sameBays = p.sections.length === getDesign().n && p.sections.every((s, i) => Math.abs(s.width - current[i]!) < .01);

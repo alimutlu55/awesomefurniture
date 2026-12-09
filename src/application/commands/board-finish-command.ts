@@ -71,3 +71,9 @@ export function resolveDrawerStockForFitting(design: EditorState, kind: string):
   if (check.ok === false) return { ok: false, message: check.message };
   return { ok: true, state: check.value };
 }
+
+/** Validate drawer stock when replacing a section or applying a layout proposal that may introduce drawers. */
+export function resolveDrawerStockForItems(design: EditorState, items: readonly { readonly k: string }[]): BoardDecorCommandResult {
+  const drawer = items.find(it => isDrawerBoxFitting(it.k));
+  return drawer ? resolveDrawerStockForFitting(design, drawer.k) : { ok: true, state: design };
+}
