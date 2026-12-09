@@ -7,9 +7,10 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createKitchenCover, createKitchenDesign, kitchenPreset } from '../../domain/kitchen/kitchen-design';
 import { isFixture, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
-import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, stackedPose, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
+import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
+import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { fitting } from '../../domain/wardrobe/fittings';
+import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { roomHeight, wallLine } from '../../domain/studio/studio';
@@ -51,29 +52,12 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     return [...getScene().wardrobes].reverse().find(isKitchenUnit) ?? null;
   }
 
-  const unitsAt = (y: number) => getScene().wardrobes.filter(c => isKitchenUnit(c) && (y < .5 ? Math.abs(c.y || 0) < .5 : (c.y || 0) >= .5));
   /** The run a unit stands in, left to right. */
   const runOf = (unit: EditorCabinet) => runOfUnit(getScene().wardrobes, unit) as EditorCabinet[];
 
-  /** Spots at the two ends of the run a unit stands in: after its right end first. */
-  function besideRun(unit: EditorCabinet, cabinet: EditorCabinet, y: number): Pose[] {
-    const run = runOf(unit);
-    return [besidePanel(run[run.length - 1]!, cabinet, 1, y), besidePanel(run[0]!, cabinet, -1, y)];
-  }
-
-  /** Where a new unit can stand next to `anchor`: a wall unit over it (or over its run) first, then along the
-   * units already at its own height; a floor unit at the end of the anchor's run. */
   function placeNear(anchor: EditorCabinet, cabinet: EditorCabinet): EditorCabinet | null {
-    const y = kitchenUnit(cabinet.state.unit).elevation, spots: Pose[] = [];
-    if (Math.abs((anchor.y || 0) - y) > .5) {
-      for (const c of [anchor, ...runOf(anchor)]) spots.push(stackedPose(c, cabinet.state.d, y));
-      for (const c of unitsAt(y).reverse()) spots.push(...besideRun(c as EditorCabinet, cabinet, y));
-    } else spots.push(...besideRun(anchor, cabinet, y));
-    for (const spot of spots) {
-      const candidate = at(cabinet, spot);
-      if (fits(candidate)) return candidate;
-    }
-    return null;
+    const scene = getScene();
+    return pieceOf(cabinet).placeNear(roomOf(scene.studio, scene.wardrobes), cabinet, anchor, fits);
   }
 
   function add(cabinet: EditorCabinet): EditorCabinet {
@@ -132,9 +116,9 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       return keep(local ?? placeAlone(structuredClone(fresh), spot) ?? near ?? placeAlone(fresh), preset.name);
     },
 
-    /** A copy of the selected unit beside it, with its appliances turned into plain storage. */
-    duplicateKitchenUnit(): EditorCabinet | null {
-      const original = active();
+    /** A copy of the selected unit beside it, including its appliances and front settings. */
+    duplicateKitchenUnit(idToCopy = getScene().activeWardrobe): EditorCabinet | null {
+      const original = getScene().wardrobes.find(unit => unit.id === idToCopy);
       if (!original || !isKitchenUnit(original)) return null;
       const id = getScene().nextWardrobeId, state = copyOf(original);
       const copy: EditorCabinet = { ...structuredClone(original), id, name: named(state.unit, id), state };
@@ -171,6 +155,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     /**
      * Extends the selected unit's run by one step on `side` (what clicking the `+` grip does):
      * 1. If a full-width copy fits and its front is not blocked by a perpendicular kitchen run, places that copy.
+     *    An appliance unit requires this full-width copy; it never becomes a different cabinet to fill a gap.
      * 2. If at least 30 cm is free in front of any perpendicular run, fits a narrower cabinet (`30..w cm`) into that space.
      * 3. Otherwise, if at least 5 cm is free (either a narrow end-of-run gap `< 30 cm` or a dead corner pocket behind a
      *    perpendicular kitchen run), fits a flush Corner / Filler cover (`createKitchenCover`) that carries the continuous
@@ -210,6 +195,10 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       };
       if (fitsWidth(original.state.w) && !blockedInFront(original.state.w)) {
         return this.arrayKitchenUnit(1, side, recordHistory) ? scene.wardrobes[scene.wardrobes.length - 1]! : null;
+      }
+      if (original.state.secs.some(items => items.some(item => hasTrait(item.k, 'appliance')))) {
+        report('There is no room for an identical appliance cabinet on this side.');
+        return null;
       }
       let clearW = 0, unblockedW = 0, pocketW = 0;
       const maxSearch = Math.max(original.state.w, 65);

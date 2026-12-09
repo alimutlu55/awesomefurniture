@@ -85,7 +85,9 @@ export async function generateFavicons(publicDir = resolve('public')) {
       name: 'FurniDraw',
       short_name: 'FurniDraw',
       description: 'Online 3D Furniture Designer for Wardrobes & Kitchens',
-      start_url: '/',
+      // Opened from a home screen, the app goes straight to the person's work; `id` keeps earlier installs the same app.
+      id: '/',
+      start_url: '/editor.html',
       display: 'standalone',
       background_color: '#f7f6f2',
       theme_color: '#f7f6f2',
@@ -93,6 +95,7 @@ export async function generateFavicons(publicDir = resolve('public')) {
         { src: '/favicon-192x192.png', sizes: '192x192', type: 'image/png' },
         { src: '/favicon-512x512.png', sizes: '512x512', type: 'image/png' },
       ],
+      shortcuts: [{ name: 'Your designs', url: '/editor.html?view=designs', icons: [{ src: '/favicon-192x192.png', sizes: '192x192', type: 'image/png' }] }],
     };
     await writeFile(resolve(publicDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     console.log('Generated favicon stack (ICO, SVG, 48x48, 96x96, 180x180, 192x192, 512x512, manifest.json)');

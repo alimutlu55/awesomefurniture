@@ -39,7 +39,8 @@ test('engine fixes · splitting the bay keeps its layout on both sides and clear
   const blocking = (): EngineFinding[] => service.current()!.evaluation.findings.filter(f => f.severity === 'blocking');
   const span = blocking().find(f => f.id.includes('shelf-span'))!, fix = span.fixes.find(f => f.action.kind === 'split-bay')!;
   const ok = applyFix(fix.action, { scene: () => s, select: id => { s.activeWardrobe = id; }, splitSelectedBay: () => commands.splitBay(),
-    setConstruction: () => assert.fail('not this fix') });
+    setConstruction: () => assert.fail('not this fix'), setBayWidths: () => assert.fail('not this fix'), setSliding: () => assert.fail('not this fix'),
+    raiseItem: () => assert.fail('not this fix') });
   assert.ok(ok);
   assert.equal(active().n, 2, 'the bay is split in two');
   assert.deepEqual(active().secs.slice(0, 2).map(b => b.map(it => it.k)), [['shelf', 'shelf', 'short'], ['shelf', 'shelf', 'short']], 'each half keeps the layout');
@@ -50,7 +51,8 @@ test('engine fixes · splitting the bay keeps its layout on both sides and clear
 
 test('engine fixes · a fix for a piece that is gone does nothing', () => {
   const s = scene();
-  assert.equal(applyFix({ kind: 'split-bay', piece: 99, bay: 0 }, { scene: () => s, select: () => assert.fail(), splitSelectedBay: () => assert.fail(), setConstruction: () => assert.fail() }), false);
+  assert.equal(applyFix({ kind: 'split-bay', piece: 99, bay: 0 }, { scene: () => s, select: () => assert.fail(), splitSelectedBay: () => assert.fail(), setConstruction: () => assert.fail(),
+    setBayWidths: () => assert.fail(), setSliding: () => assert.fail(), raiseItem: () => assert.fail() }), false);
 });
 
 test('scene diff · says what changed in a carpenter\'s words', () => {

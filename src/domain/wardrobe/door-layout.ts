@@ -1,12 +1,15 @@
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
-import { PANEL, PLINTH } from './catalog.js';
+import { PLINTH } from './catalog.js';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
-import { DOOR, fittingDepth, backFaceOf } from './carcass';
+import { DOOR, fittingDepth, backFaceOf, dividerBoardRect, interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
-import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts } from './front-styles';
+import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from './front-styles';
+import { handleOnEdge, resolveLeafHandle } from './handles';
 import type { HingeKind } from './hinges';
+import { groupOpenings, type OpeningGroup } from './door-groups';
+import { slides, slidingDepth } from './sliding-doors';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
@@ -21,12 +24,16 @@ export const leafDecorId = (design: Pick<EditorDesign, 'materials'>, leaf: { rea
  * it; it hangs on clamp hinges. */
 export const leafGlass = (design: Pick<EditorDesign, 'materials' | 'doors'>, leaf: { readonly decorId?: string | undefined }) =>
   design.doors === 'glass' || getDecor(leafDecorId(design, leaf)).category === 'glass_mirror';
-/** A leaf's thickness: its own decor's, else the cabinet's doors'. Cm. */
-export const leafThickness = (design: Pick<EditorDesign, 'materials' | 'doors'>, leaf: { readonly decorId?: string | undefined }) =>
-  leaf.decorId ? getDecor(leaf.decorId).thicknessMm / 10 : doorThickness(design);
-
-export const doorThickness = (design: Pick<EditorDesign, 'materials' | 'doors'>) =>
-  design.materials && (design.doors !== 'glass' || getDecor(design.materials.frontDecorId).category === 'glass_mirror') ? getDecor(design.materials.frontDecorId).thicknessMm / 10 : DOOR.thickness;
+type DoorStock = Pick<EditorDesign, 'materials' | 'doors'> & PanelStockDesign;
+/** Glass keeps the thickness of the glazing stock. Wooden leaves take the cabinet stock if one was specified. */
+export function leafThickness(design: DoorStock, leaf: { readonly decorId?: string | undefined }): number {
+  const chosen = design.product !== 'kitchen' && design.construction?.panelThicknessMm !== undefined && !leafGlass(design, leaf);
+  if (chosen) return wardrobePanelThickness(design);
+  return leaf.decorId ? getDecor(leaf.decorId).thicknessMm / 10
+    : design.materials && (design.doors !== 'glass' || getDecor(design.materials.frontDecorId).category === 'glass_mirror')
+      ? getDecor(design.materials.frontDecorId).thicknessMm / 10 : DOOR.thickness;
+}
+export const doorThickness = (design: DoorStock) => leafThickness(design, {});
 
 /** How a cabinet's door leaves sit on it, from its fronts' overlay and reveal (front-styles.ts). Centimetres. */
 export interface DoorFit {
@@ -39,26 +46,35 @@ export interface DoorFit {
     /** How far a leaf's middle stands in front of the carcass's front edges (behind them when negative). */
     readonly standoff: number;
     /** Depth the closed leaves take from inside the carcass: shelves, fittings and drawer fronts stop this much further
-     * back. Only inset leaves take any. */
+     * back. Inset leaves take their thickness; sliding doors their tracks (sliding-doors.ts slidingDepth). */
     readonly inside: number;
+    /** Depth partitions between bays stop short of the front: sliding doors run past them. */
+    readonly partitions: number;
 }
-export function doorFit(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'>): DoorFit {
+export function doorFit(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }): DoorFit {
     const fronts = resolveFronts(design), overlay = frontOverlay(fronts.overlay)!, t = doorThickness(design);
+    if (slides(design)) {
+        const track = slidingDepth({ ...design, w: design.w ?? 200 });
+        return { reveal: fronts.reveal / 10, inset: false, showing: 0, standoff: -track / 2, inside: track, partitions: track };
+    }
     const inset = overlay.inset && design.doors !== 'none' && design.product !== 'kitchen';
-    return { reveal: fronts.reveal / 10, inset, showing: inset ? PANEL : PANEL * (1 - overlay.cover),
-        standoff: inset ? -t / 2 : DOOR.standoff, inside: inset ? t : 0 };
+    const stock = wardrobePanelThickness(design);
+    return { reveal: fronts.reveal / 10, inset, showing: inset ? stock : stock * (1 - overlay.cover),
+        standoff: inset ? -t / 2 : Math.max(DOOR.standoff, t / 2 + DOOR.gap), inside: inset ? t : 0, partitions: 0 };
 }
 /** Depth a design's closed doors take from inside its carcass (see DoorFit.inside). */
-export const frontInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product'>) => doorFit(design).inside;
+export const frontInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => doorFit(design).inside;
+/** Depth partitions between bays stop behind the front: a sliding door's tracks (see DoorFit.partitions). */
+export const partitionInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => doorFit(design).partitions;
 /** The depth shelves and fittings may use in a design: behind the carcass front, and behind inset doors. */
-export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'doors' | 'fronts' | 'product' | 'construction'>) => fittingDepth(design.d, frontInside(design), backFaceOf(design));
+export const fittingDepthOf = (design: Pick<EditorDesign, 'd' | 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => fittingDepth(design.d, frontInside(design), backFaceOf(design));
 
 /** A door leaf's top edge between x0 and x1 (from the left outer face), left to right: one reveal under the outer top
  * plus any board an overlay leaves showing, or for an inset leaf one reveal under the top boards' underside. It follows a
  * sloped or stepped top. */
 export function doorTop(design: EditorDesign, x0: number, x1: number): { x: number; y: number }[] {
     const fit = doorFit(design), shape = resolveShape(design);
-    return fit.inset ? ceilingPolyline(ceilingPieces(shape), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
+    return fit.inset ? ceilingPolyline(ceilingPieces(shape, wardrobePanelThickness(design)), x0, x1).map(p => ({ x: p.x, y: p.y - fit.reveal }))
         : outerPolyline(shape, x0, x1).map(p => ({ x: p.x, y: p.y - fit.showing - fit.reveal }));
 }
 
@@ -68,13 +84,15 @@ export interface DoorArea { x0: number; x1: number; y0: number; y1: number }
 /** A door opening: its bay (from the left) and row (its place in the bay, from the bottom, then from the left). */
 export interface DoorOpening extends DoorArea { bay: number; row: number }
 /** One leaf hung in an opening: which of how many it is (from the left), and the side it hinges on. */
-export interface DoorLeaf extends DoorOpening { leaf: number; of: number; hinge: 'left' | 'right'; hingeKind?: HingeKind | undefined; decorId?: string | undefined }
+export interface DoorLeaf extends DoorOpening { leaf: number; of: number; hinge: 'left' | 'right'; hingeKind?: HingeKind | undefined; decorId?: string | undefined; style?: FrontStyle | undefined; handle?: LeafHandleOverride | undefined }
 export type DoorHang = 'auto' | 'left' | 'right';
 
 /** Which side a wardrobe door leaf hinges on: the cabinet's chosen hang ('left' puts the handle on the right;
- * 'right' on the left), or by default the side nearer the wardrobe's end so handles meet towards the middle. */
-export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'>, design: Pick<EditorDesign, 'w' | 'doorHang'>): 'left' | 'right' {
+ * 'right' on the left), paired handle-to-handle (L, R, L, R) on even multi-bay wardrobes so no handle sits beside
+ * a neighbour's hinge, or otherwise the side nearer the wardrobe's end. */
+export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'> & { readonly bay?: number | undefined }, design: Pick<EditorDesign, 'w' | 'doorHang'>, bayCount?: number): 'left' | 'right' {
     if (design.doorHang === 'left' || design.doorHang === 'right') return design.doorHang;
+    if (bayCount && bayCount >= 4 && bayCount % 2 === 0 && area.bay !== undefined) return area.bay % 2 === 0 ? 'left' : 'right';
     return (area.x0 + area.x1) / 2 <= design.w / 2 ? 'left' : 'right';
 }
 
@@ -83,45 +101,45 @@ export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'>, design: Pick<Ed
  * Clear bounds follow board faces; front bounds meet at board centre lines (partitions between bays included) and
  * stop half a reveal inside the outer faces. */
 export function cabinetDoorAreas(design: EditorDesign, widths: readonly number[]): DoorOpening[] {
-    const pieces = ceilingPieces(resolveShape(design)), result: DoorOpening[] = [], fit = doorFit(design);
+    const stock = wardrobePanelThickness(design), floor = interiorFloorOf(design);
+    const pieces = ceilingPieces(resolveShape(design), stock), result: DoorOpening[] = [], fit = doorFit(design);
     // Where a leaf edge stands from a board: inside an outer face by what the overlay leaves showing and half a reveal
     // (a whole reveal from an inset leaf to the board); either side of a board between two leaves by half a reveal from
     // its centre line (a whole reveal from its face when inset).
-    const outer = fit.showing + (fit.inset ? fit.reveal : fit.reveal / 2), seam = fit.inset ? PANEL / 2 + fit.reveal : fit.reveal / 2;
-    let origin = PANEL;
+    const outer = fit.showing + (fit.inset ? fit.reveal : fit.reveal / 2), seam = fit.inset ? stock / 2 + fit.reveal : fit.reveal / 2;
+    let origin = stock;
     widths.forEach((width, section) => {
         const boards = design.dividers.filter(d => d.i === section), bay: DoorArea[] = [];
         type Clear = { x0: number; x1: number; y0: number; y1: number };
         const visit = (clear: Clear, front: DoorArea, remaining: typeof boards): void => {
             const index = remaining.findIndex(d => {
+                const r = dividerBoardRect(design, d);
                 if (d.orientation === 'horizontal') {
-                    return d.y !== undefined && d.x0 !== undefined && d.x1 !== undefined
-                        && d.x0 <= clear.x0 + .02 && d.x1 >= clear.x1 - .02
-                        && d.y - PANEL / 2 > clear.y0 + .02
-                        && d.y + PANEL / 2 < Math.min(clear.y1, ceilingMin(pieces, origin + clear.x0, origin + clear.x1) - PLINTH - PANEL) - .02;
+                    const roof = ceilingMin(pieces, origin + clear.x0, origin + clear.x1) - floor;
+                    return r.x0 <= clear.x0 + .02 && r.x1 >= clear.x1 - .02
+                        && r.y0 > clear.y0 + .02 && r.y1 < Math.min(clear.y1, roof) - .02;
                 }
-                if (d.x === undefined || d.y0 === undefined || d.y1 === undefined) return false;
-                const roof = ceilingMin(pieces, origin + d.x - PANEL / 2, origin + d.x + PANEL / 2) - PLINTH - PANEL;
-                return d.x - PANEL / 2 > clear.x0 + .02 && d.x + PANEL / 2 < clear.x1 - .02
-                    && d.y0 <= clear.y0 + .02 && (d.want ?? d.y1) >= Math.min(clear.y1, roof) - .02;
+                const roof = ceilingMin(pieces, origin + r.x0, origin + r.x1) - floor;
+                return r.x0 > clear.x0 + .02 && r.x1 < clear.x1 - .02
+                    && r.y0 <= clear.y0 + .02 && (d.want ?? d.y1!) >= Math.min(clear.y1, roof) - .02;
             });
             if (index < 0) { bay.push(front); return; }
-            const board = remaining[index]!, rest = remaining.filter((_, i) => i !== index);
+            const board = remaining[index]!, rest = remaining.filter((_, i) => i !== index), r = dividerBoardRect(design, board);
             if (board.orientation === 'vertical') {
-                const x = board.x!, at = origin + x;
-                visit({ ...clear, x1: x - PANEL / 2 }, { ...front, x1: at - seam }, rest);
-                visit({ ...clear, x0: x + PANEL / 2 }, { ...front, x0: at + seam }, rest);
+                const at = origin + board.x!, offset = fit.inset ? (r.x1 - r.x0) / 2 + fit.reveal : seam;
+                visit({ ...clear, x1: r.x0 }, { ...front, x1: at - offset }, rest);
+                visit({ ...clear, x0: r.x1 }, { ...front, x0: at + offset }, rest);
             } else {
-                const y = board.y!, at = PLINTH + PANEL + y;
-                visit({ ...clear, y1: y - PANEL / 2 }, { ...front, y1: at - seam }, rest);
-                visit({ ...clear, y0: y + PANEL / 2 }, { ...front, y0: at + seam }, rest);
+                const at = floor + (r.y0 + r.y1) / 2, offset = fit.inset ? (r.y1 - r.y0) / 2 + fit.reveal : seam;
+                visit({ ...clear, y1: r.y0 }, { ...front, y1: at - offset }, rest);
+                visit({ ...clear, y0: r.y1 }, { ...front, y0: at + offset }, rest);
             }
         };
         // A leaf covers the outer sides (as its overlay says) and half of each partition: neighbours meet on its centre line.
-        const x0 = section === 0 ? outer : origin - PANEL / 2 + seam, x1 = section === widths.length - 1 ? origin + width + PANEL - outer : origin + width + PANEL / 2 - seam;
+        const x0 = section === 0 ? outer : origin - stock / 2 + seam, x1 = section === widths.length - 1 ? origin + width + stock - outer : origin + width + stock / 2 - seam;
         visit({ x0: 0, x1: width, y0: 0, y1: Infinity }, { x0, x1, y0: PLINTH + fit.showing + fit.reveal, y1: Infinity }, boards);
         bay.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).forEach((area, row) => result.push({ ...area, bay: section, row }));
-        origin += width + PANEL;
+        origin += width + stock;
     });
     return result;
 }
@@ -135,20 +153,52 @@ export function autoLeafCount(width: number, reveal: number): number {
     return n;
 }
 
-/** The leaves hung in a cabinet's door openings: each opening split into its leaf count (set per opening in its fronts,
- * else automatic), equal leaves a reveal apart. A single leaf hinges as set, or as the cabinet hangs its doors
- * (doorHingeSide); a pair hinges outward and meets in the middle, so the handles meet there too. */
+/** A door as the person shaped it: one opening or several joined (door-groups.ts), named by its first opening, with the
+ * number of leaves it is hung with (0: left open). */
+export interface CabinetDoor extends OpeningGroup<DoorOpening> { readonly of: number }
+
+/** The leaves a door is hung with: none on a cabinet without doors; its first opening's own count, else none when the cabinet's spaces start open, else
+ * the fewest that hang true (autoLeafCount). */
+export function doorLeafCount(design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'>, door: Pick<DoorOpening, 'bay' | 'row' | 'x0' | 'x1'>): number {
+    // Sliding doors run across the whole front: no opening hangs a door of its own (sliding-doors.ts).
+    if (design.doors === 'none' || slides(design)) return 0;
+    const fronts = resolveFronts(design), set = fronts.leaves[leafKey(door.bay, door.row)]?.leaves;
+    return set ?? (fronts.openByDefault ? 0 : autoLeafCount(door.x1 - door.x0, doorFit(design).reveal));
+}
+
+/** A cabinet's doors: its openings, joined as its fronts say, each with its leaf count. Open ones (0 leaves) included. */
+export function cabinetDoors(design: EditorDesign, widths: readonly number[]): CabinetDoor[] {
+    return groupOpenings(cabinetDoorAreas(design, widths), resolveFronts(design).leaves).map(g => ({ ...g, of: doorLeafCount(design, g) }));
+}
+
+/** The leaves hung in a cabinet's doors: each door (one opening, or several joined) split into its leaf count, equal
+ * leaves a reveal apart. A single leaf hinges as set, or as the cabinet hangs its doors (doorHingeSide); a pair hinges
+ * outward and meets in the middle, so the handles meet there too. A leaf is named by its door's first opening. */
 export function cabinetDoorLeaves(design: EditorDesign, widths: readonly number[]): DoorLeaf[] {
-    const fit = doorFit(design), { leaves: settings } = resolveFronts(design);
-    return cabinetDoorAreas(design, widths).flatMap(opening => {
-        const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0;
-        const of = settings[key]?.leaves ?? autoLeafCount(width, fit.reveal), each = (width - (of - 1) * fit.reveal) / of;
+    const fit = doorFit(design), { leaves: settings } = resolveFronts(design), materials = resolveMaterials(design);
+    const auto = design.doorHang !== 'left' && design.doorHang !== 'right';
+    const leaves = cabinetDoors(design, widths).flatMap(({ openings: _covered, of, ...opening }) => {
+        const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0, each = (width - (of - 1) * fit.reveal) / of;
         return Array.from({ length: of }, (_, leaf): DoorLeaf => {
             const x0 = opening.x0 + leaf * (each + fit.reveal), x1 = leaf === of - 1 ? opening.x1 : x0 + each;
-            const set = settings[leafKey(opening.bay, opening.row, leaf)]?.hinge ?? (of === 1 ? settings[key]?.hinge : undefined);
-            const hinge = set ?? (of === 1 ? doorHingeSide(opening, design) : leaf < of / 2 ? 'left' : 'right');
+            // Only a single-leaf opening has uprights on both edges; in a 2-door pair each leaf can only hinge on its outer upright.
+            const set = of === 1 ? (settings[leafKey(opening.bay, opening.row, leaf)]?.hinge ?? settings[key]?.hinge) : undefined;
+            const hinge = set ?? (of === 1 ? doorHingeSide(opening, design, widths.length) : leaf < of / 2 ? 'left' : 'right');
             const own = settings[leafKey(opening.bay, opening.row, leaf)], hingeKind = own?.hingeKind ?? settings[key]?.hingeKind, decorId = own?.decor ?? settings[key]?.decor;
-            return { ...opening, x0, x1, leaf, of, hinge, ...(hingeKind ? { hingeKind } : {}), ...(decorId ? { decorId } : {}) };
+            const style = own?.style ?? settings[key]?.style, handle = own?.handle ?? settings[key]?.handle;
+            return { ...opening, x0, x1, leaf, of, hinge, ...(hingeKind ? { hingeKind } : {}), ...(decorId ? { decorId } : {}), ...(style ? { style } : {}), ...(handle ? { handle } : {}) };
         });
+    });
+    // If an auto-hinged single-leaf door has a projecting edge/profile pull whose handle edge sits right beside
+    // a neighbouring door's hinge (e.g. Bay 0 next to a 2-door Bay 1), flip it hinge-to-hinge so the neighbour opens freely.
+    if (!auto) return leaves;
+    return leaves.map(l => {
+        const key = leafKey(l.bay, l.row), lkey = leafKey(l.bay, l.row, l.leaf);
+        if (l.of !== 1 || settings[lkey]?.hinge || settings[key]?.hinge) return l;
+        const h = resolveLeafHandle(materials, l.handle);
+        if (h.none || !handleOnEdge(h.kind)) return l;
+        const handleX = l.hinge === 'left' ? l.x1 : l.x0, otherX = l.hinge === 'left' ? l.x0 : l.x1;
+        const hitsHinge = (x: number) => leaves.some(o => o !== l && o.y0 < l.y1 && o.y1 > l.y0 && Math.abs((o.hinge === 'left' ? o.x0 : o.x1) - x) < 1.5);
+        return hitsHinge(handleX) && !hitsHinge(otherX) ? { ...l, hinge: l.hinge === 'left' ? 'right' : 'left' } : l;
     });
 }

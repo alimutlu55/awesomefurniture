@@ -4,7 +4,7 @@ import { selectStorageLayouts } from './selection-planner';
 import { dailyStorageQuality } from './daily-storage-composer';
 import { reportShelfPossessions } from './possession-report';
 import { MODS, PANEL, PLINTH } from '../wardrobe/catalog.js';
-import { hasTrait } from '../wardrobe/fittings';
+import { hasTrait, plannerMin } from '../wardrobe/fittings';
 const round=(n:number)=>Math.round(n*100)/100;
 const copy=(sections:readonly PlannerSection[])=>sections.map(s=>({...s,items:s.items.map(it=>({...it}))}));
 const upper=(s:PlannerSection)=>s.items.findIndex(it=>it.k==='seasonal');
@@ -29,7 +29,7 @@ export function coordinateUpperStorage(sections:readonly PlannerSection[],cfg:Pl
    for(const i of indices){
     if(Math.abs(delta)<.02)break;
     const it=section.items[i]!,limits=MODS[it.k];
-    const minimum=it.k==='long'?planner.longMin(Number(cfg.longDrop??160)):limits.mn;
+    const minimum=it.k==='long'?planner.longMin(Number(cfg.longDrop??160)):plannerMin(it.k);
     const change=delta<0?Math.max(delta,minimum-it.h):Math.min(delta,limits.mx-it.h);
     it.h=round(it.h+change);delta=round(delta-change);
    }

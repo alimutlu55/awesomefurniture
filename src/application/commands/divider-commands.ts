@@ -1,5 +1,5 @@
 import { PANEL as T } from '../../domain/wardrobe/catalog.js';
-import { plinthOf } from '../../domain/wardrobe/carcass';
+import { interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'selectionChanged' | 'milestone' | 'closeInspector'>;
@@ -35,7 +35,9 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         const horizontal = d.orientation === 'horizontal', key = horizontal ? 'y' : 'x', start = d[key];
         if (start === undefined)
             return false;
-        const lo = T / 2, hi = (horizontal ? rules.ceilingTop(d.i, 0, rules.widths()[d.i]!) : rules.widths()[d.i]!) - T / 2, end = Math.max(lo, Math.min(hi, value));
+        const width = rules.widths()[d.i]!, thickness = wardrobeDividerThickness(getDesign(), d), lo = horizontal ? T / 2 : thickness / 2;
+        const hi = horizontal ? rules.ceilingTop(d.i, 0, width) - thickness + lo : width - lo;
+        const end = Math.max(lo, Math.min(hi, value));
         // Step by centimetres so nothing is jumped over; the last step is found exactly by halving.
         const steps = Math.max(1, Math.ceil(Math.abs(end - start)));
         let last = start, plan: ReturnType<typeof planMove> = null;
@@ -47,10 +49,14 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
                     const mid = (low + high) / 2, m = planMove(index, mid);
                     if (m) { low = mid; plan = m; } else high = mid;
                 }
-                // Stopped against something: settle exactly onto its face (the halving lands a hair short).
+                // Stopped against something: settle exactly onto its face (the halving lands a hair short),
+                // else on the last whole millimetre before it, so a board never stands between millimetres.
                 const flush = Math.round(low * 10) / 10, m = Math.abs(flush - low) < .02 ? planMove(index, flush) : null;
+                const dir = Math.sign(end - start), back = (dir > 0 ? Math.floor(low * 10 + 1e-6) : Math.ceil(low * 10 - 1e-6)) / 10;
+                const whole = !m && (back - start) * dir > 0 ? planMove(index, back) : null;
                 if (m) plan = m;
-                last = m ? flush : low;
+                else if (whole) plan = whole;
+                last = m ? flush : whole ? back : low;
                 break;
             }
             last = v;
@@ -104,24 +110,26 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         if (!m) {
             return false;
         }
-        return !!moveDividerTo(index, side === 'before' ? m.low + value + T / 2 : m.high - value - T / 2);
+        const beforeOffset = m.hor ? T / 2 : m.width / 2, afterOffset = m.hor ? m.height - T / 2 : m.width / 2;
+        return !!moveDividerTo(index, side === 'before' ? m.low + value + beforeOffset : m.high - value - afterOffset);
     }
     function addSpaceDivider() {
         const i = getDesign().sel, space = rules.sectionSpaceMeasurements(i);
         if (space.x0 === undefined || space.x1 === undefined)
             return;
-        if ((space.w - T) / 2 < 25) {
+        const stock = wardrobePanelThickness(getDesign()), floor = interiorFloorOf(getDesign());
+        if ((space.w - stock) / 2 < 25) {
             effects.report('This space is too narrow for a divider');
             return;
         }
         // A new divider starts at the most the slope allows above its position.
-        const d = rules.clampDivider({ i, orientation: ('vertical' as const), x: (space.x0! + space.x1!) / 2, y0: space.y0 - plinthOf(getDesign()) - T, y1: space.y1 - plinthOf(getDesign()) - T, area: { x0: space.x0, x1: space.x1, y0: space.y0 - plinthOf(getDesign()) - T, y1: space.y1 - plinthOf(getDesign()) - T } });
+        const d = rules.clampDivider({ i, orientation: ('vertical' as const), x: (space.x0! + space.x1!) / 2, y0: space.y0 - floor, y1: space.y1 - floor, area: { x0: space.x0, x1: space.x1, y0: space.y0 - floor, y1: space.y1 - floor } });
         run(() => {
             getDesign().dividers = (getDesign().dividers || []).concat(d);
             // Under a sloped or stepped top it reaches up to the top where it stands, not only the section's lowest point.
             const fitted = planMove(getDesign().dividers.length - 1, d.x);
             if (fitted) { getDesign().dividers = fitted.dividers; getDesign().secs[fitted.i] = fitted.secs; }
-            getDesign().space = { i, x: (space.x0! + d.x - T / 2) / 2, y: (space.y0 + space.y1) / 2 };
+            getDesign().space = { i, x: (space.x0! + d.x - stock / 2) / 2, y: (space.y0 + space.y1) / 2 };
             getDesign().item = -1;
             getDesign().divider = getDesign().dividers.length - 1;
             effects.selectionChanged({ deep: true, pillOn: false });
@@ -129,7 +137,7 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         });
     }
     /** A shelf needs room for itself and its clearance on both sides. */
-    const shelfFits = (q: { w: number; h: number }) => (q.h - T) / 2 >= 15 && q.w >= 25;
+    const shelfFits = (q: { w: number; h: number }) => (q.h - wardrobeShelfThickness(getDesign())) / 2 >= 15 && q.w >= 25;
     function addShelfBoard() {
         const i = getDesign().sel;
         let space = rules.sectionSpaceMeasurements(i);
@@ -153,13 +161,15 @@ export function createDividerCommands({ getDesign, effects, rules, run }: Ports)
         }
         if (space.x0 === undefined || space.x1 === undefined)
             return;
-        const y = (space.y0 + space.y1) / 2 - plinthOf(getDesign()) - T, d = { i, orientation: ('horizontal' as const), x0: space.x0, x1: space.x1, y, area: { x0: space.x0, x1: space.x1, y0: space.y0 - plinthOf(getDesign()) - T, y1: space.y1 - plinthOf(getDesign()) - T } };
+        const floor = interiorFloorOf(getDesign()), y = (space.y0 + space.y1 - wardrobeShelfThickness(getDesign()) + T) / 2 - floor;
+        const d = { i, orientation: ('horizontal' as const), x0: space.x0, x1: space.x1, y,
+            area: { x0: space.x0, x1: space.x1, y0: space.y0 - floor, y1: space.y1 - floor } };
         run(() => {
             getDesign().dividers = (getDesign().dividers || []).concat(d);
             getDesign().item = -1;
             getDesign().divider = -1;
             getDesign().proposal = null;
-            getDesign().space = { i, x: (space.x0! + space.x1!) / 2, y: (space.y0 + y + plinthOf(getDesign()) + T - T / 2) / 2 };
+            getDesign().space = { i, x: (space.x0! + space.x1!) / 2, y: (space.y0 + y + interiorFloorOf(getDesign()) - T / 2) / 2 };
         });
     }
     function removeDivider() {

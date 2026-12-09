@@ -1,6 +1,7 @@
 import { syncDecorPicker } from './decor-picker';
 import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import { slides } from '../../domain/wardrobe/sliding-doors';
 import { itemHingeSide } from '../../domain/kitchen/kitchen-fronts';
 import { createAddMenuPresenter } from './add-menu-presenter.js';
 import { viewedPlacement } from './viewed-placement';
@@ -160,14 +161,13 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
         for (const panel of [shapeInspector, studioPanel, kitchenPanel, roomFields]) panel?.render();
         sectionsUI();
         syncDecorPicker($('#fins'), model.activeCabinet().state);
-        /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => {
-            b.classList.toggle('on', b.dataset.d === model.activeCabinet().state.doors);
-            b.setAttribute('aria-pressed', String(b.dataset.d === model.activeCabinet().state.doors));
-        });
+        const sliding = slides(model.activeCabinet().state); // Sliding doors are their own card (sliding-doors-panel.ts).
+        const doors = model.activeCabinet().state.doors;
+        /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-d]')).forEach(b => { const on = !sliding && b.dataset.d === doors; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         const hang = /** @type {HTMLElement | null} */ (document.querySelector('#door-hang')), cornerSide = /** @type {HTMLElement | null} */ (document.querySelector('#corner-side')), cabState = model.activeCabinet().state;
         const cornerItem = cabState.secs.flatMap(sec => sec).find(it => it.k === 'corner');
         if (hang) {
-            hang.hidden = (!isKitchen(cabState) && cabState.doors === 'none') || (isKitchen(cabState) && !!kitchenUnit(cabState.unit).fixture);
+            hang.hidden = (!isKitchen(cabState) && (cabState.doors === 'none' || sliding)) || (isKitchen(cabState) && !!kitchenUnit(cabState.unit).fixture);
             hang.querySelectorAll('[data-hang]').forEach(b => {
                 const on = (b.getAttribute('data-hang') || '') === (cabState.doorHang || '');
                 b.classList.toggle('on', on);
@@ -182,7 +182,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 b.setAttribute('aria-pressed', String(on));
             });
         }
-        $('#open').disabled = model.activeCabinet().state.doors === 'none';
+        $('#open').disabled = doors === 'none' && !cabState.secs.some(sec => sec.some(it => hasTrait(it.k, 'pullout')));
         const effF = model.activeCabinet().state.item < 0 ? geometry.sectionSpaceMeasurements(model.activeCabinet().state.sel).h : (model.activeCabinet().state.secs[model.activeCabinet().state.sel][model.activeCabinet().state.item]?.w ? geometry.itemFreeAbove(model.activeCabinet().state.sel, model.activeCabinet().state.item) : f);
         /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#toolbar [data-m],#pop2 [data-m],#pill-menu [data-m]')).forEach(b => {
             const m = b.dataset.m, bad = (geometry.effectiveMin(m) > effF && !geometry.edgeGap(m)) || !geometry.itemFeasible(m, ws[model.activeCabinet().state.sel]);

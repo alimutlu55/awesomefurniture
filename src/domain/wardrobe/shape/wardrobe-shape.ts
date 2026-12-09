@@ -2,6 +2,7 @@ import { valueAt } from './ceiling-polyline';
 export { ceilingPolyline } from './ceiling-polyline';
 import { installationKind } from '../../kitchen/kitchen-units';
 import { PANEL, PLINTH } from '../catalog.js';
+import { wardrobePanelThickness, type PanelStockDesign } from '../carcass';
 import { rearShape, withRear } from './depth-shape';
 import { shareMillimetres, toMm } from '../../geometry/millimetres';
 
@@ -37,7 +38,6 @@ export const MIN_STEP = 1;
 /** Clear height left above the base board everywhere inside the cabinet. */
 export const MIN_INNER_CLEARANCE = 15;
 const EPS = 1e-6;
-const BASE = PLINTH + PANEL;
 
 export interface Span { x0: number; x1: number }
 /** A linear piece of a board's underside: the clear interior is below it. */
@@ -50,7 +50,7 @@ export interface BoardPolygon {
 }
 /** Minimal design surface used by shape rules, so commands, mapping and
  * rendering all resolve the same geometry from the same fields. */
-export interface ShapedDesign {
+export interface ShapedDesign extends PanelStockDesign {
   w: number; h: number; n: number; wt: readonly number[];
   shape?: WardrobeShape | undefined;
 }
@@ -71,29 +71,30 @@ export function isRegularShape(shape: WardrobeShape | undefined): boolean {
 /** Net inner section widths, shared out by weight in whole millimetres (shareMillimetres), so the bays
  * plus every side panel and partition add up to the outer width exactly, with nothing lost to rounding.
  * A width off the millimetre grid (older saves) keeps its fraction in the last bay. */
-export function sectionWidths(design: Pick<ShapedDesign, 'w' | 'n' | 'wt'> & { product?: string | undefined; unit?: string | undefined }): number[] {
+type SectionDesign = Pick<ShapedDesign, 'w' | 'n' | 'wt'> & PanelStockDesign & { unit?: string | undefined };
+export function sectionWidths(design: SectionDesign): number[] {
   if (installationKind(design)) return [design.w];
-  const iw = design.w - (design.n + 1) * PANEL, mm = toMm(iw);
+  const iw = design.w - (design.n + 1) * wardrobePanelThickness(design), mm = toMm(iw);
   const ws = shareMillimetres(mm, design.wt.slice(0, design.n)).map(v => v / 10), residual = iw - mm / 10;
   if (ws.length && Math.abs(residual) > 1e-9) ws[ws.length - 1]! += residual;
   return ws;
 }
 /** Left face of each partition between section k and k+1. */
-export function partitionPositions(design: Pick<ShapedDesign, 'w' | 'n' | 'wt'>): number[] {
-  const ws = sectionWidths(design), out: number[] = [];
-  let x = PANEL;
+export function partitionPositions(design: SectionDesign): number[] {
+  const ws = sectionWidths(design), out: number[] = [], stock = wardrobePanelThickness(design);
+  let x = stock;
   for (let k = 0; k < ws.length - 1; k++) {
     x += ws[k]!;
     out.push(x);
-    x += PANEL;
+    x += stock;
   }
   return out;
 }
 /** Absolute left inner face of each section. */
-export function sectionOrigins(design: Pick<ShapedDesign, 'w' | 'n' | 'wt'>): number[] {
-  const ws = sectionWidths(design);
-  let x = PANEL;
-  return ws.map(w => { const o = x; x += w + PANEL; return o; });
+export function sectionOrigins(design: SectionDesign): number[] {
+  const ws = sectionWidths(design), stock = wardrobePanelThickness(design);
+  let x = stock;
+  return ws.map(w => { const o = x; x += w + stock; return o; });
 }
 
 /** Stored shape with partition-anchored steps placed on their partition and the
@@ -111,33 +112,33 @@ export function resolveShape(design: ShapedDesign): WardrobeShape {
     if (a.partition === undefined || a.partition !== b.partition) continue;
     const p = parts[a.partition];
     if (p === undefined) continue;
-    a.x = b.x = b.y > a.y ? p : p + PANEL;
+    a.x = b.x = b.y > a.y ? p : p + wardrobePanelThickness(design);
   }
   return { ...stored, top };
 }
 
 /** Vertical board thickness of a panel with this slope. */
-function boardDrop(a: ShapePoint, b: ShapePoint) {
+function boardDrop(a: ShapePoint, b: ShapePoint, thickness: number) {
   const m = (b.y - a.y) / (b.x - a.x);
-  return PANEL * Math.sqrt(1 + m * m);
+  return thickness * Math.sqrt(1 + m * m);
 }
 
 /** Top boards with vertical end cuts and step risers on each step's higher side. */
-export function shapeBoards(shape: WardrobeShape): BoardPolygon[] {
+export function shapeBoards(shape: WardrobeShape, thickness = PANEL): BoardPolygon[] {
   const pts = shape.top, boards: BoardPolygon[] = [];
   const dropAt = (k: number) => {
     const a = pts[k], b = pts[k + 1];
-    return a && b && b.x - a.x > EPS ? boardDrop(a, b) : PANEL;
+    return a && b && b.x - a.x > EPS ? boardDrop(a, b, thickness) : thickness;
   };
   for (let k = 0; k < pts.length - 1; k++) {
     const a = pts[k]!, b = pts[k + 1]!;
     if (b.x - a.x > EPS) {
-      const t = boardDrop(a, b);
+      const t = boardDrop(a, b, thickness);
       boards.push({ kind: 'top', segment: k, points: [{ x: a.x, y: a.y - t }, { x: b.x, y: b.y - t }, { x: b.x, y: b.y }, { x: a.x, y: a.y }] });
     }
     else {
       const left = a.y - dropAt(k - 1), right = b.y - dropAt(k + 1), up = b.y > a.y;
-      const x0 = up ? a.x : a.x - PANEL, x1 = x0 + PANEL, y0 = Math.min(left, right), y1 = Math.max(left, right);
+      const x0 = up ? a.x : a.x - thickness, x1 = x0 + thickness, y0 = Math.min(left, right), y1 = Math.max(left, right);
       boards.push({ kind: 'riser', segment: k, points: [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }] });
     }
   }
@@ -146,8 +147,8 @@ export function shapeBoards(shape: WardrobeShape): BoardPolygon[] {
 
 /** The underside of the top boards across the full width. The clear interior lies
  * below the minimum of the overlapping pieces. */
-export function ceilingPieces(shape: WardrobeShape): CeilingPiece[] {
-  return [...shapeBoards(shape), ...(shape.back ? shapeBoards(rearShape(shape)) : [])].map(board => {
+export function ceilingPieces(shape: WardrobeShape, thickness = PANEL): CeilingPiece[] {
+  return [...shapeBoards(shape, thickness), ...(shape.back ? shapeBoards(rearShape(shape), thickness) : [])].map(board => {
     const [p0, p1] = board.points as [{ x: number; y: number }, { x: number; y: number }];
     return { x0: p0.x, x1: p1.x, y0: p0.y, y1: p1.y };
   });
@@ -258,7 +259,7 @@ export function shapePanels(shape: WardrobeShape): ShapePanel[] {
 }
 
 /** Every rule a buildable skeleton must satisfy. Empty when valid. */
-export function shapeProblems(shape: WardrobeShape, w: number): string[] {
+export function shapeProblems(shape: WardrobeShape, w: number, thickness = PANEL): string[] {
   const pts = shape.top, problems: string[] = [];
   if (!(SHAPE_TEMPLATE_IDS as readonly string[]).includes(shape.template)) problems.push('Unknown wardrobe shape.');
   if (pts.length < 2) return [...problems, 'A wardrobe top needs at least two points.'];
@@ -276,21 +277,21 @@ export function shapeProblems(shape: WardrobeShape, w: number): string[] {
       if (Math.abs(dy) < MIN_STEP) problems.push(`A step must rise at least ${MIN_STEP} cm.`);
       const next = pts[k + 2], prev = pts[k - 1];
       if ((next && next.x - b.x <= EPS) || (prev && a.x - prev.x <= EPS)) problems.push('Two steps cannot share a position.');
-      const riser = dy > 0 ? a.x : a.x - PANEL;
-      if (riser < PANEL - .01 || riser + PANEL > w - PANEL + .01) problems.push('A step must leave room for its riser board inside the side panels.');
-      if (dy > 0 ? (pts[k + 2] && pts[k + 2]!.x - a.x < PANEL - .01) : (prev && a.x - prev.x < PANEL - .01)) problems.push('A step riser needs a top panel at least one board wide.');
+      const riser = dy > 0 ? a.x : a.x - thickness;
+      if (riser < thickness - .01 || riser + thickness > w - thickness + .01) problems.push('A step must leave room for its riser board inside the side panels.');
+      if (dy > 0 ? (pts[k + 2] && pts[k + 2]!.x - a.x < thickness - .01) : (prev && a.x - prev.x < thickness - .01)) problems.push('A step riser needs a top panel at least one board wide.');
       continue;
     }
     if (dx < MIN_SEGMENT - .01) problems.push(`Top panels must be at least ${MIN_SEGMENT} cm wide.`);
     if (Math.atan2(Math.abs(dy), dx) * 180 / Math.PI > MAX_SLOPE_DEG + .01) problems.push(`Slopes steeper than ${MAX_SLOPE_DEG}° must be built as a step.`);
   }
   if (!problems.length) {
-    const pieces = ceilingPieces(shape), clear = ceilingMin(pieces, PANEL, w - PANEL) - BASE;
+    const pieces = ceilingPieces(shape, thickness), clear = ceilingMin(pieces, thickness, w - thickness) - PLINTH - thickness;
     if (clear < MIN_INNER_CLEARANCE - .01) problems.push(`Leave at least ${MIN_INNER_CLEARANCE} cm clear inside under the lowest top panel.`);
   }
   if (shape.back) {
     if (shape.back.length !== pts.length || shape.back.some(y => !Number.isFinite(y))) problems.push('Rear profile must match the front points.');
-    else problems.push(...shapeProblems(rearShape(shape), w).filter(p => !/step must rise|Two steps/.test(p)));
+    else problems.push(...shapeProblems(rearShape(shape), w, thickness).filter(p => !/step must rise|Two steps/.test(p)));
   }
   return [...new Set(problems)];
 }
@@ -381,8 +382,8 @@ export function removePoint(shape: WardrobeShape, index: number): WardrobeShape 
 }
 
 /** Clear interior (relative to the base board) available to fittings in a section span. */
-export function sectionCeiling(pieces: readonly CeilingPiece[], origin: number, x0: number, x1: number): number {
-  return ceilingMin(pieces, origin + x0, origin + x1) - BASE;
+export function sectionCeiling(pieces: readonly CeilingPiece[], origin: number, x0: number, x1: number, thickness = PANEL): number {
+  return ceilingMin(pieces, origin + x0, origin + x1) - (PLINTH + thickness);
 }
 
 export { friendlyProblem } from './shape-messages';

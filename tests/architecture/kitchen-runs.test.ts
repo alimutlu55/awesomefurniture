@@ -78,7 +78,7 @@ test('adding units: beside the selected one, wall units above it, one undo step 
   assert.equal(kitchenSpans(s.wardrobes).filter(x => x.kind === 'worktop').length, 1, 'the base units share one worktop');
 });
 
-test('duplicate and pull-to-array copy size and finish but never the appliance', () => {
+test('duplicate and pull-to-array preserve the selected cabinet including its appliance', () => {
   const s = scene(unit(1, 'base', 0, 0, 0, 80, 'oven-under'));
   s.wardrobes[0]!.state.fin = 'Walnut';
   let checkpoints = 0;
@@ -88,7 +88,7 @@ test('duplicate and pull-to-array copy size and finish but never the appliance',
   assert.equal(s.wardrobes.length, 4);
   for (const copy of s.wardrobes.slice(1)) {
     assert.equal(copy.state.w, 80); assert.equal(copy.state.fin, 'Walnut');
-    assert.ok(copy.state.secs[0]!.every(it => !hasTrait(it.k, 'appliance')), 'no hob or oven copied');
+    assert.deepEqual(copy.state.secs, s.wardrobes[0]!.state.secs, 'the oven and its fittings are copied');
   }
   assert.ok(s.wardrobes[0]!.state.secs[0]!.some(it => it.k === 'oven'), 'the original keeps its oven');
   assert.deepEqual(kitchenSpans(s.wardrobes).filter(x => x.kind === 'worktop').map(x => x.length), [320], 'the worktop runs over all four');
@@ -97,7 +97,7 @@ test('duplicate and pull-to-array copy size and finish but never the appliance',
   assert.deepEqual(s.wardrobes.map(c => c.x).sort((a, b) => a - b), [-80, 0, 80, 160, 240, 320]);
   const copy = commands.addCabinet(true)!;
   assert.equal(copy.state.unit, 'base');
-  assert.ok(copy.state.secs[0]!.every(it => !hasTrait(it.k, 'appliance')));
+  assert.deepEqual(copy.state.secs, s.wardrobes[0]!.state.secs);
   assert.equal(commands.arrayKitchenUnit(0, 1), 0);
 });
 
@@ -230,13 +230,13 @@ test('side copies preserve exact contact at fractional positions and rotated wal
 test('extending a run with + fits a narrower cabinet (>= 30 cm), a filler cover (< 30 cm), or a corner cover in a dead corner pocket', async () => {
   const { isCoverUnit } = await import('../../src/domain/kitchen/kitchen-design');
   // 1. A 45 cm gap before another cabinet: fits a 45 cm cabinet.
-  const s1 = scene(unit(1, 'base', 0, 0, 0, 60, 'oven-under'), unit(2, 'base', 105, 0, 0, 60));
+  const s1 = scene(unit(1, 'base', 0, 0, 0, 60, 'base'), unit(2, 'base', 105, 0, 0, 60));
   const cmd1 = createSceneCommands(() => s1);
   const fitted = cmd1.extendKitchenRun(1)!;
   assert.ok(fitted, 'fits a narrower cabinet into the 45 cm gap');
   near(fitted.state.w, 45, '45 cm wide');
   assert.equal(isCoverUnit(fitted.state), false, 'a 45 cm unit is a working cabinet, not a cover');
-  assert.ok(fitted.state.secs[0]!.every(it => !hasTrait(it.k, 'appliance')), 'replaces the oven with plain storage that fits 45 cm');
+  assert.ok(fitted.state.secs[0]!.every(it => !hasTrait(it.k, 'appliance')), 'the fitted storage cabinet keeps its contents');
   assert.deepEqual(kitchenSpans(s1.wardrobes).filter(x => x.kind === 'worktop').map(x => x.length), [165], 'one continuous worktop over all three');
 
   // 2. An 18 cm gap where a proper cabinet (< 30 cm) cannot fit: places an 18 cm filler cover.

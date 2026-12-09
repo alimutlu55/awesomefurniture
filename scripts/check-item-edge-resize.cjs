@@ -70,7 +70,8 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
     const move = async (point, dy) => {
      if (width < 500) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x, y: point.y + dy, id: 1 }] });
      else await page.mouse.move(point.x, point.y + dy, { steps: 6 });
-     await page.waitForTimeout(80);
+     // Two drawn frames, not a fixed time: in a phone's close-up the model fills the view and a frame can take most of 80 ms.
+     await page.waitForTimeout(80); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     };
     const end = async (cancel = false) => {
      if (width < 500) await cdp.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });

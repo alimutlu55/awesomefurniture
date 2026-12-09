@@ -22,23 +22,27 @@ test('the homepage selector covers every studio language and marks the current r
     assert.ok(html.includes(`/editor/?lang=${language.lang}`));
   }
 });
-test('localized routes render the new hero, preview and all six features before JavaScript', () => {
+test('localized routes render the Sketch hook, the studio sheets and all six features before JavaScript', () => {
   const headings = new Set<string>();
   for (const language of languages) {
-    const copy = homeCopy(language.lang), html = renderMarketing(template, homePath(language.lang));
-    assert.ok(html.includes(`<h1>${escapeHtml(copy.headline)}</h1>`));
+    const copy = homeCopy(language.lang), s = copy.studio, html = renderMarketing(template, homePath(language.lang));
+    assert.match(html, new RegExp(`<h1 [^>]*>${escapeHtml(copy.headline).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</h1>`));
     headings.add(copy.headline);
-    for (const text of [copy.title, copy.emphasis, copy.continue, copy.loading, ...copy.counts]) {
+    // The one hook: the size typed, the drawing, Build it in 3D, in the page's language.
+    assert.ok(html.includes('data-wardrobe-planner'), `${language.lang}: the drawing is on the page`);
+    assert.ok(html.includes('class="sk-svg"'), `${language.lang}: drawn before any script`);
+    for (const text of [s.width, s.height, s.depth, s.build, s.hint, s.drawingTitle, s.doorTitle, s.practiceTitle, s.workTitle]) {
       assert.ok(html.includes(escapeHtml(text)), `${language.lang}: ${text}`);
     }
-    assert.equal(copy.counts.length, 4);
+    assert.ok(html.includes(`data-invalid="${escapeHtml(s.invalid)}"`));
+    assert.ok(!html.includes('wardrobe-preview'), 'no second hook');
     assert.equal(copy.features.length, 6);
     for (const feature of copy.features) {
       assert.ok(html.includes(`<h2>${escapeHtml(feature.t)}</h2>`));
       assert.ok(html.includes(escapeHtml(feature.p)));
       assert.equal(feature.b.length, 3);
     }
-    assert.ok(html.includes(`data-invalid="${escapeHtml(copy.invalid)}"`));
+    assert.deepEqual(Object.keys(s), Object.keys(homeCopy('en').studio), `${language.lang}: every studio line translated`);
   }
   assert.equal(headings.size, languages.length);
 });

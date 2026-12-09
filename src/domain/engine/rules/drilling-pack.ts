@@ -14,6 +14,7 @@ const WHAT: Readonly<Record<Finding['kind'], { title: string; why: string }>> = 
   breakout: { title: 'a blind hole breaks out of the far face', why: 'A blind hole must leave at least 2.5 mm of board behind it.' },
   meet: { title: 'holes from both faces meet inside the board', why: 'Two blind holes drilled from opposite faces must not meet.' },
   edge: { title: 'a hole sits near the edge', why: 'A hole within 3 mm of an edge can split the edge banding or the board.' },
+  groove: { title: 'a hole runs into a sliding track\'s groove', why: 'A sliding track is pressed into its groove along its whole length: a bore within 2 mm of the groove weakens its wall or opens into it.' },
 };
 /** A hole near an edge but inside the board is advice; anything else cannot be drilled as set out. */
 const severityOf = (f: Finding): Severity => f.kind === 'edge' && f.gap >= 0 ? 'advice' : 'blocking';

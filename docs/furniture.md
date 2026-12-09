@@ -27,7 +27,7 @@ flowchart LR
 | `duplicate(design)` | Duplicate, and pull-to-array |
 | `reset(design)` | More › Reset restores the design defaults while keeping the piece's size, fitted outline and position. |
 | `autoDesign` | Auto design leads the toolbar; the planner refuses others |
-| `wholeDoors` | whole-front doors (More › Doors); kitchen fittings show their own fronts |
+| `wholeDoors` | whole-front doors (Doors & handles, where they are laid out and drawn: [doors](doors.md)); kitchen fittings show their own fronts |
 | `label`, `noun`, `addLabel` | Add sheet tabs, messages, the Add tool's name (New wardrobe / Add cabinet) |
 | `shaped` | a Shape tab beside Size |
 
@@ -57,7 +57,7 @@ tap on a piece's W, H or D with Size closed opens Size with that field focused (
 | File | What it owns |
 |---|---|
 | `domain/kitchen/kitchen-units.ts` | Base, wall and tall units: sizes, limits, height above the floor, worktop and plinth |
-| `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (plain units start empty), new designs, duplicates without appliances |
+| `domain/kitchen/kitchen-design.ts` | Presets for the Cabinets panel (plain units start empty), new designs, copies including appliances |
 | `domain/kitchen/kitchen-runs.ts` | Runs, shared worktop and plinth spans, poses beside a unit or a run |
 | `domain/kitchen/kitchen-storage.ts` | What a kitchen holds, for the Storage panel |
 | `application/commands/kitchen-commands.ts` | Add a unit beside the kitchen it belongs to, duplicate, pull-to-array |
@@ -86,13 +86,13 @@ unit is shut by its fronts from its bottom board to its top board, never with a 
 Kitchen fittings (cutlery and pan drawers, cupboard door, lift-up flap, open shelf, sink, hob,
 oven, microwave, fridge, pantry, cargo) are entries in the one fittings registry, each with a `kitchen` field
 naming the units it fits and how Add item ranks it. Traits carry the rules: `front` (shows its
-own front), `appliance` (a copy gets plain storage instead), `worktop` (sits in the worktop).
+own front), `appliance` (an appliance fitting), `worktop` (sits in the worktop).
 
 Built-in appliances have a unit prepared for each (Cabinets panel, under *Sinks and appliances*): a sink unit,
 hob unit, hob and oven, dishwasher, under-counter fridge, microwave and cooker hood wall units and an oven
 tower. There is one card per kind, never one per size. There is no freestanding cooker: a hob is a fitting in a
-base cabinet. A tall fridge-freezer (190 cm, no cupboard above) and the fridge housing (215 cm, fridge
-over a 25 cm cupboard, the usual way a 178 cm fridge-freezer is housed) differ only in the unit's height.
+base cabinet. A tall fridge-freezer (190 cm) and the fridge housing (215 cm) both have a continuous
+fridge fitting without a separate cupboard and differ only in the unit's height.
 Every one is resized with Size like any other cabinet. A sink or hob is drawn as wide as its own fitting, wherever
 that stands in the bay: set the fitting's width and the sink or hob on the worktop follows, so a 90 cm cabinet can hold
 an 80 cm sink beside a 40 cm cupboard.
@@ -108,8 +108,12 @@ kitchen unit's pose, size or contents change, every frame, so drags and pulls up
 **Pull-to-array.** A selected unit shows a grip at each end of its run. Dragging one outward lays
 copies along the run (`arrayCount`: a copy appears once the pull passes 40% of a unit's width),
 pulling back removes them, and release keeps them as one undo step. A long press on the unit
-(`HOLD_MS`) followed by a slide does the same. Copies keep the unit's size, sections and finish;
-`plainStorageFor` puts drawers or a door of the same height where an appliance was.
+(`HOLD_MS`) followed by a slide does the same. Copies keep the unit's size, sections, finishes,
+front settings and appliances. An appliance cabinet needs space for a full-size copy when using `+`.
+
+A fridge occupying a tall housing on its own has outer fronts up to the housing's top. Resizing the
+housing changes these fronts in 3D, drawings and cutting data while retaining the appliance fitting's height.
+Additional storage, dividers or an offset appliance define their own front openings.
 
 ## Adding a kind of furniture
 

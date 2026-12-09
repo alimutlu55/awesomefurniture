@@ -9,7 +9,7 @@ import {
 } from '../hardware/hardware-registry';
 import { boardPolygon, clipPolygon, type Point } from './back-construction';
 import type { Board } from '../drawings/cabinet-boards';
-import { boreIsClear, meantToMeet } from './bore-clearance';
+import { boreIsClear, boreMeetsGroove, meantToMeet } from './bore-clearance';
 import type { Construction, JointSystem } from './make-construction';
 import { heightsAt, thinAxis, tiltOf, type Vec3 } from './make-measures';
 
@@ -37,9 +37,12 @@ export interface Hole {
 export type FittingKind = 'confirmat' | 'dowel' | 'cam' | 'bolt' | 'screw' | 'nail' | 'pin' | 'hinge' | 'plate' | 'runner' | 'handle' | 'rail' | 'support' | 'leg' | 'hanger'
   | 'bracket' | 'drawerLock'
   /** Sets bought whole and mounted by their maker's template: each is its hardware registry entry's key. */
-  | 'pullDownRail' | 'trouserRack' | 'basket' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket';
+  | 'pullDownRail' | 'trouserRack' | 'basket' | 'liftFitting' | 'cornerMechanism' | 'applianceKit' | 'shelfBracket'
+  /** Sliding doors: the gear (head and bottom tracks with rollers or hangers), a soft-close damper, a length of frame profile. */
+  | 'slidingTrack' | 'slidingDamper' | 'slidingProfile';
 export interface Fitting {
   readonly cargo?: CargoPullout;
+  readonly slidingLeaf?: number;
   /** Installation purpose separates drawer and cargo hardware from structural cabinet connections. */
   readonly purpose?: 'runner-mount' | 'drawer-front' | 'front-fixing' | 'cargo-lock'
     /** A drawer box's own joints, in the order it goes together: bolts into the front, sides, back; then the locks. */
@@ -47,7 +50,9 @@ export interface Fitting {
     /** A screw that holds a piece of hardware (`of`) to its board: a hinge's, a plate's, a handle's, a leg's. */
     | 'fixing'
     /** A screw that fixes the piece to the building (a wall plug and screw): the fixing follows the wall. */
-    | 'wall-fixing';
+    | 'wall-fixing'
+    /** Concealed hinge cranking application derived from actual overlay on the upright. */
+    | 'full-overlay' | 'half-overlay' | 'inset';
   /** The fitting a `fixing` screw holds, by its place in the piece's fitting list. */
   readonly of?: number;
   /** One purchased runner pair, with both stationary and moving attachment boards. */
@@ -119,6 +124,8 @@ export function connectorStations(length: number): number[] {
 /** The steps a connector tries along its joint when its place is taken: its own, then one System 32 step either way,
  * then two, three. */
 const STEPS_ASIDE = [0, 1, -1, 2, -2, 3, -3].map(k => k * CONNECTOR_PITCH_CM);
+/** The same steps, towards the back first: for a connector moved off a sliding track's groove. */
+const BACK_FIRST = [0, -1, -2, -3, 1, 2, 3].map(k => k * CONNECTOR_PITCH_CM);
 
 /**
  * The connectors at every joint and the holes they need. Carcass joints follow the piece's joint system: a confirmat
@@ -126,12 +133,13 @@ const STEPS_ASIDE = [0, 1, -1, 2, -2, 3, -3].map(k => k * CONNECTOR_PITCH_CM);
  * dowels glued into both. Plinth frames are screwed. The edge board's end takes a pilot hole on the screw's line.
  *
  * No connector is drilled into another: one whose holes would come within 2 mm of a hole already set out, in either
- * board and in any direction (bore-clearance.ts), steps along its joint a System 32 pitch at a time until it is clear.
+ * board and in any direction (bore-clearance.ts), or within 2 mm of a sliding track's groove (`grooves`), steps along
+ * its joint a System 32 pitch at a time until it is clear.
  * So shelves level either side of a partition, a divider standing near the end of a shelf and a plinth rail screwed
  * from its face and into its end all keep their connectors apart. `system` chooses another connector for one joint.
  */
 export function jointFittings(boards: readonly Board[], joints: readonly Joint[], construction: Construction,
-  system: (joint: Joint) => JointSystem | undefined = () => undefined) {
+  system: (joint: Joint) => JointSystem | undefined = () => undefined, grooves: readonly Groove[] = []) {
   const holes: Hole[] = [], fittings: Fitting[] = [];
   for (const j of joints) {
     const A = boards[j.face]!, B = boards[j.edge]!, tb = thin(B), run = ([0, 1, 2] as Axis[]).find(k => k !== j.axis && k !== tb)!;
@@ -179,9 +187,12 @@ export function jointFittings(boards: readonly Board[], joints: readonly Joint[]
           fittings: [{ kind: 'bolt', at: p, axis: j.axis, boards: [j.face, j.edge], size: BOLT_ENTRY.display.listLine.defaultSpec },
             { kind: 'cam', at: cam, axis: tb, boards: [j.face, j.edge], size: CAM_ENTRY.display.listLine.defaultSpec }] };
       };
-      const clear = (made: { holes: Hole[] }) => made.holes.every(h => boreIsClear(boards, holes, h, o => meantToMeet(o, h)));
+      const clear = (made: { holes: Hole[] }) => made.holes.every(h => boreIsClear(boards, holes, h, o => meantToMeet(o, h))
+        && grooves.every(g => boreMeetsGroove(boards[h.board]!, h, g) === null));
       const inJoint = (at: number) => at >= r0 + Math.min(CONNECTOR_END_CM, (r1 - r0) / 2) - 1e-9 && at <= r1 - Math.min(CONNECTOR_END_CM, (r1 - r0) / 2) + 1e-9;
-      const tries = STEPS_ASIDE.map(step => r0 + station + step).filter(inJoint).map(at => build(at, fittings.length));
+      // A connector that would run into a track's groove (at the front, by the plinth) steps back into the carcass first.
+      const onTrack = run === 2 && grooves.length > 0 && build(r0 + station, 0).holes.some(h => grooves.some(g => boreMeetsGroove(boards[h.board]!, h, g) !== null));
+      const tries = (onTrack ? BACK_FIRST : STEPS_ASIDE).map(step => r0 + station + step).filter(inJoint).map(at => build(at, fittings.length));
       // Its own place when no step is clear: the drilling check then names the two holes, and nothing is issued.
       const made = tries.find(clear) ?? build(r0 + station, fittings.length);
       holes.push(...made.holes); fittings.push(...made.fittings);

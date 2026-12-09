@@ -72,7 +72,7 @@ function serviceLines(model: BuildModel, p: Passport, profile: BuilderProfile, f
   const out = [line('Cutting', cutMetres(model), 'm', SERVICES_EUR.cutM), line('Edge banding applied', p.edgeBandingM, 'm', SERVICES_EUR.edgeM)];
   if (profile.services.drill) out.push(line('CNC drilling', p.holes, 'hole', SERVICES_EUR.hole));
   const grooves = grooveMetres(model);
-  if (profile.services.groove && grooves > 0) out.push(line('Grooves for backs', grooves, 'm', SERVICES_EUR.grooveM));
+  if (profile.services.groove && grooves > 0) out.push(line('Grooves (backs, sliding tracks)', grooves, 'm', SERVICES_EUR.grooveM));
   return out;
 }
 

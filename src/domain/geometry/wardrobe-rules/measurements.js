@@ -1,6 +1,5 @@
-import { PANEL as T } from '../../wardrobe/catalog.js';
 import { fittingDepthOf } from '../../wardrobe/door-layout';
-import { plinthOf } from '../../wardrobe/carcass';
+import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
@@ -13,7 +12,7 @@ import { plinthOf } from '../../wardrobe/carcass';
 export function createMeasurementsRules(ctx, deps) {
     const { getDesign } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
-    const plinth = () => plinthOf(getDesign());
+    const floor = () => interiorFloorOf(getDesign());
     const { ceilingTop, computeLayout, itemFit, itemFreeAbove, itemGaps, widths } = deps;
 
     function itemGeom(i, j) {
@@ -21,7 +20,7 @@ export function createMeasurementsRules(ctx, deps) {
         if (!it) {
             return null;
         }
-        const bw = ws[i], bayL = T + ws.slice(0, i).reduce((a, b) => a + b + T, 0);
+        const bw = ws[i], stock = wardrobePanelThickness(getDesign()), bayL = stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0);
         const lay = computeLayout(i), pos = lay[j];
         if (!pos) {
             return null;
@@ -37,7 +36,7 @@ export function createMeasurementsRules(ctx, deps) {
             return null;
         }
         const layout = computeLayout(i), current = layout[j];
-        let support = plinth() + T;
+        let support = floor();
         for (let k = 0; k < layout.length; k++) {
             const q = layout[k];
             if (k !== j && q.x0 < current.x1 - .01 && current.x0 < q.x1 - .01 && q.y1 <= g.y0 + .01) {
@@ -49,7 +48,7 @@ export function createMeasurementsRules(ctx, deps) {
         // `top`/`bottom` run to the carcass top and base board; `gapAbove`/`gapBelow` are the net gaps to whatever is
         // really there (the next fitting, a shelf board, the top or the base), measured at `lineAbove`/`lineBelow`.
         const gaps = itemGaps(i, j);
-        return { ...g, cut: !!fit?.cut, core, top: Math.max(0, plinth() + T + ceilingTop(i, current.x0, current.x1) - g.y1), bottom: Math.max(0, g.y0 - plinth() - T),
+        return { ...g, cut: !!fit?.cut, core, top: Math.max(0, floor() + ceilingTop(i, current.x0, current.x1) - g.y1), bottom: Math.max(0, g.y0 - floor()),
             freeBelow: Math.max(0, g.y0 - support), gapAbove: gaps.above.gap, gapBelow: gaps.below.gap,
             lineAbove: { x: g.bayL + gaps.above.x, to: gaps.above.to }, lineBelow: { x: g.bayL + gaps.below.x, to: gaps.below.to } };
     }

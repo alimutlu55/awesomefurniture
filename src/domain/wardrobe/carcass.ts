@@ -1,5 +1,7 @@
-import { constructionOf, type Construction } from '../make/make-construction';
+import { constructionOf, validShelfThickness, type Construction } from '../make/make-construction';
+import type { EditorDivider } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
+import { NAIL_ENTRY } from '../hardware/connectors-hardware';
 import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
 import { PANEL, PLINTH } from './catalog.js';
 import { kitchenUnit } from '../kitchen/kitchen-units';
@@ -15,9 +17,39 @@ import { kitchenUnit } from '../kitchen/kitchen-units';
  * Intentional back/stock intersections are removed by recorded machining. */
 export const BACK_PANEL = .6;
 export const BACK_REAR_LIP = .6;
-export const backFaceOf = (design: { construction?: Partial<Construction> | undefined }) => BACK_PANEL + (constructionOf(design).back === 'grooved' ? BACK_REAR_LIP : 0);
+export interface PanelStockDesign { product?: string | undefined; construction?: Partial<Construction> | undefined }
+/** Legacy backs remain thin until a whole wardrobe stock is specified. */
+export const wardrobeBackThickness = (design: PanelStockDesign) =>
+  design.product === 'kitchen' ? BACK_PANEL : (constructionOf(design).panelThicknessMm ?? BACK_PANEL * 10) / 10;
+export const supportsNailedBack = (design: PanelStockDesign) => wardrobeBackThickness(design) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
+export const backFaceOf = (design: PanelStockDesign) => wardrobeBackThickness(design) + (constructionOf(design).back === 'grooved' ? BACK_REAR_LIP : 0);
 export const PARTITION_SETBACK = .5;
+/** Hinged and glass doors clip onto partitions on the same 37 mm line as outer gables, so door-bearing partitions run flush to the front. */
+export const partitionSetbackFor = (design: { readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }) =>
+  design.doors && design.doors !== 'none' && design.fronts?.style !== 'sliding' ? 0 : PARTITION_SETBACK;
 export const FITTING_SETBACK = 1.4;
+export const wardrobePanelThickness = (design: PanelStockDesign) =>
+  design.product === 'kitchen' ? PANEL : (constructionOf(design).panelThicknessMm ?? PANEL * 10) / 10;
+export const wardrobeItemThickness = (design: PanelStockDesign, part?: { thicknessMm?: number | undefined }) =>
+  design.product !== 'kitchen' && part?.thicknessMm !== undefined && validShelfThickness(part.thicknessMm)
+    ? part.thicknessMm / 10 : wardrobePanelThickness(design);
+/** A fitting or explicit board can override its wardrobe's stock. Centimetres. */
+export function wardrobeShelfThickness(design: PanelStockDesign, part?: { thicknessMm?: number | undefined }): number {
+  if (design.product === 'kitchen') return PANEL;
+  const selected = part?.thicknessMm, construction = constructionOf(design);
+  return (selected !== undefined && validShelfThickness(selected)
+    ? selected : construction.shelfThicknessMm ?? construction.panelThicknessMm ?? PANEL * 10) / 10;
+}
+export const wardrobeDividerThickness = (design: PanelStockDesign, part: EditorDivider) =>
+  part.orientation === 'horizontal' || part.thicknessMm !== undefined ? wardrobeShelfThickness(design, part) : wardrobePanelThickness(design);
+export function dividerBoardRect(design: PanelStockDesign, part: EditorDivider) {
+  const thickness = wardrobeDividerThickness(design, part);
+  if (part.orientation !== 'horizontal') return { x0: part.x! - thickness / 2, x1: part.x! + thickness / 2, y0: part.y0!, y1: part.y1! };
+  // The stored ordinate keeps the original underside fixed when thickness changes.
+  const y0 = part.y! - PANEL / 2;
+  return { x0: part.x0!, x1: part.x1!, y0, y1: y0 + thickness };
+}
+
 const RAW_SHELF_SPAN = typeof SHELF_PIN_ENTRY.rules.maxSpanMm === 'object' ? SHELF_PIN_ENTRY.rules.maxSpanMm : { 18: 800, 25: 1000 };
 /** The longest clear span between supports a shelf carries without bowing (decision D2), by board thickness: millimetres
  * of thickness to centimetres of span. */
@@ -27,7 +59,7 @@ export const SHELF_SPAN: Readonly<Record<number, number>> = Object.fromEntries(
 /** The span for a board `thickness` centimetres thick: the thickest listed board it is at least as thick as, or the
  * thinnest listed one. Centimetres. */
 export function shelfSpanFor(thickness: number): number {
-  const listed = Object.keys(SHELF_SPAN).map(Number).sort((a, b) => a - b), mm = Math.round(thickness * 10);
+  const listed = Object.keys(SHELF_SPAN).map(Number).sort((a, b) => a - b), mm = thickness * 10 + 1e-6;
   return SHELF_SPAN[[...listed].reverse().find(t => t <= mm) ?? listed[0]!]!;
 }
 /** The clear fitting depth a side-facing hanging rail needs for clothes on hangers (decision D3). Centimetres. */
@@ -39,7 +71,7 @@ export const INTERIOR_FLOOR = PLINTH + PANEL;
 export const plinthOf = (design: { product?: string | undefined; unit?: string | undefined; plinthHeight?: number | undefined }) =>
   design.product === 'kitchen' ? (kitchenUnit(design.unit).elevation > 0 || kitchenUnit(design.unit).installation === 'end-panel' ? 0 : design.plinthHeight ?? PLINTH) : PLINTH;
 /** Height of the top face of the base board of a design: where its clear interior starts. */
-export const interiorFloorOf = (design: { product?: string | undefined; unit?: string | undefined; plinthHeight?: number | undefined }) => plinthOf(design) + PANEL;
+export const interiorFloorOf = (design: PanelStockDesign & { unit?: string | undefined; plinthHeight?: number | undefined }) => plinthOf(design) + wardrobePanelThickness(design);
 
 /** A board running from the back board's face to `setback` behind the front edge of a cabinet `d` deep.
  * `z0`/`z1` are measured from the back (z = 0); `centre` is cabinet-centred, as the renderer places boards. */
@@ -58,15 +90,16 @@ export const INNER_FRONT_REVEAL = (HINGE_ENTRY.rules.clearanceMm.reveal ?? 3) / 
  * the stack half of one to the boards over and under it. The board over or under a drawer stops 1 mm behind that front,
  * which closes over its edge: the deeper shelf line would run into it. */
 export const INNER_FRONT_GAP = .3;
-export function innerFront(d: number, y0: number, h: number, inside = 0) {
-  const z1 = d - INNER_FRONT_GAP - inside, z0 = z1 - PANEL, edge = INNER_FRONT_REVEAL / 2;
+export function innerFront(d: number, y0: number, h: number, inside = 0, thickness = PANEL) {
+  const z1 = d - INNER_FRONT_GAP - inside, z0 = z1 - thickness, edge = INNER_FRONT_REVEAL / 2;
   return { y0: y0 + edge, y1: y0 + h - edge, z0, z1, centre: (z0 + z1) / 2 - d / 2 };
 }
-export const besideInnerFrontDepth = (d: number, inside = 0, rearFace = BACK_PANEL) => boardDepth(d, INNER_FRONT_GAP + PANEL + .1 + inside, rearFace);
-/** Partitions between bays and the base board. */
-export const partitionDepthOf = (design: { d: number; construction?: Partial<Construction> | undefined }) =>
-  boardDepth(design.d, PARTITION_SETBACK, constructionOf(design).back === 'grooved' ? 0 : BACK_PANEL);
-export const partitionDepth = (d: number) => boardDepth(d, PARTITION_SETBACK);
+export const besideInnerFrontDepth = (d: number, inside = 0, rearFace = BACK_PANEL, thickness = PANEL) => boardDepth(d, INNER_FRONT_GAP + thickness + .1 + inside, rearFace);
+/** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
+ * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
+export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>
+  boardDepth(design.d, partitionSetbackFor(design) + inside, constructionOf(design).back === 'grooved' ? 0 : wardrobeBackThickness(design));
+export const partitionDepth = (d: number, inside = 0, rearFace = BACK_PANEL) => boardDepth(d, PARTITION_SETBACK + inside, rearFace);
 /** Clear depth inside the carcass, from the back board to the front edge. */
 export const interiorDepth = (d: number) => d - BACK_PANEL;
 /** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepth). */
@@ -78,6 +111,8 @@ export const depthForFitting = (usable: number) => usable + BACK_PANEL + FITTING
 export const DOOR = {
   thickness: (HINGE_ENTRY.rules.boardThicknessMm.min ?? 16) / 10,
   standoff: (HINGE_ENTRY.rules.clearanceMm.standoff ?? 12) / 10,
+  /** Fixed bumper gap between carcass front edge and closed door back face (from HINGE_ENTRY), preserved for thick doors. */
+  gap: (HINGE_ENTRY.rules.clearanceMm.bumper ?? 3) / 10,
 } as const;
 
 /** A hanging rail: its centre sits RAIL_DROP below the top of the fitting's clear space, so hanger hooks

@@ -1,8 +1,7 @@
 import { constructionOf } from './make-construction';
 import type { Board } from '../drawings/cabinet-boards';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { BACK_PANEL, BACK_REAR_LIP, plinthOf } from '../wardrobe/carcass';
-import { PANEL } from '../wardrobe/catalog.js';
+import { BACK_REAR_LIP, interiorFloorOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { thinAxis } from './make-measures';
 
@@ -12,17 +11,18 @@ export const BACK_JOINERY = { engagement: .6, lip: BACK_REAR_LIP } as const;
 /** Stock envelopes. Their intentional overlap with the back is removed by backMachining. */
 export function backBoards(boards: readonly Board[], design: EditorDesign): Board[] {
   const lip = constructionOf(design).back === 'grooved' ? BACK_JOINERY.lip : 0, e = BACK_JOINERY.engagement;
-  const roof = ceilingPieces({ ...resolveShape(design), back: undefined });
+  const thickness = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
+  const roof = ceilingPieces({ ...resolveShape(design), back: undefined }, thickness);
   const stock = boards.map(b => {
     if (b.name === 'Back') {
-      const x0 = b.x0 === PANEL ? b.x0 - e : b.x0, x1 = Math.abs(b.x1 - (design.w - PANEL)) < 1e-9 ? b.x1 + e : b.x1;
-      const y0 = plinthOf(design) + PANEL - e, top = ceilingPolyline(roof, x0, x1).map(p => ({ x: p.x, y: p.y + e }));
+      const x0 = b.x0 === thickness ? b.x0 - e : b.x0, x1 = Math.abs(b.x1 - (design.w - thickness)) < 1e-9 ? b.x1 + e : b.x1;
+      const y0 = interiorFloorOf(design) - e, top = ceilingPolyline(roof, x0, x1).map(p => ({ x: p.x, y: p.y + e }));
       const y1 = Math.max(...top.map(p => p.y)), outline = [{ x: x0, y: y0 }, { x: x1, y: y0 }, ...top.reverse()];
       const shaped = top.some(p => Math.abs(p.y - y1) > 1e-9);
-      return { ...b, x0, x1, y0, y1, z0: lip, z1: lip + BACK_PANEL,
-        outline: shaped ? outline : undefined, cut: { length: y1 - y0, width: x1 - x0, thickness: BACK_PANEL } };
+      return { ...b, x0, x1, y0, y1, z0: lip, z1: lip + back,
+        outline: shaped ? outline : undefined, cut: { length: y1 - y0, width: x1 - x0, thickness: back } };
     }
-    const z0 = b.name === 'Base' || lip > 0 && b.name === 'Partition' ? 0 : b.stock === 'carcass' && Math.abs(b.z0 - BACK_PANEL) < 1e-9 ? b.z0 + lip : b.z0;
+    const z0 = b.name === 'Base' || lip > 0 && b.name === 'Partition' ? 0 : b.stock === 'carcass' && Math.abs(b.z0 - back) < 1e-9 ? b.z0 + lip : b.z0;
     if (z0 === b.z0) return b;
     const depth = b.z1 - z0, old = b.z1 - b.z0, cut = { ...b.cut };
     if (thinAxis(b) !== 'z') {

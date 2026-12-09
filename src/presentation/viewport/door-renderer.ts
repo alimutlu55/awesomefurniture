@@ -1,15 +1,19 @@
+import { registerFront } from './front-animation';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { BufferGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
 import type { EditorState } from '../../application/projects/editor-scene';
 import type { BoxBuilder, PrismBuilder } from './frame-geometry';
-import { panelBuilder } from './frame-geometry';
+import { meshBoundsIn, panelBuilder } from './frame-geometry';
 import { handleMesh } from './hardware';
-import { handlePlacement, resolveHandle } from '../../domain/wardrobe/handles';
+import { HANDLE_FINISH_DEFS, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
-import { hinge, hingeFor } from '../../domain/wardrobe/hinges';
+import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { hinge, hingeFor, staggerHingeStations } from '../../domain/wardrobe/hinges';
+import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
+import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/make-hardware';
 import { slidingPart } from './drawer-slide';
@@ -18,24 +22,27 @@ import { styledFrontGeometry, styleLines } from './front-style-geometry';
 import { boardSeed, boardUVs } from './board-geometry';
 import { decorateFront } from './front-surface';
 import { chosenLeaf, type createSelectionState } from '../editor/selection-state.js';
-/** Doors follow structural compartments and the wardrobe's outer profile. Each leaf's pivot names it (`leaf`:
- * bay.row.leaf, `bay`) so a tap can choose it; the chosen leaf (selection-state chosenLeaf) of the `picked` wardrobe wears the selection look a
- * chosen fitting has. Opened, a leaf swings to its hinge's angle (`userData.t`, radians); the pull-out fittings among
- * `items` (drawers) are returned with them: the part of each that travels, to slide out by its runner's open pull
- * (`userData.slide`, cm) when the piece is shown open. */
+import { renderDoorSpaces, type DoorDraft } from './door-spaces';
+import { renderSlidingDoors } from './sliding-door-renderer';
+import { slides } from '../../domain/wardrobe/sliding-doors';
+/** Render door leaves and identify each moving front in its cabinet's closed frame. */
 export function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
-    picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined },
-    items: readonly { readonly it: { readonly k: string }; readonly group: Object3D }[] = []): Object3D[] {
+    picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
+    items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = []): Object3D[] {
     const pivots: Object3D[] = [];
     // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it.
-    for (const { group: fitting } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
+    for (const { group: fitting, hit, it } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
         const { part, travel } = slidingPart(fitting, drawerPull(design.d));
-        part.userData.slide = travel;
-        part.userData.rest = part.position.z;
+        part.userData.item = it;
+        registerFront(part, group, { kind: 'slide', by: travel }, undefined, hit);
         pivots.push(part);
     }
+    // Placing doors on the chosen piece: its open spaces and the drag (door-spaces.ts).
+    if (picked?.placing) renderDoorSpaces(design, widths, group, picked.placing.draft);
     if (design.doors === 'none')
         return pivots;
+    // Sliding doors run across the whole front on their tracks (sliding-door-renderer.ts).
+    if (slides(design)) return [...pivots, ...renderSlidingDoors(design, group, box, prism, resources, panel, hardware)];
     const build = panelBuilder(box, prism), fit = doorFit(design), chosen = picked ? chosenLeaf(picked.selection, picked.wardrobe, design) : null;
     const material = design.doors === 'glass' && !panel.userData.glassStyle ? resources.M('#a9d4f0', { transparent: true, opacity: .28, roughness: .1 }) : panel;
     // A leaf in its own decor (a glass or mirror leaf among wood ones): one material per decor, owned by the group.
@@ -43,35 +50,102 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     const leafMaterial = (id: string | undefined) => {
         if (!id) return material;
         let m = own.get(id);
-        if (!m) { m = createDecorMaterial(resources, getDecor(id)); own.set(id, m); ((group.userData.ownedMaterials ??= []) as Material[]).push(m); }
+        if (!m) {
+            m = createDecorMaterial(resources, getDecor(id));
+            if (panel.userData.frameColor) m.userData.frameColor = panel.userData.frameColor;
+            own.set(id, m);
+            ((group.userData.ownedMaterials ??= []) as Material[]).push(m);
+        }
         return m;
     };
     // The reveal round each leaf as it reads: the leaf's banded front edge in shadow. A line is a pixel wide at any
     // distance, so the gap between leaves (2 to 4 mm, under a pixel at the default framing) shows as an unbroken dark
     // line by day and by night instead of flickering in and out between pixels.
     const reveal = new LineBasicMaterial({ color: 0x0c0907, transparent: true, opacity: .8 });
-    ((group.userData.ownedMaterials ??= []) as Material[]).push(reveal);
-    cabinetDoorLeaves(design, widths).forEach(area => {
+    const hingeSteel = resources.M('#b2b7be', { roughness: .35, metalness: .72 });
+    const hingePin = resources.M('#6f747b', { roughness: .42, metalness: .65 });
+    ((group.userData.ownedMaterials ??= []) as Material[]).push(reveal, hingeSteel, hingePin);
+    const stock = wardrobePanelThickness(design), leaves = cabinetDoorLeaves(design, widths);
+    // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
+    const bayBounds: { x0: number; x1: number }[] = [];
+    let bayX = stock;
+    for (const sw of widths) { bayBounds.push({ x0: bayX, x1: bayX + sw }); bayX += sw + stock; }
+    const uprightFaces = (bay: number, left: boolean, edgeXFromLeft: number): number => {
+        const b = bayBounds[bay] ?? { x0: stock, x1: design.w - stock };
+        const candidates = [left ? b.x0 : b.x1];
+        for (const div of design.dividers) {
+            if (div.i !== bay || div.orientation !== 'vertical') continue;
+            const r = dividerBoardRect(design, div);
+            candidates.push(b.x0 + (left ? r.x1 : r.x0));
+        }
+        return candidates.sort((p, q) => Math.abs(p - edgeXFromLeft) - Math.abs(q - edgeXFromLeft))[0]!;
+    };
+    // Collect every interior obstruction per bay that a hinge plate/arm must clear:
+    // 1. All pull-out drawers/baskets (full Y span + cover deck thickness above).
+    // 2. Every horizontal shelf, drawer cover deck, or horizontal divider reaching the front of the bay.
+    const blockedSpansByBay = new Map<number, [number, number][]>();
+    const addBlocked = (bay: number, y0: number, y1: number) => {
+        if (bay < 0) return;
+        (blockedSpansByBay.get(bay) ?? (blockedSpansByBay.set(bay, []), blockedSpansByBay.get(bay)!)).push([y0, y1]);
+    };
+    for (const { group: fg } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
+        for (const box of meshBoundsIn(fg, group)) {
+            const cx = (box.x0 + box.x1) / 2 + design.w / 2;
+            const bay = bayBounds.findIndex(b => cx >= b.x0 - .1 && cx <= b.x1 + .1);
+            addBlocked(bay, box.y0, box.y1 + stock);
+        }
+    }
+    // Scan horizontal interior boards (shelves, drawer cover decks, horizontal dividers) near the cabinet front.
+    for (const box of meshBoundsIn(group, group)) {
+        const h = box.y1 - box.y0;
+        if (h <= 0.1 || h > 4.0 || box.z1 < design.d / 2 - 12 || box.y0 < 12 || box.y1 > design.h - 4) continue;
+        const x0 = box.x0 + design.w / 2, x1 = box.x1 + design.w / 2;
+        bayBounds.forEach((b, bay) => {
+            if (x1 > b.x0 + 1 && x0 < b.x1 - 1) addBlocked(bay, box.y0, box.y1);
+        });
+    }
+    // Pre-compute aligned hinge stations per opening so left & right doors of a 2-door pair stay horizontally symmetric.
+    const usedPlates = new Map<string, number[]>(), openingStations = new Map<string, number[]>();
+    const uprightKeyOf = (bay: number, left: boolean, edgeX: number) =>
+        String(Math.round((uprightFaces(bay, left, edgeX) - (left ? stock / 2 : -stock / 2)) * 10));
+    const pickStations = (openingKey: string, area: typeof leaves[number], edgeTop: number, pitch: number, hasPair: boolean): number[] => {
+        const cached = openingStations.get(openingKey);
+        if (cached) return cached;
+        const base = area.y0;
+        const rawSpans = (blockedSpansByBay.get(area.bay) ?? []).map(([y0, y1]): [number, number] => [y0 - base, y1 - base]);
+        const keys = hasPair
+            ? [uprightKeyOf(area.bay, true, area.x0), uprightKeyOf(area.bay, false, bayBounds[area.bay]?.x1 ?? area.x1)]
+            : [uprightKeyOf(area.bay, area.hinge === 'left', area.hinge === 'left' ? area.x0 : area.x1)];
+        const taken = keys.flatMap(k => usedPlates.get(k) ?? []);
+        const stations = staggerHingeStations(base, edgeTop, rawSpans, pitch,
+            y => y >= base + 7 && y <= edgeTop - 7 && taken.every(t => Math.abs(t - y) >= pitch - .1));
+        for (const k of keys) usedPlates.set(k, [...(usedPlates.get(k) ?? []), ...stations]);
+        openingStations.set(openingKey, stations);
+        return stations;
+    };
+    leaves.forEach(area => {
         const w = area.x1 - area.x0, left = area.hinge === 'left', pivot = new Group();
         const ax = area.x0, top = doorTop(design, ax, area.x1).map(p => ({ x: p.x - ax, y: Math.min(p.y, area.y1) }));
         const hingeX = (left ? area.x0 : area.x1) - design.w / 2, base = area.y0;
-        pivot.position.set(hingeX, 0, design.d / 2 + fit.standoff);
+
         // Door outline in pivot space: x runs away from the hinge.
         const outline = [{ x: 0, y: base }, { x: w, y: base }, ...top.slice().reverse()].map(p => ({ x: left ? p.x : p.x - w, y: p.y }));
         const t = leafThickness(design, area), face = leafMaterial(area.decorId);
+        pivot.position.set(hingeX, 0, design.d / 2 + fit.standoff + t / 2);
         // The cabinet's door style (Shaker, profiled edge, handle rail) as one mesh, in a decor it is made in; else a slab.
-        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId), shaped = styledFrontGeometry(outline, t, style);
+        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId, area.style), shaped = styledFrontGeometry(outline, t, style);
         if (shaped) {
             if (face.userData.board) boardUVs(shaped, boardSeed(hingeX, base, 0), face.userData.grainDirection, face.userData.boardMapping);
             const leafMesh = new Mesh(shaped, face);
+            leafMesh.position.z = -t / 2;
             leafMesh.castShadow = leafMesh.receiveShadow = true;
             pivot.add(leafMesh);
         } else {
-            build(outline, t, 0, face, pivot);
-            decorateFront(outline, t, 0, face, pivot);
+            build(outline, t, -t / 2, face, pivot);
+            decorateFront(outline, t, -t / 2, face, pivot);
         }
         // The reveal round the leaf, and a styled leaf's own shadow lines (its frame, moulding or grip), as one line.
-        const detail = shaped ? styleLines(outline, style) : { loops: [], runs: [] }, z = t / 2 + .02;
+        const detail = shaped ? styleLines(outline, style) : { loops: [], runs: [] }, z = .02;
         const loop = (pts: readonly { x: number; y: number }[]) => pts.flatMap((p, k) => { const q = pts[(k + 1) % pts.length]!; return [new Vector3(p.x, p.y, z), new Vector3(q.x, q.y, z)]; });
         const edge = new LineSegments(new BufferGeometry().setFromPoints([...loop(outline), ...detail.loops.flatMap(loop),
             ...detail.runs.flatMap(r => r.slice(1).flatMap((q, k) => [new Vector3(r[k]!.x, r[k]!.y, z), new Vector3(q.x, q.y, z)]))]), reveal);
@@ -83,7 +157,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             // The chosen fitting's look (cabinet-layout-renderer), laid over the door's face so it swings with it.
             const look = new MeshBasicMaterial({ color: 0xfff3d9, transparent: true, opacity: .22, depthWrite: false });
             ((group.userData.ownedMaterials ??= []) as Material[]).push(look);
-            const glow = build(outline, .15, t / 2 + .1, look, pivot);
+            const glow = build(outline, .15, .1, look, pivot);
             glow.castShadow = glow.receiveShadow = false;
             glow.renderOrder = 9;
             // And framed: a border just inside its edge, so which door is chosen reads at a glance, on a phone too.
@@ -93,20 +167,52 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             const frameLook = new MeshBasicMaterial({ color: 0x2a2520, transparent: true, opacity: .72, depthWrite: false });
             ((group.userData.ownedMaterials ??= []) as Material[]).push(frameLook);
             const frame = new Mesh(new ShapeGeometry(ring), frameLook);
-            frame.position.z = t / 2 + .25; frame.renderOrder = 10;
+            frame.position.z = .25; frame.renderOrder = 10;
             pivot.add(frame);
         }
-        // The design's handle where handlePlacement puts it (Make drills it there), in pivot space.
-        const edgeTop = top[left ? top.length - 1 : 0]!.y, handle = resolveHandle(resolveMaterials(design));
-        const pull = handleMesh(handle, edgeTop - base, hardware, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [{ x: area.x0, y: base }, { x: area.x1, y: base }, ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle);
+        // The leaf's own handle (or cabinet default) where handlePlacement puts it (Make drills it there), in pivot space.
+        const edgeTop = top[left ? top.length - 1 : 0]!.y, materials = resolveMaterials(design);
+        const handle = resolveLeafHandle(materials, area.handle);
+        const finishDef = area.handle?.finish ? HANDLE_FINISH_DEFS.find(f => f.key === area.handle!.finish) : undefined;
+        const handleMat = finishDef && area.handle!.finish !== materials.handleFinish ? (() => {
+            const m = resources.M(finishDef.colour, { roughness: .35, metalness: .72 });
+            ((group.userData.ownedMaterials ??= []) as Material[]).push(m);
+            return m;
+        })() : hardware;
+        const pull = handleMesh(handle, edgeTop - base, handleMat, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [{ x: area.x0, y: base }, { x: area.x1, y: base }, ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle);
         // A handle-rail door is its own grip: no handle.
-        if (pull && !(shaped && style.grip)) {
-            pull.position.set(at.x - (left ? area.x0 : area.x1), at.y, t / 2);
-            pivot.add(pull);
+        const mounted = pull && !(shaped && style.grip) ? pull : null;
+        if (mounted) {
+            mounted.position.set(at.x - (left ? area.x0 : area.x1), at.y, 0);
+            pivot.add(mounted);
         }
-        pivot.userData.t = (left ? -1 : 1) * hinge(hingeFor(area, design, leafGlass(design, area))).angle * Math.PI / 180;
-        pivot.rotation.y = design.open ? pivot.userData.t : 0;
+        const kindKey = hingeFor(area, design, leafGlass(design, area)), kind = hinge(kindKey), angle = kind.angle * Math.PI / 180;
+        const dir: 1 | -1 = left ? 1 : -1;
+        const edgeXFromLeft = left ? area.x0 : area.x1;
+        const uprightFaceFromLeft = uprightFaces(area.bay, left, edgeXFromLeft);
+        const hasUpright = Math.abs(uprightFaceFromLeft - edgeXFromLeft) <= stock + 2;
+        const hingeCfg = hasUpright ? buildHingeConfig({
+            kind: kindKey, doorThicknessCm: t, revealCm: fit.reveal,
+            uprightFaceX: uprightFaceFromLeft - design.w / 2,
+            carcassFrontZ: design.d / 2,
+            hingeEdgeX: hingeX, doorBackZ: pivot.position.z - t, dir,
+            cupFromEdgeMm: kind.cup?.fromEdge ?? null,
+            plateSetbackMm: kind.plate.line, maxAngleRad: angle,
+        }) : undefined;
+        // Place visible hinges at pullout- & shelf-cleared stations, aligned across 2-door pairs and staggered on shared partitions.
+        const stations = hingeCfg ? pickStations(leafKey(area.bay, area.row), area, edgeTop, kind.plate.pitch / 10, area.of === 2) : [];
+        const hinges: HingeAssembly3D[] = hingeCfg ? stations.map(yCm => {
+            const asm = createHingeAssembly3D(hingeCfg, dir, yCm, hingeSteel, hingePin);
+            group.add(asm.group);
+            return asm;
+        }) : [];
+        pivot.userData.hinges = hinges;
+        pivot.userData.hingeBoxes = hingeCfg ? stations.map(yCm => hingeFixedBox(hingeCfg, dir, yCm)) : [];
         group.add(pivot);
+        registerFront(pivot, group, { kind: 'swing', dir, angle, pivot: [hingeX, pivot.position.z], hinge: hingeCfg }, [{
+            x0: area.x0 - design.w / 2, x1: area.x1 - design.w / 2, y0: base, y1: Math.max(...top.map(p => p.y)),
+            z0: pivot.position.z - t, z1: pivot.position.z,
+        }, ...(mounted ? meshBoundsIn(mounted, group) : [])]);
         pivots.push(pivot);
     });
     return pivots;

@@ -21,12 +21,19 @@ import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer'
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { frontsProblems, savedFronts } from '../../domain/wardrobe/front-styles';
 import type { HandleFinish, HandleKind } from '../../domain/wardrobe/handles';
-import type { ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
+import { sketchToDesign } from '../../domain/sketch/sketch-design';
+import { sketchProblems } from '../../domain/sketch/sketch-rules';
 
 export type SpecBuild = { ok: true; project: ProjectDocument; report: SceneReport } | { ok: false; problems: SpecProblem[] };
 
 /** Sizes a wardrobe can be, as the editor's own size controls allow. */
-const RANGE = { width: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], height: [40, MAX_OUTER_HEIGHT], depth: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] } as const;
+export const WARDROBE_SPEC_DIMENSIONS = {
+  width: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH],
+  height: [40, MAX_OUTER_HEIGHT],
+  depth: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH],
+} as const;
 
 /**
  * Builds a design from a spec (domain/spec/design-spec.ts) with the editor's own commands, in order: the
@@ -72,8 +79,8 @@ export function buildFromSpec(spec: DesignSpec, id: string): SpecBuild {
   // The wardrobes, one by one, each against its wall or beside the others.
   spec.wardrobes?.forEach((w, k) => {
     const path = `wardrobes[${k}]`;
-    for (const [key, [lo, hi]] of Object.entries(RANGE)) {
-      const v = w[key as keyof typeof RANGE];
+    for (const [key, [lo, hi]] of Object.entries(WARDROBE_SPEC_DIMENSIONS)) {
+      const v = w[key as keyof typeof WARDROBE_SPEC_DIMENSIONS];
       if (v !== undefined && (v < lo || v > hi)) problems.push({ path: `${path}.${key}`, message: `A wardrobe's ${key} must be ${lo}–${hi} cm.` });
     }
     if (w.against !== undefined && !scene.studio?.walls.some(x => x.id === wallId(w.against!))) {
@@ -91,20 +98,28 @@ export function buildFromSpec(spec: DesignSpec, id: string): SpecBuild {
     if (collides) return problems.push({ path, message: 'It would run into a wall or another wardrobe. Give it a place on a wall with room for it.' });
     // What it should hold, then Auto design plans for exactly that.
     if (w.for) cabinet.state.profile.needs = Object.fromEntries(POSSESSION_KEYS.map(key => [key, Math.max(0, Math.floor(w.for![key] ?? 0))])) as never;
-    if (w.autoDesign ?? !!w.for) {
+    if (w.layout) {
+      // Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch).
+      if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
+      const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
+      const { design, leaves } = sketchToDesign(sketch, cabinet.state), wrong = sketchProblems(sketch, design, leaves);
+      if (wrong.length) return problems.push(...wrong.map(p => ({ path: path + '.layout' + (p.path === 'frame' ? '' : [...p.path].map(step => '.' + step).join('')), message: p.message })));
+      Object.assign(cabinet.state, design);
+    } else if (w.autoDesign ?? !!w.for) {
       const geometry = createWardrobeGeometry(() => cabinet.state), best = generateDesignedLayouts(geometry.plannerConfig())[0];
       if (!best) return problems.push({ path: path + '.for', message: 'Auto design found no layout for this wardrobe. Make it larger or ask for less.' });
       createDesignCommands(() => cabinet.state).applyProposal(best as never);
     }
     // Doors and handles with the editor's own commands, then the fronts' settings.
     const design = createDesignCommands(() => cabinet.state);
-    if (w.doors) cabinet.state.doors = w.doors;
+    // A drawn layout's doors follow its spaces; "glass" still glazes them.
+    if (w.doors && (!w.layout || (w.doors === 'glass' && cabinet.state.doors !== 'none'))) cabinet.state.doors = w.doors;
     if (w.handle?.kind || w.handle?.size !== undefined) design.setHandle((w.handle.kind ?? 'bar') as HandleKind, w.handle.size);
     if (w.handle?.finish) design.setHandleFinish(w.handle.finish as HandleFinish);
     if (w.fronts) {
       const wrong = frontsProblems(w.fronts, cabinet.state.n);
       if (wrong.length) return problems.push({ path: path + '.fronts', message: wrong[0]! });
-      const fronts = savedFronts(w.fronts);
+      const fronts = savedFronts(w.layout ? { ...w.fronts, leaves: cabinet.state.fronts?.leaves } : w.fronts);
       if (fronts) cabinet.state.fronts = fronts;
     }
   });

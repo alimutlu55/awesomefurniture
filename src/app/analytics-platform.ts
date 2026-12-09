@@ -3,6 +3,9 @@ import { viewportClass, type AnalyticsEntrySource, type AnalyticsEventMap } from
 import { cleanPath } from '../domain/analytics/analytics-validation';
 import { currentLanguage } from '../presentation/i18n/language';
 import type { SessionPlatform } from './session-bootstrap';
+import type { AnalyticsPort } from '../application/analytics/analytics-port';
+import { daysAway, type Visit } from '../application/retention/visits';
+import type { VisitTally } from '../application/analytics/visit-summary';
 
 type Navigator = Pick<globalThis.Navigator, 'webdriver'> & { doNotTrack?: string | null; globalPrivacyControl?: boolean };
 
@@ -31,14 +34,21 @@ export function entryOf(url: URL, referrer: string): { source: AnalyticsEntrySou
 }
 
 /** What `editor_session_started` says about this visit, read once at start-up. */
-export function sessionStart(url: URL, platform: Pick<SessionPlatform, 'client' | 'draft' | 'saved' | 'deferCreation'>, starter?: 'wardrobe' | 'kitchen' | null):
-  AnalyticsEventMap['editor_session_started'] {
+export function sessionStart(url: URL, platform: Pick<SessionPlatform, 'client' | 'draft' | 'saved' | 'deferCreation'>, starter?: 'wardrobe' | 'kitchen' | null,
+  visit?: Visit): AnalyticsEventMap['editor_session_started'] {
   const hash = new URLSearchParams(url.hash.slice(1)), utm = (name: string) => url.searchParams.get('utm_' + name)?.slice(0, 64) ?? null;
   const entry_type: AnalyticsEventMap['editor_session_started']['entry_type'] = hash.has('design') ? 'design_hash' : hash.has('spec') ? 'spec_hash'
     : url.searchParams.get('view') === 'designs' ? 'library'
       : url.searchParams.has('session') ? 'shared_session'
         : starter ? `${starter}_starter` : platform.saved ? 'restored_cloud' : platform.deferCreation ? 'new' : 'restored_draft';
-  return { entry_type, utm_source: utm('source'), utm_medium: utm('medium'), utm_campaign: utm('campaign'), cloud_available: !!platform.client };
+  const visits = visit ? { visit_number: visit.number, days_since_first_visit: visit.daysSinceFirst,
+    days_since_last_visit: visit.awayMs === null ? null : daysAway(visit.awayMs) } : {};
+  return { entry_type, utm_source: utm('source'), utm_medium: utm('medium'), utm_campaign: utm('campaign'), cloud_available: !!platform.client, ...visits };
+}
+
+/** Every event passes the visit's tally on its way out, so the visit can be summed up (`editor_session_summary`). */
+export function withVisitTally<T extends AnalyticsPort>(analytics: T, tally: Pick<VisitTally, 'note'>): T {
+  return { ...analytics, track(event, properties) { tally.note(event); analytics.track(event, properties); } };
 }
 
 /** The editor's analytics, sending to this site's own Worker (src/infrastructure/analytics/analytics-http.ts). */

@@ -2,8 +2,9 @@ import { takeMobilePanel } from './mobile-panel-owner.js';
 import { bindTactileCanvas } from './tactile-canvas';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createContextualToolbar } from './contextual-toolbar.js';
-import { leafAction, leafContext, leafControls, leafToolState, openAction } from './front-actions';
+import { doorToolAction, leafContext, leafControls, leafToolState } from './front-actions';
 import { createViewModes } from './view-modes';
+import { createDoorMode } from './door-mode';
 import { createStudio2DPlanner } from './studio-2d-planner';
 import { bindSceneReset } from './scene-reset';
 import { createResizePresenter } from './resize-presenter.js';
@@ -28,11 +29,12 @@ import { fittingProduct } from '../../domain/wardrobe/fittings';
 import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture';
 import { isFixture, installationKind } from '../../domain/kitchen/kitchen-units';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
+import { selectedPiece } from '../../domain/pieces/pieces';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
-export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make }) {
+export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings }) {
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
-        renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make });
+        renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings });
     bindSceneReset({ dom, selectionState, interactionState, plannerState, shellState, inspector,
         interactions, planner, shell, camera, sceneCommands, lifetime });
     mountResizeFields({ dom, lifetime, model, history, refresh: () => inspector.update(true),
@@ -51,47 +53,47 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindDividerRemove({ dom, commands });
     observeViewportSize({ dom, camera, lifetime });
     const touch = createTouchCamera({ dom, camera, cameraState, lifetime, picking });
+    // The Finish and Doors & handles panels: a finish goes on the selected piece, Select on the pieces picked, All on every piece.
+    const picker = bindFinishSwatches({ dom, commands, sceneCommands, model, inspector, picking, lifetime });
+    // Doors in Doors & handles: layouts for the whole piece, and doors drawn over its spaces (door-mode.ts).
+    const doors = createDoorMode({ view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
+        panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),
+        widths: () => geometry.widths(), frontPoint: e => picking.frontPoint(e), commands, undo: () => inspector.undo(), redraw: () => rendering.build(), frame: below => camera.frameFront({ below }) });
     bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room.surface,
-        kitchenArray, make });
-    bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room.surface, kitchenArray, make });
-    bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room.surface, kitchenArray, make });
-    bindCanvasPointercancel({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray });
+        kitchenArray, make, picker, doors });
+    bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room.surface, kitchenArray, make, doors });
+    bindCanvasPointerup({ dom, touch, interactions, shell, interactionState, resources, lifetime, room: room.surface, kitchenArray, make, picker, doors });
+    bindCanvasPointercancel({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray, doors });
     // Escape during a pull puts the copies back.
     if (kitchenArray) lifetime.listen(dom.window, 'keydown', e => {
         if (e.key !== 'Escape' || !kitchenArray.active()) return;
         e.preventDefault(); e.stopImmediatePropagation(); kitchenArray.end(true);
     }, true);
-    bindCanvasLostpointercapture({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray });
-    bindCanvasGestureBlur({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray });
+    bindCanvasLostpointercapture({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray, doors });
+    bindCanvasGestureBlur({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray, doors });
     bindCanvasWheel({ dom, camera, interactions, interactionState, resources, lifetime });
     bindCanvasPointerleave({ dom, renderState, resources, lifetime });
     bindItemMenus({ dom, inspector, picking, renderState, selectionState, resources, model, lifetime });
     wizardBindings.bindPlanCapacity({ dom, planner, lifetime });
-    bindSecMinus({ dom, commands });
-    bindSecPlus({ dom, commands });
+    bindSecMinus({ dom, commands }); bindSecPlus({ dom, commands });
     bindSectionDiagram({ dom, inspector, model, lifetime });
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
-    bindFinishSwatches({ dom, commands });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
-    bindDoorChoice({ dom, commands });
-    bindDoorsOpenToggle({ dom, model });
-    bindUndoButton({ dom, inspector });
-    bindRedoButton({ dom, inspector });
+    bindDoorChoice({ dom, commands }); bindDoorsOpenToggle({ dom, model, renderState });
+    bindUndoButton({ dom, inspector }); bindRedoButton({ dom, inspector });
     bindEditShortcuts({ dom, inspector, selectionState, model, commands, lifetime });
-    bindWardrobeSelect({ dom, inspector });
-    bindWardrobeAdd({ dom, inspector });
+    bindWardrobeSelect({ dom, inspector }); bindWardrobeAdd({ dom, inspector });
     bindCanvasGestureEscape({ dom, touch, interactions, interactionState, resources, lifetime, room: room.surface, kitchenArray });
     bindResetAll({ dom, inspector, shell, plannerState, sceneCommands, model });
-    bindEscapeKey({ dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, lifetime });
+    bindEscapeKey({ dom, interactions, inspector, planner, shell, interactionState, selectionState, model, commands, sceneCommands, history, make, lifetime });
     bindPanelMinimize({ dom, inspector, selectionState, lifetime });
     bindPanelHeaderDrag({ dom, camera, inspector, cameraState, selectionState, lifetime });
     bindPropertiesPanelClose({ dom, inspector });
     bindAddPanel({ dom, inspector, model, commands, lifetime });
     bindItemResizeEscape({ dom, interactions, interactionState, lifetime });
     bindItemResizeBlur({ dom, interactions, lifetime });
-    bindSwapMode({ dom, interactions });
-    bindMoveCancel({ dom, interactions });
+    bindSwapMode({ dom, interactions }); bindMoveCancel({ dom, interactions });
     bindMovePreviewKeydown({ dom, interactions, interactionState, lifetime });
     bindMovePreviewKeyup({ dom, interactions, interactionState, lifetime });
     bindItemDimensions({ dom, camera, interactions, inspector, lifetime });
@@ -100,8 +102,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     populateStoragePurposes({ dom, });
     bindItemPurpose({ dom, model, commands });
     bindEmptySceneDismiss({ dom, plannerState });
-    bindLaunchWizard({ dom, planner });
-    bindEmptySceneLaunch({ dom, planner });
+    bindLaunchWizard({ dom, planner }); bindEmptySceneLaunch({ dom, planner });
     bindCloseWizard({ dom, planner });
     bindWizardInputs({ dom, planner, lifetime });
     bindIdeaApply({ dom, planner, shell, plannerState, geometry, commands });
@@ -180,7 +181,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     const body = $('#left-body');
     let group;
     const sectionByHeading = {
-        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors',
+        Size: 'resize', Sections: 'sections', Finish: 'material', Doors: 'doors', 'Doors & handles': 'handles',
         Wymiary: 'resize', Sekcje: 'sections', Wykończenie: 'material', Drzwi: 'doors',
         Größe: 'resize', Abschnitte: 'sections', Oberfläche: 'material', Türen: 'doors',
         Dimensions: 'resize', Finition: 'material', Portes: 'doors',
@@ -228,7 +229,8 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
-    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Fronts' };
+    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
+        handles: 'Doors & handles', 'leaf-style': 'Style', 'leaf-handle': 'Handle', 'leaf-material': 'Material', 'drawer-material': 'Material' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -254,11 +256,11 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
         elements.app.classList.add('props-open');
         elements.app.classList.remove('props-hidden', 'inspecting', 'adding');
         $('#left').scrollTop = 0;
-        // Wardrobes retain the outline editor's framing; other furniture keeps the user's view.
+        // Wardrobes retain the outline editor's framing; other furniture keeps the user's view, and so do the finishes.
         if (key === 'resize') {
             if (module.shaped) camera.frameMobileInspector(true); else camera.camRelease(true);
             inspector.update(true);
-        } else camera.frameMobileInspector(false);
+        } else if (key === 'fronts' || key === 'handles') camera.holdView(); else camera.frameMobileInspector(false);
     };
     const resize = createResizePresenter({
         getSelection: () => model.activeCabinet().state,
@@ -293,21 +295,19 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             }
         },
     });
-    createContextualToolbar({document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, autoDesign:$('#launch-wizard'), state:leafToolState({ selectionState, model, widths: () => geometry.widths() }),
-        // A selected wall or opening of the room has its own actions.
+    createContextualToolbar({document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:$('#launch-wizard'), state:leafToolState({ selectionState, model, widths: () => geometry.widths(), renderState }),
         getSelection: () => {
             viewModes.sync();
-            // Make, while it is open, holds the toolbar: its own tools in place of the piece's.
             if (make.active) return 'make';
             if (selectionState.viewMode === 'studio' && selectionState.studioView === '2d') {
                 planner2D.render();
             }
-            // A selected toilet or basin has its own tools ('fixture' is a kitchen sink or hob's).
-            if (selectionState.viewMode === 'studio') return selectionState.room?.kind === 'fixture' ? 'room-fixture' : selectionState.room?.kind ?? 'studio';
+            if (selectionState.viewMode === 'studio') return { fixture: 'room-fixture', furnishing: 'room-furnishing' }[selectionState.room?.kind] ?? selectionState.room?.kind ?? 'studio';
             if (!selectionState.focusOn || !model.scene.wardrobes.length) return 'none';
             const state = model.activeCabinet().state;
             return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? 'item' : installationKind(state) ? 'installation' : isFixture(state) ? 'fixture' : furnitureKind(state));
         },
+        getRoomPiece: () => selectionState.viewMode === 'studio' && !make.active ? selectedPiece(model.scene.studio, selectionState.room) : undefined,
         replacements: () => { const state = model.activeCabinet().state, module = furnitureModule(state);
             return Object.entries(MODS).filter(([key]) => key !== 'void' && module.allows(key, state)).map(([key,value]) => ['t-' + key,value.n]); },
         controls: key => {
@@ -319,7 +319,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             }
             return leafControls(key, { selectionState, model, document });
         },
-        execute: key => {
+        execute: (key, trigger) => {
             if (key === 'wall-paint') {
                 if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === 'material') {
                     animateMobileSheetClose($('#left'));
@@ -331,7 +331,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 leftTitle.textContent = 'Paint & Finish';
                 return;
             }
-            if (key === 'fixture-type' || key === 'fixture-finish') { leftTitle.textContent = key === 'fixture-type' ? 'Type' : 'Finish'; room.resizePanel.openFixture(key); return; }
+            if (['fixture-type', 'fixture-finish', 'furnishing-type'].includes(key)) { leftTitle.textContent = key === 'fixture-finish' ? 'Finish' : 'Type'; room.resizePanel.openFixture(key === 'fixture-finish' ? key : 'fixture-type'); return; }
             // Nothing selected in Studio: Add opens the room's parts, a tab each (walls, ceiling, fixtures).
             if (key === 'new' && selectionState.viewMode === 'studio' && !selectionState.room) {
                 if ($('#pop2').classList.contains('show') && $('#pop2').dataset.addContext === 'studio') { inspector.hidePop(); return; }
@@ -339,25 +339,19 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 camera.frameScene();
                 return;
             }
-            if (selectionState.viewMode === 'studio' && OPENING_KINDS.includes(key)) {
-                room.actOnWall(key); return;
-            }
+            if (selectionState.viewMode === 'studio' && OPENING_KINDS.includes(key)) { room.actOnWall(key); return; }
             if (key === 'wall-size' || key === 'ceiling-size') {
                 if (room.resizePanel.showing('surface-shape')) { animateMobileSheetClose($('#left')); elements.app.classList.add('props-hidden'); elements.app.classList.remove('props-open'); return; }
-                leftTitle.textContent = 'Size';
-                room.openShape(); return;
+                leftTitle.textContent = 'Size'; room.openShape(); return;
             }
-            if (['opening-size', 'fixture-size'].includes(key)) {
-                leftTitle.textContent = 'Size';
-                room.resizePanel.open(); return;
-            }
+            if (['opening-size', 'fixture-size'].includes(key)) { leftTitle.textContent = 'Size'; room.resizePanel.open(); return; }
             if (selectionState.room?.kind === 'wall' && key === 'wardrobe-here') { const wall = selectionState.room.id; inspector.addCabinet(false, undefined, wall); return; }
             if (key === 'new' && selectionState.room?.kind === 'wall') {
                 if ($('#pop2').classList.contains('show') && $('#pop2').dataset.addContext === 'wall') { inspector.hidePop(); return; }
                 shellBindings.openSceneAdd({ dom, inspector, shell }, 'wall'); return;
             }
             if (selectionState.room) { room.editor.act(key); return; }
-            if (key === 'make') { make.open(); return; }
+            if (key === 'make' || key === 'sketch' || key === 'drawings') { if (key === 'make') make.open(); else if (key === 'sketch') sketch.openRedraw(); else openDrawings(trigger); return; }
             if (make.active) { make.act(key); return; }
             const state = model.activeCabinet().state;
             if (key === 'resize') {
@@ -384,7 +378,8 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 else if (state.item >= 0) inspector.itemAction('del');
                 else $('#remove-wardrobe').click();
             } else if (key === 'reset') $('#reset-all').click();
-            else if (!leafAction(key, { selectionState, model, commands, openControls, $ }) && !openAction(key, { model, renderState })) openControls(key);
+            else if (key === 'place-doors') doors.toggle();
+            else if (!doorToolAction(key, { selectionState, model, commands, openControls, $, renderState, redraw: () => rendering.build() })) openControls(key);
         }
     });
     $('#menu-btn').innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></svg>';

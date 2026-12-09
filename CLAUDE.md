@@ -10,7 +10,7 @@ for saved design sessions. See docs/supabase-architecture.md and docs/furniture.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server (Vite, http://localhost:5173/editor.html) |
-| `npm run check` | **What CI runs.** Boundaries, architecture rules, typechecks, all tests, build. Must pass before a push. |
+| `npm run check` | **What CI runs.** Boundaries, architecture rules, typechecks, all tests, build. Slow: run it only when a change is broad (see How we work). |
 | `npm test` | All tests (`tests/*.test.cjs`, `tests/architecture/*.test.ts`) |
 | `UPDATE_GOLDEN=1 npm test` | Re-record golden fixtures, only for an intended behaviour change |
 | `npm run check:architecture` | File/line size limits, no hand-written kind or possession lists, no HTML in domain |
@@ -45,6 +45,7 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Board thickness, setback, back board, rail drop, interior floor | `src/domain/wardrobe/carcass.ts`. Never write `d - 2` or `± .5` again. See [docs/millwork-precision.md](docs/millwork-precision.md) |
 | Sharing a length into parts (bays, boards) | `shareMillimetres` in `src/domain/geometry/millimetres.ts`: whole millimetres that add back up exactly |
 | Alignment and snapping while something is dragged or resized | One rule for all: `resolveAlignment` in `src/domain/geometry/alignment.ts`. The owning module lists the candidates (`scene-gaps.ts` / `align-commands.ts` for wardrobe moves, quarter-turn runs and slider sizes (`sizeTargets`), `board-alignment.ts` for boards, `studio-drag.ts` and `studio-align.ts` for rooms (corners, walls, openings, ceiling depth and heights), `surface-shape-snap.ts` for shapes, `item-resize.js` for fitting edges); guides are drawn by the existing overlays (`assist-overlay.ts`, the `#snap-layer` line in `movement-overlays.js`, the room and shape editors' guides). Offer only candidates the edit can reach, and never add a second guide UI |
+| Doors on a wardrobe or storage piece: where they go, a door over several spaces (joined over fixed shelves or a partition), layouts for the whole piece, dragged over spaces, taken off, put on (Doors & handles: layouts and Draw doors on the piece; a chosen door's Doors menu) | `src/domain/wardrobe/door-groups.ts`, `door-shaping.ts`, `door-plans.ts` (layouts, a door over a dragged rectangle), `cabinetDoors` in `door-layout.ts`; commands in `front-commands.ts`; the panel's layouts, drawing and its bar `editor/door-mode.ts`, outlines and drag `viewport/door-spaces.ts`, menu `editor/front-actions.ts`. Nothing hangs doors on its own. See [docs/doors.md](docs/doors.md) |
 | Clearances a fitting shows (gaps, rail drop, drawer stack, clear opening) | `src/domain/geometry/wardrobe-rules/clearances.js`; drawn by `viewport/item-dimensions.js` and `component-dimensions.js` |
 | Auto design search and scoring | `src/domain/planner/` (`selection-*`, `layout-score.ts`). The numerical engine is `wardrobe-planner.js`. |
 | Event listener | The feature's module in `src/presentation/editor/bindings/` |
@@ -52,13 +53,19 @@ Details: [docs/architecture.md](docs/architecture.md).
 | Credits: prices, packs, a new paid feature, a payment provider | One entry in `src/domain/credits/credit-catalog.ts`; providers implement `PaymentProvider` (`application/credits/credit-ports.ts`). The ledger is `supabase/migrations/*_credits.sql`. See [docs/credits.md](docs/credits.md) |
 | What blocks issuing drawings for manufacture | `src/domain/drawings/manufacturing-validation.ts` (independent of the drawing code; a critical finding fails the export closed); the set, revision and stamp in `presentation/drawings/drawing-release.ts` |
 | Toilets, basins and other fixtures (kinds, setups with their boxing, finishes) | One entry in `src/domain/studio/fixtures/fixture-kinds.ts`, its model in `fixture-views.ts` and card in `fixture-art.ts`. See [docs/studio-fixtures.md](docs/studio-fixtures.md) |
-| Wall and ceiling shapes (outline editing, presets) | Geometry rules in `src/domain/geometry/profile-polygon.ts`, adapter `src/domain/studio/surface-profile.ts`, presets in `CEILING_SHAPES` (`studio-ceiling.ts`), editor `presentation/editor/surface-shape-*.ts`. See [docs/studio-handoff.md](docs/studio-handoff.md) |
+| Beds, rugs and other loose furniture in a room (Studio › Furnishings: kinds, sizes, finishes, where a new one goes) | One entry in `FURNISHINGS` (`src/domain/studio/furnishings/furnishing-kinds.ts`), its model in `viewport/furnishing-views.ts` and card in `editor/furnishing-art.ts`. Checked by `tests/architecture/studio-furnishings.test.ts` and `scripts/check-studio-furnishings.cjs` |
+| Wall and ceiling shapes (outline editing, presets) | Geometry rules in `src/domain/geometry/profile-polygon.ts`, adapter `src/domain/studio/surface-profile.ts`, presets in `CEILING_SHAPES` (`studio-ceiling.ts`), editor `presentation/editor/surface-shape-*.ts`. Doors and windows on a shaped wall: `src/domain/studio/opening-fit.ts` (they stay inside the shape) and `wall-face.ts` (the face as built). See [docs/studio-handoff.md](docs/studio-handoff.md) |
 | Sign in, sign up, moving a guest's designs and credits into it | `src/presentation/account/`, `src/app/account-platform.ts`, `infrastructure/account/` (`guest-handover.ts`, merge endpoint), `account_merge` in `supabase/migrations/`. See [docs/accounts.md](docs/accounts.md) |
 | Make: one piece taken down to its parts (parts, measurements, joints and drilling, hardware, drawer boxes, assembly steps, cut layout, saving) | `src/domain/make/` (data: `make-parts`, `make-joints`, `make-hardware`, `make-assembly`, `make-cut-layout`, `make-construction`) and `src/presentation/make/` (3D, marks, panel, PDF/CSV), opened by the `make` tool in `contextual-actions.js`; the joint choice is `application/commands/make-commands.ts`. Draws from `pieceBoards`, never from the 3D renderer. See [docs/make.md](docs/make.md) |
 | Whether a piece can be built, and how: build order, the connector each joint takes, bore clearances, the screws that hold hardware, the proof (`verifyPiece`), the gate into assembly, the written assembly plan | `src/domain/make/` (`make-sequence`, `bore-clearance`, `make-fixings`, `make-verify`, `assembly-plan`, `stand-up`), `domain/engine/assembly-gate.ts` and `rules/buildability-pack.ts`; in the editor `presentation/make/make-gate.ts`, `assembly-plan-text.ts`. Derived from the piece, never written per product. See [docs/buildability.md](docs/buildability.md) |
 | The engine: what a design is when built (build model, load checks, rule packs, passport, prices, builder profiles, Design check panel) | `src/domain/engine/` and `application/engine/`; the panel is `presentation/insight/`. Read `buildModel`, never the 3D renderer. See [docs/engine.md](docs/engine.md) |
+| Bringing people back: the Welcome back card, its next step, the offer to keep a guest's work, visit history and the visit summary | `src/domain/project/next-step.ts`, `src/application/retention/`, `src/presentation/retention/`, `src/app/return-visit.ts`; views in `supabase/migrations/*_return_card_analytics.sql`. See [docs/retention.md](docs/retention.md) |
 | Product analytics: a new event, what the owner's views show, the ingest endpoint | One entry in `src/domain/analytics/analytics-events.ts`; `track(...)` from the module's ports where the action commits; views in `supabase/migrations/*_analytics.sql`. See [docs/analytics.md](docs/analytics.md) |
+| Sketch: a piece drawn from the front as on paper (boards drawn one by one, a slanted drag for fronts, the catalogue), Draw your own, the Sketch tool, `layout` in a design spec | `src/domain/sketch/` (`sketch-panels` drawing and snapping, `sketch-recognize` panels to a piece, rules, catalogue, to and from a design), `application/commands/sketch-commands.ts`, `src/presentation/sketch/`. See [docs/sketch.md](docs/sketch.md) |
 | Building designs from a description (agents, imports) | `src/application/spec/` and the spec codec. See [docs/design-spec.md](docs/design-spec.md) |
+| Room light: daylight through the room's windows, room lamps by colour temperature, how boards take the light | `src/domain/lighting/` (pure), `viewport/room-lighting.ts`, `room-light-shell.ts`, `board-color-rendering.ts`; the control is the day dial, `experience/day-dial.ts`. 12:30 with no lamp lit stays the colour reference. See [docs/experience.md](docs/experience.md) |
+| The Finish panel (the boards: parts with their finishes, real samples by type), Doors & handles (door style, handles as pictures, colours, fittings' metal) and Select, which picks the pieces that take the shown finish | `application/commands/paint-commands.ts` (`PaintChange`; one undo step each; each piece keeps its own rules) the panels `presentation/editor/material-panel.ts` and `handles-panel.ts` (bound in `decor-picker.ts`, Select wired in `bindings/cabinet.js`), picking pieces `piece-picker.ts`, fed taps by `bindings/canvas.js`. See [docs/decor-catalog.md](docs/decor-catalog.md) |
+| Wall paint: the makers' colours (Flügger, Jotun, Tikkurila, Farrow & Ball, Dulux), their families, search, Popular, the wall paint panel | Data from `scripts/paints/` (harvest, then `build-paint-data.cjs`) into `src/domain/studio/paints/data/`; `paints/paint-catalogue.ts`, `paint-family.ts`; `StudioWall.paint` via `paintWalls` (`studio-paint.ts`); panel `presentation/editor/studio-paint-panel.ts` in the Finish panel's layout. See [docs/wall-paints.md](docs/wall-paints.md) |
 | The welcome, assembly animation, moods (looks, time of day), fit reveal | `src/presentation/experience/` and `viewport/assembly-motion.ts`, `scene-looks.ts`, `daylight.ts`, `workshop-lens.ts`. Never saved in a project. See [docs/experience.md](docs/experience.md) |
 | Anything else | [docs/extending-editor.md](docs/extending-editor.md) |
 
@@ -91,8 +98,12 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   force-push unless explicitly asked.
 - Keep refactors behaviour-preserving: a move or rename is its own commit, never mixed with a
   behaviour change.
-- Verify before saying something works: run `npm run check`, then use the change in the browser
-  on desktop and at phone width (375 px), and share screenshots. Say plainly what was not verified.
+- Test in proportion to the change; never run every test for a small one. Copy, CSS, a marketing page or
+  docs: no tests, push straight away. A change in one area: only the tests and checks for that area (e.g.
+  `node --import tsx --test tests/architecture/sketch-*.test.ts`, `npm run typecheck:editor`, the one Playwright
+  script that covers it). Run the full `npm run check` only for broad or risky changes (planner, golden output,
+  shared domain rules, build setup) or when asked; CI runs it anyway. When the user says to deploy without
+  testing, deploy. Say plainly what was not verified.
 - When asked to check the scope of something, report the scope and wait before building.
 
 ## Work in progress
@@ -108,6 +119,9 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   (`planner/bay-ceilings.ts`), so the space above that point under a slope stays empty. On narrow
   fixed bays the planner can give a whole tall bay to long garments and leave shirts out
   (under-stairs default: 0 of 24 shirts).
+- `npm run check:decors` expects the original 13 decors and fails on any decor without an image (glass, H1115, Pfleiderer);
+  it predates the material library and needs bringing up to date. The project's Playwright is newer than the browser in
+  cloud sessions: run Playwright scripts there with `/opt/node-tools/node_modules/playwright`.
 - Technical drawings: no drilling plans or drawer box parts yet; the cutting list gives finished
   sizes without deducting edge banding (docs/technical-drawings.md).
 - Alignment covers rooms, shapes, wardrobes and kitchen units (moving, quarter-turn runs, slider sizes), fittings and
@@ -117,9 +131,11 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
   neighbours, never past their widest.
 - Manufacturing check: no material or edge-banding completeness checks, and door swing clearances stay review
   findings on the drawings, not blocking ones.
-- `npm run check:mobile` is not part of `npm run check`; run it (Vite on port 4173) before a push that changes the editor.
+- `npm run check:mobile` is not part of `npm run check`; for an editor change run only the script that covers it (Vite on port 4173), not the whole set.
 - Experience: the welcome builds wardrobes only; kitchen units get no night lamps; sounds are not covered by
   automated checks (docs/experience.md, Known limits).
+- Retention: no email or push reminder reaches someone who does not open the app; the retention views are in production
+  but stay empty until this app code is deployed (docs/retention.md).
 - Accounts: no real sign-up, email code or Google sign-in was run during development; Google stays hidden until it is
   turned on in Supabase. An account cannot change its email or delete itself in the app (docs/accounts.md).
 - Buildability: a pantry pull-out is set out as a cargo pull-out at larder height (no wider larder frame in the registry); sets mounted whole and the screws that hold hardware
@@ -133,6 +149,13 @@ units, fixture kinds, credit prices) into another file. Ask the registry: `HARDW
 - Engine: Auto design does not read the engineering pack yet; loads are one density per purpose (no racking, tip-over or
   wall fixing); prices are one dated indicative list; the change history and product events are not saved anywhere
   (docs/engine.md, Known limits).
+- Wall paints: Dulux has only the 117 colours its colour page lists; Popular holds only colours a source names (Flügger 32,
+  two NCS whites, Tikkurila's list); a wall shows the maker's screen hex under the room's light (docs/wall-paints.md).
+- Doors: Sketch keeps one door per space (Update piece splits joined doors); a door covers only spaces that tile a
+  rectangle edge to edge; a drag is read on the piece's front only, square to it (docs/doors.md, Known limits).
+- Sketch: one floor-standing wardrobe or storage piece per sketch (no wall units, runs or shaped tops); no sliding or lift-up
+  doors; shelves and drawers spread evenly, other fittings stack from a space's bottom, and kept fittings and boards move
+  only in the 3D editor; no photo of a paper sketch yet (docs/sketch.md, Known limits).
 - `bindDividerHeight` (`bindings/divider.js`) adds listeners directly instead of through the
   lifetime, so they are not removed when an editor is disposed.
 - Five presentation factories have no parameter type: `contextual-toolbar.js`,

@@ -20,6 +20,9 @@ import {
   SCREW_ENTRY,
   SHELF_BRACKET_ENTRY,
   SHELF_PIN_ENTRY,
+  SLIDING_DAMPER_ENTRY,
+  SLIDING_PROFILE_ENTRY,
+  SLIDING_TRACK_ENTRY,
   VENT_GRILLE_ENTRY,
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
@@ -27,7 +30,8 @@ import { HINGES } from '../wardrobe/hinges';
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
-import { handleLabel, resolveHandle } from '../wardrobe/handles';
+import { handleFittingSize, handleLabel, resolveHandle } from '../wardrobe/handles';
+import { slides, slidingPull } from '../wardrobe/sliding-doors';
 import { madeStyle } from '../wardrobe/front-styles';
 import { fitting, FITTING_HARDWARE, type FittingHardware } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -62,7 +66,8 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
     if (vent) add(p, VENT_GRILLE_ENTRY.display.listLine.label, mm(vent.width) + ' × ' + mm(vent.height) + ' overall; ' + VENT_GRILLE_ENTRY.display.listLine.defaultSpec, 1);
     const kitchen = isKitchen(d);
     for (const f of piecefronts(d, cornerFaceWidths(p, pieces)).fronts) {
-      if (f.own || f.opens === 'open' || f.opens === 'fixed') continue;
+      // A sliding leaf's gear, dampers, profiles and routed pull come from Make (below).
+      if (f.own || f.opens === 'open' || f.opens === 'fixed' || f.opens === 'slide') continue;
       // A handle-rail door is its own grip: its profile, as long as the door is wide, in place of a handle.
       if (f.opens === 'side' && !f.label && madeStyle({ ...d, materials: resolveMaterials(d) }, f.decorId).grip) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
       const handle = resolveHandle(resolveMaterials(d));
@@ -110,10 +115,15 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       pullDownRail: FITTING_HARDWARE.pullDownRail, trouserRack: FITTING_HARDWARE.trouserRack, basket: FITTING_HARDWARE.basket,
       liftFitting: FITTING_HARDWARE.liftFitting.replace(/, one .*$/, ''), cornerMechanism: FITTING_HARDWARE.cornerMechanism,
       applianceKit: APPLIANCE_KIT_ENTRY.display.listLine.label, shelfBracket: SHELF_BRACKET_ENTRY.display.listLine.label,
+      slidingTrack: SLIDING_TRACK_ENTRY.display.listLine.label, slidingDamper: SLIDING_DAMPER_ENTRY.display.listLine.label,
+      slidingProfile: SLIDING_PROFILE_ENTRY.display.listLine.label,
     };
     for (const line of makePlacedPiece(p,pieces)?.buy ?? []) {
       const def = line.kind === 'hinge' ? HINGES.find(h=>h.size===line.size) : undefined;
-      const size = line.kind === 'handle' ? handleLabel(resolveHandle(resolveMaterials(d)))
+      // A sliding leaf's pull is its own handle when the design's stands proud (sliding-doors.ts slidingPull).
+      const size = line.kind === 'handle' && slides(d) && line.size === handleFittingSize(slidingPull(d)) ? handleLabel(slidingPull(d))
+        : line.kind === 'handle' ? handleLabel(resolveHandle(resolveMaterials(d)))
+        : line.kind === 'slidingProfile' ? line.size + ' mm long'
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
       let name = def?.name ?? names[line.kind];
       let itemSize = size;

@@ -1,4 +1,4 @@
-import { assertDecorZone, defaultMaterials, materialZoneFields, resolveMaterials, HANDLE_FINISHES, ACCESSORY_FINISHES, type HandleFinish, type AccessoryFinish } from '../../domain/materials/configured-materials';
+import { assertDecorZone, defaultMaterials, resolveMaterials, withBoardFinish, HANDLE_FINISHES, ACCESSORY_FINISHES, type HandleFinish, type AccessoryFinish } from '../../domain/materials/configured-materials';
 import { getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { designerPalettes } from '../../domain/materials/designer-palettes';
 import { DEFAULT_HANDLE, HANDLE_KINDS, handleKind, handleSizeFits, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
@@ -37,20 +37,19 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     }
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        if ((zone === 'worktop' || zone === 'backsplash') && getDesign().product !== 'kitchen') return false;
-        run(() => {
-            const materials = { ...resolveMaterials(getDesign()) };
-            const linked = (zone === 'carcass' || zone === 'fronts') && materials.linkedDecors;
-            const compatible = getDecor(id).allowedZones.includes('carcass') && getDecor(id).allowedZones.includes('fronts');
-            if (linked && compatible) materials.carcassDecorId = materials.frontDecorId = id;
-            else { materials[materialZoneFields[zone]] = id; if (linked) materials.linkedDecors = false; }
-            if (zone === 'fronts') {
-                const glass = getDecor(id).category === 'glass_mirror';
-                if (glass || getDesign().doors !== 'none') getDesign().doors = glass ? 'glass' : 'hinged';
-                if (glass) materials.frontProfile = 'slab';
-            }
-            getDesign().materials = materials;
-        });
+        const next = withBoardFinish(getDesign(), zone, id);
+        if (!next) return false;
+        run(() => { Object.assign(getDesign(), next); });
+        return true;
+    }
+    /** One part's decor on its own (fronts, inside, worktop...): fronts linked to the carcass are unlinked first, so
+     * choosing for one part never changes another. One undo step; false when nothing changes. */
+    function setOwnDecor(zone: TargetZone, id: string) {
+        assertDecorZone(id, zone);
+        const design = getDesign(), materials = { ...resolveMaterials(design), linkedDecors: false };
+        const next = withBoardFinish({ ...design, materials }, zone, id);
+        if (!next || (JSON.stringify(next.materials) === JSON.stringify(design.materials) && next.doors === design.doors)) return false;
+        run(() => { Object.assign(getDesign(), next); });
         return true;
     }
     function applyDesignerPalette(id: string) {
@@ -59,7 +58,8 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         run(() => {
             const design = getDesign();
             design.materials = { ...palette.materials, ...(design.product === 'kitchen' ? palette.kitchen : {}) };
-            if (design.product !== 'kitchen') design.doors = getDecor(design.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
+            // A palette dresses the doors a piece has; it never hangs doors where the person put none.
+            if (design.product !== 'kitchen' && design.doors !== 'none') design.doors = getDecor(design.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
             design.open = false;
         });
         return true;
@@ -89,10 +89,19 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         if (!ACCESSORY_FINISHES.includes(finish)) return;
         run(() => { getDesign().materials = { ...resolveMaterials(getDesign()), internalAccessoryFinish: finish }; });
     }
+    /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). Doors put on a piece that had none go on every space (as
+     * joined); shaped one by one after (door-shaping.ts). */
     function setDoors(doors: EditorState['doors']) {
         run(() => {
-            getDesign().doors = doors;
-            getDesign().open = false;
+            const design = getDesign();
+            if (design.doors === 'none' && doors !== 'none' && design.fronts) {
+                const { openByDefault: _open, leaves = {}, ...fronts } = design.fronts;
+                design.fronts = { ...fronts, leaves: Object.fromEntries(Object.entries(leaves).map(([k, { leaves: _n, ...own }]) => [k, own])) };
+            }
+            // Hinged or glass doors in place of sliding ones; None keeps the sliding settings for when they come back.
+            if (doors !== 'none' && design.fronts?.sliding) { const { sliding: _sliding, ...fronts } = design.fronts; design.fronts = fronts; }
+            design.doors = doors;
+            design.open = false;
         });
     }
     function setDoorHang(doorHang: 'left' | 'right' | 'corner-l' | 'corner-r' | null) {
@@ -111,5 +120,5 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         getDesign().reachLine = enabled;
         effects.changed(true);
     }
-    return { setDecor, setLinkedDecors, applyDesignerPalette, setHandleFinish, setHandle, setAccessoryFinish, setWardrobeReach, setPreferences, setFinish, setDoors, setDoorHang, setReachLine };
+    return { setDecor, setOwnDecor, setLinkedDecors, applyDesignerPalette, setHandleFinish, setHandle, setAccessoryFinish, setWardrobeReach, setPreferences, setFinish, setDoors, setDoorHang, setReachLine };
 }

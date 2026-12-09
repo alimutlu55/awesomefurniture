@@ -1,19 +1,29 @@
 import type { MeshStandardMaterial } from 'three';
+import type { BoardLight } from './scene-lighting';
 
 /** Catalog boards are color references: retain PBR shadows and texture detail without the room's
- * photographic exposure, warm white balance or filmic shoulder replacing the selected swatch tone. */
-export function applyBoardColorRendering(material: MeshStandardMaterial) {
+ * photographic exposure, warm white balance or filmic shoulder replacing the selected swatch tone.
+ *
+ * Under the editor's own daylight (`tint` 0) a board shows its decor's measured colour, shaded by how much light reaches
+ * it. Under other light (`tint` up to 1) the light's own colour reaches it too: a 2700 K lamp warms white and turns grey
+ * greige, as it does in a room; `exposure` is the eye adapting to a dimmer or brighter room. The light (`board`) is the
+ * viewport's (scene-lighting.ts), shared by every board of one editor. */
+export function applyBoardColorRendering(material: MeshStandardMaterial, board: BoardLight = { tint: { value: 0 }, exposure: { value: 1 } }) {
   material.toneMapped = false;
   material.envMapIntensity = .15;
   material.onBeforeCompile = shader => {
-    shader.fragmentShader = shader.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
+    shader.uniforms.boardTint = board.tint;
+    shader.uniforms.boardExposure = board.exposure;
+    shader.fragmentShader = 'uniform float boardTint;\nuniform float boardExposure;\n' + shader.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `
       vec3 boardDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-      vec3 boardIllumination = boardDiffuse / max(diffuseColor.rgb, vec3(0.0001));
-      float boardShade = clamp(dot(boardIllumination, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+      vec3 boardIllumination = boardExposure * boardDiffuse / max(diffuseColor.rgb, vec3(0.0001));
+      float boardLuma = dot(boardIllumination, vec3(0.2126, 0.7152, 0.0722));
+      float boardShade = clamp(boardLuma, 0.0, 1.0);
+      vec3 boardHue = mix(vec3(1.0), boardIllumination / max(boardLuma, 0.0001), boardTint);
       vec3 boardSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;
-      outgoingLight = diffuseColor.rgb * boardShade + min(boardSpecular, diffuseColor.rgb * 0.025);
+      outgoingLight = min(diffuseColor.rgb * boardShade * boardHue, vec3(1.0)) + min(boardSpecular, diffuseColor.rgb * 0.025);
       gl_FragColor = vec4(outgoingLight, diffuseColor.a);
     `);
   };
-  material.customProgramCacheKey = () => 'catalog-board-color-v1';
+  material.customProgramCacheKey = () => 'catalog-board-color-v2';
 }

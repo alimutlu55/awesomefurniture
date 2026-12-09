@@ -2,7 +2,7 @@ import { SERVICE_STATUSES } from '../../domain/studio/service-status';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
 import { materialsSchema } from './materials-schema';
-import { fixtureSchema } from './fixture-schema';
+import { fixtureSchema, furnishingSchema } from './fixture-schema';
 import { withoutRetiredFixtures } from './retired-fixtures';
 import type { ProjectDocument } from '../../domain/project/project';
 import type { StoredProject } from '../../application/ports/project-repository';
@@ -12,7 +12,9 @@ import { KITCHEN_CONSTRUCTION_LIMITS, type KitchenConstructionKey } from '../../
 import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-limits';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
-import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../domain/make/make-construction';
+import { BACK_FIXINGS, JOINT_SYSTEMS, SHELF_THICKNESS_MM } from '../../domain/make/make-construction';
+import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS } from '../../domain/wardrobe/fittings';
@@ -28,6 +30,7 @@ import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { KITCHEN_UNIT_KEYS, installationKind } from '../../domain/kitchen/kitchen-units';
 import { CARGO_TIERS } from '../../domain/kitchen/cargo-pullout';
 import { SHAPE_TEMPLATE_IDS, maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
+import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
 
 const id = z.string().trim().min(1);
 const finite = z.number().finite();
@@ -50,10 +53,13 @@ const construction = (key: KitchenConstructionKey) => {
 const pieceLength = (axis: 'w' | 'h') => finite.max(PIECE_ENVELOPE[axis][1]);
 const reach = finite.min(MIN_REACH).max(MAX_REACH);
 const name = z.string().trim().min(1).max(120);
+const panelThicknessMm = z.number().int().min(SHELF_THICKNESS_MM.min).max(SHELF_THICKNESS_MM.max).optional();
 const editorItem = z.strictObject({
   id:id.optional(),
+  thicknessMm: panelThicknessMm,
   k: kindEnum,
   f: z.enum(['Oak','White','Walnut','Graphite','Sage']).nullable().optional(),
+  decor: z.string().min(1).max(120).optional(),
   h: pieceLength('h').nonnegative(), purpose: purposeEnum.optional(),
   w: pieceLength('w').positive().optional(), x: nonnegative.optional(), y: nonnegative.optional(), ax: z.enum(['l','c','r']).optional(),
   front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(),
@@ -62,6 +68,7 @@ const editorItem = z.strictObject({
 const area = z.strictObject({x0:nonnegative,x1:positive,y0:nonnegative,y1:positive});
 const editorDivider = z.strictObject({
   id:id.optional(),
+  thicknessMm: panelThicknessMm,
   i: count.max(5), orientation:z.enum(['horizontal','vertical']), want: nonnegative.optional(), roofFit: z.boolean().optional(),
   x: nonnegative.optional(), y: nonnegative.optional(), x0: nonnegative.optional(), x1: positive.optional(), y0: nonnegative.optional(), y1: positive.optional(),
   area:area.optional(),
@@ -109,7 +116,8 @@ const wardrobe = z.strictObject({
   position: z.strictObject({ x: finite, y: nonnegative, z: finite }),
   rotation: finite,
   finish: z.enum(['Oak', 'White', 'Walnut', 'Graphite', 'Sage']),
-  construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS) }).optional(),
+  construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
+    shelfThicknessMm: panelThicknessMm, panelThicknessMm }).optional(),
   materials: materialsSchema.optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
   fridgeSplit: construction('fridgeSplit'),
   leftPanelThickness: construction('leftPanelThickness'),
@@ -152,14 +160,14 @@ const wardrobe = z.strictObject({
     if(n<1 || n>6) fail('An editor wardrobe must have between one and six sections.');
     const total=weights.slice(0,n).reduce((a,b)=>a+b,0);
     cabinet.sections.forEach((section,i)=>{
-      const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*1.8)*weights[i]!/total;
+      const width=installationKind(cabinet)?cabinet.dimensions.width:(cabinet.dimensions.width-(n+1)*wardrobePanelThickness(cabinet))*weights[i]!/total;
       if(!close(section.width,width)) fail('Section weights disagree with the canonical widths.');
     });
   }
   if (cabinet.shape) {
     // Skeletons are checked against the same rules the editor enforces.
-    const n=cabinet.sections.length, resolved=resolveShape({w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape});
-    for (const problem of shapeProblems(resolved,cabinet.dimensions.width)) fail('Invalid wardrobe shape: '+problem);
+    const n=cabinet.sections.length, resolved=resolveShape({w:cabinet.dimensions.width,h:cabinet.dimensions.height,n,wt:cabinet.sections.map(s=>s.width),shape:cabinet.shape,construction:cabinet.construction,product:cabinet.product});
+    for (const problem of shapeProblems(resolved,cabinet.dimensions.width,wardrobePanelThickness(cabinet))) fail('Invalid wardrobe shape: '+problem);
     if (!close(maxHeight(resolved),cabinet.dimensions.height)) fail('Wardrobe height disagrees with its shape.');
   }
   cabinet.sections.forEach((section,i)=>{
@@ -174,10 +182,12 @@ const wardrobe = z.strictObject({
     section.dividers.forEach(d=>{
       const hint=d.editorDivider;
       if(!hint)return;
-      const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-1.8/2;
-      const y=hint.orientation==='horizontal'?hint.y!-1.8/2:hint.y0!;
+      const thickness=wardrobeDividerThickness(cabinet,hint);
+      const x=hint.orientation==='horizontal'?hint.x0!:hint.x!-thickness/2;
+      const y=hint.orientation==='horizontal'?hint.y!-PANEL/2:hint.y0!;
       const length=hint.orientation==='horizontal'?hint.x1!-hint.x0!:hint.y1!-hint.y0!;
-      if((hint.id!==undefined&&hint.id!==d.id) || hint.i!==i || hint.orientation!==d.orientation || !close(x,d.x) || !close(y,d.y) || !close(length,d.length) || !close(d.thickness,1.8)) fail('Divider layout intent disagrees with the canonical divider.');
+      if((hint.id!==undefined&&hint.id!==d.id) || hint.i!==i || hint.orientation!==d.orientation
+        || !close(x,d.x) || !close(y,d.y) || !close(length,d.length) || !close(d.thickness,thickness)) fail('Divider layout intent disagrees with the canonical divider.');
     });
   });
 });
@@ -193,12 +203,14 @@ const studio = z.strictObject({
   template: z.enum([...STUDIO_TEMPLATES.map(t => t.id), 'custom'] as unknown as [string, ...string[]]) as unknown as z.ZodEnum<{ [K in StudioTemplateId]: K }>,
   corners: z.array(z.strictObject({ id, x: finite, z: finite })),
   walls: z.array(z.strictObject({ id, a: id, b: id, thickness: positive, height: positive, ...boundary,
-    color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), finish: z.enum(['matte', 'eggshell', 'satin']).optional() })),
+    color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), finish: z.enum(['matte', 'eggshell', 'satin']).optional(),
+    paint: z.string().regex(PAINT_ID).optional() })),
   openings: z.array(z.strictObject({ id, wall: id, kind: openingKind, offset: finite, width: positive, height: positive, sill: nonnegative,
     status: z.enum(SERVICE_STATUSES.map(s => s.key)).optional(), label: z.string().trim().max(80).optional(),
     hinge: z.enum(['left', 'right']).optional(), swing: z.enum(['in', 'out']).optional() })),
   ceilings: z.array(z.strictObject({ id, wall: id, run: z.enum(['along', 'across']), depth: positive, ...boundary, edgeRise: finite.optional(), profile: z.array(z.strictObject({ t: finite, y: nonnegative })) })).optional(),
   fixtures: z.array(fixtureSchema).optional(),
+  furnishings: z.array(furnishingSchema).optional(),
 }).transform(room => cleanStudio(room as Studio)).superRefine((room, context) => {
   // Saved rooms may hold points that meet (from rounding in an earlier edit): they are cleaned above, then checked.
   for (const message of studioProblems(room)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });

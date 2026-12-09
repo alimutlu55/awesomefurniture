@@ -43,10 +43,10 @@ export const drawerTravel = (length: number) => Math.round(length * OPEN_PULL);
  * carcass's rear face (the back board's front) at `rear`. A wardrobe drawer's own front is its box front; an `applied`
  * front (a kitchen drawer's, over the carcass) has a box front of its own behind it, ending at `frontBack`.
  */
-export function drawerMechanism({ x0, x1, floor, ceiling, frontY1, frontBack, rear, applied = false }: {
-  x0: number; x1: number; floor: number; ceiling: number; frontY1: number; frontBack: number; rear: number; applied?: boolean;
+export function drawerMechanism({ x0, x1, floor, ceiling, frontY1, frontBack, rear, applied = false, thickness = PANEL }: {
+  x0: number; x1: number; floor: number; ceiling: number; frontY1: number; frontBack: number; rear: number; applied?: boolean; thickness?: number;
 }): DrawerMechanism {
-  const T = PANEL, length = runnerForSpace(frontBack - rear - RUNNER_REAR_GAP) ?? RUNNER_LENGTHS[0]!;
+  const T = thickness, length = runnerForSpace(frontBack - rear - RUNNER_REAR_GAP) ?? RUNNER_LENGTHS[0]!;
   const bx0 = x0 + RUNNER_CLEARANCE, bx1 = Math.max(bx0 + 4 * T, x1 - RUNNER_CLEARANCE), bw = bx1 - bx0, cx = (bx0 + bx1) / 2;
   // On its runners clear of the board under it, as tall as the front and the board over it allow.
   const ys = floor + BOTTOM_GAP, tall = Math.max(Math.min(MIN_TALL, frontY1 - ys), Math.min(MAX_TALL, frontY1 - TOP_DROP - ys, ceiling - ys - BOTTOM_GAP));

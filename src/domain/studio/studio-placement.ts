@@ -8,6 +8,7 @@ import { wallFace, wallLine } from './studio';
 import { reachAt } from './studio-ceiling';
 import type { Studio, StudioWall } from './studio';
 import { boundedRoomPolygons } from './room-polygons';
+import { CASING_WIDTH } from './opening-fit';
 
 export interface Pose { readonly x: number; readonly z: number; readonly angle: number }
 export interface Footprint { readonly w: number; readonly d: number }
@@ -58,7 +59,22 @@ export function placeAgainstWall(studio: Studio, size: Footprint, collides: Coll
   return null;
 }
 
-/** Try the centre of an enclosed room first, then work outward in floor coordinates. */
+/** The floor of a room whose walls do not close (one wall, an alcove): what lies in front of its walls, as far as a
+ * piece and room to reach it, so a piece finds floor there when the walls are taken. */
+function openFloor(studio: Studio, size: Footprint): { x: number; z: number }[] {
+  const reachOut = 2 * Math.max(size.w, size.d) + 150, xs: number[] = [], zs: number[] = [];
+  for (const w of studio.walls) {
+    const line = wallLine(studio, w);
+    if (!line) continue;
+    for (const p of [line.a, line.b]) { xs.push(p.x, p.x + line.nx * reachOut); zs.push(p.z, p.z + line.nz * reachOut); }
+  }
+  if (!xs.length) return [];
+  const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+  return [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
+}
+
+/** Try the centre of an enclosed room first, then work outward in floor coordinates. A room whose walls do not close
+ * offers the floor in front of them. */
 export function placeOnRoomFloor(studio: Studio, size: Footprint, collides: Collides, angle: number): Pose | null {
   const samples = (min: number, max: number) => {
     if (min > max) return [];
@@ -66,7 +82,8 @@ export function placeOnRoomFloor(studio: Studio, size: Footprint, collides: Coll
     for (let offset = 10; mid + offset < max; offset += 10) positions.push(mid - offset, mid + offset);
     return positions.concat(min, max);
   };
-  for (const room of boundedRoomPolygons(studio)) {
+  const rooms = boundedRoomPolygons(studio), floors = rooms.length ? rooms : [openFloor(studio, size)].filter(r => r.length);
+  for (const room of floors) {
     const xs = room.map(p => p.x), zs = room.map(p => p.z);
     for (const turn of [angle, (angle + 90) % 360]) {
       const oriented = { x: 0, z: 0, angle: turn };
@@ -143,9 +160,6 @@ export function snapToWall(studio: Studio, pose: Pose, size: Footprint, distance
 
 /** Where a wardrobe stands on the floor, as the room sees it: centre, turn and size. */
 export interface Standing extends Pose, Footprint {}
-/** Casing beside a door or window: a wardrobe stops short of it. */
-const CASING = 7;
-
 /** A wardrobe that fills a wall: the longest stretch of its inside face that is free of doors, windows and
  * the wardrobes already standing there, as wide as it allows (`min`–`max` cm), flush and square against
  * it, `depth` deep or less where the room in front is shallow (a walkway of 50 cm stays clear). Null when
@@ -155,7 +169,8 @@ export function wallSpot(studio: Studio, wallId: string, standing: readonly Stan
   if (!w || !line || !face) return null;
   let free: [number, number][] = [[face.start, face.end]];
   const cut = (from: number, to: number) => { free = free.flatMap(([s, e]) => to <= s || from >= e ? [[s, e] as [number, number]] : [[s, from], [to, e]].filter(([p, q]) => q! - p! > .5) as [number, number][]); };
-  for (const o of studio.openings) if (o.wall === wallId) cut(o.offset - o.width / 2 - CASING, o.offset + o.width / 2 + CASING);
+  // A wardrobe stops short of the casing beside a door or window.
+  for (const o of studio.openings) if (o.wall === wallId) cut(o.offset - o.width / 2 - CASING_WIDTH, o.offset + o.width / 2 + CASING_WIDTH);
   for (const f of standing) {
     const a = f.angle * Math.PI / 180, ux = Math.cos(a), uz = -Math.sin(a), vx = Math.sin(a), vz = Math.cos(a);
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {

@@ -16,7 +16,8 @@ import type {
   HardwareCategory,
   HardwareEntry,
 } from './hardware-types';
-import { HINGE_ENTRY, PLATE_ENTRY, SLIDING_TRACK_ENTRY } from './hinges-hardware';
+import { HINGE_ENTRY, PLATE_ENTRY } from './hinges-hardware';
+import { SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY, SLIDING_TRACK_ENTRY } from './sliding-hardware';
 import {
   APPLIANCE_KIT_ENTRY,
   CABINET_LED_ENTRY,
@@ -59,6 +60,8 @@ export {
   SCREW_ENTRY,
   SHELF_BRACKET_ENTRY,
   SHELF_PIN_ENTRY,
+  SLIDING_DAMPER_ENTRY,
+  SLIDING_PROFILE_ENTRY,
   SLIDING_TRACK_ENTRY,
   TROUSER_RACK_ENTRY,
   VENT_GRILLE_ENTRY,
@@ -189,6 +192,36 @@ export const ASSEMBLY_STAGE_SPECS: readonly AssemblyStageSpec[] = [
     summary: 'Level the unit in place and anchor the top anti-tip brackets or wall hangers into solid masonry or studs.',
     avoid: ["Do not load the cabinet before it is fixed to the wall."],
   },
+  {
+    stage: 'sliding-tracks',
+    requires: ['wall'],
+    title: 'Fit the upper and lower sliding tracks',
+    summary: 'With the cabinet anchored and level, fit both tracks into their routed grooves, parallel and flush, using the specified fixing method.',
+  },
+  {
+    stage: 'sliding-leaves',
+    requires: ['sliding-tracks'],
+    title: 'Assemble the sliding leaves and fit their gear',
+    summary: 'Assemble each complete leaf on a protected surface and fit its roller or hanger assemblies and guides.',
+  },
+  {
+    stage: 'sliding-hang',
+    requires: ['sliding-leaves'],
+    title: 'Seat each sliding leaf on its tracks',
+    summary: 'Lift each assembled leaf with a second person. Engage the upper track first, starting with the rearmost lane.',
+  },
+  {
+    stage: 'sliding-adjust',
+    requires: ['sliding-hang'],
+    title: 'Align the sliding leaves and set the stops',
+    summary: 'Adjust the carrying gear until each leaf is plumb. Set its stops and check that the retaining guides are engaged.',
+  },
+  {
+    stage: 'sliding-test',
+    requires: ['sliding-adjust'],
+    title: 'Test each sliding leaf’s travel',
+    summary: 'Run each assembled leaf between its stops. Check clearance, retention, and soft-close when fitted.',
+  },
 ];
 
 const STAGE_SPEC_MAP = new Map<AssemblyStage, AssemblyStageSpec>(
@@ -229,6 +262,8 @@ export const HARDWARE: readonly HardwareEntry[] = [
   HINGE_ENTRY,
   PLATE_ENTRY,
   SLIDING_TRACK_ENTRY,
+  SLIDING_DAMPER_ENTRY,
+  SLIDING_PROFILE_ENTRY,
   HANDLE_ENTRY,
   PUSH_TO_OPEN_ENTRY,
   RAIL_ENTRY,

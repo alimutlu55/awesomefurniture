@@ -8,6 +8,7 @@ export function createCommandWorkflow(getDesign: () => EditorState, supplied: Co
         checkpoint: supplied.checkpoint ?? (() => { }), discardCheckpoint: supplied.discardCheckpoint ?? (() => { }),
         closeInspector: supplied.closeInspector ?? (() => { }), milestone: supplied.milestone ?? (() => { }),
         selectionChanged: supplied.selectionChanged ?? (() => { }), requestUndo: supplied.requestUndo ?? (() => { }),
+        resizeCabinet: supplied.resizeCabinet ?? (() => false),
     };
     return {
         effects,

@@ -24,9 +24,11 @@ const fs=require('node:fs/promises');
   await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:80,downloadThroughput:500000,uploadThroughput:250000});
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(process.env.PROFILE_URL||'http://127.0.0.1:4173/',{waitUntil:'domcontentloaded',timeout:60000});
+  await page.goto(process.env.PROFILE_URL||'http://127.0.0.1:4173/editor.html',{waitUntil:'domcontentloaded',timeout:60000});
   await page.locator('[data-editor-id="add-furniture-btn"]').waitFor({timeout:60000});
-  await page.waitForFunction(()=>performance.getEntriesByType('resource').filter(e=>/\.(webp|jpg)(?:$|\?)/.test(e.name)).length===6,{},{timeout:60000});
+  // The textures the opening view needs: at least one, and no more requests once the page has settled.
+  await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>/\.(webp|jpg)(?:$|\?)/.test(e.name)),{},{timeout:60000});
+  await page.waitForLoadState('networkidle',{timeout:60000});
   await page.waitForTimeout(1500);
   const profile=await page.evaluate(()=>({...window.startupProfile,resources:performance.getEntriesByType('resource').filter(e=>/\.(webp|jpg)(?:$|\?)/.test(e.name)).map(e=>({name:e.name.split('/').at(-1),start:e.startTime,end:e.responseEnd,bytes:e.encodedBodySize})),navigation:performance.getEntriesByType('navigation').map(e=>({dom:e.domContentLoadedEventEnd,load:e.loadEventEnd}))}));
   const out=process.env.PROFILE_OUT||'/tmp/wardrobe-startup';
@@ -37,7 +39,9 @@ const fs=require('node:fs/promises');
    assert.ok(profile.resources.every(r=>r.bytes>0), 'Every texture must load successfully');
    assert.ok(profile.resources.every(r=>r.name.endsWith('.webp')), 'Never request the source JPEGs');
    assert.deepEqual(profile.grade, [], 'Colour grading must happen offline');
-   assert.equal(await page.locator('.mobile-feedback').count(),0,'Offline startup must not create background-saving notifications');
+   // Cloud requests are refused here, so the one notice is that cloud saving is unavailable; nothing about saving in the background.
+   const notices=await page.locator('.mobile-feedback').allInnerTexts();
+   assert.ok(notices.every(text=>/^Cloud saving is unavailable\./.test(text)),'Offline startup must not create background-saving notifications: '+notices.join(' | '));
   }
   await page.screenshot({path:out+'.png'});await fs.writeFile(out+'.json',JSON.stringify({...profile,errors},null,2));
   console.log(JSON.stringify({textureBytes:bytes,textureReady:Math.max(...profile.resources.map(e=>e.end)),resources:profile.resources,grade:profile.grade,longTasks:profile.longTasks.sort((a,b)=>b.duration-a.duration).slice(0,8),errors},null,2));

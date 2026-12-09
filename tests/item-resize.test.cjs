@@ -215,3 +215,16 @@ test('edge resize catches within its screen tolerance, holds through the release
  {const r=gapAt(10);assert.equal(r.align,null,'beyond the hold it lets go');assert.equal(r.left,10);}
  api.finishItemEdgeResize(true);
 });
+
+test('top and bottom edges line up with boards in the bay beside them',()=>{
+ for(const [edge,boardY,travel] of [['top',67,2.6],['bottom',38,-2.8]]){
+  const {c,api,begin,move,interactionState}=edgeGestureFixture([],0,{w:203.6,n:2,wt:[1,1],
+   secs:[[{k:'shelf',h:25,y:40}],[]],dividers:[{i:1,orientation:'horizontal',x0:0,x1:100,y:boardY}]});
+  const board=c.resizeObstacles(1).at(-1),face=edge==='top'?board.y1:board.y0;
+  begin(edge);move(travel);
+  const g=c.itemGeom(0,0),guide=interactionState.itemEdgeGesture.guide;
+  assert.ok(guide,edge+': the board in the next bay offers a line');
+  assert.ok(Math.abs((edge==='top'?g.y1:g.y0)-face)<1e-9,edge+' edge lands on the board face');
+  api.finishItemEdgeResize();
+ }
+});

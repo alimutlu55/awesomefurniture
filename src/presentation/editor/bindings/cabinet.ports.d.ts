@@ -12,7 +12,13 @@ readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor
 
 export interface BindFinishSwatchesPorts {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
-readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/design-commands.js').createDesignCommands>, 'setDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette' | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>>;
+readonly commands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/design-commands.js').createDesignCommands>, 'setDecor' | 'setOwnDecor' | 'setLinkedDecors' | 'setHandleFinish' | 'setHandle' | 'setAccessoryFinish' | 'applyDesignerPalette' | 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal' | 'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>>;
+/** Select in the panels paints the pieces picked (piece-picker.ts). */
+readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/scene-commands.js').createSceneCommands>, 'paintSomePieces'>>;
+readonly model: Pick<ReturnType<typeof import('../../../application/projects/editor-model.js').createEditorModel>, 'scene'>;
+readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'update'>>;
+readonly picking: Readonly<Pick<ReturnType<typeof import('../scene-picking.js').createScenePicking>, 'pieceAt' | 'pieceScreen'>>;
+readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen' | 'cleanup'>>;
 }
 
 export interface BindDoorChoicePorts {
@@ -25,10 +31,9 @@ readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 
 }
 
-export interface BindDoorsOpenTogglePorts {
+export type BindDoorsOpenTogglePorts = Parameters<typeof import('../front-actions').openAction>[1] & {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
-readonly model: Pick<ReturnType<typeof import('../../../application/projects/editor-model.js').createEditorModel>, 'activeCabinet'>;
-}
+};
 
 export interface BindWardrobeSelectPorts {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;

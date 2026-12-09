@@ -6,7 +6,8 @@ import { currentLengthUnit } from '../editor/length-unit-state';
 import { toCm } from '../../domain/geometry/length-units';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
 /** Cabinet metadata adapts its rulers to the shared measurement control, within the limits of the furniture it
- * measures (a wall cabinet's width is not a wardrobe's). Without a design: a wardrobe's. */
+ * measures (a wall cabinet's width is not a wardrobe's). Without a design: a wardrobe's. Depth only reads, so taps
+ * reach the model: seen from the front its label lies across the fittings, and it is set in Size. */
 export function decorateDimensionScrubber(el: HTMLElement, design?: FurnitureDesign & { d: number }) {
     if (!el.classList.contains('dimension-scrubber')) return;
     const key = ['w', 'd', 'h', 'h-left', 'h-right'].find(k => el.classList.contains('scrub-' + k));
@@ -21,7 +22,7 @@ export function decorateDimensionScrubber(el: HTMLElement, design?: FurnitureDes
     decorateMeasurementBadge(el, { id: key, value, orientation: height ? 'vertical' : 'horizontal',
         label: key === 'w' ? noun + ' width' : key === 'd' ? noun + ' depth'
             : key === 'h-left' ? noun + ' left height' : key === 'h-right' ? noun + ' right height' : noun + ' height',
-        min: height && !sizes ? 40 : min, max, readOnly: true });
+        min: height && !sizes ? 40 : min, max, readOnly: key === 'd' });
 }
 
 /** Interactive pills must remain above the toolbar even after zooming. */

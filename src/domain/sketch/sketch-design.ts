@@ -1,0 +1,94 @@
+import { PANEL } from '../wardrobe/catalog.js';
+import { decorCatalog } from '../materials/decor-catalog';
+import { createInitialDesign } from '../wardrobe/default-design';
+import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
+import { leafKey, savedFronts, type LeafSettings } from '../wardrobe/front-styles';
+import type { EditorDesign, EditorDivider } from '../wardrobe/editor-design';
+import type { SketchLeaf } from './sketch-rules';
+import { placedBoard, spaceItems } from './sketch-fittings';
+import { sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, splitRect, type PlacedCell, type Sketch, type SketchGlass, type SketchNode, type SketchRect } from './sketch';
+
+/**
+ * A sketch as a design: the bays its full-height uprights make, the boards inside each bay as the carcass's own
+ * dividers, each space's fittings, and its doors as the fronts' per-opening settings. The design keeps everything
+ * else of `base` (materials, front style, handle, what it holds), so a sketch can redraw a piece without losing them.
+ * Whole millimetres; the bays close exactly on the outer width (sectionWidths).
+ */
+export function sketchToDesign(s: Sketch, base: EditorDesign = createInitialDesign()): { design: EditorDesign; leaves: SketchLeaf[] } {
+  const bays = sketchBays(s), widths = bays.map(b => mm(b.x1 - b.x0));
+  const { H } = sketchInterior(s);
+  const { leaves: _leaves, ...kept } = base.fronts ?? {}, keptFronts = { ...kept, ...definedOnly(s.fronts) };
+  const design: EditorDesign = {
+    ...base, w: s.w, h: s.h, d: s.d, n: bays.length,
+    wt: [...widths.map(w => Math.round(w * 10)), ...Array(Math.max(0, 6 - bays.length)).fill(100)],
+    secs: Array.from({ length: Math.max(6, bays.length) }, () => []), dividers: [], shape: undefined, proposal: null,
+    doors: 'none', fronts: savedFronts(keptFronts),
+  };
+  const rules = sketchGeometry(design);
+  bays.forEach((bay, i) => {
+    const at = (x: number) => mm(x - bay.x0);
+    const visit = (node: SketchNode, rect: SketchRect) => {
+      const local = { x0: at(rect.x0), x1: at(rect.x1), y0: rect.y0, y1: rect.y1 };
+      if (!isSplit(node)) {
+        design.secs[i]!.push(...spaceItems(design, rules, node, rect, local));
+        if (node.fill === 'fittings') design.dividers.push(...(node.boards ?? []).map(b => placedBoard(b, i, local)));
+        return;
+      }
+      const divider: EditorDivider = node.axis === 'h'
+        ? { i, orientation: 'horizontal', x0: local.x0, x1: local.x1, y: node.at, area: local }
+        : { i, orientation: 'vertical', x: at(node.at), y0: local.y0, y1: local.y1, area: local, want: local.y1, roofFit: local.y1 >= H - 1e-6 };
+      design.dividers.push(divider);
+      const [a, b] = splitRect(rect, node.axis, node.at);
+      visit(node.a, a);
+      visit(node.b, b);
+    };
+    visit(bay.node, { x0: bay.x0, x1: bay.x1, y0: 0, y1: H });
+  });
+  return { design, leaves: hangFronts(s, design, base.doors === 'glass' ? 'glass' : 'hinged') };
+}
+
+/** The doors: on when any space closes, then each opening set to the space it covers (none, one leaf hinged as drawn,
+ * or a pair). Returns the leaves as hung, each with its space, for the leaf-size rule. */
+function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors']): SketchLeaf[] {
+  const cells = layoutSketch(s).cells;
+  if (cells.every(c => c.cell.front === 'open')) return [];
+  design.doors = doors;
+  const widths = sketchGeometry(design).widths(), floor = sketchInterior(s).floor + PANEL, top = sketchInterior(s).H;
+  const leaves: Record<string, LeafSettings> = {}, owner = new Map<string, PlacedCell>();
+  for (const opening of cabinetDoorAreas(design, widths)) {
+    const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - PANEL, opening.y0 - floor, Math.min(opening.y1 - floor, top));
+    if (!cell) continue;
+    const key = leafKey(opening.bay, opening.row), { front, hinge, glass } = cell.cell, decor = glass && glassDecor(glass);
+    owner.set(key, cell);
+    leaves[key] = front === 'open' ? { leaves: 0 } : { leaves: front === 'pair' ? 2 : 1, ...(front === 'door' && hinge ? { hinge } : {}), ...(decor ? { decor } : {}) };
+  }
+  design.fronts = savedFronts({ ...design.fronts, leaves });
+  return cabinetDoorLeaves(design, widths).flatMap(l => {
+    const cell = owner.get(leafKey(l.bay, l.row));
+    return cell ? [{ path: cell.path, x0: l.x0, x1: l.x1, y0: l.y0, y1: Number.isFinite(l.y1) ? l.y1 : s.h }] : [];
+  });
+}
+
+/** The decor a glazed or mirrored door takes: the catalogue's first glass (or mirror) front, found by its kind, never by name
+ * copied here. */
+export function glassDecor(kind: SketchGlass): string | undefined {
+  const fronts = decorCatalog.filter(d => d.category === 'glass_mirror' && d.allowedZones.includes('fronts'));
+  return fronts.find(d => /mirror/i.test(d.name) === (kind === 'mirror'))?.id;
+}
+/** The kind of a glass or mirror decor, the other way round. */
+export const glassKind = (decor: string | undefined): SketchGlass | undefined => {
+  const d = decor ? decorCatalog.find(x => x.id === decor) : undefined;
+  return d?.category === 'glass_mirror' ? (/mirror/i.test(d.name) ? 'mirror' : 'glass') : undefined;
+};
+const definedOnly = <T extends object>(o: T | undefined): Partial<T> => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined)) as Partial<T>;
+
+/** The space an opening covers: the one under its middle that shares most of its height. */
+function coveredCell(cells: readonly PlacedCell[], x: number, y0: number, y1: number): PlacedCell | undefined {
+  let best: PlacedCell | undefined, most = 0;
+  for (const c of cells) {
+    if (x < c.rect.x0 || x > c.rect.x1) continue;
+    const overlap = Math.min(y1, c.rect.y1) - Math.max(y0, c.rect.y0);
+    if (overlap > most) { best = c; most = overlap; }
+  }
+  return best;
+}

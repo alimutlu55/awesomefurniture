@@ -28,8 +28,8 @@ const {selectFurniture}=require('./lib/select-furniture.cjs');
   });
   await page.waitForTimeout(2800);const boards=await saved();assert.equal(boards.length,1);assert.equal(boards[0].roofFit,true);
   await page.screenshot({path:`/tmp/wardrobe-roof-divider-${width}.png`});
-  // The canvas reads the divider's height; the exact value is typed in its Size panel.
-  const badge=page.getByRole('meter',{name:'Divider height',exact:true});await badge.waitFor();
+  // The canvas shows the divider's height (and takes a typed value); here it is typed in its Size panel.
+  const badge=page.getByRole('slider',{name:'Divider height',exact:true});await badge.waitFor();
   if(!await el('dheight').isVisible())await bar.locator('[data-action="resize"]:visible').click();
   await el('dheight').fill('80');await el('dheight').press('Enter');await page.waitForTimeout(2800);
   const short=await saved();assert.equal(short[0].roofFit,false);assert.equal(short[0].y1-short[0].y0,80);

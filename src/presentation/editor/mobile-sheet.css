@@ -245,6 +245,7 @@
  #app.props-open:has(#left[data-context-section="sections"]) #toolbar [data-action="interior"],
  #app:has(#pop4.show) #toolbar [data-action="sections"],
  #app.props-open:has(#left[data-context-section="fronts"]) #toolbar [data-action="fronts"],
+ #app.props-open:has(#left[data-context-section="handles"]) #toolbar [data-action="handles"],
  #app:has(#pop2[data-add-context="furniture"].show) #toolbar #add-furniture-btn,
  #app:has(#pop2:is([data-add-context="wall"],[data-add-context="studio"]).show) #toolbar [data-action="new"],
  #app:has(#pop2.show) #toolbar #walls-btn{
@@ -297,7 +298,10 @@
  #pop2 .mobile-add-categories{
   display:flex!important;
   gap:6px!important;
-  overflow-x:auto!important;
+  /* A mouse cannot swipe a hidden scrollbar: let the chips wrap so every category shows. */
+  flex-wrap:wrap!important;
+  overflow:visible!important;
+  row-gap:8px!important;
   padding:0 0 12px 0!important;
   margin-bottom:6px!important;
   border-bottom:1px solid rgba(0,0,0,0.04)!important;

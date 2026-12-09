@@ -2,6 +2,9 @@ import { renderUtilities } from './studio-2d-utilities';
 import { overlayInsets } from './studio-2d-overlays';
 import { renderFixtures } from './studio-2d-fixtures';
 import { createPlanRotation, rotationHandle } from './studio-2d-rotate';
+import { renderFurnishings } from './studio-2d-furnishings';
+import { createPlanPieces } from './studio-2d-pieces';
+import { selectedPiece } from '../../domain/pieces/pieces';
 import { STUDIO_LIMITS, studioBounds, wallLine } from '../../domain/studio/studio';
 import { splitWall } from '../../domain/studio/studio-edit';
 import { detectRooms, stepStudioWall } from '../../domain/studio/studio-plan';
@@ -14,7 +17,8 @@ export interface Studio2DPlannerPorts {
   readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
   readonly model: { scene: EditorScene; snapshot(): string; restore(s: string): void };
   readonly sceneCommands: Pick<ReturnType<typeof import('../../application/commands/scene-commands').createSceneCommands>,
-    'editStudio' | 'standingAgainst' | 'carryWardrobes' | 'previewTranslation' | 'previewRotation' | 'restorePose' | 'settleCabinet' | 'studioProblem' | 'followCeilings'>;
+    'editStudio' | 'standingAgainst' | 'carryWardrobes' | 'previewTranslation' | 'previewRotation' | 'restorePose' | 'settleCabinet' | 'studioProblem' | 'followCeilings'
+    | 'dragPiece' | 'restorePiece' | 'previewPiece'>;
   readonly history: { checkpoint(snapshot: string): void };
   readonly selectionState: {
     viewMode?: 'studio' | 'furniture';
@@ -46,7 +50,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
         <g id="sp2d-rooms"></g>
         <g id="sp2d-walls"></g>
         <g id="sp2d-openings"></g>
-        <g id="sp2d-fixtures"></g><g id="sp2d-furniture"></g><g id="sp2d-utilities"></g>
+        <g id="sp2d-furnishings"></g><g id="sp2d-fixtures"></g><g id="sp2d-furniture"></g><g id="sp2d-utilities"></g>
         <g id="sp2d-handles"></g>
         <g id="sp2d-guides"></g>
         <g id="sp2d-draw-preview"></g>
@@ -63,7 +67,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   const roomsGroup = svg.querySelector<SVGGElement>('#sp2d-rooms')!;
   const wallsGroup = svg.querySelector<SVGGElement>('#sp2d-walls')!;
   const openingsGroup = svg.querySelector<SVGGElement>('#sp2d-openings')!;
-  const fixturesGroup = svg.querySelector<SVGGElement>('#sp2d-fixtures')!;
+  const fixturesGroup = svg.querySelector<SVGGElement>('#sp2d-fixtures')!, furnishingsGroup = svg.querySelector<SVGGElement>('#sp2d-furnishings')!;
   const rotationGroup = svg.querySelector<SVGGElement>('#sp2d-rotation')!;
   const utilitiesGroup = svg.querySelector<SVGGElement>('#sp2d-utilities')!;
   const furnGroup = svg.querySelector<SVGGElement>('#sp2d-furniture')!;
@@ -109,6 +113,17 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     restorePose: (id, from) => sceneCommands.restorePose(id, from), settleCabinet: id => sceneCommands.settleCabinet(id),
     refresh: () => { callbacks.selectionChanged(); render(); },
   });
+  // Beds and other furnishings: dragged by their footprint, turned by the same handle as a wardrobe.
+  const planPieces = createPlanPieces({ model, sceneCommands, history, transform: () => transform, selection: () => selectionState.room ?? null,
+    select: s => { callbacks.clearFurnitureFocus(); selectionState.room = s; callbacks.selectionChanged(); }, refresh: () => { callbacks.selectionChanged(); render(); } });
+  const turnable = () => { const p = selectedPiece(model.scene.studio, selectionState.room); return p?.capabilities.turnable ? p : undefined; };
+  const turningPiece = () => { const p = turnable(), b = p?.body(model.scene.studio); return b && { id: -1, x: b.x, z: b.z, angle: b.angle, state: { d: b.depth } }; };
+  const pieceRotation = createPlanRotation({ cabinet: turningPiece, transform: () => transform, snapshot: () => model.snapshot(), checkpoint: s => history.checkpoint(s),
+    // The turn every piece shares: snapped by the handle, slid out of a wall it would turn into.
+    previewRotation: (_id, angle) => { const p = turnable(); return !!p && sceneCommands.previewPiece(p.key, { action: 'turn', angle, free: true }); },
+    restorePose: (_id, at) => { const p = turnable(); if (p) sceneCommands.restorePiece(p.key, at); }, settleCabinet: () => null,
+    refresh: () => { callbacks.selectionChanged(); render(); } });
+  const turners = [rotation, pieceRotation];
   function updateSize() {
     const rect = svg.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
@@ -173,6 +188,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       lastStudioSnapshot = studioSnap;
       lastSelectionKey = selKey;
       fixturesGroup.innerHTML = studio ? renderFixtures(studio, sel) : '';
+      furnishingsGroup.innerHTML = studio ? renderFurnishings(studio, sel) : '';
       roomsGroup.innerHTML = studio ? renderRooms(studio) : '';
       wallsGroup.innerHTML = studio ? renderWalls(studio, sel) : '';
       openingsGroup.innerHTML = studio ? renderOpenings(studio, sel) : '';
@@ -189,9 +205,10 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
     }
     utilitiesGroup.innerHTML = renderUtilities(studio ?? null, sel, transform.zoom);
     const piece = activePiece();
-    rotationGroup.innerHTML = piece ? rotationHandle(piece, transform, rotation.active()) : '';
+    const turningBed = turningPiece();
+    rotationGroup.innerHTML = piece ? rotationHandle(piece, transform, rotation.active()) : turningBed ? rotationHandle(turningBed, transform, pieceRotation.active()) : '';
     // Dynamic guides during drag
-    const guides = gestures.getGuides();
+    const guides = planPieces.active() ? planPieces.guides() : gestures.getGuides();
     if (guides.length) {
       guidesGroup.innerHTML = guides.map(g => `
         <line x1="${g.a.x}" y1="${g.a.z}" x2="${g.b.x}" y2="${g.b.z}" class="sp2d-guide-line" vector-effect="non-scaling-stroke"/>
@@ -255,17 +272,20 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
   }
   listen(svg, 'pointerdown', (e: Event) => {
     const pointer = e as PointerEvent;
-    if (rotation.down(pointer, svg) || gestures.onPointerDown(pointer, svg)) svg.setPointerCapture(pointer.pointerId);
+    if (turners.some(r => r.down(pointer, svg)) || planPieces.down(pointer, svg) || gestures.onPointerDown(pointer, svg)) svg.setPointerCapture(pointer.pointerId);
   });
-  listen(svg, 'pointermove', (e: Event) => rotation.active() ? rotation.move(e as PointerEvent, svg) : gestures.onPointerMove(e as PointerEvent, svg));
+  const turner = () => turners.find(r => r.active());
+  const cancelAll = () => { for (const r of turners) r.finish(true); planPieces.finish(true); };
+  listen(svg, 'pointermove', (e: Event) => turner() ? turner()!.move(e as PointerEvent, svg)
+    : planPieces.active() ? planPieces.move(e as PointerEvent, svg) : gestures.onPointerMove(e as PointerEvent, svg));
   listen(svg, 'pointerup', (e: Event) => {
-    if (rotation.active()) rotation.finish(); else gestures.onPointerUp(e as PointerEvent);
+    if (turner()) turner()!.finish(); else if (!planPieces.finish()) gestures.onPointerUp(e as PointerEvent);
   });
   listen(svg, 'pointercancel', (e: Event) => {
-    rotation.finish(true); gestures.onPointerUp(e as PointerEvent, true);
+    cancelAll(); gestures.onPointerUp(e as PointerEvent, true);
     gestures.clearWallActionTarget();
   });
-  listen(svg, 'lostpointercapture', () => { rotation.finish(true); gestures.onPointerUp(undefined, true); });
+  listen(svg, 'lostpointercapture', () => { cancelAll(); gestures.onPointerUp(undefined, true); });
   listen(svg, 'wheel', (e: Event) => gestures.onWheel(e as WheelEvent, svg), { passive: false });
   listen(svg, 'keydown', (e: Event) => {
     const key = e as KeyboardEvent, handle = (e.target as Element).closest('[data-extend-id]');
@@ -298,7 +318,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       return;
     }
   });
-  listen(window, 'blur', () => { rotation.finish(true); gestures.onPointerUp(undefined, true); });
+  listen(window, 'blur', () => { cancelAll(); gestures.onPointerUp(undefined, true); });
   // Panels and toolbars can resize without a window resize (including animated mobile sheets).
   if (typeof ResizeObserver !== 'undefined') {
     const resize = new ResizeObserver(() => {
@@ -320,7 +340,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       ke.preventDefault(); ke.stopImmediatePropagation(); rotation.quarterTurn();
     }
     else if (ke.key === 'Escape') {
-      if (rotation.active()) { ke.preventDefault(); ke.stopImmediatePropagation(); rotation.finish(true); return; }
+      if (turner() || planPieces.active()) { ke.preventDefault(); ke.stopImmediatePropagation(); cancelAll(); return; }
       const editing = gestures.isEditing();
       gestures.onPointerUp(undefined, true); gestures.cancelDrawing(); svg.classList.remove('drawing-wall');
       if (editing) { ke.preventDefault(); ke.stopImmediatePropagation(); }
@@ -349,7 +369,7 @@ export function createStudio2DPlanner({ dom, model, sceneCommands, history, sele
       fitScene();
     },
     hide() {
-      rotation.finish(true);
+      cancelAll();
       gestures.onPointerUp(undefined, true);
       gestures.cancelDrawing();
       svg.classList.remove('drawing-wall');

@@ -2,6 +2,7 @@ import { modelRevision } from '../drawings/manufacturing-validation';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
 import type { Construction } from '../make/make-construction';
 import { type MakePiece, decorOf, makePlacedPiece } from '../make/make-parts';
+import { supportsNailedBack } from '../wardrobe/carcass';
 import { type Content, piecesContents } from './physics/contents';
 import { type LoadCheck, loadChecks, weightOf } from './physics/structure';
 
@@ -45,7 +46,10 @@ export interface BuildOptions {
 /** The scene as a builder would build it with `construction` (or each piece's own). */
 function lowered(input: DrawingInput, construction: Construction | undefined): DrawingInput {
   if (!construction) return input;
-  return { ...input, pieces: input.pieces.map(p => ({ ...p, design: { ...p.design, construction } })) };
+  const { joints, back } = construction;
+  return { ...input, pieces: input.pieces.map(p => ({ ...p, design: {
+    ...p.design, construction: { ...p.design.construction, joints, back: supportsNailedBack(p.design) ? back : 'grooved' },
+  } })) };
 }
 
 /** One placed piece taken down to its parts, its contents and its loads; null for a fixture (a sink, a hob). */

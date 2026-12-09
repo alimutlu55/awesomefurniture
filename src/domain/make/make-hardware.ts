@@ -3,37 +3,31 @@ import { innerFrontBehindDoor, isFrontBoard, piecefronts, type Front } from '../
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { isKitchen } from '../furniture/furniture';
-import { kitchenUnit } from '../kitchen/kitchen-units';
+import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
 import { madeStyle } from '../wardrobe/front-styles';
 import { getDecor } from '../materials/decor-catalog';
 import {
-  APPLIANCE_KIT_ENTRY,
-  CABINET_HANGER_ENTRY,
-  CARGO_MECHANISM_ENTRY,
-  HANDLE_ENTRY,
-  LEG_ENTRY,
-  RAIL_ENTRY,
-  RUNNER_ENTRY,
-  SCREW_ENTRY,
-  SHELF_BRACKET_ENTRY,
-  SHELF_PIN_ENTRY,
-  WALL_BRACKET_ENTRY,
-  hardware as hardwareEntry,
+  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY,
+  LEG_ENTRY, RAIL_ENTRY, RUNNER_ENTRY, SCREW_ENTRY, SHELF_BRACKET_ENTRY,
+  SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { installationKind } from '../kitchen/kitchen-units';
-import { PANEL } from '../wardrobe/catalog.js';
+import { interiorFloorOf, plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, type FittingHardware } from '../wardrobe/fittings';
-import { plinthOf } from '../wardrobe/carcass';
 import { drawerExtension } from '../wardrobe/drawer-runners';
-import { hinge as hingeOf, hingeClashes, hingeFor, hingeStationsClear } from '../wardrobe/hinges';
-import { handlePlacement, resolveHandle } from '../wardrobe/handles';
+import { drawerTravel } from '../wardrobe/drawer-mechanism';
+import type { DrawerBox } from './drawer-box';
+import { hinge as hingeOf, hingeFor, staggerHingeStations } from '../wardrobe/hinges';
+import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
+import { doorFit } from '../wardrobe/door-layout';
+import { handleFittingSize, handlePlacement, resolveHandle, resolveLeafHandle } from '../wardrobe/handles';
 import { boreIsClear } from './bore-clearance';
 import { completeDrawerHardware } from './drawer-installation';
-import { connectorStations, type Fitting, type Hole } from './make-joints';
+import { connectorStations, type Fitting, type Groove, type Hole } from './make-joints';
 import { heightsAt, thinAxis, type Vec3 } from './make-measures';
 import { cargoPulloutGeometry, onPulloutFrame } from '../kitchen/cargo-pullout';
+import { slidingGlides, slidingHardware } from './make-sliding';
 
 /** The System 32 line: holes for plates, runners and pins sit 37 mm in from a board's front edge. */
 export const SYSTEM_LINE = (RUNNER_ENTRY.rules.systemLineMm ?? 37) / 10;
@@ -68,7 +62,7 @@ function fixedPanelStations(b: Board): Vec3[] {
 }
 
 /** How near the upright's face something must come to slide past the hinges on it, centimetres. */
-const PAST_HINGES = 3;
+const PAST_HINGES = 2.5;
 /**
  * The heights, from `door`'s lower end, of what slides out past the hinges on `post` behind that door: a drawer's own
  * front inside the carcass and its box, beside the face the door hangs from.
@@ -98,7 +92,7 @@ export const frontOf = (fronts: readonly Front[], b: Board) => fronts.find(f => 
  * `drilled`: the holes the joints already have, which runner screws keep clear of. */
 export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drilled: readonly Hole[] = []) {
   const { design } = piece, holes: Hole[] = [], fittings: Fitting[] = [], h = design.h, kitchen = isKitchen(design);
-  const { fronts, inside } = piecefronts(design, cornerFaceWidths(piece, pieces)), handle = resolveHandle(resolveMaterials(design)), handles = !handle.none;
+  const { fronts, inside } = piecefronts(design, cornerFaceWidths(piece, pieces)), handle = resolveHandle(resolveMaterials(design));
   // Glass and mirror doors hang on their own hinges, clamped to the glass: nothing is drilled in them.
   // A wardrobe door says whether it is glass (leafGlass); another front by its decor.
   const glass = (b: Board) => { try { return frontOf(fronts, b)?.glass ?? getDecor(b.decorId ?? resolveMaterials(design).frontDecorId).category === 'glass_mirror'; } catch { return false; } };
@@ -116,37 +110,34 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       const face = post ? (hinge === 'left' ? post.b.x1 : post.b.x0) : 0, sign = hinge === 'left' ? -1 : 1, z = post ? post.b.z1 - plate.line / 10 : 0;
       // A partition with doors hinged on both faces (a pair either side of it): a plate whose screws would meet the other
       // face's, or a connector, inside the board steps one System 32 pitch along it.
-      const clear = (y: number) => !post || (y - pitch / 2 >= post.b.y0 + 2 && y + pitch / 2 <= post.b.y1 - 2
-        && [-pitch / 2, pitch / 2].every(dy => !inTheWay(boards, [...drilled, ...holes], post, [face, y + dy, z], sign, plate.screw, 'plate')));
-      // A drawer behind the door, beside the upright it hangs from, slides past the hinges' plates and arms: they go
-      // above or below it (hingeStationsClear).
-      const spans = post ? pulloutSpans(boards, post.b, hinge, b) : [], hung: number[] = [];
-      for (const s of hingeStationsClear(edgeTop - b.y0, spans)) {
-        // Stepped a pitch at a time out of other holes' way, still clear of the drawers and of this door's other hinges.
-        const steps = [0, PITCH, -PITCH, 2 * PITCH, -2 * PITCH, 3 * PITCH, -3 * PITCH], apart = (dy: number) => hung.every(q => Math.abs(q - s - dy) >= 2 * PITCH);
-        const dy = steps.find(dy => clear(b.y0 + s + dy) && apart(dy) && !hingeClashes([s + dy], spans).length) ?? steps.find(dy => clear(b.y0 + s + dy) && apart(dy)) ?? 0;
-        hung.push(s + dy);
-        const y = b.y0 + s + dy;
+      const clear = (y: number) => y >= b.y0 + 3 && y <= edgeTop - 3 && (!post || (y - pitch / 2 >= post.b.y0 + 2 && y + pitch / 2 <= post.b.y1 - 2
+        && [-pitch / 2, pitch / 2].every(dy => !inTheWay(boards, [...drilled, ...holes], post, [face, y + dy, z], sign, plate.screw, 'plate'))));
+      // Drawers and horizontal shelves beside the upright clear the hinges' plates and arms (hingeStationsClear).
+      const shelfSpans: [number, number][] = post ? boards.filter(q => thinAxis(q) === 'y' && q.stock === 'carcass' && q.z1 > b.z0 - 12
+        && q.y0 > b.y0 + 2 && q.y1 < b.y1 - 2 && (hinge === 'left' ? Math.abs(q.x0 - face) < 1 : Math.abs(q.x1 - face) < 1)).map(q => [q.y0 - b.y0, q.y1 - b.y0]) : [];
+      const spans = post ? [...pulloutSpans(boards, post.b, hinge, b), ...shelfSpans] : [];
+      for (const y of staggerHingeStations(b.y0, edgeTop, spans, PITCH, clear)) {
         const inset = (kind.cup?.fromEdge ?? 22.5) / 10, cup: Vec3 = [edgeX + (hinge === 'left' ? inset : -inset), y, b.z0];
         if (kind.cup) holes.push({ board: i, kind: 'cup', at: cup, axis: 2, sign: 1, d: kind.cup.d, depth: kind.cup.depth, of: fittings.length });
-        fittings.push({ kind: 'hinge', at: cup, axis: 2, boards: post ? [i, post.i] : [i], size: kind.size });
+        const crank = post ? (hinge === 'left' ? post.b.x1 - edgeX : edgeX - post.b.x0) * 10 : 16;
+        const cranking = crank < -0.5 ? 'inset' : crank < 12 ? 'half-overlay' : 'full-overlay';
+        fittings.push({ kind: 'hinge', at: cup, axis: 2, boards: post ? [i, post.i] : [i], size: kind.size, purpose: cranking });
         if (!post) continue;
         for (const dy of [-pitch / 2, pitch / 2]) holes.push({ board: post.i, kind: 'plate', at: [face, y + dy, z], axis: 0, sign, ...plate.screw, of: fittings.length });
-        fittings.push({ kind: 'plate', at: [face, y, z], axis: 0, boards: [post.i] });
+        fittings.push({ kind: 'plate', at: [face, y, z], axis: 0, boards: [post.i], size: crank < -0.5 && kind.key === 'zero' ? '9 mm' : '0 mm' });
       }
     }
     // A drawer's own front behind closed doors has a finger grip, not a handle (D4).
     const grip = !f && !!b.kind && innerFrontBehindDoor(design, { k: b.kind });
     // A handle-rail door is its own grip (madeStyle): no handle drilled.
-    const rail = f?.opens === 'side' && !!madeStyle({ ...design, materials: resolveMaterials(design) }, b.decorId).grip;
-    if (handles && !grip && !rail && f?.opens !== 'fixed' && !f?.label && (f || b.name === 'Drawer front')) {
-      // The design's handle where handlePlacement puts it (as the 3D view draws it), with its screws: through the front, an
-      // edge pull's from the back near the edge, none for a recessed or profile pull.
-      const at = handlePlacement({ ...b, door: f?.opens === 'side', hinge: f?.hinge }, handle), back = at.back, z = back ? b.z0 : b.z1;
+    const rail = f?.opens === 'side' && !!madeStyle({ ...design, materials: resolveMaterials(design) }, b.decorId, f.style).grip;
+    const leafH = f?.handle ? resolveLeafHandle(resolveMaterials(design), f.handle) : handle;
+    // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
+    if (!leafH.none && !grip && !rail && f?.opens !== 'fixed' && f?.opens !== 'slide' && !f?.label && (f || b.name === 'Drawer front')) {
+      const at = handlePlacement({ ...b, door: f?.opens === 'side', hinge: f?.hinge }, leafH), back = at.back, z = back ? b.z0 : b.z1;
       const holeSpec = back ? HANDLE_BACK_HOLE : HANDLE_THROUGH_HOLE;
       if (!glass(b)) for (const [x, y] of at.screws) holes.push({ board: i, kind: 'handle', at: [x, y, z], axis: 2, sign: back ? 1 : -1, d: holeSpec.dMm, depth: holeSpec.depthMm, of: fittings.length });
-      const size = handle.kind.key === 'bar' ? String(handle.size) : handle.kind.name + (handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ' ' + handle.size);
-      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size });
+      fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [i], size: handleFittingSize(leafH) });
     }
   });
   // Cargo pull-out hardware: GTV Cargo Movix 150/200 runners (374 mm vertical spacing), 4 slide brackets + M4×6 locking screws,
@@ -223,14 +214,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
 
     // 4 × M4 × 6 machine screws locking the 4 basket slide brackets (2–3 pręt & 16–17 pręt) to the slides (Manual Page 4 Step 3).
     for (const sb of cargo.slideBrackets) {
-      fittings.push({
-        kind: 'screw',
-        at: sb.screwAt,
-        axis: 1,
-        boards: [i],
-        size: cargoLockFix.size,
-        purpose: cargoLockFix.purpose ?? 'cargo-lock',
-      });
+      fittings.push({ kind: 'screw', at: sb.screwAt, axis: 1, boards: [i], size: cargoLockFix.size, purpose: cargoLockFix.purpose ?? 'cargo-lock' });
     }
 
     // 2 × 3D-adjustable front fittings (Mocowania frontu 103.5 × 36.5 mm, 78 mm screw spacing) + 4 × 4×14 screws (Manual Page 5 Step 4).
@@ -311,8 +295,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   }
   // Sets bought whole and mounted by their maker's template (pull-down rails, trouser racks, baskets, flap lifts, corner
   // mechanisms): one for each fitting that names it, on the uprights of its bay, with its screws from the registry.
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), floor = kitchen ? 0 : plinthOf(design) + PANEL;
-  let bayLeft = PANEL;
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), floor = kitchen ? 0 : interiorFloorOf(design);
+  const stock = wardrobePanelThickness(design);
+  let bayLeft = stock;
   if (!installationKind(design) && !piece.fixture) geometry.widths().forEach((sw: number, i: number) => {
     geometry.computeLayout(i).forEach((pos: { off: number; w: number; y0: number }, j: number) => {
       const it = design.secs[i]?.[j];
@@ -326,7 +311,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
         fittings.push({ kind, at: [x, y, design.d / 2], axis: kind === 'cornerMechanism' ? 1 : 0, boards: on, size: 'for ' + Math.round(pos.w * 10) + ' wide' });
       }
     });
-    bayLeft += sw + PANEL;
+    bayLeft += sw + stock;
   });
   // An integrated appliance's door is carried by the appliance, on the fixing kit that comes with it.
   boards.forEach((b, i) => {
@@ -334,6 +319,11 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     if (f?.label && (f.opens === 'side' || f.opens === 'down')) fittings.push({ kind: 'applianceKit', at: centre(b), axis: 2, boards: [i], size: APPLIANCE_KIT_ENTRY.display.listLine.defaultSpec });
     // A front that does not open (a blind corner panel, a filler cover) is screwed on from inside the carcass.
     else if (f?.opens === 'fixed') for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: PANEL_SCREW, purpose: 'front-fixing' });
+    else if (b.name === 'Hinge spacer') {
+      const { left, right } = uprightsAround(boards, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, h);
+      const host = left && Math.abs(b.x0 - left.b.x1) < .1 ? left : right && Math.abs(right.b.x0 - b.x1) < .1 ? right : undefined;
+      if (host) for (const z of [b.z0 + 5, b.z1 - 5]) fittings.push({ kind: 'screw', at: [host === left ? b.x0 : b.x1, (b.y0 + b.y1) / 2, z], axis: 0, boards: [i, host.i], size: PANEL_SCREW, purpose: 'front-fixing' });
+    }
   });
   // A filler strip or an end panel is one board, screwed on from inside the cabinet beside it; a wall shelf stands on
   // brackets, one at each end and one more every 800 mm.
@@ -360,34 +350,45 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     const roof = boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
     if (roof >= 0) fittings.push({ kind: 'bracket', at: [x, heightsAt(boards[roof]!, x)[0], 0], axis: 2, boards: [roof] });
   }
+  const grooves: Groove[] = []; // a sliding front's track grooves (make-sliding.ts)
+  slidingHardware(piece, boards, grooves, fittings);
   completeDrawerHardware(boards, fittings, holes);
-  return { holes, fittings };
+  return { holes, fittings, grooves };
 }
 
-/** How a board moves when the piece is opened: a door swings about its hinge edge (`pivot` x and z in the piece's
- * frame; `dir` +1 turns it out to the right), a drawer front and its box slide out `by` centimetres. */
-export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1 } | { readonly kind: 'slide'; readonly by: number };
+export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number; readonly hinge?: HingeKinematicsConfig | undefined }
+  | { readonly kind: 'slide'; readonly by: number } | { readonly kind: 'glide'; readonly by: number };
 const OPEN_PULL_RATIO = RUNNER_ENTRY.motion?.kind === 'telescope' ? RUNNER_ENTRY.motion.openPullRatio : .7;
-/** How far a drawer is pulled out to be seen open: 70% of its runners' extension, for a piece `depth` deep. Cm. */
-export const drawerPull = (depth: number) => Math.round(drawerExtension(depth) * OPEN_PULL_RATIO);
+export const drawerPull = (depth: number) => drawerTravel(drawerExtension(depth));
 
-export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[]): (Motion | null)[] {
-  const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null);
-  const pull = drawerPull(piece.design.d);
+export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drawers: readonly DrawerBox[] = []): (Motion | null)[] {
+  const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null), reveal = doorFit(piece.design).reveal;
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front') return;
     const f = frontOf(fronts, b);
     if (f?.opens === 'side' && !f.label) {
-      const left = (f.hinge ?? 'left') === 'left';
-      out[i] = { kind: 'swing', pivot: [left ? b.x0 : b.x1, b.z0], dir: left ? 1 : -1 };
+      const left = (f.hinge ?? 'left') === 'left', dir: 1 | -1 = left ? 1 : -1, edgeX = left ? b.x0 : b.x1;
+      const kindKey = hingeFor(f, piece.design, f.glass ?? false, piece.sides), kind = hingeOf(kindKey), angle = kind.angle * Math.PI / 180;
+      const { left: upL, right: upR } = uprightsAround(boards, left ? edgeX + 3 : edgeX - 3, b.y0 + 10, piece.design.h), post = left ? upL : upR;
+      const hinge = post ? buildHingeConfig({
+        kind: kindKey, doorThicknessCm: b.z1 - b.z0, revealCm: reveal,
+        uprightFaceX: left ? post.b.x1 : post.b.x0, carcassFrontZ: post.b.z1,
+        hingeEdgeX: edgeX, doorBackZ: b.z0, dir, cupFromEdgeMm: kind.cup?.fromEdge ?? null,
+        plateSetbackMm: kind.plate.line, maxAngleRad: angle,
+      }) : undefined;
+      out[i] = { kind: 'swing', pivot: [edgeX, b.z1], dir, angle, hinge };
     } else if (f?.opens === 'pull' || b.name === 'Drawer front') {
-      // The front and the box behind it: the box's boards stand within the front's width and height.
-      const side = boards.find(x=>x.name==='Box side' && x.x0>=b.x0-1 && x.x1<=b.x1+1 && x.y0>=b.y0-1 && x.y1<=b.y1+1);
-      const cargoRunner = onPulloutFrame(boards[i]!) ? cargoPulloutGeometry((b.x0+b.x1)/2,b.y0,b.x1-b.x0,b.y1-b.y0,piece.design.d).runners.length : undefined;
-      const travel = cargoRunner !== undefined ? cargoRunner * OPEN_PULL_RATIO : side ? Math.round((side.z1-side.z0)*OPEN_PULL_RATIO) : pull;
-      out[i] = { kind: 'slide', by: travel };
-      boards.forEach((x, k) => { if (x.note === 'drawer box' && x.x0 >= b.x0 - 1 && x.x1 <= b.x1 + 1 && x.y0 >= b.y0 - 1 && x.y1 <= b.y1 + 1) out[k] = { kind: 'slide', by: travel }; });
+      const drawer = drawers.find(d => (d.applied ?? d.front) === i);
+      const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;
+      const travel = cargo ? cargo.runners.length * OPEN_PULL_RATIO : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(piece.design.d);
+      const motion: Motion = { kind: 'slide', by: travel };
+      out[i] = motion;
+      if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = motion;
     }
   });
+  for (const [ids, by] of slidingGlides(piece, boards)) {
+    const motion: Motion = { kind: 'glide', by };
+    for (const i of ids) out[i] = motion;
+  }
   return out;
 }

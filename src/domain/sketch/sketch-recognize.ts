@@ -1,0 +1,198 @@
+import { MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
+import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
+import { EMPTY_CELL, SKETCH_VERSION, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchPath, type SketchRect } from './sketch';
+import { T, baseLine, panelId, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
+
+/**
+ * A drawing read as a piece of furniture: the outermost uprights are its sides, the highest board across them its top, a board at plinth height its base, and
+ * every board between them splits the space it crosses. The result is the sketch tree (sketch.ts) the design is built
+ * from. Boards that do not reach across a space, or stand outside the piece, are named, so the sheet can show them.
+ */
+export type PanelRole = 'side' | 'top' | 'base' | 'inner' | 'loose' | 'outside';
+
+export interface RecognizedCell { readonly path: SketchPath; readonly cell: SketchCell; readonly rect: SketchRect }
+export interface Recognition {
+  /** The piece, once there are two sides and a top. */
+  readonly sketch: Sketch | null;
+  /** Its outer box in the room's front view. */
+  readonly box: SketchRect | null;
+  readonly roles: ReadonlyMap<string, PanelRole>;
+  /** Each space in the room's front view, with what it holds and how it closes. */
+  readonly cells: readonly RecognizedCell[];
+  /** Why the drawing is not a piece yet, or a board that does not fit in it. */
+  readonly problems: readonly { readonly panel?: string; readonly message: string }[];
+}
+
+const E = .15;
+/** How far below the top an upright may stop and still be read as a side reaching up to it (tidied up to it). */
+const TOP_REACH = 5;
+/** How far short of a side a top or a base may stop and still be read as reaching it (drawn out to it when tidied):
+ * a stroke by hand ends a few centimetres off. */
+const SIDE_REACH = 8;
+/** Whether a board across reaches an upright: over it, to its face, or a hand's slip short of it. */
+const across = (p: SketchPanel, u: SketchPanel) => p.axis === 'h' && p.from <= u.at + T / 2 + SIDE_REACH && p.to >= u.at - T / 2 - SIDE_REACH;
+const STOPS_SHORT = 'This board stops short: drag its end to the board it meets.';
+
+/** The frame a drawing makes, read as people draw a box: the highest board across two uprights that reach up to it is
+ * the top, the outermost uprights under it the sides (of any length: a low piece has short ones), and the lowest board across them the base when the sides end near it (a box drawn as a #, ends sticking
+ * out). The piece's bottom is a plinth under the base, or else where the sides end. */
+export interface SketchFrame { readonly left: SketchPanel; readonly right: SketchPanel; readonly top: SketchPanel; readonly base?: SketchPanel; readonly y0: number }
+
+export function frameOf(drawing: SketchDrawing): SketchFrame | { readonly message: string } {
+  const uprights = drawing.panels.filter(p => p.axis === 'v').sort((a, b) => a.at - b.at);
+  if (uprights.length < 2) return { message: 'Draw the two sides: drag up or down.' };
+  // The top: the highest board across that reaches (over, between or past) two uprights standing up to it. Those
+  // uprights' outermost pair are the sides; an upright elsewhere is not part of the piece.
+  const under = (top: SketchPanel) => uprights.filter(u => across(top, u)
+    && u.from < top.at - T && u.to >= top.at - T / 2 - TOP_REACH);
+  const framed = drawing.panels.filter(p => p.axis === 'h').sort((a, b) => b.at - a.at)
+    .map(top => ({ top, sides: under(top) })).find(f => f.sides.length >= 2);
+  if (!framed) return { message: 'Draw the top: drag sideways across both sides.' };
+  const { top } = framed, left = framed.sides[0]!, right = framed.sides.at(-1)!;
+  if (right.at - left.at + T < MIN_WARDROBE_WIDTH) return { message: `The sides are too close: a piece is at least ${MIN_WARDROBE_WIDTH} cm wide.` };
+  const reaches = (p: SketchPanel) => across(p, left) && across(p, right);
+  // The base: the lowest board across, when a side ends no further below it than a plinth and a little.
+  const lowest = drawing.panels.filter(p => reaches(p) && p !== top && p.at < top.at - T).sort((a, b) => a.at - b.at)[0];
+  const base = lowest && Math.min(lowest.at - left.from, lowest.at - right.from) <= baseLine() + 7 ? lowest : undefined;
+  return { left, right, top, ...(base ? { base } : {}), y0: base ? mm(base.at - baseLine()) : Math.min(left.from, right.from) };
+}
+
+/**
+ * The frame drawn tidy, as it will be built: the sides from the piece's bottom up under the top, the top over the sides,
+ * the base between them (and the sides down to a plinth under it), and the boards inside trimmed where they run through a side, the top or the base. The same
+ * drawing when nothing changes. Applied to every edit, so a rough box (ends past each other, a side a little short)
+ * becomes the box it means.
+ */
+export function tidyFrame(drawing: SketchDrawing): SketchDrawing {
+  const f = frameOf(drawing);
+  if ('message' in f) return drawing;
+  const { left, right, top, base, y0 } = f, inL = left.at + T / 2, inR = right.at - T / 2, floor = y0 + baseLine() + T / 2, roof = top.at - T / 2;
+  let changed = false;
+  const set = (p: SketchPanel, from: number, to: number): SketchPanel => {
+    const next = { ...p, from: mm(from), to: mm(to) };
+    if (next.from !== p.from || next.to !== p.to) changed = true;
+    return next;
+  };
+  const panels = drawing.panels.map(p => {
+    // The sides up under the top, and down to the plinth once a base sets it (until then where each ends is how the base
+    // will be read); never cut from under another board on them, above the top or below the base.
+    if (p === left || p === right) {
+      const holds = (q: SketchPanel, beyond: (q: SketchPanel) => boolean) => q !== top && q !== base && across(q, p) && beyond(q);
+      const up = drawing.panels.some(q => holds(q, q => q.at > top.at)) ? Math.max(p.to, roof) : roof;
+      const down = !base ? p.from : drawing.panels.some(q => holds(q, q => q.at < base.at)) ? Math.min(p.from, y0) : y0;
+      return set(p, down, up);
+    }
+    if (p === top) return set(p, left.at - T / 2, right.at + T / 2);
+    if (p === base) return set(p, inL, inR);
+    // Inside the box: trimmed at the frame's inner faces.
+    if (p.axis === 'h' && p.at > floor && p.at < roof && p.to > inL && p.from < inR) return set(p, Math.max(p.from, inL), Math.min(p.to, inR));
+    if (p.axis === 'v' && p.at > inL && p.at < inR && p.to > floor && p.from < roof) return set(p, Math.max(p.from, base ? floor : p.from), Math.min(p.to, roof));
+    return p;
+  });
+  return changed ? { ...drawing, panels } : drawing;
+}
+
+export function recognize(drawing: SketchDrawing): Recognition {
+  const roles = new Map<string, PanelRole>(), problems: { panel?: string; message: string }[] = [];
+  const frame = frameOf(drawing);
+  if ('message' in frame) return { sketch: null, box: null, roles, cells: [], problems: [{ message: frame.message }] };
+  const { left, right, top, base, y0 } = frame;
+  const x0 = left.at - T / 2, x1 = right.at + T / 2, h = mm(top.at + T / 2 - y0), w = mm(x1 - x0);
+  roles.set(left.id, 'side'); roles.set(right.id, 'side'); roles.set(top.id, 'top');
+  if (base) roles.set(base.id, 'base');
+  // The clear interior, from the inside of the left side and the top of the base board.
+  const ox = x0 + T, oy = y0 + baseLine() + T / 2;
+  const sketch0: Sketch = { version: SKETCH_VERSION, w, h, d: drawing.d, root: EMPTY_CELL };
+  const { W, H } = sketchInterior(sketch0);
+  type Inner = { panel: SketchPanel; at: number; from: number; to: number };
+  const inner: Inner[] = [];
+  for (const p of drawing.panels) {
+    if (roles.has(p.id)) continue;
+    const inside = p.axis === 'v' ? p.at > left.at + T / 2 && p.at < right.at - T / 2 && p.to > oy && p.from < top.at
+      : p.at > oy && p.at < top.at - T / 2 && p.to > left.at && p.from < right.at;
+    // A board over the piece that does not sit inside it (one along the bottom stopping short of a side) only needs its
+    // ends put right; one clear of the piece is another piece.
+    const over = p.axis === 'v' ? p.at > x0 && p.at < x1 && p.to > y0 && p.from < top.at : p.at >= y0 && p.at < top.at && p.to > x0 && p.from < x1;
+    if (!inside && over) { roles.set(p.id, 'loose'); problems.push({ panel: p.id, message: STOPS_SHORT }); continue; }
+    // Clear of the piece: left out of it, said once, and no reason not to build the piece.
+    if (!inside) { roles.set(p.id, 'outside'); continue; }
+    inner.push(p.axis === 'v' ? { panel: p, at: p.at - ox, from: p.from - oy, to: p.to - oy } : { panel: p, at: p.at - oy, from: p.from - ox, to: p.to - ox });
+  }
+  // The boards inside, split by split: a board that crosses the whole of a space splits it.
+  const used = new Set<string>();
+  const build = (rect: SketchRect, boards: readonly Inner[]): SketchNode => {
+    const spans = (b: Inner) => b.panel.axis === 'h'
+      ? b.at > rect.y0 + T / 2 && b.at < rect.y1 - T / 2 && b.from <= rect.x0 + E && b.to >= rect.x1 - E
+      : b.at > rect.x0 + T / 2 && b.at < rect.x1 - T / 2 && b.from <= rect.y0 + E && b.to >= rect.y1 - E;
+    // Uprights first, so full-height ones make the bays.
+    const split = boards.filter(b => b.panel.axis === 'v').find(spans) ?? boards.find(spans);
+    if (!split) return EMPTY_CELL;
+    used.add(split.panel.id);
+    const axis = split.panel.axis, at = mm(split.at), rest = boards.filter(b => b !== split);
+    const [a, b] = axis === 'v' ? [{ ...rect, x1: at - T / 2 }, { ...rect, x0: at + T / 2 }] : [{ ...rect, y1: at - T / 2 }, { ...rect, y0: at + T / 2 }];
+    return { axis, at, a: build(a, rest), b: build(b, rest) };
+  };
+  const tree = build({ x0: 0, x1: W, y0: 0, y1: H }, inner);
+  for (const b of inner) {
+    if (used.has(b.panel.id)) { roles.set(b.panel.id, 'inner'); continue; }
+    roles.set(b.panel.id, 'loose');
+    problems.push({ panel: b.panel.id, message: STOPS_SHORT });
+  }
+  // What each space holds and how it closes, from the marks inside it.
+  const placed = layoutSketch({ ...sketch0, root: tree }).cells;
+  const world = (r: SketchRect): SketchRect => ({ x0: mm(r.x0 + ox), x1: mm(r.x1 + ox), y0: mm(r.y0 + oy), y1: mm(r.y1 + oy) });
+  let root = tree;
+  const cells = placed.map(c => {
+    const rect = world(c.rect), cell = cellOf(drawing.marks, rect);
+    root = replace(root, c.path, cell);
+    return { path: c.path, cell, rect };
+  });
+  const { style, overlay } = drawing.fronts ?? {};
+  const fronts = style || overlay ? { fronts: { ...(style ? { style: style as FrontStyle } : {}), ...(overlay ? { overlay: overlay as FrontOverlay } : {}) } } : {};
+  return { sketch: { ...sketch0, root, ...fronts }, box: { x0: mm(x0), x1: mm(x1), y0: mm(y0), y1: mm(top.at + T / 2) }, roles, cells, problems };
+}
+
+function cellOf(marks: readonly SketchMark[], r: SketchRect): SketchCell {
+  let cell: SketchCell = EMPTY_CELL;
+  for (const { x, y, ...set } of marks) {
+    if (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) cell = { ...cell, ...Object.fromEntries(Object.entries(set).filter(([, v]) => v !== undefined)) };
+  }
+  // Only fields a space keeps: a count belongs to shelves and drawers, fittings and boards to a space that keeps them, a
+  // hinge to one leaf, glass to a door.
+  const { fill, count, front, hinge, glass, items, boards } = cell;
+  const kept = fill === 'fittings' ? { items: items ?? [], ...(boards?.length ? { boards } : {}) } : {};
+  return { fill, front, ...((fill === 'shelves' || fill === 'drawers') && count ? { count } : {}), ...kept,
+    ...(front === 'door' && hinge ? { hinge } : {}), ...(front !== 'open' && glass ? { glass } : {}) };
+}
+
+function replace(root: SketchNode, path: SketchPath, next: SketchNode): SketchNode {
+  if (!path) return next;
+  if (!isSplit(root)) return root;
+  return path[0] === 'a' ? { ...root, a: replace(root.a, path.slice(1), next) } : { ...root, b: replace(root.b, path.slice(1), next) };
+}
+
+/** A piece drawn: its sides from y 0, its top over them, its base on the plinth, each split as a board across its
+ * space, and a mark in every space that holds something or closes. Reads back as the same sketch. */
+export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }): SketchDrawing {
+  const ox = at.x + T, oy = baseLine() + T / 2, panels: SketchPanel[] = [], marks: SketchMark[] = [];
+  panels.push({ id: panelId(), axis: 'v', at: mm(at.x + T / 2), from: 0, to: mm(s.h - T) });
+  panels.push({ id: panelId(), axis: 'v', at: mm(at.x + s.w - T / 2), from: 0, to: mm(s.h - T) });
+  panels.push({ id: panelId(), axis: 'h', at: mm(s.h - T / 2), from: mm(at.x), to: mm(at.x + s.w) });
+  panels.push({ id: panelId(), axis: 'h', at: mm(baseLine()), from: mm(at.x + T), to: mm(at.x + s.w - T) });
+  const visit = (node: SketchNode, r: SketchRect) => {
+    if (!isSplit(node)) {
+      const { fill, front } = node;
+      if (fill !== 'empty' || front !== 'open') marks.push({ x: mm((r.x0 + r.x1) / 2 + ox), y: mm((r.y0 + r.y1) / 2 + oy), ...node });
+      return;
+    }
+    panels.push(node.axis === 'v'
+      ? { id: panelId(), axis: 'v', at: mm(node.at + ox), from: mm(r.y0 + oy), to: mm(r.y1 + oy) }
+      : { id: panelId(), axis: 'h', at: mm(node.at + oy), from: mm(r.x0 + ox), to: mm(r.x1 + ox) });
+    const [a, b] = node.axis === 'v' ? [{ ...r, x1: node.at - T / 2 }, { ...r, x0: node.at + T / 2 }] : [{ ...r, y1: node.at - T / 2 }, { ...r, y0: node.at + T / 2 }];
+    visit(node.a, a);
+    visit(node.b, b);
+  };
+  const { W, H } = sketchInterior(s);
+  visit(s.root, { x0: 0, x1: W, y0: 0, y1: H });
+  return { version: 1, d: s.d, panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}) };
+}

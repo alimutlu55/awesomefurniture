@@ -62,6 +62,21 @@ export function resolveHandle(materials: { handleKind?: HandleKind | undefined; 
   return { kind, size, finish, none: finish === PUSH_TO_OPEN };
 }
 
+/** Resolve a single door leaf's handle, merging any per-leaf override over the cabinet's default handle. */
+export function resolveLeafHandle(
+  materials: { handleKind?: HandleKind | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined,
+  override?: { readonly kind?: HandleKind | undefined; readonly size?: HandleSize | undefined; readonly finish?: HandleFinish | undefined } | undefined,
+) {
+  if (!override) return resolveHandle(materials);
+  const kind = override.kind ?? materials?.handleKind;
+  const sameKind = !override.kind || override.kind === materials?.handleKind;
+  return resolveHandle({
+    handleKind: kind,
+    handleSize: override.size ?? (sameKind ? materials?.handleSize : undefined),
+    handleFinish: override.finish ?? materials?.handleFinish ?? 'brushed_brass',
+  });
+}
+
 const FULL_END_SHORT_CM = (HANDLE_ENTRY.rules.clearanceMm.endCutShort ?? 100) / 10;
 
 /** The screw centres along the front, from the handle's centre, in centimetres; `length` is the run of the front the
@@ -74,6 +89,11 @@ export function handleCentres(kind: HandleDef, size: HandleSize | undefined, len
 }
 
 /** How a handle is named on a list: "Bar handle 128 mm · brushed brass". */
+/** A handle as Make sizes it on a fitting and the buy list: a bar by its centres ("128"), another by its name and size
+ * ("Recessed pull 128", "Profile pull full height"). */
+export const handleFittingSize = (handle: Pick<ReturnType<typeof resolveHandle>, 'kind' | 'size'>) => handle.kind.key === 'bar' ? String(handle.size)
+  : handle.kind.name + (handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ' ' + handle.size);
+
 export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ` ${handle.size} mm`;
   return handle.kind.name + size + ' · ' + handle.finish.replaceAll('_', ' ');
@@ -83,6 +103,10 @@ export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
 export const handleOnEdge = (kind: HandleDef) => kind.key === 'edge' || kind.key === 'profile';
 /** How far in from the free edge a handle's centre stands on a door. Cm. */
 const FROM_EDGE = (HANDLE_ENTRY.rules.edgeInsetMm ?? 40) / 10;
+/** Stamped lip thickness of an edge/profile pull (from HANDLE_ENTRY), cm. */
+export const EDGE_LIP_CM = (HANDLE_ENTRY.rules.clearanceMm.edgeLip ?? 1.5) / 10;
+/** Half of the edge/profile pull lip: seats the pull flush with the door's edge so it never crosses into the reveal. Cm. */
+const EDGE_LIP_INSET = EDGE_LIP_CM / 2;
 /** How far below the top of a drawer front (>= 20 cm tall) a horizontal handle sits. Cm. */
 const DRAWER_TOP_DROP = (HANDLE_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;
 /** Door handles sit at this height from the floor where the leaf spans it, so the handles of a piece line up. Cm. */
@@ -107,11 +131,11 @@ export function handlePlacement(front: { readonly x0: number; readonly x1: numbe
   }
   const along = handleCentres(handle.kind, handle.size, door ? y1 - y0 : x1 - x0);
   if (door) {
-    const right = front.hinge === 'right', inset = onEdge ? 0 : FROM_EDGE, x = right ? x0 + inset : x1 - inset;
+    const right = front.hinge === 'right', inset = onEdge ? EDGE_LIP_INSET : FROM_EDGE, x = right ? x0 + inset : x1 - inset;
     const y = handle.size === 'full' ? (y0 + y1) / 2 : y0 >= HANDLE_HEIGHT + 20 ? y0 + 8 : y1 <= HANDLE_HEIGHT ? y1 - 8 : Math.min(y1 - 10, Math.max(y0 + 10, HANDLE_HEIGHT));
     const sx = back ? (right ? x0 + 1 : x1 - 1) : x;
     return { x, y, vertical: true, back, screws: along.map(t => [sx, y + t] as const) };
   }
-  const x = (x0 + x1) / 2, y = onEdge ? y1 : y1 - y0 < 20 ? (y0 + y1) / 2 : y1 - DRAWER_TOP_DROP;
+  const x = (x0 + x1) / 2, y = onEdge ? y1 - EDGE_LIP_INSET : y1 - y0 < 20 ? (y0 + y1) / 2 : y1 - DRAWER_TOP_DROP;
   return { x, y, vertical: false, back, screws: along.map(t => [x + t, back ? y1 - 1 : y] as const) };
 }

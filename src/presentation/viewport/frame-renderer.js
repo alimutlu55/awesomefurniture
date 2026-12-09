@@ -1,14 +1,16 @@
+import { createFrontAnimation } from './front-animation';
 import { stepGarmentSway } from './garment-renderer';
 import { tickLoadingShimmer } from './loading-shimmer';
 /** @param {Pick<import('./cabinet-renderer.ports').CreateCabinetRendererPorts, 'dom' | 'lifetime' | 'renderState' | 'camera' | 'resources' | 'cameraState' | 'interactionState' | 'picking' | 'interactions' | 'shellState'> & { callbacks: Pick<ReturnType<typeof import('./cabinet-renderer.js').createCabinetRenderer>, 'positionLabels'> } & { clock?: Pick<Performance, 'now'>; studio?: Pick<ReturnType<typeof import('./studio-renderer').createStudioRenderer>, 'frame' | 'shadowKey'> }} ports */
 export function createFrameRenderer({ dom, clock = performance, lifetime, renderState, camera, resources, cameraState, interactionState, picking, interactions, shellState, studio, callbacks }) {
     const { $, matchMedia } = dom;
+    const animateFronts = createFrontAnimation();
     let lastShadows, lastClockSec = -1;
     function loop() {
         lifetime.frame(loop);
         const _n = clock.now(), dt = Math.min(.05, (_n - (renderState.lastFrameTime ?? _n)) / 1000);
         renderState.lastFrameTime = _n;
-        const kk = r => matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1 - Math.exp(-dt * r);
+        const kk = r => matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 1 : 1 - Math.exp(-dt * r);
         camera.cameraTick(_n, dt);
         const now = clock.now(), ease = t => t * t * (3 - 2 * t);
         renderState.settling = renderState.settling.filter(a => {
@@ -48,12 +50,7 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
                 interactionState.drag.settling = false;
             }
         }
-        // Doors swing to their hinges' angle when their piece is open; drawers slide out only while it is shown open.
-        renderState.pivots.forEach(p => {
-            const state = p.userData.state;
-            if (p.userData.slide === undefined) p.rotation.y += ((state.open ? p.userData.t : 0) - p.rotation.y) * kk(8);
-            else p.position.z += (p.userData.rest + (state.open && renderState.showOpen === state ? p.userData.slide : 0) - p.position.z) * kk(8);
-        });
+        animateFronts(renderState.pivots, renderState.frontScene, renderState, kk(5));
         stepGarmentSway(renderState.garments, dt, _n / 1000, matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false);
         // Surfaces still loading sweep their light; with reduced motion it stands still.
         if (!matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) tickLoadingShimmer(_n);

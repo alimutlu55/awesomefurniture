@@ -21,6 +21,7 @@ interface Host {
   showFilm(): void; followFrom(pose: Pose): void; length(cm: number): string; material(id: string): string;
   /** The gate into assembly: false when something blocks building the piece (the host then shows what). */
   mayAssemble(): boolean;
+  useReference(kit?: number): void;
 }
 /** Studio changes presentation only. The host owns the single scene, timeline and editor state. */
 export function createStudioController(host: Host) {
@@ -44,11 +45,13 @@ export function createStudioController(host: Host) {
     return { steps: player.timeline?.steps.length ?? 0, atStep: player.head.step, furthestStep: watch.furthestStep, finished: watch.finished,
       watched: watch.seconds, duration: player.duration };
   }
-  function enterStudio(chapter?: number, push = true, entry: AssemblyEntry = 'toolbar') {
+  function enterStudio(chapter?: number, push = true, entry: AssemblyEntry = 'toolbar', kit?: number) {
     if (!st.piece || historyPending) return;
-    // Every way in passes the gate: the tool, a part's stage link, a hardware row, the browser's Forward.
-    if (!st.studio && !host.mayAssemble()) return;
-    const firstVisit = visited !== st.piece, opening = !st.studio; visited = st.piece;
+    // The project film passes its buildability gate. Purchased-kit guidance opens independently.
+    if (!st.studio && kit === undefined && !host.mayAssemble()) return;
+    const opening = !st.studio;
+    if (opening && kit !== undefined) host.useReference(kit);
+    const piece = player.piece!, firstVisit = visited !== piece; visited = piece;
     if (!st.studio) {
       saved = { pose: { ...ports.camera.camNow() }, look: st.look, measures: st.measures, numbers: st.numbers, selected: st.selected,
         apartOn: st.apartOn, openOn: st.openOn, panel: st.panel, canvasLabel: ports.resources.cv.getAttribute('aria-label') ?? '', focus: (app.getRootNode() as ShadowRoot).activeElement as HTMLElement | null };
@@ -62,21 +65,22 @@ export function createStudioController(host: Host) {
       }
       studio.root.hidden = false;
       ports.resources.cv.setAttribute('aria-label', 'Interactive assembly. Switch to Explore to orbit, pan, zoom and inspect components.');
-      studio.load(st.piece, player, planFor(st.piece, ports.scene()));
+      studio.load(piece, player, piece.pax ? null : planFor(piece, ports.scene()));
       paper(true);
-      if (push) history.pushState({ ...history.state, [historyKey]: true }, '');
+      if (push) history.pushState({ ...history.state, [historyKey]: kit ?? true }, '');
       filming();
       studio.root.querySelector<HTMLButtonElement>('[data-studio="exit"]')?.focus({ preventScroll: true });
     }
     if (chapter !== undefined && chapter >= 0) { player.pause(); player.chapter(chapter); }
     else if (firstVisit && !reducedMotion.matches && !player.playing) { player.direction(1); player.toggle(); }
-    if (opening) { player.watchFrom(); ports.note?.({ kind: 'studio_opened', parts: st.piece.parts.length, entry, direct: push, step: player.head.step }); }
+    if (opening) { player.watchFrom(); ports.note?.({ kind: 'studio_opened', parts: piece.parts.length, entry, direct: push, step: player.head.step }); }
     showFilm();
   }
   function leaveStudio(back = true, exit: AssemblyExit = 'exit') {
     if (!st.studio) return;
     ports.note?.({ kind: 'studio_closed', exit, film: filmFacts() });
     player.pause(); st.studio = false; st.explore = false;
+    if (player.piece?.pax) host.useReference();
     studio.root.hidden = true; app.classList.remove('assembly-studio-on');
     for (const [el, inert] of inertBefore) el.inert = inert;
     inertBefore.clear();
@@ -94,11 +98,11 @@ export function createStudioController(host: Host) {
     }
     // After Make's toggles are back as they were, so the toolbar shows them pressed again (Sizes, Doors).
     filming();
-    if (back && history.state?.[historyKey]) { historyPending = true; history.back(); }
+    if (back && history.state?.[historyKey] !== undefined) { historyPending = true; history.back(); }
   }
   function explore(on: boolean) {
     st.explore = on; player.pause(); st.glide = null; st.follow = !on;
-    if (!on) { st.selected = null; make3d.setSelected(null); studio.inspect(st.piece!, null, length, material); followFrom(ports.camera.camNow()); }
+    if (!on) { st.selected = null; make3d.setSelected(null); studio.inspect(player.piece!, null, length, material); followFrom(ports.camera.camNow()); }
     showFilm(); studio.wake();
   }
   function focusPart() {
@@ -111,7 +115,7 @@ export function createStudioController(host: Host) {
     if (!st.piece) return;
     if (!st.explore) explore(true);
     st.selected = n; make3d.setSelected(n); st.marks = '';
-    studio.inspect(st.piece, n, length, material);
+    studio.inspect(player.piece!, n, length, material);
     if (n !== null) focusPart();
     studio.wake();
   }
@@ -159,7 +163,11 @@ export function createStudioController(host: Host) {
   function historyChanged(e: Event) {
     if (st.studio) { e.stopImmediatePropagation(); leaveStudio(false, 'history'); }
     else if (historyPending) { historyPending = false; e.stopImmediatePropagation(); }
-    else if (history.state?.[historyKey] && st.piece) { e.stopImmediatePropagation(); enterStudio(undefined, false, 'history'); }
+    else if (history.state?.[historyKey] !== undefined && st.piece) {
+      const mode: unknown = history.state[historyKey];
+      e.stopImmediatePropagation();
+      enterStudio(undefined, false, 'history', typeof mode === 'number' ? mode : undefined);
+    }
   }
   return { studio, enterStudio, leaveStudio, inspect, stageForPart, studioAction, historyChanged, fittedCamera, filmFacts };
 }

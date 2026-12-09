@@ -1,5 +1,8 @@
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
-import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
+import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
+import type { DoorSide } from '../../domain/wardrobe/door-groups';
+import { doorOver, layDoors, type DoorLayoutId } from '../../domain/wardrobe/door-plans';
+import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
 
 type Ports = {
@@ -7,30 +10,56 @@ type Ports = {
     /** The cabinet's bay widths, as the doors are laid out on them. */
     widths(): readonly number[];
     run(fn: () => void): void;
+    /** Says why a door could not be shaped so. */
+    report?(message: string): void;
 };
 /**
  * One door leaf's own settings, chosen on the leaf: which side it hangs on, and how many leaves its opening is split
  * into. Leaves are named by their front-styles key (bay.row.leaf). Each change is one undo step, written in the design's
  * fronts (`fronts.leaves`) as a saved design reads them.
  */
-export function createFrontCommands({ getDesign, widths, run }: Ports) {
+export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     const leafOf = (key: string) => getDesign().doors === 'none' ? undefined : cabinetDoorLeaves(getDesign(), widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
     const write = (edit: (leaves: Record<string, LeafSettings>) => void) => run(() => {
         const design = getDesign(), leaves = { ...design.fronts?.leaves };
         edit(leaves);
         design.fronts = { ...design.fronts, leaves };
     });
-    /** Hangs the leaf on its other side: its hinges move to the other edge, its handle to the edge they left. */
+    /** Hangs a single-leaf door on its other side: its hinges move to the other upright, its handle to the edge they left.
+     * A leaf in a 2-door pair only has an upright on its outer edge, so it cannot flip into mid-air. */
     function flipLeafHinge(key: string) {
         const leaf = leafOf(key);
-        if (!leaf) return false;
+        if (!leaf || leaf.of > 1) return false;
         write(leaves => { leaves[key] = { ...leaves[key], hinge: leaf.hinge === 'left' ? 'right' : 'left' }; });
         return true;
     }
-    /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES). The settings of leaves that are gone go with
-     * them. False when nothing changes or the count is not allowed. */
+    /** A door shaped (door-shaping.ts) as one undo step: the key of the leaf to keep chosen, or null with the reason
+     * reported. */
+    const shape = (made: DoorShapeResult): string | null => {
+        if ('reason' in made) { report?.(made.reason); return null; }
+        run(() => { const design = getDesign(); design.fronts = made.fronts; design.doors = made.doors; design.open = false; });
+        return made.key;
+    };
+    const shaped = (key: string, make: (design: EditorState, ws: readonly number[], key: string) => DoorShapeResult) =>
+        shape(make(getDesign(), widths(), key));
+    /** The chosen door and the one on its `side` (up, down, left, right) as one door over both. */
+    const joinDoor = (key: string, side: DoorSide) => shaped(key, (d, ws, k) => joinDoors(d, ws, k, side));
+    /** The chosen door, where it covers several spaces, back as one door on each. */
+    const separateDoors = (key: string) => shaped(key, separateDoor);
+    /** No door on the chosen door's spaces. */
+    const takeDoorOff = (key: string) => shaped(key, removeDoor);
+    /** A door on an open space (bay.row). */
+    const putDoorOn = (key: string) => shaped(key, addDoor);
+    /** The whole piece's doors laid out one way (door-plans.ts): no doors, one per bay, top and bottom, lower only, one
+     * per space. */
+    const layOutDoors = (id: DoorLayoutId) => shape(layDoors(getDesign(), widths(), id));
+    /** One door over the rectangle of spaces dragged from one (bay.row) to another. */
+    const doorAcross = (from: string, to: string) => shape(doorOver(getDesign(), widths(), from, to));
+    /** Splits the leaf's opening into `count` leaves (1 to MAX_LEAVES), or takes its door off (0). The settings of leaves
+     * that are gone go with them. False when nothing changes or the count is not allowed. */
     function setOpeningLeaves(key: string, count: number) {
         const leaf = leafOf(key);
+        if (leaf && count === 0) return takeDoorOff(key) !== null;
         if (!leaf || !Number.isInteger(count) || count < 1 || count > MAX_LEAVES || count === leaf.of) return false;
         const opening = leafKey(leaf.bay, leaf.row);
         write(leaves => {
@@ -61,5 +90,36 @@ export function createFrontCommands({ getDesign, widths, run }: Ports) {
     function setFrontReveal(reveal: FrontRevealMm) {
         return isFrontReveal(reveal) && setFronts({ reveal });
     }
-    return { flipLeafHinge, setOpeningLeaves, setFrontStyle, setFrontOverlay, setFrontReveal };
+    /** Sets or clears (null) one door leaf's own style (Slab, Shaker, Profiled edge, Handle rail). */
+    function setLeafStyle(key: string, style: FrontStyle | null) {
+        if (!leafOf(key)) return false;
+        if (style !== null && !frontStyle(style)) return false;
+        write(leaves => {
+            const next = { ...leaves[key] };
+            if (style === null) delete next.style; else next.style = style;
+            leaves[key] = next;
+        });
+        return true;
+    }
+    /** Sets or clears (null) one door leaf's own handle override (kind, size, finish, or push-to-open). */
+    function setLeafHandle(key: string, handle: LeafHandleOverride | null) {
+        if (!leafOf(key)) return false;
+        write(leaves => {
+            const next = { ...leaves[key] };
+            if (handle === null) delete next.handle; else next.handle = { ...next.handle, ...handle };
+            leaves[key] = next;
+        });
+        return true;
+    }
+    /** Sets or clears (null) one door leaf's own decor/material. */
+    function setLeafDecor(key: string, decorId: string | null) {
+        if (!leafOf(key)) return false;
+        write(leaves => {
+            const next = { ...leaves[key] };
+            if (decorId === null) delete next.decor; else next.decor = decorId;
+            leaves[key] = next;
+        });
+        return true;
+    }
+    return { flipLeafHinge, setOpeningLeaves, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
 }

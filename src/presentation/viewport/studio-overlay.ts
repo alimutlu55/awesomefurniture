@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
 import type { RoomHandle, RoomMeasure } from '../editor/studio-editor.ports';
 import type { Guide } from '../editor/studio-drag';
+import { TURN_MARKUP, TURN_TITLE } from '../editor/turn-gesture';
 
 type Lab = { p: THREE.Vector3; el: HTMLElement; owner?: THREE.Object3D; rulerNode?: Element; ruler?: unknown };
 interface StudioOverlayPorts {
@@ -45,8 +46,11 @@ export function createStudioOverlay({ document, labels, scene, camera, canvas, r
             el = document.createElement('button');
             el.type = 'button';
             const split = h.kind === 'extend';
-            el.className = 'lbl shape-handle room-handle ' + (h.kind === 'corner' ? 'point' : split ? 'split-handle' : 'room-grip');
-            if (split) el.textContent = '+';
+            el.className = h.kind === 'turn' ? 'lbl ground-rotate room-handle piece-turn'
+                : 'lbl shape-handle room-handle ' + (h.kind === 'corner' ? 'point' : split ? 'split-handle' : 'room-grip');
+            // A turnable piece's turn handle is the wardrobe's (turn-gesture.ts): the same button, the same title.
+            if (h.kind === 'turn') { el.innerHTML = TURN_MARKUP; el.title = TURN_TITLE; }
+            else if (split) el.textContent = '+';
             else if (h.kind === 'depth' || h.kind === 'tilt') el.innerHTML = ARROWS;
             else if (h.kind !== 'corner') el.innerHTML = SLIDE;
             const button = el;
@@ -76,7 +80,7 @@ export function createStudioOverlay({ document, labels, scene, camera, canvas, r
             pool.set(h.key, el);
         }
         el.setAttribute('aria-label', h.label);
-        el.title = h.label;
+        if (h.kind !== 'turn') el.title = h.label;
         return el;
     }
 
@@ -117,7 +121,7 @@ export function createStudioOverlay({ document, labels, scene, camera, canvas, r
         for (const m of editor.measures()) {
             const a = V(m.a), b = V(m.b), el = label(a.clone().add(b).multiplyScalar(.5), m.text, 'lbl dim space-ruler item-dimension shape-measure room-label' + (m.tone ? ' room-warn' : ''));
             const selected = editor.selection();
-            if (m.edit && selected) sceneMeasurementBadge(el, { kind: 'studio', selection: selected.kind, id: selected.id, field: m.edit },
+            if (m.edit && selected && selected.kind !== 'furnishing') sceneMeasurementBadge(el, { kind: 'studio', selection: selected.kind, id: selected.id, field: m.edit },
                 selected.kind === 'ceiling' ? 'Ceiling height' : selected.kind === 'opening' ? 'Opening ' + m.edit
                     : selected.kind === 'fixture' ? (m.edit === 'left' ? 'From left end' : m.edit === 'right' ? 'From right end' : 'Size') : 'Wall length',
                 Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y, m.b.z - m.a.z), m.axis === 'height' ? 'vertical' : 'horizontal');
@@ -134,6 +138,8 @@ export function createStudioOverlay({ document, labels, scene, camera, canvas, r
         for (const h of handles) {
             const el = handleElement(h);
             el.classList.toggle('dragging', h.key === dragged);
+            const angle = h.kind === 'turn' ? el.querySelector('span') : null;
+            if (angle) angle.textContent = h.key === dragged && h.angle !== undefined ? Math.round(h.angle) + '°' : '';
             used.add(h.key);
             current.set(el, h);
             if (!el.isConnected) labels().appendChild(el);

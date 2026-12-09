@@ -15,10 +15,10 @@ export function sceneGeometryFingerprint(scene, selectionState, interactionState
             const s = w.state, isAct = w.id === active;
             return [
                 w.id, s.w, s.h, s.d, s.n, s.wt,
-                s.shape, s.fin, s.materials, s.plinthHeight, s.cornerStrip,
+                s.shape, s.fin, s.materials, s.plinthHeight, s.cornerStrip, s.construction,
                 s.leftPanelThickness, s.rightPanelThickness, s.endPanelThickness, s.endPanelSides,
                 s.fridgeSplit, s.frontThickness, s.worktopThickness, s.ventilationWidth, s.ventilationHeight, s.doors, s.open, s.doorHang, s.unit, s.product, s.fronts,
-                isAct ? [focus, shape, dims, move, selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key] : null,
+                isAct ? [focus, shape, dims, move, selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.placingDoors, selectionState?.doorDraft] : null,
                 s.dividers,
                 s.secs
             ];
@@ -36,10 +36,10 @@ export function wardrobeDesignFingerprint(w, activeId, selectionState, interacti
             selectionState?.shapeEditing ?? false,
             selectionState?.showDimensions ?? false,
             interactionState?.moveMode ? 'm' : '',
-            selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key
+            selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.placingDoors, selectionState?.doorDraft
         ] : null,
         s.w, s.h, s.d, s.n, s.wt,
-        s.shape, s.fin, s.materials, s.plinthHeight, s.cornerStrip,
+        s.shape, s.fin, s.materials, s.plinthHeight, s.cornerStrip, s.construction,
         s.leftPanelThickness, s.rightPanelThickness, s.endPanelThickness, s.endPanelSides,
         s.fridgeSplit, s.frontThickness, s.worktopThickness, s.ventilationWidth, s.ventilationHeight, s.doors, s.open, s.doorHang, s.unit, s.product, s.fronts,
         s.dividers,

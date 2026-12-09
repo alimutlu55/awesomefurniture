@@ -148,6 +148,6 @@ test('the day starts from the editor’s own light, and each section gets a ligh
 
 test('preferences start from their defaults when storage is unavailable', () => {
   const thrower = () => { throw new Error('blocked'); };
-  assert.deepEqual(readPreferences(thrower as never), { look: 'living', time: 'midday', sounds: true, welcomed: false });
+  assert.deepEqual(readPreferences(thrower as never), { look: 'living', time: 'midday', lamp: 'auto', sounds: true, welcomed: false });
   assert.deepEqual(readPreferences(() => ({ getItem: () => '{"look":"maquette"}' }) as never).look, 'maquette');
 });

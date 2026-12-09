@@ -102,11 +102,12 @@ export function bindDrawingsViewer({ dom, lifetime, scene, closeMenu, credits = 
     save.title = validation.ready ? 'Save the drawings, checked for manufacture' : 'Save the drawings marked NOT FOR MANUFACTURE';
     return { blocking: blocking.length, rules: [...new Set(blocking.map(f => f.rule))], checks, summary: sceneSummary(s) };
   }
-  let opening = false;
-  async function open() {
+  let opening = false, opener: HTMLElement = item;
+  async function open(trigger: HTMLElement = item) {
     closeMenu();
     if (opening) return;
     opening = true;
+    opener = trigger;
     const token = ++generation;
     try {
       if (credits && !await credits.charge(FEATURE)) return;
@@ -124,7 +125,7 @@ export function bindDrawingsViewer({ dom, lifetime, scene, closeMenu, credits = 
       count.textContent = 'Drawings could not be prepared. Close and try again.';
     } finally { opening = false; save.disabled = !current; }
   }
-  const close = () => { generation++; panel.hidden = true; list.innerHTML = ''; current = null; item.focus(); };
+  const close = () => { generation++; panel.hidden = true; list.innerHTML = ''; current = null; if (opener.isConnected) opener.focus(); };
   /** Writes the PDF and hands it over: through the share sheet on a phone (Save to Files, Mail), downloaded elsewhere.
    * The file is made from the sheets, not from the screen, so the zoom or scroll of the viewer never changes it; a set
    * made from an older model revision is made again first, so a file never shows stale geometry. */
@@ -159,5 +160,5 @@ export function bindDrawingsViewer({ dom, lifetime, scene, closeMenu, credits = 
     if (page.activeElement === edge) { e.preventDefault(); next?.focus(); }
   });
   lifetime.cleanup(() => { disposed = true; generation++; saveLoading.stop(); item.remove(); panel.remove(); });
-  return { open: () => { void open(); }, close };
+  return { open: (trigger?: HTMLElement) => { void open(trigger); }, close };
 }

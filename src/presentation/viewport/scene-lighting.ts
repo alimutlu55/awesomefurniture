@@ -11,7 +11,16 @@ export interface LightSetting {
   readonly sky: readonly [sky: number, ground: number, intensity: number];
   readonly fill: readonly [colour: number, intensity: number];
   readonly ambient: readonly [colour: number, intensity: number];
+  /** Where the sky fill comes from (towards it from the scene); absent: front right, the editor's studio fill. */
+  readonly fillDirection?: readonly [number, number, number] | undefined;
 }
+
+/** A room's lamp: where it hangs (cm), its sRGB colour and strength, and how far its light carries. */
+export interface LampSetting { readonly x: number; readonly y: number; readonly z: number; readonly colour: number; readonly intensity: number; readonly reach: number }
+
+/** How catalog boards take the colour of the light (board-color-rendering.ts): `tint` 0 shows a decor's own colour
+ * whatever the light (the colour reference), 1 lets warm or cool light colour it fully; `exposure` is the eye adapting. */
+export interface BoardLight { readonly tint: { value: number }; readonly exposure: { value: number } }
 
 /** The editor's own light, a photographed interior at midday. */
 export const MIDDAY_LIGHT: LightSetting = {
@@ -56,8 +65,14 @@ export function createSceneLighting(renderer: THREE.WebGLRenderer, scene: THREE.
   const sky = new THREE.HemisphereLight(linear(0xfff1de), linear(0x6b5a46), .2);
   const fill = new THREE.DirectionalLight(linear(0xdfe8ff), .25);
   fill.position.set(220, 140, 220);
+  const STUDIO_FILL = new THREE.Vector3(220, 140, 220).normalize(), fillDirection = STUDIO_FILL.clone();
+  // The room's lamp: off until a person turns it on. No shadows: a point light's shadow costs six renders.
+  const lamp = new THREE.PointLight(0xffffff, 0, 0, 1.2);
+  lamp.visible = false;
+  scene.add(lamp);
+  const boardLight: BoardLight = { tint: { value: 0 }, exposure: { value: 1 } };
   const sun = new THREE.DirectionalLight(linear(0xfff3e4), 1.1);
-  scene.add(ambient, sky, fill, sun, sun.target);
+  scene.add(ambient, sky, fill, fill.target, sun, sun.target);
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -75,6 +90,8 @@ export function createSceneLighting(renderer: THREE.WebGLRenderer, scene: THREE.
     // top of a tall wardrobe outside it, unshadowed (a lit stripe under the top).
     sun.target.position.set(bounds.x, bounds.h / 2, bounds.z);
     sun.position.copy(sun.target.position).addScaledVector(direction, reach * 3);
+    fill.position.copy(sun.target.position).addScaledVector(fillDirection, reach * 3);
+    fill.target.position.copy(sun.target.position);
     const c = sun.shadow.camera;
     c.left = c.bottom = -reach;
     c.right = c.top = reach;
@@ -91,13 +108,26 @@ export function createSceneLighting(renderer: THREE.WebGLRenderer, scene: THREE.
     sky.color.copy(linear(setting.sky[0])); sky.groundColor.copy(linear(setting.sky[1])); sky.intensity = setting.sky[2];
     fill.color.copy(linear(setting.fill[0])); fill.intensity = setting.fill[1];
     ambient.color.copy(linear(setting.ambient[0])); ambient.intensity = setting.ambient[1];
+    fillDirection.copy(setting.fillDirection ? new THREE.Vector3(...setting.fillDirection).normalize() : STUDIO_FILL);
     sun.castShadow = setting.sun[1] > .05;
     fit(lit);
     renderer.shadowMap.needsUpdate = true;
   }
 
+  /** Turns the room's lamp on where `setting` says, or off. */
+  function setLamp(setting: LampSetting | null) {
+    lamp.visible = !!setting && setting.intensity > 0;
+    if (!setting) { lamp.intensity = 0; return; }
+    lamp.position.set(setting.x, setting.y, setting.z);
+    lamp.color.copy(linear(setting.colour));
+    lamp.intensity = setting.intensity;
+    lamp.distance = setting.reach;
+  }
+  /** How catalog boards take the light's colour and the eye's adaptation (BoardLight). */
+  function setBoards(tint: number, exposure: number) { boardLight.tint.value = tint; boardLight.exposure.value = exposure; }
+
   return {
-    sun, fit, set,
-    dispose() { scene.remove(ambient, sky, fill, sun, sun.target); environmentTarget.dispose(); scene.environment = null; },
+    sun, fit, set, setLamp, setBoards, boardLight,
+    dispose() { scene.remove(ambient, sky, fill, fill.target, sun, sun.target, lamp); environmentTarget.dispose(); scene.environment = null; },
   };
 }

@@ -35,7 +35,7 @@ export type MakeNote =
   | { kind: 'pick'; part: number; via: 'canvas' | 'list' | 'step' | 'finding' }
   | { kind: 'touch'; zoom: boolean }
   | { kind: 'finding' } | { kind: 'hardware' } | { kind: 'price' } | { kind: 'drawings' }
-  | { kind: 'construction'; setting: 'joints' | 'back' | 'edge_band_mm'; value: string }
+  | { kind: 'construction'; setting: 'joints' | 'back' | 'edge_band_mm' | 'shelf_thickness_mm'; value: string }
   | { kind: 'gate'; wanted: Wanted; blockers: number; notes: number; packs: readonly string[]; rules: readonly string[] }
   | { kind: 'gate_action'; action: 'retry' | 'open_check'; wanted: Wanted; open: boolean }
   | { kind: 'export'; format: MakeExportKind; parts: number; outcome: 'requested' | 'saved' | 'gate_blocked' | 'not_paid' | 'piece_changed' | 'failed' }

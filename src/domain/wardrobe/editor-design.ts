@@ -7,7 +7,8 @@ import type { PiecePresetId } from '../furniture/piece-presets';
  * pinned coordinates and retains divider travel regions. No camera or selection. */
 export interface EditorItem {
   id?: string | undefined;
-  k: ItemKind; h: number; f?: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage' | null | undefined; purpose?: StoragePurpose | undefined;
+  thicknessMm?: number | undefined;
+  k: ItemKind; h: number; f?: 'Oak' | 'White' | 'Walnut' | 'Graphite' | 'Sage' | null | undefined; decor?: string | undefined; purpose?: StoragePurpose | undefined;
   w?: number | undefined; x?: number | undefined; y?: number | undefined; ax?: 'l' | 'c' | 'r' | undefined; front?: boolean | undefined; boxes?: number | undefined;
   tiers?: number | undefined; basketStyle?: 'wire' | 'solid' | undefined; cargoMount?: 'left' | 'right' | 'bottom' | undefined;
   /** Which side a side-hung door or upright pull hinges on ('left' puts the handle on the right; 'right' on the left). */
@@ -15,6 +16,7 @@ export interface EditorItem {
 }
 export interface EditorDivider {
   id?: string | undefined;
+  thicknessMm?: number | undefined;
   i: number; orientation: 'horizontal' | 'vertical';
   /** Wanted top, in section coordinates. The drawn top is the lower of this and the slope, so a divider grows back when the slope rises. */
   want?: number | undefined;
@@ -34,7 +36,7 @@ export interface EditorLayout {
   proposal: { title: string; summary: string } | null;
 }
 export interface EditorDesign {
-  /** How it is put together (joints, back), chosen in Make; absent uses the defaults. */
+  /** How it is put together, chosen in Make; absent uses the defaults. */
   construction?: import('../make/make-construction').Construction | undefined;
   /** Kitchen plinth height in centimetres; absent retains the legacy 80 mm construction. */
   plinthHeight?: number | undefined;

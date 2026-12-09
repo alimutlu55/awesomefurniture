@@ -122,7 +122,7 @@ test('Gemini receives exact board details and swatches while debug logs retain o
   assert.doesNotMatch(logs.join(''), /Egger|secret-key|\/9j\/2Q==/);
   assert.equal(JSON.parse(logs[0]!).referenceCount, 3);
   assert.ok(JSON.parse(logs[0]!).requestBytes > 0);
-  assert.match(serializeDecorPromptManifest(getDecor('egger-u702-pm'), getDecor('egger-u702-pm'), 'brushed_brass', 'Bay 1'), /Unified Decor.*U702 PM/);
+  assert.match(serializeDecorPromptManifest(getDecor('egger-u702-pm'), getDecor('egger-u702-pm'), 'brushed brass pulls', 'Bay 1'), /Unified Decor.*U702 PM/);
 });
 
 test('technical/PDF sheet model and cutting list use exact matching boards and manufacture handleless fronts', () => {

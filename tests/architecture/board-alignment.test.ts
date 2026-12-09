@@ -81,3 +81,17 @@ test('a line the board cannot reach exactly is never shown: the next one is trie
   assert.equal(none.guide, null, 'no guide for a line it did not reach');
   assert.equal(state.dividers[0]!.y, 118, 'where a drag would leave it');
 });
+
+test('a board dragged freely, or stopped against a fitting, stands on whole millimetres', () => {
+  const { state, commands } = twoBays();
+  commands.alignDividerTo(0, 84.5439648, { tolerance: 2, free: true });
+  assert.equal(state.dividers[0]!.y, 84.5, 'the pointer\'s fractions are dropped');
+  commands.alignDividerTo(0, 63.27, { tolerance: 2 });
+  assert.equal(state.dividers[0]!.y, 63.3, 'a drag that catches no line also lands on the millimetre');
+  // A drawer whose underside stands between millimetres: the shelf stops on the last whole millimetre below it.
+  state.secs[0] = [{ k: 'drawer', h: 20, y: 130.37 }] as typeof state.secs[0];
+  commands.alignDividerTo(0, 200, { tolerance: 2, free: true });
+  const y = state.dividers[0]!.y!;
+  assert.equal(Math.round(y * 10) / 10, y, 'whole millimetres, got ' + y);
+  assert.ok(y + T / 2 <= 130.37 && y > 129.3, 'as close under the drawer as it fits: ' + y);
+});

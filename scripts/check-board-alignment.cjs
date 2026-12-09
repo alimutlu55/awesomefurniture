@@ -105,6 +105,11 @@ const shots = process.argv[2] || '/tmp';
     assert.ok(y !== 120 && Math.abs(y - 119.3) < .05, 'Shift moves freely: ' + y);
    }
    // The divider in the next bay, dragged near the middle of its space: the guide shows the middle, and it lands there.
+   if (mobile) {
+    // A phone's close-up of the shelf leaves the next bay out of view: the side panel beside it chooses the wardrobe, and the view comes back.
+    await tap(await page.evaluate(() => { const s = window.fx.editor.scene().wardrobes[0].state; return [-s.w / 2 + .9, 110, s.d / 2]; }));
+    assert.equal((await state()).divider, -1, 'the side panel chooses the wardrobe');
+   }
    await tap(await board(2)); await tap(await board(2));
    assert.equal((await state()).divider, 2, 'the divider is selected');
    const ws = await page.evaluate(() => window.fx.rules.widths()), from = (await state()).dividers[2].x;

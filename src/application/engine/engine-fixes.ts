@@ -1,5 +1,6 @@
 import type { FixAction } from '../../domain/engine/rules/engine-rules';
 import type { Construction } from '../../domain/make/make-construction';
+import type { SlidingFronts } from '../../domain/wardrobe/front-styles';
 import type { EditorScene } from '../projects/editor-scene';
 
 /**
@@ -13,6 +14,12 @@ export interface FixPorts {
   /** Splits the active piece's selected bay in two, keeping its layout on both sides (bay-split-commands.ts). */
   readonly splitSelectedBay: () => void;
   readonly setConstruction: (piece: number, change: Partial<Construction>) => void;
+  /** On the active piece (select first): bay widths, sliding doors, a fitting raised (sliding-commands.ts). */
+  readonly setBayWidths: (widths: readonly number[]) => boolean;
+  readonly setSliding: (change: SlidingFronts) => boolean;
+  readonly raiseItem: (bay: number, item: number, by: number) => boolean;
+  /** Resizes the active piece as the size fields do. */
+  readonly resize?: (axis: 'w' | 'h' | 'd', value: number) => boolean;
 }
 
 /** Applies `action`; false when its piece or bay no longer exists (the design changed since the finding). */
@@ -33,5 +40,19 @@ export function applyFix(action: FixAction, ports: FixPorts): boolean {
     case 'set-construction':
       ports.setConstruction(piece.id, action.construction);
       return true;
+    case 'set-bay-widths':
+      if (action.widths.length !== piece.state.n) return false;
+      ports.select(piece.id);
+      return ports.setBayWidths(action.widths);
+    case 'set-sliding':
+      ports.select(piece.id);
+      return ports.setSliding(action.sliding);
+    case 'raise-item':
+      if (!piece.state.secs[action.bay]?.[action.item]) return false;
+      ports.select(piece.id);
+      return ports.raiseItem(action.bay, action.item, action.by);
+    case 'set-size':
+      ports.select(piece.id);
+      return ports.resize?.(action.axis, action.value) ?? false;
   }
 }

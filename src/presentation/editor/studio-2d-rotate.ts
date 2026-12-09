@@ -1,8 +1,12 @@
+import { quarterTurnCabinet } from '../../application/commands/cabinet-turn';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import { createTransform, type Point2D, type ViewportTransform } from './studio-2d-canvas';
+import { snapTurn } from '../../domain/pieces/piece-motion';
 
+/** What turns: a wardrobe, or anything shaped like one for the handle (a bed). */
+type Turning = Pick<EditorCabinet, 'id' | 'x' | 'z' | 'angle'> & { readonly state: { readonly d: number } };
 interface RotationPorts {
-  cabinet(): EditorCabinet | undefined;
+  cabinet(): Turning | undefined;
   transform(): ViewportTransform;
   snapshot(): string;
   checkpoint(snapshot: string): void;
@@ -11,7 +15,7 @@ interface RotationPorts {
   settleCabinet(id: number): string | null | undefined;
   refresh(): void;
 }
-export function rotationHandle(c: EditorCabinet, t: ViewportTransform, turning = false): string {
+export function rotationHandle(c: Turning, t: ViewportTransform, turning = false): string {
   const a = c.angle * Math.PI / 180, distance = c.state.d / 2 + 36 / t.zoom;
   const p = createTransform(t).toScreen({ x: c.x - Math.sin(a) * distance, z: c.z - Math.cos(a) * distance });
   return `<g class="sp2d-rotate" data-rotate-id="${c.id}" role="button" tabindex="0" aria-label="Turn furniture. Drag or press R">
@@ -50,23 +54,16 @@ export function createPlanRotation(ports: RotationPorts) {
     move(e: PointerEvent, svg: Element) {
       if (!drag || e.pointerId !== drag.pointer) return;
       const p = point(e, svg), a = Math.atan2(p.x - drag.from.x, p.z - drag.from.z) - drag.polar;
-      let angle = drag.from.angle + Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI;
-      if (!e.shiftKey) {
-        angle = Math.round(angle / 5) * 5;
-        const right = Math.round(angle / 90) * 90;
-        if (Math.abs(angle - right) <= 5) angle = right;
-      }
-      ports.previewRotation(drag.id, (angle % 360 + 360) % 360, drag.from);
+      // The turn every piece shares: 5° steps with a quarter-turn catch; Shift turns exactly.
+      ports.previewRotation(drag.id, snapTurn(drag.from.angle + Math.atan2(Math.sin(a), Math.cos(a)) * 180 / Math.PI, e.shiftKey), drag.from);
       ports.refresh();
     },
     finish,
     quarterTurn() {
       if (drag) return;
       const c = ports.cabinet(); if (!c) return;
-      const from = { x: c.x, z: c.z, angle: c.angle }, snapshot = ports.snapshot();
-      ports.previewRotation(c.id, (c.angle + 90) % 360, from);
-      if (ports.settleCabinet(c.id)) ports.restorePose(c.id, from);
-      else if (c.angle !== from.angle || c.x !== from.x || c.z !== from.z) ports.checkpoint(snapshot);
+      const snapshot = ports.snapshot();
+      if (quarterTurnCabinet(c, ports)) ports.checkpoint(snapshot);
       ports.refresh();
     },
   };

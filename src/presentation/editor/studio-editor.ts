@@ -1,3 +1,4 @@
+import { pieceWall, roomPieceKey, selectedPiece } from '../../domain/pieces/pieces';
 import { STUDIO_LIMITS, cornerDegree, roomHeight, wallFace, wallLine } from '../../domain/studio/studio';
 import type { OpeningKind, Studio, StudioWall } from '../../domain/studio/studio';
 import { extendFromCorner, mergeCorners, moveCorner, moveOpening2D, moveWall, removeOpening, removeWall, splitWall } from '../../domain/studio/studio-edit';
@@ -42,13 +43,14 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   const selectedWall = (studio = room()) => {
     const s = selection();
     if (!studio || !s) return undefined;
-    return wallOf(studio, s.kind === 'wall' ? s.id : s.kind === 'ceiling' ? ceilingOf(studio, s.id)?.wall ?? ''
-      : s.kind === 'fixture' ? studio.fixtures?.find(f => f.id === s.id)?.wall ?? '' : studio.openings.find(o => o.id === s.id)?.wall ?? '');
+    const piece = selectedPiece(studio, s);
+    if (piece) return wallOf(studio, pieceWall(piece, studio) ?? '');
+    return wallOf(studio, s.kind === 'wall' ? s.id : s.kind === 'ceiling' ? ceilingOf(studio, s.id)?.wall ?? '' : studio.openings.find(o => o.id === s.id)?.wall ?? '');
   };
   const ceilingOf = (studio: Studio, id: string) => studio.ceilings?.find(c => c.id === id);
   const exists = (studio: Studio, s: NonNullable<RoomSelection>) =>
     s.kind === 'wall' ? !!wallOf(studio, s.id) : s.kind === 'ceiling' ? !!ceilingOf(studio, s.id)
-      : s.kind === 'fixture' ? !!studio.fixtures?.some(f => f.id === s.id) : studio.openings.some(o => o.id === s.id);
+      : roomPieceKey(s) ? !!selectedPiece(studio, s) : studio.openings.some(o => o.id === s.id);
 
   /** Selects a wall or an opening (null clears). A selection that no longer exists clears itself. */
   function select(next: RoomSelection) {
@@ -65,6 +67,7 @@ export function createStudioEditor({ model, sceneCommands, history, picking, sel
   function pick(hit: { object: { userData: Record<string, unknown> } } | undefined) {
     const u = hit?.object.userData;
     if (u?.studioFixture) select({ kind: 'fixture', id: String(u.studioFixture) });
+    else if (u?.studioFurnishing) select({ kind: 'furnishing', id: String(u.studioFurnishing) });
     else if (u?.studioOpening) select({ kind: 'opening', id: String(u.studioOpening) });
     else if (u?.studioCeiling) select({ kind: 'ceiling', id: String(u.studioCeiling) });
     else if (u?.studioWall) select({ kind: 'wall', id: String(u.studioWall) });

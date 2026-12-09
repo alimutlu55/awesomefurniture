@@ -11,6 +11,8 @@ export function createRenderState() {
         Gr: null,
         hits: [],
         pivots: [],
+        /** @type {import('./front-animation').FrontScene | null} */
+        frontScene: null,
         labs: [],
         outs: [],
         ihits: [],
@@ -28,6 +30,8 @@ export function createRenderState() {
         garments: [],
         /** The cabinet state of the piece shown open (Open doors): its drawers slide out too. Not saved.
          * @type {object | null} */
-        showOpen: null
+        showOpen: null,
+        openItems: new WeakSet(),
+        closedItems: new WeakSet()
     };
 }

@@ -68,13 +68,15 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
    const tap = async p => { const q = await project(p); if (width <= 900) await page.touchscreen.tap(q.x, q.y); else await page.mouse.click(q.x, q.y); await page.waitForTimeout(100); };
    const cdp = await page.context().newCDPSession(page);
    const checkDistances = async () => {
+    // The labels are drawn with the frame: wait for two, as a phone's close-up of the divider can take most of 100 ms to draw.
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     const result = await page.evaluate(() => {
      const { rules } = window.dragFixture, m = rules.dividerMeasurements(1);
      return ['before', 'after'].map(side => ({ expected: m[side], side }));
     });
     for (const { expected, side } of result) {
-     // Canvas measurements read the gaps (read-only meters); exact gaps are typed in the divider's Size panel.
-     const badge = page.getByRole('meter', { name: side === 'before' ? 'Distance left of divider' : 'Distance right of divider', exact: true });
+     // Canvas measurements show the gaps and take a drag or a typed value; the divider's Size panel has the same fields.
+     const badge = page.getByRole('slider', { name: side === 'before' ? 'Distance left of divider' : 'Distance right of divider', exact: true });
      assert.ok(expected > 1, 'a real opening has a positive distance');
      assert.ok(Math.abs(Number(await badge.getAttribute('aria-valuenow')) - expected) < .001, 'control value follows the moving divider');
      assert.equal(await badge.textContent(), await badge.getAttribute('aria-valuetext'), 'visible distance matches the control value');
@@ -116,7 +118,7 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
    if (attached) {
     await checkDistances();
     await page.locator('[data-action="resize"]:visible').click();
-    const left = page.getByRole('meter', { name: 'Distance left of divider', exact: true }), gap = page.locator('[data-editor-id="dgap0"]');
+    const left = page.getByRole('slider', { name: 'Distance left of divider', exact: true }), gap = page.locator('[data-editor-id="dgap0"]');
     const value = Number(await left.getAttribute('aria-valuenow'));
     await gap.fill(String(Math.round((value - 1) * 10) / 10)); await gap.press('Tab'); await page.waitForTimeout(150);
     assert.ok(Math.abs(Number(await left.getAttribute('aria-valuenow')) - (value - 1)) < .051, 'opening remains editable with attached shelves');

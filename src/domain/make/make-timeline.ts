@@ -1,3 +1,5 @@
+import { isSlidingStage, slidingDuration } from './sliding-film';
+import { PAX_CHAPTERS } from './pax-assembly';
 import { onPulloutFrame } from '../kitchen/cargo-pullout';
 import { HARDWARE, HINGE_ENTRY } from '../hardware/hardware-registry';
 import type { FittingKind } from './make-joints';
@@ -120,9 +122,9 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
     // More boards take longer to bring in, each in its turn.
     const count = piece.fittings.filter(f => f.runner).length;
     const baskets = s.items.filter(i => piece.fittings[i]!.size?.startsWith('cargo basket:')).length;
-    const placing = s.stage === 'cargo-baskets' ? 1.5 + baskets * 6 : s.stage === 'drawers' ? Math.max(6, (piece.drawers?.length ?? 0) * INSTALL_EACH)
+    const placing = slidingDuration(piece.sliding, s.stage) ?? (piece.pax ? PAX_CHAPTERS[k]!.seconds : s.stage === 'cargo-baskets' ? 1.5 + baskets * 6 : s.stage === 'drawers' ? Math.max(6, (piece.drawers?.length ?? 0) * INSTALL_EACH)
       : turn ? turn * s.boards.length : s.stage === 'cargo-frame' ? 6 : s.stage === 'drawer-test' ? count * 6
-      : s.boards.length ? Math.min(7, PLACE + .45 * (s.boards.length - 1)) : 0;
+      : s.boards.length ? Math.min(7, PLACE + .45 * (s.boards.length - 1)) : 0);
     // Each joint in its turn, its screws going in one after another.
     // What goes into a board lying on the floor first (a door's hinges), then what goes into one standing (their plates).
     const lying = (g: FixGroup, before: boolean) => before && g.board !== null && boardStep[g.board] === k ? 0 : 1;
@@ -134,7 +136,8 @@ export function assemblyTimeline(piece: MakePiece, options: TimelineOptions = {}
       if (f.purpose === 'box-back') return false;
       return FITTED_BEFORE.has(f.kind) || f.purpose === 'drawer-front' && onPulloutFrame(piece.boards[f.boards[0]!]!);
     };
-    const fixing = (before: boolean) => fixGroups(piece, s.items, i => FITTED_FIRST.has(piece.fittings[i]!.kind) || fittedBefore(i) !== before)
+    const fixing = (before: boolean) => fixGroups(piece, s.items, i =>
+      isSlidingStage(s.stage) || FITTED_FIRST.has(piece.fittings[i]!.kind) || fittedBefore(i) !== before)
       .sort((a, b) => before ? lying(a, before) - lying(b, before) : 0).map(g => {
       const n = g.items.length, travel = travelFor(n), own = n > 1 ? Math.min(1, travel * .55) : travel, from = t + SHOW;
       g.items.forEach((i, j) => { const go = from + (n > 1 ? (travel - own) * j / (n - 1) : 0); itemTime[i] = [t, go, go + own]; });

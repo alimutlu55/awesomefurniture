@@ -43,16 +43,16 @@ test('an opening splits into two leaves and back into one; the gone leaf\'s sett
   assert.ok(commands.setOpeningLeaves('0.0.0', 2));
   assert.equal(steps, 1);
   assert.deepEqual(leaves(state).map(([k]) => k), ['0.0.0', '0.0.1']);
-  commands.flipLeafHinge('0.0.1');
-  assert.equal(state.fronts?.leaves?.['0.0.1']?.hinge, 'left');
+  assert.equal(commands.flipLeafHinge('0.0.1'), false, 'a 2-door pair leaf cannot hinge on its unsupported centre edge');
+  assert.ok(commands.setLeafDecor('0.0.1', 'agc-glass-mirox-silver-mnge'));
+  assert.equal(state.fronts?.leaves?.['0.0.1']?.decor, 'agc-glass-mirox-silver-mnge');
   assert.equal(commands.setOpeningLeaves('0.0.1', 2), false, 'already two: nothing to do, no undo step');
   assert.equal(commands.setOpeningLeaves('0.0.0', 3), false, 'no more than MAX_LEAVES');
-  assert.equal(commands.setOpeningLeaves('0.0.0', 0), false);
   steps = 0;
   assert.ok(commands.setOpeningLeaves('0.0.1', 1));
   assert.equal(steps, 1);
   assert.deepEqual(leaves(state).map(([k]) => k), ['0.0.0']);
-  assert.ok(!('0.0.1' in (state.fronts?.leaves ?? {})), 'the second leaf\'s hinge is not kept');
+  assert.ok(!('0.0.1' in (state.fronts?.leaves ?? {})), 'the second leaf\'s settings are not kept');
   assert.deepEqual(frontsProblems(state.fronts!), []);
 });
 

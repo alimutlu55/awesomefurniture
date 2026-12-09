@@ -33,7 +33,7 @@ async function selectWardrobe(page, el) {
 async function doorsPressed(page, el) {
   await el('toolbar').locator('[data-action="more"]').click();
   await page.waitForTimeout(250);
-  await page.locator('[data-action="fronts"]:visible').first().click();
+  await page.locator('[data-action="handles"]:visible').first().click();
   await page.waitForTimeout(300);
   return page.locator('[data-d]:visible').evaluateAll(es => es.filter(e => e.classList.contains('on') || e.getAttribute('aria-pressed') === 'true').map(e => e.dataset.d));
 }
@@ -59,7 +59,7 @@ async function doorsPressed(page, el) {
       await selectWardrobe(page, el);
       await el('toolbar').locator('[data-action="more"]').click();
       await page.waitForTimeout(250);
-      await page.locator('[data-action="fronts"]:visible').first().click();
+      await page.locator('[data-action="handles"]:visible').first().click();
       await page.locator('[data-d="hinged"]:visible').first().click();
       await page.waitForTimeout(600);
       await page.keyboard.press('Escape');

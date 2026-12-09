@@ -34,6 +34,12 @@ Gemini receives the three reference images, numbered plain-language view roles, 
 instructions and a concise Tier 1 manifest of selected finishes and per-wing modules.
 `serializeConfigurationSummary` extracts only active finishes, fitting overrides, accessories, bays,
 item sizes/positions, divider layouts and selected wall finishes from the validated specification.
+Per piece it names every board decor (carcass, fronts, drawers, back panels, worktop, backsplash and any
+door leaf with its own decor), the front style with its overlay and reveal (`front-styles.ts`), and the
+handle's kind, size and finish (`handles.ts`); a handle-rail front says it has no handles, whatever handle
+is saved. Room fixtures and furnishings follow with their type, size, place and finishes. Every name comes
+from a registry (`decor-prompt-manifest.ts`, `room-items-summary.ts`); the contract accepts only registry
+values for them, so they carry no text a client wrote (piece names and wall ids still do, as before).
 Unselected palette entries, full design JSON, technical drawings, and camera metadata are never forwarded to Gemini. The app retains its versioned specification for validation,
 preview and download. The compact JSON preview omits drawing vectors and deduplicates review
 issues using `src/application/projects/design-image-model-specification.ts`.

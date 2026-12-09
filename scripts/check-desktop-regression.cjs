@@ -31,7 +31,11 @@ const baseURL = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
   // A design opens with nothing chosen; a tap on the wardrobe chooses it.
   await selectFurniture(page);await waitLayout();
   assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
-  assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','make','more']);
+  assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','sketch','make','drawings','more']);
+  await action('drawings').click();
+  const drawings=page.getByRole('dialog',{name:'Technical drawings'});
+  await drawings.getByRole('img',{name:'1 Plan',exact:true}).waitFor();
+  await drawings.getByRole('button',{name:'Close technical drawings'}).click();
   await action('resize').click();await waitLayout();
   assert.equal(await toolbar.isVisible(),false,'Focused sizing hides the desktop toolbar');
   assert.equal(await el('view-modes').isVisible(),false);
@@ -75,9 +79,10 @@ const baseURL = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
   assert.equal(await el('topright').isVisible(),false);
   await page.screenshot({path:'/tmp/focused-shape-desktop.png'});
   assert.equal(await el('wardrobe-size-drawing').isVisible(),true);await closeSettings();
-  // Material and doors are the wardrobe's Fronts.
-  await action('more').click();await menuItem('Fronts').click();await waitLayout();assert.equal(await el('fins').isVisible(),true);
-  assert.equal(await page.locator('[data-wardrobe-controls="doors"]').isVisible(),true);await closeSettings();
+  // The wardrobe's boards are its Finish; its doors and handles have their own sheet.
+  await action('more').click();await menuItem('Finish').click();await waitLayout();assert.equal(await el('fins').isVisible(),true);await closeSettings();
+  await action('more').click();await menuItem('Doors & handles').click();await waitLayout();
+  assert.equal(await page.locator('[data-d="hinged"]').isVisible(),true);assert.equal(await page.locator('[data-handle-kind="bar"]').isVisible(),true);await closeSettings();
   await action('more').click();await menuItem('Duplicate').click();await waitLayout();assert.equal(await el('wardrobe-select').locator('option').count(),2);
   await action('more').click();await menuItem('Remove').click();await waitLayout();assert.equal(await el('wardrobe-select').locator('option').count(),1);
   await el('undo2').click();assert.equal(await el('wardrobe-select').locator('option').count(),2);

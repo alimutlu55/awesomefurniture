@@ -10,8 +10,7 @@ export const productPages: readonly Guide[] = [
       + 'Plan the layout in 3D to your room, then get dimensioned drawings and a cut list for your joiner.',
     eyebrow: 'FITTED & BUILT-IN WARDROBE PLANNER',
     heading: 'Design a fitted wardrobe online.\nFree 3D wardrobe planner.',
-    intro: 'FurniDraw is a free online wardrobe designer for fitted and built-in wardrobes. '
-      + 'Plan the layout to your exact room, choose rails, drawers and doors, then get dimensioned drawings and a cutting list.',
+    intro: 'Enter your room dimensions and what you need to store. FurniDraw suggests rails, drawers and shelves you can rearrange in 3D.',
     shape: 'regular',
     sections: [
       {
@@ -69,8 +68,7 @@ export const productPages: readonly Guide[] = [
         title: 'Worked example: a 2.4 m fitted wardrobe planned from a clothes count.',
         body: 'We gave Auto design a space 240 cm wide, 240 cm high and 60 cm deep, and a typical count: 24 shirts and jackets, '
           + '6 long coats and dresses, 12 trousers, 30 folded items, 8 pairs of shoes and 30 small items. Its top proposal has four bays '
-          + 'with a shelf zone across the top for seasonal things. It holds all the trousers, folded items, shoes and small items, '
-          + 'and about 86% of the hanging clothes, so a wider wardrobe or a shorter list would be needed to fit everything.',
+          + 'with a shelf zone across the top for seasonal things. The example shown above fits the full list.',
         list: [
           'Bay 1 (51 cm): full-length hanging for coats and dresses.',
           'Bay 2 (60 cm): two drawers with shirt hanging above.',

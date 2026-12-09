@@ -1,5 +1,6 @@
 import type { Construction } from '../../make/make-construction';
 import type { BuildModel } from '../build-model';
+import type { SlidingFronts } from '../../wardrobe/front-styles';
 
 /**
  * One rule engine for everything that can be wrong with a design: whether it can be manufactured, drilled and
@@ -22,7 +23,15 @@ export type FixAction =
   /** Split bay `bay` (from 0 on the left) in two with a partition under its middle, keeping its layout on both sides. */
   | { readonly kind: 'split-bay'; readonly piece: number; readonly bay: number }
   /** Build the piece with other joints or another back. */
-  | { readonly kind: 'set-construction'; readonly piece: number; readonly construction: Partial<Construction> };
+  | { readonly kind: 'set-construction'; readonly piece: number; readonly construction: Partial<Construction> }
+  /** Give the piece's bays these widths (cm, left to right): a partition moved, or a bay moved along the front. */
+  | { readonly kind: 'set-bay-widths'; readonly piece: number; readonly widths: readonly number[] }
+  /** Change the piece's sliding doors (front-styles.ts SlidingFronts): another leaf count. */
+  | { readonly kind: 'set-sliding'; readonly piece: number; readonly sliding: SlidingFronts }
+  /** Raise fitting `item` of bay `bay` by `by` cm in its space. */
+  | { readonly kind: 'raise-item'; readonly piece: number; readonly bay: number; readonly item: number; readonly by: number }
+  /** Resize the piece along one axis (cm), as its size fields do. */
+  | { readonly kind: 'set-size'; readonly piece: number; readonly axis: 'w' | 'h' | 'd'; readonly value: number };
 
 export interface Fix { readonly label: string; readonly action: FixAction }
 

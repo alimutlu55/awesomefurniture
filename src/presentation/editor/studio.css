@@ -17,17 +17,32 @@
 .room-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
 .room-fields .shape-field{font-size:11px}
 .room-field-hint{font-size:10px;opacity:.55}
-.wall-paint-current{margin:0 0 12px;color:var(--mute);font-size:12px}
+/* Wall paint (studio-paint-panel.ts) wears the Finish panel's parts (decor-picker.css): the title row with search, the
+   walls as tiles, large samples by colour family, More last. Its own pieces are the sheen chips and Show more. */
+#app #left[data-context-section="wall-paint"] [data-wardrobe-controls="wall-paint"] > h2{display:none!important}
+/* As #fins: the sticky title row's backdrop stays under the sheet's handle. */
+.paint-picker{contain:layout style}
+.paint-picker .pp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.paint-picker .mp-chip{flex:none;min-height:32px;padding:5px 11px;font-size:12px}
+.paint-picker .pp-sheen{display:flex;align-items:center;gap:10px;margin-top:10px}
+.paint-picker .pp-sheen > span{flex:none;font-size:12px;font-weight:600;color:#8a857c}
+.paint-picker .mp-part > i{background-size:auto}
+/* One tile: the selected wall's paint as it is, ringed as the chosen part in Finish; hidden while searching. */
+.paint-picker .pp-current{box-shadow:inset 0 0 0 2px #383c30;cursor:default}
+.paint-picker.searching .mp-head{display:none}
+/* The maker with its code ("Flügger FL0203") wraps rather than losing the code in the narrow desktop panel. */
+.paint-picker .mp-card small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.paint-picker .pp-show-more{display:flex;justify-content:center;width:100%;min-height:40px;margin:8px 0 0;border:0;border-radius:12px;background:#fff;
+  box-shadow:inset 0 0 0 1px #0001;color:#2a2722;font-size:13px;font-weight:600}
+/* The editor tints a hovered or pressed button (button:hover:not(:disabled):not(.on)), and a phone keeps :hover after a
+   tap: as #fins does for Finish, these white tiles keep their colour and label. */
+#app .paint-picker :is(.mp-part,.mp-card,.pp-show-more):is(:hover,:active,:focus),#app .paint-picker .mp-card.on,
+#app .paint-picker .mp-part{background:#fff;color:#2a2722}
+#app .paint-picker .mp-chip.on:is(:hover,:active,:focus){background:#383c30;color:#fff}
+#app .paint-picker .mp-search:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important}
 .wall-paint-swatches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.wall-paint-panel .wall-paint-swatches button{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;gap:8px;min-width:0;min-height:64px;padding:4px 0;border:0;background:transparent;font-size:10px;line-height:12px;text-align:center}
 .wall-paint-swatches i{display:block;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
 .wall-paint-swatches button[aria-pressed="true"] i{outline:2px solid var(--ink);outline-offset:3px}
-.wall-finish-label{display:block;margin:14px 0 8px;font-size:12px}
-.wall-finish-options{display:flex;gap:4px}
-.wall-paint-panel .wall-finish-options button{flex:1;justify-content:center;min-height:44px;padding:0 4px;border:0;border-radius:12px;background:transparent;font-size:12px}
-.wall-paint-panel .wall-finish-options button[aria-pressed="true"]{background:rgba(28,25,23,.1)}
-.wall-paint-scope{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:10px;font-size:12px}
-.wall-paint-scope input{width:18px;height:18px;accent-color:var(--ink)}
 @media (max-width:900px){
  #toolbar .tb[data-action="wall-paint"] span{white-space:normal;font-size:10px;line-height:11px}
 }
@@ -140,3 +155,19 @@ svg.studio-plan-art{color:#6f6250;padding:14px 22px;box-sizing:border-box;filter
 @media(max-width:374px){
  #app:has(#designs-back:not([hidden])) #topright #fitchip>span:not(.badge){display:none}
 }
+/* At 320 px the back, Studio and Furniture group and the light, AI image and menu group cannot both keep 44 px
+   widths: they ran into each other and Furniture covered the light button. Each gives up a few pixels of width
+   (heights stay 44 px). */
+@media(max-width:340px){
+ #view-modes{gap:0}
+ #view-modes #designs-back{width:36px;min-width:36px}
+ #view-modes [data-view-mode]{padding-inline:6px!important;font-size:11px}
+ #topright{gap:0}
+ #topright :is(.xp-day-button,.ai-image-button,#fitchip,#menu-btn),#topright #topleft{width:38px;min-width:38px}
+}
+/* A room piece's turn handle is a wardrobe's turn handle; Studio hides the wardrobe's, not this one. */
+#app[data-view-mode="studio"] #labels .ground-rotate.piece-turn{display:flex!important}
+#labels[data-room-drag] .ground-rotate.piece-turn:not(.dragging){display:none!important}
+/* Add to room and Add to wall: their tabs wrap onto a second row on a desktop too, as Add furniture's rooms do, so none is
+   cut off at the panel's edge (a hidden scrollbar gave no way to reach the last). */
+#app #pop2:is([data-add-context="studio"],[data-add-context="wall"]) .mobile-add-categories{flex-wrap:wrap!important;overflow:visible!important;row-gap:8px}

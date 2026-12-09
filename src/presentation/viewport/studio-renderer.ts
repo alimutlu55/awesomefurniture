@@ -1,3 +1,4 @@
+import { pieceWall, selectedPiece } from '../../domain/pieces/pieces';
 import * as THREE from 'three';
 import { twoViewGeometry } from './two-view-geometry';
 import { cornerDegree, isInsideCorner, studioBounds, wallExtent, wallFace, wallLine } from '../../domain/studio/studio';
@@ -8,6 +9,10 @@ import { WALL_FINISHES, wallAppearance } from '../../domain/studio/studio-paint'
 import { isWallUtility, wallUtilitySpec } from '../../domain/studio/wall-utilities';
 import { addWallUtilityView } from './wall-utility-views';
 import { createFixtureViews } from './fixture-views';
+import { createFurnishingViews } from './furnishing-views';
+import { createLightShell } from './room-light-shell';
+import { wallFaceShape, type FacePoint } from '../../domain/studio/wall-face';
+import { CASING_WIDTH } from '../../domain/studio/opening-fit';
 
 /** Colours of the room (sRGB). Plain, light finishes so the wardrobe stays the subject. */
 const LOOK = Object.freeze({
@@ -20,14 +25,14 @@ const LOOK = Object.freeze({
 const STUB = 14;
 /** Stub height for how steeply the camera looks down: a line on the floor near eye level, the full stub from above. */
 const stubFor = (downward: number) => Math.max(1, Math.min(STUB, STUB * (downward - .1) / .3));
-const SKIRTING = { height: 8, depth: 1.5 }, CASING = { width: 7, depth: 2 }, LEAF = 4;
+const SKIRTING = { height: 8, depth: 1.5 }, CASING = { width: CASING_WIDTH, depth: 2 }, LEAF = 4;
 const linear = (hex: string) => new THREE.Color(hex).convertSRGBToLinear();
 
 /** Where a wardrobe stands: its centre, turn (degrees) and size. Centimetres. */
 export interface Footprint { x: number; z: number; angle: number; w: number; d: number }
 
 /** What is selected in the room: drawn with its outline at full height, even while its wall is lowered. */
-export type RoomSelection = { readonly kind: 'wall' | 'opening' | 'ceiling' | 'fixture'; readonly id: string } | null;
+export type RoomSelection = { readonly kind: 'wall' | 'opening' | 'ceiling' | 'fixture' | 'furnishing'; readonly id: string } | null;
 interface WallView { id: string; group: THREE.Group; body: THREE.Group; details: THREE.Group; cap: THREE.Mesh; normal: THREE.Vector3; mid: THREE.Vector3; height: number; lift: number; free: boolean }
 
 /** Draws the studio around the wardrobes. Walls between the camera and the room lower to a short cut
@@ -76,7 +81,7 @@ export function createStudioRenderer(scene: THREE.Scene) {
       ...(ceiling ? { emissive: linear(paint.color), emissiveIntensity: .3 } : {}) });
   };
   const ceilings = createCeilingViews(scene, id => paintMaterial(room?.walls.find(w => w.id === id), true), lineMaterial);
-  const fixtures = createFixtureViews(scene, lineMaterial);
+  const fixtures = createFixtureViews(scene, lineMaterial), furnishings = createFurnishingViews(scene, lineMaterial);
 
   function clear() {
     root.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) o.geometry.dispose(); });
@@ -97,6 +102,7 @@ export function createStudioRenderer(scene: THREE.Scene) {
     clear();
     ceilings.sync(studio);
     fixtures.sync(studio);
+    furnishings.sync(studio);
     if (!studio?.walls.length) return;
     outline = roomOutline(studio) ?? [];
     root.add(floor(studio));
@@ -108,14 +114,30 @@ export function createStudioRenderer(scene: THREE.Scene) {
       walls.push(view);
       setLift(view, lifts.get(w.id) ?? 1);
     }
+    // Daylight comes in through the windows only: the sun sees the room closed, whatever the view lowers or hides.
+    if (studio.openings.some(o => o.kind === 'window')) root.add(createLightShell(studio, outline, (w, s, e) => wallSolid(w, s, e, studio.openings.filter(o => o.wall === w.id))));
     drawSelection();
   }
 
+  /** A mirror reflects the room as it stands, not as the view cuts it open: while it renders its reflection every wall
+   * stands full height and the ceiling closes the room (mirror-surface.ts), then the view's lowered walls come back. */
+  scene.userData.wholeRoom = () => {
+    const lifts = walls.map(v => v.lift), roof = ceiling?.visible;
+    for (const view of walls) setLift(view, 1);
+    if (ceiling) ceiling.visible = true;
+    return () => {
+      walls.forEach((view, i) => setLift(view, lifts[i]!));
+      if (ceiling && roof !== undefined) ceiling.visible = roof;
+      // The reflection's render moved the walls' world matrices to full height; the view's own render, which is under
+      // way, draws with them, so they are put back now.
+      root.updateMatrixWorld(true);
+    };
+  };
   /** Lowers the walls whose room side faces away from the camera, smoothly so orbiting never flickers. */
   function frame(camera: THREE.Camera, dt: number) {
     const k = 1 - Math.exp(-dt * 12), to = new THREE.Vector3(), stub = stubFor(-camera.getWorldDirection(new THREE.Vector3()).y);
     const activeWall = selection?.kind === 'wall' ? selection.id : selection?.kind === 'opening' ? room?.openings.find(o => o.id === selection!.id)?.wall
-      : selection?.kind === 'fixture' ? room?.fixtures?.find(f => f.id === selection!.id)?.wall : undefined;
+      : pieceWall(selectedPiece(room, selection), room) ?? undefined;
     for (const view of walls) {
       to.copy(camera.position).sub(view.mid);
       const target = view.id !== activeWall && !view.free && to.dot(view.normal) < -1 ? Math.min(1, stub / view.height) : 1;
@@ -238,7 +260,8 @@ export function createStudioRenderer(scene: THREE.Scene) {
     if (selected) { selected.parent?.remove(selected); (selected as THREE.LineSegments).geometry.dispose(); selected = null; }
     ceilings.select(selection?.kind === 'ceiling' ? selection.id : null);
     fixtures.select(selection?.kind === 'fixture' ? selection.id : null);
-    if (!selection || !room || selection.kind === 'ceiling' || selection.kind === 'fixture') return;
+    furnishings.select(selection?.kind === 'furnishing' ? selection.id : null);
+    if (!selection || !room || selection.kind === 'ceiling' || selection.kind === 'fixture' || selection.kind === 'furnishing') return;
     const o = selection.kind === 'opening' ? room.openings.find(x => x.id === selection!.id) : undefined;
     const w = room.walls.find(x => x.id === (o ? o.wall : selection!.id)), view = walls.find(v => v.id === w?.id), line = w && wallLine(room, w);
     if (!w || !view || !line) return;
@@ -311,11 +334,12 @@ export function createStudioRenderer(scene: THREE.Scene) {
     /** Changes whenever the room's shadows would: a rebuild, or a wall lowering or rising. */
     shadowKey: () => builds + ':' + walls.map(v => v.lift.toFixed(3)).join(',') + ':' + ceilings.shadowKey(),
     /** Walls, openings and the ceilings on show, for picking with a ray. */
-    pickables: () => [...hits, ...ceilings.pickables(), ...fixtures.pickables()],
+    pickables: () => [...hits, ...ceilings.pickables(), ...fixtures.pickables(), ...furnishings.pickables()],
     dispose: () => {
       clear();
       ceilings.dispose();
       fixtures.dispose();
+      furnishings.dispose();
       scene.remove(guideStrip, root);
       guideStrip.geometry.dispose();
       for (const g of [downlight.trim, downlight.lamp]) g.dispose();
@@ -335,27 +359,15 @@ function wallSolid(w: StudioWall, start: number, end: number, openings: readonly
   return twoViewGeometry([shape, ...holes], w.section.map(p => ({ x: p.t, y: p.y }))).translate(0, 0, w.thickness / 2);
 }
 
-/** A wall's face outline from `start` to `end` along it, `height` tall: doors and archways are notches
- * from the floor, windows are holes. */
+/** A wall's face (wall-face.ts) as a shape to extrude. */
 function faceOutline(start: number, end: number, height: number, openings: readonly StudioOpening[], outline?: readonly { t: number; y: number }[]) {
-  const holes = openings.filter(o => !isWallUtility(o.kind));
-  const shape = new THREE.Shape();
-  if (outline) {
-    shape.moveTo(outline[0]!.t, outline[0]!.y);
-    outline.slice(1).forEach(p => shape.lineTo(p.t, p.y)); shape.closePath();
-  } else {
-  shape.moveTo(start, 0);
-  for (const o of [...holes].filter(o => o.sill < 1).sort((p, q) => p.offset - q.offset)) {
-    const l = o.offset - o.width / 2, r = o.offset + o.width / 2, top = Math.min(height - 1, o.height);
-    shape.lineTo(l, 0); shape.lineTo(l, top); shape.lineTo(r, top); shape.lineTo(r, 0);
-  }
-  shape.lineTo(end, 0); shape.lineTo(end, height); shape.lineTo(start, height); shape.lineTo(start, 0);
-  }
-  for (const o of holes.filter(o => outline || o.sill >= 1)) {
-    const hole = new THREE.Path(), l = o.offset - o.width / 2, r = o.offset + o.width / 2;
-    hole.moveTo(l, o.sill); hole.lineTo(l, o.sill + o.height); hole.lineTo(r, o.sill + o.height); hole.lineTo(r, o.sill); hole.lineTo(l, o.sill);
-    shape.holes.push(hole);
-  }
+  const face = wallFaceShape(start, end, height, openings, outline), shape = new THREE.Shape();
+  const trace = (path: THREE.Path, points: readonly FacePoint[]) => {
+    points.forEach((p, i) => i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y));
+    path.closePath();
+  };
+  trace(shape, face.outer);
+  for (const points of face.holes) { const hole = new THREE.Path(); trace(hole, points); shape.holes.push(hole); }
   return shape;
 }
 

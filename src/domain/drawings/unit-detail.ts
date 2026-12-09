@@ -1,7 +1,6 @@
 import { installationKind } from '../kitchen/kitchen-units';
 import { worktopThickness } from '../materials/configured-materials';
-import { PANEL } from '../wardrobe/catalog.js';
-import { BACK_PANEL, plinthOf } from '../wardrobe/carcass';
+import { backFaceOf, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fittingDepthOf } from '../wardrobe/door-layout';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -140,9 +139,9 @@ function insideView(p: PlacedPiece, boards: readonly Board[], pieces: readonly P
     out.push({ kind: 'arrow', at: at(cg.cx, cg.y0 + cg.hh / 2), dir: { x: 0, y: 1 } });
   }
   if (isKitchen(d)) for (const f of fronts) out.push(rect(mm(f.x0), mm(f.y0), mm(f.x1), mm(f.y1), 'hidden'), { ...note(at((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2), f.name.replace(/ (door|front)$/, '')), small: true });
-  const geometry = createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null })), widths = geometry.widths(), lift = plinthOf(d), iy = lift + PANEL;
+  const geometry = createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null })), widths = geometry.widths(), stock = wardrobePanelThickness(d), lift = plinthOf(d), iy = lift + stock;
   const clearWidths: Item[] = [];
-  let bayL = PANEL;
+  let bayL = stock;
   widths.forEach((sw, i) => {
     const bayCorners = cornerPullouts.filter(c => c.bayIndex === i);
     // Across each section: its clear width between the boards, split where a corner pull-out's parts stand.
@@ -154,10 +153,10 @@ function insideView(p: PlacedPiece, boards: readonly Board[], pieces: readonly P
     if (inBay.length || trays.length) {
       out.push(...chain((v, q) => vertical(bayL, v, -1, 0, q), clearSpaces([...inBay.map(b => [b.y0, b.y1] as const), ...trays], iy, iy + geometry.ceilingTop(i, 0, sw))));
     }
-    bayL += sw + PANEL;
+    bayL += sw + stock;
   });
-  const top = Math.max(...resolveShape(d).top.map(q => q.y)), cut = PANEL + widths[0]! / 2;
-  out.push(...clearWidths, across(0, [0, d.w], -1, 1), ...chain((v, q) => vertical(0, v, 1, 0, q), [[0, lift], [iy, top - PANEL]]), vertical(0, [0, top], 1, 1));
+  const top = Math.max(...resolveShape(d).top.map(q => q.y)), cut = stock + widths[0]! / 2;
+  out.push(...clearWidths, across(0, [0, d.w], -1, 1), ...chain((v, q) => vertical(0, v, 1, 0, q), [[0, lift], [iy, top - stock]]), vertical(0, [0, top], 1, 1));
   out.push(line(at(cut, -8), at(cut, top + 8), 'centre'), { kind: 'view-mark', at: at(cut, top + 14), dir: { x: 1, y: 0 }, text: 'A' });
   return out;
 }
@@ -166,7 +165,7 @@ function insideView(p: PlacedPiece, boards: readonly Board[], pieces: readonly P
  * front on the right. Boards cut through are hatched, the side beyond is a thin outline; the worktop and the run's plinth
  * where a kitchen unit has them. Along the bottom: back board, shelf setback, carcass front, front; on the left the heights. */
 function sectionView(p: PlacedPiece, boards: readonly Board[], pieces: readonly PlacedPiece[]): Item[] {
-  const d = p.design, out: Item[] = [], cx = PANEL + createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths()[0]! / 2;
+  const d = p.design, out: Item[] = [], stock = wardrobePanelThickness(d), cx = stock + createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null })).widths()[0]! / 2;
   const top = Math.max(...resolveShape(d).top.map(q => q.y)), side = boards.find(b => b.name === 'Side');
   if (side) out.push(rect(mm(side.z0), mm(side.y0), mm(side.z1), mm(heightsAt(side, side.x1)[1]), 'thin'));
   const cutThrough = boards.filter(b => b.x0 <= cx + .01 && b.x1 >= cx - .01);
@@ -193,7 +192,7 @@ function sectionView(p: PlacedPiece, boards: readonly Board[], pieces: readonly 
   const kitchen = isKitchen(d), unit = kitchen ? kitchenUnit(d.unit) : null, front = Math.max(d.d, ...cutThrough.map(b => b.z1));
   // Depth: the back board, where shelves or swing-out trays sit, the carcass front, the fronts' face.
   const trayDepths = sectionCorners.flatMap(c => [c.trays[0]!.base.z0, c.trays[0]!.base.z1]);
-  const depths = [0, BACK_PANEL, ...(kitchen ? trayDepths : [fittingDepthOf(d).z1]), d.d, front];
+  const depths = [0, wardrobeBackThickness(d), ...(kitchen ? trayDepths : [fittingDepthOf(d).z1]), d.d, front];
   if (unit?.worktop) {
     out.push(rect(0, mm(d.h), mm(d.d + WORKTOP.overhang), mm(d.h + worktopThickness(d)), 'cut', 'hatch'));
     depths.push(d.d + WORKTOP.overhang);
@@ -204,11 +203,11 @@ function sectionView(p: PlacedPiece, boards: readonly Board[], pieces: readonly 
     depths.push(z);
   }
   // Heights: the carcass build-up and the top of each shelf or swing-out tray cut through, set out from the floor.
-  const lift = plinthOf(d), shelves = cutThrough.filter(b => (b.stock === 'carcass' || b.stock === 'shelf') && lies(b)).map(b => heightsAt(b, cx)).filter(([lo, hi]) => lo > lift + PANEL - .05 && hi < top - PANEL + .05);
+  const lift = plinthOf(d), shelves = cutThrough.filter(b => (b.stock === 'carcass' || b.stock === 'shelf') && lies(b)).map(b => heightsAt(b, cx)).filter(([lo, hi]) => lo > lift + stock - .05 && hi < top - stock + .05);
   const trays = sectionCorners.flatMap(c => c.trays.map(t => [t.base.y0, t.base.y1] as const));
   const highest = unit?.worktop ? d.h + worktopThickness(d) : top;
   out.push(across(0, depths, -1, 0), across(0, [0, front], -1, 1),
-    ...chain((v, q) => vertical(0, v, 1, 0, q), [[0, lift], ...clearSpaces([...shelves, ...trays], lift + PANEL, top - PANEL), ...(unit?.worktop ? [[d.h, highest] as const] : [])]),
+    ...chain((v, q) => vertical(0, v, 1, 0, q), [[0, lift], ...clearSpaces([...shelves, ...trays], lift + stock, top - stock), ...(unit?.worktop ? [[d.h, highest] as const] : [])]),
     vertical(0, [0, highest], 1, 1));
   return out;
 }
@@ -221,7 +220,7 @@ export function unitDetailLegend(p: PlacedPiece, pieces: readonly PlacedPiece[] 
   const thick = [...new Set(boards.filter(b => b.stock === 'carcass' || b.stock === 'shelf').map(b => mm(b.cut.thickness)))].sort((a, b) => b - a);
   const fronts = boards.filter(b => b.stock === 'front' || b.stock === 'door');
   const joints = fronts.length ? [...new Set([...frontSpans(fronts.map(b => [b.x0, b.x1] as const), 0, d.w).joints, ...frontSpans(fronts.map(b => [b.y0, b.y1] as const), 0, top).joints])].sort((a, b) => a - b) : [];
-  const back = mm(BACK_PANEL), shelf = mm(fittingDepthOf(d).z1 - BACK_PANEL), setback = mm(d.d - fittingDepthOf(d).z1);
+  const back = mm(wardrobeBackThickness(d)), shelf = mm(fittingDepthOf(d).z1 - backFaceOf(d)), setback = mm(d.d - fittingDepthOf(d).z1);
   const stated = 'All dimensions in mm · boards ' + (thick.join(' / ') || '—') + ' mm thick, not repeated in the strings';
   const joined = joints.length ? ' · joints between fronts ' + joints.join(' / ') + ' mm, not dimensioned' : '';
   const installation = cornerWidthStops(p, pieces).length > 2

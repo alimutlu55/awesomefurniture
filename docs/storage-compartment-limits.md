@@ -22,7 +22,7 @@ packing and saved seasonal allowance are rechecked. Remaining unused volume is r
 | Small-item drawer | 8 | 18 |
 | Accessory shelf | 15 | 65 |
 | Folded shelf, including a generic shelf assigned to folded clothes/trousers | 22 | 38 |
-| Short hanging | 100 | 120 |
+| Short hanging (a rail put in by hand: from 90, enough for shirts) | 100 | 120 |
 | Long hanging | max(130, saved garment drop + 15) | 195 |
 | Trouser pull-out | 65 | 85 |
 | Shoe rack | 18 | 35 |

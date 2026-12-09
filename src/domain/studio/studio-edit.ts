@@ -5,11 +5,11 @@
  */
 import { STUDIO_DEFAULTS, STUDIO_LIMITS as L, corner, cornerDegree, nextId, wall, wallFace, wallLine } from './studio';
 import type { OpeningKind, Studio, StudioCorner, StudioOpening, StudioWall } from './studio';
-import { openingRange } from './studio-validation';
+import { openingPlaces, openingRange, openingTopLimit } from './opening-fit';
 import { keepWallBoundaries, trimWallBoundary } from './surface-outline';
 import { keepCeilings, reachAt, splitCeilings } from './studio-ceiling';
 import { isWallUtility, openingLimits } from './wall-utilities';
-import { fixturesOnWalls, keepFixtures, splitFixtures } from './fixtures/fixture-edit';
+import { followFixtures, keepFixtures } from './fixtures/fixture-edit';
 
 const custom = (studio: Studio, changes: Partial<Studio>): Studio => {
   let next: Studio = { ...studio, ...changes, template: 'custom' };
@@ -107,8 +107,9 @@ export function splitWall(studio: Studio, id: string, at?: number): Studio | nul
   const second: StudioWall = { ...trimWallBoundary(w, d, Infinity, d), id: nextId('w', studio.walls), a: mid.id, b: w.b };
   const walls = studio.walls.flatMap(x => x.id === id ? [{ ...trimWallBoundary(x, -Infinity, d, 0), b: mid.id }, second] : [x]);
   const openings = studio.openings.map(o => o.wall !== id || o.offset < d ? o : { ...o, wall: second.id, offset: o.offset - d });
-  return custom(studio, { corners: [...studio.corners, mid], walls, openings, ...(studio.ceilings ? { ceilings: splitCeilings(studio, id, second.id, d) } : {}),
-    ...(studio.fixtures ? { fixtures: splitFixtures(studio, id, second.id, d) } : {}) });
+  const next = { ...studio, corners: [...studio.corners, mid], walls, openings };
+  return custom(studio, { ...next, ...(studio.ceilings ? { ceilings: splitCeilings(studio, id, second.id, d) } : {}),
+    ...(studio.fixtures ? { fixtures: followFixtures(studio, next, { wall: id, second: second.id, at: d }) } : {}) });
 }
 
 /** Adds a wall from a corner to a new point, continuing the chain the corner belongs to so the room
@@ -142,7 +143,7 @@ export function mergeCorners(studio: Studio, from: string, into: string): Studio
   if (from === into || !corner(studio, from) || !corner(studio, into)) return null;
   const walls = studio.walls.map(w => ({ ...w, a: w.a === from ? into : w.a, b: w.b === from ? into : w.b })).filter(w => w.a !== w.b);
   const kept = new Set(walls.map(w => w.id));
-  const ceilings = studio.ceilings?.filter(c => kept.has(c.wall)), fixtures = fixturesOnWalls(studio, kept);
+  const ceilings = studio.ceilings?.filter(c => kept.has(c.wall)), fixtures = followFixtures(studio, { ...studio, walls });
   return custom(studio, { corners: studio.corners.filter(c => c.id !== from), walls, openings: studio.openings.filter(o => kept.has(o.wall)),
     ...(ceilings ? { ceilings } : {}), ...(fixtures ? { fixtures } : {}) });
 }
@@ -187,7 +188,7 @@ export function removeWall(studio: Studio, id: string): Studio | null {
   if (!wall(studio, id)) return null;
   const walls = studio.walls.filter(w => w.id !== id);
   const next = { ...studio, walls };
-  const ceilings = studio.ceilings?.filter(c => c.wall !== id), fixtures = fixturesOnWalls(studio, new Set(walls.map(w => w.id)));
+  const ceilings = studio.ceilings?.filter(c => c.wall !== id), fixtures = followFixtures(studio, next);
   return custom(studio, { walls, corners: studio.corners.filter(c => cornerDegree(next, c.id) > 0), openings: studio.openings.filter(o => o.wall !== id),
     ...(ceilings ? { ceilings } : {}), ...(fixtures ? { fixtures } : {}) });
 }
@@ -201,15 +202,7 @@ export function addOpening(studio: Studio, wallId: string, kind: OpeningKind): S
   const sill = isWallUtility(kind) ? Math.max(0, Math.min(raw.sill, w.height - raw.height - lim.topMargin)) : raw.sill;
   const size = { width: raw.width, height: raw.height, sill }, range = openingRange(line.length, size.width, lim.endMargin);
   if (range.max < range.min || size.sill + size.height > w.height - lim.topMargin) return null;
-  const margin = isWallUtility(kind) ? lim.gap : L.openingMargin;
-  const taken = studio.openings
-    .filter(o => o.wall === wallId && (!isWallUtility(kind) && !isWallUtility(o.kind) || Math.min(o.sill + o.height, size.sill + size.height) - Math.max(o.sill, size.sill) > -margin))
-    .map(o => [o.offset - o.width / 2 - margin, o.offset + o.width / 2 + margin] as const)
-    .sort((p, q) => p[0] - q[0]);
-  const free = (c: number) => taken.every(([s, e]) => c + size.width / 2 <= s + .01 || c - size.width / 2 >= e - .01);
-  const candidates = [line.length / 2, ...taken.flatMap(([s, e]) => [s - size.width / 2, e + size.width / 2])]
-    .filter(c => c >= range.min - .01 && c <= range.max + .01 && free(c))
-    .sort((p, q) => Math.abs(p - line.length / 2) - Math.abs(q - line.length / 2));
+  const candidates = openingPlaces(studio, w, line.length, kind, size, line.length / 2);
   if (!candidates.length) return null;
   const opening: StudioOpening = { id: nextId('o', studio.openings), wall: wallId, kind, offset: round(candidates[0]!), ...size };
   return custom(studio, { openings: [...studio.openings, opening] });
@@ -230,8 +223,9 @@ export function moveOpening2D(studio: Studio, id: string, offset: number, sill?:
   const lim = openingLimits(o.kind), range = openingRange(line.length, o.width, lim.endMargin);
   const nextOffset = round(Math.min(range.max, Math.max(range.min, offset)));
   const canMoveY = sill !== undefined && (o.kind === 'window' || isWallUtility(o.kind));
-  const maxSill = Math.max(0, w.height - o.height - lim.topMargin);
-  const nextSill = canMoveY ? round(Math.min(maxSill, Math.max(0, sill))) : o.sill;
+  const maxSill = Math.max(0, openingTopLimit(w, { ...o, offset: nextOffset, sill: 0 }) - o.height);
+  // Rounded to the millimetre below the limit, so the highest place stays inside the wall.
+  const nextSill = canMoveY ? Math.min(Math.floor(maxSill * 10 + 1e-6) / 10, round(Math.max(0, sill))) : o.sill;
   return custom(studio, { openings: studio.openings.map(x => x.id === id ? { ...x, offset: nextOffset, sill: nextSill } : x) });
 }
 
@@ -247,7 +241,9 @@ export function removeOpening(studio: Studio, id: string): Studio | null {
 
 /** Moves the whole room. Placing a built-in studio uses this; it stays a built-in. */
 export function translateStudio(studio: Studio, dx: number, dz: number): Studio {
-  return { ...studio, corners: studio.corners.map(c => ({ ...c, x: round(c.x + dx), z: round(c.z + dz) })) };
+  return { ...studio, corners: studio.corners.map(c => ({ ...c, x: round(c.x + dx), z: round(c.z + dz) })),
+    // Furnishings stand on the floor, not on a wall: they go with it.
+    ...(studio.furnishings ? { furnishings: studio.furnishings.map(f => ({ ...f, x: round(f.x + dx), z: round(f.z + dz) })) } : {}) };
 }
 
 /** Confirms (or clears) a room door's handing without changing its position or size. */

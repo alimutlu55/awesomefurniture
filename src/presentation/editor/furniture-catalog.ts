@@ -3,6 +3,12 @@ import { esc } from './editor-format.js';
 
 export interface CatalogState { room: RoomKey | 'all'; category: string | null }
 
+/** First of the tiles: a piece drawn from the front instead of picked (presentation/sketch). Its click is the sketch's own. */
+const DRAW_YOUR_OWN = '<button type="button" class="fc-tile fc-sketch" data-sketch-new title="Draw your own piece from the front">'
+  + '<svg class="product-art" viewBox="0 0 146 110" aria-hidden="true"><rect x="40" y="12" width="66" height="88" rx="2" fill="none" stroke="currentColor" stroke-width="3"/>'
+  + '<path d="M73 14v84M42 62h30M76 40h28" stroke="currentColor" stroke-width="2.5" stroke-dasharray="5 4" fill="none"/>'
+  + '<path d="M96 76l18-18 7 7-18 18h-7z" fill="#e5a000"/></svg><b>Draw your own</b></button>';
+
 /**
  * Add furniture as furniture shops lay it out: first a tile per category, filtered by room, then the pieces of the one
  * picked with a way back. Everything comes from the taxonomy (furniture-taxonomy.ts) and the product cards already in the
@@ -25,10 +31,9 @@ export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement,
     const tiles = leafCategories().filter(c => cards(c.id).length > 0 && (state.room === 'all' || c.rooms.includes(state.room)));
     host.innerHTML = '<div class="fc-rooms" role="group" aria-label="Room">'
       + rooms.map(([key, label]) => `<button type="button" data-fc-room="${key}" aria-pressed="${state.room === key}">${esc(label)}</button>`).join('')
-      + '</div><div class="fc-tiles">' + tiles.map(c => {
+      + '</div><div class="fc-tiles">' + DRAW_YOUR_OWN + tiles.map(c => {
         const items = cards(c.id), art = items[0]?.querySelector('svg')?.outerHTML ?? '';
-        return `<button type="button" class="fc-tile" data-fc-category="${c.id}">${art}<b>${esc(c.label)}</b>`
-          + `<small>${items.length} ${items.length === 1 ? 'design' : 'designs'}</small></button>`;
+        return `<button type="button" class="fc-tile" data-fc-category="${c.id}" title="${esc(c.label)}">${art}<b>${esc(c.label)}</b></button>`;
       }).join('') + '</div>';
   }
   host.onclick = event => {

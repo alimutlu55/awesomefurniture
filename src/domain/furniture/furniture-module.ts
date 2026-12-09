@@ -29,6 +29,8 @@ export interface FurnitureModule {
   readonly wholeDoors: boolean;
   /** Its top can be reshaped with the Shape tool (wardrobes only). */
   readonly shaped: boolean;
+  /** It can be drawn from the front and redrawn with the Sketch tool (domain/sketch; wardrobes and storage pieces). */
+  readonly sketch: boolean;
   /** Outer width, height and depth limits in centimetres. */
   sizes(design: FurnitureDesign): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };
   /** Whether a fitting kind can go inside it. */

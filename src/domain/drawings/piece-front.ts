@@ -33,6 +33,13 @@ function swing(f: Front, at: (x: number, y: number) => P, top: (x: number) => nu
     const hinge = f.hinge === 'right' ? f.x1 : f.x0, free = f.hinge === 'right' ? f.x0 : f.x1;
     return [path(at(free, f.y0), at(hinge, (f.y0 + y1(hinge)) / 2), at(free, y1(free)))];
   }
+  if (f.opens === 'slide') {
+    // A sliding leaf: a level arrow both ways a third of the way up, and its track (a back leaf's edges, where the leaf in
+    // front overlaps it, stay as drawn: the overlap is the leaf's own width).
+    const y = f.y0 + (f.y1 - f.y0) / 3, a = f.x0 + (f.x1 - f.x0) * .25, b = f.x1 - (f.x1 - f.x0) * .25, head = Math.min(4, (b - a) / 6);
+    return [path(at(a + head, y + head / 2), at(a, y), at(a + head, y - head / 2)), { kind: 'line', stroke: 'swing', points: [at(a, y), at(b, y)] },
+      path(at(b - head, y + head / 2), at(b, y), at(b - head, y - head / 2))];
+  }
   if (f.opens === 'up') return [path(at(f.x0, f.y0), at(mid, y1(mid)), at(f.x1, f.y0))];
   if (f.opens === 'down') return [path(at(f.x0, y1(f.x0)), at(mid, f.y0), at(f.x1, y1(f.x1)))];
   return [];

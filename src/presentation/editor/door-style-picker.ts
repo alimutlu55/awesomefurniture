@@ -1,6 +1,7 @@
 import { FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, frontStyle, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle } from '../../domain/wardrobe/front-styles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
+import { slides } from '../../domain/wardrobe/sliding-doors';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 
@@ -15,7 +16,7 @@ const ART: Record<FrontStyle, string> = {
 };
 
 /**
- * The cabinet's door style in the Fronts panel: a card for each style (FRONT_STYLES, drawn), then the gap round each
+ * The cabinet's door style in the Doors & handles panel: a card for each style (FRONT_STYLES, drawn), then the gap round each
  * door and how the doors sit on the carcass (the overlays the style can hang), as the panel's own segmented controls.
  * Each choice is one undo step. A style made only in some decors says so when the fronts' decor is not one of them.
  */
@@ -41,7 +42,8 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands) {
 export function syncDoorStyle(root: HTMLElement, design: EditorDesign) {
   const section = root.querySelector<HTMLElement>('[data-door-style]');
   if (!section) return;
-  section.hidden = design.doors === 'none' || design.product === 'kitchen';
+  // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
+  section.hidden = design.doors === 'none' || design.product === 'kitchen' || slides(design);
   const fronts = resolveFronts(design), style = frontStyle(fronts.style)!;
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   for (const b of section.querySelectorAll<HTMLElement>('[data-front-style]')) mark(b, b.dataset.frontStyle === fronts.style);
@@ -53,5 +55,5 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign) {
   // A frame and panel, or a routed edge, is machined: only in the decors the style is made in.
   const decor = getDecor(resolveMaterials(design).frontDecorId), note = section.querySelector<HTMLElement>('.door-style-note')!;
   note.hidden = (style.decors as readonly string[]).includes(decor.category);
-  note.textContent = note.hidden ? '' : 'This style is not made in the chosen front decor. Choose another under Exterior Fronts; until then these doors are shown as slabs.';
+  note.textContent = note.hidden ? '' : 'This style is not made in the chosen front decor. Choose another in Finish › Fronts; until then these doors are shown as slabs.';
 }

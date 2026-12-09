@@ -1,4 +1,10 @@
+import type { Obstacle } from '../../domain/drawings/plan-clearances';
+import { meshBoundsIn } from '../viewport/frame-geometry';
+import { makeFrontTravel } from '../../domain/make/make-front-travel';
+import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
 import * as THREE from 'three';
+import { createSlidingAssembly3d } from './sliding-assembly-3d';
+import { createPaxAssembly3d } from './pax-assembly-3d';
 import type { Board } from '../../domain/drawings/cabinet-boards';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { apartOffset, type Vec3 } from '../../domain/make/make-measures';
@@ -20,7 +26,7 @@ export const MAKE_LAYER = 3;
 export type MakeLook = 'lines' | 'material' | 'xray';
 type Resources = Pick<ReturnType<typeof createViewportResources>, 'M' | 'decorTexture' | 'contact'>;
 
-const OPEN_ANGLE = 100 * Math.PI / 180, INK = 0x1a1a1a, PAPER = 0xfbfbf8, SELECTED = 0xe3eaf5, XRAY = 0x3e6fc2, FADE = .14;
+const INK = 0x1a1a1a, PAPER = 0xfbfbf8, SELECTED = 0xe3eaf5, XRAY = 0x3e6fc2, FADE = .14;
 /** Outlines as an assembly manual draws them: a steady width on screen however near the camera is (pixels). */
 const PEN = 1.5, PEN_PICKED = 2.4;
 const easeInOut = (t: number) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -93,8 +99,10 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   let boards: BoardMesh[] = [], look: MakeLook = 'lines', selected: number | null = null, solidFronts = false, amount = 0, open = 0;
   // The film of the assembly at one moment, or null when it is not playing.
   let film: MakeFilm | null = null;
+  let frontPath: ((t: number) => readonly number[]) | undefined;
   const fittings = createMakeFittings(MAKE_LAYER), play = createMakePlay(MAKE_LAYER), visibility = createAssemblyVisibility();
-  let blocked = new Set<number>();
+  let sliding: ReturnType<typeof createSlidingAssembly3d> | null = null;
+  let blocked = new Set<number>(), pax: ReturnType<typeof createPaxAssembly3d> | null = null;
 
   const decor = (id: string) => {
     let m = decorMaterials.get(id);
@@ -111,7 +119,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   };
   /** Gives every board the materials for the look, the part picked and whether fronts are solid. */
   function paint() {
-    contact.visible = boards.length > 0 && look === 'material';
+    contact.visible = (boards.length > 0 || !!pax) && look === 'material';
     const left: number[] = [];
     for (const b of boards) {
       // During the film a panel standing between the camera and the hardware going in is see-through while it is in the
@@ -132,26 +140,29 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     // A front left out to see in takes its handle and its holes with it: no handle hanging on nothing.
     fittings.hideOn(new Set(left));
   }
-  /** Puts every board where it is at the current amounts apart and open: a door turns about its hinge edge (up to
-   * 100°), a drawer slides out on its runners. */
+  /** Puts every board where it is at the current amounts apart and open: doors and drawers follow their checked paths. */
   function place() {
     if (film) { carry(film); fittings.motion(film.nudge, film.pull); return; }
     mat.visible = false;
+    const travels = frontPath?.(open);
     for (const b of boards) {
       const at = b.face.position.set(b.rest.x + b.apart[0] * amount, b.rest.y + b.apart[1] * amount, b.rest.z + b.apart[2] * amount);
       let turn = 0;
-      if (b.motion?.kind === 'slide') at.z += b.motion.by * open;
+      const travel = travels?.[b.index] ?? 0;
+      if (b.motion?.kind === 'slide') at.z += b.motion.by * travel;
+      else if (b.motion?.kind === 'glide') at.x += b.motion.by * travel;
       else if (b.motion?.kind === 'swing' && b.pivot) {
-        turn = -b.motion.dir * open * OPEN_ANGLE;
+        const pose = swingPose(b.motion, travel);
+        turn = pose.rotY;
         const vx = b.rest.x - b.pivot.x, vz = b.rest.z - b.pivot.z, c = Math.cos(turn), s = Math.sin(turn);
-        at.x += b.pivot.x + vx * c + vz * s - b.rest.x;
-        at.z += b.pivot.z - vx * s + vz * c - b.rest.z;
+        at.x += b.pivot.x + pose.dx + vx * c + vz * s - b.rest.x;
+        at.z += b.pivot.z + pose.dz - vx * s + vz * c - b.rest.z;
       }
       b.face.quaternion.setFromAxisAngle(Y, turn);
       b.edges.position.copy(at);
       b.edges.quaternion.copy(b.face.quaternion);
     }
-    fittings.motion();
+    fittings.motion(undefined, undefined, travels);
   }
   /** The film: each board lies flat where it waits until its step, then is lifted, stood up and carried into place
    * along an arc, turning as it goes, and set down. */
@@ -164,7 +175,8 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       mat.position.set((f.mat.x0 + f.mat.x1) / 2 - size.w / 2, f.mat.y - MAT / 2, (f.mat.z0 + f.mat.z1) / 2 - size.d / 2);
     }
     for (const b of boards) {
-      const st = f.stage(b.index), e = easeInOut(f.arrive(b.index)), pose = f.pose?.(b.index);
+      const leaf = sliding?.board(b.index, f.sliding), st = f.stage(b.index);
+      const e = easeInOut(leaf?.progress ?? f.arrive(b.index)), pose = leaf?.pose ?? f.pose?.(b.index);
       start.set(st.at[0] - size.w / 2, st.at[1], st.at[2] - size.d / 2);
       // Where it goes: its place, or where its drawer is now (on the mat, going onto its runners, pulled out).
       if (pose) {
@@ -193,17 +205,22 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   function clear() {
     fittings.clear(); play.clear(); visibility.clear(); blocked.clear();
     for (const b of boards) { b.face.geometry.dispose(); b.edges.geometry.dispose(); }
+    pax?.dispose(); pax = null;
+    sliding?.dispose(); sliding = null;
     group.clear();
     group.add(mat);
     boards = [];
+    frontPath = undefined;
   }
 
   return {
     group,
     /** Builds the piece at its place in the room: `pose` is where the editor stands it. */
-    show(piece: MakePiece, pose: { x: number; y: number; z: number; angle: number }) {
+    show(piece: MakePiece, pose: { x: number; y: number; z: number; angle: number }, room: readonly Obstacle[] = []) {
       clear();
       selected = null; amount = 0; open = 0; film = null; size = piece.size;
+      if (piece.pax) { pax = createPaxAssembly3d(piece.pax, MAKE_LAYER); group.add(pax.root); pax.show(0, 0); }
+      if (piece.sliding) { sliding = createSlidingAssembly3d(piece, piece.sliding, MAKE_LAYER); group.add(sliding.root); sliding.show(); }
       const top = Math.max(...piece.boards.map(b => b.y1));
       for (const part of piece.parts) part.boards.forEach((board, k) => {
         const { geometry, centre } = boardGeometry(board, piece.size);
@@ -225,7 +242,15 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       });
       visibility.build(boards.map(b => ({ index: b.index, face: b.face, rest: b.rest, stock: b.board.stock })));
       const byIndex = new Map(boards.map(b => [b.index, b]));
-      fittings.build(piece, i => byIndex.get(i)?.face, i => byIndex.get(i)?.rest ?? new THREE.Vector3(), group);
+      const handles = new Map<number, ReturnType<typeof meshBoundsIn>>();
+      fittings.build(piece, i => byIndex.get(i)?.face, i => byIndex.get(i)?.rest ?? new THREE.Vector3(), group, (i, handle) => {
+        const { face, rest } = byIndex.get(i)!;
+        const x = rest.x + size.w / 2, z = rest.z + size.d / 2;
+        handles.set(i, meshBoundsIn(handle, face).map(b => ({ x0: b.x0 + x, x1: b.x1 + x,
+          y0: b.y0 + rest.y, y1: b.y1 + rest.y, z0: b.z0 + z, z1: b.z1 + z })));
+      });
+      let path: ReturnType<typeof makeFrontTravel> | undefined;
+      frontPath = t => t ? (path ??= makeFrontTravel(piece, room, handles))(t) : [];
       play.build(piece, i => byIndex.get(i)?.face, i => byIndex.get(i)?.rest ?? new THREE.Vector3(), group);
       contact.position.set(pose.x, pose.y + .05, pose.z);
       contact.scale.set(piece.size.w * 1.5, piece.size.d * 2, 1);
@@ -259,6 +284,8 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       if (!film) blocked.clear();
       fittings.only(next?.hole ?? null, next?.item ?? null, next?.seen);
       play.show(next);
+      if (next?.pax) pax?.show(next.pax.chapter, next.pax.progress);
+      sliding?.show(next?.sliding);
       place(); paint();
     },
     /** Re-evaluate after the camera and board transforms, including paused orbiting and scrubbing. */
@@ -287,6 +314,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     /** Bounds of the actual transformed meshes, including parts paused mid-flight. */
     currentExtent(n: number | null = null) {
       group.updateMatrixWorld(true);
+      if (pax) return pax.visibleExtent();
       const box = new THREE.Box3();
       for (const b of boards) if (n === null || b.part.n === n) box.union(new THREE.Box3().setFromObject(b.face));
       return box;

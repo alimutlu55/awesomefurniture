@@ -1,5 +1,5 @@
 import type { Board } from '../drawings/cabinet-boards';
-import type { Hole } from './make-joints';
+import type { Groove, Hole } from './make-joints';
 
 /**
  * Two bores in one board, in three dimensions. Every hole is the cylinder a drill leaves: from its mouth, along its
@@ -68,3 +68,12 @@ export function boreIsClear(boards: readonly Board[], drilled: readonly Hole[], 
 
 /** A cam housing and the channel its own bolt comes in by are meant to meet. */
 export const meantToMeet = (a: Hole, b: Hole) => a.of !== undefined && a.of === b.of && (a.kind === 'cam' && b.kind === 'pilot' || a.kind === 'pilot' && b.kind === 'cam');
+
+/** How much board a bore leaves between it and a groove routed in the same board (a sliding track's), millimetres,
+ * negative when it runs into it; null when at least `wall` is left. The bore is taken as the box round its cylinder. */
+export function boreMeetsGroove(board: Board, h: Hole, g: Groove, wall = MIN_WALL): number | null {
+  if (g.board !== h.board) return null;
+  const b = bore(board, h), lo = [0, 1, 2].map(k => k === b.axis ? b.from : b.at[k]! - b.r), hi = [0, 1, 2].map(k => k === b.axis ? b.to : b.at[k]! + b.r);
+  const gap = round(Math.max(...[0, 1, 2].map(k => Math.max(g.lo[k]! * 10 - hi[k]!, lo[k]! - g.hi[k]! * 10))));
+  return gap < wall ? gap : null;
+}

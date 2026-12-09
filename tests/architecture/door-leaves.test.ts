@@ -49,7 +49,7 @@ test('the leaf count and hinge can be set per opening and per leaf', () => {
   const one = leaves(wardrobe({ w: 100, fronts: { leaves: { '0.0': { leaves: 1, hinge: 'right' } } } }));
   assert.deepEqual(one.map(l => [l.of, l.hinge]), [[1, 'right']]);
   const turned = leaves(wardrobe({ w: 100, fronts: { leaves: { '0.0.1': { hinge: 'left' } } } }));
-  assert.deepEqual(turned.map(l => l.hinge), ['left', 'left']);
+  assert.deepEqual(turned.map(l => l.hinge), ['left', 'right'], 'a 2-door pair hinges only on its outer uprights, never in mid-air');
   const two = leaves(wardrobe({ w: 50, fronts: { leaves: { '0.0': { leaves: 2 } } } }));
   assert.equal(two.length, 2, 'a narrow opening can be set to a pair');
 });

@@ -158,7 +158,8 @@ function held(mp: MakePiece, report: Report) {
         else if (hinges.length < 2) loose(i, hinges.length);
         return;
       }
-      if (naming(i, f => !!f.cargo || f.kind === 'liftFitting' || f.kind === 'applianceKit')) return;
+      // A sliding leaf (an aluminium leaf's infill with it) runs on the gear that names it.
+      if (naming(i, f => !!f.cargo || f.kind === 'liftFitting' || f.kind === 'applianceKit' || f.kind === 'slidingTrack')) return;
       if (naming(i, f => f.purpose === 'front-fixing') >= 2) return;
       if (mp.motions[i]?.kind === 'slide') {
         report({ kind: 'mechanism', board: i, what: b.name + ' pulls out but has nothing to slide on',
@@ -275,6 +276,7 @@ const BORE = {
   meet: { what: 'holes from both faces meet inside the board', why: 'Two blind holes drilled towards each other must not meet.' },
   breakout: { what: 'a hole breaks out of the far face', why: 'A blind hole stops inside the board.' },
   edge: { what: 'a hole is drilled outside the board', why: 'A hole is drilled in the board, not past its edge.' },
+  groove: { what: 'a hole runs into a sliding track\'s groove', why: 'Bores keep at least ' + MIN_WALL + ' mm of board between them and a track\'s groove.' },
 } as const;
 
 function drilling(mp: MakePiece, report: Report) {
@@ -282,7 +284,7 @@ function drilling(mp: MakePiece, report: Report) {
     // A hole near an edge but inside the board is something to look at, not something that cannot be made.
     if (f.kind === 'edge' && f.gap >= 0) continue;
     report({ kind: 'bore', board: f.board, what: mp.boards[f.board]!.name + ': ' + BORE[f.kind].what + ' (' + f.gap + ' mm)', why: BORE[f.kind].why,
-      measured: f.gap, limit: f.kind === 'clash' ? MIN_WALL : 0 });
+      measured: f.gap, limit: f.kind === 'clash' || f.kind === 'groove' ? MIN_WALL : 0 });
   }
 }
 

@@ -1,3 +1,5 @@
+import { carryFrontTravel } from './front-animation';
+import { drawingInputOf } from '../../application/engine/scene-input';
 import { loftGeometry } from './loft-geometry';
 import { sizeCanvasAdd } from './canvas-add-sizing';
 import { scrubberBottom } from './dimension-scrubber-label';
@@ -56,7 +58,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
     const shadowKey = () => {
         let k = renderState.buildStamp + '|' + renderState.settling.length + '|' + (studio?.shadowKey() ?? '');
         for (const g of renderState.wardrobeGroups) k += '|' + g.visible + g.position.x.toFixed(1) + ',' + g.position.y.toFixed(1) + ',' + g.position.z.toFixed(1) + ',' + g.rotation.y.toFixed(3);
-        for (const p of renderState.pivots) k += '|' + p.rotation.y.toFixed(3);
+        for (const p of renderState.pivots) k += '|' + p.userData.frontMotion.travel.toFixed(3);
         return k;
     };
     const syncWallGhosting = () => {
@@ -226,6 +228,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         geometry, resources, getRenderDesign: () => renderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag,
         trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState });
 
+    let frontSceneKey;
     function build() {
         if (!model.scene.wardrobes.length) selectionState.shapeEditing = false;
         studio?.sync(model.scene.studio, wardrobeFootprints());
@@ -234,6 +237,11 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
         const selected = model.activeCabinet(), widths = new Map(model.scene.wardrobes.map(w => [w.id, cornerCabinetWidths(w, model.scene.wardrobes)])),
             widthKey = JSON.stringify([[...widths], !!selectionState.editingSize]),
             currentFingerprint = sceneGeometryFingerprint(model.scene, selectionState, interactionState) + widthKey, activeId = model.scene.activeWardrobe;
+        const poseKey = JSON.stringify([model.scene.studio, model.scene.wardrobes.map(w => [w.id, w.x, w.y, w.z, w.angle])]);
+        if (poseKey !== frontSceneKey || currentFingerprint !== lastSceneFingerprint) {
+            frontSceneKey = poseKey;
+            renderState.frontScene = { ...drawingInputOf(model.scene), poseKey };
+        }
 
         if (currentFingerprint && currentFingerprint === lastSceneFingerprint && buildCache.get(selected.id)) {
             for (const wardrobe of model.scene.wardrobes) {
@@ -243,6 +251,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
                     cached.Gr.rotation.y = wardrobe.angle * Math.PI / 180;
                     cached.Gr.children.forEach(o => { if (o.userData.floorShadow) o.position.y = .12 - (wardrobe.y || 0); });
                     cached.Gr.updateMatrixWorld(true);
+                    cached.pivots.forEach(p => p.userData.state = wardrobe.state);
                 }
             }
             renderDesign = selected.state;
@@ -299,11 +308,13 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
                 + JSON.stringify([widths.get(wardrobe.id), wardrobe.id === activeId && !!selectionState.editingSize]);
             let cached = buildCache.get(wardrobe.id);
             if (!cached || cached.key !== wKey) {
+                const previousPivots = cached?.pivots ?? [];
                 if (cached) buildCache.disposeWardrobe(wardrobe.id, sharedMaterials(), sharedGeometries());
                 renderDesign = wardrobe.state;
                 renderState.renderCabinet = wardrobe;
                 renderState.renderActive = wardrobe.id === model.scene.activeWardrobe;
                 buildCabinet();
+                carryFrontTravel(previousPivots, renderState.pivots);
                 cached = { key: wKey, Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits,
                     itemGroups: renderState.itemGroups, pivots: renderState.pivots, garments: renderState.garments ? [...renderState.garments] : [],
                     dividerVisuals: renderState.dividerVisuals ? [...renderState.dividerVisuals] : [], labs: [...renderState.labs] };
@@ -321,7 +332,7 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
             cached.Gr.userData.wardrobe = wardrobe.id;
             cached.hits.forEach(h => h.userData.wardrobe = wardrobe.id);
             cached.ihits.forEach(h => h.userData.wardrobe = wardrobe.id);
-            cached.pivots.forEach(p => p.userData.state = wardrobe.state);
+            cached.pivots.forEach(p => Object.assign(p.userData, { state: wardrobe.state, wardrobe: wardrobe.id }));
 
             renderState.wardrobeGroups.push(cached.Gr);
             renderState.allHits.push(...cached.hits);

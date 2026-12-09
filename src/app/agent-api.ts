@@ -110,8 +110,15 @@ ${list(SHAPE_TEMPLATES)}
 What wardrobes hold (\`wardrobes[].for\`, counts):
 ${POSSESSIONS.map(p => `- \`${p.key}\`: ${p.label}`).join('\n')}
 
+## A wardrobe drawn from the front (\`wardrobes[].layout\`, instead of \`for\`)
+A tree of boards, as a person draws it: \`{ "axis": "v" | "h", "at": cm, "a": ..., "b": ... }\` is an upright (\`v\`) or a board
+across (\`h\`) through the whole space it is drawn in, \`at\` its centre line (from the inside of the left side, or from the
+top of the base board); \`a\` is left of it or below, \`b\` right or above. A space is \`{ "fill": "empty" | "shelves" |
+"drawers" | "rail", "count": n, "front": "open" | "door" | "pair", "hinge": "left" | "right" }\`. Full-height uprights from
+the top make the bays (at most 6). Each space's door follows its \`front\`; \`fronts\` keeps the style, overlay and reveal.
+
 ## Doors, fronts and handles (on a wardrobe)
-- \`doors\`: \`"none"\` (open, the default), \`"hinged"\` or \`"glass"\`.
+- \`doors\`: \`"none"\` (open, the default), \`"hinged"\` or \`"glass"\`; with a \`layout\`, each space's \`front\` decides and \`"glass"\` glazes them.
 - \`fronts.style\`: ${FRONT_STYLES.map(s => `\`${s.key}\` (${s.name}; hung ${s.overlays.join(' or ')})`).join(', ')}.
 - \`fronts.overlay\`: ${FRONT_OVERLAYS.map(o => `\`${o.key}\` (${o.name})`).join(', ')}. \`fronts.reveal\`: the gap round each leaf, ${FRONT_REVEALS_MM.join(', ')} mm.
 - \`fronts.leaves\`: settings per door opening, keyed \`"bay.row"\` (\`"0.0"\` is the bottom opening of the left bay), or per

@@ -1,3 +1,4 @@
+import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
 import { HINGES } from '../../src/domain/wardrobe/hinges';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -77,15 +78,20 @@ test('hinged and glass leaves render separately, with opposing hinges and workin
             assert.equal(pivots.length, doors === 'none' ? 0 : 2);
             if (doors === 'none') continue;
             assert.ok(pivots[0]!.position.x < 0 && pivots[1]!.position.x > 0);
-            // Open, each swings out to its own hinge's opening angle (HINGES), the left one left and the right one right.
             const angles = HINGES.map(h => h.angle * Math.PI / 180);
-            assert.ok(pivots[0]!.userData.t < 0 && pivots[1]!.userData.t > 0 && pivots.every(p => angles.some(a => Math.abs(Math.abs(p.userData.t) - a) < 1e-9)));
-            close(pivots[0]!.rotation.y, open ? pivots[0]!.userData.t : 0);
-            close(pivots[1]!.rotation.y, open ? pivots[1]!.userData.t : 0);
+            assert.ok(pivots.every(p => angles.includes(p.userData.frontMotion.motion.angle)));
+            pivots.forEach(p => Object.assign(p.userData, { state: s, wardrobe: 1 }));
+            const scene = { poseKey: '', pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design: s }] };
+            createFrontAnimation()(pivots, scene, { showOpen: null }, 1);
+            if (open) assert.ok(pivots[0]!.rotation.y < 0 && pivots[1]!.rotation.y > 0);
+            else pivots.forEach(p => close(p.rotation.y, 0));
             const left = pivots[0]!.children[0] as Mesh, right = pivots[1]!.children[0] as Mesh;
             left.geometry.computeBoundingBox(); right.geometry.computeBoundingBox();
-            close(pivots[0]!.position.x + left.position.x + left.geometry.boundingBox!.max.x, -.1);
-            close(pivots[1]!.position.x + right.position.x + right.geometry.boundingBox!.min.x, .1);
+            // Closed seam gap is ±1 mm; when open, the concealed-hinge linkage translates the pivot away from rest.
+            if (!open) {
+                close(pivots[0]!.position.x + left.position.x + left.geometry.boundingBox!.max.x, -.1);
+                close(pivots[1]!.position.x + right.position.x + right.geometry.boundingBox!.min.x, .1);
+            }
         }
     }
 });

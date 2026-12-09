@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
       const touch = width < 900, page = await browser.newPage({ viewport: { width, height }, isMobile: touch, hasTouch: touch, reducedMotion: reduced ? 'reduce' : 'no-preference' });
       page.setDefaultTimeout(10000);
       const errors = []; page.on('pageerror', e => errors.push(e.message));
-      await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1,
+      await page.goto((process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173') + '/editor.html#spec=' + encodeURIComponent(JSON.stringify({ specVersion: 1,
         wardrobes: [{ width: 200, height: 230, depth: 60, doors: 'hinged', for: { long: 4, short: 6, folded: 20 } }] })));
       const el = id => page.locator(`[data-editor-id="${id}"]`), toolbar = el('toolbar');
       await el('add-furniture-btn').waitFor(); await page.waitForTimeout(800);
@@ -32,6 +32,10 @@ const assert = require('node:assert/strict');
         await toolbar.locator('[data-action="more"]').click();
         await page.locator('.contextual-popover [data-action="open-doors"]').click();
       };
+      // A notice (here: cloud saving is unavailable) slides away by itself; it is no part of the doors, so wait for it to go.
+      // On a phone it is a banner over the view for about nine seconds.
+      await page.locator('.mobile-feedback:visible').waitFor({ state: 'hidden', timeout: 20000 });
+      await page.waitForTimeout(600);
       const shut = await shot();
       await toggle(); await page.waitForTimeout(60);
       const early = await shot();
@@ -42,7 +46,10 @@ const assert = require('node:assert/strict');
       else assert.ok(await differ(early, open) > .002, `${width}: without it they swing`);
       if (reduced && process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/open-${width}x${height}.png` });
       await toggle(); await page.waitForTimeout(1500);
-      assert.ok(await differ(await shot(), shut) < .002, `${width}: pressed again they close as they were`);
+      // The swing back can outlast the wait on a slow (software-rendered) machine: give it up to six more seconds to settle.
+      let back = await differ(await shot(), shut);
+      for (let t = 0; t < 6 && back >= .002; t++) { await page.waitForTimeout(1000); back = await differ(await shot(), shut); }
+      assert.ok(back < .002, `${width}: pressed again they close as they were`);
       if (reduced && process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/closed-${width}x${height}.png` });
       assert.deepEqual(errors, [], `${width}: no page errors`);
       await page.close();

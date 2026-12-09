@@ -5,6 +5,9 @@ import type { Wardrobe } from '../../domain/wardrobe/wardrobe';
 import type { RenderPromptConfig } from './design-image';
 import type { ConfiguredMaterialsState } from '../../domain/materials/configured-materials';
 import { serializeConfiguredDecorManifest } from './decor-prompt-manifest';
+import { paintIdTitle } from '../../domain/studio/paints/paint-catalogue';
+import type { DesignFronts } from '../../domain/wardrobe/front-styles';
+import { fixtureDescriptions, furnishingDescriptions, type FixtureForImage, type FurnishingForImage } from './room-items-summary';
 
 type Finish = Wardrobe['finish'];
 export interface ConfigurationForImage {
@@ -14,6 +17,7 @@ export interface ConfigurationForImage {
       product?: 'kitchen' | undefined;
       finish: Finish;
       materials?: ConfiguredMaterialsState | undefined;
+      fronts?: DesignFronts | undefined;
       doors: Wardrobe['doors'];
       dimensions: Wardrobe['dimensions'];
       position: Wardrobe['position'];
@@ -28,7 +32,11 @@ export interface ConfigurationForImage {
         dividers: readonly { orientation: 'horizontal' | 'vertical'; x: number; y: number; length: number }[];
       }[];
     }[];
-    studio?: { walls: readonly { id: string; color?: string | undefined; finish?: string | undefined }[] } | undefined;
+    studio?: {
+      walls: readonly { id: string; color?: string | undefined; finish?: string | undefined; paint?: string | undefined }[];
+      fixtures?: readonly FixtureForImage[] | undefined;
+      furnishings?: readonly FurnishingForImage[] | undefined;
+    } | undefined;
   };
 }
 
@@ -56,7 +64,7 @@ export function serializeConfigurationSummary(specification: ConfigurationForIma
     const overrides = new Set(piece.sections.flatMap(section => section.items.flatMap(item => item.editorItem?.f ? [item.editorItem.f] : [])));
     const accessories = new Set(piece.sections.flatMap(section => section.items
       .filter(item => item.kind !== 'void').map(item => fittingName(item.kind))));
-    finishes.push(serializeConfiguredDecorManifest(piece, wing) + '\n'
+    finishes.push(serializeConfiguredDecorManifest(piece, wing) + '\n- '
       + `Fitting finish overrides: ${[...overrides].map(finishDescription).join(', ') || 'none'}; `
       + `Internal accessories: ${[...accessories].join(', ') || 'none'}.`);
     const bays = piece.sections.map((section, bay) => {
@@ -78,11 +86,15 @@ export function serializeConfigurationSummary(specification: ConfigurationForIma
       + `rotation ${cm(piece.rotation)}°; ${doors}. ${bays.join('; ')}.`);
   }
   const walls = specification.design.studio?.walls.filter(wall => wall.color || wall.finish)
-    .map(wall => `${label(wall.id)}: ${wall.color ?? 'reference color'}, ${wall.finish ?? 'reference finish'}`) ?? [];
+    .map(wall => `${label(wall.id)}: ${wall.paint ? `${paintIdTitle(wall.paint)} ` : ''}${wall.color ?? 'reference color'}, ${wall.finish ?? 'reference finish'}`) ?? [];
+  const fixtures = fixtureDescriptions(specification.design.studio?.fixtures);
+  const furnishings = furnishingDescriptions(specification.design.studio?.furnishings);
   return [
     '- TIER 1 Locked Finishes — Configured Finishes (Tier 1):',
-    ...finishes.map(text => `  - ${text}`),
+    ...finishes.map(text => `  - ${text.replaceAll('\n', '\n    ')}`),
     ...(walls.length ? [`  - Selected wall finishes: ${walls.join('; ')}.`] : []),
+    ...(fixtures.length ? [`  - Room fixtures, placed as in the references, in these finishes: ${fixtures.join('; ')}.`] : []),
+    ...(furnishings.length ? [`  - Room furnishings, placed as in the references, in these finishes: ${furnishings.join('; ')}.`] : []),
     '- TIER 1 Module Breakdown — Wing/Module Breakdown (Tier 1):',
     ...modules.map(text => `  - ${text}`),
   ].join('\n');

@@ -1,11 +1,12 @@
 import { baseDecors } from './decor-base';
 import { libraryDecors, glassDecors } from './decor-library';
+import { collectionDecors } from './decor-collection';
 import type { BoardDecorSKU } from './decor-types';
 export * from './decor-types';
 
 // Decor identity and stock assembly are separate: the same facing can cover 18mm
 // furniture boards, a 6mm backing or a 38mm laminate worktop.
-const panels = [...baseDecors.filter(s => !s.allowedZones.includes('worktop')), ...libraryDecors, ...glassDecors]
+const panels = [...baseDecors.filter(s => !s.allowedZones.includes('worktop')), ...libraryDecors, ...collectionDecors, ...glassDecors]
   .map(s => ({ ...s, allowedZones: s.allowedZones.includes('carcass') ? [...s.allowedZones, 'drawers'] as const : s.allowedZones }));
 export const decorCatalog: readonly BoardDecorSKU[] = [
   ...panels,

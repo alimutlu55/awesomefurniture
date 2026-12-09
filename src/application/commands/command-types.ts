@@ -6,6 +6,7 @@ export interface ItemEdit {
     align?: 'l' | 'c' | 'r';
     stretch?: boolean;
     finish?: EditorItem['f'];
+    decor?: string | null;
     purpose?: StoragePurpose;
     hinge?: 'left' | 'right' | null;
     tiers?: number;

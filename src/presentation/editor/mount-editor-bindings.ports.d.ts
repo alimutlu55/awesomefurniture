@@ -26,6 +26,10 @@ readonly elements: ReturnType<typeof import('./editor-dom.js').getEditorElements
 readonly room: Pick<ReturnType<typeof import('./room-wiring').createRoomWiring>, 'editor' | 'fields' | 'surface' | 'resizePanel' | 'actOnWall' | 'paintPanel' | 'openShape'>;
 /** Make: the selected piece taken down to its parts, opened from its toolbar. */
 readonly make: Readonly<Pick<ReturnType<typeof import('../make/make-view').createMakeView>, 'open' | 'act' | 'pick' | 'active'>>;
+/** Show the existing technical drawings viewer from a toolbar control. */
+readonly openDrawings: (trigger?: HTMLElement) => void;
+/** Sketch: the selected piece redrawn from the front (its Sketch tool). */
+readonly sketch: Readonly<Pick<ReturnType<typeof import('../sketch/sketch-wiring').createSketchWiring>, 'openRedraw'>>;
 /** Pull-to-array on a selected kitchen unit, for the canvas bindings and Escape. */
 readonly kitchenArray?: ReturnType<typeof import('./kitchen-array-gesture').createKitchenArrayGesture>;
 }

@@ -1,3 +1,6 @@
+import { isSlidingStage } from '../../domain/make/sliding-film';
+import { PAX_CHAPTERS } from '../../domain/make/pax-assembly';
+import { paxGuidance, paxOverview } from './pax-assembly-studio';
 import { assemblyStageSpec } from '../../domain/hardware/hardware-registry';
 import type { AssemblyPlan } from '../../domain/make/assembly-plan';
 import type { MakePiece } from '../../domain/make/make-parts';
@@ -12,7 +15,7 @@ import { unitSuffix } from '../editor/length-unit-state';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const names: Record<Stage, string> = { plinth: 'Foundation', carcass: 'Structure', partitions: 'Partitions', top: 'Top', back: 'Back', inside: 'Shelves & interior',
+const names: Partial<Record<Stage, string>> = { plinth: 'Foundation', carcass: 'Structure', partitions: 'Partitions', top: 'Top', back: 'Back', inside: 'Shelves & interior',
   'drawer-boxes': 'Drawer fronts & bottoms', 'drawer-sides': 'Drawer sides', 'drawer-back': 'Drawer backs', 'drawer-runners': 'Mount drawer runners',
   'cargo-frame': 'Prepare cargo frame', 'cargo-baskets': 'Hook on cargo baskets', drawers: 'Put the drawers on', 'drawer-lock': 'Lock the drawers', 'drawer-test': 'Test drawer travel', fronts: 'Fronts', doors: 'Doors', wall: 'Finishing' };
 const cargoNames: Partial<Record<Stage, string>> = {
@@ -23,7 +26,7 @@ const cargoNames: Partial<Record<Stage, string>> = {
   fronts: 'Mount, couple & 3D-adjust cargo front',
   'drawer-test': 'Test 430–450 mm extension & soft-close',
 };
-const instructions: Record<Stage, string> = {
+const instructions: Partial<Record<Stage, string>> = {
   'cargo-frame': 'Stand the steel cargo frame outside the cabinet. Clip the 4 slide brackets (Mocowanie do prowadnicy) onto basket wires 2–3 (16 / 64 mm) and rear wires 16–17 (192 mm span) at the lower and upper slide levels.',
   'cargo-baskets': 'Rest each wire basket (Kosz 150/200, max load 15 kg) on its front support, lower the rear hooks onto the frame, and clip the 2 transverse wire dividers (Separatory) downward onto the basket gallery rails.',
   plinth: 'Join the plinth and base supports. Keep the frame square and level.',
@@ -63,7 +66,7 @@ const cargoInstructions: Partial<Record<Stage, string>> = {
 };
 /** A step's instruction as the Studio and the saved drawings write it: a cargo pull-out's own where it has one. */
 export const instructionFor = (s: Stage, isCargo: boolean) => (isCargo && cargoInstructions[s]) || stageInstruction(s);
-export const stageName = (s: Stage, isCargo: boolean) => (isCargo && cargoNames[s]) || names[s];
+export const stageName = (s: Stage, isCargo: boolean) => (isCargo && cargoNames[s]) || names[s] || assemblyStageSpec(s)?.title || s;
 /** The doors chapter says what each moment of it is, in the order a fitter works: cups and plate holes drilled, hinges
  * pressed into the doors, plates screwed to the side panel, each door clipped onto its plates, then adjusted. */
 const hanging = {
@@ -89,7 +92,7 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
   const root = doc.createElement('section');
   root.className = 'assembly-studio'; root.hidden = true;
   root.setAttribute('aria-label', 'Assembly Studio');
-  root.innerHTML = `<header class="as-header">${button('exit', 'Return to Furniture', 'back')}<div><b>Assembly Studio</b><span class="as-mode-label">PLAYBACK</span></div>${button('fit', 'Frame assembly', 'fit')}</header>
+  root.innerHTML = `<header class="as-header">${button('exit', 'Return to Furniture', 'back')}<div><b class="as-title">Assembly Studio</b><span class="as-mode-label">PLAYBACK</span></div>${button('fit', 'Frame assembly', 'fit')}</header>
     <div class="as-explore-hint" hidden>Drag to orbit · Pinch to zoom and pan · Tap a part</div>
     <div class="as-inspector" hidden></div>
     <div class="as-bottom">
@@ -145,7 +148,8 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
     /** `written` is the piece's assembly plan: the step on screen is written out from it in the guidance. */
     load(piece: MakePiece, player: MakePlayer, written: AssemblyPlan | null = null) {
       showing = ''; selection = ''; chapters = false; guide = false; plan = written;
-      q('.as-plan-overview').innerHTML = plan ? overviewMarkup(plan) : '';
+      text('.as-title', piece.pax ? 'PAX sliding doors' : 'Assembly Studio');
+      q('.as-plan-overview').innerHTML = piece.pax ? paxOverview(piece.pax) : plan ? overviewMarkup(plan) : '';
       q('.as-chapters').hidden = true; q('.as-guide').hidden = true; q('.as-inspector').hidden = true;
       root.querySelectorAll('[aria-expanded]').forEach(e => e.setAttribute('aria-expanded', 'false'));
       speed.value = String(player.speed);
@@ -154,14 +158,14 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
       q('.as-markers').innerHTML = player.starts.map(t => `<i style="left:${t / player.duration * 100}%"></i>`).join('');
       const isCargo = piece.fittings.some(f => f.size?.includes('cargo'));
       q('.as-chapter-list').innerHTML = piece.steps.map((step, k) => {
-        const preview = chapterPreview(piece, k);
+        const preview = piece.pax ? '' : chapterPreview(piece, k);
         const itemNames = step.fittings.map(f => hardwareDisplay(f).name);
         const extra = itemNames.length > 2 ? ` +${itemNames.length - 2}` : '';
         const itemPill = itemNames.length
           ? `<span class="as-chapter-items" style="display:block;font-size:10.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(itemNames.slice(0, 2).join(', '))}${extra}</span>`
           : '';
-        return `<button type="button" class="as-chapter" data-studio="chapter" data-value="${k}"><span class="as-preview">${preview}</span>
-          <small>${String(k + 1).padStart(2, '0')} · ${time(player.starts[k] ?? 0)}</small><b>${stageName(step.stage, isCargo)}</b>${itemPill}</button>`;
+        return `<button type="button" class="as-chapter" data-studio="chapter" data-value="${k}">${piece.pax ? '' : `<span class="as-preview">${preview}</span>`}
+          <small>${String(k + 1).padStart(2, '0')} · ${time(player.starts[k] ?? 0)}</small><b>${piece.pax ? PAX_CHAPTERS[k]!.title : stageName(step.stage, isCargo)}</b>${itemPill}</button>`;
       }).join('');
       wake();
     },
@@ -180,7 +184,7 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
       text('[data-studio="mode"] span', modeLabel);
       q('[data-studio="reverse"]').setAttribute('aria-pressed', String(player.rate < 0));
       const isCargo = piece.fittings.some(f => f.size?.includes('cargo'));
-      const title = stageName(step.stage, isCargo);
+      const title = piece.pax ? PAX_CHAPTERS[player.head.step]!.title : stageName(step.stage, isCargo);
       const play = q('[data-studio="play"]');
       if (play.dataset.playing !== String(player.playing)) { play.dataset.playing = String(player.playing); play.innerHTML = icon(paused ? 'play' : 'pause');
         play.setAttribute('aria-label', paused ? 'Play' : 'Pause'); play.title = paused ? 'Play' : 'Pause'; }
@@ -191,6 +195,11 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
       text('.as-step-count', `${player.head.step + 1} / ${piece.steps.length}`);
       text('.as-step-title', `${String(player.head.step + 1).padStart(2, '0')}. ${title}`);
       root.querySelectorAll<HTMLElement>('.as-chapter').forEach(el => el.setAttribute('aria-current', String(Number(el.dataset.value) === player.head.step)));
+      if (piece.pax) {
+        q('.as-drawer-caption').hidden = true;
+        if (showing !== title) { showing = title; q('.as-guide-content').innerHTML = paxGuidance(player.head.step); }
+        return;
+      }
       const fixing = player.fixing(), adjusting = player.adjusting();
       const phase = fixing ? 'fix' : player.head.drill < 1 ? 'drill' : player.head.place < 1 ? 'place' : player.head.hang < 1 ? 'hang'
         : adjusting ? 'adjust' : 'complete';
@@ -226,12 +235,13 @@ export function createAssemblyStudio(doc: Document, act: (action: string, value?
         showing = key;
         const parts = piece.parts.filter(p => p.ids.some(id => step.boards.includes(id)));
         const kinds = new Set(hardware.map(f => f.kind)), doors = step.stage === 'doors';
-        const instruction = doors && phase === 'fix' && (kinds.has('hinge') || kinds.has('plate')) ? hanging[kinds.has('hinge') ? 'hinge' : 'plate']
+        const sliding = isSlidingStage(step.stage) ? plan?.steps[player.head.step]?.summary : undefined;
+        const instruction = sliding ?? (doors && phase === 'fix' && (kinds.has('hinge') || kinds.has('plate')) ? hanging[kinds.has('hinge') ? 'hinge' : 'plate']
           : doors && (phase === 'drill' || phase === 'hang' || phase === 'adjust') ? hanging[phase] : doors && phase === 'place' ? hanging.hang
           : isCargo && cargoInstructions[step.stage] ? cargoInstructions[step.stage]!
           : step.stage === 'fronts' && handlesOnly ? HANDLE_INSTRUCTION
           : DRAWER_STAGES.has(step.stage) && step.stage !== 'fronts' ? stageInstruction(step.stage)
-          : phase === 'drill' ? 'Prepare the marked holes. The camera shows the drilling sequence.' : phase === 'fix' ? 'Align the indicated connection and install the hardware shown.' : stageInstruction(step.stage);
+          : phase === 'drill' ? 'Prepare the marked holes. The camera shows the drilling sequence.' : phase === 'fix' ? 'Align the indicated connection and install the hardware shown.' : stageInstruction(step.stage));
         const hardwareHtml = hardware.map(f => {
           const disp = hardwareDisplay(f);
           return `<span title="${esc(disp.name)}">${fittingIcon(f.kind)}<span>${esc(disp.name)}`

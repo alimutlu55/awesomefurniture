@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fittingProduct, hasTrait, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fittingProduct, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { KITCHEN_PRESETS, createKitchenDesign, duplicateKitchenDesign, kitchenInside, plainStorageFor } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_PRESETS, createKitchenDesign, duplicateKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { FURNITURE, furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
@@ -84,24 +84,21 @@ test('kitchen module · each unit offers only the fittings that fit it', () => {
   assert.equal(furnitureModule(upper).allows('drawer', upper), false, 'no wardrobe drawer in a kitchen');
 });
 
-test('duplicating a unit keeps its size and look and replaces appliances with plain storage at the same height', () => {
+test('duplicating a unit independently preserves every preset, appliance and fitting setting', () => {
   for (const p of KITCHEN_PRESETS) {
     const design = { ...createKitchenDesign(p.unit, p.key), w: 80, fin: 'Graphite' as const };
     const copy = furnitureModule(design).duplicate(design);
     assert.equal(copy.w, 80); assert.equal(copy.fin, 'Graphite'); assert.equal(copy.unit, p.unit);
-    assert.ok(copy.secs[0]!.every(it => !hasTrait(it.k, 'appliance')), `${p.key}: no appliance is copied`);
     const before = design.secs[0]!.reduce((s, it) => s + it.h, 0), after = copy.secs[0]!.reduce((s, it) => s + it.h, 0);
     assert.ok(Math.abs(before - after) < .05, `${p.key}: same filled height (${before} → ${after})`);
-    assert.ok(copy.secs[0]!.every(it => furnitureModule(copy).allows(it.k, copy)), `${p.key}: replacements are allowed in the unit`);
-    if (!design.secs[0]!.some(it => hasTrait(it.k, 'appliance'))) assert.deepEqual(copy.secs, design.secs, `${p.key}: plain storage is copied as it is`);
+    assert.ok(copy.secs[0]!.every(it => furnitureModule(copy).allows(it.k, copy)), `${p.key}: copied fittings are allowed in the unit`);
+    assert.deepEqual(copy, design, `${p.key}: all authored settings are retained`);
+    assert.notEqual(copy.secs[0], design.secs[0], `${p.key}: copied contents can be edited independently`);
   }
-  assert.deepEqual(plainStorageFor({ k: 'oven', h: 60 }, 'base').map(it => [it.k, it.h]), [['pan', 30], ['pan', 30]]);
-  assert.deepEqual(plainStorageFor({ k: 'hob', h: 14 }, 'base').map(it => it.k), ['cutlery']);
-  assert.deepEqual(plainStorageFor({ k: 'sink', h: 72 }, 'base').map(it => it.k), ['cupboard']);
-  // A pinned appliance's replacement stays where it was.
+  // A pinned appliance keeps its size, hinge and position.
   const pinned = { ...createKitchenDesign('base', 'cooking') };
   pinned.secs[0] = [{ k: 'oven', h: 60, y: 10 }];
-  assert.deepEqual(duplicateKitchenDesign(pinned).secs[0]!.map(it => [it.k, it.y]), [['pan', 10], ['pan', 40]]);
+  assert.deepEqual(duplicateKitchenDesign(pinned).secs[0]!.map(it => [it.k, it.y]), [['oven', 10]]);
 });
 
 test('a kitchen unit saves and reopens as the same unit; a wardrobe saves without a product', () => {
@@ -229,7 +226,8 @@ test('door and handle side · wardrobe doorHang and kitchen item hinge control 2
   const pivots = renderCabinetDoors(wardrobe, [56.4], group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat }, mat, mat);
   assert.equal(pivots.length, 1);
   assert.ok(pivots[0]!.position.x > 0, 'right-hung wardrobe door pivots on its right edge');
-  assert.equal(pivots[0]!.userData.t, 110 * Math.PI / 180, 'and swings open to the right, to its 110° hinge\'s angle');
+  assert.deepEqual({ dir: pivots[0]!.userData.frontMotion.motion.dir, angle: pivots[0]!.userData.frontMotion.motion.angle },
+    { dir: -1, angle: 110 * Math.PI / 180 }, 'the right-hung leaf registers its 110° swing');
 
   // Kitchen cabinet and item-level hinge override:
   const base = { ...createKitchenDesign('base'), sel: 0, item: 0, divider: -1, space: null, open: false };

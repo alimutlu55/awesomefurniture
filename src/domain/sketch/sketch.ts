@@ -1,0 +1,163 @@
+import { PANEL } from '../wardrobe/catalog.js';
+import { plinthOf } from '../wardrobe/carcass';
+import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
+import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
+import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
+
+/**
+ * A sketch: a piece of furniture drawn from the front, as a person draws it on paper. The frame (the carcass's outer
+ * size), then boards that split it, each one across the whole space it is drawn in, then what each space holds and
+ * whether it closes with a door. It is a tree of splits, the same way the carcass's boards divide it and its doors
+ * (door-layout.ts `cabinetDoorAreas` walks the boards the same way), so a sketch becomes a design without guessing
+ * (sketch-design.ts) and a design whose boards form such a tree reads back as a sketch.
+ *
+ * Centimetres, whole millimetres. Positions are a board's centre line in the carcass's clear interior: x from the inside
+ * face of the left side, y from the top of the base board. Plain data: no DOM, no rendering.
+ */
+
+export const SKETCH_VERSION = 1;
+
+/** What a space holds. Shelves and drawers are spread evenly over it; a rail hangs the tallest garments it allows;
+ * `fittings` are any fittings the piece takes, each kept where it is placed (`items`), with any boards inside the space
+ * that do not split it whole (`boards`: a piece from the editor, an upright under a shelf). */
+export type SketchFill = 'empty' | 'shelves' | 'drawers' | 'rail' | 'fittings';
+/** How a space closes: open, one leaf, or a pair of leaves meeting in the middle. */
+export type SketchFront = 'open' | 'door' | 'pair';
+export type SketchAxis = 'v' | 'h';
+
+export interface SketchCell {
+  readonly fill: SketchFill;
+  /** How many shelves or drawers (fills that have a count). */
+  readonly count?: number | undefined;
+  readonly front: SketchFront;
+  /** The side a single leaf hinges on; absent: the side nearer the piece's end. */
+  readonly hinge?: 'left' | 'right' | undefined;
+  /** A glazed or mirrored door (its leaves in the decor catalogue's glass or mirror); absent: the piece's front decor. */
+  readonly glass?: SketchGlass | undefined;
+  /** The fittings of a `fittings` space, bottom first. */
+  readonly items?: readonly SketchItem[] | undefined;
+  /** Boards of a `fittings` space that stand in it without splitting it whole, as the editor has them. */
+  readonly boards?: readonly SketchBoard[] | undefined;
+}
+
+/** A board kept in its space as the editor has it (a divider), every position measured from the space's bottom left. */
+export type SketchBoard = Omit<EditorDivider, 'id' | 'i'>;
+
+/** A fitting as it is placed in its space: `y` up from the space's floor; `x` in from its left and `w` its width only when
+ * it is narrower than the space (otherwise it spans it). Every other setting of the fitting (purpose, front, tiers...) is
+ * kept as the editor has it. */
+export type SketchItem = Omit<EditorItem, 'id' | 'x' | 'y' | 'w' | 'ax'> & {
+  readonly y: number;
+  readonly x?: number | undefined;
+  readonly w?: number | undefined;
+};
+
+export type SketchGlass = 'glass' | 'mirror';
+
+/** A board across a space: upright (`v`) or flat (`h`), its centre line `at`; `a` is left of it or below, `b` right or above. */
+export interface SketchSplit {
+  readonly axis: SketchAxis;
+  readonly at: number;
+  readonly a: SketchNode;
+  readonly b: SketchNode;
+}
+
+export type SketchNode = SketchCell | SketchSplit;
+
+export interface Sketch {
+  readonly version: typeof SKETCH_VERSION;
+  /** Outer size of the carcass. */
+  readonly w: number;
+  readonly h: number;
+  readonly d: number;
+  readonly root: SketchNode;
+  /** How the fronts are made and hung (FRONT_STYLES, FRONT_OVERLAYS); absent keeps the piece's own. */
+  readonly fronts?: { readonly style?: FrontStyle | undefined; readonly overlay?: FrontOverlay | undefined } | undefined;
+}
+
+/** A clear rectangle in the interior: faces of boards, not centre lines. */
+export interface SketchRect { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number }
+/** Where a node is in the tree: 'a' and 'b' from the root ('' is the root). */
+export type SketchPath = string;
+
+export const isSplit = (node: SketchNode): node is SketchSplit => 'axis' in node;
+export const EMPTY_CELL: SketchCell = { fill: 'empty', front: 'open' };
+export const SKETCH_BOARD = PANEL;
+
+/** The editor's own geometry rules for a design (read afresh on every call, so it follows the design as it is filled). */
+export const sketchGeometry = (design: EditorDesign) => createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
+
+/** Rounded to whole millimetres. */
+export const mm = (cm: number) => Math.round(cm * 10) / 10;
+
+/** How far up and across what a space keeps reaches: its fittings' tops and its boards' far faces and ends. */
+export function keptReach(cell: SketchCell): { top: number; right: number } {
+  let top = 0, right = 0;
+  for (const it of cell.items ?? []) { top = Math.max(top, it.y + it.h); right = Math.max(right, (it.x ?? 0) + (it.w ?? 0)); }
+  for (const b of cell.boards ?? []) {
+    if (b.orientation === 'horizontal') { top = Math.max(top, (b.y ?? 0) + SKETCH_BOARD / 2); right = Math.max(right, b.x1 ?? 0); }
+    else { top = Math.max(top, b.want ?? b.y1 ?? 0); right = Math.max(right, (b.x ?? 0) + SKETCH_BOARD / 2); }
+  }
+  return { top: mm(top), right: mm(right) };
+}
+
+export function newSketch(w: number, h: number, d: number): Sketch {
+  return { version: SKETCH_VERSION, w: mm(w), h: mm(h), d: mm(d), root: EMPTY_CELL };
+}
+
+/** The carcass's clear interior: inside its sides, above its base board on the plinth, below its top. */
+export function sketchInterior(s: Pick<Sketch, 'w' | 'h'>): { readonly W: number; readonly H: number; readonly floor: number } {
+  const floor = plinthOf({});
+  return { W: mm(s.w - 2 * PANEL), H: mm(s.h - floor - 2 * PANEL), floor };
+}
+
+export const interiorRect = (s: Pick<Sketch, 'w' | 'h'>): SketchRect => {
+  const { W, H } = sketchInterior(s);
+  return { x0: 0, x1: W, y0: 0, y1: H };
+};
+
+/** The two parts of a rectangle either side of a board's centre line. */
+export function splitRect(r: SketchRect, axis: SketchAxis, at: number): [SketchRect, SketchRect] {
+  const t = SKETCH_BOARD / 2;
+  return axis === 'v'
+    ? [{ ...r, x1: mm(at - t) }, { ...r, x0: mm(at + t) }]
+    : [{ ...r, y1: mm(at - t) }, { ...r, y0: mm(at + t) }];
+}
+
+export interface PlacedCell { readonly path: SketchPath; readonly cell: SketchCell; readonly rect: SketchRect }
+export interface PlacedBoard { readonly path: SketchPath; readonly split: SketchSplit; readonly rect: SketchRect }
+
+/** Every space with its clear rectangle, and every board with the rectangle it divides, in tree order. */
+export function layoutSketch(s: Sketch): { cells: PlacedCell[]; boards: PlacedBoard[] } {
+  const cells: PlacedCell[] = [], boards: PlacedBoard[] = [];
+  const visit = (node: SketchNode, rect: SketchRect, path: SketchPath) => {
+    if (!isSplit(node)) { cells.push({ path, cell: node, rect }); return; }
+    boards.push({ path, split: node, rect });
+    const [a, b] = splitRect(rect, node.axis, node.at);
+    visit(node.a, a, path + 'a');
+    visit(node.b, b, path + 'b');
+  };
+  visit(s.root, interiorRect(s), '');
+  return { cells, boards };
+}
+
+/** The tree with the node at `path` replaced. */
+export function replaceAt(root: SketchNode, path: SketchPath, next: SketchNode): SketchNode {
+  if (!path) return next;
+  if (!isSplit(root)) return root;
+  const [step, rest] = [path[0], path.slice(1)];
+  return step === 'a' ? { ...root, a: replaceAt(root.a, rest, next) } : { ...root, b: replaceAt(root.b, rest, next) };
+}
+
+/** The uprights that run the whole height from the root down: they part the piece into its bays, left to right. */
+export function sketchBays(s: Sketch): { node: SketchNode; path: SketchPath; x0: number; x1: number }[] {
+  const { W } = sketchInterior(s), out: { node: SketchNode; path: SketchPath; x0: number; x1: number }[] = [];
+  const visit = (node: SketchNode, path: SketchPath, x0: number, x1: number) => {
+    if (isSplit(node) && node.axis === 'v') {
+      visit(node.a, path + 'a', x0, mm(node.at - SKETCH_BOARD / 2));
+      visit(node.b, path + 'b', mm(node.at + SKETCH_BOARD / 2), x1);
+    } else out.push({ node, path, x0, x1 });
+  };
+  visit(s.root, '', 0, W);
+  return out;
+}

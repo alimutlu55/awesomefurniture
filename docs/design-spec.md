@@ -27,13 +27,16 @@ reports back what it built. No clicking, no coordinates.
 - `room`: a built-in room (`template`) or a rectangle (`width` × `depth`), wall `height` and `thickness`, `openings`.
 - `ceilings`: what comes down along a wall (`shape`), optionally with its own `points` and `depth`.
 - `wardrobes`: `against` a wall, `fill` its free stretch (default without a `width`) or stand at `from`;
-  `width`, `height`, `depth`, `shape`; `for` what it should hold, planned by Auto design.
+  `width`, `height`, `depth`, `shape`; `for` what it should hold, planned by Auto design; or `layout`, its front as drawn
+  (a tree of boards and spaces, built by the sketch's own code; see [sketch](sketch.md)), whose spaces decide the doors.
 - A wardrobe's `doors` (`none`, the default, `hinged`, `glass`), its `fronts` and its `handle`:
   - `fronts.style`, `fronts.overlay`, `fronts.reveal` (mm): how the fronts are made and hung (`FRONT_STYLES`,
     `FRONT_OVERLAYS`, `FRONT_REVEALS_MM`). Defaults (slab, full overlay, 2 mm) are never written.
   - `fronts.leaves`: per door opening `"bay.row"` (bays from 0 on the left, rows from 0 at the bottom) or per leaf
     `"bay.row.leaf"`: `leaves` (1 or 2; wider than the hinged-leaf limit gets 2 automatically), `hinge` side,
-    `hingeKind` (`HINGES`; chosen by situation when left out) and `decor` (a glass or mirror leaf among wood ones).
+    `hingeKind` (`HINGES`; chosen by situation when left out), `decor` (a glass or mirror leaf among wood ones) and, on an
+    opening, `join` (`["up"]`, `["right"]`: its door carries on over the opening above or to its right; see [doors](doors.md)).
+  - `fronts.openByDefault: true`: only the openings given `leaves` get doors.
   - `handle`: `kind` and `size` (`HANDLES`, centre-to-centre mm or `"full"`) and `finish` (`HANDLE_FINISHES`); left out
     a 128 mm bar. A size the kind does not come in is refused with the sizes it does.
   The same fields are saved with the cabinet (`fronts` on the cabinet, the handle in its materials).

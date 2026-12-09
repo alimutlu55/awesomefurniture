@@ -174,3 +174,24 @@ Set `MOBILE_TEST_URL` to the running development server (default port 5173 for t
 These cover portrait, landscape and desktop, playback in both directions, seeking, chapters, guidance, Explore,
 Parts/Hardware entry points, browser back/forward, touch targets and restoration. Chromium also dispatches native
 two-finger touch input. Device Safari testing remains a separate physical-device check.
+
+## Sliding doors in Assembly Studio
+
+Opening **Make → Assembly** on a sliding-door wardrobe plays its own installation. After the cabinet is fixed to
+the wall, it mounts the concealed rails, builds each leaf with its own infills and carrying gear, engages the
+rear lane first, adjusts the rollers or hangers and tests each leaf through the available travel on its track.
+The film uses the selected top-hung or bottom-running gear. Aluminium infills are captured in their profiles and
+travel with the completed frame. Use the actual hardware template for its mount, adjustment and retention.
+
+## Purchased sliding-door kit
+
+From a wardrobe's **Make → Parts**, choose a size under **PAX sliding door kit** and open the installation guide.
+The guide uses the same Assembly Studio controls and supports the 150 and 200 cm pairs for 201 and 236 cm frames.
+It starts with compatible PAX frames already upright and anchored. The two empty aluminium frames are hung and
+locked one at a time, inner first. Four infill panels are then fitted in each mounted frame. The final chapter runs
+each complete leaf along its own lane to verify the modeled travel.
+
+The hardware profiles are drawn for the animation. Use the supplied parts, factory holes and fasteners in the
+[IKEA assembly instructions AA-2213695-8](https://www.ikea.com/ph/en/assembly_instructions/pax-pair-of-sliding-door-frames-rail-white__AA-2213695-8-100.pdf)
+for physical installation. The guide does not add kit components or drilling to the selected project's cut list.
+Run `node scripts/check-pax-assembly.cjs` with Vite on port 4173 to verify the guide and return to Make.

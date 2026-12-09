@@ -121,6 +121,11 @@ function place(mp: MakePiece, board: number, stage: Stage, partOf: (i: number) =
   if (stage === 'drawer-boxes') return say(b.stock === 'back' ? `Slide ${label} into the groove of its front, the same gap at both ends.` : `Lay ${label} face down on a soft mat.`);
   if (stage === 'drawer-sides') return say(`Set ${label} over the bolts and dowels of its front, the bottom in its groove.`);
   if (stage === 'drawer-back') return say(`Hook ${label} over the back edge of the bottom and swing it up against the ends of the sides.`);
+  if (stage === 'sliding-leaves') {
+    const leaf = mp.sliding?.leaves.find(l => l.boards.includes(board));
+    return say(leaf?.build === 'aluminium' ? `Seat ${label} in leaf ${leaf.index + 1}'s profiles and transom channels on a protected bench.`
+      : `Support ${label} face down on a protected bench while fitting the carrying gear and guides.`);
+  }
   if (b.stock === 'door') return say(`Hang ${label}: hold it in front of its opening, slide each hinge arm onto its plate and press until it clicks.`);
   if (b.stock === 'front') return say(`Offer up ${label} to its place and hold it there while it is fixed.`);
   if (b.stock === 'back') {
@@ -262,6 +267,21 @@ function tools(mp: MakePiece): string[] {
 }
 
 /** The plan for building `mp`: see the head of this file. */
+function slidingInstruction(mp: MakePiece, stage: Stage): string | undefined {
+  const sliding = mp.sliding;
+  if (!sliding) return;
+  const top = sliding.setup.system.carriage === 'top';
+  if (stage === 'sliding-leaves') return sliding.setup.build === 'aluminium'
+    ? 'On a padded surface, feed the infill and transoms into each leaf’s profiles in order. Fit the remaining profiles, square and tighten the frame, then install its carrying gear and guides.'
+    : 'Lay each complete slab on a protected surface. Fit its recessed pull, carrying gear and guides using the selected hardware template.';
+  if (stage === 'sliding-hang') return top
+    ? 'Starting with the rear lane, lift each complete leaf with two people. Engage its hangers in the head track, swing the lower edge in and engage the lower guide and retention catch.'
+    : 'Starting with the rear lane, lift each complete leaf with two people. Engage the upper guides, swing the lower edge in and lower both bottom rollers onto the running track.';
+  if (stage === 'sliding-adjust') return `Set the leaf height at the ${top ? 'upper hangers' : 'bottom rollers'} until the side gaps are even. Secure the retainers and set the travel stops.`
+    + (sliding.setup.softClose ? ' Fit and set the soft-close dampers and their activators.' : '');
+  return undefined;
+}
+
 export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): AssemblyPlan {
   const partOf = (i: number) => mp.parts.find(p => p.ids.includes(i))?.n ?? 0, tall = mp.size.h >= TALL || mp.size.w >= TALL;
   // Lifting a long board into place or hanging a tall door takes two; fitting hardware one.
@@ -269,9 +289,9 @@ export function assemblyPlan(mp: MakePiece, options: PlanOptions = {}): Assembly
   const steps = mp.steps.map((step): PlanStep => {
     const spec = assemblyStageSpec(step.stage), fitted = step.items.reduce((s, i) => s + fitMinutes(mp.fittings[i]!.kind), 0);
     return {
-      n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: spec?.summary ?? '', parts: partsOf(mp, step),
+      n: step.n, stage: step.stage, title: spec?.title ?? step.stage, summary: slidingInstruction(mp, step.stage) ?? spec?.summary ?? '', parts: partsOf(mp, step),
       places: step.boards.map(i => place(mp, i, step.stage, partOf)), fixes: fixes(mp, step, partOf), checks: checks(mp, step),
-      minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'wall' && tall ? 2 : 1,
+      minutes: Math.max(1, Math.round(step.boards.length * BOARD_MINUTES + fitted)), people: heavy(step) || step.stage === 'sliding-hang' || step.stage === 'wall' && tall ? 2 : 1,
     };
   });
   return { method: method(mp, options), people: tall || steps.some(s => s.people === 2) ? 2 : 1, minutes: steps.reduce((s, x) => s + x.minutes, 0), tools: tools(mp), steps };

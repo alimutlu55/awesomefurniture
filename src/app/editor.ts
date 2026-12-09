@@ -8,10 +8,14 @@ import { prepareSession } from './session-bootstrap';
 import { createDesignWorkspace } from './design-workspace';
 import { takeCheckoutReturn } from './credit-platform';
 import { createLoadingPlaceholder } from '../presentation/components/loading-state';
-import { createAnalyticsPlatform, sessionStart } from './analytics-platform';
+import { createAnalyticsPlatform, sessionStart, withVisitTally } from './analytics-platform';
+import { openVisitHistory } from '../infrastructure/analytics/visit-history';
+import { createVisitTally } from '../application/analytics/visit-summary';
+import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
+import { startupFailureProperties } from './startup-failure';
 import '../presentation/components/loading-state.css';
 
 const root=document.querySelector<HTMLElement>('#editor-root');
@@ -27,7 +31,14 @@ const stopStartupTranslation = bindLocalizedUi(startup);
 let editor:ReturnType<typeof mountEditor>|null=null;
 let platform:SessionPlatform|null=null;
 // First-party product analytics (docs/analytics.md): off in automated browsers and with Do Not Track.
-const analytics=createAnalyticsPlatform(new URL(location.href),()=>platform);
+// This browser's visits (docs/retention.md): how long the person was away, and the visit summed up when the page hides.
+const visits=openVisitHistory((()=>{try{return localStorage;}catch{return null;}})());
+const tally=createVisitTally(visits.visit.number,Date.now());
+const analytics=withVisitTally(createAnalyticsPlatform(new URL(location.href),()=>platform),tally);
+let summarized=0;
+const summarize=()=>{if(Date.now()-summarized<2000)return;summarized=Date.now();analytics.track('editor_session_summary',tally.summary(editor?.scene()??null,Date.now()));analytics.flush();visits.touch();};
+const onPageHidden=()=>{if(document.visibilityState==='hidden')summarize();};
+document.addEventListener('visibilitychange',onPageHidden);
 const agents=createAgentApi(()=>editor,location,analytics.track);
 Object.defineProperty(window,'furnidraw',{value:agents,configurable:true});
 // The app's earlier name, kept so agents and links written for it still work.
@@ -61,8 +72,11 @@ async function main(): Promise<void> {
   if(built?.project) editor?.replaceDesign(built.project);
   else editor?.notify('This design link could not be opened: '+(built && !built.result.ok ? built.result.problems.map(p=>p.message).join(' ') : 'it is not a design spec.'));
  };
- analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe')));
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
+ analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), visits.visit));
+ const returnVisit=returnVisitFor(url,session,visits,!!starter);
+ const keepWork=keepWorkFor(url,session,visits,returnVisit);
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,
+  changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  startup.remove();
  await workspace.start();
  if (starter && requestedStarter) {
@@ -70,8 +84,9 @@ async function main(): Promise<void> {
   if (requestedStarter.kind === 'kitchen') workspace.notify('Use Add to place another kitchen cabinet.');
  }
  window.addEventListener('hashchange',openLink);
- const dispose=()=>{window.removeEventListener('hashchange',openLink);workspace.dispose();analytics.dispose();};
- window.addEventListener('pagehide',event=>{if(!event.persisted)dispose();},{once:true});
+ const dispose=()=>{window.removeEventListener('hashchange',openLink);document.removeEventListener('visibilitychange',onPageHidden);
+  workspace.dispose();analytics.dispose();};
+ window.addEventListener('pagehide',event=>{summarize();if(!event.persisted)dispose();},{once:true});
  import.meta.hot?.dispose(dispose);
 }
 void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch(error=>{
@@ -79,15 +94,17 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
  const errorRoot=root.shadowRoot??root;
  errorRoot.replaceChildren();
  const text=error instanceof Error?error.message:'';
- analytics.track('editor_startup_failed',{reason:/webgl/i.test(text)?'webgl_unavailable':/storage|quota|indexeddb/i.test(text)?'storage_error':'unknown'});
+ analytics.track('editor_startup_failed',startupFailureProperties(error,navigator));
  analytics.flush();
  const style=document.createElement('style');
  style.textContent=':host,#editor-root{display:block;box-sizing:border-box;max-width:640px;margin:0 auto;padding:24px 16px;font:16px/1.5 system-ui,sans-serif;color:#2b2a27}h1{font-size:22px;line-height:1.3}a{color:inherit}';
+ style.textContent+='button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid #2b2a27;border-radius:6px;cursor:pointer;background:#fff;color:inherit}';
  errorRoot.append(style);
  const say=(tag:string,content:string)=>{const el=document.createElement(tag);el.textContent=content;errorRoot.append(el);return el;};
  if(/webgl/i.test(text)) {
   say('h1','This browser cannot show the 3D editor').role='alert';
-  say('p','WebGL is turned off or not available here. Open this page in Chrome, Safari, Edge or Firefox on a phone or computer.');
+  say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
+  say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');
   say('p','AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser. The guide is at /llms.txt.');
   // A design link is still checked, so an assistant reading this page learns whether it builds.
   if(new URLSearchParams(location.hash.slice(1)).has('spec')) {
@@ -97,6 +114,7 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
     : 'This design link cannot be built: '+(built && !built.result.ok ? built.result.problems.map(p=>p.path+': '+p.message).join(' ') : 'it is not a design spec.'));
   }
  } else say('p',text||'Could not start the editor.').role='alert';
- const back=document.createElement('a');back.href='./editor.html';back.textContent='Open editor';errorRoot.append(back);
+ const retry=document.createElement('button');retry.type='button';retry.textContent='Try again';
+ retry.addEventListener('click',()=>location.reload());errorRoot.append(retry);
  console.error(error);
 });

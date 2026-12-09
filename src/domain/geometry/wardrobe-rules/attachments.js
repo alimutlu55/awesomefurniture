@@ -1,4 +1,3 @@
-import { PANEL as T } from '../../wardrobe/catalog.js';
 import { FACE_CONTACT_CM, shelfContact, uprightContact } from './board-contact.js';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
@@ -50,7 +49,8 @@ export function createAttachmentRules(ctx, deps) {
     function fit(i, d, before, all, old, k, followsShelf = false) {
         const self = p => p.k === k;
         if (d.orientation === 'vertical') {
-            const was = gap(i, 'y', [before.x - T / 2, before.x + T / 2], before.y0 + .5, old, self);
+            const beforeRect = dividerRect(before), rectangle = dividerRect(d);
+            const was = gap(i, 'y', [beforeRect.x0, beforeRect.x1], before.y0 + .5, old, self);
             // It fills its space unless someone made it shorter. A filling divider wants no top of its own, or the
             // wardrobe's full height; a shorter one keeps its own top.
             // Full height: it wants the wardrobe's full height, or still the top of the space it was made in (under a
@@ -59,7 +59,7 @@ export function createAttachmentRules(ctx, deps) {
             const full = ceilingTop(i, 0, widths()[i]), wanted = before.want ?? before.y1, made = before.area?.y1;
             const filling = before.roofFit || !was || before.want === undefined || wanted >= full - .5 || (made !== undefined && Math.abs(wanted - made) < .5)
                 || (before.y1 >= was.hi - .5 && wanted <= was.hi + .5);
-            const run = gap(i, 'y', [d.x - T / 2, d.x + T / 2], d.y0 + .5, all, self);
+            const run = gap(i, 'y', [rectangle.x0, rectangle.x1], d.y0 + .5, all, self);
             // A part lower than its top is in the way: it stops there rather than shrinking under it.
             if (!run) return null;
             // A shelf dragged down deliberately shortens a divider attached to
@@ -72,9 +72,10 @@ export function createAttachmentRules(ctx, deps) {
             const want = filling ? (run.hiPart ? undefined : full) : run.lo + length;
             return { ...d, y0: run.lo, y1, want, roofFit: filling && !run.hiPart, area: { x0: across.lo, x1: across.hi, y0: run.lo, y1 } };
         }
-        const mid = (b) => (b.x0 + b.x1) / 2, was = gap(i, 'x', [before.y - T / 2, before.y + T / 2], mid(before), old, self);
+        const mid = (b) => (b.x0 + b.x1) / 2, oldRect = dividerRect(before), rect = dividerRect(d);
+        const was = gap(i, 'x', [oldRect.y0, oldRect.y1], mid(before), old, self);
         const left = was && near(before.x0, was.lo), right = was && near(before.x1, was.hi);
-        const run = gap(i, 'x', [d.y - T / 2, d.y + T / 2], left ? d.x0 + .5 : right ? d.x1 - .5 : mid(d), all, self);
+        const run = gap(i, 'x', [rect.y0, rect.y1], left ? d.x0 + .5 : right ? d.x1 - .5 : mid(d), all, self);
         // A part reaching into its length is in the way.
         if (!run || (run.loPart && run.lo > d.x0 + .01) || (run.hiPart && run.hi < d.x1 - .01)) return null;
         const length = d.x1 - d.x0;
@@ -175,7 +176,8 @@ export function createAttachmentRules(ctx, deps) {
             if (k === plan.index || !Number.isFinite(it.y) || !resting(q)) return;
             Object.assign(it, { x: Math.round((q.x0 + dx) * 100) / 100, y: Math.round((q.relY0 + dy) * 100) / 100 });
         });
-        const dividers = design.dividers.map(d => d.i === i && d.orientation === 'vertical' && near(d.y0, top) && overlaps(d.x - T / 2, d.x + T / 2, before.x0, before.x1)
+        const dividers = design.dividers.map(d => d.i === i && d.orientation === 'vertical' && near(d.y0, top)
+            && overlaps(dividerRect(d).x0, dividerRect(d).x1, before.x0, before.x1)
             ? { ...d, x: d.x + dx, y0: d.y0 + dy, y1: d.y1 + dy, ...(d.want !== undefined ? { want: d.want + dy } : {}) } : d);
         return sectionOk(i, secs[i], dividers) ? { secs, dividers } : plain;
     }

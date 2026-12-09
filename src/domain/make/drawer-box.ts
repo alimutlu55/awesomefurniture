@@ -75,16 +75,17 @@ function drawerFront(f: Board, piece: PlacedPiece): boolean {
  * board under it on the runner's foot.
  */
 export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Board[] {
-  const { design } = piece, out: Board[] = [], h = design.h, T = PANEL;
+  const { design } = piece, out: Board[] = [], h = design.h;
   const m = resolveMaterials(design), decor = m.drawerDecorId ?? m.carcassDecorId, bottomDecor = m.backingDecorId ?? decor;
   const clearance = RUNNER_ENTRY.rules.clearanceMm, standoff = (clearance.standoff ?? 2) / 10;
   const bottomGap = (clearance.bottomGap ?? 15) / 10, topDrop = (clearance.topDrop ?? 40) / 10;
-  const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string }[] = [];
+  const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string; stock: number }[] = [];
   for (const f of boards) {
     if (!drawerFront(f, piece)) continue;
+    const stock = design.product === 'kitchen' ? PANEL : f.cut.thickness;
     const [cx, cy] = centre(f), { left, right } = uprightsAround(boards, cx, cy, h);
     if (!left || !right) continue;
-    const x0 = left.b.x1 + RUNNER_CLEARANCE, x1 = right.b.x0 - RUNNER_CLEARANCE;
+    const x0 = Math.max(left.b.x1, f.x0 - .2) + RUNNER_CLEARANCE, x1 = Math.min(right.b.x0, f.x1 + .2) - RUNNER_CLEARANCE;
     // A front at or proud of the carcass's front edge is applied; one inside it is the box's own front. The carcass edge is
     // the deeper upright's: a drawer stack's own side stops behind the fronts, as the boards between drawers do.
     const applied = f.z0 >= Math.max(left.b.z1, right.b.z1) - .01;
@@ -97,8 +98,8 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Board
     // Measured from the front: how far up it the box stands, on its runners clear of any board under it, and the room
     // over that up to the board over it.
     const lift = floor - f.y0 + bottomGap, room = ceiling - f.y0;
-    const key = [x0, x1, f.y1 - f.y0, length, applied].map(v => typeof v === 'number' ? Math.round(v * 10) : v).join();
-    drawers.push({ f, x0, x1, applied, face, zb: face - length, sideFront: applied ? face - T : face, lift, room, key });
+    const key = [x0, x1, f.y1 - f.y0, length, applied, stock].map(v => typeof v === 'number' ? Math.round(v * 10) : v).join();
+    drawers.push({ f, x0, x1, applied, face, zb: face - length, sideFront: applied ? face - stock : face, lift, room, key, stock });
   }
   // Drawers alike (the same width, front and runner) get the same box at the same place behind their fronts, as a maker
   // cuts them: the highest any stands, the lowest any is. In a stack the lowest drawer stands clear of the board under
@@ -106,7 +107,7 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Board
   for (const d of drawers) {
     const alike = drawers.filter(o => o.key === d.key), lift = Math.max(...alike.map(o => o.lift));
     const tall = Math.min(25, d.f.y1 - d.f.y0 - topDrop, ...alike.map(o => o.room - lift - bottomGap));
-    const { f, x0, x1, applied, face, zb, sideFront } = d, ys = f.y0 + lift;
+    const { f, x0, x1, applied, face, zb, sideFront, stock: T } = d, ys = f.y0 + lift;
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < MIN_TALL) continue;
     const g = BOTTOM_GROOVE, yb = ys + g.fromEdge, into = g.depth - BOTTOM_PLAY;

@@ -12,6 +12,8 @@ Everything is in Supabase, in the `analytics` schema (Supabase Studio → SQL ed
 | `analytics.weekly_realized_designs` | **North Star**: designs a week that reached manufacturable drawings (passing the manufacturing check), a drawings PDF, a Make export, an AI image or a share |
 | `analytics.weekly_activation_funnel` | By the week a browser first opened the editor: real edit → realized → signed in → chose a pack → paid. `meaningful_design_pct` |
 | `analytics.retention_cohorts` | Day 1, 7 and 30 return, guests and accounts apart |
+| `analytics.return_card` | The Welcome back card: shown, what people answered, whether the visit went deep or started an account ([retention.md](retention.md)) |
+| `analytics.browser_return`, `analytics.first_visit_drivers`, `analytics.visit_depth` | Return by first-visit week, which first-visit behaviour goes with coming back, how far visits get. Applied 2026-11-29 (retention.md) |
 | `analytics.daily_events` | Every event a day, with how many browsers sent it |
 | `analytics.manufacturing_check`, `analytics.blocking_rules` | Drawing sets that pass the manufacturing check, and which rules block the rest |
 | `analytics.daily_revenue_funnel` | Checkouts, payments, refunds and disputes by day, currency and pack (from `payment_orders`) |
@@ -47,6 +49,12 @@ to doing nothing, so tests and embedded editors need no change. `editor-runtime.
 each. Scene commands that add things (pieces, shape presets, room edits) are counted by `withDesignAnalytics`
 (`presentation/editor/piece-analytics.ts`), only when the command changed the design.
 
+The marketing site sends its own events through the same client (`src/app/main.ts`): `landing_viewed` with the page,
+and on the wardrobe designer page `landing_size_changed` and `landing_sketch_drawn` (once each: the first size typed,
+the first board drawn) and `landing_editor_opened` (from the hero or the header, whether a size was typed and a board
+drawn). With `editor_session_started`'s
+`referrer_path` they give the page's share of visitors who reach the editor.
+
 Starter entries use `wardrobe_starter` or `kitchen_starter` in `editor_session_started`, with the landing page in
 `referrer_path` when available. `starter_design_loaded` confirms the editor opened the starter. The first
 `design_first_work_committed` in a visit comes from a design-changing edit or a guided build, independent of saving.
@@ -64,6 +72,7 @@ visit up and sends:
 | `make_opened` | Make opens on a piece (its part and drilling finding counts) |
 | `make_closed` | Make closes: seconds, how (`done`, `escape`, `view_mode`, `price`, `design_check`, `page_hidden` ...), every toolbar and View menu tool used and how often, the panel and tabs, parts picked (by tapping, from the list, Previous / Next), drilling findings and Hardware rows opened, edge banding, joints and back, touches and zoom on the 3D view, Assembly, the gate, the price, the drawing set, saves, and the last thing done |
 | `make_tab_viewed`, `make_construction_changed`, `make_price_opened` | A tab chosen; joints, back or edge banding changed; the price opened |
+| `sketch_opened`, `sketch_built` | The sketch sheet opened (a new piece or a redraw); a sketch built, with its bays, spaces, leaves and drawing time |
 | `make_gate_blocked`, `make_gate_action` | The gate closed on Assembly or saving (how many blockers, their packs and rules, as `findingRule` names them: never a mark or board); Retry or Design check pressed, and whether Retry got through |
 | `make_export_saved`, `make_export_stopped` | A save from Make, or what stopped it: the gate, not paying, the piece changing, an error |
 | `assembly_studio_opened`, `assembly_studio_closed` | Assembly Studio: where it was opened from; when it closes, the furthest step played to, finished or not, how much was watched, and play, step, chapter, scrub, speed, Explore, parts inspected, the chapter list and the guide |
@@ -71,6 +80,12 @@ visit up and sends:
 When the page is hidden while Make is open, the visit (and any Studio visit) is summed up at once with `page_hidden`,
 so a person who leaves from Make is still counted; if they come back, the rest is a second `make_closed` with
 `resumed: true`. `tests/architecture/make-analytics.test.ts` checks the summaries.
+
+## Visits
+
+`editor_session_started` carries the browser's `visit_number`, `days_since_first_visit` and `days_since_last_visit`, and
+`editor_session_summary` sums up each visit when the page is hidden (`withVisitTally` in `src/app/analytics-platform.ts`
+sees every event on its way out). See [retention.md](retention.md).
 
 ## Adding an event
 
@@ -112,3 +127,8 @@ Money is only ever recorded by the Worker (`server: true`): a browser cannot cla
 - An event sent while the page closes in its first moment may go without the access token: it is then stored as a guest.
 - Marketing pages send nothing (search-discovery.md); their visits are in Cloudflare Web Analytics, and the editor records
   the marketing page someone came from (`entry_source`, `referrer_path`).
+
+Startup failures include the browser family and major version, the browser's automation flag, and a WebGL failure
+category when context creation fails. The renderer retries without antialiasing before giving up. Raw driver messages
+and graphics-device identifiers are omitted. Older events contain only `reason`, so their exact graphics failure
+cannot be reconstructed from analytics.

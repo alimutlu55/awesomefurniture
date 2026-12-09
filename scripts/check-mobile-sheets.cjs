@@ -1,6 +1,7 @@
 // Shared mounted-sheet gesture checks. Run with Vite running.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const {selectFurniture}=require('./lib/select-furniture.cjs');
 const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 (async () => {
  const browser = await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
@@ -114,6 +115,77 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
    assert.equal(await panel.isVisible(),false,`${name}: close from the body`);
    assert.equal(await control('toolbar').isVisible(),true,`${name}: closing restores toolbar`);
    console.log(`PASS ${width}×${height} ${name}: handle drag, expand/lower/close${id==='wizard'?', full-screen overlay':', height limit, no gap'}`);
+   await page.close();
+  }
+  // Finish is a catalogue to browse: unlike the drawers above it opens to the editor's full height, over the top pills.
+  for (const [width,height] of [[390,844],[844,390]].filter(([w])=>!process.env.SHEET_WIDTH||w===Number(process.env.SHEET_WIDTH))) {
+   if(process.env.SHEET_ID&&process.env.SHEET_ID!=='finish')continue;
+   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+   await page.route('https://*.supabase.co/**',r=>r.fulfill({status:400,contentType:'application/json',body:'{}'}));
+   await page.goto(base+'/#spec='+encodeURIComponent(JSON.stringify({specVersion:1,wardrobes:[{width:200,height:230,depth:60}]})));
+   const control=id=>page.locator(`[data-editor-id="${id}"]`),panel=control('left'),cdp=await page.context().newCDPSession(page);
+   await page.waitForTimeout(500);await selectFurniture(page,{touch:true});
+   // Finish is on the bar when there is room, otherwise under More.
+   const finish=control('toolbar').locator('[data-action="fronts"]:visible');
+   if(await finish.count())await finish.tap();
+   else{await control('toolbar').locator('[data-action="more"]:visible').tap();await page.waitForTimeout(200);await page.locator('[data-action="fronts"]:visible').first().tap();}
+   await page.waitForTimeout(400);
+   assert.equal(await panel.getAttribute('data-context-section'),'fronts','Finish opens in the settings drawer');
+   const editor=await control('app').boundingBox(),sheet=()=>panel.boundingBox();
+   const swipe=async(x,y,dy)=>{
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+    for(let n=1;n<=10;n++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:Math.max(1,y+dy*n/10),id:1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(350);
+   };
+   const handle=async()=>{const b=await panel.locator('.mobile-sheet-handle').boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2};};
+   const full=async(why)=>{
+    const s=await sheet();
+    assert.equal(await panel.getAttribute('data-sheet-position'),'expanded',why);
+    assert.ok(s.y<=editor.y+8+1&&s.y+s.height>=editor.y+editor.height-1,`${why}: fills the editor (${s.y}+${s.height}/${editor.height})`);
+    const top=await control('app').evaluate((app,[x,y])=>app.getRootNode().elementFromPoint(x,y)?.closest('[data-editor-id="left"]')!==null,[editor.x+editor.width*.15,s.y+24]);
+    assert.ok(top,`${why}: drawer covers the top pills`);
+   };
+   const half=async(why)=>{
+    const s=await sheet();
+    assert.equal(await panel.getAttribute('data-sheet-position'),'compact',why);
+    assert.ok(s.height<=editor.height/2+1,`${why}: back within half (${s.height}/${editor.height})`);
+   };
+   await half('Finish opens compact');
+   {const h=await handle();await swipe(h.x,h.y,-editor.height);}
+   await full('Dragging the handle up opens Finish fully');
+   // Fully open, an upward swipe over the catalogue scrolls it.
+   await swipe(editor.x+editor.width/2,editor.y+editor.height*.7,-160);
+   assert.ok(await panel.evaluate(e=>e.scrollTop)>0,'Fully open, the catalogue scrolls');
+   await full('Scrolling keeps Finish fully open');
+   await panel.evaluate(e=>{e.scrollTop=0;});
+   {const h=await handle();await swipe(h.x,h.y,editor.height*.4);}
+   await half('Dragging the handle down lowers Finish');
+   await panel.locator('.mobile-sheet-handle').tap();await page.waitForTimeout(350);
+   await full('A tap on the handle opens Finish fully');
+   await panel.locator('.mobile-sheet-handle').tap();await page.waitForTimeout(350);
+   await half('A second tap lowers Finish');
+   // Opening a row lower down keeps it where it was. As on an iPhone: no scroll anchoring (Safari has none), and cards off
+   // screen held at a placeholder height unlike their real one (system fonts differ). What stays put must then be the
+   // panel's own doing: the rows above keep their cards and the sizes remembered for them (material-panel.ts).
+   {
+    await panel.locator('.mobile-sheet-handle').tap();await page.waitForTimeout(350);
+    await panel.evaluate(e=>{e.style.overflowAnchor='none';const s=e.ownerDocument.createElement('style');s.id='iphone-like';
+     s.textContent='.mp-card{contain-intrinsic-size:auto 60px!important}';e.getRootNode().append(s);});
+    await panel.evaluate(e=>e.scrollTop=e.scrollHeight);await page.waitForTimeout(300);await panel.evaluate(e=>e.scrollTop=0);await page.waitForTimeout(300);
+    // The last row that opens: the most rows above it, most of them far off screen.
+    const key=await panel.locator('.mp-body > .mp-row:has(.mp-more)').last().getAttribute('data-row');
+    const more=panel.locator(`.mp-body > .mp-row[data-row="${key}"] .mp-more`);
+    await more.scrollIntoViewIfNeeded();await page.waitForTimeout(300);
+    const top=()=>panel.locator(`.mp-body > .mp-row[data-row="${key}"]`).evaluate(r=>r.getBoundingClientRect().top);
+    const before=await top();
+    await more.tap();await page.waitForTimeout(600);
+    assert.ok(Math.abs(await top()-before)<2,`Opening a row keeps it in place (${before} → ${await top()})`);
+    assert.equal(await more.textContent(),'Less');
+    await more.tap();await page.waitForTimeout(600);
+    assert.ok(Math.abs(await top()-before)<2,'Closing it keeps it in place too');
+    await panel.evaluate(e=>{e.style.overflowAnchor='';e.getRootNode().getElementById('iphone-like')?.remove();e.scrollTop=0;});
+   }
+   console.log(`PASS ${width}×${height} Finish: opens fully from the handle (drag or tap), over the top pills, scrolls, lowers to compact, rows open in place`);
    await page.close();
   }
  } finally { await browser.close(); }

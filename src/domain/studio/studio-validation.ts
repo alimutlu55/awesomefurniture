@@ -1,17 +1,20 @@
 import { STUDIO_LIMITS as L, corner, wallLine } from './studio';
 import type { Studio, StudioOpening, StudioWall } from './studio';
 import { surfaceProblems } from './surface-profile';
+import { isShapedWall, openingRange, openingTopLimit, openingTopMargin } from './opening-fit';
 import { ceilingProblems } from './studio-ceiling';
 import { WALL_FINISHES } from './studio-paint';
+import { PAINT_ID } from './paints/paint-catalogue';
 import { isWallUtility, openingLimits, openingNoun, openingsOverlap } from './wall-utilities';
 import { fixtureClashes, fixtureProblems } from './fixtures/fixture-validation';
 import { groundedShapes, wallObstacles } from './studio-obstacles';
+import { furnishingClashes, furnishingProblems } from './furnishings/furnishing-validation';
 
 /** Why a studio is not buildable, worded as what to do about it. Empty when it is fine. */
 export function studioProblems(studio: Studio): string[] {
   const problems: string[] = [];
   const ids = new Set<string>();
-  for (const item of [...studio.corners, ...studio.walls, ...studio.openings, ...studio.ceilings ?? [], ...studio.fixtures ?? []]) {
+  for (const item of [...studio.corners, ...studio.walls, ...studio.openings, ...studio.ceilings ?? [], ...studio.fixtures ?? [], ...studio.furnishings ?? []]) {
     if (ids.has(item.id)) problems.push(`Two parts share the id ${item.id}.`);
     ids.add(item.id);
   }
@@ -19,6 +22,7 @@ export function studioProblems(studio: Studio): string[] {
     problems.push(...surfaceProblems(studio, { kind: 'wall', id: w.id }));
     if (w.color !== undefined && !/^#[0-9a-f]{6}$/i.test(w.color)) problems.push('Choose a valid wall paint color.');
     if (w.finish !== undefined && !WALL_FINISHES.some(f => f.id === w.finish)) problems.push('Choose a valid wall surface finish.');
+    if (w.paint !== undefined && (!PAINT_ID.test(w.paint) || w.color === undefined)) problems.push('Choose a valid wall paint.');
     const line = wallLine(studio, w);
     if (!line) { problems.push('A wall is missing one of its corners.'); continue; }
     if (w.a === w.b) problems.push('A wall needs two different corners.');
@@ -32,6 +36,8 @@ export function studioProblems(studio: Studio): string[] {
   for (const c of studio.ceilings ?? []) problems.push(...ceilingProblems(studio, c));
   for (const f of studio.fixtures ?? []) problems.push(...fixtureProblems(studio, f));
   if (studio.fixtures?.length) problems.push(...fixtureClashes(studio, wallObstacles(studio), groundedShapes(studio)));
+  for (const f of studio.furnishings ?? []) problems.push(...furnishingProblems(f));
+  if (studio.furnishings?.length) problems.push(...furnishingClashes(studio));
   return [...new Set(problems)];
 }
 
@@ -69,12 +75,6 @@ function segmentsCross(a: P, b: P, c: P, d: P, shareCorner: boolean) {
   return (Math.abs(d1) < eps && onSegment(a, c, d)) || (Math.abs(d2) < eps && onSegment(b, c, d)) || (Math.abs(d3) < eps && onSegment(c, a, b)) || (Math.abs(d4) < eps && onSegment(d, a, b));
 }
 
-/** How far along the wall an opening may sit, given the wall's length. */
-export function openingRange(length: number, width: number, margin: number = L.openingMargin) {
-  const half = width / 2 + margin;
-  return { min: half, max: length - half };
-}
-
 function openingProblems(studio: Studio, o: StudioOpening): string[] {
   const w = studio.walls.find(x => x.id === o.wall) as StudioWall | undefined;
   const line = w && wallLine(studio, w);
@@ -85,7 +85,8 @@ function openingProblems(studio: Studio, o: StudioOpening): string[] {
   if (range.max < range.min - .01) out.push(`This ${name} is wider than its wall. Make it narrower or the wall longer.`);
   else if (o.offset < range.min - .01 || o.offset > range.max + .01) out.push(`The ${name} must stay on its wall, ${lim.endMargin} cm from each end.`);
   const minH = isWallUtility(o.kind) ? lim.minHeight : 30;
-  if (o.sill < -.01 || o.height < minH - .01 || o.sill + o.height > w.height - lim.topMargin + .01) out.push(`The ${name} must fit below the top of its wall.`);
+  if (o.sill < -.01 || o.height < minH - .01 || o.sill + o.height > openingTopLimit(w, o) + .01) out.push(isShapedWall(w)
+    ? `Keep the ${name} inside its wall’s shape, with ${openingTopMargin(w, o.kind)} cm of wall above and beside it.` : `The ${name} must fit below the top of its wall.`);
   for (const other of studio.openings) {
     if (other === o || other.wall !== o.wall || other.id > o.id) continue;
     const util = isWallUtility(o.kind) || isWallUtility(other.kind);

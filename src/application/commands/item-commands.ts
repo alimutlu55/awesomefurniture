@@ -6,10 +6,11 @@ import { itemName, MODS } from '../../domain/wardrobe/catalog.js';
 import { sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
 import { cargoTiersProblem } from '../../domain/kitchen/cargo-pullout';
+import { fitRefusal, type FitShortfall } from './fit-refusal';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'changed' | 'report' | 'closeInspector' | 'requestUndo' | 'milestone' | 'checkpoint'>;
-    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'itemFeasible' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove'>;
+    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove'>;
     callbacks: Pick<ReturnType<typeof import('./divider-commands').createDividerCommands>, 'addShelfBoard'>;
     run(fn: () => void): void;
 };
@@ -93,7 +94,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
         if (getDesign().item < 0 && (getDesign().space?.i === getDesign().sel || rules.sectionDividers(getDesign().sel).length)) {
             const space = rules.sectionSpaceMeasurements(getDesign().sel), m = MODS[k], mn = rules.effectiveMin(k);
             if (!rules.itemFeasible(k, space.w) || space.h < mn) {
-                effects.report(m.n + ' does not fit the selected space');
+                effects.report(fitRefusal(k, rules.fitShortfall(k, space.w, space.h) as FitShortfall));
                 return;
             }
             // Under a sloped or stepped top the fitting fills the space and is cut to
@@ -118,7 +119,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
         }
         const m = MODS[k], w = rules.widths()[getDesign().sel]!, mn = rules.effectiveMin(k);
         if (!rules.itemFeasible(k, w)) {
-            effects.report(m.n + ' does not fit this bay’s width or depth');
+            effects.report(fitRefusal(k, rules.fitShortfall(k, w, Infinity) as FitShortfall, 'this bay'));
             return;
         }
         const selIt = getDesign().item >= 0 ? getDesign().secs[getDesign().sel]![getDesign().item]! : null, selFree = selIt ? rules.itemFreeAbove(getDesign().sel, getDesign().item) : 0;
@@ -335,12 +336,8 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
             if (edit.fullWidth || edit.align !== undefined || edit.stretch) {
                 effects.milestone('tune');
             }
-            if (edit.finish !== undefined) {
-                it.f = edit.finish || null;
-                if (edit.finish) {
-                    effects.milestone('paint');
-                }
-            }
+            if (edit.finish !== undefined) { it.f = edit.finish || null; if (edit.finish) effects.milestone('paint'); }
+            if (edit.decor !== undefined) { if (edit.decor) { it.decor = edit.decor; effects.milestone('paint'); } else delete it.decor; }
             if (edit.stretch) {
                 it.h = Math.min(MODS[it.k].mx, it.h + rules.itemFreeAbove(i, j));
             }

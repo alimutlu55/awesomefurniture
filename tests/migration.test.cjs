@@ -17,7 +17,7 @@ test('public and editor entries are separate; the editor restores designs throug
  assert.match(read('index.html'), /href="\/editor\/"/);
  assert.doesNotMatch(read('index.html'), /id="editor-root"/);
  assert.match(read('editor.html'), /id="editor-root"/);
- assert.match(read('src/app/main.ts'), /import '\.\.\/presentation\/marketing\/marketing'/);
+ assert.match(read('src/app/main.ts'), /from '\.\.\/presentation\/marketing\/marketing'/);
  // The workspace restores the document into an isolated editor mount.
  assert.match(read('src/app/editor.ts'), /prepareSession/);
  assert.match(read('src/app/editor.ts'), /createDesignWorkspace/);

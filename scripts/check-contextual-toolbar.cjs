@@ -26,7 +26,14 @@ const assert=require('node:assert/strict');
     Object.defineProperty(window.visualViewport,'offsetTop',{configurable:true,get:()=>110});
     window.visualViewport.dispatchEvent(new Event('resize'));
    },keyboardHeight);
-   await page.waitForTimeout(100);
+   // Focus and sheet styling settle on animation frames; sample the visible keyboard state, not a fixed delay.
+   await page.waitForFunction(()=>{
+    const host=document.querySelector('#editor-root'),root=host?.shadowRoot;
+    const app=root?.querySelector('[data-editor-id="app"]'),sheet=root?.activeElement?.closest('.mobile-bottom-sheet');
+    return host?.hasAttribute('data-keyboard-open') && app && sheet
+     && getComputedStyle(app).backgroundImage==='none'
+     && getComputedStyle(app).backgroundColor===getComputedStyle(sheet).backgroundColor;
+   },null,{timeout:3000});
    assert.equal(await field.evaluate(e=>e.getRootNode().activeElement===e),true);
    assert.equal(await toolbar.isVisible(),false,'Keyboard preserves focused input and hides toolbar');
    const editorBox=await page.locator('#editor-root').boundingBox(),inputBox=await field.boundingBox();
@@ -56,7 +63,7 @@ const assert=require('node:assert/strict');
   {
    assert.equal(await el('props-btn').isVisible(),false);
    assert.equal(await toolbar.getAttribute('data-context'),'none');
-   // Nothing selected: Add opens a tab per kind of furniture. Auto design is in a selected wardrobe's Interior menu.
+   // Nothing selected: Add opens a tab per kind of furniture. Auto design is in a selected wardrobe's More menu.
    assert.equal(await el('launch-wizard').isVisible(),false);
    assert.equal(await el('add-furniture-btn').isVisible(),true);
    const checkActionSlots=async()=>{
@@ -71,13 +78,18 @@ const assert=require('node:assert/strict');
    await checkActionSlots();
    await selected();
    assert.equal(await toolbar.getAttribute('data-context'),'wardrobe');
-   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['auto','add-item','resize','make','more']);
+   assert.deepEqual(await toolbar.locator('.contextual-actions [data-action]').evaluateAll(es=>es.map(e=>e.dataset.action)),['add-item','resize','sketch','make','drawings','more']);
    assert.equal(await page.locator('.lbl.add').isVisible(),true,'First tap shows internal Add item');
    await toolbar.locator('[data-action="add-item"]').click();
    assert.equal(await el('pop2').isVisible(),true,'Add item opens the fitting catalogue');
    assert.equal(await el('pop2').getAttribute('data-add-context'),null,'The catalogue adds to the selected furniture');
    await el('px').click();
-   assert.equal(await toolbar.locator('[data-action="auto"]').isVisible(),true,'Auto design is in the toolbar');
+   assert.equal(await toolbar.locator('[data-action="auto"]').count(),0,'Auto design leaves the compact toolbar');
+   await toolbar.locator('[data-action="drawings"]').click();
+   const drawings=page.getByRole('dialog',{name:'Technical drawings'});
+   await drawings.getByRole('img',{name:'1 Plan',exact:true}).waitFor();
+   await drawings.getByRole('button',{name:'Close technical drawings'}).click();
+   assert.equal(await toolbar.locator('[data-action="drawings"]').evaluate(e=>e.getRootNode().activeElement===e),true,'Drawings restores focus to its shortcut');
    if(width===390) await page.screenshot({path:'/tmp/contextual-selected.png'});
    await checkActionSlots();
    await toolbar.locator('[data-action="resize"]').click();await page.waitForTimeout(320);
@@ -136,14 +148,14 @@ const assert=require('node:assert/strict');
    assert.equal(await el('view-modes').isVisible(),true,'Leaving Shape restores mode switching');
    assert.equal(await el('topright').isVisible(),true,'Leaving Shape restores Storage and Menu');
    await toolbar.locator('.contextual-actions [data-action="more"]').click();
-   assert.deepEqual(await page.locator('.contextual-popover button').allTextContents(),['Fronts','Sections','Open doors','Duplicate','Reset','Remove']);
+   assert.deepEqual(await page.locator('.contextual-popover button').allTextContents(),['Finish', 'Doors & handles', 'Sections', 'Open doors', 'Duplicate', 'Reset', 'Remove']);
    await page.locator('.contextual-popover button').filter({hasText:'Sections'}).click();await page.waitForTimeout(320);
    assert.equal(await el('section-row').isVisible(),true);
    assert.equal(await el('w').isVisible(),false);
    await closeProperties();
    await toolbar.locator('.contextual-actions [data-action="more"]').click();
-   await page.locator('.contextual-popover button').filter({hasText:'Fronts'}).click();await page.waitForTimeout(320);
-   assert.equal(await el('fins').isVisible(),true,'Fronts shows the finish');
+   await page.locator('.contextual-popover button').filter({hasText:'Finish'}).click();await page.waitForTimeout(320);
+   assert.equal(await el('fins').isVisible(),true,'Finish shows the finish');
    await page.locator('.lbl.add').click();await page.waitForTimeout(320);
    assert.equal(await el('left').isVisible(),false,'Adding replaces properties');
    assert.equal(await el('pop2').isVisible(),true);
@@ -231,7 +243,10 @@ const assert=require('node:assert/strict');
    await selected();
    assert.equal(await toolbar.getAttribute('data-context'),'wardrobe','Tapping the wardrobe selects it');
    await page.emulateMedia({reducedMotion:'no-preference'});
-   await toolbar.locator('[data-action="auto"]').click();await page.waitForTimeout(330);
+   await toolbar.locator('[data-action="more"]').click();
+   await page.getByRole('menuitem',{name:'Auto design',exact:true}).click();
+   await el('wizard').waitFor();
+   await page.waitForTimeout(330);
    const sheet=el('wizard').locator('.wizard-shell'),box=await sheet.boundingBox();
    assert.ok(Math.abs(box.height-height*.85)<2,'Auto design opens at 85%');
    const exitCount=await el('close-wizard').evaluate(button=>{

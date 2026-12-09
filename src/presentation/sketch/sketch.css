@@ -1,0 +1,115 @@
+/* The sketch sheet (presentation/sketch/), in the editor's own colours and panels: light or dark with the editor. */
+.sketch-sheet{position:fixed;inset:0;z-index:90;display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head head" "rail stage" "foot foot";background:var(--bg);color:var(--ink)}
+.sketch-sheet input,.sketch-sheet select{width:5.6em}
+/* Header: what it is, its sizes, Done. */
+.sk-head{grid-area:head;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.sk-title{font-size:16px;margin-right:auto}
+.sk-sizes,.sk-size{display:flex;align-items:center;gap:12px}
+.sk-sizes label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.sk-short{display:none}
+.sk-done{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:650;padding:7px 16px}
+/* The rail of tools beside the drawing. */
+.sk-rail{grid-area:rail;display:flex;flex-direction:column;gap:4px;padding:10px 8px;background:var(--panel);border-right:1px solid var(--line)}
+.sk-rail-btn{display:grid;justify-items:center;gap:3px;padding:7px 2px;border-color:transparent;background:transparent;font-size:11px;color:var(--mute)}
+.sk-rail-btn[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.sk-rail-btn:disabled{opacity:.35}
+.sk-rail-gap{flex:1}
+.sk-ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* The drawing. */
+.sk-stage{grid-area:stage;position:relative;min-height:0;overflow:hidden;background:var(--scene)}
+.sk-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;outline:none;cursor:crosshair}
+.sk-empty{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);display:grid;gap:6px;max-width:min(360px,80%);padding:14px 18px;text-align:center;
+  background:color-mix(in srgb,var(--panel) 88%,transparent);border:1px dashed var(--line);border-radius:14px;color:var(--mute);pointer-events:none}
+.sk-empty b{color:var(--ink);font-size:15px}
+.skc-grid{stroke:color-mix(in srgb,var(--ink) 7%,transparent);fill:none}.skc-grid.is-major{stroke:color-mix(in srgb,var(--ink) 13%,transparent)}
+.skc-cell{fill:transparent}.skc-cell.is-picked{fill:color-mix(in srgb,var(--gold) 22%,transparent)}.skc-cell.is-bad{fill:color-mix(in srgb,var(--bad) 18%,transparent)}
+.skc-panel{fill:#d9bf97;stroke:#8d734f}
+.skc-panel.is-picked{fill:var(--gold);stroke:#8d734f}
+.skc-panel.is-drawing{fill:var(--acc);stroke:var(--acc)}
+.skc-panel.is-bad{fill:var(--bad);stroke:var(--bad)}
+.skc-panel.is-outside{opacity:.4}
+.skc-front{fill:color-mix(in srgb,var(--panel) 72%,transparent);stroke:color-mix(in srgb,var(--ink) 45%,transparent);pointer-events:none}
+.skc-front.is-glass{fill:color-mix(in srgb,#9fd3ea 45%,transparent)}.skc-front.is-mirror{fill:color-mix(in srgb,#c9d2da 70%,transparent)}
+.skc-swing{stroke:color-mix(in srgb,var(--ink) 40%,transparent);fill:none;pointer-events:none}
+.skc-pull{stroke:var(--ink);stroke-linecap:round;fill:none;pointer-events:none}
+.skc-shelf{fill:#cdb18a;pointer-events:none}.skc-shelf.is-behind{opacity:.7}
+.skc-box{fill:none;stroke:var(--mute);pointer-events:none}
+.skc-rail{stroke:var(--mute);stroke-linecap:round;fill:none;pointer-events:none}
+.skc-hanger{stroke:var(--mute);fill:none;pointer-events:none}
+.skc-rail.is-behind,.skc-hanger.is-behind{opacity:.6}
+.skc-handle{fill:var(--panel);stroke:var(--acc);pointer-events:none}
+.skc-guide{stroke:var(--acc);fill:none;pointer-events:none}
+.skc-area{fill:color-mix(in srgb,var(--gold) 20%,transparent);stroke:var(--gold);pointer-events:none}
+.skc-label{fill:var(--ink);font-family:inherit;font-weight:600;pointer-events:none;user-select:none}
+.skc-dim{stroke:var(--mute);fill:none;pointer-events:none}.skc-dim.is-light{opacity:.6}.skc-dim.is-live{stroke:var(--acc)}
+.skc-thumb{width:72px;height:64px}
+/* Footer: what to do next, Start from, Clear, Build in 3D. */
+.sk-foot{grid-area:foot;display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--panel);border-top:1px solid var(--line)}
+.sk-status{flex:1;margin:0;font-size:12.5px;line-height:1.35;color:var(--mute);min-width:0}
+.sk-status.is-bad{color:var(--bad)}
+.sk-start[aria-expanded="true"]{border-color:var(--acc);color:var(--acc)}
+.sk-build{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650;padding:8px 18px;white-space:nowrap}
+.sk-build:disabled{opacity:.45;cursor:not-allowed}
+/* The small panel beside what is picked: a space's front and inside, or a board's gaps. */
+.sk-pop{position:absolute;z-index:2;width:252px;padding:12px;display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0002}
+.skp-head{display:flex;align-items:center;justify-content:space-between}
+.skp-head b{font-size:14px}
+.skp-x{width:28px;height:28px;padding:0;font-size:17px;line-height:1}
+.skp-label{margin:2px 0 0;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.skp-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.skp-tile{display:grid;justify-items:center;gap:3px;padding:7px 2px 5px;font-size:11px}
+.skp-tile svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.4}
+.skp-tile .swing{stroke-dasharray:2 2;stroke-width:1}
+.sk-pop [aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 14%,var(--panel));border-color:var(--acc);font-weight:600}
+.skp-chips{display:flex;gap:6px}
+.skp-chips button{flex:1;padding:5px 4px;font-size:12px}
+.skp-count{display:flex;align-items:center;justify-content:center;gap:10px}
+.skp-count button{width:34px;padding:5px 0}
+.skp-count output{min-width:22px;text-align:center;font-weight:650}
+.skp-fields{display:grid;gap:8px}
+.skp-field{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mute)}
+.skp-remove{color:var(--bad)}
+.skp-problem{margin:0;padding:7px 9px;border-radius:8px;font-size:12.5px;line-height:1.35;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--panel))}
+/* The pieces to start from. */
+.sk-catalog{position:absolute;top:12px;right:12px;bottom:12px;width:320px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:14px;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0002}
+.skm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.skm-head span{display:grid}
+.skm-head small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.skm-head b{font-size:15px}
+.skm-x{width:30px;height:30px;padding:0;font-size:18px;line-height:1}
+.skb-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.skb-tabs button{padding:5px 10px;font-size:12.5px}
+.skb-tabs [aria-selected="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.skb-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.skb-card{display:grid;justify-items:center;gap:6px;padding:10px 6px;font-size:12px;line-height:1.3;text-align:center;background:var(--bg)}
+.fc-sketch{border-style:dashed}
+.fc-sketch .product-art{color:var(--ink)}
+@media (max-width:640px){
+  .sketch-sheet{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"head" "stage" "rail" "foot"}
+  .sk-head{padding:8px 10px;gap:8px}
+  .sk-title{display:none}
+  .sk-sizes{flex:1;gap:8px}
+  .sk-size{gap:8px}
+  .sk-sizes label{gap:3px}
+  .sk-long{display:none}.sk-short{display:inline}
+  .sketch-sheet input{width:4.2em;padding:5px}
+  .sk-done{padding:7px 12px}
+  .sk-rail{flex-direction:row;padding:4px 6px;border-right:0;border-top:1px solid var(--line);overflow-x:auto}
+  .sk-rail-btn{flex:1;min-width:44px;padding:5px 2px;font-size:10px}
+  .sk-rail-gap{display:none}
+  .sk-foot{padding:8px 10px;flex-wrap:wrap}
+  .sk-status{flex-basis:100%}
+  .sk-foot button{flex:1}
+  .sk-catalog,.sk-pop{top:auto;left:0;right:0;bottom:0;width:auto;max-height:58%;overflow:auto;border-radius:16px 16px 0 0}
+  .skb-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.skc-label.is-fitting{font-weight:500;fill:var(--mute)}.skc-label.is-behind{opacity:.7}
+.skp-items{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.skp-items li{display:flex;align-items:center;gap:8px;padding:3px 4px 3px 9px;border-radius:8px;font-size:12.5px;background:color-mix(in srgb,var(--mute) 8%,var(--panel))}
+.skp-items span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skp-items small{color:var(--mute)}
+.skp-items button{width:26px;height:26px;padding:0;font-size:15px;line-height:1}
+.skc-panel.is-kept{pointer-events:none}
+.skp-tile span{text-align:center;line-height:1.15}

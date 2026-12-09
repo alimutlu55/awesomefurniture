@@ -8,13 +8,10 @@ import { hardware } from '../../domain/hardware/hardware-registry';
 import { cargoPulloutGeometry, onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
 import {
-  cabinetLegMesh,
-  cargoFrontBracketMesh,
-  makeFittingHandleMesh,
-  railEndSupportMesh,
-  railTubeMesh,
-  wallBracketOrHangerMesh,
+  cabinetLegMesh, cargoFrontBracketMesh, makeFittingHandleMesh,
+  railEndSupportMesh, railTubeMesh, wallBracketOrHangerMesh,
 } from '../viewport/hardware';
+import { buildMakeHinges, syncMakeHingeVisibility, type MakeHingeBinding } from '../viewport/hinge-3d';
 
 /**
  * What is drilled and bought, drawn in Make's 3D: every hole as a dark ring at its mouth, and the hardware a maker can
@@ -27,7 +24,7 @@ const Y = new THREE.Vector3(0, 1, 0), AXES = [new THREE.Vector3(1, 0, 0), new TH
 
 export interface FittingsLayer {
   /** Builds the holes and hardware; `meshOf(i)` is board i's mesh and `rest(i)` where it stands assembled. */
-  build(piece: MakePiece, meshOf: (board: number) => THREE.Object3D | undefined, rest: (board: number) => THREE.Vector3, root: THREE.Object3D): void;
+  build(piece: MakePiece, meshOf: (board: number) => THREE.Object3D | undefined, rest: (board: number) => THREE.Vector3, root: THREE.Object3D, handleBuilt?: (board: number, handle: THREE.Object3D) => void): void;
   /** The film of the assembly at one moment: which holes are drilled, and how far each fitting has come in (null: not
    * yet; 0 waiting at the end of its line, 1 home) and into view (`seen`, 0 to 1); or everything, home (null). */
   only(hole: ((index: number) => boolean) | null, fitting: ((index: number) => number | null) | null, seen?: (index: number) => number): void;
@@ -39,8 +36,8 @@ export interface FittingsLayer {
   ring(holes: ReadonlySet<number> | null): void;
   /** The room the ringed holes take, in world space, with `margin` cm round them; null when none is ringed. */
   ringExtent(margin: number): THREE.Box3 | null;
-  /** Moves the runners: by `pull`, how far the runners under a drawer board are out, or else by the board's nudge. */
-  motion(nudge?: (board: number) => readonly [number, number, number], pull?: (board: number) => number): void;
+  /** Moves the runners and hinges: by `pull`, `nudge`, or `travels` (solved front travel per board). */
+  motion(nudge?: (board: number) => readonly [number, number, number], pull?: (board: number) => number, travels?: readonly number[]): void;
   clear(): void;
   dispose(): void;
 }
@@ -50,12 +47,13 @@ export function createMakeFittings(layer: number): FittingsLayer {
   const bar = new THREE.BoxGeometry(1, 1, 1), rod = new THREE.CylinderGeometry(1, 1, 1, 14);
   const holeMaterial = new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide });
   const metal = new THREE.MeshLambertMaterial({ color: METAL, emissive: 0x3a3c40, emissiveIntensity: .4 });
+  const darkMetal = new THREE.MeshLambertMaterial({ color: 0x676b72, emissive: 0x222428, emissiveIntensity: .35 });
   const highlight = new THREE.MeshLambertMaterial({ color: 0x4976ad, emissive: 0x243b56, emissiveIntensity: .5 });
   // A ringed hole: a halo 12 mm out from its edge, drawn over the boards so it shows wherever the hole is.
   const halo = new THREE.TorusGeometry(1, .2, 8, 40).rotateX(Math.PI / 2), HALO = 1.2;
   const ringed = new THREE.MeshBasicMaterial({ color: 0x4976ad, depthTest: false, transparent: true });
   let links: readonly (readonly number[])[] = [], hidden: ReadonlySet<number> = new Set();
-  let frontStepItems: number[] = [];
+  let frontStepItems: number[] = [], hinges: MakeHingeBinding[] = [];
   /** What slides with a drawer: its runners' moving rails, a cargo chassis; `drawer` when it goes as far as the drawer's
    * runners are pulled out (the film's `pull`), which can be before the box is on them. */
   let slides: { mesh: THREE.Object3D; moving: THREE.Object3D; movingBoard?: number; rest: number; home: number; max: number; ratio: number; drawer?: boolean }[] = [];
@@ -240,10 +238,11 @@ export function createMakeFittings(layer: number): FittingsLayer {
       }
       f.placement = f.mesh.position.clone();
     }
+    syncMakeHingeVisibility(hinges, shownFittings, hidden);
     applyMotion();
   }
 
-  function applyMotion(nudge?: (board: number) => readonly [number, number, number], pull?: (board: number) => number) {
+  function applyMotion(nudge?: (board: number) => readonly [number, number, number], pull?: (board: number) => number, travels?: readonly number[]) {
     // Cabinet runner channels stay closed until the fronts / travel-test chapters engage them.
     const frontsStarted = !shownFittings || frontStepItems.length === 0 || frontStepItems.some(idx => shownFittings!(idx) !== null);
     for (const rail of slides) {
@@ -265,10 +264,11 @@ export function createMakeFittings(layer: number): FittingsLayer {
       const weight = rail.drawer ? 1 : p * p * (3 - 2 * p);
       rail.mesh.position.z = (fitting?.placement?.z ?? rail.home) + delta * rail.ratio * weight;
     }
+    for (const h of hinges) h.assembly.update(h.angleRad * (travels?.[h.doorBoard] ?? 0));
   }
 
   return {
-    build(piece, meshOf, rest, root) {
+    build(piece, meshOf, rest, root, handleBuilt) {
       this.clear();
       links = piece.fittings.map(f => f.boards);
       frontStepItems = piece.fittings
@@ -356,17 +356,21 @@ export function createMakeFittings(layer: number): FittingsLayer {
           }
         } else {
           const board = f.kind === 'handle' ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
-          if (host && board !== null) { mesh.position.sub(rest(board)); host.add(mesh); } else root.add(mesh);
+          if (host && board !== null) {
+            mesh.position.sub(rest(board)); host.add(mesh);
+            handleBuilt?.(board, mesh);
+          } else root.add(mesh);
           fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: fromFor(f.kind), size: mesh.scale.clone() });
           // A drawer's locking plate and lever sit on its runner's front pin: out with the runner, in with the drawer.
           const under = f.kind === 'drawerLock' ? f.boards[0] : undefined, moving = under === undefined ? undefined : meshOf(under);
           if (moving && under !== undefined) slides.push({ mesh, moving, movingBoard: under, rest: rest(under).z, home: mesh.position.z, max: Infinity, ratio: 1, drawer: true });
         }
       });
+      hinges = buildMakeHinges(piece, metal, darkMetal, tag, root);
       visible();
     },
     only(boards, items, seen) { shown = boards; shownFittings = items; seenFittings = seen ?? null; visible(); },
-    motion(nudge, pull) { applyMotion(nudge, pull); },
+    motion(nudge, pull, travels) { applyMotion(nudge, pull, travels); },
     focus(boards) { focused = boards; visible(); },
     hideOn(boards) { hidden = boards; visible(); },
     ring(next) { rung = next; visible(); },
@@ -378,13 +382,13 @@ export function createMakeFittings(layer: number): FittingsLayer {
       return box.expandByScalar(margin);
     },
     clear() {
-      for (const o of [...holes.map(h => h.mesh), ...fittings.map(f => f.mesh)]) o.parent?.remove(o);
-      holes = []; fittings = []; slides = []; links = []; frontStepItems = []; focused = null; rung = null;
+      for (const o of [...holes.map(h => h.mesh), ...fittings.map(f => f.mesh), ...hinges.map(h => h.assembly.group)]) o.parent?.remove(o);
+      holes = []; fittings = []; slides = []; hinges = []; links = []; frontStepItems = []; focused = null; rung = null;
     },
     dispose() {
       this.clear();
       for (const g of [ring, disc, bar, rod, halo]) g.dispose();
-      holeMaterial.dispose(); metal.dispose(); highlight.dispose(); ringed.dispose();
+      holeMaterial.dispose(); metal.dispose(); darkMetal.dispose(); highlight.dispose(); ringed.dispose();
     },
   };
 }

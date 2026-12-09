@@ -1,9 +1,9 @@
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { rearShape } from '../../domain/wardrobe/shape/depth-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import type { Material, Object3D } from 'three';
-import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
-import { BACK_PANEL, partitionDepth } from '../../domain/wardrobe/carcass';
+import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
+import { PLINTH } from '../../domain/wardrobe/catalog.js';
+import { partitionDepth, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../../domain/wardrobe/shape/wardrobe-shape';
 export type BoxBuilder = (w: number, h: number, d: number, x: number, y: number, z: number, material: Material, group?: Object3D) => Object3D;
 export interface Point2 { x: number; y: number }
@@ -33,8 +33,8 @@ export function dedupe(points: readonly Point2[]): Point2[] {
 
 /** Front-elevation outline of a vertical board from `y0` up to the underside of
  * the top, over cabinet-width coordinates [x0, x1] (left outer face = 0). */
-export function boardUnderTop(design: Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape'>, x0: number, x1: number, y0: number): Point2[] {
-    const shape = resolveShape(design), pieces = ceilingPieces({ ...shape, back: undefined }), top = ceilingPolyline(pieces, x0, x1);
+export function boardUnderTop(design: Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape' | 'construction' | 'product'>, x0: number, x1: number, y0: number): Point2[] {
+    const shape = resolveShape(design), pieces = ceilingPieces({ ...shape, back: undefined }, wardrobePanelThickness(design)), top = ceilingPolyline(pieces, x0, x1);
     return [{ x: x0, y: y0 }, { x: x1, y: y0 }, ...top.reverse()].map(p => ({ x: p.x - design.w / 2, y: p.y }));
 }
 
@@ -55,27 +55,44 @@ export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism:
         }
         return;
     }
-    const back = rearShape(shape), tops = shapeBoards(shape), rearTops = shapeBoards(back);
+    const stock = wardrobePanelThickness(design), backStock = wardrobeBackThickness(design);
+    const back = rearShape(shape), tops = shapeBoards(shape, stock), rearTops = shapeBoards(back, stock);
     tops.forEach((board, i) => {
         const points = board.points.map(p => ({ x: p.x - w / 2, y: p.y }));
         if (shape.back) prism(points, d, 0, materials.panel, undefined, rearTops[i]!.points.map(p => ({ x: p.x - w / 2, y: p.y })));
         else panel(points, d, 0, materials.panel);
     });
-    renderUpright(design, 0, PANEL, sidesFrom, d, materials.panel, box, prism);
-    renderUpright(design, w - PANEL, w, sidesFrom, d, materials.panel, box, prism);
+    renderUpright(design, 0, stock, sidesFrom, d, materials.panel, box, prism);
+    renderUpright(design, w - stock, w, sidesFrom, d, materials.panel, box, prism);
     // The base board stops at the back board's face; the back sits between the sides (carcass.ts).
-    const base = partitionDepth(d);
-    box(w - 2 * PANEL, PANEL, base.depth, 0, lift + PANEL / 2, base.centre, materials.panel);
-    panel(boardUnderTop({ ...design, shape: back }, PANEL, w - PANEL, lift), BACK_PANEL, -d / 2 + BACK_PANEL / 2, materials.back);
-    if (plinth) box(w - 2 * PANEL, lift, d - 6, 0, lift / 2, -1, materials.plinth);
+    const base = partitionDepth(d, 0, backStock);
+    box(w - 2 * stock, stock, base.depth, 0, lift + stock / 2, base.centre, materials.panel);
+    panel(boardUnderTop({ ...design, shape: back }, stock, w - stock, lift), backStock, -d / 2 + backStock / 2, materials.back);
+    if (plinth) box(w - 2 * stock, lift, d - 6, 0, lift / 2, -1, materials.plinth);
 }
 
 /** Side panels and partitions join the independently edited front and rear. */
-export function renderUpright(design: Pick<EditorDesign, 'w' | 'h' | 'd' | 'n' | 'wt' | 'shape'>,
+export function renderUpright(design: Pick<EditorDesign, 'w' | 'h' | 'd' | 'n' | 'wt' | 'shape' | 'construction' | 'product'>,
     x0: number, x1: number, y0: number, depth: number, material: Material, box: BoxBuilder, prism: PrismBuilder, z = 0) {
     const shape = resolveShape(design), points = boardUnderTop(design, x0, x1, y0);
     if (!shape.back) return panelBuilder(box, prism)(points, depth, z, material);
-    const pieces = ceilingPieces(rearShape(shape));
+    const pieces = ceilingPieces(rearShape(shape), wardrobePanelThickness(design));
     const back = points.map((p, i) => i < 2 ? p : { x: p.x, y: ceilingMin(pieces, p.x + design.w / 2, p.x + design.w / 2) });
     return prism(points, depth, z, material, undefined, back);
+}
+
+
+/** Bounds of the individual meshes in an object's closed pose, in the cabinet's frame. */
+export function meshBoundsIn(object: Object3D, cabinet: Object3D) {
+    object.updateWorldMatrix(true, true);
+    const inverse = new Matrix4().copy(cabinet.matrixWorld).invert(), matrix = new Matrix4(), box = new Box3();
+    const boxes: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }[] = [];
+    object.traverse(o => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh) return;
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        box.copy(mesh.geometry.boundingBox!).applyMatrix4(matrix.multiplyMatrices(inverse, o.matrixWorld));
+        if (!box.isEmpty()) boxes.push({ x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, z0: box.min.z, z1: box.max.z });
+    });
+    return boxes;
 }

@@ -23,11 +23,16 @@ function fromFinding(model: BuildModel, f: ManufacturingFinding): EngineFinding 
   const fixes: Fix[] = [];
   if (where.piece !== undefined) {
     if (f.fix === 'Add a partition' && built) fixes.push(...splitUnder(built, boards[board!]));
+    if (f.resize) fixes.push({ label: f.fix ?? 'Make it ' + f.resize.d + ' cm deep', action: { kind: 'set-size', piece: where.piece, axis: 'd', value: f.resize.d } });
+    // A pull-out behind sliding doors: the changes that free it, each one tap.
+    for (const r of f.sliding?.remedies ?? []) fixes.push({ label: r.label, action: r.kind === 'bay-widths' ? { kind: 'set-bay-widths', piece: where.piece, widths: r.widths }
+      : r.kind === 'leaves' ? { kind: 'set-sliding', piece: where.piece, sliding: { leaves: r.leaves } }
+      : { kind: 'raise-item', piece: where.piece, bay: r.bay, item: r.item, by: r.by } });
     fixes.push(showPiece(where.piece));
   }
   return {
     id: 'manufacturing:' + f.id, pack: 'manufacturing', severity: f.severity === 'critical' ? 'blocking' : 'warning',
-    title: f.message, why: f.rule + (f.fix && !fixes.some(x => x.action.kind === 'split-bay') ? '. ' + f.fix + '.' : ''),
+    title: f.message, why: f.rule + (f.fix && !fixes.some(x => x.action.kind !== 'select-piece') ? '. ' + f.fix + '.' : ''),
     ...where, board,
     ...(f.measured !== undefined ? { measured: { value: f.measured, unit: 'mm' as const } } : {}),
     ...(f.limit !== undefined ? { limit: { value: f.limit, unit: 'mm' as const } } : {}),

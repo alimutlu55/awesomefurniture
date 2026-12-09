@@ -1,6 +1,7 @@
 import { SHELF_POSSESSIONS } from '../../domain/wardrobe/possessions';
 import { FITTINGS, fitting } from '../../domain/wardrobe/fittings';
 import { FIXTURES } from '../../domain/studio/fixtures/fixture-kinds';
+import { FURNISHINGS } from '../../domain/studio/furnishings/furnishing-kinds';
 import { purposeDef } from '../../domain/wardrobe/purposes';
 import { resolveZone } from '../../domain/wardrobe/zone-style';
 import { lengthText } from './length-unit-state';
@@ -33,9 +34,12 @@ export const SHARED_NOTE = /^Open folded shelves are/;
 export const IBI = { rot: 'M19 8a8 8 0 1 0 1 8M19 3v5h-5', dup: 'M9 9h11v11H9zM4 15V4h11', del: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', typ: 'M4 12h16M8 8l-4 4 4 4m8-8 4 4-4 4' };
 export const ibIcon = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IBI[k] + '"/></svg>';
 export const ICONP = { "menu": "M4 7h16M4 12h16M4 17h16", "chev": "M6 9l6 6 6-6", "more": "M5 12h.01M12 12h.01M19 12h.01", "undo": "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3", "redo": "m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3", "zin": "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM20 20l-4.2-4.2M11 8v6M8 11h6", "zout": "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM20 20l-4.2-4.2M8 11h6", "help": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 17h.01", "sliders": "M5 7h8M17 7h2M5 17h2M11 17h8M15 4v6M9 14v6", "spark": "M5 19 17 7M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 12l.7 1.3L21 14l-1.3.7L19 16l-.7-1.3L17 14l1.3-.7z", "reset": "M4 12a8 8 0 1 0 3-6.2M4 4v4h4", "view": "M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" };
+ICONP.drawings = "M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h8";
 export const icon = n => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONP[n] + '"/></svg>';
 export const RANKS = ['Apprentice', 'Joiner', 'Carpenter', 'Cabinetmaker', 'Master Builder', 'Legend'];
 ICONP.plus = "M12 5v14M5 12h14";
+/** Sketch: a pencil over the line it draws. */
+ICONP.sketch = "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4";
 /** Make: a piece taken apart into its boards. */
 ICONP.make = "M3 10h7v11H3zM13 3h8v7h-8zM13 13h8v8h-8zM10 7l3-2";
 /** Make's tools: done, take apart, sizes, parts, square views, looks and part numbers. */
@@ -59,12 +63,17 @@ ICONP["room-switch"] = "M5 5h14v14H5zM9 9h6v6H9zM12 9v6";
 ICONP["room-stairs"] = "M3 4h18M3 20h18M7 4l12 12v4";
 ICONP["flip"] = "M12 3v18M8 7 4 12l4 5M16 7l4 5-4 5";
 ICONP["shape-edit"] = "M5 19V10l7-6 7 6v9zM5 10h.01M12 4h.01M19 10h.01M5 19h.01M19 19h.01";
+// A quarter turn to the right: a furnishing turned about its middle.
+ICONP.turn = "M20 12a8 8 0 1 1-3-6.2M20 4v4h-4";
 ICONP.split = "M3 12h7M14 12h7M12 5v14M8 9l-3 3 3 3M16 9l3 3-3 3";
 // A fixture is set up as a section through it: the wall, a boxing, and the bowl in front of it.
 ICONP["fixture-type"] = "M4 3v18M4 21h17M4 9h4v12M8 13h8a3 3 0 0 1-3 3h-5";
+// A furnishing's type is its size (a single or a king bed, a small or a large rug): a small footprint beside a large one.
+ICONP["furnishing-type"] = "M3 11h6v8H3zM12 5h9v14h-9zM12 9h9";
 // Fitting, possession and fixture icons come from their registries.
 for (const f of FITTINGS) ICONP[f.key] = f.icon;
 for (const f of FIXTURES) ICONP[f.key] = f.icon;
+for (const f of FURNISHINGS) ICONP[f.key] = f.icon;
 for (const p of SHELF_POSSESSIONS) ICONP[p.key] = p.look.icon;
 ICONP.wardrobe = "M5 20V9l7-5 7 5v11zM12 6.5V20M10 12v2M14 12v2";
 ICONP.material = "M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM7 9h.01M10 6h.01M15 7h.01M6 13h.01";

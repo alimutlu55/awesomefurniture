@@ -1,3 +1,4 @@
+import type { SlidingRemedy } from '../geometry/wardrobe-rules/sliding-access';
 import { makePlacedPiece } from '../make/make-parts';
 import { installationSolid, localSolid } from '../kitchen/installation-parts';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
@@ -16,7 +17,7 @@ import { installationKind } from '../kitchen/kitchen-units';
 import type { Studio } from '../studio/studio';
 import { roomHeight } from '../studio/studio';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { PANEL } from '../wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { mm, type Table } from './drawing';
 import { pieceTop } from './checks';
 import { type DrawingInput, type PlacedPiece, placePieces, wallGeometry } from './room-pieces';
@@ -41,6 +42,11 @@ export interface ManufacturingFinding {
   readonly fix?: string;
   /** For an engineering rule: the part it is on, by piece mark and the board's index in `pieceBoards`. */
   readonly at?: { readonly mark: string; readonly board?: number };
+  /** A pull-out behind sliding doors that does not open all the way: which one, and the changes that free it, best first
+   * (geometry/wardrobe-rules/sliding-access.ts), for the editor to apply. */
+  readonly sliding?: { readonly bay: number; readonly item: number; readonly remedies: readonly SlidingRemedy[] };
+  /** The size (cm) that clears it, where the fix is resizing the piece (a deeper wardrobe for hangers). */
+  readonly resize?: { readonly d: number };
 }
 export interface ManufacturingValidation {
   /** No critical finding: the set may be issued for manufacture. */
@@ -137,7 +143,7 @@ function assemblyFindings(pieces: readonly PlacedPiece[]): ManufacturingFinding[
     }
     if (installationKind(p.design)) continue;
     const rules = createWardrobeGeometry(() => ({ sel: 0, item: -1, divider: -1, space: null, ...p.design })), widths = rules.widths();
-    const total = widths.reduce((s, x) => s + x, 0) + (widths.length + 1) * PANEL;
+    const total = widths.reduce((s, x) => s + x, 0) + (widths.length + 1) * wardrobePanelThickness(p.design);
     if (Math.abs(total - w) > EXACT)
       out.push({ id: 'bays:' + p.mark, severity: 'critical', area: 'assembly', marks: [p.mark],
         message: p.mark + ': bays and boards add up to ' + mm(total) + ' mm, not its ' + mm(w) + ' mm width', rule: 'Inside widths plus board thicknesses equal the outer width' });

@@ -5,9 +5,12 @@ import { buildFromSpec } from '../../application/spec/build-from-spec';
 import { describeScene } from '../../application/spec/describe-scene';
 import { createStudio } from '../../domain/studio/studio-templates';
 import type { CameraPose, CameraState } from '../viewport/camera-types';
-import type { LightSetting } from '../viewport/scene-lighting';
+import type { LampSetting, LightSetting } from '../viewport/scene-lighting';
+import { roomLighting } from '../viewport/room-lighting';
+import { NAMED_HOURS, REFERENCE_HOUR, clampHour, roomLamp } from '../../domain/lighting/room-light';
+import { createDayDial } from './day-dial';
 import { createSceneLooks, type SceneLook } from '../viewport/scene-looks';
-import { createWardrobeLamps, timeOfDay } from '../viewport/daylight';
+import { clockTime, createWardrobeLamps, timeAt, timeOfDay } from '../viewport/daylight';
 import { createAssemblyMotion, type AssemblyPhase } from '../viewport/assembly-motion';
 import { createWorkshopLens } from '../viewport/workshop-lens';
 import { createWelcome } from './welcome';
@@ -29,7 +32,7 @@ export interface ExperiencePorts {
   readonly lifetime: ExperienceLifetime;
   readonly resources: {
     readonly scene: THREE.Scene; readonly cam: THREE.PerspectiveCamera; readonly R: THREE.WebGLRenderer; readonly cv: HTMLCanvasElement;
-    readonly lighting: { set(setting: LightSetting): void }; readonly frameHooks: Set<(camera: THREE.PerspectiveCamera, dt: number) => void>;
+    readonly lighting: { set(setting: LightSetting): void; setLamp(setting: LampSetting | null): void; setBoards(tint: number, exposure: number): void }; readonly frameHooks: Set<(camera: THREE.PerspectiveCamera, dt: number) => void>;
     readonly ground?: THREE.Object3D | undefined; readonly aoTexture?: THREE.Texture | undefined;
   };
   readonly renderState: { readonly wardrobeGroups: THREE.Object3D[]; readonly pivots: THREE.Object3D[]; readonly buildStamp: number };
@@ -61,7 +64,9 @@ export function mountExperience(ports: ExperiencePorts) {
   const { dom, lifetime, resources, renderState, cameraState } = ports, doc = dom.document, page = dom.host.ownerDocument, view = page.defaultView;
   const storage = () => { try { return view?.localStorage ?? null; } catch { return null; } };
   const saved = readPreferences(storage);
-  const mood: Mood = { look: (['living', 'maquette', 'workshop'].includes(saved.look) ? saved.look : 'living') as SceneLook, time: timeOfDay(saved.time).id, sounds: saved.sounds, apart: 0, flat: false };
+  const mood: Mood = { look: (['living', 'maquette', 'workshop'].includes(saved.look) ? saved.look : 'living') as SceneLook, // Preferences saved before the day dial name a time (midday, sunset...); the dial keeps an hour.
+    hour: clampHour(Number.isFinite(saved.hour) ? saved.hour! : NAMED_HOURS[saved.time] ?? REFERENCE_HOUR), lamp: roomLamp(saved.lamp).id,
+    sounds: saved.sounds, apart: 0, flat: false };
   const reduced = () => !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const looks = createSceneLooks({ scene: resources.scene, skip: o => o === resources.ground || !!o.userData.make,
     shading: m => !!resources.aoTexture && (m as THREE.MeshBasicMaterial).map === resources.aoTexture,
@@ -79,33 +84,56 @@ export function mountExperience(ports: ExperiencePorts) {
 
   /** Applies the mood to the scene: the look, the light of the time of day, the workshop's board and lens. */
   function applyMood(save = true) {
-    const time = timeOfDay(mood.time), workshop = mood.look === 'workshop';
-    resources.lighting.set(time.light);
+    const time = timeAt(mood.hour), workshop = mood.look === 'workshop';
+    relight(true);
     looks.set({ look: mood.look, env: workshop ? 1 : time.env, emissive: workshop ? 1 : time.emissive });
     lens.set({ board: workshop ? 1 : 0, flatten: workshop && mood.flat ? 1 : 0 });
     if (!workshop && mood.apart) { mood.apart = 0; assembly.explode(renderState.wardrobeGroups, 0); }
     dom.host.dataset.look = mood.look;
     dom.host.dataset.time = workshop ? 'midday' : time.id;
-    if (save) writePreferences(storage, { ...readPreferences(storage), look: mood.look, time: mood.time, sounds: mood.sounds });
-    control.render();
+    if (save) writePreferences(storage, { ...readPreferences(storage), look: mood.look, hour: mood.hour, lamp: mood.lamp, sounds: mood.sounds });
+    control.render(); dial.render();
   }
   const track: TrackEvent = ports.track ?? (() => {});
-  function change(next: Partial<Mood>) {
+  /** `commit` false while the sun is dragged: the light follows live; it is saved and counted when let go. */
+  function change(next: Partial<Mood>, commit = true) {
+    // The light is the living room's: changing it leaves the workshop.
+    if ((next.hour !== undefined || next.lamp !== undefined) && mood.look === 'workshop' && next.look === undefined) next = { ...next, look: 'living' };
     if (next.look !== undefined && next.look !== mood.look) track('scene_mood_changed', { setting: 'look', value: next.look });
-    if (next.time !== undefined && next.time !== mood.time) track('scene_mood_changed', { setting: 'time', value: next.time });
+    if (commit && next.hour !== undefined) track('scene_mood_changed', { setting: 'time', value: clockTime(next.hour) });
+    if (next.lamp !== undefined && next.lamp !== mood.lamp) track('scene_mood_changed', { setting: 'lamp', value: next.lamp });
     if (next.sounds !== undefined && next.sounds !== mood.sounds) track('scene_mood_changed', { setting: 'sound', value: String(next.sounds) });
     if (next.flat !== undefined && next.flat !== mood.flat) track('scene_mood_changed', { setting: 'lens', value: next.flat ? 'flat_elevation' : 'perspective' });
     Object.assign(mood, next);
     if (next.sounds !== undefined) sounds.setEnabled(next.sounds);
     if (next.apart !== undefined) { assembly.explode(renderState.wardrobeGroups, next.apart); resources.R.shadowMap.needsUpdate = true; }
     if (next.flat !== undefined || (next.look !== undefined && next.look !== 'workshop' && mood.flat)) elevation(mood.look === 'workshop' && mood.flat);
-    if (next.look !== undefined || next.time !== undefined || next.flat !== undefined) applyMood();
+    if (next.look !== undefined || next.hour !== undefined || next.flat !== undefined || next.lamp !== undefined) applyMood(commit);
     else if (next.sounds !== undefined) writePreferences(storage, { ...readPreferences(storage), sounds: mood.sounds });
   }
-  const control = createMoodControl({ bar: dom.$('#topright'), container: dom.$('#app'), document: doc, lifetime, docked, mood: () => mood, change, drawings: () => ports.drawings() });
-  lifetime.cleanup(() => control.dispose());
+  /** Lights the room for the mood: daylight through its windows, its lamp, and how the boards take that light. Cheap
+   * when nothing changed; `force` after a change of mood. */
+  let lit = '';
+  function relight(force = false) {
+    const scene = ports.scene(), key = [mood.hour, mood.look, mood.lamp, renderState.buildStamp, JSON.stringify(scene.studio ?? null)].join('|');
+    if (!force && key === lit) return;
+    lit = key;
+    const time = timeAt(mood.hour);
+    if (mood.look === 'workshop') {
+      resources.lighting.set(time.light); resources.lighting.setLamp(null); resources.lighting.setBoards(0, 1);
+      return;
+    }
+    const room = roomLighting({ time, lamp: mood.lamp }, scene.studio, ports.camera.sceneBox());
+    resources.lighting.set(room.light); resources.lighting.setLamp(room.lamp); resources.lighting.setBoards(room.boardTint, room.boardExposure);
+    resources.R.shadowMap.needsUpdate = true;
+  }
+  const control = createMoodControl({ menuAnchor: dom.$('#fitchip'), container: dom.$('#app'), document: doc, lifetime, docked, mood: () => mood,
+    change, drawings: () => ports.drawings(), closeMenu: () => ports.closeMenu() });
+  const dial = createDayDial({ bar: dom.$('#topright'), container: dom.$('#app'), document: doc, lifetime, view, toolbar: () => dom.$('#toolbar'),
+    mood: () => mood, change, now: () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } });
+  lifetime.cleanup(() => { control.dispose(); dial.dispose(); });
   const reveal = createReveal({ container: dom.$('#app'), document: doc, lifetime, docked,
-    night: () => { track('fit_reveal_action_clicked', { action: 'see_at_night' }); change({ time: 'night', look: mood.look === 'workshop' ? 'living' : mood.look }); },
+    night: () => { track('fit_reveal_action_clicked', { action: 'see_at_night' }); change({ hour: NAMED_HOURS.night!, look: mood.look === 'workshop' ? 'living' : mood.look }); },
     workshop: () => { track('fit_reveal_action_clicked', { action: 'workshop' }); change({ look: 'workshop' }); },
     autoDesign: () => {
       track('fit_reveal_action_clicked', { action: 'adjust_layout' });
@@ -214,7 +242,8 @@ export function mountExperience(ports: ExperiencePorts) {
       lens.fit(box.x, box.z, Math.max(box.w, box.d));
       if (mood.apart) { assembly.explode(renderState.wardrobeGroups, mood.apart); resources.R.shadowMap.needsUpdate = true; }
     }
-    lamps.sync(now.wardrobes, timeOfDay(mood.time).lamps && mood.look !== 'workshop');
+    lamps.sync(now.wardrobes, timeAt(mood.hour).lamps && mood.look !== 'workshop');
+    relight();
     looks.frame();
     lens.frame(camera, cameraState.tgt, dt, reduced());
     framing.frame(camera, dt);
@@ -252,10 +281,10 @@ export function mountExperience(ports: ExperiencePorts) {
     /** Draws the scene as it is (no look, wardrobes together) while `fn` runs: captures for images and previews. */
     neutral<T>(fn: () => T): T {
       assembly.finish(); assembly.explode(renderState.wardrobeGroups, 0); looks.suspend(); lens.hide(true); lamps.hide(true);
-      resources.lighting.set(timeOfDay('midday').light);
+      resources.lighting.set(timeOfDay('midday').light); resources.lighting.setLamp(null); resources.lighting.setBoards(0, 1);
       try { return fn(); } finally {
         looks.resume(); lens.hide(false); lamps.hide(false);
-        resources.lighting.set(timeOfDay(mood.time).light);
+        relight(true);
         if (mood.apart) assembly.explode(renderState.wardrobeGroups, mood.apart);
       }
     },

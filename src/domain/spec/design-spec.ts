@@ -62,6 +62,9 @@ export interface SpecWardrobe {
   readonly for?: Readonly<Record<string, number>> | undefined;
   /** Plan its fittings with Auto design; on by default when `for` is given. */
   readonly autoDesign?: boolean | undefined;
+  /** Its front as drawn (domain/sketch): boards, what each space holds and how it closes. Built instead of Auto design;
+   * its doors follow the spaces, keeping `fronts`' style, overlay and reveal. */
+  readonly layout?: import('../sketch/sketch').SketchNode | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
   /** Its fronts: style, overlay, reveal and per-opening settings (FRONT_STYLES, FRONT_OVERLAYS, FRONT_REVEALS_MM). */

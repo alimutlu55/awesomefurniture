@@ -3,6 +3,7 @@
 type RoomSurface = Readonly<Pick<ReturnType<typeof import('../room-wiring').createRoomWiring>['surface'], 'grab' | 'move' | 'end' | 'dragging'>>;
 /** Pull-to-array on a selected kitchen unit: a long press on it, then a slide, pulls out copies. */
 /** The camera under the fingers: a pinch zooms about the point between them; a drag near the edge moves the view on. */
+type DoorMode = ReturnType<typeof import('../door-mode').createDoorMode>;
 type TouchCamera = Readonly<Pick<ReturnType<typeof import('../touch-camera').createTouchCamera>, 'pinch' | 'turn' | 'release' | 'followEdge' | 'stopFollowing'>>;
 type KitchenArray = Readonly<Pick<ReturnType<typeof import('../kitchen-array-gesture').createKitchenArrayGesture>, 'active' | 'move' | 'end' | 'holdStart' | 'holdMoved' | 'holdCancel'>>;
 
@@ -31,6 +32,10 @@ readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;
 /** Make, while it is open: nothing is dragged, and a tap picks one of its parts. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').createMakeView>, 'active' | 'pick'>>;
+/** Picking pieces for a finish (piece-picker.ts): nothing is dragged, and a tap picks the piece under it. */
+readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
+/** Placing doors (door-mode.ts): a press on the piece's front drags over its spaces; a tap off it ends placing. */
+readonly doors?: Readonly<Pick<DoorMode, 'grab' | 'dragging' | 'move' | 'end' | 'cancel' | 'tapOff'>>;
 }
 
 export interface BindCanvasPointermovePorts {
@@ -48,6 +53,10 @@ readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;
 /** Make, while it is open: nothing is dragged, and a tap picks one of its parts. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').createMakeView>, 'active' | 'pick'>>;
+/** Picking pieces for a finish (piece-picker.ts): nothing is dragged, and a tap picks the piece under it. */
+readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
+/** Placing doors (door-mode.ts): a press on the piece's front drags over its spaces; a tap off it ends placing. */
+readonly doors?: Readonly<Pick<DoorMode, 'grab' | 'dragging' | 'move' | 'end' | 'cancel' | 'tapOff'>>;
 }
 
 export interface BindCanvasPointerupPorts {
@@ -62,6 +71,10 @@ readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;
 /** Make, while it is open: nothing is dragged, and a tap picks one of its parts. */
 readonly make?: Readonly<Pick<ReturnType<typeof import('../../make/make-view').createMakeView>, 'active' | 'pick'>>;
+/** Picking pieces for a finish (piece-picker.ts): nothing is dragged, and a tap picks the piece under it. */
+readonly picker?: Readonly<Pick<ReturnType<typeof import('../piece-picker').createPiecePicker>, 'active' | 'tap'>>;
+/** Placing doors (door-mode.ts): a press on the piece's front drags over its spaces; a tap off it ends placing. */
+readonly doors?: Readonly<Pick<DoorMode, 'grab' | 'dragging' | 'move' | 'end' | 'cancel' | 'tapOff'>>;
 }
 
 export interface BindCanvasPointercancelPorts {
@@ -73,6 +86,7 @@ readonly resources: Pick<ReturnType<typeof import('../../viewport/viewport-resou
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
 readonly room?: RoomSurface;
 readonly kitchenArray?: KitchenArray;
+readonly doors?: Readonly<Pick<DoorMode, 'cancel'>>;
 }
 
 export interface BindCanvasLostpointercapturePorts extends BindCanvasPointercancelPorts {}

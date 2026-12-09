@@ -1,0 +1,131 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { cabinetDoorLeaves, cabinetDoors } from '../../src/domain/wardrobe/door-layout';
+import { joinableSides } from '../../src/domain/wardrobe/door-shaping';
+import { frontsProblems, leafKey, savedFronts } from '../../src/domain/wardrobe/front-styles';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProject } from '../../src/domain/project/project';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { alone } from './rule-fixtures';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+
+/** Doors shaped by the person (door-groups.ts, door-shaping.ts): a door over several spaces, separated again, taken
+ * off and put back, on a piece like the one reported: two bays of four spaces, three fixed shelves in each. */
+
+const widths = (s: EditorState) => createWardrobeGeometry(() => s).widths();
+function grid(doors: EditorState['doors'] = 'hinged'): EditorState {
+  const s: EditorState = { ...createEditorState(), w: 100, h: 140, d: 40, n: 2, doors };
+  const ws = widths(s);
+  s.dividers = [0, 1].flatMap(i => [30, 62, 94].map(y => ({ i, orientation: 'horizontal' as const, x0: 0, x1: ws[i]!, y })));
+  return s;
+}
+/** Each door as its spaces: "bay.row+bay.row…: leaves". */
+const doors = (s: EditorState) => cabinetDoors(s, widths(s)).filter(d => d.of > 0)
+  .map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+') + ': ' + d.of);
+const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+const reload = (s: EditorState) => projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene(s)))))!.wardrobes[0]!.state;
+
+test('a piece saved with doors keeps one door per space: nothing it had changes', () => {
+  assert.deepEqual(doors(grid()), ['0.0: 1', '0.1: 1', '0.2: 1', '0.3: 1', '1.0: 1', '1.1: 1', '1.2: 1', '1.3: 1']);
+});
+
+test('a door joins the one above, below and beside it, over fixed shelves and the partition, one undo step each', () => {
+  const s = grid();
+  let steps = 0;
+  const c = createDesignCommands(() => s, { checkpoint: () => { steps++; } });
+  assert.deepEqual(joinableSides(s, widths(s), '0.0.0'), ['up', 'right'], 'the bottom-left door: nothing below or to its left');
+  assert.equal(c.joinDoor('0.0.0', 'up'), '0.0.0');
+  assert.equal(steps, 1);
+  assert.equal(c.joinDoor('0.2.0', 'down'), '0.0.0', 'joined from above: the door is named by its lowest space');
+  assert.equal(c.joinDoor('0.3.0', 'down'), '0.0.0');
+  assert.deepEqual(doors(s).slice(0, 1), ['0.0+0.1+0.2+0.3: 1'], 'one tall door over the whole bay');
+  assert.deepEqual(joinableSides(s, widths(s), '0.0.0'), [], 'the bay beside is four doors, not one as tall');
+  steps = 0;
+  assert.equal(c.joinDoor('0.0.0', 'right'), null, 'refused');
+  assert.equal(steps, 0, 'a refused join is no undo step');
+  for (const row of [0, 1, 2]) c.joinDoor(leafKey(1, row, 0), 'up');
+  assert.deepEqual(doors(s), ['0.0+0.1+0.2+0.3: 1', '1.0+1.1+1.2+1.3: 1'], 'two tall doors');
+  assert.equal(c.joinDoor('1.0.0', 'left'), '0.0.0');
+  assert.deepEqual(doors(s), ['0.0+0.1+0.2+0.3+1.0+1.1+1.2+1.3: 2'], 'one door across both bays: two leaves, none wider than a hinge carries');
+  const [a, b] = cabinetDoorLeaves(s, widths(s));
+  assert.deepEqual([a!.hinge, b!.hinge], ['left', 'right'], 'the pair hinges outward');
+  assert.deepEqual(frontsProblems(savedFronts(s.fronts)!), []);
+  assert.deepEqual(doors(reload(s)), doors(s), 'saved and loaded');
+});
+
+test('a door keeps its look when joined; separated, each space gets its own door in that look', () => {
+  const s = grid(), c = createDesignCommands(() => s);
+  c.flipLeafHinge('0.1.0');
+  s.fronts = { ...s.fronts, leaves: { ...s.fronts!.leaves, '0.1': { ...s.fronts!.leaves!['0.1'], hingeKind: 'wide' } } };
+  assert.equal(c.joinDoor('0.1.0', 'down'), '0.0.0');
+  const [joined] = cabinetDoorLeaves(s, widths(s));
+  assert.deepEqual([joined!.hinge, joined!.hingeKind, joined!.y0 < 40, joined!.y1 > 60], ['right', 'wide', true, true]);
+  assert.equal(c.separateDoors('0.0.0'), '0.0.0');
+  assert.deepEqual(doors(s).slice(0, 2), ['0.0: 1', '0.1: 1']);
+  assert.deepEqual(cabinetDoorLeaves(s, widths(s)).slice(0, 2).map(l => l.hingeKind), ['wide', 'wide']);
+  assert.equal(c.separateDoors('0.0.0'), null, 'one space: nothing to separate');
+});
+
+test('a door is taken off and put back; with none left the piece has no doors, and one put on adds only that one', () => {
+  const s = grid(), c = createDesignCommands(() => s);
+  assert.ok(c.setOpeningLeaves('0.2.0', 0), 'No door, from the Doors menu');
+  assert.deepEqual(doors(s).length, 7);
+  for (const d of cabinetDoors(s, widths(s)).filter(d => d.of > 0)) c.takeDoorOff(leafKey(d.bay, d.row, 0));
+  assert.equal(s.doors, 'none', 'no door left: the piece has none');
+  assert.equal(c.putDoorOn('1.3'), '1.3.0');
+  assert.equal(s.doors, 'hinged');
+  assert.deepEqual(doors(s), ['1.3: 1'], 'only the door put on');
+  assert.equal(c.putDoorOn('1.3'), null, 'a space with a door gets no second one');
+  assert.deepEqual(doors(reload(s)), ['1.3: 1'], 'saved and loaded');
+});
+
+test('a piece without doors gets one door where it is put, and the rest stay open', () => {
+  const s = grid('none'), c = createDesignCommands(() => s);
+  assert.deepEqual(doors(s), []);
+  assert.equal(c.putDoorOn('0.0'), '0.0.0');
+  assert.equal(c.putDoorOn('0.1'), '0.1.0');
+  assert.deepEqual(doors(s), ['0.0: 1', '0.1: 1']);
+  assert.equal(c.joinDoor('0.0.0', 'up'), '0.0.0');
+  assert.equal(c.joinDoor('0.0.0', 'up'), '0.0.0', 'and stretched over the open space above it');
+  assert.deepEqual(doors(s), ['0.0+0.1+0.2: 1']);
+  assert.equal(s.fronts?.openByDefault, true);
+  assert.deepEqual(frontsProblems(savedFronts(s.fronts)!), []);
+});
+
+test('a piece put on doors from the panel gets them on every space again', () => {
+  const s = grid('none'), c = createDesignCommands(() => s);
+  c.putDoorOn('0.0');
+  c.takeDoorOff('0.0.0');
+  assert.equal(s.doors, 'none');
+  c.setDoors('hinged');
+  assert.equal(doors(s).length, 8);
+});
+
+test('joins too big to hang are refused with the reason', () => {
+  const s: EditorState = { ...createEditorState(), w: 260, h: 230, d: 60, n: 2, doors: 'hinged' };
+  const reported: string[] = [], c = createDesignCommands(() => s, { report: (m: string) => reported.push(m) } as never);
+  assert.equal(c.joinDoor('0.0.0', 'right'), null);
+  assert.match(reported.join(' '), /leaves of at most 60 cm/);
+});
+
+test('joined doors are buildable as set out, in every joint system', () => {
+  const s = grid(), c = createDesignCommands(() => s);
+  for (const row of [0, 1, 2]) { c.joinDoor(leafKey(0, row, 0), 'up'); }
+  c.joinDoor('1.1.0', 'up');
+  for (const joints of JOINT_SYSTEMS) {
+    const mp = makePiece(alone({ ...s, construction: { joints, back: joints === 'cam' ? 'grooved' : 'nailed' } }), 1)!;
+    assert.deepEqual(verifyPiece(mp).map(d => d.kind + ': ' + d.what), [], joints);
+  }
+});
+
+test('fronts with a join or open spaces are checked like any other', () => {
+  assert.deepEqual(frontsProblems({ openByDefault: true, leaves: { '0.0': { leaves: 1, join: ['up', 'right'] } } }), []);
+  assert.equal(frontsProblems({ leaves: { '0.0.1': { join: ['up'] } } }).length, 1, 'a join on one leaf');
+  assert.equal(frontsProblems({ leaves: { '0.0': { join: ['down' as never] } } }).length, 1, 'down is the neighbour\'s up');
+});

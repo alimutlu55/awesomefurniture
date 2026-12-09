@@ -31,6 +31,41 @@ export const TIMES_OF_DAY = [
 export type TimeOfDayId = typeof TIMES_OF_DAY[number]['id'];
 export const timeOfDay = (id: string): TimeOfDay => (TIMES_OF_DAY as readonly TimeOfDay[]).find(t => t.id === id) ?? TIMES_OF_DAY[0];
 
+/** A moment of the day dial: the time of day at `hour`, blended from TIMES_OF_DAY. */
+export interface HourOfDay extends TimeOfDay { readonly hour: number }
+const mixColour = (a: number, b: number, t: number) => {
+  const c = (x: number, s: number) => (x >> s) & 255, m = (s: number) => Math.round(c(a, s) + (c(b, s) - c(a, s)) * t);
+  return (m(16) << 16) | (m(8) << 8) | m(0);
+};
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const pair = (a: readonly [number, number], b: readonly [number, number], t: number) => [mixColour(a[0], b[0], t), lerp(a[1], b[1], t)] as const;
+/** Two lights blended, `t` towards the second: colours in sRGB, strengths and the sun's direction linearly. */
+export function mixLight(a: LightSetting, b: LightSetting, t: number): LightSetting {
+  return {
+    direction: [lerp(a.direction[0], b.direction[0], t), lerp(a.direction[1], b.direction[1], t), lerp(a.direction[2], b.direction[2], t)],
+    sun: pair(a.sun, b.sun, t), fill: pair(a.fill, b.fill, t), ambient: pair(a.ambient, b.ambient, t),
+    sky: [mixColour(a.sky[0], b.sky[0], t), mixColour(a.sky[1], b.sky[1], t), lerp(a.sky[2], b.sky[2], t)],
+  };
+}
+const [MIDDAY, MORNING, GOLDEN, NIGHT] = TIMES_OF_DAY as readonly TimeOfDay[] as [TimeOfDay, TimeOfDay, TimeOfDay, TimeOfDay];
+const blend = (a: TimeOfDay, b: TimeOfDay, t: number) => ({ light: mixLight(a.light, b.light, t), env: lerp(a.env, b.env, t), emissive: lerp(a.emissive, b.emissive, t) });
+/** The day's lights at their hours: dawn and dusk are halfway to night, the afternoon on its way to sunset. */
+const DAY_KEYS: readonly (readonly [number, Pick<TimeOfDay, 'light' | 'env' | 'emissive'>])[] = [
+  [6, blend(MORNING, NIGHT, .45)], [8.5, MORNING], [12.5, MIDDAY], [16, blend(MIDDAY, GOLDEN, .35)], [19, GOLDEN],
+  [20.5, blend(GOLDEN, NIGHT, .6)], [22, NIGHT], [23, NIGHT],
+];
+/** The hour as the dial shows it, 24-hour clock: 19.75 is 19:45. */
+export const clockTime = (hour: number) => `${Math.floor(hour)}:${String(Math.round((hour % 1) * 60) % 60).padStart(2, '0')}`;
+/** The time of day at any hour of the dial (6 to 23), blended between its neighbours. Its `id` is the nearest named time,
+ * for what follows a named time (the backdrop, the wardrobes' own lights at night). Pure. */
+export function timeAt(hour: number): HourOfDay {
+  const h = Math.min(23, Math.max(6, Number.isFinite(hour) ? hour : 12.5)), after = DAY_KEYS.findIndex(([k]) => k > h), i = after < 0 ? DAY_KEYS.length - 1 : Math.max(0, after - 1);
+  const [h0, a] = DAY_KEYS[i]!, [h1, b] = DAY_KEYS[Math.min(i + 1, DAY_KEYS.length - 1)]!, t = h1 > h0 ? Math.min(1, Math.max(0, (h - h0) / (h1 - h0))) : 0;
+  const id = h >= 20.5 ? 'night' : h >= 17.5 ? 'golden' : h < 10.5 ? 'morning' : 'midday';
+  return { id, name: clockTime(h), hint: '', hour: h, light: t ? mixLight(a.light, b.light, t) : a.light, env: lerp(a.env, b.env, t),
+    emissive: lerp(a.emissive, b.emissive, t), lamps: h >= 20.5 };
+}
+
 /** Where a wardrobe's lights go: one warm strip under the top of each section, at the front. Centimetres, in the
  * wardrobe's own frame (x across from its middle, y up from its foot, z out from its middle). Pure. */
 export function lampSpots(cabinet: Pick<EditorCabinet, 'state'>): { x: number; y: number; z: number; width: number }[] {

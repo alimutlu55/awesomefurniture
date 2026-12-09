@@ -1,5 +1,6 @@
 import { cargoFittedAt } from '../../domain/make/cargo-installation';
 import * as THREE from 'three';
+import { isSlidingStage, slidingFilm, type SlidingStage } from '../../domain/make/sliding-film';
 import type { MakePiece } from '../../domain/make/make-parts';
 import { hardwareStagingLayout, lyingDir, lyingPoint, type Staged } from '../../domain/make/make-staging';
 import { drawerBoardOffset, drawerPose, drawerRunnerForBoard, runnerTravel } from '../../domain/make/drawer-installation';
@@ -223,7 +224,32 @@ export function planShots(camera: DirectorCamera, piece: MakePiece, tl: Timeline
       shot(until - .05, points, az, el, 1.2);
     });
   }
+  function slidingShots(s: (typeof tl.steps)[number], stage: SlidingStage) {
+    const assembly = piece.sliding!, count = assembly.leaves.length;
+    const time = (p: number) => s.place[0] + (s.place[1] - s.place[0]) * p;
+    const show = (p: number, points: THREE.Vector3[], elevation: number) => shot(time(p), points, facing + .43, elevation, 1.12);
+    if (stage === 'sliding-tracks') {
+      const track = (y: number) => corners([0, y - 10, d - 16], [w, y + 10, d + 25]).map(half);
+      for (const p of [.08, .43]) show(p, track(assembly.opening.top), -.32);
+      for (const p of [.54, .97]) show(p, track(assembly.opening.floor), .47);
+      return;
+    }
+    const full = corners([0, floor, 0], [w, piece.size.h, d + 7]).map(half);
+    if (stage === 'sliding-test') { show(.06, full, .25); show(.98, full, .25); return; }
+    const order = stage === 'sliding-hang' ? [...assembly.leaves].sort((a, b) => b.track - a.track || a.index - b.index) : assembly.leaves;
+    order.forEach((leaf, i) => {
+      for (const f of [.12, .43, .69, .94]) {
+        const p = (i + f) / count, state = slidingFilm(assembly, stage, p, floor).leaves[leaf.index]!;
+        const box = corners([leaf.x0 - 5, leaf.y0 - 9, leaf.z - 6], [leaf.x1 + 5, leaf.y1 + 9, leaf.z + 6]);
+        if (stage === 'sliding-adjust') show(p, around([state.pose.at[0], assembly.setup.system.carriage === 'top' ? leaf.y1 : leaf.y0, leaf.z], 32), .36);
+        else if (stage === 'sliding-hang' && f === .69) show(p, around(state.pose.at, (leaf.x1 - leaf.x0) * .55), -.18);
+        else show(p, box.map(v => half(posePoint(state.pose, v as unknown as Vec3))), stage === 'sliding-leaves' ? .96 : .34);
+      }
+    });
+  }
   tl.steps.forEach((s, k) => {
+    const stage = piece.steps[k]!.stage;
+    if (piece.sliding && isSlidingStage(stage)) { slidingShots(s, stage); return; }
     const step = piece.steps[k]!, boxStep = BOX_STAGES.has(step.stage), runnerStep = step.stage === 'drawer-runners' && !hasCargo && !!piece.drawers?.length;
     // What is already built that a shot shows with this step's boards: the piece so far, or the drawer boxes so far.
     const before = all.filter(i => tl.boardStep[i]! < k && (!boxStep || boxBoards.has(i)));

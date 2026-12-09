@@ -2,7 +2,7 @@ import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.
 import { cabinetDoorLeaves, leafGlass } from '../../domain/wardrobe/door-layout';
 import { leafKey, madeStyle } from '../../domain/wardrobe/front-styles';
 import { hinge, hingeFor, hingesFor, hingeStations } from '../../domain/wardrobe/hinges';
-import { handleLabel, handlePlacement, resolveHandle } from '../../domain/wardrobe/handles';
+import { handleLabel, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { decorBadge, getDecor } from '../../domain/materials/decor-catalog';
 import { mm } from '../../domain/drawings/drawing';
@@ -11,6 +11,7 @@ import { cornerFaceWidths } from '../../domain/drawings/corner-widths';
 import { pieceBoards } from '../../domain/drawings/unit-detail';
 import { placePieces, type DrawingInput, type PlacedPiece } from '../../domain/drawings/room-pieces';
 import { makePlacedPiece } from '../../domain/make/make-parts';
+import { analyzeFrontClearance } from '../../domain/wardrobe/front-clearance';
 import { RULES } from '../../domain/drawings/manufacturing-rules/index';
 
 /** One door leaf's facts, as the hardware list and the rules have them. Millimetres, except `hinges.at` and the drawing's
@@ -44,10 +45,13 @@ export function doorFacts(input: DrawingInput, wardrobe: number, key: string): D
   if (!leaf || !front) return null;
   const boards = pieceBoards(p, pieces), index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
   const height = (board ? board.y1 : front.y1) - front.y0, materials = resolveMaterials(d);
-  const kind = hinge(hingeFor(front, d, front.glass ?? leafGlass(d, leaf), p.sides)), handle = resolveHandle(materials), made = madeStyle({ ...d, materials }, leaf.decorId);
+  const kind = hinge(hingeFor(front, d, front.glass ?? leafGlass(d, leaf), p.sides)), handle = resolveLeafHandle(materials, leaf.handle), made = madeStyle({ ...d, materials }, leaf.decorId, leaf.style);
   const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle);
   const findings = RULES.flatMap(rule => rule(input, pieces)).filter(f => f.at?.mark === p.mark && f.at.board === index);
-  const worst = findings.find(f => f.severity === 'critical') ?? findings[0];
+  const madePiece = index >= 0 ? makePlacedPiece(p, pieces) : null;
+  const clearance = madePiece ? analyzeFrontClearance(madePiece).blocked.find(b => b.blockedByDoor === index) : undefined;
+  const worst = findings.find(f => f.severity === 'critical') ?? findings[0]
+    ?? (clearance ? { severity: 'warning' as const, rule: clearance.summary, fix: clearance.fix } : undefined);
   return {
     key, width: mm(front.x1 - front.x0), height: mm(height), thickness: board ? Math.round(board.cut.thickness * 10) : 0,
     decor: decorBadge(getDecor(leaf.decorId ?? materials.frontDecorId)),

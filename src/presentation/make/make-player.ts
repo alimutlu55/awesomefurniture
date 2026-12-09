@@ -1,3 +1,4 @@
+import { slidingFilm } from '../../domain/make/sliding-film';
 import { cargoFittedAt } from '../../domain/make/cargo-installation';
 import { assemblyTargets } from './assembly-targets';
 import { drawerPose, runnerTravel } from '../../domain/make/drawer-installation';
@@ -31,6 +32,7 @@ export function createMakePlayer() {
       piece = next; floor = at; tl = assemblyTimeline(next, { lying }); staged = stagingLayout(next, floor, tl.raise ? next.size.h : 0);
       t = Math.min(t, tl.duration); playing = false; rate = 1; stopAt = null;
     },
+    get piece() { return piece; },
     get timeline() { return tl; },
     get staged() { return staged; },
     get time() { return t; },
@@ -88,6 +90,8 @@ export function createMakePlayer() {
       if (!piece || !tl) return null;
       const line = tl, ph = head(), fittings = piece.fittings;
       return {
+        ...(piece.pax ? { pax: { chapter: ph.step, progress: ph.place } } : {}),
+        ...(piece.sliding ? { sliding: slidingFilm(piece.sliding, piece.steps[ph.step]!.stage, ph.place, floor) } : {}),
         arrive: board => arrivalAt(line, ph, board),
         stage: board => staged[board]!,
         now: board => line.boardStep[board] === ph.step,
@@ -103,7 +107,7 @@ export function createMakePlayer() {
         pull: board => runnerTravel(piece!, line, ph, board),
         mat: matShown(piece, line, ph) ? matArea(piece, floor) : null,
         // While the carcass lies down, what is looked at on it lies down with it.
-        targets: assemblyTargets(piece, line, ph).map(target => ({ ...target, at: tipPoint(piece!.size.d, lyingAt(line, ph.t), target.at, floor) })),
+        targets: assemblyTargets(piece, line, ph, floor).map(target => ({ ...target, at: tipPoint(piece!.size.d, lyingAt(line, ph.t), target.at, floor) })),
         tip: lyingAt(line, ph.t),
       };
     },

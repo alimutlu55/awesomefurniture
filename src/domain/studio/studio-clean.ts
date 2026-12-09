@@ -2,10 +2,12 @@
  * Makes a room buildable again when its stored shapes carry points that are one point in fact (two corners the
  * same place, from rounding in an old edit). A point that meets its neighbour adds no edge, so it goes; an outline
  * left with fewer than three corners is no outline at all, and a ceiling left with no underside is dropped. Nothing
- * else changes, so a room that was already valid comes back exactly as it was.
+ * else changes, so a room that was already valid comes back exactly as it was. Doors and windows a shape was drawn
+ * through, before openings had to fit their wall's shape, are put back inside it (`fitOpenings`, opening-fit.ts).
  */
 import { COINCIDENT, type BoundaryPoint } from '../geometry/boundary';
 import type { Studio, StudioCeiling, StudioWall } from './studio';
+import { fitOpenings } from './opening-fit';
 
 const near = (a: BoundaryPoint, b: BoundaryPoint) => Math.hypot(a.t - b.t, a.y - b.y) <= COINCIDENT;
 
@@ -54,5 +56,5 @@ export function cleanStudio(studio: Studio): Studio {
   const ceilings = studio.ceilings?.flatMap(c => { const k = cleanCeiling(c); return k ? [k] : []; });
   const changed = walls.some((w, i) => w !== studio.walls[i]) || (ceilings !== undefined && (ceilings.length !== studio.ceilings!.length
     || ceilings.some((c, i) => c !== studio.ceilings![i])));
-  return changed ? { ...studio, walls, ...(ceilings ? { ceilings } : {}) } : studio;
+  return fitOpenings(changed ? { ...studio, walls, ...(ceilings ? { ceilings } : {}) } : studio);
 }

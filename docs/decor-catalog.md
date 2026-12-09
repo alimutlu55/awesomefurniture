@@ -12,6 +12,22 @@ The old `fin`/`finish` fields remain for version-1 document/pricing compatibilit
 exists it owns the appearance. Per-fitting legacy finish overrides also resolve through the catalog.
 Changing a SKU is a normal undoable command and triggers the existing render/autosave workflow.
 
+## The wider collection
+
+`src/domain/materials/decor-collection.ts` adds 118 Egger decors (woodgrains across ST9 to ST40 Feelwood, unicolors
+in ST9, ST7 and PerfectSense Matt (PM), stones, textiles and brushed metals) and 25 Kronospan Kronodesign decors
+(Standard and Contempo woodgrains, Tessea textiles, Bureau Structure colours). Each code, structure and name was checked
+on 2026-11-29 against the decor's own page on egger.com or kronospan.com; codes whose pages no longer exist were left
+out rather than guessed. Every row is `[code, structure, name, hex]`, where `hex` is the mean sRGB of the official scan.
+Structures carry the manufacturer's own name and a roughness (`STRUCTURES`). PM rows are lacquered MDF and only they say
+anti-fingerprint. Stones and metals are fronts only, as in the library; stones also become 38 mm worktops and 12 mm
+backsplashes through `decor-catalog.ts`. The scans and their source URLs are in `public/textures/decors/README.md`.
+Woods filter into light or dark by the scan's luminance (`material-browser.ts`); search finds brand, code and structure
+(`egger st10`, `H1145`, `kronospan`). `tests/architecture/decor-collection.test.ts` checks every scan exists and is listed.
+
+Not covered: Swiss Krono, Pfleiderer, Fenix and Cleaf beyond what was already in the library, Egger's TM (PerfectSense
+Matt Omnipore) variants, and physical repeat sizes of Egger scans other than the 2311 × 1300 mm full-board images.
+
 ## Sources and stock specification
 
 Manufacturer decor names and surface structures were checked on 2026-10-22:
@@ -51,8 +67,29 @@ highlights are bounded to prevent matte black becoming grey or woodgrain becomin
 hardware lighting keep their existing photographic rendering. Carcass backs and plinths share the same
 board reflectance; artificial per-part color multipliers have been removed.
 
-The picker uses three compact cards per row. Edge-banding specifications remain in the manufacturing
-schedule and locked prompt, while the cards show only the sample, decor name and manufacturer code.
+The Finish panel (More › Finish, `presentation/editor/material-panel.ts`) holds the piece's boards only: Fronts, Inside
+(the carcass; drawer interiors and back panels follow it unless set under More), and Worktop on units that sit under one
+(base units, fillers, end panels; a tall or wall unit has none). Each tile shows that part's finish and its name. Below
+it, large real samples (the scan, code with structure, and name) are grouped by type (White & grey, Light wood, Dark
+wood, Colours, Stone, Textile...; every family of `material-browser.ts`) in a grid of three, six per type until its count
+opens the rest. The magnifier opens one search across every family in the title row, in the title's place, with Cancel to close it (a
+second tap never closes it). Inside starts with "Same as fronts" (the fronts' decor, when a carcass
+can take it); Worktop ends with the backsplash. A choice changes that part only (`setOwnDecor` unlinks fronts from the
+carcass). More holds the designer palettes, drawer interiors and back panels.
+
+Doors & handles (More › Doors & handles, `presentation/editor/handles-panel.ts`, mounted by `bindings/cabinet.js`) holds
+the rest: the door choice for pieces whose doors are whole fronts, the door style, the handle as pictures (push to open
+among them), its colour as round swatches, its size, the side the doors hang, and the metal of the fittings inside. The
+leaf toolbar's Handle opens it. 
+
+A finish chosen in either panel goes on the selected piece only. Each panel's title row (its name, search, and with two or more
+pieces Select) stays at the top while the samples scroll under it. Select sits beside
+search (`piece-picker.ts`): it closes the panel, and a frosted bar takes the toolbar's place at the bottom: ×, the finish,
+how many are selected, and Apply. The selected piece is picked from the start; a tap on another piece picks it (a small
+tick on its middle, from its visible boards, kept at the edge of the view when the piece is partly out of
+it) or lets it go, and the measurements give way meanwhile. Apply gives
+the picked pieces the finish in one undo step (`paintSomePieces`); × or Escape leaves without painting. Edge-banding specifications remain in the
+manufacturing schedule and locked prompt.
 Textures share decoded images, have independent GPU ownership, and retain sampled fallbacks on load failure.
 
 The image preparation step attaches available curated swatches after the three geometry references.

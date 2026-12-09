@@ -1,4 +1,5 @@
 import type { CreditCurrency } from '../credits/credit-catalog';
+import type { NextStep } from '../project/next-step';
 
 /**
  * Product analytics: what is measured, and nothing that identifies a person or reveals a design. Each event is one
@@ -48,11 +49,22 @@ export interface AssemblyVisitSummary {
 export interface AnalyticsEventMap {
   // Acquisition and start-up
   editor_session_started: { entry_type: 'new' | 'wardrobe_starter' | 'kitchen_starter' | 'restored_draft' | 'restored_cloud' | 'shared_session' | 'design_hash' | 'spec_hash' | 'library';
-    utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; cloud_available: boolean };
-  editor_startup_failed: { reason: 'webgl_unavailable' | 'storage_error' | 'unknown' };
+    utm_source: string | null; utm_medium: string | null; utm_campaign: string | null; cloud_available: boolean;
+    /** This browser's visits so far, this one included, and whole days since the first and the last one (src/application/retention/visits.ts). */
+    visit_number?: number; days_since_first_visit?: number; days_since_last_visit?: number | null };
+  editor_startup_failed: {
+    reason: 'webgl_unavailable' | 'storage_error' | 'unknown';
+    webgl_status?: 'disabled' | 'software_renderer_unavailable' | 'gpu_process_unavailable' | 'context_limit' | 'unknown' | 'other_webgl_error';
+    webgl_attempts?: number; automation?: boolean; browser_family?: string; browser_major?: number | null;
+  };
   starter_design_loaded: { product: Product };
   shared_link_opened: { link_kind: 'session' | 'design_hash' | 'spec_hash'; status: 'opened' | 'invalid' };
   agent_api_invoked: { method: 'help' | 'check' | 'build' | 'link' | 'describe'; ok: boolean };
+  /** A marketing page seen; on the wardrobe designer page, a size typed and a board drawn (once each a visit), the editor opened. */
+  landing_viewed: { page: string };
+  landing_size_changed: Record<string, never>;
+  landing_sketch_drawn: Record<string, never>;
+  landing_editor_opened: { from: 'hero' | 'header'; changed_size: boolean; drew: boolean };
   // Welcome and experience
   welcome_opened: { trigger: 'initial_empty_design' | 'menu_plan_from_owned' };
   welcome_space_selected: { space_id: string; previewed_spaces_count: number };
@@ -60,11 +72,15 @@ export interface AnalyticsEventMap {
   welcome_skipped: { abandoned_at_step: 'space' | 'things'; space_id: string; time_spent_ms: number; manual?: boolean };
   fit_reveal_shown: { everything_fits: boolean; placed_count: number; missing_count: number };
   fit_reveal_action_clicked: { action: string };
-  scene_mood_changed: { setting: 'look' | 'time' | 'lens' | 'sound'; value: string };
+  scene_mood_changed: { setting: 'look' | 'time' | 'lamp' | 'lens' | 'sound'; value: string };
   // Designing
   design_first_work_committed: { time_to_first_work_ms: number; piece_count: number };
   furniture_piece_added: { product: Product; preset_id: string | null; placement: 'wall' | 'beside' | 'duplicate'; total_pieces_in_scene: number };
   kitchen_array_committed: { copies_added: number };
+  /** The sketch sheet opened: a new piece drawn from the front, or the selected one redrawn (domain/sketch). */
+  sketch_opened: { mode: 'new' | 'redraw' };
+  /** A sketch built into the scene: its bays, spaces, leaves and how long it took to draw. */
+  sketch_built: { mode: 'new' | 'redraw'; bays: number; spaces: number; leaves: number; duration_ms: number };
   wardrobe_shape_changed: { shape_kind: string; method: 'preset' | 'handle_drag' | 'numeric_input' };
   studio_room_edited: { action: string; detail_kind: string };
   // Auto design
@@ -74,7 +90,7 @@ export interface AnalyticsEventMap {
   // Make (one visit: make_opened, what happened inside it, then make_closed with the whole visit summed up)
   make_opened: { product: Product; part_count: number; finding_count: number };
   make_closed: MakeVisitSummary;
-  make_construction_changed: { setting: 'joints' | 'back' | 'edge_band_mm'; value: string };
+  make_construction_changed: { setting: 'joints' | 'back' | 'edge_band_mm' | 'shelf_thickness_mm'; value: string };
   make_export_saved: { format: MakeExportFormat; part_count: number };
   make_export_stopped: { format: MakeExportFormat; reason: 'gate_blocked' | 'not_paid' | 'piece_changed' | 'failed' };
   make_tab_viewed: { tab: 'parts' | 'hardware' | 'cutting' };
@@ -97,7 +113,7 @@ export interface AnalyticsEventMap {
   // Accounts and credits
   credit_gate_triggered: { feature: string; gate_outcome: 'free_or_pass' | 'paid_confirm_prompt' | 'insufficient_credits' | 'account_required';
     balance: number; cost: number };
-  account_sheet_opened: { trigger: 'menu' | 'credits'; initial_view: string };
+  account_sheet_opened: { trigger: 'menu' | 'credits' | 'keep_work'; initial_view: string };
   account_auth_submitted: { method: string; outcome: 'success' | 'otp_sent' | 'error'; error_code: string | null };
   guest_work_handover_decided: { decision: 'adopted' | 'declined'; outcome: 'success' | 'failed' };
   wallet_opened: { trigger: 'menu' | 'insufficient_credits' | 'checkout_return'; needed_feature: string | null; balance: number };
@@ -107,6 +123,21 @@ export interface AnalyticsEventMap {
   // Your designs and sharing
   design_library_action: { action: 'opened_library' | 'created_design' | 'switched_design' | 'renamed' | 'duplicated' | 'deleted'; local_only: boolean };
   design_shared: { product_mix: 'wardrobe' | 'kitchen' | 'both' | 'empty'; piece_count: number };
+  // Coming back
+  /** One visit summed up, sent again whenever the page is hidden (the latest per tab counts): docs/retention.md. */
+  editor_session_summary: {
+    visit_number: number; duration_s: number; stage: 'opened' | 'edited' | 'explored' | 'realized'; edited: boolean; pieces_added: number;
+    used_make: boolean; used_auto_design: boolean; used_ai_image: boolean; used_drawings: boolean; used_studio: boolean;
+    used_catalog: boolean; used_library: boolean; used_share: boolean; used_account: boolean;
+    low_pieces: number; mid_pieces: number; tall_pieces: number; kitchen_units: number; shaped_pieces: number };
+  /** The return card: someone came back to a design with work in it. */
+  return_card_shown: { next_step: NextStep; keep_safe: boolean;
+    days_away: number; visit_number: number };
+  return_card_action: { action: 'next_step' | 'keep_safe' | 'not_now' | 'dismissed' | 'replaced';
+    next_step: NextStep; keep_safe: boolean; elapsed_ms: number };
+  /** A guest's first offer to keep their work in an account, in the visit they made it. */
+  keep_work_offer_shown: { worked_s: number; pieces: number };
+  keep_work_offer_action: { action: 'keep_safe' | 'not_now' | 'dismissed' | 'replaced'; elapsed_ms: number };
 }
 export type AnalyticsEventName = keyof AnalyticsEventMap;
 export type AnalyticsProperties<K extends AnalyticsEventName = AnalyticsEventName> = AnalyticsEventMap[K];
@@ -125,10 +156,12 @@ interface EventDefinition {
 export const ANALYTICS_EVENTS = {
   editor_session_started: { pillar: 'acquisition' }, editor_startup_failed: { pillar: 'acquisition' }, starter_design_loaded: { pillar: 'activation' },
   shared_link_opened: { pillar: 'acquisition' }, agent_api_invoked: { pillar: 'acquisition' },
+  landing_viewed: { pillar: 'acquisition' }, landing_size_changed: { pillar: 'acquisition' }, landing_sketch_drawn: { pillar: 'acquisition' }, landing_editor_opened: { pillar: 'acquisition' },
   welcome_opened: { pillar: 'activation' }, welcome_space_selected: { pillar: 'activation' }, welcome_built: { pillar: 'activation' },
   welcome_skipped: { pillar: 'activation' }, fit_reveal_shown: { pillar: 'activation' }, fit_reveal_action_clicked: { pillar: 'activation' },
   scene_mood_changed: { pillar: 'engagement' }, design_first_work_committed: { pillar: 'activation' },
   furniture_piece_added: { pillar: 'engagement' }, kitchen_array_committed: { pillar: 'engagement' },
+  sketch_opened: { pillar: 'engagement' }, sketch_built: { pillar: 'activation' },
   wardrobe_shape_changed: { pillar: 'engagement' }, studio_room_edited: { pillar: 'engagement' },
   auto_design_opened: { pillar: 'engagement' }, auto_design_proposals_generated: { pillar: 'engagement' },
   auto_design_proposal_applied: { pillar: 'engagement' },
@@ -146,6 +179,8 @@ export const ANALYTICS_EVENTS = {
   wallet_opened: { pillar: 'monetization' }, wallet_pack_selected: { pillar: 'monetization' },
   checkout_started: { pillar: 'monetization', server: true }, payment_settled: { pillar: 'monetization', server: true },
   design_library_action: { pillar: 'retention' }, design_shared: { pillar: 'realization', realizes: true },
+  editor_session_summary: { pillar: 'retention' }, return_card_shown: { pillar: 'retention' }, return_card_action: { pillar: 'retention' },
+  keep_work_offer_shown: { pillar: 'retention' }, keep_work_offer_action: { pillar: 'retention' },
 } as const satisfies Record<AnalyticsEventName, EventDefinition>;
 
 export const isAnalyticsEvent = (name: unknown): name is AnalyticsEventName =>

@@ -8,7 +8,12 @@ function fixture(readOnly = false) {
     let input: any, capture = false, value = 100, origin = 100, commits = 0, ticks = 0, springs = 0, focused = 0, refreshes = 0;
     const el: any = { dataset: {}, classList: { add: (s: string) => classes.add(s), remove: (s: string) => classes.delete(s), toggle: (s: string, on: boolean) => on ? classes.add(s) : classes.delete(s) },
         setAttribute: (k: string, v: string) => attrs.set(k, v), getAttribute: (k: string) => attrs.get(k), removeAttribute: (k: string) => attrs.delete(k),
-        closest: () => el, matches: () => false, focus: () => focused++, replaceChildren: (child: any) => { input = child; },
+        closest: () => el, matches: () => false, focus: () => focused++, childNodes: [{ text: '100 cm' }] as any[],
+        replaceChildren: (...children: any[]) => {
+            for (const c of el.childNodes) if (!children.includes(c)) c.parentNode = null;
+            el.childNodes = children; for (const c of children) c.parentNode = el;
+            if (children[0]?.select) input = children[0];
+        },
         ownerDocument: { createElement: () => ({ setAttribute() {}, focus() {}, select() {}, get valueAsNumber() { return Number(this.value); }, value: '' }) } };
     const layer: any = { querySelector: () => el, setPointerCapture: () => { capture = true; },
         hasPointerCapture: () => capture, releasePointerCapture: () => { capture = false; } };
@@ -75,6 +80,7 @@ test('tap and keyboard open exact entry; Enter commits once and Escape cancels',
     f.fire(f.layer, 'keydown', { key: 'Enter' }); f.input().value = '140';
     f.input().onkeydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} }); assert.equal(f.state().value, 123.4);
     assert.equal(f.state().commits, 1);
+    assert.deepEqual(f.el.childNodes, [{ text: '100 cm', parentNode: f.el }], 'the field closes and the badge shows its reading again, redrawn or not');
 });
 test('Escape drains the outstanding pointer release and click so cancellation cannot deselect the edited part', () => {
     const f = fixture(); let stopped = 0;
