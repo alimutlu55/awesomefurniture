@@ -5,7 +5,6 @@ type Target = 0 | 1;
 interface FrontState {
     geometry: string;
     travel: number;
-    blocked: boolean;
 }
 
 export const doorFrontKey = (cabinet: number, leaf: string) => `${cabinet}:door:${leaf}`;
@@ -20,19 +19,19 @@ export function createFrontMotionState() {
     let request: ReadonlyMap<string, Target> | null = null;
     const notify = () => listeners.forEach(listener => listener());
     const travel = (key: string) => fronts.get(key)?.travel ?? 0;
+    const isShut = (value: number) => value <= SHUT;
 
     function start(keys: readonly string[], target?: Target) {
         const commands = new Map<string, Target>();
         for (const key of keys) {
             const front = fronts.get(key);
             if (!front) continue;
-            const active = request?.get(key);
-            commands.set(key, target ?? (active === undefined ? (front.travel <= SHUT ? 1 : 0) : active === 1 ? 0 : 1));
-            front.blocked = false;
+            commands.set(key, target ?? (isShut(front.travel) ? 1 : 0));
         }
         if (!commands.size) return false;
-        request = commands;
-        notify();
+        if (request?.size !== commands.size || [...commands].some(([key, value]) => request?.get(key) !== value)) {
+            request = commands;
+        }
         return true;
     }
 
@@ -50,7 +49,7 @@ export function createFrontMotionState() {
             }
             for (const [key, geometry] of keys) {
                 if (fronts.get(key)?.geometry === geometry) continue;
-                fronts.set(key, { geometry, travel: 0, blocked: false });
+                fronts.set(key, { geometry, travel: 0 });
                 changed = true;
             }
             if (changed) {
@@ -63,7 +62,7 @@ export function createFrontMotionState() {
             return start([...fronts.keys()].filter(key => key.startsWith(`${cabinet}:`)), 0);
         },
         reset() {
-            for (const front of fronts.values()) Object.assign(front, { travel: 0, blocked: false });
+            for (const front of fronts.values()) front.travel = 0;
             request = null;
             resetVersion++;
             notify();
@@ -72,24 +71,16 @@ export function createFrontMotionState() {
         request: () => request,
         travel,
         update(key: string, value: number) {
-            fronts.get(key)!.travel = value;
+            const front = fronts.get(key)!;
+            const crossedShutPosition = isShut(front.travel) !== isShut(value);
+            front.travel = value;
+            if (crossedShutPosition) notify();
         },
         finish(completed: ReadonlyMap<string, Target>) {
-            if (request !== completed) return;
-            for (const [key, target] of completed) {
-                const front = fronts.get(key)!;
-                front.blocked = Math.abs(front.travel - target) > SHUT;
-            }
-            request = null;
-            notify();
+            if (request === completed) request = null;
         },
         label(key: string) {
-            const target = request?.get(key);
-            if (target !== undefined) return target ? 'Opening…' : 'Closing…';
-            const value = travel(key), action = value <= SHUT ? 'Open' : 'Close';
-            if (fronts.get(key)?.blocked) return value > SHUT && value < 1 - SHUT
-                ? `${action} (partly open, blocked)` : `${action} (blocked)`;
-            return action;
+            return isShut(travel(key)) ? 'Open' : 'Close';
         },
         subscribe(listener: () => void) {
             listeners.add(listener);

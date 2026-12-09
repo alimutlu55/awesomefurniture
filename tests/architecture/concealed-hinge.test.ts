@@ -156,8 +156,8 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   step();
   assert.ok(doorPivots.every(p => travel(p) === 0), 'opening a drawer leaves all doors where they are');
   assert.ok(frontMotion.travel(drawer) < .02, 'drawer is stopped by its closed doors');
-  assert.match(tool.label('open-drawer')!, /blocked/);
   const blockedTravel = frontMotion.travel(drawer);
+  assert.equal(tool.label('open-drawer'), blockedTravel > .0001 ? 'Close' : 'Open');
   if (blockedTravel > .0001) { toggleDrawer(); step(); }
 
   for (const door of bay0Doors) {
@@ -174,7 +174,8 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   const middle = keyOf(bay1Doors[0]!);
   frontMotion.start([middle], 1);
   step();
-  assert.match(frontMotion.label(middle), /blocked/);
+  assert.ok(frontMotion.travel(middle) < 1, 'the neighboring door cannot finish opening');
+  assert.equal(frontMotion.request(), null, 'the blocked request has finished');
   const before = doorPivots.map(travel);
   toggleDrawer();
   step(.35);
