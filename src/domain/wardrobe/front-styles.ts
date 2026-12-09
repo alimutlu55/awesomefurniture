@@ -13,6 +13,8 @@
 import type { DecorCategory } from '../materials/decor-types';
 import { decorCatalog } from '../materials/decor-catalog';
 import { HINGE_KINDS, type HingeKind } from './hinges';
+import type { HandleFinish } from '../materials/configured-materials';
+import type { HandleKind, HandleSize } from './handles';
 
 /** How a leaf sits on the carcass: what share of the side board's front edge it covers, and whether it sits inside the
  * carcass faces instead of in front of them. */
@@ -81,6 +83,13 @@ export const DEFAULT_FRONT = Object.freeze({ style: 'slab', overlay: 'full', rev
 /** The most leaves one door opening can be split into: one hinged on each side, so every leaf hangs on a board. */
 export const MAX_LEAVES = 2;
 
+/** Per-leaf handle override; absent fields follow the cabinet's handle settings. */
+export interface LeafHandleOverride {
+  readonly kind?: HandleKind | undefined;
+  readonly size?: HandleSize | undefined;
+  readonly finish?: HandleFinish | undefined;
+}
+
 /** What a person set on one door opening (`bay.row`) or on one leaf of it (`bay.row.leaf`). Absent fields follow the
  * cabinet: leaves split automatically and hinge on the side nearer the wardrobe's end. */
 export interface LeafSettings {
@@ -91,6 +100,10 @@ export interface LeafSettings {
   readonly hingeKind?: HingeKind | undefined;
   /** Its own front decor (a glass or mirror leaf among wood ones); absent: the cabinet's front decor. */
   readonly decor?: string | undefined;
+  /** Its own front style (Slab, Shaker, Profiled edge, Handle rail); absent: the cabinet's front style. */
+  readonly style?: FrontStyle | undefined;
+  /** Its own handle override (kind, size, finish, or push-to-open); absent: the cabinet's handle. */
+  readonly handle?: LeafHandleOverride | undefined;
   /** Only on an opening's key: its door carries on over the opening above it and/or to its right, across the board
    * between (door-groups.ts). */
   readonly join?: readonly DoorJoin[] | undefined;
@@ -255,11 +268,11 @@ export function resolveFronts(design: { fronts?: DesignFronts | undefined; mater
     openByDefault: !!fronts.openByDefault, ...(fronts.sliding ? { sliding: fronts.sliding } : {}) };
 }
 
-/** The style a door leaf is made in: the cabinet's, when its decor (the leaf's own, else the fronts') is one that style is
+/** The style a door leaf is made in: its own override or the cabinet's, when its decor is one that style is
  * made in; else a slab. The 3D view, the hardware list and Make all ask this, so a handle-rail door has no handle anywhere. */
 export function madeStyle(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined; frontDecorId?: string | undefined } | undefined; doors?: string | undefined },
-  decorId?: string | undefined): FrontStyleDef {
-  const style = frontStyle(resolveFronts(design).style)!, id = decorId ?? design.materials?.frontDecorId;
+  decorId?: string | undefined, styleOverride?: FrontStyle | undefined): FrontStyleDef {
+  const style = frontStyle(styleOverride ?? resolveFronts(design).style)!, id = decorId ?? design.materials?.frontDecorId;
   const decor = id === undefined ? undefined : decorCatalog.find(d => d.id === id);
   return design.doors !== 'glass' && decor && (style.decors as readonly string[]).includes(decor.category) ? style : frontStyle(DEFAULT_FRONT.style)!;
 }

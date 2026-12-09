@@ -5,6 +5,7 @@ import { PANEL } from '../wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { interiorFloorOf, RAIL_DROP } from '../wardrobe/carcass';
 import { cabinetDoorLeaves, leafGlass } from '../wardrobe/door-layout';
+import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import type { HingeKind } from '../wardrobe/hinges';
 import { fitting, hasTrait, type FrontOpening } from '../wardrobe/fittings';
@@ -34,6 +35,10 @@ export interface Front extends Box {
   readonly bay?: number | undefined;
   /** A wardrobe door: its own decor, when it has one (front-styles LeafSettings.decor). */
   readonly decorId?: string | undefined;
+  /** A wardrobe door: its own style override, when it has one (front-styles LeafSettings.style). */
+  readonly style?: FrontStyle | undefined;
+  /** A wardrobe door: its own handle override, when it has one (front-styles LeafSettings.handle). */
+  readonly handle?: LeafHandleOverride | undefined;
   /** A wardrobe door of glass or mirror (leafGlass): clamp hinges, nothing drilled. */
   readonly glass?: boolean | undefined;
   /** A sliding door leaf (opens 'slide'): its track, depth, grip and panels (sliding-doors.ts). */
@@ -156,7 +161,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
   // Wardrobe doors: each opening's leaves (cabinetDoorLeaves), single leaves hinged nearer the wardrobe's end unless set.
   const covered = !kitchen && design.doors !== 'none';
   if (covered) for (const a of cabinetDoorLeaves(design, widths)) {
-    const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}) };
+    const set = { ...(a.hingeKind ? { hingeKind: a.hingeKind } : {}), ...(a.decorId ? { decorId: a.decorId } : {}), ...(a.style ? { style: a.style } : {}), ...(a.handle ? { handle: a.handle } : {}) };
     fronts.push({ x0: a.x0, x1: a.x1, y0: a.y0, y1: a.y1, opens: 'side', hinge: a.hinge, name: 'Door', of: a.of, bay: a.bay, glass: leafGlass(design, a), ...set });
   }
   // Sliding doors: the leaves running across the whole front (sliding-doors.ts); no opening has a door of its own then.

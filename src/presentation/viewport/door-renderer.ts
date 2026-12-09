@@ -6,7 +6,7 @@ import type { EditorState } from '../../application/projects/editor-scene';
 import type { BoxBuilder, PrismBuilder } from './frame-geometry';
 import { meshBoundsIn, panelBuilder } from './frame-geometry';
 import { handleMesh } from './hardware';
-import { handlePlacement, resolveHandle } from '../../domain/wardrobe/handles';
+import { HANDLE_FINISH_DEFS, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
@@ -95,7 +95,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         const t = leafThickness(design, area), face = leafMaterial(area.decorId);
         pivot.position.set(hingeX, 0, design.d / 2 + fit.standoff + t / 2);
         // The cabinet's door style (Shaker, profiled edge, handle rail) as one mesh, in a decor it is made in; else a slab.
-        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId), shaped = styledFrontGeometry(outline, t, style);
+        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId, area.style), shaped = styledFrontGeometry(outline, t, style);
         if (shaped) {
             if (face.userData.board) boardUVs(shaped, boardSeed(hingeX, base, 0), face.userData.grainDirection, face.userData.boardMapping);
             const leafMesh = new Mesh(shaped, face);
@@ -132,9 +132,16 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             frame.position.z = .25; frame.renderOrder = 10;
             pivot.add(frame);
         }
-        // The design's handle where handlePlacement puts it (Make drills it there), in pivot space.
-        const edgeTop = top[left ? top.length - 1 : 0]!.y, handle = resolveHandle(resolveMaterials(design));
-        const pull = handleMesh(handle, edgeTop - base, hardware, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [{ x: area.x0, y: base }, { x: area.x1, y: base }, ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle);
+        // The leaf's own handle (or cabinet default) where handlePlacement puts it (Make drills it there), in pivot space.
+        const edgeTop = top[left ? top.length - 1 : 0]!.y, materials = resolveMaterials(design);
+        const handle = resolveLeafHandle(materials, area.handle);
+        const finishDef = area.handle?.finish ? HANDLE_FINISH_DEFS.find(f => f.key === area.handle!.finish) : undefined;
+        const handleMat = finishDef && area.handle!.finish !== materials.handleFinish ? (() => {
+            const m = resources.M(finishDef.colour, { roughness: .35, metalness: .72 });
+            ((group.userData.ownedMaterials ??= []) as Material[]).push(m);
+            return m;
+        })() : hardware;
+        const pull = handleMesh(handle, edgeTop - base, handleMat, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [{ x: area.x0, y: base }, { x: area.x1, y: base }, ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle);
         // A handle-rail door is its own grip: no handle.
         const mounted = pull && !(shaped && style.grip) ? pull : null;
         if (mounted) {

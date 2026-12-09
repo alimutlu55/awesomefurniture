@@ -316,7 +316,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 inspector.itemUI(true);
                 return [$('#ipurpose')];
             }
-            return leafControls(key, { selectionState, model, document });
+            return leafControls(key, { selectionState, model, document, commands });
         },
         execute: (key, trigger) => {
             if (key === 'wall-paint') {

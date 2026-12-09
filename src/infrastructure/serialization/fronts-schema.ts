@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DOOR_JOINS, FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, MAX_SLIDING_LEAVES, SLIDING_TRACKS, type DesignFronts } from '../../domain/wardrobe/front-styles';
 import { HINGES } from '../../domain/wardrobe/hinges';
+import { HANDLES, HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
 
 /**
  * A cabinet's fronts, as saved in a project and written in a design spec. The allowed values come from the front
@@ -16,6 +17,13 @@ const leaf = z.strictObject({
   hingeKind: z.enum(HINGES.map(h => h.key) as [string, ...string[]], oneOf('hinge', HINGES.map(h => h.key)))
     .describe('The hinge it hangs on: ' + HINGES.map(h => `"${h.key}" (${h.name}: ${h.use.toLowerCase()})`).join(', ')).optional(),
   decor: z.string().describe('Its own front decor id (a glass or mirror leaf among wood ones); left out, the cabinet\'s front decor').optional(),
+  style: z.enum(FRONT_STYLES.map(s => s.key) as [string, ...string[]], oneOf('front style', FRONT_STYLES.map(s => s.key)))
+    .describe('Its own front style; left out, the cabinet\'s front style').optional(),
+  handle: z.strictObject({
+    kind: z.enum(HANDLES.map(h => h.key) as [string, ...string[]], oneOf('handle', HANDLES.map(h => h.key))).optional(),
+    size: z.union([z.number().int().positive(), z.literal('full')]).optional(),
+    finish: z.enum(HANDLE_FINISH_DEFS.map(f => f.key) as [string, ...string[]], oneOf('handle finish', HANDLE_FINISH_DEFS.map(f => f.key))).optional(),
+  }).describe('Its own handle override; left out, the cabinet\'s handle').optional(),
   join: z.array(z.enum(DOOR_JOINS, oneOf('join side', DOOR_JOINS)))
     .describe('Only on an opening ("bay.row"): its door carries on over the opening above ("up") and/or to its right ("right"), across the board between').optional(),
 });

@@ -6,6 +6,7 @@ import { chosenLeaf, type createSelectionState } from './selection-state.js';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import { doorFacts, doorFactsHtml } from './door-facts';
+import { leafHandlePopover, leafMaterialPopover, leafStylePopover } from './leaf-popovers';
 import { drawingInputOf } from '../../application/engine/scene-input';
 
 type Model = Pick<ReturnType<typeof createEditorModel>, 'scene' | 'activeCabinet'>;
@@ -13,10 +14,11 @@ type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
     readonly selectionState: SelectionState;
     readonly model: Model;
-    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'separateDoors' | 'takeDoorOff'>;
+    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor' | 'separateDoors' | 'takeDoorOff'>;
     /** Opens a section of the settings panel, as the toolbar's own tools do. */
     readonly openControls: (key: string) => void;
     readonly $: (selector: string) => HTMLElement | null;
+    readonly renderState?: OpenRenderState | undefined;
     /** Draws the piece again once the chosen leaf has changed after a command (the command drew it before). */
     readonly redraw?: () => void;
 }
@@ -35,6 +37,13 @@ export const leafContext = (selectionState: SelectionState, model: Model) => cho
 export function leafAction(key: string, ports: LeafActionPorts): boolean {
     const key0 = chosen(ports), leaf = key0 ? parseLeafKey(key0) : undefined;
     if (!key0 || !leaf || !(key.startsWith('leaf-') || key.startsWith('leaves-'))) return false;
+    if (key === 'leaf-open') {
+        if (!ports.renderState) return false;
+        const state = ports.model.activeCabinet().state;
+        toggleLeafOpen(state, key0, leaf.bay, ports.renderState);
+        ports.redraw?.();
+        return true;
+    }
     if (key === 'leaf-hinge') ports.commands.flipLeafHinge(key0);
     else if (key === 'leaf-separate' || key === 'leaves-0') {
         // The door keeps being chosen under its first space's name, or lets go when it was taken off.
@@ -50,10 +59,6 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
         const count = Number(key.slice('leaves-'.length)), was = ports.selectionState.leaf;
         if (was && (leaf.leaf ?? 0) >= count) ports.selectionState.leaf = { ...was, key: leafKey(leaf.bay, leaf.row, Math.max(0, count - 1)) };
         if (!ports.commands.setOpeningLeaves(key0, count)) ports.selectionState.leaf = was;
-    } else if (key === 'leaf-handle') {
-        const left = ports.$('#left');
-        if (!(left?.dataset.contextSection === 'handles' && left.closest('.props-open'))) ports.openControls('handles');
-        ports.$('#hnds')?.querySelector<HTMLElement>('[data-handle-kind]')?.focus({ preventScroll: false });
     }
     return true;
 }
@@ -65,12 +70,39 @@ export interface OpenRenderState {
     showOpen: object | null;
     openItems?: WeakSet<object>;
     closedItems?: WeakSet<object>;
+    openLeaves?: WeakMap<object, Set<string>>;
+}
+
+/** Whether one specific door leaf is currently open. */
+export function isLeafOpen(state: { readonly open?: boolean }, leafKey0: string | undefined, renderState?: OpenRenderState): boolean {
+    if (!leafKey0) return !!state.open;
+    const set = renderState?.openLeaves?.get(state);
+    if (set) return set.has(leafKey0);
+    return !!state.open && renderState?.showOpen === state;
+}
+
+/** Toggles one specific door leaf open or closed. Closing a leaf also retracts any open pull-outs in its bay first. */
+export function toggleLeafOpen(state: { open?: boolean; readonly secs?: readonly (readonly object[])[] }, leafKey0: string, bay: number, renderState: OpenRenderState): boolean {
+    renderState.openLeaves ??= new WeakMap();
+    let set = renderState.openLeaves.get(state);
+    if (!set) { set = new Set(); renderState.openLeaves.set(state, set); }
+    renderState.showOpen = null;
+    if (set.has(leafKey0)) {
+        set.delete(leafKey0);
+        // Retract any open pull-outs in this bay so drawers retract before the door closes.
+        for (const it of state.secs?.[bay] ?? []) renderState.openItems?.delete(it);
+        if (set.size === 0 && !state.secs?.flat().some(it => renderState.openItems?.has(it))) state.open = false;
+        return false;
+    }
+    set.add(leafKey0);
+    state.open = true;
+    return true;
 }
 
 /** Whether a pull-out item (drawer, basket, trouser rack) is currently slid open. */
 export function isPulloutOpen(state: { readonly open?: boolean; readonly doors?: string }, item: object | undefined, renderState: OpenRenderState): boolean {
     if (!item) return false;
-    if (state.doors && state.doors !== 'none' && !state.open) return false;
+    if (state.doors && state.doors !== 'none' && !state.open && !(renderState.openItems?.has(item))) return false;
     if (state.open && renderState.showOpen === state) return !renderState.closedItems?.has(item);
     return !!renderState.openItems?.has(item);
 }
@@ -126,10 +158,22 @@ export function openAction(key: string, { model, renderState }: { readonly model
     return false;
 }
 
-/** The chosen leaf's facts (contextual-actions `leaf-facts`, P1-11): a small drawing and its numbers, for the toolbar's
- * own popover. Nothing for any other key. */
-export function leafControls(key: string, { selectionState, model, document }: Pick<LeafActionPorts, 'selectionState' | 'model'> & { readonly document: Pick<Document, 'createElement'> }): HTMLElement[] {
-    const key0 = key === 'leaf-facts' ? chosen({ selectionState, model }) : null, facts = key0 ? doorFacts(drawingInputOf(model.scene), model.scene.activeWardrobe, key0) : null;
+/** Popover contents for the chosen door leaf's own tools (`leaf-style`, `leaf-handle`, `leaf-material`, `leaf-facts`). */
+export function leafControls(
+    key: string,
+    { selectionState, model, document, commands }: Pick<LeafActionPorts, 'selectionState' | 'model'> & {
+        readonly document: Pick<Document, 'createElement'>;
+        readonly commands?: Pick<ReturnType<typeof createDesignCommands>, 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor'>;
+    },
+): HTMLElement[] {
+    const key0 = chosen({ selectionState, model });
+    if (!key0) return [];
+    const design = model.activeCabinet().state;
+    if (key === 'leaf-style' && commands) return [leafStylePopover(document, design, key0, commands.setLeafStyle)];
+    if (key === 'leaf-handle' && commands) return [leafHandlePopover(document, design, key0, commands.setLeafHandle)];
+    if (key === 'leaf-material' && commands) return [leafMaterialPopover(document, design, key0, commands.setLeafDecor)];
+    if (key !== 'leaf-facts') return [];
+    const facts = doorFacts(drawingInputOf(model.scene), model.scene.activeWardrobe, key0);
     if (!facts) return [];
     const box = document.createElement('div');
     box.innerHTML = doorFactsHtml(facts);
@@ -167,6 +211,12 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
                 if (state.doors === 'none') return shown ? 'Close drawers' : 'Open drawers';
                 if (hasPullouts) return shown ? 'Close all' : 'Open all';
                 return shown ? 'Close doors' : 'Open doors';
+            }
+            if (key === 'leaf-open') {
+                const key0 = chosen(ports);
+                if (!key0) return undefined;
+                const open = isLeafOpen(ports.model.activeCabinet().state, key0, ports.renderState);
+                return open ? 'Close' : 'Open';
             }
             if (key !== 'leaf-hinge' && key !== 'leaf-leaves') return undefined;
             const l = leaf();

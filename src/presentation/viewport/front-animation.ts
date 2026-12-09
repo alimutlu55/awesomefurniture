@@ -1,6 +1,6 @@
 import type { Object3D } from 'three';
 import { meshBoundsIn } from './frame-geometry';
-import { isPulloutOpen, type OpenRenderState } from '../editor/front-actions';
+import { isLeafOpen, isPulloutOpen, type OpenRenderState } from '../editor/front-actions';
 import type { DrawingInput } from '../../domain/drawings/room-pieces';
 import { placePieces } from '../../domain/drawings/room-pieces';
 import { obstacles } from '../../domain/drawings/plan-clearances';
@@ -75,10 +75,14 @@ export function createFrontAnimation() {
       if (bay >= 0) (openPulloutBays.get(state) ?? (openPulloutBays.set(state, new Set()), openPulloutBays.get(state)!)).add(bay);
     }
     const desired = next.map(pivot => {
-      const { state, frontMotion, item, bay } = pivot.userData;
+      const { state, frontMotion, item, bay, leaf } = pivot.userData;
       if (frontMotion.motion.kind === 'slide') return isPulloutOpen(state, item, stateOfFronts) ? 1 : 0;
       const selective = openPulloutBays.get(state);
-      if (selective && typeof bay === 'number') return selective.has(bay) ? 1 : 0;
+      const leafOpen = typeof leaf === 'string' && stateOfFronts.openLeaves?.has(state)
+        ? isLeafOpen(state, leaf, stateOfFronts)
+        : undefined;
+      if (selective && typeof bay === 'number') return (selective.has(bay) || !!leafOpen) ? 1 : 0;
+      if (leafOpen !== undefined) return leafOpen ? 1 : 0;
       return state.open ? 1 : 0;
     });
     if (pivots !== next || scene !== input || desired.some((t, i) => t !== targets[i])) {

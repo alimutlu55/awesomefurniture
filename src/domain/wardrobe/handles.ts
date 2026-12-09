@@ -62,6 +62,21 @@ export function resolveHandle(materials: { handleKind?: HandleKind | undefined; 
   return { kind, size, finish, none: finish === PUSH_TO_OPEN };
 }
 
+/** Resolve a single door leaf's handle, merging any per-leaf override over the cabinet's default handle. */
+export function resolveLeafHandle(
+  materials: { handleKind?: HandleKind | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined,
+  override?: { readonly kind?: HandleKind | undefined; readonly size?: HandleSize | undefined; readonly finish?: HandleFinish | undefined } | undefined,
+) {
+  if (!override) return resolveHandle(materials);
+  const kind = override.kind ?? materials?.handleKind;
+  const sameKind = !override.kind || override.kind === materials?.handleKind;
+  return resolveHandle({
+    handleKind: kind,
+    handleSize: override.size ?? (sameKind ? materials?.handleSize : undefined),
+    handleFinish: override.finish ?? materials?.handleFinish ?? 'brushed_brass',
+  });
+}
+
 const FULL_END_SHORT_CM = (HANDLE_ENTRY.rules.clearanceMm.endCutShort ?? 100) / 10;
 
 /** The screw centres along the front, from the handle's centre, in centimetres; `length` is the run of the front the
