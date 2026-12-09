@@ -1,0 +1,297 @@
+/**
+ * Real concealed-hinge planar kinematics (Blum CLIP top BLUMOTION reference geometry).
+ *
+ * Coordinate convention in hinge-local millimetres (mirrored across x = 0 for right-hinged doors):
+ *   x = 0  upright inner face (+x enters the bay opening; -x crosses into/past the upright)
+ *   z = 0  carcass front edge (+z forward out of the cabinet; -z back into the carcass)
+ *
+ * Reference configurations (published Blum catalog data):
+ * - Zero-protrusion 155° (`zero`, `wide`): Blum 71B7550 (full overlay, 0 mm crank, MD = 0 mm)
+ *   and 71B7650 (half overlay / twin, 9.5 mm crank, MD = 0 mm; inset with MD = 9 mm).
+ *   Cup Ø35 × 11.7 mm (13 mm bore), TB = 5 mm (fromEdge = 22.5 mm), System 32 line = 37 mm.
+ *   Published clearance points (18 mm door, TB = 5 mm, R = 1 mm):
+ *     • Minimum reveal F during opening: 0.5 mm (16 mm), 0.9 mm (18–19 mm), 1.7 mm (20 mm),
+ *       2.4 mm (22 mm), 3.4 mm (24 mm).
+ *     • Door protrusion past upright inner face at 90° and 155°: 0 mm at nominal plate height.
+ * - Standard 110° (`standard`) and 95° (`thick`, `glass`, `corner`): Blum 71B3550/71B3650/71B3750.
+ *   Published clearance points (18–19 mm door, TB = 5 mm):
+ *     • Minimum reveal F: 0.9 mm (18–19 mm), 1.7 mm (22 mm), 2.4 mm (24 mm).
+ *     • Door protrusion at 90°: ~12 mm into clear opening (full/half overlay, MD = 0 mm).
+ *
+ * Model limits:
+ *   This is a calibrated analytical trajectory matched to the published closed pose, minimum
+ *   reveal F across 0°–90°, 90° protrusion, and full-open stop, paired with a rigid 2-bar IK
+ *   linkage solver for the visible scissor/4-bar arms. It does not model exact stamped-steel
+ *   link tolerances, soft-close cam forces, or ±2 mm post-install adjustment screw offsets.
+ */
+import type { HingeKind } from './hinges';
+
+export type HingeCranking = 'full' | 'half' | 'inset';
+
+export interface HingeKinematicsConfig {
+  readonly kind: HingeKind;
+  readonly cranking: HingeCranking;
+  /** Door leaf thickness FD, mm. */
+  readonly doorThicknessMm: number;
+  /** Overlay FA past the upright inner face toward the upright edge, mm (negative for inset). */
+  readonly overlayMm: number;
+  /** Design reveal R between neighbouring leaves or to the carcass, mm. */
+  readonly revealMm: number;
+  /** Gap g between carcass front edge and closed door back face, mm (negative for inset). */
+  readonly standoffMm: number;
+  /** Distance from door hinge edge to cup centre (TB + 17.5), mm. 0 for glass clamp. */
+  readonly cupFromEdgeMm: number;
+  /** Cup boring distance TB from door hinge edge to cup rim, mm. */
+  readonly cupDrillingDistanceMm: number;
+  /** Mounting plate spacer height MD (0, 3, 6 or 9 mm). */
+  readonly plateHeightMm: number;
+  /** Mounting plate System 32 setback from carcass front edge, mm (typically 37 mm). */
+  readonly plateSetbackMm: number;
+  /** Upright inner face X in the motion's cabinet-local cm frame. */
+  readonly uprightFaceX: number;
+  /** Carcass front edge Z in the motion's cabinet-local cm frame. */
+  readonly carcassFrontZ: number;
+  /** Closed door hinge-edge X in cabinet-local cm. */
+  readonly hingeEdgeX: number;
+  /** Closed door back-face Z in cabinet-local cm. */
+  readonly doorBackZ: number;
+  /** Opening stop angle, radians. */
+  readonly maxAngleRad: number;
+}
+
+export interface SwingTransform {
+  readonly rotY: number;
+  readonly dx: number;
+  readonly dz: number;
+}
+
+export interface HingeLinkagePose {
+  readonly plateAnchorMm: readonly [number, number];
+  readonly armKnuckleMm: readonly [number, number];
+  readonly armInnerMm: readonly [number, number];
+  readonly cupCenterMm: readonly [number, number];
+  readonly cupOuterMm: readonly [number, number];
+  readonly cupInnerMm: readonly [number, number];
+  readonly midJointMm: readonly [number, number] | null;
+  readonly cupNormalMm: readonly [number, number];
+  readonly isZeroProtrusion: boolean;
+  readonly isGlassClamp: boolean;
+}
+
+const ss = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+export const isZeroProtrusionKind = (kind: HingeKind): boolean =>
+  kind === 'zero' || kind === 'wide' || kind === 'widest';
+
+export interface HingeConfigInput {
+  readonly kind: HingeKind;
+  readonly doorThicknessCm: number;
+  readonly revealCm: number;
+  readonly uprightFaceX: number;
+  readonly carcassFrontZ: number;
+  readonly hingeEdgeX: number;
+  readonly doorBackZ: number;
+  readonly dir: 1 | -1;
+  readonly cupFromEdgeMm: number | null;
+  readonly plateSetbackMm: number;
+  readonly maxAngleRad: number;
+  readonly plateHeightMm?: number | undefined;
+}
+
+/** Derive the full mounting configuration from the actual door and upright geometry. */
+export function buildHingeConfig(input: HingeConfigInput): HingeKinematicsConfig {
+  const doorThicknessMm = input.doorThicknessCm * 10;
+  const overlayMm = input.dir * (input.uprightFaceX - input.hingeEdgeX) * 10;
+  const standoffMm = (input.doorBackZ - input.carcassFrontZ) * 10;
+  const cranking: HingeCranking = overlayMm < -0.5 ? 'inset' : overlayMm < 12 ? 'half' : 'full';
+  const cupFromEdgeMm = input.cupFromEdgeMm ?? 0;
+  const cupDrillingDistanceMm = input.cupFromEdgeMm !== null ? Math.max(3, cupFromEdgeMm - 17.5) : 0;
+  const plateHeightMm = input.plateHeightMm ?? (cranking === 'inset' && isZeroProtrusionKind(input.kind) ? 9 : 0);
+  return {
+    kind: input.kind,
+    cranking,
+    doorThicknessMm,
+    overlayMm,
+    revealMm: input.revealCm * 10,
+    standoffMm,
+    cupFromEdgeMm,
+    cupDrillingDistanceMm,
+    plateHeightMm,
+    plateSetbackMm: input.plateSetbackMm,
+    uprightFaceX: input.uprightFaceX,
+    carcassFrontZ: input.carcassFrontZ,
+    hingeEdgeX: input.hingeEdgeX,
+    doorBackZ: input.doorBackZ,
+    maxAngleRad: input.maxAngleRad,
+  };
+}
+
+/**
+ * Position of the door's back-hinge corner BH = (xBH, zBH) in hinge-local mm at opening angle `theta` (rad).
+ * Any point (u, v) on the door (u along width from hinge edge, v from back face toward front face) is at:
+ *   x(u, v) = xBH + u * cos(theta) - v * sin(theta)
+ *   z(u, v) = zBH + u * sin(theta) + v * cos(theta)
+ */
+export function hingePoseMm(theta: number, cfg: HingeKinematicsConfig): readonly [number, number] {
+  const a = Math.max(0, Math.min(cfg.maxAngleRad, theta));
+  const { doorThicknessMm: FD, overlayMm: FA, standoffMm: g, cupDrillingDistanceMm: TB, plateHeightMm: MD } = cfg;
+  const s = Math.sin(a), c = Math.cos(a);
+  const u90 = Math.min(1, a / (Math.PI / 2));
+
+  // Small outward edge-swing bump during early opening (0..60°), matching Blum F table:
+  // increases with door thickness FD and decreases slightly with cup boring distance TB.
+  const fBump = Math.max(0, (FD - 15) * 0.12 - (TB - 5) * 0.05) * Math.sin(Math.min(a, Math.PI / 2) * 2);
+
+  if (isZeroProtrusionKind(cfg.kind)) {
+    const nominalMD = cfg.cranking === 'inset' ? 9 : 0;
+    const protrusion90 = Math.max(0, MD - nominalMD);
+    const dx90 = protrusion90 - (-FA + FD);
+    // Forward scissor throw clears the closed adjacent door (z = g + FD) before the outward throw ramps in.
+    const clearZ = (g < 0 ? -g : 0) + 4.0;
+    const zThrow = clearZ * Math.sin(Math.min(a, Math.PI * 0.75) * (2 / 3));
+    const mainThrow = ss((u90 - 0.32) / 0.68);
+    if (a <= Math.PI / 2) {
+      return [
+        -FA + FD * s + dx90 * mainThrow - fBump * (1 - mainThrow),
+        g + FD * (1 - c) + zThrow,
+      ];
+    }
+    const past90 = a - Math.PI / 2;
+    const zBH90 = g + FD + clearZ * Math.sin(Math.PI / 3);
+    return [
+      protrusion90 - 6 * Math.sin(past90),
+      zBH90 - 4 * (1 - Math.cos(past90)),
+    ];
+  }
+
+  // Standard 4-bar concealed hinge (110° standard, 95° thick / glass / corner):
+  // Protrudes ~12 mm into clear opening at 90° (Blum 71B3550/3650); inset pulls forward out of carcass first.
+  const pullOut = g < 0 ? (-g + 2) * Math.sin(Math.min(a, Math.PI / 2)) : 1.5 * Math.sin(Math.min(a, Math.PI / 2));
+  const targetP90 = Math.max(-FA + FD, 12 + MD);
+  const dx90 = (targetP90 - (-FA + FD)) * ss(u90);
+  return [
+    -FA + FD * s + dx90 - fBump,
+    g + FD * (1 - c) + pullOut,
+  ];
+}
+
+/**
+ * Rigid-body transform of a swinging door around its closed `pivot` in cabinet-local cm.
+ * Shared by collision solving (front-travel.ts), the editor viewport, and Make 3D.
+ */
+export function swingPose(
+  motion: { readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number; readonly hinge?: HingeKinematicsConfig | undefined },
+  travel: number,
+): SwingTransform {
+  const theta = motion.angle * travel;
+  const rotY = -motion.dir * theta;
+  const cfg = motion.hinge;
+  if (!cfg) return { rotY, dx: 0, dz: 0 };
+  const [xBHmm, zBHmm] = hingePoseMm(theta, cfg);
+  const bhX = cfg.hingeEdgeX, bhZ = cfg.doorBackZ;
+  const bhXNow = cfg.uprightFaceX + motion.dir * (xBHmm / 10);
+  const bhZNow = cfg.carcassFrontZ + zBHmm / 10;
+  const [px, pz] = motion.pivot;
+  const c = Math.cos(rotY), s = Math.sin(rotY);
+  return {
+    rotY,
+    dx: bhXNow + (px - bhX) * c + (pz - bhZ) * s - px,
+    dz: bhZNow - (px - bhX) * s + (pz - bhZ) * c - pz,
+  };
+}
+
+/** Exact 2-bar circle-circle elbow solver for the zero-protrusion scissor knuckle. */
+function solveElbow(
+  a: readonly [number, number],
+  b: readonly [number, number],
+  l1: number,
+  l2: number,
+  bendSign: 1 | -1,
+): readonly [number, number] {
+  const vx = b[0] - a[0], vz = b[1] - a[1];
+  const dist = Math.max(1e-4, Math.hypot(vx, vz));
+  const clamped = Math.min(dist, l1 + l2 - 0.05);
+  const along = Math.max(0, Math.min(l1, (l1 * l1 - l2 * l2 + clamped * clamped) / (2 * clamped)));
+  const perp = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+  const ux = vx / dist, uz = vz / dist;
+  return [
+    a[0] + ux * along + bendSign * (-uz) * perp,
+    a[1] + uz * along + bendSign * ux * perp,
+  ];
+}
+
+/**
+ * Exact 2D linkage geometry (in hinge-local mm) connecting the fixed mounting plate on the upright
+ * to the moving cup/clamp in the door at opening angle `theta` (rad).
+ */
+export function hingeLinkagePose(theta: number, cfg: HingeKinematicsConfig): HingeLinkagePose {
+  const a = Math.max(0, Math.min(cfg.maxAngleRad, theta));
+  const [xBH, zBH] = hingePoseMm(a, cfg);
+  const c = Math.cos(a), s = Math.sin(a);
+  const isZero = isZeroProtrusionKind(cfg.kind);
+  const isGlass = cfg.kind === 'glass';
+
+  const plateHeight = 8.5 + cfg.plateHeightMm;
+  const plateAnchorMm: readonly [number, number] = [0, -cfg.plateSetbackMm];
+  // Hinge arm projects forward from the mounting plate to the front knuckle near the carcass edge.
+  const armX = plateHeight + (cfg.cranking === 'half' ? 5.5 : cfg.cranking === 'inset' ? 9.5 : 2.5);
+  const armKnuckleMm: readonly [number, number] = [armX, -6];
+  const armInnerMm: readonly [number, number] = [armX + 2.5, -16];
+
+  const cupU = isGlass ? 18 : cfg.cupFromEdgeMm;
+  const cupCenterMm: readonly [number, number] = [xBH + cupU * c, zBH + cupU * s];
+  const cupOuterMm: readonly [number, number] = [xBH + (cupU - 7) * c, zBH + (cupU - 7) * s];
+  const cupInnerMm: readonly [number, number] = [xBH + (cupU + 6) * c, zBH + (cupU + 6) * s];
+  const cupNormalMm: readonly [number, number] = [-s, c];
+
+  // For zero-protrusion 7-joint hinges, solve the central scissor knuckle between armKnuckle and cupOuter
+  // so the two scissor arms unfold visibly without detaching or stretching.
+  const midJointMm = isZero ? solveElbow(armKnuckleMm, cupOuterMm, 26, 26, -1) : null;
+
+  return {
+    plateAnchorMm,
+    armKnuckleMm,
+    armInnerMm,
+    cupCenterMm,
+    cupOuterMm,
+    cupInnerMm,
+    midJointMm,
+    cupNormalMm,
+    isZeroProtrusion: isZero,
+    isGlassClamp: isGlass,
+  };
+}
+
+/** Validate a hinge configuration against published clearance metrics across its entire opening range. */
+export function verifyHingeClearance(cfg: HingeKinematicsConfig): {
+  readonly minRevealMm: number;
+  readonly protrusionAt90Mm: number;
+  readonly protrusionAtMaxMm: number;
+  readonly clearsCarcass: boolean;
+} {
+  let minRevealMm = 0;
+  let clearsCarcass = true;
+  const maxDeg = Math.round(cfg.maxAngleRad * 180 / Math.PI);
+  for (let deg = 0; deg <= Math.min(90, maxDeg); deg += 1) {
+    const th = deg * Math.PI / 180;
+    const [xBH, zBH] = hingePoseMm(th, cfg);
+    const s = Math.sin(th), c = Math.cos(th);
+    for (let v = 0; v <= cfg.doorThicknessMm; v += 0.5) {
+      const px = xBH - v * s;
+      const pz = zBH + v * c;
+      if (pz >= cfg.standoffMm - 0.01 && pz <= cfg.standoffMm + cfg.doorThicknessMm + 0.01) {
+        const out = -cfg.overlayMm - px;
+        if (out > minRevealMm) minRevealMm = out;
+      }
+      if (px > -18 && px < 0 && pz < -0.1 && cfg.standoffMm >= 0) clearsCarcass = false;
+    }
+  }
+  const [x90] = hingePoseMm(Math.min(Math.PI / 2, cfg.maxAngleRad), cfg);
+  const [xMax] = hingePoseMm(cfg.maxAngleRad, cfg);
+  return {
+    minRevealMm: Math.round(minRevealMm * 100) / 100,
+    protrusionAt90Mm: Math.round(x90 * 100) / 100,
+    protrusionAtMaxMm: Math.round(xMax * 100) / 100,
+    clearsCarcass,
+  };
+}

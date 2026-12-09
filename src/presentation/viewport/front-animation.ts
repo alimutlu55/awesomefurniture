@@ -7,7 +7,9 @@ import { obstacles } from '../../domain/drawings/plan-clearances';
 import { pieceBoards } from '../../domain/drawings/unit-detail';
 import { unitAxes } from '../../domain/kitchen/kitchen-runs';
 import { frontMotions, type Motion } from '../../domain/make/make-hardware';
-import { frontSolids, type MovingFront, solveFrontTravel, swingRotation } from '../../domain/wardrobe/front-travel';
+import { frontSolids, type MovingFront, solveFrontTravel } from '../../domain/wardrobe/front-travel';
+import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
+import type { HingeAssembly3D } from './hinge-3d';
 
 type Boxes = MovingFront['boxes'];
 export type FrontScene = DrawingInput & { readonly poseKey: string };
@@ -32,8 +34,14 @@ export function registerFront(pivot: Object3D, cabinet: Object3D, motion: Motion
 function moveFront(pivot: Object3D, travel: number) {
   const f = pivot.userData.frontMotion as FrontPivot, { motion, rest } = f;
   f.travel = travel;
-  if (motion.kind === 'swing') pivot.rotation.y = swingRotation(motion, travel);
-  else if (motion.kind === 'slide') {
+  if (motion.kind === 'swing') {
+    const pose = swingPose(motion, travel);
+    pivot.rotation.y = pose.rotY;
+    pivot.position.x = rest.x + pose.dx;
+    pivot.position.z = rest.z + pose.dz;
+    const hinges = pivot.userData.hinges as readonly HingeAssembly3D[] | undefined;
+    if (hinges) for (const h of hinges) h.update(motion.angle * travel);
+  } else if (motion.kind === 'slide') {
     const shift = motion.by * travel;
     pivot.position.z = rest.z + shift;
     if (f.hit) f.hit.userData.pulloutTravel = shift;
@@ -55,9 +63,23 @@ export function createFrontAnimation() {
   let scene: FrontScene | null = null, pivots: readonly Object3D[] = [], targets: number[] = [];
   let progress = 1, path: (t: number) => readonly number[] = () => [];
   return (next: readonly Object3D[], input: FrontScene | null, stateOfFronts: OpenRenderState, advance: number) => {
-    const desired = next.map(pivot => {
+    // When specific drawers are opened individually (showOpen !== state), open only the doors
+    // covering those drawers' bays so a neighbouring middle leaf stays parked closed out of the way.
+    const openPulloutBays = new Map<object, Set<number>>();
+    for (const pivot of next) {
       const { state, frontMotion, item } = pivot.userData;
-      return (frontMotion.motion.kind === 'slide' ? isPulloutOpen(state, item, stateOfFronts) : state.open) ? 1 : 0;
+      if (frontMotion.motion.kind !== 'slide' || !isPulloutOpen(state, item, stateOfFronts)) continue;
+      if (stateOfFronts.showOpen === state) continue;
+      const secs = (state as { secs?: readonly (readonly object[])[] }).secs;
+      const bay = secs ? secs.findIndex(sec => sec.includes(item)) : -1;
+      if (bay >= 0) (openPulloutBays.get(state) ?? (openPulloutBays.set(state, new Set()), openPulloutBays.get(state)!)).add(bay);
+    }
+    const desired = next.map(pivot => {
+      const { state, frontMotion, item, bay } = pivot.userData;
+      if (frontMotion.motion.kind === 'slide') return isPulloutOpen(state, item, stateOfFronts) ? 1 : 0;
+      const selective = openPulloutBays.get(state);
+      if (selective && typeof bay === 'number') return selective.has(bay) ? 1 : 0;
+      return state.open ? 1 : 0;
     });
     if (pivots !== next || scene !== input || desired.some((t, i) => t !== targets[i])) {
       const moved = scene !== null && scene.poseKey !== input?.poseKey;

@@ -1,7 +1,7 @@
 import type { Obstacle } from '../../domain/drawings/plan-clearances';
 import { meshBoundsIn } from '../viewport/frame-geometry';
 import { makeFrontTravel } from '../../domain/make/make-front-travel';
-import { swingRotation } from '../../domain/wardrobe/front-travel';
+import { swingPose } from '../../domain/wardrobe/hinge-kinematics';
 import * as THREE from 'three';
 import { createSlidingAssembly3d } from './sliding-assembly-3d';
 import { createPaxAssembly3d } from './pax-assembly-3d';
@@ -152,16 +152,17 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       if (b.motion?.kind === 'slide') at.z += b.motion.by * travel;
       else if (b.motion?.kind === 'glide') at.x += b.motion.by * travel;
       else if (b.motion?.kind === 'swing' && b.pivot) {
-        turn = swingRotation(b.motion, travel);
+        const pose = swingPose(b.motion, travel);
+        turn = pose.rotY;
         const vx = b.rest.x - b.pivot.x, vz = b.rest.z - b.pivot.z, c = Math.cos(turn), s = Math.sin(turn);
-        at.x += b.pivot.x + vx * c + vz * s - b.rest.x;
-        at.z += b.pivot.z - vx * s + vz * c - b.rest.z;
+        at.x += b.pivot.x + pose.dx + vx * c + vz * s - b.rest.x;
+        at.z += b.pivot.z + pose.dz - vx * s + vz * c - b.rest.z;
       }
       b.face.quaternion.setFromAxisAngle(Y, turn);
       b.edges.position.copy(at);
       b.edges.quaternion.copy(b.face.quaternion);
     }
-    fittings.motion();
+    fittings.motion(undefined, undefined, travels);
   }
   /** The film: each board lies flat where it waits until its step, then is lifted, stood up and carried into place
    * along an arc, turning as it goes, and set down. */

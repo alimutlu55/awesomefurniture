@@ -102,6 +102,7 @@ export function openAction(key: string, { model, renderState }: { readonly model
             else renderState.closedItems.add(item);
         } else if (renderState.openItems.has(item)) {
             renderState.openItems.delete(item);
+            if (state.doors !== 'none' && !state.secs.flat().some(it => renderState.openItems?.has(it))) state.open = false;
         } else {
             renderState.openItems.add(item);
             if (state.doors !== 'none' && !state.open) state.open = true;

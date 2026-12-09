@@ -10,7 +10,10 @@ import { handlePlacement, resolveHandle } from '../../domain/wardrobe/handles';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
-import { hinge, hingeFor } from '../../domain/wardrobe/hinges';
+import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { hinge, hingeFor, hingeStationsClear } from '../../domain/wardrobe/hinges';
+import { buildHingeConfig } from '../../domain/wardrobe/hinge-kinematics';
+import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/make-hardware';
 import { slidingPart } from './drawer-slide';
@@ -54,8 +57,35 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     // distance, so the gap between leaves (2 to 4 mm, under a pixel at the default framing) shows as an unbroken dark
     // line by day and by night instead of flickering in and out between pixels.
     const reveal = new LineBasicMaterial({ color: 0x0c0907, transparent: true, opacity: .8 });
-    ((group.userData.ownedMaterials ??= []) as Material[]).push(reveal);
-    cabinetDoorLeaves(design, widths).forEach(area => {
+    const hingeSteel = resources.M('#b2b7be', { roughness: .35, metalness: .72 });
+    const hingePin = resources.M('#6f747b', { roughness: .42, metalness: .65 });
+    ((group.userData.ownedMaterials ??= []) as Material[]).push(reveal, hingeSteel, hingePin);
+    const stock = wardrobePanelThickness(design), leaves = cabinetDoorLeaves(design, widths);
+    // Upright inner faces in cabinet-local X (from left outer face): bay boundaries + vertical dividers.
+    const bayBounds: { x0: number; x1: number }[] = [];
+    let bayX = stock;
+    for (const sw of widths) { bayBounds.push({ x0: bayX, x1: bayX + sw }); bayX += sw + stock; }
+    const uprightFaces = (bay: number, left: boolean, edgeXFromLeft: number): number => {
+        const b = bayBounds[bay] ?? { x0: stock, x1: design.w - stock };
+        const candidates = [left ? b.x0 : b.x1];
+        for (const div of design.dividers) {
+            if (div.i !== bay || div.orientation !== 'vertical') continue;
+            const r = dividerBoardRect(design, div);
+            candidates.push(b.x0 + (left ? r.x1 : r.x0));
+        }
+        return candidates.sort((p, q) => Math.abs(p - edgeXFromLeft) - Math.abs(q - edgeXFromLeft))[0]!;
+    };
+    const pulloutSpansByBay = new Map<number, [number, number][]>();
+    for (const { group: fg } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
+        const boxes = meshBoundsIn(fg, group);
+        for (const box of boxes) {
+            const cx = (box.x0 + box.x1) / 2 + design.w / 2;
+            const bay = bayBounds.findIndex(b => cx >= b.x0 - .1 && cx <= b.x1 + .1);
+            if (bay >= 0) (pulloutSpansByBay.get(bay) ?? (pulloutSpansByBay.set(bay, []), pulloutSpansByBay.get(bay)!)).push([box.y0, box.y1]);
+        }
+    }
+    const usedPlates = new Map<string, number[]>();
+    leaves.forEach(area => {
         const w = area.x1 - area.x0, left = area.hinge === 'left', pivot = new Group();
         const ax = area.x0, top = doorTop(design, ax, area.x1).map(p => ({ x: p.x - ax, y: Math.min(p.y, area.y1) }));
         const hingeX = (left ? area.x0 : area.x1) - design.w / 2, base = area.y0;
@@ -111,9 +141,36 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             mounted.position.set(at.x - (left ? area.x0 : area.x1), at.y, 0);
             pivot.add(mounted);
         }
-        const angle = hinge(hingeFor(area, design, leafGlass(design, area))).angle * Math.PI / 180;
+        const kindKey = hingeFor(area, design, leafGlass(design, area)), kind = hinge(kindKey), angle = kind.angle * Math.PI / 180;
+        const dir: 1 | -1 = left ? 1 : -1;
+        const edgeXFromLeft = left ? area.x0 : area.x1;
+        const uprightFaceFromLeft = uprightFaces(area.bay, left, edgeXFromLeft);
+        const hingeCfg = buildHingeConfig({
+            kind: kindKey, doorThicknessCm: t, revealCm: fit.reveal,
+            uprightFaceX: uprightFaceFromLeft - design.w / 2,
+            carcassFrontZ: design.d / 2,
+            hingeEdgeX: hingeX, doorBackZ: pivot.position.z - t, dir,
+            cupFromEdgeMm: kind.cup?.fromEdge ?? null,
+            plateSetbackMm: kind.plate.line, maxAngleRad: angle,
+        });
+        // Place visible hinges at the same pullout-cleared stations as Make, staggered a System 32 pitch on shared partitions.
+        const rawSpans = (pulloutSpansByBay.get(area.bay) ?? []).map(([y0, y1]): [number, number] => [y0 - base, y1 - base]);
+        const uprightKey = String(Math.round((uprightFaceFromLeft - (left ? stock / 2 : -stock / 2)) * 10));
+        const taken = usedPlates.get(uprightKey) ?? [];
+        const stations = hingeStationsClear(edgeTop - base, rawSpans).map(s => {
+            const pitch = kind.plate.pitch / 10;
+            const dy = [0, pitch, -pitch, 2 * pitch, -2 * pitch].find(off => taken.every(y => Math.abs(y - (base + s + off)) >= pitch - .1)) ?? 0;
+            return base + s + dy;
+        });
+        usedPlates.set(uprightKey, [...taken, ...stations]);
+        const hinges: HingeAssembly3D[] = stations.map(yCm => {
+            const asm = createHingeAssembly3D(hingeCfg, dir, yCm, hingeSteel, hingePin);
+            group.add(asm.group);
+            return asm;
+        });
+        pivot.userData.hinges = hinges;
         group.add(pivot);
-        registerFront(pivot, group, { kind: 'swing', dir: left ? 1 : -1, angle, pivot: [hingeX, pivot.position.z] }, [{
+        registerFront(pivot, group, { kind: 'swing', dir, angle, pivot: [hingeX, pivot.position.z], hinge: hingeCfg }, [{
             x0: area.x0 - design.w / 2, x1: area.x1 - design.w / 2, y0: base, y1: Math.max(...top.map(p => p.y)),
             z0: pivot.position.z - t, z1: pivot.position.z,
         }, ...(mounted ? meshBoundsIn(mounted, group) : [])]);

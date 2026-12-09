@@ -8,18 +8,9 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { madeStyle } from '../wardrobe/front-styles';
 import { getDecor } from '../materials/decor-catalog';
 import {
-  APPLIANCE_KIT_ENTRY,
-  CABINET_HANGER_ENTRY,
-  CARGO_MECHANISM_ENTRY,
-  HANDLE_ENTRY,
-  LEG_ENTRY,
-  RAIL_ENTRY,
-  RUNNER_ENTRY,
-  SCREW_ENTRY,
-  SHELF_BRACKET_ENTRY,
-  SHELF_PIN_ENTRY,
-  WALL_BRACKET_ENTRY,
-  hardware as hardwareEntry,
+  APPLIANCE_KIT_ENTRY, CABINET_HANGER_ENTRY, CARGO_MECHANISM_ENTRY, HANDLE_ENTRY,
+  LEG_ENTRY, RAIL_ENTRY, RUNNER_ENTRY, SCREW_ENTRY, SHELF_BRACKET_ENTRY,
+  SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { interiorFloorOf, plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
@@ -28,6 +19,8 @@ import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
 import type { DrawerBox } from './drawer-box';
 import { hinge as hingeOf, hingeClashes, hingeFor, hingeStationsClear } from '../wardrobe/hinges';
+import { buildHingeConfig, type HingeKinematicsConfig } from '../wardrobe/hinge-kinematics';
+import { doorFit } from '../wardrobe/door-layout';
 import { handleFittingSize, handlePlacement, resolveHandle } from '../wardrobe/handles';
 import { boreIsClear } from './bore-clearance';
 import { completeDrawerHardware } from './drawer-installation';
@@ -368,20 +361,27 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   return { holes, fittings, grooves };
 }
 
-export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number } | { readonly kind: 'slide'; readonly by: number }
-  | { readonly kind: 'glide'; readonly by: number }; // a sliding leaf runs `by` cm along x (negative: to the left)
+export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number; readonly hinge?: HingeKinematicsConfig | undefined }
+  | { readonly kind: 'slide'; readonly by: number } | { readonly kind: 'glide'; readonly by: number };
 const OPEN_PULL_RATIO = RUNNER_ENTRY.motion?.kind === 'telescope' ? RUNNER_ENTRY.motion.openPullRatio : .7;
 export const drawerPull = (depth: number) => drawerTravel(drawerExtension(depth));
 
 export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drawers: readonly DrawerBox[] = []): (Motion | null)[] {
-  const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null);
+  const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null), reveal = doorFit(piece.design).reveal;
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front') return;
     const f = frontOf(fronts, b);
     if (f?.opens === 'side' && !f.label) {
-      const left = (f.hinge ?? 'left') === 'left';
-      const angle = hingeOf(hingeFor(f, piece.design, f.glass ?? false)).angle * Math.PI / 180;
-      out[i] = { kind: 'swing', pivot: [left ? b.x0 : b.x1, b.z1], dir: left ? 1 : -1, angle };
+      const left = (f.hinge ?? 'left') === 'left', dir: 1 | -1 = left ? 1 : -1, edgeX = left ? b.x0 : b.x1;
+      const kindKey = hingeFor(f, piece.design, f.glass ?? false, piece.sides), kind = hingeOf(kindKey), angle = kind.angle * Math.PI / 180;
+      const { left: upL, right: upR } = uprightsAround(boards, left ? edgeX + 3 : edgeX - 3, b.y0 + 10, piece.design.h), post = left ? upL : upR;
+      const hinge = post ? buildHingeConfig({
+        kind: kindKey, doorThicknessCm: b.z1 - b.z0, revealCm: reveal,
+        uprightFaceX: left ? post.b.x1 : post.b.x0, carcassFrontZ: post.b.z1,
+        hingeEdgeX: edgeX, doorBackZ: b.z0, dir, cupFromEdgeMm: kind.cup?.fromEdge ?? null,
+        plateSetbackMm: kind.plate.line, maxAngleRad: angle,
+      }) : undefined;
+      out[i] = { kind: 'swing', pivot: [edgeX, b.z1], dir, angle, hinge };
     } else if (f?.opens === 'pull' || b.name === 'Drawer front') {
       const drawer = drawers.find(d => (d.applied ?? d.front) === i);
       const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;
