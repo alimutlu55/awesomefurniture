@@ -423,10 +423,13 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   });
   assert.doesNotThrow(() => deserializeProject(serializeProject(paletteDoc)));
 
-  // Project codec refuses a per-part shelf SKU whose thickness disagrees with the saved thicknessMm.
+  // Project codec refuses a per-part shelf SKU whose thickness disagrees with or omits thicknessMm.
   const mismatchedDoc = structuredClone(paletteDoc);
   mismatchedDoc.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.thicknessMm = 22;
   assert.throws(() => parseProject(mismatchedDoc), /Part stock thickness must match the saved part thickness/);
+  const omittedThicknessDoc = structuredClone(paletteDoc);
+  delete omittedThicknessDoc.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.thicknessMm;
+  assert.throws(() => parseProject(omittedThicknessDoc), /Part stock thickness must match the saved part thickness/);
 });
 
 test('19 mm drawer box reaches Make and engine on kitchen applied fronts and wardrobe inner fronts', () => {
