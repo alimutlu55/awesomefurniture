@@ -98,8 +98,22 @@ export function openAction(key: string, { model, renderState }: { readonly model
         renderState.openItems ??= new WeakSet();
         renderState.closedItems ??= new WeakSet();
         if (state.open && renderState.showOpen === state) {
-            if (renderState.closedItems.has(item)) renderState.closedItems.delete(item);
-            else renderState.closedItems.add(item);
+            if (renderState.closedItems.has(item)) {
+                // Re-opening a specific drawer in a multi-bay hinged wardrobe focuses on its bay so
+                // a neighbouring middle leaf on a shared partition can park closed out of its way.
+                if (state.doors !== 'none' && state.n > 1) {
+                    renderState.showOpen = null;
+                    for (const it of state.secs.flat()) {
+                        renderState.closedItems.delete(it);
+                        renderState.openItems.delete(it);
+                    }
+                    renderState.openItems.add(item);
+                } else {
+                    renderState.closedItems.delete(item);
+                }
+            } else {
+                renderState.closedItems.add(item);
+            }
         } else if (renderState.openItems.has(item)) {
             renderState.openItems.delete(item);
             if (state.doors !== 'none' && !state.secs.flat().some(it => renderState.openItems?.has(it))) state.open = false;

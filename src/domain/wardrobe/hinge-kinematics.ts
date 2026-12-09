@@ -147,9 +147,13 @@ export function hingePoseMm(theta: number, cfg: HingeKinematicsConfig): readonly
     const protrusion90 = Math.max(0, MD - nominalMD);
     const dx90 = protrusion90 - (-FA + FD);
     // Forward scissor throw clears the closed adjacent door (z = g + FD) before the outward throw ramps in.
-    const clearZ = (g < 0 ? -g : 0) + 4.0;
+    // On Blum 71B7550/71B7650, the door stays within minimum reveal F through ~70° and completes its
+    // zero-protrusion outward throw between ~70° and 95°, so twin doors on an 18 mm partition can open
+    // cleanly to ~75°–80° together, while a single door clears its closed neighbour and reaches 0 mm protrusion.
+    const clearZ = (g < 0 ? -g : 0) + 5.0;
     const zThrow = clearZ * Math.sin(Math.min(a, Math.PI * 0.75) * (2 / 3));
-    const mainThrow = ss((u90 - 0.32) / 0.68);
+    const throwStart = 0.74; // ~67°
+    const mainThrow = ss((u90 - throwStart) / (1 - throwStart));
     if (a <= Math.PI / 2) {
       return [
         -FA + FD * s + dx90 * mainThrow - fBump * (1 - mainThrow),
