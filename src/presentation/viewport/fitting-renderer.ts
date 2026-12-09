@@ -7,7 +7,7 @@ import { shelfPossession, unitsOnShelf } from '../../domain/wardrobe/possessions
 import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorState } from '../../application/projects/editor-scene';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { drawerBoxWallThickness } from '../../domain/make/board-values';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, interiorFloorOf, RAIL_DROP, RAIL_RADIUS, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { drawerHingeSpacers } from '../../domain/wardrobe/hinge-spacers';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -72,16 +72,18 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     const design = getRenderDesign(), kitchen = isKitchen(design)
         ? createKitchenFittingRenderer({ box, group, d, unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
-            handleless: resolveMaterials(design).handleFinish === 'handleless_tip_on', shelfThickness: design.materials ? PANEL : 1.6,
+            handleless: resolveMaterials(design).handleFinish === 'handleless_tip_on',
+            shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
             fridgeFrontToTop: fullHeightFridgeHousing(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: design.fronts?.reveal ? kitchenReveal(design) : undefined }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
      * the core rectangle; shelf contents that would touch the top are left out. */
-    function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans = [{x0:0,x1:sw}], bottomSpans = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?wardrobeShelfThickness(design,it):0}], ceiling = h - PANEL, cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
+    function mod(it: EditorItem, cx: number, y: number, sw: number, _supported = true, _capped = false, topSpans = [{x0:0,x1:sw}], bottomSpans = [{x0:0,x1:sw}], support = [{x0:0,x1:sw,rise:y>interiorFloorOf(getRenderDesign())+.05?wardrobeShelfThickness(design,it):0}], ceiling = h - wardrobePanelThickness(design), cut?: FittingCut, sides: readonly {x0:number;x1:number}[] = [], frontSpan = {y0:y,y1:y+it.h}) {
         if (kitchen) {
-            kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + PANEL, right: getRenderDesign().w / 2 - PANEL });
+            const stock = wardrobePanelThickness(getRenderDesign());
+            kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock });
             return;
         }
         const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = wardrobeItemThickness(design, it);
@@ -133,7 +135,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const inL = inL0 + sp.left, inR = inR0 + sp.right;
             const capped = y + hh < ceiling - .05 && topSpans.length > 0, floor = base;
             const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
-                frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(design) - d / 2, thickness: frontStock });
+                frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(design) - d / 2, thickness: drawerBoxWallThickness(design, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
             const frontW = sw - sp.left - sp.right - .4, frontCx = cx + (sp.left - sp.right) / 2;
             slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);

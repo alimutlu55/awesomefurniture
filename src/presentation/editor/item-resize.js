@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { PANEL, MODS } from '../../domain/wardrobe/catalog.js';
+import { MODS } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { INTERIOR_SNAP_CM, resolveAlignment, snapArmed, snapToleranceCm } from '../../domain/geometry/alignment';
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
 export function createItemResize({ dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, callbacks }) {
@@ -92,9 +93,9 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         inspector.update(true);
     }
     function buildSnapContext(a) {
-        const ws = geometry.widths(), others = [];
-        for (let i = 0; i < model.activeCabinet().state.n; i++) {
-            const bayL = PANEL + ws.slice(0, i).reduce((x, y) => x + y + PANEL, 0);
+        const state = model.activeCabinet().state, stock = wardrobePanelThickness(state), ws = geometry.widths(), others = [];
+        for (let i = 0; i < state.n; i++) {
+            const bayL = stock + ws.slice(0, i).reduce((x, y) => x + y + stock, 0);
             // Every bay offers its fittings and then its boards, so an edge also lines up with a board in the bay beside it.
             const lay = i === a.section ? a.layout : geometry.resizeObstacles(i), count = i === a.section ? a.original.length : geometry.computeLayout(i).length;
             lay.forEach((q, j) => {

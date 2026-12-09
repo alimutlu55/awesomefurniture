@@ -40,7 +40,7 @@ export function sketchToDesign(
         return;
       }
       const divider: EditorDivider = node.axis === 'h'
-        ? { i, orientation: 'horizontal', x0: local.x0, x1: local.x1, y: mm(horizontalDividerOrdinate(node.at - shelf / 2)), area: local }
+        ? { i, orientation: 'horizontal', x0: local.x0, x1: local.x1, y: Math.round(horizontalDividerOrdinate(node.at - shelf / 2) * 100) / 100, area: local }
         : { i, orientation: 'vertical', x: at(node.at), y0: local.y0, y1: local.y1, area: local, want: local.y1, roofFit: local.y1 >= H - 1e-6 };
       design.dividers.push(divider);
       const [a, b] = splitRect(rect, node.axis, node.at, node.axis === 'h' ? shelf : panel);

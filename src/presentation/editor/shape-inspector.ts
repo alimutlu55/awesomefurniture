@@ -1,4 +1,5 @@
 import type { createSceneCommands } from '../../application/commands/scene-commands';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import {
     addStep, MIN_SEGMENT, removePoint, resolveShape, setPanelAngle, setStepRise, shapePanels, splitPanel,
     type ShapeTemplateId, type WardrobeShape,
@@ -123,7 +124,7 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
     }
     function onAction(button: HTMLButtonElement) {
         const shape = current(), name = button.dataset.action;
-        const next = name === 'split' ? splitPanel(shape, Number(button.dataset.s)) : name === 'step' ? addStep(shape, Number(button.dataset.s), Math.min(20, Math.max(...shape.top.map(p => p.y)) - 60)) : removePoint(shape, Number(button.dataset.p));
+        const next = name === 'split' ? splitPanel(shape, Number(button.dataset.s)) : name === 'step' ? addStep(shape, Number(button.dataset.s), Math.min(20, Math.max(...shape.top.map(p => p.y)) - 60), wardrobePanelThickness(state())) : removePoint(shape, Number(button.dataset.p));
         if (next === shape || JSON.stringify(next.top) === JSON.stringify(shape.top)) {
             callbacks.refresh();
             return;

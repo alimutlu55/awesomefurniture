@@ -5,8 +5,9 @@ import { placePieces, type PlacedPiece } from '../../domain/drawings/room-pieces
 import { pieceFront } from '../../domain/drawings/piece-front';
 import type { Line, P } from '../../domain/drawings/drawing';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../domain/spec/design-spec';
-import { PANEL, PLINTH } from '../../domain/wardrobe/catalog.js';
-import { BACK_PANEL, FITTING_SETBACK, RAIL_DROP } from '../../domain/wardrobe/carcass';
+import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
+import { PLINTH } from '../../domain/wardrobe/catalog.js';
+import { BACK_PANEL, FITTING_SETBACK, RAIL_DROP, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { DOOR_STUDY, doorSwing, swingArc } from './door-swing';
 
 /**
@@ -33,7 +34,7 @@ function figurePiece(): PlacedPiece | null {
 const mmOf = (cm: number) => Math.round(cm * 10);
 /** What the drawing states, each from the constant the model is built with. Millimetres. */
 export const FIGURE_FACTS = [
-  { key: 'board', code: 'A', mm: mmOf(PANEL) },
+  { key: 'board', code: 'A', mm: DEFAULT_BOARD_MM },
   { key: 'plinth', code: 'B', mm: mmOf(PLINTH) },
   { key: 'back', code: '', mm: mmOf(BACK_PANEL) },
   { key: 'setback', code: '', mm: mmOf(FITTING_SETBACK) },
@@ -76,7 +77,7 @@ export function elevationSvg(label: string): string {
   const piece = figurePiece();
   if (!piece) return '';
   const items = pieceFront(piece, 0).filter((item): item is Line => item.kind === 'line');
-  const W = mmOf(piece.design.w), H = mmOf(piece.design.h), plinth = mmOf(PLINTH), board = mmOf(PANEL);
+  const W = mmOf(piece.design.w), H = mmOf(piece.design.h), plinth = mmOf(PLINTH), board = mmOf(wardrobePanelThickness(piece.design));
   const boxes = items.filter(item => item.stroke === 'thin' && item.closed && item.points.length === 4);
   const bays = [...new Map(boxes.map(b => [b.points[0]!.x, b.points[1]!.x - b.points[0]!.x])).entries()]
     .filter(([, w]) => w > 100).sort((a, b) => a[0] - b[0]);

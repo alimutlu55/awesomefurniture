@@ -1,7 +1,8 @@
 import { takeMobilePanel } from './mobile-panel-owner.js';
 import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import * as THREE from "three";
-import { PANEL, itemName } from '../../domain/wardrobe/catalog.js';
+import { itemName } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { measureNumber, esc, unitSuffix } from './editor-format.js';
 /** Add sheets that add to the scene (the room's parts, fixtures, new furniture) rather than into the selected space. */
 const SCENE_ADD = ['ceilings', 'fixtures', 'furnishings', 'room', 'studio', 'wall', 'wardrobe', 'kitchen', 'furniture'];
@@ -17,7 +18,8 @@ export function createInspectorPanels({ dom, geometry, model, resources, cameraS
             y = (g.y0 + g.y1) / 2;
         }
         else {
-            x = PANEL + ws.slice(0, i).reduce((a, b) => a + b + PANEL, 0) + ws[i] / 2;
+            const stock = wardrobePanelThickness(model.activeCabinet().state);
+            x = stock + ws.slice(0, i).reduce((a, b) => a + b + stock, 0) + ws[i] / 2;
             y = model.activeCabinet().state.h / 2;
         }
         const q = new THREE.Vector3(-model.activeCabinet().state.w / 2 + x, y, model.activeCabinet().state.d / 2), r = $('#view').getBoundingClientRect();

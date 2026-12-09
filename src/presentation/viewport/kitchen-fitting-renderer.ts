@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, itemHingeSide, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
 import { cargoPulloutGeometry } from '../../domain/kitchen/cargo-pullout';
 import { createFrontParts } from './furniture-parts';
@@ -23,9 +23,13 @@ export interface KitchenFrontMaterials {
  * as overlay fronts do. Cabinet-centred x, floor-relative y, centimetres. What sits in the worktop (sink,
  * hob) is drawn with the worktop (kitchen-run-renderer.ts).
  */
-export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, materials, handleless = false, shelfThickness = 1.6, faceWidths = [],
+const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
+
+export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
+  panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal }: {
-  handleless?: boolean; shelfThickness?: number; fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
+  handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
+  fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
   handle?: Parameters<typeof createFrontParts>[0]['handle']; reveal?: number | undefined;
   box: BoxBuilder; group: THREE.Group; d: number; unit: KitchenUnitKey | undefined; doorHang?: 'left' | 'right' | undefined; materials: KitchenFrontMaterials;
   faceWidths?: readonly FaceWidth[]; cabinetWidth?: number; cabinetHeight?: number; plinthHeight?: number;
@@ -33,16 +37,18 @@ export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, ma
   const steel = materials.M('#b9bdc2', { metalness: .85, roughness: .32 });
   const glass = materials.M('#1b1e22', { metalness: .3, roughness: .12 });
   const owned: THREE.Material[] = [steel, glass];
-  const face = d / 2 + (materials.front.userData.panelThickness ?? PANEL) / 2;
+  const frontThickness = materials.front.userData.panelThickness ?? DEFAULT_THICKNESS;
+  const face = d / 2 + frontThickness / 2;
   /** Doors whose middle is lower than this (cm from the floor) take their handle at the top, higher ones at the bottom. */
   const HANDLE_REACH = 110;
   const fixedFront = (x0: number, x1: number) => frontCoveredByReturn(x0 + cabinetWidth / 2, x1 + cabinetWidth / 2, faceWidths);
   const { panel, doors, shelves, drawerBox, pull } = createFrontParts({ box, group, face, depth: d, front: materials.front, inside: materials.inside,
-    door: materials.door ?? materials.front, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness, fixedFront, ...(handle ? { handle } : {}), reveal });
+    door: materials.door ?? materials.front, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
+    frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), reveal });
 
   for (const s of faceWidths.filter(s => s.strip)) {
     const a = s.from - cabinetWidth / 2, b = s.to - cabinetWidth / 2;
-    const part = box(b - a, cabinetHeight - plinthHeight, materials.front.userData.panelThickness ?? PANEL,
+    const part = box(b - a, cabinetHeight - plinthHeight, frontThickness,
       (a + b) / 2, (cabinetHeight + plinthHeight) / 2, face, materials.front);
     part.userData.installationPart = true;
   }
@@ -51,7 +57,7 @@ export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, ma
    * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels. */
   function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
     const hh = it.h;
-    let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, fridgeFrontToTop && it.k === 'fridge');
+    let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, fridgeFrontToTop && it.k === 'fridge', panelThickness);
     if (it.k !== 'corner' && faceWidths.some(s => s.strip)) {
       for (const s of faceWidths.filter(s => s.covered)) {
         const a = Math.max(x0, s.from - cabinetWidth / 2), b = Math.min(x1, s.to - cabinetWidth / 2);
@@ -132,8 +138,8 @@ export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, ma
       case 'oven': {
         // Steel fascia with the controls, a glass door, and a handle across its top.
         panel(x0, x1, y0, y1, steel);
-        box(Math.max(4, x1 - x0 - 6), Math.max(4, (y1 - y0) * .62), .4, cx, y0 + (y1 - y0) * .4, face + PANEL / 2 + .2, glass);
-        box(Math.max(4, x1 - x0 - 6), 5, .4, cx, y1 - 5, face + PANEL / 2 + .2, glass);
+        box(Math.max(4, x1 - x0 - 6), Math.max(4, (y1 - y0) * .62), .4, cx, y0 + (y1 - y0) * .4, face + frontThickness / 2 + .2, glass);
+        box(Math.max(4, x1 - x0 - 6), 5, .4, cx, y1 - 5, face + frontThickness / 2 + .2, glass);
         pull(sw, cx, y0 + (y1 - y0) * .8);
         break;
       }
@@ -146,12 +152,12 @@ export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, ma
       case 'hood': {
         // A canopy hood: a steel front with a darker filter strip along its lower edge.
         panel(x0, x1, y0, y1, steel);
-        box(Math.max(4, x1 - x0 - 6), Math.max(1.5, (y1 - y0) * .25), .4, cx, y0 + (y1 - y0) * .3, face + PANEL / 2 + .2, glass);
+        box(Math.max(4, x1 - x0 - 6), Math.max(1.5, (y1 - y0) * .25), .4, cx, y0 + (y1 - y0) * .3, face + frontThickness / 2 + .2, glass);
         break;
       }
       case 'microwave': {
         // A steel front: a dark glass window on the left, the controls in a column on the right, a handle between them.
-        const fw = x1 - x0, front = face + PANEL / 2 + .2, win = fw * .68, wx = x0 + 3 + (win - 3) / 2;
+        const fw = x1 - x0, front = face + frontThickness / 2 + .2, win = fw * .68, wx = x0 + 3 + (win - 3) / 2;
         panel(x0, x1, y0, y1, steel);
         box(Math.max(4, win - 3), Math.max(4, (y1 - y0) - 8), .4, wx, mid, front, glass);
         box(2.2, Math.max(4, (y1 - y0) * .5), .6, x0 + 3 + win, mid, front + .1, materials.M('#8a8f96', { metalness: .8, roughness: .3 }));
@@ -212,7 +218,7 @@ export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, ma
           box(rw - .6, .2, .2, cx, b.separator.y0 + .6, sepZ, steel);
         }
         for (const brk of geo.brackets) {
-          box(Math.min(brk.width, sw - 1), brk.height, 1.2, cx, brk.y, face - (materials.front.userData.panelThickness ?? PANEL) / 2 - .6, steel);
+          box(Math.min(brk.width, sw - 1), brk.height, 1.2, cx, brk.y, face - frontThickness / 2 - .6, steel);
         }
         break;
       }

@@ -13,7 +13,8 @@ import { animateMobileSheetClose } from './mobile-sheet-motion.js';
 import { createMeasurementInspector } from './measurement-inspector.js';
 import { createItemActions } from './item-actions.js';
 import { createInspectorPanels } from './inspector-panels.js';
-import { PANEL, PLINTH, MODS, PURPOSE, compatiblePurposes, itemName } from '../../domain/wardrobe/catalog.js';
+import { PLINTH, MODS, PURPOSE, compatiblePurposes, itemName } from '../../domain/wardrobe/catalog.js';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { measureNumber, capWord, esc, icon, ICONP, RANKS, unitSuffix } from './editor-format.js';
 import { scoreLayout } from '../../domain/planner/layout-score';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -105,17 +106,15 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
     }
     function histUI() {
         const u = $('#undo2'), r = $('#redo2');
-        if (!u) {
-            return;
-        }
+        if (!u) return;
         u.disabled = !history.undoCount;
         r.disabled = !history.redoCount;
         u.querySelector('small').textContent = String(history.undoCount || '');
         r.querySelector('small').textContent = String(history.redoCount || '');
     }
     function selectSpaceAt(i, point) {
-        const left = -model.activeCabinet().state.w / 2 + PANEL + geometry.widths().slice(0, i).reduce((a, b) => a + b + PANEL, 0);
-        model.activeCabinet().state.space = { i, x: point.x - left, y: point.y };
+        const s = model.activeCabinet().state, t = wardrobePanelThickness(s);
+        s.space = { i, x: point.x - (-s.w / 2 + t + geometry.widths().slice(0, i).reduce((a, b) => a + b + t, 0)), y: point.y };
     }
     function measurementUI() {
         const control = document.querySelector('#studio-measure');

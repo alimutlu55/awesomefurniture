@@ -1,4 +1,4 @@
-import { PANEL } from '../../domain/wardrobe/catalog';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import type { Object3D } from 'three';
 import { createTactileFeedback } from './tactile-feedback';
@@ -41,8 +41,8 @@ export function bindAccordionGestures(ports: Ports) {
         while (group.parent && !groups.includes(group)) group = group.parent;
         if (!groups.includes(group) || group.worldToLocal(resources.cam.position.clone()).z < state.d / 2) return null;
         const p = group.worldToLocal(hit.point.clone());
-        const widths = (cabinet.id === model.scene.activeWardrobe ? geometry : createWardrobeGeometry(() => state)).widths();
-        const left = -state.w / 2 + PANEL + widths.slice(0, data.i).reduce((sum, w) => sum + w + PANEL, 0);
+        const widths = (cabinet.id === model.scene.activeWardrobe ? geometry : createWardrobeGeometry(() => state)).widths(), stock = wardrobePanelThickness(state);
+        const left = -state.w / 2 + stock + widths.slice(0, data.i).reduce((sum, w) => sum + w + stock, 0);
         const x = p.x - left;
         return x >= 0 && x <= widths[data.i]! ? { cabinet: cabinet.id, section: data.i, x, y: p.y } : null;
     }

@@ -185,6 +185,14 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   preserved (alongside per-part overrides) when carcass thickness is reapplied. Carcass stock swaps keep `frontDecorId` and
   `backingDecorId` unchanged (unlinking `linkedDecors` when carcass and front SKUs differ); changing a material on a piece
   with saved thicknesses validates every affected board role together (`applyBoardMaterial`).
+- **Board thickness across every layer (B09).** All non-planner readers across core domain geometry, shapes, doors,
+  kitchen modules, engine structure checks, technical drawings (D1–D5, cutting list, appliance setout, elevations),
+  Studio ceiling fit, Sketch (including `SketchDrawing.boardThickness` and zero-drift horizontal-divider datum helpers
+  `horizontalDividerUnderside`, `horizontalDividerOrdinate` and `horizontalDividerCenterOffset`), application commands,
+  serialization, 3D viewport renderers, editor gestures/guides, and marketing figures now read resolved piece board
+  thicknesses (`wardrobePanelThickness`, `wardrobeShelfThickness`, `wardrobeDividerThickness`, `drawerBoxWallThickness`).
+  `scripts/architecture/constant-uses.mjs` also counts aliased named imports (`import { PANEL as T }`), and `PANEL`
+  is down to zero everywhere outside `src/domain/planner/*` and `src/domain/wardrobe/catalog.js` (retired in B17).
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

@@ -181,43 +181,11 @@
     "src/infrastructure/serialization/fronts-schema.ts": {
       "FRONT_REVEALS_MM": 2
     },
-    "src/presentation/editor/accordion-gestures.ts": {
-      "PANEL": 1
-    },
     "src/presentation/editor/door-style-picker.ts": {
       "FRONT_REVEALS_MM": 1
     },
-    "src/presentation/editor/editor-gestures.js": {
-      "PANEL": 3
-    },
-    "src/presentation/editor/inspector-panels.js": {
-      "PANEL": 1
-    },
-    "src/presentation/editor/inspector-presenter.js": {
-      "PANEL": 1
-    },
-    "src/presentation/editor/interior-smart-guides.ts": {
-      "PANEL": 3
-    },
-    "src/presentation/editor/item-actions.js": {
-      "PANEL": 1
-    },
-    "src/presentation/editor/item-resize.js": {
-      "PANEL": 1
-    },
     "src/presentation/editor/kitchen-art.ts": {
-      "PANEL": 1,
       "PLINTH": 1
-    },
-    "src/presentation/editor/kitchen-suggestions.ts": {
-      "PANEL": 1
-    },
-    "src/presentation/editor/planner-presenter.js": {
-      "PANEL": 3,
-      "PLINTH": 2
-    },
-    "src/presentation/editor/shape-handle-editing.ts": {
-      "PANEL": 1
     },
     "src/presentation/make/make-export.ts": {
       "STOCK": 4
@@ -231,32 +199,17 @@
     "src/presentation/marketing/home-figures.ts": {
       "BACK_PANEL": 1,
       "FITTING_SETBACK": 1,
-      "PANEL": 2,
       "PLINTH": 2,
       "RAIL_DROP": 1
     },
-    "src/presentation/viewport/camera-focus.ts": {
-      "PANEL": 2
-    },
     "src/presentation/viewport/fitting-renderer.ts": {
-      "PANEL": 3,
       "RAIL_DROP": 1
     },
     "src/presentation/viewport/frame-geometry.ts": {
       "PLINTH": 1
     },
     "src/presentation/viewport/furniture-parts.ts": {
-      "BACK_PANEL": 1,
-      "PANEL": 4
-    },
-    "src/presentation/viewport/kitchen-fitting-renderer.ts": {
-      "PANEL": 7
-    },
-    "src/presentation/viewport/kitchen-run-renderer.ts": {
-      "PANEL": 2
-    },
-    "src/presentation/viewport/movement-overlays.js": {
-      "PANEL": 2
+      "BACK_PANEL": 1
     }
   },
   "plannedConstants": {

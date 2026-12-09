@@ -9,7 +9,8 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials, worktopThickness } from '../../domain/materials/configured-materials';
 import { createDecorMaterial } from './cabinet-materials';
-import { PANEL } from '../../domain/wardrobe/catalog.js';
+import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
+import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { sectionWidths } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -53,8 +54,9 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
   }
   /** Section centres along a unit's width, cabinet-centred. */
   function sectionCentres(state: Unit['state']) {
-    let x = -state.w / 2 + PANEL;
-    return sectionWidths(state).map(w => { const left = x; x += w + PANEL; return { left, w }; });
+    const stock = wardrobePanelThickness(state);
+    let x = -state.w / 2 + stock;
+    return sectionWidths(state).map(w => { const left = x; x += w + stock; return { left, w }; });
   }
   function build(units: readonly Unit[]) {
     clear();
@@ -70,7 +72,7 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
     }
     for (const span of spans) {
       const first = units.find(u => u.id === span.units[0]);
-      spanSlab(span, first ? boardMaterial(first.state, span.kind) : stone, group);
+      spanSlab(span, first ? boardMaterial(first.state, span.kind) : stone, group, first ? wardrobePanelThickness(first.state) : DEFAULT_BOARD_MM / 10);
     }
     // What sits in the worktop stands on top of it, over its own section.
     for (const unit of units) {
@@ -97,7 +99,7 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
     let next = '';
     for (const u of units) {
       const pose = [u.x, u.y || 0, u.z, u.angle],
-        size = [u.state.w, u.state.h, u.state.d, u.state.plinthHeight,
+        size = [u.state.w, u.state.h, u.state.d, u.state.plinthHeight, wardrobePanelThickness(u.state),
           u.state.leftPanelThickness, u.state.rightPanelThickness, u.state.endPanelThickness, u.state.endPanelSides?.join(':'), u.state.cornerStrip,
           JSON.stringify(u.state.shape), u.state.worktopThickness, u.state.n, u.state.wt.join(':')];
       next += [u.id, ...pose, ...size, u.state.fin, JSON.stringify(u.state.materials), u.state.unit, u.state.secs.map(s => s.map(it => [it.k, it.w, it.x, it.ax, it.h].join(':')).join('.')).join('/')].join(',') + ';';
