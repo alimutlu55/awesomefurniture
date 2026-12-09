@@ -3,7 +3,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createDesignCommands } from './design-commands';
 import { ceilingTop } from '../../domain/studio/studio-fit';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { maxHeight, regularShape, resolveShape, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 
 type Top = readonly { x: number; y: number }[];
@@ -39,7 +39,7 @@ export function createCeilingCommands(getScene: () => EditorScene, report: (mess
   /** Brings one wardrobe in line with the ceiling over it. `refit` false is a live preview: fittings are
    * left alone until the change is committed. Returns why it cannot stand there, or null. */
   function follow(cabinet: EditorCabinet, refit = true): string | null {
-    const fit = ceilingTop(getScene().studio, cabinetBox(cabinet), wardrobePanelThickness(cabinet.state)), state = cabinet.state;
+    const fit = ceilingTop(getScene().studio, cabinetBox(cabinet), wardrobePanelThickness(cabinet.state), plinthOf(cabinet.state)), state = cabinet.state;
     if (fit && 'problem' in fit) return fit.problem;
     const under = fit && 'shape' in fit ? fit.shape : null;
     let next: WardrobeShape | null | undefined;
