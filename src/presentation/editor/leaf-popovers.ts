@@ -18,6 +18,10 @@ const LEAF_FILTERS: readonly { id: MaterialFilter; label: string }[] = [
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
+const scopeBar = (own: boolean) =>
+  `<div class="lp-bar"><span>${own ? 'Custom for this door' : 'Using cabinet default'}</span>`
+  + `${own ? '<button type="button" class="lp-reset" data-leaf-reset>Use default</button>' : ''}</div>`;
+
 /** Native FurniDraw popover for choosing a single door leaf's style (`Slab`, `Shaker`, `Profiled edge`, `Handle rail`). */
 export function leafStylePopover(
   doc: Pick<Document, 'createElement'>,
@@ -26,16 +30,14 @@ export function leafStylePopover(
   setLeafStyle: (key: string, style: FrontStyle | null) => boolean,
 ): HTMLElement {
   const wrap = doc.createElement('div');
-  wrap.className = 'hp handles-picker';
+  wrap.className = 'leaf-panel';
   wrap.dataset.leafStyle = leafKey;
-  wrap.style.cssText = 'width:min(320px,calc(100vw - 48px));padding:2px 0;';
 
   const render = () => {
     const own = design.fronts?.leaves?.[leafKey]?.style;
     const active = own ?? resolveFronts(design).style;
-    wrap.innerHTML = `<div class="hp-head"><b class="mp-title">${own ? 'Door style' : 'Door style (default)'}</b>`
-      + `${own ? '<button type="button" class="mp-pick" data-leaf-reset>Use default</button>' : ''}</div>`
-      + `<div class="hp-chips">${FRONT_STYLES.map(s => `<button type="button" class="hp-chip${active === s.key ? ' on' : ''}" data-style-key="${s.key}" aria-pressed="${active === s.key}">${esc(s.name)}</button>`).join('')}</div>`;
+    wrap.innerHTML = scopeBar(!!own)
+      + `<div class="lp-chips">${FRONT_STYLES.map(s => `<button type="button" class="lp-chip${active === s.key ? ' on' : ''}" data-style-key="${s.key}" aria-pressed="${active === s.key}">${esc(s.name)}</button>`).join('')}</div>`;
     wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafStyle(leafKey, null); render(); });
     for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-style-key]')) {
       b.onclick = () => { setLeafStyle(leafKey, b.dataset.styleKey as FrontStyle); render(); };
@@ -53,9 +55,8 @@ export function leafHandlePopover(
   setLeafHandle: (key: string, handle: LeafHandleOverride | null) => boolean,
 ): HTMLElement {
   const wrap = doc.createElement('div');
-  wrap.className = 'hp handles-picker';
+  wrap.className = 'leaf-panel handles-picker';
   wrap.dataset.leafHandle = leafKey;
-  wrap.style.cssText = 'width:min(360px,calc(100vw - 48px));max-height:min(420px,62vh);overflow:auto;padding:2px 0;';
 
   const render = () => {
     const own = design.fronts?.leaves?.[leafKey]?.handle;
@@ -71,22 +72,20 @@ export function leafHandlePopover(
       + `<button type="button" class="mp-card mp-handle${h.none ? ' on' : ''}" data-leaf-handle-none aria-pressed="${h.none}">`
       + '<i class="mp-hpic" aria-hidden="true"><em>push</em></i><b>Push to open</b></button>';
 
-    const dots = h.none ? '' : `<section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${
+    const dots = h.none ? '' : `<p class="lp-label">Colour</p><div class="hp-dots">${
       HANDLE_FINISH_DEFS.filter(f => f.key !== PUSH_TO_OPEN).map(f => {
         const on = h.finish === f.key;
         return `<button type="button" class="hp-dot${on ? ' on' : ''}" data-leaf-handle-finish="${f.key}" aria-pressed="${on}">`
           + `<i style="background:${f.colour}" aria-hidden="true"></i><span>${esc(f.name)}</span></button>`;
-      }).join('')}</div></section>`;
+      }).join('')}</div>`;
 
-    const sizes = h.none || h.kind.sizes.length <= 1 ? '' : `<section class="mp-row" data-row="size"><h4>Size</h4><div class="hp-chips">${
+    const sizes = h.none || h.kind.sizes.length <= 1 ? '' : `<p class="lp-label">Size</p><div class="lp-chips">${
       h.kind.sizes.map(sz => {
         const on = h.size === sz;
-        return `<button type="button" class="hp-chip${on ? ' on' : ''}" data-leaf-handle-size="${sz}" aria-pressed="${on}">${sz === 'full' ? 'Full height' : `${sz} mm`}</button>`;
-      }).join('')}</div></section>`;
+        return `<button type="button" class="lp-chip${on ? ' on' : ''}" data-leaf-handle-size="${sz}" aria-pressed="${on}">${sz === 'full' ? 'Full height' : `${sz} mm`}</button>`;
+      }).join('')}</div>`;
 
-    wrap.innerHTML = `<div class="hp-head"><b class="mp-title">${own ? 'Door handle' : 'Door handle (default)'}</b>`
-      + `${own ? '<button type="button" class="mp-pick" data-leaf-reset>Use default</button>' : ''}</div>`
-      + `<section class="mp-row" data-row="style"><div class="mp-cards">${cards}</div></section>${dots}${sizes}`;
+    wrap.innerHTML = scopeBar(!!own) + `<div class="mp-cards">${cards}</div>${dots}${sizes}`;
 
     wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafHandle(leafKey, null); render(); });
     for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-kind]')) {
@@ -128,32 +127,28 @@ export function leafMaterialPopover(
   setLeafDecor: (key: string, decorId: string | null) => boolean,
 ): HTMLElement {
   const wrap = doc.createElement('div');
-  wrap.className = 'mp';
+  wrap.className = 'leaf-panel';
   wrap.dataset.leafMaterial = leafKey;
-  wrap.style.cssText = 'width:min(360px,calc(100vw - 48px));max-height:min(420px,62vh);overflow:auto;padding:2px 0;';
   let activeFilter: MaterialFilter = 'oak';
   let query = '';
 
   const render = () => {
     const own = design.fronts?.leaves?.[leafKey]?.decor;
     const currentId = own ?? resolveMaterials(design).frontDecorId;
-    wrap.innerHTML = `<div class="mp-tools"><b class="mp-title">${own ? 'Door material' : 'Door material (default)'}</b>`
-      + `${own ? '<button type="button" class="mp-pick" data-leaf-reset>Use default</button>' : ''}</div>`
-      + `<input type="search" class="mp-search" placeholder="Search wood, colour, glass, mirror…" value="${esc(query)}" style="display:block;width:100%;margin-bottom:8px;">`
-      + `<div class="hp-chips" style="margin-bottom:8px;">${LEAF_FILTERS.map(f => `<button type="button" class="hp-chip${!query && activeFilter === f.id ? ' on' : ''}" data-leaf-filter="${f.id}">${esc(f.label)}</button>`).join('')}</div>`
+    wrap.innerHTML = scopeBar(!!own)
+      + `<input type="search" class="lp-search" placeholder="Search wood, colour, glass, mirror…" value="${esc(query)}">`
+      + `<div class="lp-chips">${LEAF_FILTERS.map(f => `<button type="button" class="lp-chip${!query && activeFilter === f.id ? ' on' : ''}" data-leaf-filter="${f.id}">${esc(f.label)}</button>`).join('')}</div>`
       + '<div class="mp-cards" data-leaf-cards></div>';
 
     wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafDecor(leafKey, null); render(); });
-    const search = wrap.querySelector<HTMLInputElement>('.mp-search')!;
+    const search = wrap.querySelector<HTMLInputElement>('.lp-search')!;
     const cardsHost = wrap.querySelector<HTMLElement>('[data-leaf-cards]')!;
 
     const renderCards = () => {
       const skus = browseMaterials('fronts', query, query ? 'all' : activeFilter).slice(0, 18);
       cardsHost.innerHTML = skus.map(sku => {
         const on = currentId === sku.id;
-        const media = sku.pbr.swatchUrl
-          ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">`
-          : '';
+        const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
         return `<button type="button" class="mp-card${on ? ' on' : ''}" data-leaf-decor-id="${esc(sku.id)}" aria-pressed="${on}">`
           + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
       }).join('');

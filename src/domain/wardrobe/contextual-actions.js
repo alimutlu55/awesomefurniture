@@ -70,7 +70,7 @@ export const leafCountActions = [...Array.from({ length: MAX_LEAVES }, (_, n) =>
 export const makeViewActions = [['view-iso', '3D'], ['view-front', 'Front'], ['view-side', 'Side'], ['view-top', 'Top'],
     ['look-lines', 'Lines'], ['look-material', 'Material'], ['look-xray', 'X-ray'], ['make-open', 'Open doors'], ['make-numbers', 'Part numbers'], ['make-apart', 'Take apart']];
 /** Actions whose button opens fields in a popover instead of running a command. */
-export const fieldActions = ['leaf-style', 'leaf-handle', 'leaf-material', 'leaf-facts'];
+export const fieldActions = ['leaf-facts'];
 /** Selections whose toolbar is a piece of furniture's: one per furniture kind. */
 export const furnitureContexts = FURNITURE.map(m => m.key);
 /** @param {string} selection

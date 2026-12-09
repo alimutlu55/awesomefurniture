@@ -229,7 +229,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
-    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish', handles: 'Doors & handles' };
+    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish', handles: 'Doors & handles', 'leaf-style': 'Style', 'leaf-handle': 'Handle', 'leaf-material': 'Material' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -316,7 +316,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 inspector.itemUI(true);
                 return [$('#ipurpose')];
             }
-            return leafControls(key, { selectionState, model, document, commands });
+            return leafControls(key, { selectionState, model, document });
         },
         execute: (key, trigger) => {
             if (key === 'wall-paint') {

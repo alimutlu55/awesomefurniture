@@ -59,6 +59,25 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
         const count = Number(key.slice('leaves-'.length)), was = ports.selectionState.leaf;
         if (was && (leaf.leaf ?? 0) >= count) ports.selectionState.leaf = { ...was, key: leafKey(leaf.bay, leaf.row, Math.max(0, count - 1)) };
         if (!ports.commands.setOpeningLeaves(key0, count)) ports.selectionState.leaf = was;
+    } else if (key === 'leaf-style' || key === 'leaf-handle' || key === 'leaf-material') {
+        const left = ports.$('#left');
+        if (left) {
+            let host = left.querySelector<HTMLElement>('[data-wardrobe-controls="leaf-panel"]');
+            if (!host) {
+                host = left.ownerDocument.createElement('div');
+                host.className = 'sec';
+                host.dataset.wardrobeControls = 'leaf-panel';
+                left.appendChild(host);
+            }
+            host.innerHTML = '';
+            const doc = host.ownerDocument;
+            const design = ports.model.activeCabinet().state;
+            const panel = key === 'leaf-style' ? leafStylePopover(doc, design, key0, ports.commands.setLeafStyle)
+                : key === 'leaf-handle' ? leafHandlePopover(doc, design, key0, ports.commands.setLeafHandle)
+                : leafMaterialPopover(doc, design, key0, ports.commands.setLeafDecor);
+            host.appendChild(panel);
+        }
+        ports.openControls(key);
     }
     return true;
 }
@@ -158,22 +177,15 @@ export function openAction(key: string, { model, renderState }: { readonly model
     return false;
 }
 
-/** Popover contents for the chosen door leaf's own tools (`leaf-style`, `leaf-handle`, `leaf-material`, `leaf-facts`). */
+/** Popover contents for the chosen door leaf's Details (`leaf-facts`). */
 export function leafControls(
     key: string,
-    { selectionState, model, document, commands }: Pick<LeafActionPorts, 'selectionState' | 'model'> & {
+    { selectionState, model, document }: Pick<LeafActionPorts, 'selectionState' | 'model'> & {
         readonly document: Pick<Document, 'createElement'>;
-        readonly commands?: Pick<ReturnType<typeof createDesignCommands>, 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor'>;
     },
 ): HTMLElement[] {
-    const key0 = chosen({ selectionState, model });
-    if (!key0) return [];
-    const design = model.activeCabinet().state;
-    if (key === 'leaf-style' && commands) return [leafStylePopover(document, design, key0, commands.setLeafStyle)];
-    if (key === 'leaf-handle' && commands) return [leafHandlePopover(document, design, key0, commands.setLeafHandle)];
-    if (key === 'leaf-material' && commands) return [leafMaterialPopover(document, design, key0, commands.setLeafDecor)];
-    if (key !== 'leaf-facts') return [];
-    const facts = doorFacts(drawingInputOf(model.scene), model.scene.activeWardrobe, key0);
+    const key0 = key === 'leaf-facts' ? chosen({ selectionState, model }) : null;
+    const facts = key0 ? doorFacts(drawingInputOf(model.scene), model.scene.activeWardrobe, key0) : null;
     if (!facts) return [];
     const box = document.createElement('div');
     box.innerHTML = doorFactsHtml(facts);
