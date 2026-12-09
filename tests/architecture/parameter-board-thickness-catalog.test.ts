@@ -50,6 +50,36 @@ const profile = {
           grain: 'vertical', colour: '#b38b5d', description: '18mm board studio oak',
         },
         {
+          id: 'oak-18-alt', name: 'Board Studio Oak 18mm Batch B', code: 'BS-OAK', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+          thicknessMm: 18, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
+          grain: 'vertical', colour: '#b38b5d', description: 'Second offered 18mm board studio oak',
+        },
+        {
+          id: 'oak-16', name: 'Board Studio Oak 16mm', code: 'BS-OAK', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'drawers'],
+          thicknessMm: 16, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
+          grain: 'vertical', colour: '#b38b5d', description: '16mm board studio oak',
+        },
+        {
+          id: 'oak-18-co', name: 'Board Studio Carcass Oak 18mm', code: 'BS-OAK-CO', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'drawers'],
+          thicknessMm: 18, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
+          grain: 'vertical', colour: '#b38b5d', description: '18mm drawer-compatible sibling for carcass-only 19mm oak',
+        },
+        {
+          id: 'oak-19-carcass-only', name: 'Board Studio Carcass Oak 19mm', code: 'BS-OAK-CO', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass'],
+          thicknessMm: 19, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
+          grain: 'vertical', colour: '#b38b5d', description: '19mm carcass-only oak',
+        },
+        {
+          id: 'solo-19-carcass', name: 'Board Studio Solo 19mm', code: 'BS-SOLO', supplier: 'Board Studio', surface: 'Matte',
+          category: 'natural_veneer', construction: 'plywood', zones: ['carcass'],
+          thicknessMm: 19, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm solo',
+          grain: 'vertical', colour: '#9d7a54', description: '19mm carcass-only board with no drawer sibling',
+        },
+        {
           id: 'oak-19', name: 'Board Studio Oak 19mm', code: 'BS-OAK', supplier: 'Board Studio', surface: 'Matte',
           category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
           thicknessMm: 19, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm oak',
@@ -385,4 +415,261 @@ test('carcass-only 19 mm studio default pairs drawer box wall thickness and SKU 
     near(wall.cut.thickness, 1.8, `drawer-slot ${wall.name} thickness`);
     assert.equal(wall.decorId, 'b:board-studio:oak-18', `drawer-slot ${wall.name} decorId`);
   }
+});
+
+test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 mm rejection, codec validation, and exact offered SKU', () => {
+  const catalog = activeCatalog();
+  const known = knownItems(catalog);
+
+  // Case 1: Only a 19 mm drawer material default (and also with an unrelated shelfThickness default).
+  for (const [params, extraDefaults] of [
+    [{}, {}],
+    [{ shelfThickness: { defaults: { wardrobe: 22, kitchen: 22 } } }, { carcass: { wardrobe: 'b:board-studio:oak-18', kitchen: 'b:board-studio:oak-18' } }],
+  ] as const) {
+    const drawerOnlyProfile = {
+      schemaVersion: 1 as const,
+      parameters: params,
+      collections: {
+        materials: {
+          own: profile.collections.materials.own,
+          retired: profile.collections.materials.retired,
+          defaults: {
+            ...extraDefaults,
+            drawers: { wardrobe: 'b:board-studio:oak-19', kitchen: 'b:board-studio:oak-19' },
+          },
+        },
+      },
+    };
+    const res = resolveCatalog(drawerOnlyProfile, { business: 'board-studio' });
+    assert.ok(res.ok);
+    const w = stampNewPiece({
+      ...createInitialDesign(), w: 60, n: 1, doors: 'hinged',
+      secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+    }, res.catalog);
+    const k = stampNewPiece(createKitchenDesign('base', 'drawers'), res.catalog);
+    assert.deepEqual(w.skipped, []);
+    assert.deepEqual(k.skipped, []);
+    const saved = serializeProject(sceneToProject(createProject('d19', 'Drawer19'), {
+      activeWardrobe: 1, nextWardrobeId: 3,
+      wardrobes: [
+        { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...w.design } },
+        { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...k.design } },
+      ],
+    }), known);
+    const re = projectToScene(deserializeProject(saved, known))!;
+    for (const [label, st] of [['wardrobe', re.wardrobes[0]!.state], ['kitchen', re.wardrobes[1]!.state]] as const) {
+      assert.equal(pieceConstruction(st).drawerThickness, 19, `${label} drawerThickness`);
+      const built = makePiece(alone(st), 1)!;
+      assert.deepEqual(verifyPiece(built), [], `${label} verifyPiece`);
+      const walls = built.parts.filter(p => p.name === 'Box side' || p.name === 'Box back' || p.name === 'Box front');
+      assert.ok(walls.length >= 2);
+      for (const wall of walls) {
+        near(wall.cut.thickness, 1.9, `${label} ${wall.name}`);
+        assert.equal(wall.decorId, 'b:board-studio:oak-19', `${label} ${wall.name} decor`);
+      }
+    }
+  }
+
+  // Case 3: 19 mm carcass with explicit 18 mm drawer material preserves drawer choice when carcass changes.
+  const explicitDrawerProfile = {
+    ...profile,
+    parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
+    collections: {
+      materials: {
+        ...profile.collections.materials,
+        defaults: {
+          ...profile.collections.materials.defaults,
+          drawers: { wardrobe: 'b:board-studio:oak-18', kitchen: 'b:board-studio:oak-18' },
+        },
+      },
+    },
+  };
+  const expRes = resolveCatalog(explicitDrawerProfile, { business: 'board-studio' });
+  assert.ok(expRes.ok);
+  const expW = { ...createEditorState(), ...stampNewPiece({
+    ...createInitialDesign(), w: 60, n: 1,
+    secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+  }, expRes.catalog).design };
+  const expScene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: expW }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const expMake = createMakeCommands(() => expScene, () => {});
+  assert.equal(expMake.setPanelThickness(1, { kind: 'wardrobe' }, 22), true);
+  assert.equal(expW.materials?.carcassDecorId, 'b:board-studio:oak-22');
+  assert.equal(expW.materials?.drawerDecorId, 'b:board-studio:oak-18');
+  assert.equal(pieceConstruction(expW).drawerThickness, 18);
+
+  // Case 4: 19 mm carcass SKU restricted to `carcass`, eligible 18 mm sibling available.
+  const carcassOnlySiblingProfile = {
+    ...profile,
+    parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
+    collections: {
+      materials: {
+        ...profile.collections.materials,
+        defaults: {
+          ...profile.collections.materials.defaults,
+          carcass: { wardrobe: 'b:board-studio:oak-18-co', kitchen: 'b:board-studio:oak-18-co' },
+        },
+      },
+    },
+  };
+  const coRes = resolveCatalog(carcassOnlySiblingProfile, { business: 'board-studio' });
+  assert.ok(coRes.ok);
+  const coW = stampNewPiece({
+    ...createInitialDesign(), w: 60, n: 1,
+    secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+  }, coRes.catalog);
+  const coK = stampNewPiece(createKitchenDesign('base', 'drawers'), coRes.catalog);
+  assert.deepEqual(coW.skipped, []);
+  assert.deepEqual(coK.skipped, []);
+  const coSaved = serializeProject(sceneToProject(createProject('co-sib', 'CO Sibling'), {
+    activeWardrobe: 1, nextWardrobeId: 3,
+    wardrobes: [
+      { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...coW.design } },
+      { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...coK.design } },
+    ],
+  }), known);
+  const coRe = projectToScene(deserializeProject(coSaved, known))!;
+  for (const [label, st] of [['wardrobe', coRe.wardrobes[0]!.state], ['kitchen', coRe.wardrobes[1]!.state]] as const) {
+    assert.equal(pieceConstruction(st).carcassThickness, 19, `${label} carcassThickness`);
+    assert.equal(pieceConstruction(st).drawerThickness, 18, `${label} drawerThickness`);
+    const built = makePiece(alone(st), 1)!;
+    assert.deepEqual(verifyPiece(built), [], `${label} verifyPiece`);
+    assert.ok(built.parts.some(p => p.name === 'Side' && Math.abs(p.cut.thickness - 1.9) < 1e-6 && p.decorId === 'b:board-studio:oak-19-carcass-only'));
+    const walls = built.parts.filter(p => p.name === 'Box side' || p.name === 'Box back' || p.name === 'Box front');
+    assert.ok(walls.length >= 2);
+    for (const wall of walls) {
+      near(wall.cut.thickness, 1.8, `${label} ${wall.name}`);
+      assert.equal(wall.decorId, 'b:board-studio:oak-18-co', `${label} ${wall.name} decor`);
+    }
+  }
+
+  // Case 5: Explicit 16 mm drawer stock outside B07 range is rejected cleanly.
+  const bad16Profile = {
+    ...profile,
+    parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
+    collections: {
+      materials: {
+        ...profile.collections.materials,
+        defaults: {
+          ...profile.collections.materials.defaults,
+          drawers: { wardrobe: 'b:board-studio:oak-16', kitchen: 'b:board-studio:oak-16' },
+        },
+      },
+    },
+  };
+  const bad16Res = resolveCatalog(bad16Profile, { business: 'board-studio' });
+  assert.ok(bad16Res.ok);
+  const bad16K = stampNewPiece(createKitchenDesign('base', 'drawers'), bad16Res.catalog);
+  assert.ok(bad16K.skipped.some(s => s.key === 'drawerThickness' && s.value === 16 && s.reason === 'outside-range'));
+  assert.notEqual(bad16K.design.materials?.drawerDecorId, 'b:board-studio:oak-16');
+  const bad16Built = makePiece(alone(bad16K.design), 1)!;
+  assert.ok(!bad16Built.parts.some(p => p.decorId === 'b:board-studio:oak-16'));
+
+  // Command path also rejects 16 mm drawer stock.
+  const cmdDrawerState = { ...createEditorState(), ...coW.design };
+  let reported = '';
+  const cmdDrawer = createDesignCommands(() => cmdDrawerState, { report: msg => { reported = msg; } });
+  assert.equal(cmdDrawer.setOwnDecor('drawers', 'b:board-studio:oak-16'), false);
+  assert.match(reported, /outside/i);
+  assert.equal(cmdDrawerState.materials?.drawerDecorId, 'b:board-studio:oak-18-co');
+
+  // Case 6: Carcass-only SKU with NO drawer-eligible sibling is rejected on a cabinet with drawers, allowed without drawers.
+  const soloProfile = {
+    ...profile,
+    parameters: {},
+    collections: {
+      materials: {
+        ...profile.collections.materials,
+        defaults: {
+          ...profile.collections.materials.defaults,
+          carcass: { wardrobe: 'b:board-studio:solo-19-carcass', kitchen: 'b:board-studio:solo-19-carcass' },
+        },
+      },
+    },
+  };
+  const soloRes = resolveCatalog(soloProfile, { business: 'board-studio' });
+  assert.ok(soloRes.ok);
+  const noDrawerCupboard = stampNewPiece(createKitchenDesign('base'), soloRes.catalog);
+  assert.deepEqual(noDrawerCupboard.skipped, []);
+  assert.equal(noDrawerCupboard.design.materials?.carcassDecorId, 'b:board-studio:solo-19-carcass');
+  const withDrawerKitchen = stampNewPiece(createKitchenDesign('base', 'drawers'), soloRes.catalog);
+  assert.ok(withDrawerKitchen.skipped.some(s => s.key === 'carcassThickness' && s.reason === 'missing-stock'));
+  assert.notEqual(withDrawerKitchen.design.materials?.carcassDecorId, 'b:board-studio:solo-19-carcass');
+
+  // Switching an existing cabinet with drawers to solo-19-carcass rejects and leaves original piece intact.
+  const existingWithDrawer = { ...createEditorState(), ...stampNewPiece(createKitchenDesign('base', 'drawers'), catalog).design };
+  delete existingWithDrawer.materials!.drawerDecorId;
+  delete existingWithDrawer.materials!.shelfDecorId;
+  const { drawerThicknessMm: _dMm, shelfThicknessMm: _sMm, ...soloBaseConst } = existingWithDrawer.construction!;
+  existingWithDrawer.construction = { ...soloBaseConst, stockBacked: ['carcass'] };
+  const beforeSolo = structuredClone(existingWithDrawer);
+  let soloReport = '';
+  const soloCmd = createDesignCommands(() => existingWithDrawer, { report: msg => { soloReport = msg; } });
+  assert.equal(soloCmd.setOwnDecor('carcass', 'b:board-studio:solo-19-carcass'), false);
+  assert.match(soloReport, /not eligible for drawers/i);
+  assert.deepEqual(existingWithDrawer, beforeSolo);
+
+  // Case 7: Malformed stock-backed project is rejected at the project codec for carcass, shelf, and drawer mismatches.
+  const validDoc = sceneToProject(createProject('m', 'Malformed'), {
+    activeWardrobe: 1, nextWardrobeId: 2,
+    wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: {
+      ...createEditorState(),
+      ...stampNewPiece({
+        ...createInitialDesign(), w: 60, n: 1,
+        secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+      }, catalog).design,
+    } }],
+  });
+  const validJson = serializeProject(validDoc, known);
+  assert.doesNotThrow(() => deserializeProject(validJson, known));
+
+  const badCarcass = structuredClone(validDoc);
+  badCarcass.wardrobes[0]!.construction = { ...badCarcass.wardrobes[0]!.construction!, panelThicknessMm: 22 };
+  assert.throws(() => deserializeProject(JSON.stringify(badCarcass), known), /Carcass stock thickness must match/);
+
+  const badShelf = structuredClone(validDoc);
+  badShelf.wardrobes[0]!.construction = { ...badShelf.wardrobes[0]!.construction!, shelfThicknessMm: 22 };
+  assert.throws(() => deserializeProject(JSON.stringify(badShelf), known), /Shelf stock thickness must match/);
+
+  const badDrawer = structuredClone(validDoc);
+  badDrawer.wardrobes[0]!.construction = { ...badDrawer.wardrobes[0]!.construction!, drawerThicknessMm: 22 };
+  assert.throws(() => deserializeProject(JSON.stringify(badDrawer), known), /Drawer stock must be drawer-eligible and match/);
+
+  const badIneligibleDrawer = structuredClone(validDoc);
+  badIneligibleDrawer.wardrobes[0]!.materials!.carcassDecorId = 'b:board-studio:solo-19-carcass';
+  delete badIneligibleDrawer.wardrobes[0]!.materials!.shelfDecorId;
+  delete badIneligibleDrawer.wardrobes[0]!.materials!.drawerDecorId;
+  const { shelfThicknessMm: _s, drawerThicknessMm: _d, ...ineligibleConst } = badIneligibleDrawer.wardrobes[0]!.construction!;
+  badIneligibleDrawer.wardrobes[0]!.construction = { ...ineligibleConst, stockBacked: ['carcass'] };
+  assert.throws(() => deserializeProject(JSON.stringify(badIneligibleDrawer), known), /Drawer stock must be eligible for drawers/);
+
+  // Case 8: Two offered 18 mm SKUs in the same family keep the exact second ID; unoffered platform SKU is rejected on legacy piece.
+  const twoSkuState = {
+    ...createEditorState(),
+    construction: { joints: 'confirmat' as const, back: 'nailed' as const, panelThicknessMm: 18, stockBacked: ['carcass' as const] },
+    materials: {
+      ...createEditorState().materials!,
+      carcassDecorId: 'b:board-studio:oak-18',
+      frontDecorId: 'egger-h3170-st12',
+      backingDecorId: 'egger-h3170-st12-backing-6',
+      linkedDecors: false,
+    },
+  };
+  const twoSkuCmd = createDesignCommands(() => twoSkuState);
+  assert.equal(twoSkuCmd.setOwnDecor('carcass', 'b:board-studio:oak-18-alt'), true);
+  assert.equal(twoSkuState.materials?.carcassDecorId, 'b:board-studio:oak-18-alt');
+  const twoSkuJson = serializeProject(sceneToProject(createProject('two', 'Two'), {
+    activeWardrobe: 1, nextWardrobeId: 2,
+    wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: twoSkuState }],
+  }), known);
+  const twoSkuRe = projectToScene(deserializeProject(twoSkuJson, known))!.wardrobes[0]!.state;
+  assert.equal(twoSkuRe.materials?.carcassDecorId, 'b:board-studio:oak-18-alt');
+  assert.ok(makePiece(alone(twoSkuRe), 1)!.parts.some(p => p.name === 'Side' && p.decorId === 'b:board-studio:oak-18-alt'));
+
+  // Known non-retired platform SKU outside the studio's offered list is rejected even on a legacy piece.
+  const legacyPiece = createEditorState();
+  const prevLegacyCarcass = legacyPiece.materials?.carcassDecorId;
+  const legacyCmd = createDesignCommands(() => legacyPiece);
+  assert.equal(legacyCmd.setOwnDecor('carcass', 'egger-w1100-st9'), false);
+  assert.equal(legacyCmd.setDecor('carcass', 'egger-w1100-st9'), false);
+  assert.equal(legacyPiece.materials?.carcassDecorId, prevLegacyCarcass);
 });

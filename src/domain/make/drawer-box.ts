@@ -82,7 +82,9 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
   const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string; stock: number; decor: string }[] = [];
   for (const f of boards) {
     if (!drawerFront(f, piece)) continue;
-    const wall = drawerBoxWallStock(design, f.cut.thickness), stock = wall.thicknessCm;
+    const wall = drawerBoxWallStock(design, f.cut.thickness);
+    if (!wall) continue;
+    const stock = wall.thicknessCm;
     const [cx, cy] = centre(f), { left, right } = uprightsAround(boards, cx, cy, h);
     if (!left || !right) continue;
     const x0 = left.b.x1 + RUNNER_CLEARANCE, x1 = right.b.x0 - RUNNER_CLEARANCE;

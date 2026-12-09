@@ -4,7 +4,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { plinthOf, supportsNailedBack } from '../wardrobe/carcass';
 import { fitting } from '../wardrobe/fittings';
 import { BOARD_MM, validBoardMillimetres } from './board-stock';
-import { resolveBoardStock } from './board-stock-selection';
+import { resolveBoardStock, resolveInheritedDrawerStock } from './board-stock-selection';
 import {
   carcassFallbackMm, carcassThicknessMm, drawerFallbackMm, hasCarcass, hasStockBackedRole, savedCarcassThicknessMm,
   savedDrawerThicknessMm, savedShelfThicknessMm, shelfFallbackMm,
@@ -76,6 +76,7 @@ export const CARCASS_THICKNESS = defineParameter({
     const preserveShelves = carcassStockBacked || shelfStockBacked;
     const preservedShelfMm = preserveShelves && now.shelfThicknessMm !== undefined ? now.shelfThicknessMm : undefined;
 
+    let addDrawerRole = false;
     if (context?.materials) {
       const materials = { ...resolveMaterials(candidate) };
       const stock = resolveBoardStock(context.materials, materials.carcassDecorId, panelThicknessMm, 'carcass');
@@ -95,6 +96,13 @@ export const CARCASS_THICKNESS = defineParameter({
       } else {
         delete materials.shelfDecorId;
       }
+      const drawerRes = resolveInheritedDrawerStock(design, stock.value, materials, context.materials);
+      if (drawerRes.ok === false) {
+        context.onReject?.(drawerRes.reason, drawerRes.message);
+        return null;
+      }
+      if (drawerRes.value.drawerDecorId) materials.drawerDecorId = drawerRes.value.drawerDecorId;
+      addDrawerRole = drawerRes.value.addDrawerRole;
       if (materials.linkedDecors && materials.carcassDecorId !== materials.frontDecorId) materials.linkedDecors = false;
       candidate.materials = materials;
     } else if (preserveShelves && preservedShelfMm === undefined && candidate.materials?.shelfDecorId) {
@@ -103,7 +111,8 @@ export const CARCASS_THICKNESS = defineParameter({
       candidate.materials = materials;
     }
 
-    const nextStockBacked = carcassStockBacked ? withStockBackedRole(now.stockBacked, 'carcass') : now.stockBacked;
+    let nextStockBacked = carcassStockBacked ? withStockBackedRole(now.stockBacked, 'carcass') : now.stockBacked;
+    if (addDrawerRole) nextStockBacked = withStockBackedRole(nextStockBacked, 'drawer');
     candidate.construction = constructionOf({
       construction: {
         joints: now.joints,

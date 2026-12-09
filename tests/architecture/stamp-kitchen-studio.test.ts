@@ -21,7 +21,17 @@ const unit = (id: number, x: number, z = 0, angle = 0): EditorCabinet => ({
 });
 const savedPlinth = { ...base, plinthHeight: 10 };
 assert.equal(param(savedPlinth, 'plinthHeight'), 10);
-installCatalog({ business, profile });
+const testProfile = {
+  ...profile,
+  collections: {
+    ...profile.collections,
+    materials: {
+      ...profile.collections!.materials,
+      allow: [...(profile.collections!.materials?.allow ?? []), base.materials!.carcassDecorId],
+    },
+  },
+};
+installCatalog({ business, profile: testProfile });
 
 test('new kitchen units save the plinth and keep the original carcass', () => {
   const scene = kitchenScene();

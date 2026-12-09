@@ -6,6 +6,7 @@ import { itemName, MODS } from '../../domain/wardrobe/catalog.js';
 import { sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
 import { cargoTiersProblem } from '../../domain/kitchen/cargo-pullout';
+import { resolveDrawerStockForFitting } from './board-finish-command';
 import { fitRefusal, type FitShortfall } from './fit-refusal';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
@@ -91,6 +92,9 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
         effects.changed(true);
     }
     function addMod0(k: ItemKind) {
+        const drawerStock = resolveDrawerStockForFitting(getDesign(), k);
+        if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
+        const commit = (fn: () => void) => run(() => { if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction }); fn(); });
         if (getDesign().item < 0 && (getDesign().space?.i === getDesign().sel || rules.sectionDividers(getDesign().sel).length)) {
             const space = rules.sectionSpaceMeasurements(getDesign().sel), m = MODS[k], mn = rules.effectiveMin(k);
             if (!rules.itemFeasible(k, space.w) || space.h < mn) {
@@ -109,7 +113,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
                 return;
             }
             if (place.cut) effects.report(m.n + ' cut to the angle of the top');
-            run(() => {
+            commit(() => {
                 const it = { ...rules.newItem(k, hh), w: space.w, x: space.x0, y: y0 };
                 getDesign().secs[getDesign().sel]!.push(it);
                 getDesign().item = getDesign().secs[getDesign().sel]!.length - 1;
@@ -124,7 +128,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
         }
         const selIt = getDesign().item >= 0 ? getDesign().secs[getDesign().sel]![getDesign().item]! : null, selFree = selIt ? rules.itemFreeAbove(getDesign().sel, getDesign().item) : 0;
         if (selIt && selIt.w && selFree >= mn) {
-            run(() => {
+            commit(() => {
                 const nit = { ...rules.newItem(k, addHeight(k, selFree)), w: selIt.w, ...(selIt.ax ? { ax: selIt.ax } : {}) };
                 getDesign().secs[getDesign().sel]!.splice(getDesign().item + 1, 0, nit);
                 getDesign().item = getDesign().item + 1;
@@ -133,27 +137,23 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
             return;
         }
         const f = rules.free(getDesign().sel);
-        if (f < mn && addUnderSlope(k)) {
-            return;
-        }
+        if (f < mn && addUnderSlope(k)) return;
         if (f < mn) {
             const g = rules.edgeGap(k);
             if (g) {
                 const hh = addHeight(k, rules.ih(getDesign().sel));
-                run(() => {
+                commit(() => {
                     getDesign().divider = -1;
                     getDesign().secs[getDesign().sel]!.push({ ...rules.newItem(k, hh), w: g.w, ax: (g.ax as 'l' | 'c' | 'r') });
                     getDesign().item = getDesign().secs[getDesign().sel]!.length - 1;
                 });
                 return;
             }
-            if (rules.splitFor(k)) {
-                return;
-            }
+            if (rules.splitFor(k)) return;
             effects.report(m.n + ' needs ' + mn + ' cm of height but only ' + f + ' cm is free here, and there is not enough width for this item');
             return;
         }
-        run(() => {
+        commit(() => {
             getDesign().secs[getDesign().sel]!.push(rules.newItem(k, addHeight(k, f)));
             getDesign().item = getDesign().secs[getDesign().sel]!.length - 1;
             getDesign().proposal = null;
