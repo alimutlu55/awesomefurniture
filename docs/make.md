@@ -83,7 +83,8 @@ proof that it can be built and the written plan are in [buildability.md](buildab
   two from 64 mm, one in the middle below. Confirmat Ø7 through the face board, Ø5 × 45 pilot in the edge; cam Ø15 × 12.5
   in the edge board 34 mm from the joint, bolt Ø5 × 11, Ø8 × 34; dowels Ø8 × 12 / × 25. Plinths are screwed (Ø4, pilot
   Ø2.5 × 30). A connector whose holes would come within 2 mm of any hole already set out, in either board and any
-  direction, steps along its joint 32 mm at a time until it is clear. Each joint takes the connector it can be made
+  direction, steps along its joint 32 mm at a time until it is clear, then in 4 mm steps either side (out to 12 cm)
+  when no whole step is, as on a short plinth rail screwed from two directions. Each joint takes the connector it can be made
   with in the build order (`make-sequence.ts`).
 - A top or base longer than a sheet is split either side of a partition that runs through it, so each piece is joined
   into the partition's face like a shelf; split plinth rails get a bearer under each base end.

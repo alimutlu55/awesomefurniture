@@ -186,15 +186,17 @@ catalog. The database enforces it (B37, `business_isolation.sql`).
 ## Rules for every task
 
 1. **One task at a time, in order.** A task starts when everything in its *Depends on* is merged. Each task is one pull
-   request from a branch `claude/biz-<task id>-<short-name>` against the plan branch
-   (`claude/furnidraw-multitenant-saas-kchlnn`), which holds both the code and the plan. The agent never pushes to
-   `develop`, `main` or the plan branch. The reviewer reviews the pull request, merges it into the plan branch by
-   fast-forward to the reviewed commit (never a branch name that may have moved), marks the task done, and writes the
-   next handoff in `docs/handoffs/`. **`feature/business-studios`** is the feature's integration branch: it is
-   fast-forwarded to the plan branch when the owner asks. `develop` and `main` do not carry this work until the owner
-   merges the whole feature at once (decided 2026-12-08: `develop` was reset to `main`, `ce0c846`, and everything up to
-   `911bcd1` moved to `feature/business-studios`). The next task starts from the plan branch. A task's *Status* in the
-   Overview says `Handoff ready`, then `Done`.
+   request from a branch `claude/biz-<task id>-<short-name>` against **`feature/business-studios`**, which holds both
+   the code and the plan. The agent never pushes to `develop`, `main` or `feature/business-studios`. The reviewer
+   reviews the pull request, merges it into `feature/business-studios` by fast-forward to the reviewed commit (never a
+   branch name that may have moved), marks the task done, and writes the next handoff in `docs/handoffs/`. `develop` and
+   `main` do not carry this work until the owner merges the whole feature at once (decided 2026-12-08: `develop` was
+   reset to `main`, `ce0c846`, and everything up to `911bcd1` moved to `feature/business-studios`). Door, drawer and
+   hinge work made on `develop` is brought into `feature/business-studios` when the owner asks (rebased on 2026-12-09,
+   `a120897`). Decided 2026-12-09: `feature/business-studios` replaces the former plan branch
+   `claude/furnidraw-multitenant-saas-kchlnn`, which is no longer used (B11 was the last task merged through it and was
+   rebased onto `feature/business-studios`). The next task starts from `feature/business-studios`. A task's *Status* in
+   the Overview says `Handoff ready`, then `Done`.
 2. **The public app must stay the same.** Its version-only profile resolves against today's registries, and each
    parameter keeps its existing fallback. Unless a task says *behaviour change*, these stay
    green **without re-recording**: `tests/architecture/golden.test.ts`, the hashes in
@@ -261,7 +263,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
-| B11 | Plinth and base height | 2 | B07 | M | Handoff ready |
+| B11 | Plinth and base height | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | — |
 | B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M | — |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
@@ -1438,6 +1440,9 @@ clips, the drawings show them, the 3D draws them.
 
 **Acceptance criteria.**
 - [ ] A kitchen run and a wardrobe on 120 mm legs build, draw, set out in Make and pass the live check.
+- [ ] The base method sets the lowest plinth height that can be built. Today `plinthHeight` offers 0.1–4.9 cm on a
+      wardrobe, but a plinth rail under 5 cm cannot be set out (Make flags its drilling, found in the B11 review);
+      0 stays "no plinth". The editor and the admin offer only heights the method can build (D5).
 - [ ] Public app unchanged (plinth stays the default).
 
 **Verify.** `buildability.test.ts`, `kitchen.test.ts`, `make.test.ts`.
@@ -1752,6 +1757,11 @@ version. Retirement rules from B18 apply on publish. Changing defaults never cha
 - [ ] A draft is invisible to clients until published; preview shows it to members only.
 - [ ] A draft that cannot be built cannot be published, and the findings say why.
 - [ ] Removing a published item forces it to *retired*.
+- [ ] A platform change that makes a saved profile invalid is met by a profile migration, never by a profile that no
+      longer loads. B11 is the example: once `plinthHeight` applied to wardrobes, a profile whose range left out 8 cm
+      but gave only a kitchen default became invalid (`checkParameterChoice` asks for a default per kind). Before
+      profiles are stored in the database (B37) such a change could only touch the repository's files; from then on a
+      migration fills what the new rule needs, and certification reports it.
 
 ### B42 Admin generated from the registries
 

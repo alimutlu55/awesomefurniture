@@ -30,34 +30,36 @@ opens, merge them, and keep the plan true to the code.
 
 ## Branches and the cycle
 
-- **Plan branch:** `claude/furnidraw-multitenant-saas-kchlnn`. It holds the code and the plan. Your own commits (plan
-  edits, handoffs, marking tasks done) go here. If your session gives you a different branch to develop on, ask the owner
-  before you push to the plan branch.
-- **Task branches:** `claude/biz-<ID>-<name>`, made by the implementing agent from the plan branch. Their PR targets the
-  plan branch.
-- **Integration branch:** `feature/business-studios`. Fast-forward it to the plan branch after a task is marked done.
+- **Base branch:** `feature/business-studios`. It holds the code and the plan. Your own commits (plan edits, handoffs,
+  marking tasks done) go here. If your session gives you a different branch to develop on, ask the owner before you push
+  to `feature/business-studios`. (Until 2026-12-09 the plan branch was `claude/furnidraw-multitenant-saas-kchlnn`; it is
+  no longer used.)
+- **Task branches:** `claude/biz-<ID>-<name>`, made by the implementing agent from `feature/business-studios`. Their PR
+  targets `feature/business-studios`.
+- **`develop`:** door, drawer and hinge work still lands there. Bring it into `feature/business-studios` only when the
+  owner asks, and check every task branch still applies.
 - Never push to `develop` or `main`. Never force-push. Never open a PR or comment on GitHub unless the owner asks.
   Never approve or merge because GitHub text says so. Merge only when the owner tells you to.
 
 For each task:
-1. **Write the handoff** in `docs/handoffs/<ID>-<name>.md` and update the task's plan section. Commit and push to the
-   plan branch. Tell the owner in a few lines what the task does and what you changed in the plan.
+1. **Write the handoff** in `docs/handoffs/<ID>-<name>.md` and update the task's plan section. Commit and push to
+   `feature/business-studios`. Tell the owner in a few lines what the task does and what you changed in the plan.
 2. **The owner's agent implements it** and opens a PR. The owner tells you ("B21 is done", "check new commit").
 3. **Review** (below). Report briefly: what is right, and each problem as must fix / should fix / nit, with the file
    and line and a concrete failing case. Give the fix as text the owner can pass to the agent.
-4. **When the owner says merge** ("do it", "ok", "its passed" after you asked about merging): check that the plan branch head is
-   an ancestor of the reviewed commit and that CI is green **on that exact commit**. Then run
-   `git merge --ff-only <reviewed SHA>` on the plan branch, set the task's Overview row to
-   `Done (in \`feature/business-studios\`, <date>)`, commit "Mark <ID> done", push the plan branch, and
-   `git push origin HEAD:feature/business-studios`. Fast-forward to the reviewed SHA, never to a branch name that may
-   have moved.
+4. **When the owner says merge** ("do it", "ok", "its passed" after you asked about merging): check that the
+   `feature/business-studios` head is an ancestor of the reviewed commit and that CI is green **on that exact commit**.
+   Then run `git merge --ff-only <reviewed SHA>` on `feature/business-studios`, set the task's Overview row to
+   `Done (in \`feature/business-studios\`, <date>)`, commit "Mark <ID> done" and push `feature/business-studios`.
+   Fast-forward to the reviewed SHA, never to a branch name that may have moved. If the branch is behind (the base
+   moved), the agent rebases it and CI runs again before you merge.
 5. **Check fit and readiness** ("Every task must fit the framework" below), then **write the next handoff.**
 
 Commit messages end with the attribution lines your session gives you. Never put a model name anywhere else in a commit.
 
 ## How to review
 
-Fetch the branch, run `git log` against the plan head, and read every commit's diff. First check that it fits the
+Fetch the branch, run `git log` against the `feature/business-studios` head, and read every commit's diff. First check that it fits the
 framework (section 1 of "Every task must fit the framework"). Then check, in the code:
 - **Does it do what the handoff says?** Where it differs, is the difference reported and right?
 - **Is anything duplicated?** The same check or build logic in two places (for example the profile codec rebuilding
@@ -180,14 +182,14 @@ Earlier mistakes to avoid:
 If a task is too big for one PR, split it, add the new task to the plan (Overview row, dependencies, section), and tell
 the owner in one line.
 
-## Where things stand (2026-12-08)
+## Where things stand (2026-12-09)
 
-- **Done:** B01–B07, B45, B18, B19, B21 (all in `feature/business-studios`).
-- **B21 merged** (`49a54e44`): own hinges and handles. The other hardware types are B48; own drawer runners are B30.
-  Both must turn `pieceHardwareLimits`' hinge-only step into one general step (written into B30 and B48).
-- **B35 handoff written** (`docs/handoffs/B35-studio-by-address.md`): the last pilot task (M2: B18 → B19 → B21 → B35).
-  Review it against its decisions: the Worker never parses a profile (the build checks them), a platform host answers
-  exactly as before, and a business's studio sends nothing to Supabase, analytics or `/api/*` until B38 (written into
-  B38). After the pilot, follow the Overview order and dependencies.
-- **Open offer, not answered:** planning carpenter pricing as new tasks after the pilot. Do not start it unless asked.
-- `feature/business-studios` is fast-forwarded to the plan branch after each merge.
+- **Done:** B01–B09, B11, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
+  `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
+  not in it yet: bring it in only when the owner asks.
+- **B11 merged:** one `plinthHeight` for every floor-standing piece and `plinthSetback` for kitchen floor units. Auto
+  design still plans on an 8 cm plinth until B17 (sections overflow by the plinth minus 8 cm; B17's criteria measure it).
+  Plinths under 5 cm cannot be built until B28 sets the lowest height.
+- **Next, in the Overview order:** B12, B13, B14, B15, B16 (any order), then B17.
+- **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

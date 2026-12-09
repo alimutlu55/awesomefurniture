@@ -60,7 +60,7 @@ behind a board already in, as with the second of two shelves level either side o
 Every hole is the cylinder a drill leaves. Two clash when less than 2 mm of board is left between them, whichever
 faces or edges they are drilled from: side by side, crossing at a right angle inside the board, or end to end from
 opposite faces (1 mm between their ends). The same rule sets connectors, plates, runner screws and pin rows out (they
-step along System 32 until clear) and checks the result, so nothing set out clear is ever reported.
+step along System 32 until clear, then in 4 mm steps) and checks the result, so nothing set out clear is ever reported.
 
 ### The screws that hold hardware: `make/make-fixings.ts`
 
