@@ -2,9 +2,7 @@ import type { MountedBoard } from '../drawings/cabinet-boards';
 import { unitAxes, type UnitPose } from './kitchen-runs';
 import { plinthOf } from '../wardrobe/carcass';
 import { installationKind } from './kitchen-units';
-import { DEFAULT_BOARD_MM } from '../make/board-stock';
-import { getDecor } from '../materials/decor-catalog';
-import { resolveMaterials } from '../materials/configured-materials';
+import { frontThicknessOf } from '../wardrobe/front-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 /** Cabinet-local centimetres. The envelope reserves the exact installation width; only this slab is cut.
@@ -22,9 +20,10 @@ export function installationSlab(d: Pick<EditorDesign, 'product' | 'unit' | 'w' 
     edges: 'L2 W2', note: d.shape ? 'Cut top to inherited front/rear side profile; dimensions are the enclosing blank' : 'Exact installed size; no automatic scribing or trimming allowance' };
 }
 
-/** Exact front stock thickness; shared by the slab renderer, construction details and cutting list. */
+/** A kitchen unit's front thickness (front-values.ts), for the kitchen readers that hold a unit's state without its
+ * `product`: the slab renderer, corners, construction details and cutting list. Centimetres. */
 export const kitchenFrontThickness = (d: Pick<EditorDesign, 'materials' | 'fin' | 'frontThickness' | 'shape'>) =>
-  d.frontThickness ?? (d.materials ? getDecor(resolveMaterials(d).frontDecorId).thicknessMm / 10 : DEFAULT_BOARD_MM / 10);
+  frontThicknessOf({ ...d, product: 'kitchen' });
 
 /** The physical board of an installation component, in scene coordinates. Its reserved envelope is
  * deliberately deeper than a front strip's actual stock; clash checks must use the stock bounds. */

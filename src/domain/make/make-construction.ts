@@ -8,7 +8,7 @@ export const JOINT_SYSTEMS = ['confirmat', 'cam', 'dowel'] as const;
 export type JointSystem = typeof JOINT_SYSTEMS[number];
 export const BACK_FIXINGS = ['nailed', 'grooved'] as const;
 export type BackFixing = typeof BACK_FIXINGS[number];
-export const BOARD_STOCK_ROLES = ['carcass', 'shelf', 'drawer', 'back'] as const;
+export const BOARD_STOCK_ROLES = ['carcass', 'shelf', 'drawer', 'back', 'front'] as const;
 export type BoardStockRole = typeof BOARD_STOCK_ROLES[number];
 
 /** Whole millimetres inside the board stock range the saved format accepts (board-stock.ts declares it). */

@@ -176,6 +176,13 @@ function buildWardrobeSchema(known: KnownItems) {
       fail('Back stock must be a backing material that matches the saved back thickness.');
     }
   }
+  if (stockBacked.includes('front')) {
+    const frontSku = cabinet.materials?.frontDecorId ? known.get('materials', cabinet.materials.frontDecorId)?.item : undefined;
+    if (!frontSku || !frontSku.allowedZones.includes('fronts') || cabinet.frontThickness === undefined
+      || frontSku.thicknessMm !== Math.round(cabinet.frontThickness * 10)) {
+      fail('Front stock must be a front material that matches the saved front thickness.');
+    }
+  }
   if (stockBacked.length > 0 && cabinet.materials) {
     const hasRole = (role: (typeof BOARD_STOCK_ROLES)[number]) => stockBacked.includes(role);
     const shelfSku = cabinet.materials.shelfDecorId

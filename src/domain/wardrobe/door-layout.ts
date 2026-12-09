@@ -3,12 +3,13 @@ import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { hasLegacyWholePieceStock } from '../make/board-values';
-import { DOOR, fittingDepth, fittingSetbackOf, backFaceOf, dividerBoardRect, interiorFloorOf, plinthOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
+import { fittingDepth, fittingSetbackOf, backFaceOf, dividerBoardRect, interiorFloorOf, plinthOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from './front-styles';
 import { handleOnEdge, resolveLeafHandle } from './handles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
 import { slides, slidingDepth } from './sliding-doors';
+import { doorStandoff, frontThicknessFallback } from './front-values';
 
 /** The largest hinged door leaf that hangs true on its hinges (decision D1): wider or taller leaves sag. Centimetres. */
 export const DOOR_LIMITS = {
@@ -30,7 +31,7 @@ export function leafThickness(design: DoorStock, leaf: { readonly decorId?: stri
   if (chosen) return wardrobePanelThickness(design);
   return leaf.decorId ? getDecor(leaf.decorId).thicknessMm / 10
     : design.materials && (design.doors !== 'glass' || getDecor(design.materials.frontDecorId).category === 'glass_mirror')
-      ? getDecor(design.materials.frontDecorId).thicknessMm / 10 : DOOR.thickness;
+      ? getDecor(design.materials.frontDecorId).thicknessMm / 10 : frontThicknessFallback({});
 }
 export const doorThickness = (design: DoorStock) => leafThickness(design, {});
 
@@ -59,7 +60,7 @@ export function doorFit(design: Pick<EditorDesign, 'materials' | 'doors' | 'fron
     const inset = overlay.inset && design.doors !== 'none' && design.product !== 'kitchen';
     const stock = wardrobePanelThickness(design);
     return { reveal: fronts.reveal / 10, inset, showing: inset ? stock : stock * (1 - overlay.cover),
-        standoff: inset ? -t / 2 : Math.max(DOOR.standoff, t / 2 + DOOR.gap), inside: inset ? t : 0, partitions: 0 };
+        standoff: doorStandoff(t, inset), inside: inset ? t : 0, partitions: 0 };
 }
 /** Depth a design's closed doors take from inside its carcass (see DoorFit.inside). */
 export const frontInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => doorFit(design).inside;
