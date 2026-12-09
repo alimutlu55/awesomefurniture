@@ -194,5 +194,7 @@ the owner in one line.
 - **B12 merged:** `backThickness`, `backGrooveLip`, `partitionSetback`, `fittingSetback` (`make/back-parameters.ts`,
   readers in `wardrobe/back-values.ts`); a `'back'` board-stock role. A legacy whole-piece piece keeps its back on the
   carcass (the parameter does not apply). The groove's 6 mm depth is module-private in `back-construction.ts` for B26.
-- **Next, in the Overview order:** B13, B14, B15, B16 (any order), then B17.
+- **B13 split** (2026-12-09): B13 is front thickness and hinge choice (handoff written); **B49** is reveals, inner
+  fronts and handle height, after B13. B49 starts with four bugs found while tracing (see its plan section).
+- **Next, in the Overview order:** B13, then B14, B15, B16 and B49 (any order), then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

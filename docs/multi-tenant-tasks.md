@@ -265,11 +265,12 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
-| B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M | — |
+| B13 | Fronts: thickness and hinge choice | 2 | B07 | M | Handoff ready |
+| B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | — |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
-| B17 | Auto design reads the piece construction | 2 | B09, B11–B15 | M | — |
+| B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
@@ -315,7 +316,8 @@ through, pointing at the task that now holds it.
 **Order of work** (one task at a time; each line starts only when its *Depends on* is done):
 1. **B45** establishes the feature registry.
 2. **Pilot code:** B18 → B19 → B21 → B35. Workshop validation in B00 is deferred.
-3. **Dimensions:** Start B08 → B09 using sample studios. Then B11, B12, B13, B14, B15, B16 in any order, followed by B17.
+3. **Dimensions:** Start B08 → B09 using sample studios. Then B11, B12, B13, B14, B15, B16 in any order (B49 after
+   B13), followed by B17.
 4. **Lists:** B20, B23 → B24, B47, B22, B25.
 5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
 6. **Rooms:** B33.
@@ -456,7 +458,7 @@ frozen, an own item at its top level only, and the platform's items are the regi
 - Not registered here: the other hardware, because its variants mean three different things (alternatives such as
   hinges; parts of one set such as the cargo mechanism; sizes chosen by the code such as screws and dowels), which B21
   sorts out; glass, which is materials (B20); material families, derived from materials (B20); front reveals, a
-  parameter (B13).
+  parameter (B49).
 - Accessory finishes have names and colours only in presentation (`ACCESSORY_LOOKS`, `handles-panel.ts`), so they move
   to a domain `ACCESSORY_FINISH_CATALOG` first, as a move.
 - `docs/adding-a-collection.md`; `docs/business-studios.md` lists five frameworks.
@@ -647,7 +649,8 @@ and count each identifier once per line. The exported-number scan also finds `CA
 of hardware dimensions and numeric fallbacks, and `DEFAULT_BOX`, a frozen numeric object.
 The list scan covers registry-derived enums, literal unions, literal format discriminators, and matching domain lists.
 
-The provisional migration assignments are `HANDLE_HEIGHT_MM` to B13 (full-height front hardware),
+The provisional migration assignments are `HANDLE_HEIGHT_MM` to B13 (full-height front hardware; it is in fact the
+door handle's height from the floor, and moved to B49 when B13 was split),
 `DEFAULT_BOX` to B17 (planner input), `FIT_MINUTES` and
 `BOARD_MINUTES` to B26 (labour estimates), and `STAND_UP_CLEARANCE` to B31 (carcass assembly).
 Each fixed constant and platform list has an individual explanation in the classification files.
@@ -1039,23 +1042,70 @@ apply to such a piece); otherwise 6 mm.
   (a board takes nails only where it reaches that far past the back's face).
 - Covered by `parameter-backs.test.ts`, `parameter-backs-catalog.test.ts` and `back-readers-default.test.ts`.
 
-### B13 Fronts: thickness, standoff, overlay, reveals, inner fronts
+### B13 Fronts: thickness and hinge choice
 
-**Size** M · **Depends on** B07
+**Size** M · **Depends on** B07 · **Handoff:** [B13-front-thickness-and-hinge-choice.md](handoffs/B13-front-thickness-and-hinge-choice.md)
 
 **Do.** `frontThickness` (the front material's stock, D4): extend the existing kitchen entry
-(`kitchen-parameters.ts`, with B07's `boards: ['front', 'door']`) to every kind, so `DOOR.thickness`, the kitchen
-setting and `kitchenFrontThickness`'s fallback are one parameter. Also `frontStandoff` (`DOOR.standoff`), `frontReveal`
-(the fixed list `FRONT_REVEALS_MM` becomes a range and step), `innerFrontGap`, `innerFrontReveal`, and the kitchen
-front gaps (`FRONT_GAP`, `KITCHEN_REVEAL_MM`, `kitchen-fronts.ts`) and the full-height handle length
-(`HANDLE_HEIGHT_MM`, `handles-hardware.ts`). The overlay's offered values come from B20. Hinge choice follows through
-the hinge variant's rules (B07).
+(`kitchen-parameters.ts`, with B07's `boards: ['front', 'door']`) to every piece with fronts, so `DOOR.thickness`, the
+kitchen setting and `kitchenFrontThickness`'s fallback are one parameter, read through a leaf `front-values.ts`. A
+`'front'` board-stock role keeps the thickness and the front material together, as B12 did for the back. `DOOR` leaves
+the code. Hinge choice follows the hinge variants' rules: a door at least as thick as the piece's thick-door hinge
+takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry and its `hinges` slot.
+
+*Checked against the code (`cdcfebf`), 2026-12-09:*
+- `DOOR.standoff` and `.gap` are the hinge entry's clearances, not a choice: no `frontStandoff` parameter. They stay
+  hinge data, read through `doorStandoff` in `front-values.ts`.
+- Overlays are already a collection (`FRONT_OVERLAYS_COLLECTION`); B20 opens the styles' lists. Nothing here.
+- The thick-door variant was never picked by any rule, and hinge choice read neither thickness nor overlay.
+- A new wardrobe starts at 1.6 cm (no materials), so a business range above it needs a wardrobe default (B11's
+  lesson). The joinery fixture gets one, plus a 22 mm front stock for its kitchen default, which had none.
+- Reveals, the kitchen reveal, inner fronts and the handle height moved to **B49**: each has its own saved field and
+  readers, and two are bugs to fix first.
 
 **Acceptance criteria.**
-- [ ] Ratchet zero for `DOOR`, `INNER_FRONT_*`, `FRONT_REVEALS_MM`; no `planned:B13` entry is left.
-- [ ] 22 mm inset fronts with 2 mm reveals: door sizes, hinge choice, drawings and Make follow and pass the live check.
+- [ ] Ratchet zero for `DOOR`; no `planned:B13` entry is left (B49's constants are retargeted to B49).
+- [ ] 22 mm inset fronts with 2 mm reveals on a wardrobe: door sizes, hinge choice, drawings and Make follow and pass
+      the live check, with a nailed 6 mm back.
+- [ ] A 26 mm door hangs on the thick-door hinge; a business's own thick-door hinge sets its own threshold.
+- [ ] Default pieces unchanged by test; a stamped joinery kitchen gets its 22 mm front stock.
 
-**Verify.** `hinge-choice.test.ts`, `door-geometry.test.ts`, `door-styles-3d.test.ts`, `buildability.test.ts`.
+**Verify.** `hinge-choice.test.ts`, `door-geometry.test.ts`, `door-styles-3d.test.ts`, `buildability.test.ts`, new
+`parameter-fronts.test.ts`.
+
+### B49 Fronts: reveals, inner fronts and handle height
+
+**Size** M · **Depends on** B13
+
+**Do.** The rest of the old B13, each value one parameter read through the piece (saved under `design.fronts`, in mm):
+- `frontReveal`: `FRONT_REVEALS_MM` ([2, 3, 4]) becomes the platform range 2–4 mm, step 1, so the public picker shows
+  the same three values. Its fallback is per kind: 2 on wardrobes, 3 on kitchens (`KITCHEN_REVEAL_MM`, from the hinge
+  entry). `FRONT_GAP` (only the D-details' gap between units) reads the piece's reveal.
+- `innerFrontGap` (`INNER_FRONT_GAP`, 3 mm), `innerFrontReveal` (`INNER_FRONT_REVEAL`, 3 mm, from the hinge entry) and
+  the inner front's side gap (the literal 2 mm, duplicated at `cabinet-boards.ts:209` and `sliding-access.ts:107`):
+  wardrobes and storage pieces only.
+- `handleHeight` (`HANDLE_HEIGHT_MM`, 1000 mm): the door handle's height, not a length. `handlePlacement` takes it as
+  an argument (six callers).
+- The picker (`door-style-picker.ts`), the fronts codec (`fronts-schema.ts`, a literal union today), the agent API text
+  and the `front-reveals` closed-list entry read the parameter's range.
+
+*Found while splitting B13 (2026-12-09), to fix as the first commits:*
+- A kitchen's reveal of 2 mm is lost on save: `savedFronts` drops 2 for every kind, and a kitchen reloads at 3.
+  Measured: `kitchenReveal` 0.2 before saving, 0.3 after.
+- `doorFit(kitchen).reveal` is the wardrobe default (0.2), so Make's kitchen hinge kinematics get 2 mm where the drawings
+  cut 3.
+- The kitchen 3D view draws handleless fronts at a 2 mm reveal (`furniture-parts.ts:47`) where the drawings cut 3.
+- A wardrobe's inner drawer front is cut from the front material on a stock-backed carcass (`cabinet-boards.ts:194-196`)
+  but drawn at the carcass thickness in 3D (`fitting-renderer.ts:86`, `cabinet-layout-renderer.js:239`): one reader.
+
+**Acceptance criteria.**
+- [ ] Ratchet zero for `INNER_FRONT_*`, `FRONT_REVEALS_MM`, `FRONT_GAP`, `KITCHEN_REVEAL_MM`, `HANDLE_HEIGHT_MM`; no
+      `planned:B49` entry is left; the `front-reveals` closed list is gone.
+- [ ] A kitchen at a 2 mm reveal saves and reloads at 2; Make, drawings and 3D agree on every kitchen reveal.
+- [ ] Default pieces unchanged by test, apart from the stated bug fixes.
+
+**Verify.** `door-geometry.test.ts`, `front-styles.test.ts`, `kitchen-registries.test.ts`, `handle-positions.test.ts`,
+`buildability.test.ts`, `golden.test.ts`.
 
 ### B14 Interior: rail drop, fitting sizes, kitchen shelves
 
@@ -1149,7 +1199,7 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
   hinges, front styles, overlays, piece presets, kitchen units) is validated through one `collectionId` helper against
   the **known** items of the lookup it is given (`knownItems(catalog)`, passed in from `src/app`; infrastructure never
   calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
-  fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B13; `joints`, `back` B26; `template`,
+  fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B49; `joints`, `back` B26; `template`,
   `shape` B24; `basketStyle` B48).
 - Businesses are isolated (D13): a design only ever opens under the business it was made with (B38 stores `business_id`,
   lists and shares per host), so the design file records no catalog and nothing handles another business's design.
