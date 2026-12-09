@@ -4,7 +4,7 @@ import type { ConfiguredMaterialsState } from '../materials/configured-materials
 import { findDecor } from '../materials/decor-catalog';
 import type { EditorDivider } from '../wardrobe/editor-design';
 import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
-import { constructionOf, validShelfThickness, type Construction } from './make-construction';
+import { constructionOf, validShelfThickness, type BoardStockRole, type Construction } from './make-construction';
 
 /**
  * Low-level board thickness readers shared by carcass geometry, hardware limits and board parameters.
@@ -23,9 +23,13 @@ const LEGACY_KITCHEN_SHELF_MM = 16;
 export const hasCarcass = (design: Pick<PanelStockDesign, 'product' | 'unit'>): boolean =>
   !isKitchen(design) || (!isFixture(design) && !installationKind(design));
 
-/** Whether a piece explicitly opted into stock-backed board selection. */
+/** Whether a specific board role explicitly opted into stock-backed selection. */
+export const hasStockBackedRole = (design: PanelStockDesign, role: BoardStockRole): boolean =>
+  constructionOf(design).stockBacked?.includes(role) ?? false;
+
+/** Whether any board role on the piece explicitly opted into stock-backed selection. */
 export const isStockBacked = (design: PanelStockDesign): boolean =>
-  constructionOf(design).stockBacked === true;
+  (constructionOf(design).stockBacked?.length ?? 0) > 0;
 
 const decorThicknessMm = (id: string | undefined): number | undefined => {
   const mm = id ? findDecor(id)?.thicknessMm : undefined;
@@ -38,7 +42,7 @@ export const savedCarcassThicknessMm = (design: PanelStockDesign): number | unde
 
 /** Carcass thickness fallback when no numeric override is saved: the carcass SKU's stock when stock-backed, else 18 mm. */
 export const carcassFallbackMm = (design: PanelStockDesign): number =>
-  hasCarcass(design) && isStockBacked(design)
+  hasCarcass(design) && hasStockBackedRole(design, 'carcass')
     ? (decorThicknessMm(design.materials?.carcassDecorId) ?? DEFAULT_BOARD_MM)
     : DEFAULT_BOARD_MM;
 
@@ -51,12 +55,12 @@ export const savedShelfThicknessMm = (design: PanelStockDesign): number | undefi
   hasCarcass(design) ? constructionOf(design).shelfThicknessMm : undefined;
 
 /**
- * Shelf thickness fallback when no numeric override is saved: the shelf SKU's stock when stock-backed,
- * 16 mm for a legacy kitchen without saved materials or board stock, else the carcass thickness.
+ * Shelf thickness fallback when no numeric override is saved: the shelf SKU's stock when shelf stock is
+ * stock-backed, 16 mm for a legacy kitchen without saved materials or board stock, else the carcass thickness.
  */
 export function shelfFallbackMm(design: PanelStockDesign): number {
   if (!hasCarcass(design)) return DEFAULT_BOARD_MM;
-  if (isStockBacked(design)) {
+  if (hasStockBackedRole(design, 'shelf')) {
     const skuMm = decorThicknessMm(design.materials?.shelfDecorId);
     if (skuMm !== undefined) return skuMm;
   }
@@ -80,7 +84,7 @@ export const savedDrawerThicknessMm = (design: PanelStockDesign): number | undef
 
 /** Drawer-box thickness fallback when no numeric override is saved: the drawer SKU's stock when stock-backed, else 18 mm. */
 export const drawerFallbackMm = (design: PanelStockDesign): number =>
-  hasCarcass(design) && isStockBacked(design)
+  hasCarcass(design) && hasStockBackedRole(design, 'drawer')
     ? (decorThicknessMm(design.materials?.drawerDecorId) ?? DEFAULT_BOARD_MM)
     : DEFAULT_BOARD_MM;
 
@@ -90,15 +94,15 @@ export const drawerThicknessMm = (design: PanelStockDesign): number =>
 
 /**
  * Whether `design` uses the legacy whole-wardrobe numeric stock override: either a saved `panelThicknessMm`
- * without `stockBacked: true` (preserving older designs and public Size-panel edits), or a numeric
- * `panelThicknessMm` that no longer matches its carcass SKU's stock thickness. Stock-backed carcass choices
- * whose SKU matches `panelThicknessMm` keep fronts and backing independent.
+ * without carcass `stockBacked` (preserving older designs, shelf-only edits and public Size-panel edits), or
+ * a numeric `panelThicknessMm` that no longer matches its carcass SKU's stock thickness. Stock-backed carcass
+ * choices whose SKU matches `panelThicknessMm` keep fronts and backing independent.
  */
 export function hasLegacyWholePieceStock(design: PanelStockDesign): boolean {
   if (isKitchen(design)) return false;
   const saved = savedCarcassThicknessMm(design);
   if (saved === undefined) return false;
-  if (!isStockBacked(design)) return true;
+  if (!hasStockBackedRole(design, 'carcass')) return true;
   const decor = design.materials?.carcassDecorId ? findDecor(design.materials.carcassDecorId) : undefined;
   return !decor || decor.thicknessMm !== saved;
 }

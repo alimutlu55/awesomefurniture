@@ -15,7 +15,7 @@ import { parameterSchema } from './parameter-schema';
 import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-limits';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
-import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../domain/make/make-construction';
+import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
@@ -131,7 +131,8 @@ function buildWardrobeSchema(known: KnownItems) {
     finish: z.enum(['Oak', 'White', 'Walnut', 'Graphite', 'Sage']),
     construction: z.strictObject({ joints: z.enum(JOINT_SYSTEMS), back: z.enum(BACK_FIXINGS),
       shelfThicknessMm: construction('shelfThickness'), panelThicknessMm: construction('carcassThickness'),
-      drawerThicknessMm: construction('drawerThickness'), stockBacked: z.boolean().optional() }).optional(),
+      drawerThicknessMm: construction('drawerThickness'),
+      stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional() }).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     fridgeSplit: construction('fridgeSplit'),
     leftPanelThickness: construction('leftPanelThickness'),

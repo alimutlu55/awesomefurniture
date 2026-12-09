@@ -1,6 +1,6 @@
 import { activeCatalog } from '../../domain/catalog/active-catalog';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
-import { isStockBacked, savedCarcassThicknessMm, savedDrawerThicknessMm, savedShelfThicknessMm } from '../../domain/make/board-values';
+import { isStockBacked } from '../../domain/make/board-values';
 import {
   assertDecorZone, defaultMaterials, resolveMaterials, withBoardFinish, withOwnBoardFinish, withHandleFinish, withAccessoryFinish, withHandle,
   type HandleFinish, type AccessoryFinish,
@@ -41,22 +41,20 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     function setFinish(finish: EditorState['fin']) {
         run(() => { getDesign().fin = finish; getDesign().materials = defaultMaterials(finish); });
     }
-    const offeredMaterials = () => activeCatalog().collections.get('materials').offered.map(entry => entry.item);
-    const hasThicknessConstraint = (design: EditorState) =>
-        isStockBacked(design)
-        || savedCarcassThicknessMm(design) !== undefined
-        || savedShelfThicknessMm(design) !== undefined
-        || savedDrawerThicknessMm(design) !== undefined;
+    const materialsCollection = () => activeCatalog().collections.get('materials');
+    const isRetiredDecor = (id: string) => materialsCollection().isRetired(id);
+    const offeredMaterials = () => materialsCollection().offered.map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        const design = getDesign(), offered = offeredMaterials();
-        if (!hasThicknessConstraint(design) && !offered.some(item => item.id === id)) {
+        if (isRetiredDecor(id)) { effects.report?.(`Material ${id} is retired`); return false; }
+        const design = getDesign();
+        if (!isStockBacked(design)) {
             const next = withBoardFinish(design, zone, id);
             if (!next) return false;
             run(() => { Object.assign(getDesign(), next); });
             return true;
         }
-        const result = applyBoardMaterial(design, zone, id, offered);
+        const result = applyBoardMaterial(design, zone, id, offeredMaterials());
         if (result.ok === false) { effects.report?.(result.message); return false; }
         run(() => { Object.assign(getDesign(), result.value); });
         return true;
@@ -65,13 +63,14 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
      * choosing for one part never changes another. One undo step; false when nothing changes. */
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        const design = getDesign(), offered = offeredMaterials();
+        if (isRetiredDecor(id)) { effects.report?.(`Material ${id} is retired`); return false; }
+        const design = getDesign();
         let next: EditorState | null;
-        if (!hasThicknessConstraint(design) && !offered.some(item => item.id === id)) {
+        if (!isStockBacked(design)) {
             next = withOwnBoardFinish(design, zone, id);
         } else {
             const unlinked = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
-            const result = applyBoardMaterial(unlinked, zone, id, offered);
+            const result = applyBoardMaterial(unlinked, zone, id, offeredMaterials());
             if (result.ok === false) { effects.report?.(result.message); return false; }
             next = result.value;
         }
@@ -82,12 +81,54 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     function applyDesignerPalette(id: string) {
         const palette = designerPalettes.find(p => p.id === id);
         if (!palette) return false;
+        const design = getDesign();
+        const combined = { ...palette.materials, ...(design.product === 'kitchen' ? palette.kitchen : {}) };
+        const zoneEntries: readonly [TargetZone, string | undefined][] = [
+            ['carcass', combined.carcassDecorId],
+            ['drawers', combined.drawerDecorId],
+            ['fronts', combined.frontDecorId],
+            ['backing', combined.backingDecorId],
+            ...(design.product === 'kitchen' ? [
+                ['worktop', combined.worktopDecorId] as [TargetZone, string | undefined],
+                ['backsplash', combined.backsplashDecorId] as [TargetZone, string | undefined],
+            ] : []),
+        ];
+        for (const [, decorId] of zoneEntries) {
+            if (decorId && isRetiredDecor(decorId)) {
+                effects.report?.(`Material ${decorId} is retired`);
+                return false;
+            }
+        }
+        if (isStockBacked(design)) {
+            const offered = offeredMaterials();
+            let candidate: EditorState = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
+            for (const [zone, decorId] of zoneEntries) {
+                if (!decorId) continue;
+                const result = applyBoardMaterial(candidate, zone, decorId, offered);
+                if (result.ok === false) { effects.report?.(result.message); return false; }
+                candidate = result.value;
+            }
+            const nextMaterials = {
+                ...combined,
+                ...candidate.materials,
+                linkedDecors: !!combined.linkedDecors && candidate.materials!.carcassDecorId === candidate.materials!.frontDecorId,
+            };
+            run(() => {
+                const target = getDesign();
+                target.materials = nextMaterials;
+                if (target.product !== 'kitchen' && target.doors !== 'none') {
+                    target.doors = getDecor(target.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
+                }
+                target.open = false;
+            });
+            return true;
+        }
         run(() => {
-            const design = getDesign();
-            design.materials = { ...palette.materials, ...(design.product === 'kitchen' ? palette.kitchen : {}) };
+            const target = getDesign();
+            target.materials = combined;
             // A palette dresses the doors a piece has; it never hangs doors where the person put none.
-            if (design.product !== 'kitchen' && design.doors !== 'none') design.doors = getDecor(design.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
-            design.open = false;
+            if (target.product !== 'kitchen' && target.doors !== 'none') target.doors = getDecor(target.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
+            target.open = false;
         });
         return true;
     }

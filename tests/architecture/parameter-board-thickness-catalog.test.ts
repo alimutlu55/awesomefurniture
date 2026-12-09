@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createMakeCommands } from '../../src/application/commands/make-commands';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { knownItems } from '../../src/domain/catalog/known-items';
@@ -173,7 +176,7 @@ test('saved pieces survive studio default changes and retired stock reopens with
   // Retired 19 mm stock already saved on a stock-backed piece still loads and builds with 19 mm boards.
   const retiredDesign: EditorDesign = {
     ...createInitialDesign(), w: 60, n: 1,
-    construction: { joints: 'confirmat', back: 'nailed', stockBacked: true },
+    construction: { joints: 'confirmat', back: 'nailed', stockBacked: ['carcass'] },
     materials: {
       carcassDecorId: 'b:board-studio:retired-19',
       frontDecorId: 'egger-h3170-st12',
@@ -210,4 +213,54 @@ test('saved pieces survive studio default changes and retired stock reopens with
   assert.ok(legacyKSides.length === 2 && legacyKBoxSides.length > 0);
   for (const s of legacyKSides) near(s.cut.thickness, 1.8, 'pre-B08 kitchen keeps 18 mm carcass');
   for (const b of legacyKBoxSides) near(b.cut.thickness, 1.8, 'pre-B08 kitchen keeps 18 mm drawer box');
+
+  // Pre-B08 wardrobe with a 19 mm front SKU (no stockBacked) keeps 18 mm inner drawer front and 18 mm box sides.
+  const legacyWardrobeInnerDrawer: EditorDesign = {
+    ...createInitialDesign(), w: 80, n: 1,
+    secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []],
+    materials: {
+      carcassDecorId: 'b:board-studio:oak-18',
+      frontDecorId: 'b:board-studio:oak-19',
+      handleFinish: 'brushed_brass',
+      internalAccessoryFinish: 'anodized_champagne',
+      linkedDecors: false,
+    },
+  };
+  const legacyWBuilt = makePiece(alone(legacyWardrobeInnerDrawer), 1)!;
+  near(legacyWBuilt.boards.find(b => b.name === 'Drawer front')!.cut.thickness, 1.8, 'pre-B08 inner drawer front stays 18 mm');
+  for (const b of legacyWBuilt.boards.filter(b => b.name === 'Box side')) near(b.cut.thickness, 1.8, 'pre-B08 drawer box side stays 18 mm');
+});
+
+test('Size panel, designer palettes and retired SKUs stay consistent with offered stocks', () => {
+  const catalog = activeCatalog();
+  const stamped = stampNewPiece({ ...createInitialDesign(), w: 80, n: 1 }, catalog).design;
+  const state = { ...createEditorState(), ...stamped };
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const makeCommands = createMakeCommands(() => scene, () => {});
+  const designCommands = createDesignCommands(() => state);
+
+  // Size panel changing a stock-backed 19 mm carcass to 22 mm swaps the SKU to oak-22 and keeps the 6 mm back.
+  assert.equal(makeCommands.setPanelThickness(1, { kind: 'wardrobe' }, 22), true);
+  assert.equal(state.construction?.panelThicknessMm, 22);
+  assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-22');
+  assert.equal(state.materials?.shelfDecorId, 'b:board-studio:oak-18');
+  const [piece22] = placePieces(alone(state));
+  near(pieceBoards(piece22!, [piece22!]).find(b => b.role === 'back')!.cut.thickness, 0.6, 'stock-backed 22 mm carcass keeps 6 mm back');
+
+  // Size panel refuses a thickness not offered by the studio (20 mm).
+  assert.equal(makeCommands.setPanelThickness(1, { kind: 'wardrobe' }, 20), false);
+  assert.equal(state.construction?.panelThicknessMm, 22);
+  assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-22');
+
+  // Designer palette cannot assign an 18 mm SKU to a 22 mm stock-backed piece.
+  assert.equal(designCommands.applyDesignerPalette('nordic-oak'), false);
+  assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-22');
+
+  // Retired SKU is rejected as a new choice even on a plain piece with no thickness settings.
+  const plain = createEditorState();
+  const plainCommands = createDesignCommands(() => plain);
+  const prevDecor = plain.materials?.carcassDecorId;
+  assert.equal(plainCommands.setOwnDecor('carcass', 'b:board-studio:retired-19'), false);
+  assert.equal(plainCommands.setDecor('carcass', 'b:board-studio:retired-19'), false);
+  assert.equal(plain.materials?.carcassDecorId, prevDecor);
 });
