@@ -7,7 +7,7 @@ import { piecePreset } from '../../domain/furniture/piece-presets';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -200,7 +200,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             if (blocked) return false;
         }
         if (next && key !== 'd') {
-            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(state))[0];
+            const problem = shapeProblems(next, key === 'w' ? requested : state.w, wardrobePanelThickness(state), plinthOf(state))[0];
             if (problem) {
                 report(friendlyProblem(problem));
                 return false;

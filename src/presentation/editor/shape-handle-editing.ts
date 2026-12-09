@@ -1,6 +1,6 @@
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import type { createSceneCommands, ShapeFrame } from '../../application/commands/scene-commands';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { friendlyProblem, partitionPositions, resolveShape, shapeProblems, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { moveShapeHandle, profileAt, type ShapeSide } from '../../domain/wardrobe/shape/shape-handle-edit';
 import { AUTO_ALIGN_CM, alignTo, type Align } from '../../domain/geometry/alignment';
@@ -87,7 +87,7 @@ export function createShapeHandleEditing({ model, sceneCommands, picking, callba
             const shape = g.side === 'front' ? sceneCommands.growFrontShape(edit.shape, g.original, frame) : edit.shape;
             return { shape: editable(shape), frame, dx: atX, dy: atY };
         };
-        const want = candidate(1), problem = shapeProblems(want.shape, want.frame.w, wardrobePanelThickness(state()))[0];
+        const want = candidate(1), problem = shapeProblems(want.shape, want.frame.w, wardrobePanelThickness(state()), plinthOf(state()))[0];
         g.reason = problem ? friendlyProblem(problem) : null;
         const valid = (t: number) => {
             const edit = candidate(t);

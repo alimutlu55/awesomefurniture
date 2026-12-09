@@ -1,5 +1,5 @@
 import { resolveAlignment, type AlignTarget } from '../geometry/alignment';
-import { plinthOf } from '../wardrobe/carcass';
+import { DEFAULT_PLINTH_CM } from '../wardrobe/carcass';
 import { SKETCH_BOARD, mm, type SketchCell, type SketchRect } from './sketch';
 
 /**
@@ -32,6 +32,8 @@ export interface SketchDrawing {
   readonly d: number;
   /** Board thickness (cm) for this drawing's carcass/boards; defaults to SKETCH_BOARD. */
   readonly boardThickness?: number | undefined;
+  /** Plinth height (cm) of the piece drawn; defaults to the platform's plinth (DEFAULT_PLINTH_CM). */
+  readonly plinthHeight?: number | undefined;
   readonly panels: readonly SketchPanel[];
   readonly marks: readonly SketchMark[];
   readonly fronts?: { readonly style?: string | undefined; readonly overlay?: string | undefined } | undefined;
@@ -39,10 +41,12 @@ export interface SketchDrawing {
 
 export const T = SKETCH_BOARD;
 export const boardOf = (d: Pick<SketchDrawing, 'boardThickness'>): number => d.boardThickness ?? SKETCH_BOARD;
-/** The base board stands on the plinth (domain/wardrobe/carcass.ts): its centre line above the bottom of the sides. */
-export const baseLine = (t = T) => plinthOf({}) + t / 2;
-export const emptyDrawing = (d = 60, boardThickness?: number): SketchDrawing => ({
-  version: 1, d, ...(boardThickness !== undefined ? { boardThickness } : {}), panels: [], marks: [],
+export const plinthOfDrawing = (d: Pick<SketchDrawing, 'plinthHeight'>): number => d.plinthHeight ?? DEFAULT_PLINTH_CM;
+/** The base board stands on the plinth (domain/wardrobe/plinth-values.ts): its centre line above the bottom of the sides. */
+export const baseLine = (t = T, plinth = DEFAULT_PLINTH_CM) => plinth + t / 2;
+export const emptyDrawing = (d = 60, boardThickness?: number, plinthHeight?: number): SketchDrawing => ({
+  version: 1, d, ...(boardThickness !== undefined ? { boardThickness } : {}), ...(plinthHeight !== undefined ? { plinthHeight } : {}),
+  panels: [], marks: [],
 });
 /** Where the piece's bottom is: the lowest end of its uprights (0 before any is drawn). */
 export const drawingBottom = (drawing: SketchDrawing) => {
@@ -86,7 +90,7 @@ export function snapPanel(drawing: SketchDrawing, axis: 'v' | 'h', raw: number, 
   const lines: AlignTarget<string>[] = same.filter(p => p.to >= lo - tolerance && p.from <= hi + tolerance).map(p => ({ v: p.at, label: 'line', kind: 'line' }));
   for (const p of same) lines.push({ v: p.at, label: 'line', kind: 'line', penalty: tolerance / 2 });
   for (const p of across) lines.push({ v: p.from + t / 2, label: 'end', kind: 'end' }, { v: p.to - t / 2, label: 'end', kind: 'end' });
-  if (axis === 'h' && same.length + across.length) lines.push({ v: drawingBottom(drawing) + baseLine(t), label: 'base', kind: 'base' });
+  if (axis === 'h' && same.length + across.length) lines.push({ v: drawingBottom(drawing) + baseLine(t, plinthOfDrawing(drawing)), label: 'base', kind: 'base' });
   const left = neighbour(same, raw, (lo + hi) / 2, -1, t), right = neighbour(same, raw, (lo + hi) / 2, 1, t);
   if (left && right) lines.push({ v: (left.at + right.at) / 2, label: 'middle', kind: 'middle' });
   const caught = resolveAlignment(raw, lines, { tolerance });

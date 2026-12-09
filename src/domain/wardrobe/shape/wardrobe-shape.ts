@@ -2,7 +2,7 @@ import { valueAt } from './ceiling-polyline';
 export { ceilingPolyline } from './ceiling-polyline';
 import { installationKind } from '../../kitchen/kitchen-units';
 import { DEFAULT_BOARD_MM } from '../../make/board-stock';
-import { PLINTH } from '../catalog.js';
+import { DEFAULT_PLINTH_CM } from '../plinth-values';
 import { wardrobePanelThickness, type PanelStockDesign } from '../carcass';
 import { rearShape, withRear } from './depth-shape';
 import { shareMillimetres, toMm } from '../../geometry/millimetres';
@@ -262,7 +262,7 @@ export function shapePanels(shape: WardrobeShape): ShapePanel[] {
 }
 
 /** Every rule a buildable skeleton must satisfy. Empty when valid. */
-export function shapeProblems(shape: WardrobeShape, w: number, thickness = DEFAULT_THICKNESS): string[] {
+export function shapeProblems(shape: WardrobeShape, w: number, thickness = DEFAULT_THICKNESS, plinth = DEFAULT_PLINTH_CM): string[] {
   const pts = shape.top, problems: string[] = [];
   if (!(SHAPE_TEMPLATE_IDS as readonly string[]).includes(shape.template)) problems.push('Unknown wardrobe shape.');
   if (pts.length < 2) return [...problems, 'A wardrobe top needs at least two points.'];
@@ -289,12 +289,12 @@ export function shapeProblems(shape: WardrobeShape, w: number, thickness = DEFAU
     if (Math.atan2(Math.abs(dy), dx) * 180 / Math.PI > MAX_SLOPE_DEG + .01) problems.push(`Slopes steeper than ${MAX_SLOPE_DEG}° must be built as a step.`);
   }
   if (!problems.length) {
-    const pieces = ceilingPieces(shape, thickness), clear = ceilingMin(pieces, thickness, w - thickness) - PLINTH - thickness;
+    const pieces = ceilingPieces(shape, thickness), clear = ceilingMin(pieces, thickness, w - thickness) - plinth - thickness;
     if (clear < MIN_INNER_CLEARANCE - .01) problems.push(`Leave at least ${MIN_INNER_CLEARANCE} cm clear inside under the lowest top panel.`);
   }
   if (shape.back) {
     if (shape.back.length !== pts.length || shape.back.some(y => !Number.isFinite(y))) problems.push('Rear profile must match the front points.');
-    else problems.push(...shapeProblems(rearShape(shape), w, thickness).filter(p => !/step must rise|Two steps/.test(p)));
+    else problems.push(...shapeProblems(rearShape(shape), w, thickness, plinth).filter(p => !/step must rise|Two steps/.test(p)));
   }
   return [...new Set(problems)];
 }
@@ -385,8 +385,9 @@ export function removePoint(shape: WardrobeShape, index: number): WardrobeShape 
 }
 
 /** Clear interior (relative to the base board) available to fittings in a section span. */
-export function sectionCeiling(pieces: readonly CeilingPiece[], origin: number, x0: number, x1: number, thickness = DEFAULT_THICKNESS): number {
-  return ceilingMin(pieces, origin + x0, origin + x1) - (PLINTH + thickness);
+export function sectionCeiling(pieces: readonly CeilingPiece[], origin: number, x0: number, x1: number, thickness = DEFAULT_THICKNESS,
+  plinth = DEFAULT_PLINTH_CM): number {
+  return ceilingMin(pieces, origin + x0, origin + x1) - (plinth + thickness);
 }
 
 export { friendlyProblem } from './shape-messages';

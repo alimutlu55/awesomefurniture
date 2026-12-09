@@ -1,5 +1,5 @@
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
-import { horizontalDividerUnderside, plinthOf } from '../wardrobe/carcass';
+import { DEFAULT_PLINTH_CM, horizontalDividerUnderside } from '../wardrobe/carcass';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import type { EditorDesign, EditorDivider, EditorItem } from '../wardrobe/editor-design';
 import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
@@ -105,14 +105,16 @@ export function newSketch(w: number, h: number, d: number): Sketch {
   return { version: SKETCH_VERSION, w: mm(w), h: mm(h), d: mm(d), root: EMPTY_CELL };
 }
 
-/** The carcass's clear interior: inside its sides, above its base board on the plinth, below its top. */
-export function sketchInterior(s: Pick<Sketch, 'w' | 'h'>, thickness = SKETCH_BOARD): { readonly W: number; readonly H: number; readonly floor: number } {
-  const floor = plinthOf({});
+/** The carcass's clear interior: inside its sides, above its base board on the plinth `plinth` high, below its top. */
+export function sketchInterior(s: Pick<Sketch, 'w' | 'h'>, thickness = SKETCH_BOARD, plinth = DEFAULT_PLINTH_CM): {
+  readonly W: number; readonly H: number; readonly floor: number;
+} {
+  const floor = plinth;
   return { W: mm(s.w - 2 * thickness), H: mm(s.h - floor - 2 * thickness), floor };
 }
 
-export const interiorRect = (s: Pick<Sketch, 'w' | 'h'>, thickness = SKETCH_BOARD): SketchRect => {
-  const { W, H } = sketchInterior(s, thickness);
+export const interiorRect = (s: Pick<Sketch, 'w' | 'h'>, thickness = SKETCH_BOARD, plinth = DEFAULT_PLINTH_CM): SketchRect => {
+  const { W, H } = sketchInterior(s, thickness, plinth);
   return { x0: 0, x1: W, y0: 0, y1: H };
 };
 
@@ -128,7 +130,9 @@ export interface PlacedCell { readonly path: SketchPath; readonly cell: SketchCe
 export interface PlacedBoard { readonly path: SketchPath; readonly split: SketchSplit; readonly rect: SketchRect }
 
 /** Every space with its clear rectangle, and every board with the rectangle it divides, in tree order. */
-export function layoutSketch(s: Sketch, thickness = SKETCH_BOARD, shelfThickness = thickness): { cells: PlacedCell[]; boards: PlacedBoard[] } {
+export function layoutSketch(s: Sketch, thickness = SKETCH_BOARD, shelfThickness = thickness, plinth = DEFAULT_PLINTH_CM): {
+  cells: PlacedCell[]; boards: PlacedBoard[];
+} {
   const cells: PlacedCell[] = [], boards: PlacedBoard[] = [];
   const visit = (node: SketchNode, rect: SketchRect, path: SketchPath) => {
     if (!isSplit(node)) { cells.push({ path, cell: node, rect }); return; }
@@ -137,7 +141,7 @@ export function layoutSketch(s: Sketch, thickness = SKETCH_BOARD, shelfThickness
     visit(node.a, a, path + 'a');
     visit(node.b, b, path + 'b');
   };
-  visit(s.root, interiorRect(s, thickness), '');
+  visit(s.root, interiorRect(s, thickness, plinth), '');
   return { cells, boards };
 }
 

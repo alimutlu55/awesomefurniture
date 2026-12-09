@@ -1,4 +1,4 @@
-import { horizontalDividerOrdinate, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import { horizontalDividerOrdinate, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { decorCatalog, findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
@@ -21,7 +21,7 @@ export function sketchToDesign(
 ): { design: EditorDesign; leaves: SketchLeaf[] } {
   const panel = wardrobePanelThickness(base), shelf = wardrobeShelfThickness(base);
   const bays = sketchBays(s, panel), widths = bays.map(b => mm(b.x1 - b.x0));
-  const { H } = sketchInterior(s, panel);
+  const { H } = sketchInterior(s, panel, plinthOf(base));
   const { leaves: _leaves, ...kept } = base.fronts ?? {}, keptFronts = { ...kept, ...definedOnly(s.fronts) };
   const design: EditorDesign = {
     ...base, w: s.w, h: s.h, d: s.d, n: bays.length,
@@ -56,10 +56,10 @@ export function sketchToDesign(
  * or a pair). Returns the leaves as hung, each with its space, for the leaf-size rule. */
 function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'], materials: readonly BoardDecorSKU[]): SketchLeaf[] {
   const panel = wardrobePanelThickness(design), shelf = wardrobeShelfThickness(design);
-  const cells = layoutSketch(s, panel, shelf).cells;
+  const plinth = plinthOf(design), cells = layoutSketch(s, panel, shelf, plinth).cells;
   if (cells.every(c => c.cell.front === 'open')) return [];
   design.doors = doors;
-  const widths = sketchGeometry(design).widths(), interior = sketchInterior(s, panel), floor = interior.floor + panel, top = interior.H;
+  const widths = sketchGeometry(design).widths(), interior = sketchInterior(s, panel, plinth), floor = interior.floor + panel, top = interior.H;
   const leaves: Record<string, LeafSettings> = {}, owner = new Map<string, PlacedCell>();
   for (const opening of cabinetDoorAreas(design, widths)) {
     const cell = coveredCell(cells, (opening.x0 + opening.x1) / 2 - panel, opening.y0 - floor, Math.min(opening.y1 - floor, top));

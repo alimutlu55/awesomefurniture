@@ -3,7 +3,7 @@ import { placePieces } from '../drawings/room-pieces';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { shelfContact, uprightContact, FACE_CONTACT_CM } from '../geometry/wardrobe-rules/board-contact.js';
 import { drawerBoxes } from './drawer-box';
-import { wardrobePanelThickness } from '../wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting } from '../wardrobe/fittings';
 import { resolveShape, shapeProblems } from '../wardrobe/shape/wardrobe-shape';
 import type { BoardRect } from '../geometry/shared-board-spans';
@@ -18,7 +18,7 @@ export function fitPanelThickness<Design extends EditorDesign>(state: EditorDesi
   const geometry = (design: EditorDesign) => createWardrobeGeometry(() => ({ sel: 0, item: -1, divider: -1, space: null, ...design }));
   const before = geometry(state), after = geometry(candidate);
   const oldWidths = before.widths(), newWidths = after.widths(), stock = wardrobePanelThickness(candidate);
-  if (newWidths.some(w => w <= 0) || shapeProblems(resolveShape(candidate), candidate.w, stock).length) return null;
+  if (newWidths.some(w => w <= 0) || shapeProblems(resolveShape(candidate), candidate.w, stock, plinthOf(candidate)).length) return null;
 
   const faces = state.dividers.map((d, j) => ({ i: d.i, orientation: d.orientation,
     old: before.visibleRect(d), next: after.visibleRect(candidate.dividers[j]!) }));

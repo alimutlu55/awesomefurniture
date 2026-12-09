@@ -2,14 +2,13 @@ import { unitDetailViews } from './unit-detail';
 import { kitchenUnit, installationKind } from '../kitchen/kitchen-units';
 import { kitchenFrontThickness } from '../kitchen/installation-parts';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
-import { plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import { DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, plinthOf, plinthSetbackOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { worktopThickness } from '../materials/configured-materials';
 import { type DoorFit, doorFit, doorThickness } from '../wardrobe/door-layout';
 import { frontOverlay, resolveFronts } from '../wardrobe/front-styles';
-import { PLINTH } from '../wardrobe/catalog.js';
 import { BACK_PANEL, FITTING_SETBACK, PARTITION_SETBACK } from '../wardrobe/carcass';
 import { FRONT_GAP } from '../kitchen/kitchen-fronts';
-import { KITCHEN_PLINTH_SETBACK, WORKTOP } from '../kitchen/kitchen-units';
+import { WORKTOP } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
 import { plinthBoardThickness } from './cutting-list';
 import { type Item, type View, line, note, rect } from './drawing';
@@ -34,9 +33,10 @@ function frontsAtJoint(frontThickness = DEFAULT_T, boardThickness = DEFAULT_T): 
 
 /** D2, a section at the foot of a kitchen floor unit: the base board on the sides above the plinth, the front over it,
  * and the plinth board set back on its legs. Depth runs left to right to the front. */
-function plinthAndBase(thickness = 1.6, plinthHeight = PLINTH, frontThickness = DEFAULT_T, boardThickness = DEFAULT_T): Item[] {
+function plinthAndBase(thickness = 1.6, plinthHeight = DEFAULT_PLINTH_CM, frontThickness = DEFAULT_T, boardThickness = DEFAULT_T,
+  plinthSetback = DEFAULT_PLINTH_SETBACK_CM): Item[] {
   const T = h(boardThickness), ft = h(frontThickness);
-  const front = 0, base = h(plinthHeight), plinth = front - h(KITCHEN_PLINTH_SETBACK), from = -140, pt = h(thickness);
+  const front = 0, base = h(plinthHeight), plinth = front - h(plinthSetback), from = -140, pt = h(thickness);
   return [line({ x: from - 20, y: 0 }, { x: front + 60, y: 0 }, 'cut'),
     cut(from, base, front - h(PARTITION_SETBACK), base + T), rect(from, 0, front, base + 120, 'thin'),
     cut(front, base + GAP / 2, front + ft, base + 120), cut(plinth - pt, 0, plinth, base), line({ x: plinth - 60, y: 0 }, { x: plinth - 60, y: base }, 'thin'),
@@ -94,7 +94,8 @@ export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
       return [JSON.stringify(s), s] as const;
     })).values()];
     const plinths = [...new Map(kitchens.filter(p => p.y < .5 && kitchenUnit(p.design.unit).plinth && plinthOf(p.design) > 0).map(p => {
-      const s = [plinthBoardThickness(p.design), plinthOf(p.design), kitchenFrontThickness(p.design), wardrobePanelThickness(p.design)] as const;
+      const s = [plinthBoardThickness(p.design), plinthOf(p.design), kitchenFrontThickness(p.design), wardrobePanelThickness(p.design),
+        plinthSetbackOf(p.design)] as const;
       return [JSON.stringify(s), s] as const;
     })).values()];
     const tops = [...new Map(kitchens.filter(p => p.y < .5 && kitchenUnit(p.design.unit).worktop).map(p => {
@@ -102,7 +103,8 @@ export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
       return [JSON.stringify(s), s] as const;
     })).values()];
     sheets.push([...stocks.map(([t, board]) => ({ title: 'D1 Fronts at a joint · ' + h(t) + 'mm front', items: frontsAtJoint(t, board) })),
-      ...plinths.map(([t, plinth, front, board]) => ({ title: 'D2 Plinth ' + h(plinth) + ' · ' + h(t) + 'mm board', items: plinthAndBase(t, plinth, front, board) })),
+      ...plinths.map(([t, plinth, front, board, setback]) => ({ title: 'D2 Plinth ' + h(plinth) + ' · ' + h(t) + 'mm board'
+        + (setback === DEFAULT_PLINTH_SETBACK_CM ? '' : ' · set back ' + h(setback)), items: plinthAndBase(t, plinth, front, board, setback) })),
       ...tops.map(([top, front, board]) => ({ title: 'D3 Worktop ' + h(top) + ' · front ' + h(front), items: worktopEdge(top, front, board) }))]);
   }
 

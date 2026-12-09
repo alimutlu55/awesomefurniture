@@ -2,8 +2,14 @@ import type { EditorScene } from './editor-scene';
 import { sceneToProject } from './editor-mapper';
 import { technicalDrawings } from '../../domain/drawings/technical-drawings';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { FIN, PLINTH, MODS } from '../../domain/wardrobe/catalog.js';
+import { DEFAULT_PLINTH_CM, plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { FIN, MODS } from '../../domain/wardrobe/catalog.js';
+
+/** The plinth height of the scene's first wardrobe or storage piece (the default plinth when it has none). */
+const wardrobePlinthHeight = (scene: EditorScene) => {
+  const first = scene.wardrobes.find(w => w.state.product !== 'kitchen');
+  return first ? plinthOf(first.state) : DEFAULT_PLINTH_CM;
+};
 
 /** Full resolved geometry, rather than the smaller intent spec used to create a design. */
 export function imageDesignSpecification(scene: EditorScene) {
@@ -23,7 +29,7 @@ export function imageDesignSpecification(scene: EditorScene) {
     },
     construction: {
       panelThickness: scene.wardrobes[0] ? wardrobePanelThickness(scene.wardrobes[0].state) : DEFAULT_BOARD_MM / 10,
-      wardrobePlinthHeight: PLINTH,
+      wardrobePlinthHeight: wardrobePlinthHeight(scene),
     },
     finishes: Object.fromEntries(Object.entries(FIN).map(([name, values]) => [name, { color: values[0] }])),
     fittings: Object.fromEntries(Object.entries(MODS).map(([key, value]) => [key, { name: value.n, purpose: value.purpose }])),

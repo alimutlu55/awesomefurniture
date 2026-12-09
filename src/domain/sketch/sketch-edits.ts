@@ -1,4 +1,5 @@
 import { SKETCH_BOARD, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchRect } from './sketch';
+import { DEFAULT_PLINTH_CM } from '../wardrobe/plinth-values';
 import { SKETCH_FRAME, SKETCH_MIN_GAP, fillRange } from './sketch-rules';
 
 /**
@@ -19,18 +20,19 @@ function refit(cell: SketchCell, h: number, shelfThickness = SKETCH_BOARD): Sket
 
 /** The frame at a new outer size: every board keeps its place in proportion, on whole millimetres. Refused when a
  * space would get smaller than one that takes a shelf. */
-export function resizeFrame(s: Sketch, size: Partial<Pick<Sketch, 'w' | 'h' | 'd'>>, thickness = SKETCH_BOARD, shelfThickness = thickness): SketchEdit {
+export function resizeFrame(s: Sketch, size: Partial<Pick<Sketch, 'w' | 'h' | 'd'>>, thickness = SKETCH_BOARD, shelfThickness = thickness,
+  plinth = DEFAULT_PLINTH_CM): SketchEdit {
   const next = { ...s, ...Object.fromEntries(Object.entries(size).map(([k, v]) => [k, mm(v)])) } as Sketch;
   for (const key of ['w', 'h', 'd'] as const) {
     const [lo, hi] = SKETCH_FRAME[key];
     if (next[key] < lo || next[key] > hi) return no(`The ${{ w: 'width', h: 'height', d: 'depth' }[key]} must be ${lo}–${hi} cm.`);
   }
-  const was = sketchInterior(s, thickness), now = sketchInterior(next, thickness), sx = now.W / was.W, sy = now.H / was.H;
+  const was = sketchInterior(s, thickness, plinth), now = sketchInterior(next, thickness, plinth), sx = now.W / was.W, sy = now.H / was.H;
   const scale = (node: SketchNode): SketchNode => isSplit(node)
     ? { ...node, at: mm(node.at * (node.axis === 'v' ? sx : sy)), a: scale(node.a), b: scale(node.b) }
     : node;
   const scaled = { ...next, root: scale(s.root) };
-  const overlap = layoutSketch(scaled, thickness, shelfThickness).cells.find(c => c.rect.x1 - c.rect.x0 < SKETCH_MIN_GAP - 1e-6 || c.rect.y1 - c.rect.y0 < SKETCH_MIN_GAP - 1e-6);
+  const overlap = layoutSketch(scaled, thickness, shelfThickness, plinth).cells.find(c => c.rect.x1 - c.rect.x0 < SKETCH_MIN_GAP - 1e-6 || c.rect.y1 - c.rect.y0 < SKETCH_MIN_GAP - 1e-6);
   if (overlap) return no('At that size two boards would overlap: take one out first.');
   // Counts follow the new heights.
   const recount = (node: SketchNode, rect: SketchRect): SketchNode => {

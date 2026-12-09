@@ -80,14 +80,10 @@
     "src/application/commands/sliding-commands.ts": {
       "MIN_HANGING_DEPTH": 3
     },
-    "src/application/projects/image-design-specification.ts": {
-      "PLINTH": 1
-    },
     "src/domain/drawings/construction-details.ts": {
       "BACK_PANEL": 1,
       "FITTING_SETBACK": 1,
-      "PARTITION_SETBACK": 4,
-      "PLINTH": 1
+      "PARTITION_SETBACK": 4
     },
     "src/domain/drawings/cutting-list.ts": {
       "STOCK": 2
@@ -158,7 +154,6 @@
       "INNER_FRONT_REVEAL": 2,
       "MIN_HANGING_DEPTH": 1,
       "PARTITION_SETBACK": 3,
-      "PLINTH": 1,
       "RAIL_DROP": 1
     },
     "src/domain/wardrobe/catalog.js": {
@@ -166,17 +161,13 @@
       "PLINTH": 1
     },
     "src/domain/wardrobe/door-layout.ts": {
-      "DOOR": 2,
-      "PLINTH": 1
+      "DOOR": 2
     },
     "src/domain/wardrobe/drawer-runners.ts": {
       "BACK_PANEL": 1
     },
     "src/domain/wardrobe/front-styles.ts": {
       "FRONT_REVEALS_MM": 4
-    },
-    "src/domain/wardrobe/shape/wardrobe-shape.ts": {
-      "PLINTH": 2
     },
     "src/infrastructure/serialization/fronts-schema.ts": {
       "FRONT_REVEALS_MM": 2
@@ -229,7 +220,6 @@
       "KITCHEN_REVEAL_MM"
     ],
     "src/domain/kitchen/kitchen-units.ts": [
-      "KITCHEN_PLINTH_SETBACK",
       "WORKTOP"
     ],
     "src/domain/make/bore-clearance.ts": [

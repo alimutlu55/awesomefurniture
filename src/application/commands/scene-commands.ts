@@ -21,7 +21,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { createDesignCommands } from './design-commands.js';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
@@ -64,7 +64,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
         const [minW, maxW] = furnitureModule(cabinet.state).sizes(cabinet.state).w;
         if (!Number.isFinite(w) || (w !== cabinet.state.w && (w < Math.max(minW, geometry.minTotal()) - .01 || w > maxW))) return 'Keep the wardrobe within its allowed width.';
         if (frame && (!Number.isFinite(frame.x) || !Number.isFinite(frame.z))) return 'Wardrobe position must be a number.';
-        const problem = shapeProblems(shape, w, wardrobePanelThickness(cabinet.state))[0];
+        const problem = shapeProblems(shape, w, wardrobePanelThickness(cabinet.state), plinthOf(cabinet.state))[0];
         if (problem) return friendlyProblem(problem);
         const candidate = { ...cabinet, ...(frame ? { x: frame.x, z: frame.z } : {}), state: { ...cabinet.state, w, shape, h: maxHeight(shape) } };
         const underCeiling = ceilings.shapeBlocked(candidate, shape);
@@ -74,7 +74,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
     const growCabinetFront = (c: EditorCabinet, shape: WardrobeShape, original: WardrobeShape, frame?: ShapeFrame): WardrobeShape => {
         const w = frame?.w ?? c.state.w;
         const blocked = ceilingClearance(getScene().studio, { ...c, ...(frame ?? {}), w, d: c.state.d }, 0);
-        return growRearWithFront(original, shape, next => shapeProblems(next, w, wardrobePanelThickness(c.state)).length > 0 || blocked({ ...next,
+        return growRearWithFront(original, shape, next => shapeProblems(next, w, wardrobePanelThickness(c.state), plinthOf(c.state)).length > 0 || blocked({ ...next,
             top: next.top.map(p => ({ ...p, y: p.y - CEILING_CLEARANCE_TOLERANCE })) }));
     };
     const pieces = createPieceCommands(getScene, { checkpoint, report, track, cabinet: {
@@ -132,7 +132,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
             const shape = structuredClone(start.shape);
             // Anchored steps follow existing partitions only when those partitions exist.
             if (!empty) shape.top.forEach(p => { if (p.partition !== undefined && p.partition >= next.n - 1) delete p.partition; });
-            if (shapeProblems(shape, state.w, stock).length) {
+            if (shapeProblems(shape, state.w, stock, plinthOf(state)).length) {
                 report('This shape does not fit a ' + state.w + ' cm wide wardrobe.');
                 return false;
             }
@@ -160,7 +160,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
             if (problem) {
                 // Room boundaries silently stop the edit. Keep feedback for
                 // malformed skeletons, such as a panel that is too narrow.
-                const geometryProblem = shapeProblems(shape, frame?.w ?? state.w, wardrobePanelThickness(state))[0];
+                const geometryProblem = shapeProblems(shape, frame?.w ?? state.w, wardrobePanelThickness(state), plinthOf(state))[0];
                 if (geometryProblem) report(friendlyProblem(geometryProblem));
                 return false;
             }
