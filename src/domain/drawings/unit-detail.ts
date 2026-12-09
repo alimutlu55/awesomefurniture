@@ -1,6 +1,6 @@
 import { installationKind } from '../kitchen/kitchen-units';
 import { worktopThickness } from '../materials/configured-materials';
-import { backFaceOf, plinthOf, plinthSetbackOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, backLipOf, isGroovedBack, plinthOf, plinthSetbackOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fittingDepthOf } from '../wardrobe/door-layout';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
@@ -192,7 +192,9 @@ function sectionView(p: PlacedPiece, boards: readonly Board[], pieces: readonly 
   const kitchen = isKitchen(d), unit = kitchen ? kitchenUnit(d.unit) : null, front = Math.max(d.d, ...cutThrough.map(b => b.z1));
   // Depth: the back board, where shelves or swing-out trays sit, the carcass front, the fronts' face.
   const trayDepths = sectionCorners.flatMap(c => [c.trays[0]!.base.z0, c.trays[0]!.base.z1]);
-  const depths = [0, wardrobeBackThickness(d), ...(kitchen ? trayDepths : [fittingDepthOf(d).z1]), d.d, front];
+  // A grooved back stands its lip in from the rear: the back board's two faces are both dimensioned.
+  const lip = isGroovedBack(d) ? backLipOf(d) : 0;
+  const depths = [0, lip, lip + wardrobeBackThickness(d), ...(kitchen ? trayDepths : [fittingDepthOf(d).z1]), d.d, front];
   if (unit?.worktop) {
     out.push(rect(0, mm(d.h), mm(d.d + WORKTOP.overhang), mm(d.h + worktopThickness(d)), 'cut', 'hatch'));
     depths.push(d.d + WORKTOP.overhang);
@@ -221,11 +223,12 @@ export function unitDetailLegend(p: PlacedPiece, pieces: readonly PlacedPiece[] 
   const fronts = boards.filter(b => b.stock === 'front' || b.stock === 'door');
   const joints = fronts.length ? [...new Set([...frontSpans(fronts.map(b => [b.x0, b.x1] as const), 0, d.w).joints, ...frontSpans(fronts.map(b => [b.y0, b.y1] as const), 0, top).joints])].sort((a, b) => a - b) : [];
   const back = mm(wardrobeBackThickness(d)), shelf = mm(fittingDepthOf(d).z1 - backFaceOf(d)), setback = mm(d.d - fittingDepthOf(d).z1);
+  const lip = isGroovedBack(d) ? mm(backLipOf(d)) + ' groove lip + ' : '';
   const stated = 'All dimensions in mm · boards ' + (thick.join(' / ') || '—') + ' mm thick, not repeated in the strings';
   const joined = joints.length ? ' · joints between fronts ' + joints.join(' / ') + ' mm, not dimensioned' : '';
   const installation = cornerWidthStops(p, pieces).length > 2
     ? ' · Installation: exposed + covered carcass widths, not front cutting sizes; covered door leaves are fixed return panels, without handles or hinges' : '';
-  const depth = isKitchen(d) ? 'back board, shelf depth, carcass depth, then front, worktop and plinth setbacks' : back + ' back board + ' + shelf + ' shelf depth + ' + setback + ' shelf setback';
+  const depth = isKitchen(d) ? 'back board, shelf depth, carcass depth, then front, worktop and plinth setbacks' : lip + back + ' back board + ' + shelf + ' shelf depth + ' + setback + ' shelf setback';
   return [
     stated + joined + ' · clear = between board faces' + installation,
     'Front: sizes of each front, from the floor up and across · Inside: clear width of each section (below), clear height between boards (in the section), overall at the outer string'

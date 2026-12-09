@@ -6,7 +6,10 @@ import { DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, plinthOf, plinthSetbackOf
 import { worktopThickness } from '../materials/configured-materials';
 import { type DoorFit, doorFit, doorThickness } from '../wardrobe/door-layout';
 import { frontOverlay, resolveFronts } from '../wardrobe/front-styles';
-import { DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, DEFAULT_PARTITION_SETBACK_MM, fittingSetbackOf, partitionSetbackOf } from '../wardrobe/carcass';
+import {
+  backLipOf, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, DEFAULT_PARTITION_SETBACK_MM, fittingSetbackOf, isGroovedBack, partitionSetbackFor,
+  partitionSetbackOf, wardrobeBackThickness,
+} from '../wardrobe/carcass';
 import { FRONT_GAP } from '../kitchen/kitchen-fronts';
 import { WORKTOP } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
@@ -72,12 +75,13 @@ function shelfAndDoor(thickness: number, fit: DoorFit, boardThickness = DEFAULT_
     dims(side, door + dt, 'across', [side, edge, side + T], 1), note({ x: side + T / 2, y: -depth / 2 }, 'Side')];
 }
 
-/** D5, seen from above at the back corner: the back board between the sides, the base and shelves stopping at its face. */
-function backPanel(boardThickness = DEFAULT_T, backThickness = DEFAULT_BACK_MM / 10): Item[] {
+/** D5, seen from above at the back corner: the back board between the sides, the base and shelves stopping at its face.
+ * A grooved back stands its lip in from the rear. */
+function backPanel(boardThickness = DEFAULT_T, backThickness = DEFAULT_BACK_MM / 10, lip = 0): Item[] {
   const T = h(boardThickness);
-  const back = 0, side = 0, reach = 120, bp = h(backThickness);
-  return [cut(side - T, back, side, back + reach), cut(side, back, side + reach, back + bp), rect(side, back + bp, side + reach, back + reach, 'thin'),
-    dims(side - T, back + reach, 'across', [side - T, side], 1), dims(side + reach, back, 'up', [back, back + bp], -1),
+  const back = 0, side = 0, reach = 120, bp = h(backThickness), l = h(lip);
+  return [cut(side - T, back, side, back + reach), cut(side, back + l, side + reach, back + l + bp), rect(side, back + l + bp, side + reach, back + reach, 'thin'),
+    dims(side - T, back + reach, 'across', [side - T, side], 1), dims(side + reach, back, 'up', [back, back + l, back + l + bp], -1),
     note({ x: side + reach / 2, y: back + reach / 2 }, 'Base or shelf')];
 }
 
@@ -114,15 +118,22 @@ export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
   const hung = new Map(cabinets.filter(p => !isKitchen(p.design)).map(p => {
     const thickness = doorThickness(p.design), fronts = resolveFronts(p.design);
     const board = wardrobePanelThickness(p.design), shelf = wardrobeShelfThickness(p.design);
-    const setback = fittingSetbackOf(p.design), partition = partitionSetbackOf(p.design);
+    // Partitions behind hinged and glass doors run flush to the front (partitionSetbackFor).
+    const setback = fittingSetbackOf(p.design), partition = partitionSetbackFor(p.design);
     return [[thickness, fronts.overlay, fronts.reveal, board, shelf, setback, partition].join(),
       { thickness, fit: doorFit(p.design), overlay: frontOverlay(fronts.overlay)!.name, reveal: fronts.reveal, board, shelf, setback, partition }] as const;
   }));
   if (wardrobe) for (const { thickness, fit, overlay, reveal, board, shelf, setback, partition } of hung.values())
     cabinet.push({ title: 'D4 Shelf and door · ' + h(thickness) + 'mm · ' + overlay + ', ' + reveal + ' mm reveal', items: shelfAndDoor(thickness, fit, board, shelf, setback, partition) });
-  const backBoards = [...new Set(cabinets.map(p => wardrobePanelThickness(p.design)))];
-  for (const board of backBoards) {
-    cabinet.push({ title: backBoards.length > 1 ? 'D5 Back panel · ' + h(board) + 'mm' : 'D5 Back panel', items: backPanel(board) });
+  // One D5 for each board stock and back the pieces use: the back's own thickness, and its lip when grooved.
+  const backs = [...new Map(cabinets.map(p => {
+    const s = [wardrobePanelThickness(p.design), wardrobeBackThickness(p.design), isGroovedBack(p.design) ? backLipOf(p.design) : 0] as const;
+    return [JSON.stringify(s), s] as const;
+  })).values()];
+  const boards = new Set(backs.map(([board]) => board)).size;
+  for (const [board, back, lip] of backs) {
+    const title = (boards > 1 ? ' · ' + h(board) + 'mm' : '') + (backs.length > boards ? ' · back ' + h(back) + (lip ? ', lip ' + h(lip) : '') : '');
+    cabinet.push({ title: 'D5 Back panel' + title, items: backPanel(board, back, lip) });
   }
   for (const p of corners) cabinet.push({ title: 'D6 Corner mechanism ' + p.mark,
     items: unitDetailViews(p, pieces).find(v => v.title === 'Section A–A')!.items });

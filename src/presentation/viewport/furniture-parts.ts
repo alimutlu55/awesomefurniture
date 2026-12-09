@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
-import { DEFAULT_BACK_MM } from '../../domain/wardrobe/carcass';
 import { drawerMechanism } from '../../domain/wardrobe/drawer-mechanism';
 import { RUNNER_ENTRY } from '../../domain/hardware/hardware-registry';
 import { drawerSlide } from './drawer-slide';
@@ -33,13 +32,15 @@ export function partMesh(geometry: THREE.BufferGeometry, material: THREE.Materia
 const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 /** Overlay fronts on a carcass whose front face is at `face`: panels, hinged doors, drawer boxes, shelves, pulls. */
-export function createFrontParts({ box, group, face, depth, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
+export function createFrontParts({ box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, fixedFront = () => false,
   handle = resolveHandle(undefined), reveal }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal (cm); without a reveal, the gap is 3 mm (2 mm handleless). */
   handle?: ReturnType<typeof resolveHandle>; reveal?: number | undefined;
   box: BoxBuilder; group: THREE.Object3D; face: number; depth: number; front: THREE.Material; inside: THREE.Material; metal: THREE.Material;
+  /** The back's face, from the rear of the carcass (backFaceOf): where a drawer box's runners end. */
+  rearFace: number;
   door?: THREE.Material; drawer?: THREE.Material;
   fixedFront?(x0: number, x1: number): boolean;
 }) {
@@ -75,7 +76,7 @@ export function createFrontParts({ box, group, face, depth, front, inside, metal
   /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
    * runners. Returns the part that travels, for the front and its pull to go on. */
   const drawerBox = (cx: number, y: number, w: number, h: number) => drawerSlide(group, box, drawerMechanism({
-    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - STANDOFF, rear: DEFAULT_BACK_MM / 10 - depth / 2, applied: true, thickness: drawerThickness,
+    x0: cx - w / 2, x1: cx + w / 2, floor: y, ceiling: y + h, frontY1: y + h, frontBack: depth / 2 - STANDOFF, rear: rearFace - depth / 2, applied: true, thickness: drawerThickness,
   }), { box: drawer, metal });
   return { panel, doors, shelves, drawerBox, pull };
 }

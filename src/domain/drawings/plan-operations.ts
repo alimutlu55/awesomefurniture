@@ -1,6 +1,6 @@
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { hasTrait } from '../wardrobe/fittings';
-import { wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { isKitchen } from '../furniture/furniture';
 import { type Item, type P, line } from './drawing';
@@ -58,7 +58,7 @@ export function pieceOperations(p: PlacedPiece, pieces: readonly PlacedPiece[] =
     seen.add(key);
     bottom = p.y + f.y0; top = p.y + Math.min(f.y1, Math.max(topAt(d, f.x0), topAt(d, f.x1)));
     if (f.opens === 'side') side(f);
-    else if (f.opens === 'pull') extend(f.x0, f.x1, drawerExtension(d.d));
+    else if (f.opens === 'pull') extend(f.x0, f.x1, drawerExtension(d.d, backFaceOf(d)));
     else if (f.opens === 'down') extend(f.x0, f.x1, f.y1 - f.y0);
   }
   // Wardrobe pull-outs have no external kitchen front; their bay layout supplies their real width.
@@ -73,7 +73,7 @@ export function pieceOperations(p: PlacedPiece, pieces: readonly PlacedPiece[] =
         if (seen.has(key)) return;
         seen.add(key);
         visible = true; bottom = p.y + pos.y0; top = p.y + pos.y1;
-        extend(x0, x1, drawerExtension(d.d));
+        extend(x0, x1, drawerExtension(d.d, backFaceOf(d)));
       });
       left += width + stock;
     });

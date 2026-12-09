@@ -25,13 +25,13 @@ export interface KitchenFrontMaterials {
  */
 const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
-export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
+export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal }: {
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
   fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
   handle?: Parameters<typeof createFrontParts>[0]['handle']; reveal?: number | undefined;
-  box: BoxBuilder; group: THREE.Group; d: number; unit: KitchenUnitKey | undefined; doorHang?: 'left' | 'right' | undefined; materials: KitchenFrontMaterials;
+  box: BoxBuilder; group: THREE.Group; d: number; rearFace: number; unit: KitchenUnitKey | undefined; doorHang?: 'left' | 'right' | undefined; materials: KitchenFrontMaterials;
   faceWidths?: readonly FaceWidth[]; cabinetWidth?: number; cabinetHeight?: number; plinthHeight?: number;
 }) {
   const steel = materials.M('#b9bdc2', { metalness: .85, roughness: .32 });
@@ -42,7 +42,7 @@ export function createKitchenFittingRenderer({ box, group, d, unit, doorHang, ma
   /** Doors whose middle is lower than this (cm from the floor) take their handle at the top, higher ones at the bottom. */
   const HANDLE_REACH = 110;
   const fixedFront = (x0: number, x1: number) => frontCoveredByReturn(x0 + cabinetWidth / 2, x1 + cabinetWidth / 2, faceWidths);
-  const { panel, doors, shelves, drawerBox, pull } = createFrontParts({ box, group, face, depth: d, front: materials.front, inside: materials.inside,
+  const { panel, doors, shelves, drawerBox, pull } = createFrontParts({ box, group, face, depth: d, rearFace, front: materials.front, inside: materials.inside,
     door: materials.door ?? materials.front, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
     frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), reveal });
 

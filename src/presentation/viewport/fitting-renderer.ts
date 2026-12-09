@@ -70,7 +70,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     const leathers = new Map<string, THREE.Material>(), leather = (color: string) => leathers.get(color) ?? leathers.set(color, resources.M(color, { roughness: .6 })).get(color)!;
     // Kitchen cabinets draw their own fronts (drawers, doors, appliances).
     const design = getRenderDesign(), kitchen = isKitchen(design)
-        ? createKitchenFittingRenderer({ box, group, d, unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
+        ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
             handleless: resolveMaterials(design).handleFinish === 'handleless_tip_on',
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
@@ -205,7 +205,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             }
             else if (k === 'basket') {
                 // The basket and its pull travel on their runners; the shelf over it stays.
-                const bh = Math.min(coreH - 5, 32), slide = travelling(group, drawerTravel(drawerExtension(d)));
+                const bh = Math.min(coreH - 5, 32), slide = travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design))));
                 box(Math.max(4, coreW - 6), bh, d - 9, coreX, base + bh / 2, 0, resources.M('#8d99ae', { wireframe: true }), slide);
                 box(Math.max(4, coreW - 7), 2, 2, coreX, y + coreH - 7, d / 2 - 3, mh, slide);
             }
@@ -216,7 +216,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const count = Math.max(1, WardrobePlanner.geo.pantsCount(coreW));
             if (trouserPullOut) {
                 const drop = Math.max(5, Math.min(60, coreH - riseAt() - 12));
-                trouserPullOut(travelling(group, drawerTravel(drawerExtension(d))), coreX, y + coreH - 7, 0, coreW, Math.min(d - 10, 44), drop, count, resolveMaterials(design).internalAccessoryFinish);
+                trouserPullOut(travelling(group, drawerTravel(drawerExtension(d, backFaceOf(design)))), coreX, y + coreH - 7, 0, coreW, Math.min(d - 10, 44), drop, count, resolveMaterials(design).internalAccessoryFinish);
             } else {
                 box(Math.max(4, coreW - 5), 1.5, d - 8, coreX, y + coreH - 7, -1, ma);
                 for (let j = 0; j < count; j++) {

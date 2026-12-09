@@ -14,7 +14,7 @@ import {
   SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { interiorFloorOf, plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, interiorFloorOf, type PanelStockDesign, plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, type FittingHardware } from '../wardrobe/fittings';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
@@ -358,7 +358,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
 export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number; readonly hinge?: HingeKinematicsConfig | undefined }
   | { readonly kind: 'slide'; readonly by: number } | { readonly kind: 'glide'; readonly by: number };
 const OPEN_PULL_RATIO = RUNNER_ENTRY.motion?.kind === 'telescope' ? RUNNER_ENTRY.motion.openPullRatio : .7;
-export const drawerPull = (depth: number) => drawerTravel(drawerExtension(depth));
+export const drawerPull = (design: PanelStockDesign & { d: number }) => drawerTravel(drawerExtension(design.d, backFaceOf(design)));
 
 export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drawers: readonly DrawerBox[] = []): (Motion | null)[] {
   const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null), reveal = doorFit(piece.design).reveal;
@@ -379,7 +379,7 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
     } else if (f?.opens === 'pull' || b.name === 'Drawer front') {
       const drawer = drawers.find(d => (d.applied ?? d.front) === i);
       const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;
-      const travel = cargo ? cargo.runners.length * OPEN_PULL_RATIO : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(piece.design.d);
+      const travel = cargo ? cargo.runners.length * OPEN_PULL_RATIO : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(piece.design);
       const motion: Motion = { kind: 'slide', by: travel };
       out[i] = motion;
       if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = motion;

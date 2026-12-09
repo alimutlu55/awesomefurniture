@@ -32,7 +32,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     const pivots: Object3D[] = [];
     // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it.
     for (const { group: fitting, hit, it } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
-        const { part, travel } = slidingPart(fitting, drawerPull(design.d));
+        const { part, travel } = slidingPart(fitting, drawerPull(design));
         part.userData.item = it;
         registerFront(part, group, { kind: 'slide', by: travel }, undefined, hit);
         pivots.push(part);

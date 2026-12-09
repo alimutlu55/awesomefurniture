@@ -28,7 +28,7 @@ function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
     mesh.position.set(x, y, z); group.add(mesh); return mesh;
   };
   const widths = cornerCabinetWidths({ ...subject, state: d }, neighbours);
-  const renderer = createKitchenFittingRenderer({ box, group, d: d.d, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless,
+  const renderer = createKitchenFittingRenderer({ box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless,
     materials: { front: material, inside: material, M: () => material } });
   const geometry = createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }));
   for (const [j, pos] of geometry.computeLayout(0).entries()) renderer.kitchenFitting(d.secs[0]![j]!, -d.w / 2 + PANEL + pos.off + pos.w / 2,

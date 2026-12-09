@@ -10,7 +10,7 @@ import { NAIL_ENTRY } from '../hardware/connectors-hardware';
 import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
 import { plinthOf } from './plinth-values';
 import {
-  type BackDesign, carcassRearFaceOf, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, partitionSetbackFor, partitionSetbackOf,
+  backFaceOf, type BackDesign, carcassRearFaceOf, fittingSetbackOf, partitionSetbackFor, partitionSetbackOf,
   wardrobeBackThickness,
 } from './back-values';
 
@@ -96,9 +96,9 @@ export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonl
 /** The base board: from the rear (grooved) or the back's face (nailed) to the partition setback behind the front. */
 export const baseDepthOf = (design: BackDesign & { d: number }) => boardDepth(design.d, partitionSetbackOf(design), carcassRearFaceOf(design));
 /** Clear depth inside the carcass, from the back board to the front edge. */
-export const interiorDepth = (design: BackDesign & { d: number }) => design.d - DEFAULT_BACK_MM / 10;
+export const interiorDepth = (design: BackDesign & { d: number }) => design.d - backFaceOf(design);
 /** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepthOf with no doors). */
-export const depthForFitting = (usable: number, _design: BackDesign) => usable + DEFAULT_BACK_MM / 10 + DEFAULT_FITTING_SETBACK_MM / 10;
+export const depthForFitting = (usable: number, design: BackDesign) => usable + backFaceOf(design) + fittingSetbackOf(design);
 
 /** A wardrobe door leaf hung over the carcass: its thickness when no decor says otherwise, and how far its middle stands
  * in front of the carcass's front edges. The gaps round it are its fronts' reveal (front-styles.ts, door-layout.ts).
