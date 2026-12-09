@@ -162,18 +162,19 @@ function buildWardrobeSchema(known: KnownItems) {
   if ((cabinet.product === 'kitchen') !== (cabinet.unit !== undefined)) fail('A kitchen cabinet names its unit, and only a kitchen cabinet has one.');
   if (cabinet.product === 'kitchen' && cabinet.piecePreset) fail('A kitchen cabinet uses its unit for its fitting context.');
   if (cabinet.materials?.worktopDecorId && cabinet.product !== 'kitchen') fail('Only kitchen furniture has a worktop decor.');
-  if (cabinet.materials?.carcassDecorId) {
-    const carcassSku = known.get('materials', cabinet.materials.carcassDecorId)?.item;
-    for (const sec of cabinet.sections) {
-      for (const partDecorId of [
-        ...sec.items.map(it => it.editorItem?.decorId),
-        ...sec.dividers.map(d => d.editorDivider?.decorId),
-      ]) {
-        if (!partDecorId) continue;
-        const partSku = known.get('materials', partDecorId)?.item;
-        if (!carcassSku || !partSku || !sameBoardStock(carcassSku, partSku)) {
-          fail('Part stock must belong to the carcass material family.');
-        }
+  const carcassSku = cabinet.materials?.carcassDecorId
+    ? known.get('materials', cabinet.materials.carcassDecorId)?.item : undefined;
+  for (const sec of cabinet.sections) {
+    for (const part of [
+      ...sec.items.map(it => it.editorItem),
+      ...sec.dividers.map(d => d.editorDivider),
+    ]) {
+      if (!part?.decorId) continue;
+      const partSku = known.get('materials', part.decorId)?.item;
+      if (cabinet.materials?.carcassDecorId && (!carcassSku || !partSku || !sameBoardStock(carcassSku, partSku))) {
+        fail('Part stock must belong to the carcass material family.');
+      } else if (part.thicknessMm !== undefined && partSku && partSku.thicknessMm !== part.thicknessMm) {
+        fail('Part stock thickness must match the saved part thickness.');
       }
     }
   }

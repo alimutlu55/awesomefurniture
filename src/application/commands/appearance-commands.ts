@@ -110,6 +110,8 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
             run(() => {
                 const target = getDesign();
                 target.materials = nextMaterials;
+                target.secs = candidate.secs;
+                target.dividers = candidate.dividers;
                 if (target.product !== 'kitchen' && target.doors !== 'none') {
                     target.doors = getDecor(target.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
                 }
