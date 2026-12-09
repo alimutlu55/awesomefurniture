@@ -6,8 +6,8 @@ import { fitting } from '../wardrobe/fittings';
 import { BOARD_MM, validBoardMillimetres } from './board-stock';
 import { resolveBoardStock } from './board-stock-selection';
 import {
-  carcassFallbackMm, carcassThicknessMm, drawerFallbackMm, hasCarcass, savedCarcassThicknessMm,
-  savedDrawerThicknessMm, savedShelfThicknessMm,
+  carcassFallbackMm, carcassThicknessMm, drawerFallbackMm, hasCarcass, isStockBacked, savedCarcassThicknessMm,
+  savedDrawerThicknessMm, savedShelfThicknessMm, shelfFallbackMm,
 } from './board-values';
 import { constructionOf } from './make-construction';
 import { fitPanelThickness } from './panel-thickness';
@@ -70,6 +70,11 @@ export const CARCASS_THICKNESS = defineParameter({
   assign: (design, panelThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(panelThicknessMm)) return null;
     const candidate = structuredClone(design);
+    const now = constructionOf(design);
+    const stockBacked = !!context?.materials || isStockBacked(design);
+    const preservedShelfMm = stockBacked && now.shelfThicknessMm !== undefined && now.shelfThicknessMm !== panelThicknessMm
+      ? now.shelfThicknessMm : undefined;
+
     if (context?.materials) {
       const materials = { ...resolveMaterials(candidate) };
       const stock = resolveBoardStock(context.materials, materials.carcassDecorId, panelThicknessMm, 'carcass');
@@ -78,19 +83,39 @@ export const CARCASS_THICKNESS = defineParameter({
         return null;
       }
       materials.carcassDecorId = stock.value.id;
-      delete materials.shelfDecorId;
+      if (preservedShelfMm !== undefined) {
+        const shelfStock = resolveBoardStock(context.materials, stock.value.id, preservedShelfMm, 'carcass');
+        if (shelfStock.ok === false) {
+          context.onReject?.(shelfStock.reason, shelfStock.message);
+          return null;
+        }
+        if (shelfStock.value.id === stock.value.id) delete materials.shelfDecorId;
+        else materials.shelfDecorId = shelfStock.value.id;
+      } else {
+        delete materials.shelfDecorId;
+      }
       if (materials.linkedDecors && materials.carcassDecorId !== materials.frontDecorId) materials.linkedDecors = false;
       candidate.materials = materials;
+    } else if (stockBacked && preservedShelfMm === undefined && candidate.materials?.shelfDecorId) {
+      const materials = { ...candidate.materials };
+      delete materials.shelfDecorId;
+      candidate.materials = materials;
     }
-    const { joints, back, drawerThicknessMm } = constructionOf(design);
-    candidate.construction = {
-      joints, back, panelThicknessMm,
-      ...(drawerThicknessMm !== undefined ? { drawerThicknessMm } : {}),
-    };
+
+    candidate.construction = constructionOf({
+      construction: {
+        joints: now.joints,
+        back: now.back,
+        panelThicknessMm,
+        ...(preservedShelfMm !== undefined ? { shelfThicknessMm: preservedShelfMm } : {}),
+        ...(now.drawerThicknessMm !== undefined ? { drawerThicknessMm: now.drawerThicknessMm } : {}),
+        ...(stockBacked ? { stockBacked: true } : {}),
+      },
+    });
     if (!isKitchen(candidate) && !supportsNailedBack(candidate)) {
       candidate.construction = { ...candidate.construction, back: 'grooved' };
     }
-    if (!isKitchen(candidate)) {
+    if (!isKitchen(candidate) && !stockBacked) {
       for (const board of [...candidate.dividers, ...candidate.secs.flat()]) delete board.thicknessMm;
     }
     if (JSON.stringify(candidate) === JSON.stringify(design)) return candidate;
@@ -108,11 +133,12 @@ export const SHELF_THICKNESS = defineParameter({
   key: 'shelfThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece', 'part'], group: 'boards', label: 'Panel thickness',
   boards: ['shelf'],
   saved: savedShelfThicknessMm,
-  fallback: carcassThicknessMm,
+  fallback: shelfFallbackMm,
   assign: (design, shelfThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(shelfThicknessMm)) return null;
     const now = constructionOf(design);
     const carcassMm = carcassThicknessMm(design);
+    const stockBacked = !!context?.materials || isStockBacked(design);
     const candidate = structuredClone(design);
     if (context?.materials) {
       const materials = { ...resolveMaterials(candidate) };
@@ -126,7 +152,11 @@ export const SHELF_THICKNESS = defineParameter({
       candidate.materials = materials;
     }
     const construction = constructionOf({
-      construction: { ...now, shelfThicknessMm: shelfThicknessMm === carcassMm ? undefined : shelfThicknessMm },
+      construction: {
+        ...now,
+        shelfThicknessMm: shelfThicknessMm === carcassMm ? undefined : shelfThicknessMm,
+        ...(stockBacked ? { stockBacked: true } : {}),
+      },
     });
     candidate.construction = construction;
     if (JSON.stringify(candidate) === JSON.stringify(design)) return candidate;
@@ -145,6 +175,7 @@ export const DRAWER_THICKNESS = defineParameter({
   fallback: drawerFallbackMm,
   assign: (design, drawerThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(drawerThicknessMm)) return null;
+    const stockBacked = !!context?.materials || isStockBacked(design);
     const candidate = structuredClone(design);
     if (context?.materials) {
       const materials = { ...resolveMaterials(candidate) };
@@ -158,7 +189,13 @@ export const DRAWER_THICKNESS = defineParameter({
       candidate.materials = materials;
     }
     const now = constructionOf(design);
-    candidate.construction = constructionOf({ construction: { ...now, drawerThicknessMm } });
+    candidate.construction = constructionOf({
+      construction: {
+        ...now,
+        drawerThicknessMm,
+        ...(stockBacked ? { stockBacked: true } : {}),
+      },
+    });
     return candidate;
   },
   appliesTo: hasCarcass,

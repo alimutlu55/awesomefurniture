@@ -172,15 +172,17 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   board by matching its maker, code and surface.
 - **Stock-backed board thicknesses (B08).** `carcassThickness`, `shelfThickness` and `drawerThickness` (`src/domain/make/board-parameters.ts`)
   apply to wardrobes, storage pieces and kitchen cabinets (excluding fixtures and installation slabs), saved in whole millimetres
-  under `construction.panelThicknessMm`, `construction.shelfThicknessMm` and `construction.drawerThicknessMm`. When
-  offered material items are supplied (`ParameterAssignContext.materials`, passed by `stampNewPiece` and stock-backed
-  material edits in `src/domain/make/board-stock-selection.ts`), assigning a thickness swaps the zone's SKU within the
-  same board family (`stocksOf`) after B07 hardware-range and fit checks pass, or rejects with `missing-stock`,
-  `outside-range` or `does-not-fit` leaving the original piece intact. A shelf thickness that differs from the carcass
-  saves its SKU in `materials.shelfDecorId` (checked by `materialsSchemaFor` with `collectionId(known, 'materials', { zone: 'carcass' })`
-  and `sameBoardStock`) and attaches it to `Board.decorId`. Carcass stock swaps keep `frontDecorId` and `backingDecorId`
-  unchanged (unlinking `linkedDecors` when carcass and front SKUs differ); changing a material on a piece with saved
-  thicknesses validates every affected board role together (`applyBoardMaterial`).
+  under `construction.panelThicknessMm`, `construction.shelfThicknessMm` and `construction.drawerThicknessMm`, with
+  `construction.stockBacked: true` recording explicit opt-in so older designs preserve their prior back/carcass/drawer geometry
+  on reopen. When offered material items are supplied (`ParameterAssignContext.materials`, passed by `stampNewPiece`,
+  `appearance-commands.ts` and `src/domain/make/board-stock-selection.ts`), assigning a thickness or changing a material swaps
+  the zone's SKU within the same board family (`stocksOf`) after B07 hardware-range and fit checks pass, or rejects with
+  `missing-stock`, `outside-range` or `does-not-fit` leaving the original piece intact. A shelf thickness that differs from
+  the carcass saves its SKU in `materials.shelfDecorId` (checked by `materialsSchemaFor` with
+  `collectionId(known, 'materials', { zone: 'carcass' })` and `sameBoardStock`), attaches it to `Board.decorId`, and is
+  preserved (alongside per-part overrides) when carcass thickness is reapplied. Carcass stock swaps keep `frontDecorId` and
+  `backingDecorId` unchanged (unlinking `linkedDecors` when carcass and front SKUs differ); changing a material on a piece
+  with saved thicknesses validates every affected board role together (`applyBoardMaterial`).
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

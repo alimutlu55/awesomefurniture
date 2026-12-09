@@ -1,3 +1,4 @@
+import { isKitchen } from '../furniture/furniture-module';
 import type { ParameterAssignRejectReason } from '../construction/parameter-types';
 import { rangeForParameter } from '../construction/parameter-limits';
 import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
@@ -5,8 +6,8 @@ import type { BoardDecorSKU, TargetZone } from '../materials/decor-types';
 import { stocksOf } from '../materials/material-stocks';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
-  carcassThicknessMm, drawerThicknessMm, hasCarcass, savedCarcassThicknessMm, savedDrawerThicknessMm,
-  savedShelfThicknessMm, shelfThicknessMm,
+  carcassThicknessMm, drawerThicknessMm, hasCarcass, isStockBacked, savedCarcassThicknessMm,
+  savedDrawerThicknessMm, savedShelfThicknessMm, shelfThicknessMm,
 } from './board-values';
 import { BOARD_MM } from './board-stock';
 
@@ -49,6 +50,9 @@ export function applyBoardMaterial<D extends EditorDesign>(
   decorId: string,
   offered: readonly BoardDecorSKU[],
 ): BoardStockResult<D> {
+  if ((zone === 'worktop' || zone === 'backsplash') && !isKitchen(design)) {
+    return { ok: false, reason: 'does-not-fit', message: `${zone} is only available on kitchen cabinets` };
+  }
   const chosen = offered.find(item => item.id === decorId);
   if (!chosen || !chosen.allowedZones.includes(zone)) {
     return { ok: false, reason: 'missing-stock', message: `Material ${decorId} is not offered for ${zone}` };
@@ -56,7 +60,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
   const materials: ConfiguredMaterialsState = { ...resolveMaterials(design) };
 
   if (zone === 'carcass' && hasCarcass(design)) {
-    const targetCarcassMm = savedCarcassThicknessMm(design) ?? chosen.thicknessMm;
+    const targetCarcassMm = savedCarcassThicknessMm(design) ?? (isStockBacked(design) ? carcassThicknessMm(design) : chosen.thicknessMm);
     const carcassStock = resolveBoardStock(offered, decorId, targetCarcassMm, 'carcass');
     if (carcassStock.ok === false) return carcassStock;
     const carcassRange = rangeForParameter({ boards: ['side', 'partition', 'top', 'base'], platform: BOARD_MM, unit: 'mm' }, design);
@@ -114,7 +118,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
   }
 
   if (zone === 'drawers' && hasCarcass(design)) {
-    const targetDrawerMm = savedDrawerThicknessMm(design) ?? chosen.thicknessMm;
+    const targetDrawerMm = savedDrawerThicknessMm(design) ?? (isStockBacked(design) ? drawerThicknessMm(design) : chosen.thicknessMm);
     const drawerStock = resolveBoardStock(offered, decorId, targetDrawerMm, 'drawers');
     if (drawerStock.ok === false) return drawerStock;
     const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
@@ -129,14 +133,31 @@ export function applyBoardMaterial<D extends EditorDesign>(
   }
 
   // Other zones (fronts, worktop, backing, backsplash) keep their independent SKU selection.
+  const next: D = { ...design, materials };
   if (zone === 'fronts') {
-    materials.frontDecorId = chosen.id;
-    if (materials.linkedDecors && materials.carcassDecorId !== chosen.id) materials.linkedDecors = false;
+    const linked = !!materials.linkedDecors;
+    if (linked && chosen.allowedZones.includes('carcass') && hasCarcass(design)) {
+      const targetCarcassMm = savedCarcassThicknessMm(design) ?? (isStockBacked(design) ? carcassThicknessMm(design) : chosen.thicknessMm);
+      const carcassStock = resolveBoardStock(offered, decorId, targetCarcassMm, 'carcass');
+      if (carcassStock.ok === true && carcassStock.value.id === chosen.id) {
+        materials.carcassDecorId = chosen.id;
+        materials.frontDecorId = chosen.id;
+      } else {
+        materials.frontDecorId = chosen.id;
+        materials.linkedDecors = false;
+      }
+    } else {
+      materials.frontDecorId = chosen.id;
+      if (linked && materials.carcassDecorId !== chosen.id) materials.linkedDecors = false;
+    }
+    const glass = chosen.category === 'glass_mirror';
+    if (design.doors !== 'none') next.doors = glass ? 'glass' : 'hinged';
+    if (glass) materials.frontProfile = 'slab';
   } else if (zone === 'worktop') materials.worktopDecorId = chosen.id;
   else if (zone === 'backing') materials.backingDecorId = chosen.id;
   else if (zone === 'backsplash') materials.backsplashDecorId = chosen.id;
 
-  return { ok: true, value: { ...design, materials } };
+  return { ok: true, value: next };
 }
 
 /** Resolved board thicknesses for one piece (mm): carcass, shelf, drawer. */

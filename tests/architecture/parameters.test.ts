@@ -83,6 +83,8 @@ test('parameters · values, visibility and non-hardware ranges match the pre-reg
       const kitchenBoard = design.product === 'kitchen' && (p.key === 'carcassThickness' || p.key === 'shelfThickness');
       if (kitchenBoard && name === 'kitchen:stray-board-stock') {
         near(param(design, p.key), 30, `${name} · ${p.key} value`);
+      } else if (p.key === 'shelfThickness' && name === 'kitchen:no-materials') {
+        near(param(design, p.key), 16, `${name} · ${p.key} value`);
       } else {
         near(param(design, p.key), was.value, `${name} · ${p.key} value`);
       }
