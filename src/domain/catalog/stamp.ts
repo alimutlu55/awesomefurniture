@@ -5,7 +5,7 @@ import { CARCASS_THICKNESS } from '../make/board-parameters';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { resolveInheritedDrawerStock } from '../make/board-stock-selection';
 import { hasCarcass, hasDrawers } from '../make/board-values';
-import { constructionOf, withStockBackedRole } from '../make/make-construction';
+import { constructionOf, DEFAULT_CONSTRUCTION, withStockBackedRole } from '../make/make-construction';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -25,8 +25,24 @@ function restoreCarcassSlot(current: EditorDesign, before: EditorDesign): Editor
       ? { ...current.materials, carcassDecorId: resolveMaterials(before).carcassDecorId }
       : before.materials,
   };
-  if (before.construction) next.construction = before.construction;
-  else delete next.construction;
+  if (current.construction) {
+    const hadCarcass = before.construction?.stockBacked?.includes('carcass') ?? false;
+    const stockBacked = hadCarcass
+      ? current.construction.stockBacked
+      : current.construction.stockBacked?.filter(role => role !== 'carcass');
+    const cleaned = constructionOf({
+      construction: {
+        ...current.construction,
+        panelThicknessMm: before.construction?.panelThicknessMm,
+        stockBacked: stockBacked?.length ? stockBacked : undefined,
+      },
+    });
+    const isDefault = cleaned.joints === DEFAULT_CONSTRUCTION.joints && cleaned.back === DEFAULT_CONSTRUCTION.back
+      && cleaned.panelThicknessMm === undefined && cleaned.shelfThicknessMm === undefined
+      && cleaned.drawerThicknessMm === undefined && !cleaned.stockBacked?.length;
+    if (isDefault && !before.construction) delete next.construction;
+    else next.construction = cleaned;
+  }
   return next;
 }
 
@@ -170,6 +186,30 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()): 
   // If a numeric parameter default failed or was skipped, still validate the provisional material slot.
   if (hasDrawerParam && !drawerParamApplied) validateDrawerSlot();
   if (hasCarcassParam && !carcassParamApplied) validateCarcassSlot();
+
+  // Final drawer-stock check: if a rejected drawer default left drawers inheriting from a carcass-only SKU,
+  // resolve an offered drawer-compatible sibling or revert the carcass slot so the stamped piece stays valid.
+  if (hasCarcass(design) && hasDrawers(design) && !design.materials?.drawerDecorId) {
+    const finalCarcass = offeredMaterials.find(item => item.id === resolveMaterials(design).carcassDecorId);
+    if (finalCarcass) {
+      const inherited = resolveInheritedDrawerStock(design, finalCarcass, resolveMaterials(design), offeredMaterials);
+      if (inherited.ok === false) {
+        if (beforeCarcassSlot) design = restoreCarcassSlot(design, beforeCarcassSlot);
+        if (!skipped.some(s => s.key === 'carcassThickness')) {
+          skipped.push({ key: 'carcassThickness', value: finalCarcass.thicknessMm, reason: inherited.reason });
+        }
+      } else if (inherited.value.drawerDecorId) {
+        const now = constructionOf(design);
+        design = {
+          ...design,
+          materials: { ...resolveMaterials(design), drawerDecorId: inherited.value.drawerDecorId },
+          ...(inherited.value.addDrawerRole
+            ? { construction: constructionOf({ construction: { ...now, stockBacked: withStockBackedRole(now.stockBacked, 'drawer') } }) }
+            : {}),
+        };
+      }
+    }
+  }
 
   return { design, skipped };
 }
