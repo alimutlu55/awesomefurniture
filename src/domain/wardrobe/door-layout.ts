@@ -4,7 +4,7 @@ import type { EditorDesign } from './editor-design';
 import { PLINTH } from './catalog.js';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { hasLegacyWholePieceStock } from '../make/board-values';
-import { DOOR, fittingDepth, backFaceOf, dividerBoardRect, interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
+import { DOOR, fittingDepth, backFaceOf, dividerBoardRect, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts } from './front-styles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
@@ -163,9 +163,18 @@ export function doorLeafCount(design: Pick<EditorDesign, 'materials' | 'doors' |
     return set ?? (fronts.openByDefault ? 0 : autoLeafCount(door.x1 - door.x0, doorFit(design).reveal));
 }
 
+/** Maximum gap across one board and its reveals when joining neighbouring door openings on `design`. */
+export function doorJoinAcross(design: PanelStockDesign & { dividers?: EditorDesign['dividers'] | undefined }): number {
+    return Math.max(
+        wardrobePanelThickness(design),
+        wardrobeShelfThickness(design),
+        ...(design.dividers ?? []).map(d => wardrobeDividerThickness(design, d)),
+    ) + 1;
+}
+
 /** A cabinet's doors: its openings, joined as its fronts say, each with its leaf count. Open ones (0 leaves) included. */
 export function cabinetDoors(design: EditorDesign, widths: readonly number[]): CabinetDoor[] {
-    return groupOpenings(cabinetDoorAreas(design, widths), resolveFronts(design).leaves).map(g => ({ ...g, of: doorLeafCount(design, g) }));
+    return groupOpenings(cabinetDoorAreas(design, widths), resolveFronts(design).leaves, doorJoinAcross(design)).map(g => ({ ...g, of: doorLeafCount(design, g) }));
 }
 
 /** The leaves hung in a cabinet's doors: each door (one opening, or several joined) split into its leaf count, equal

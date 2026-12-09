@@ -187,3 +187,12 @@ export const wardrobeShelfThickness = (design: PanelStockDesign, part?: { thickn
 export const wardrobeDividerThickness = (design: PanelStockDesign, part: EditorDivider) =>
   part.orientation === 'horizontal' || part.thicknessMm !== undefined
     ? wardrobeShelfThickness(design, part) : wardrobePanelThickness(design);
+
+const HORIZONTAL_DIVIDER_DATUM_CM = DEFAULT_BOARD_MM / 20; // 0.9 cm: saved EditorDivider.y = underside + 0.9
+/** Underside height (cm above interior floor) of a horizontal EditorDivider from its saved ordinate y. */
+export const horizontalDividerUnderside = (y: number): number => y - HORIZONTAL_DIVIDER_DATUM_CM;
+/** Saved EditorDivider.y ordinate (cm) for a horizontal divider whose underside sits at y0 above interior floor. */
+export const horizontalDividerOrdinate = (y0: number): number => y0 + HORIZONTAL_DIVIDER_DATUM_CM;
+/** Offset from a horizontal EditorDivider's saved ordinate y to the board's vertical centre line. */
+export const horizontalDividerCenterOffset = (thicknessCm: number): number =>
+  thicknessCm / 2 - HORIZONTAL_DIVIDER_DATUM_CM;

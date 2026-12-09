@@ -14,8 +14,7 @@
  * Centimetres, x from the piece's left face. Pure: a design in, data out.
  */
 import { createWardrobeGeometry } from '../wardrobe-geometry.js';
-import { PANEL } from '../../wardrobe/catalog.js';
-import { INNER_FRONT_REVEAL, interiorFloorOf } from '../../wardrobe/carcass';
+import { INNER_FRONT_REVEAL, interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
 import { fitting, hasTrait } from '../../wardrobe/fittings';
 import { fittingDepthOf } from '../../wardrobe/door-layout';
 import type { EditorDesign } from '../../wardrobe/editor-design';
@@ -91,12 +90,13 @@ const editing = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divide
 /** What is reached behind a design's sliding doors; null when its doors do not slide. */
 export function slidingAccess(design: EditorDesign): SlidingAccess | null {
   if (!slides(design)) return null;
-  const leaves = slidingLeaves(design), span = slidingSpan(design), inner = { x0: PANEL, x1: design.w - PANEL }, gaps = clearGaps(leaves, span, inner);
+  const stock = wardrobePanelThickness(design);
+  const leaves = slidingLeaves(design), span = slidingSpan(design), inner = { x0: stock, x1: design.w - stock }, gaps = clearGaps(leaves, span, inner);
   const geometry = createWardrobeGeometry(() => editing(design)), widths = geometry.widths(), setup = slidingSetup(design);
   // A track let in flush (floor 0) has nothing a front could catch on; one standing on the base does.
   const trackTop = setup.system.floor > 0 ? interiorFloorOf(design) + setup.system.floor : -Infinity;
   const bays: BayAccess[] = [], pullouts: PulloutAccess[] = [];
-  let bayL = PANEL;
+  let bayL = stock;
   widths.forEach((sw, i) => {
     const reach = sw - blockedBy(gaps, bayL, bayL + sw).blocked;
     bays.push({ bay: i, x0: bayL, x1: bayL + sw, reach, full: reach >= sw - .1 });
@@ -110,7 +110,7 @@ export function slidingAccess(design: EditorDesign): SlidingAccess | null {
       pullouts.push({ bay: i, item: j, kind: it.k, name: fitting(it.k)?.name ?? it.k, x0: fx0, x1: fx1, y0: pos.y0, y1: pos.y1,
         blocked: b.blocked, left: b.left, right: b.right, overTrack, opens: b.blocked < .05 && overTrack < .05 });
     });
-    bayL += sw + PANEL;
+    bayL += sw + stock;
   });
   const widest = gaps[0] ? gaps[0].x1 - gaps[0].x0 : 0;
   return { leaves, gaps, bays, pullouts, trackDepth: slidingDepth(design), fittingDepth: fittingDepthOf(design).depth, widest };

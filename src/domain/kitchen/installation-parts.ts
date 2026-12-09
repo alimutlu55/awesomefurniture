@@ -2,7 +2,7 @@ import type { MountedBoard } from '../drawings/cabinet-boards';
 import { unitAxes, type UnitPose } from './kitchen-runs';
 import { plinthOf } from '../wardrobe/carcass';
 import { installationKind } from './kitchen-units';
-import { PANEL } from '../wardrobe/catalog.js';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -24,7 +24,7 @@ export function installationSlab(d: Pick<EditorDesign, 'product' | 'unit' | 'w' 
 
 /** Exact front stock thickness; shared by the slab renderer, construction details and cutting list. */
 export const kitchenFrontThickness = (d: Pick<EditorDesign, 'materials' | 'fin' | 'frontThickness' | 'shape'>) =>
-  d.frontThickness ?? (d.materials ? getDecor(resolveMaterials(d).frontDecorId).thicknessMm / 10 : PANEL);
+  d.frontThickness ?? (d.materials ? getDecor(resolveMaterials(d).frontDecorId).thicknessMm / 10 : DEFAULT_BOARD_MM / 10);
 
 /** The physical board of an installation component, in scene coordinates. Its reserved envelope is
  * deliberately deeper than a front strip's actual stock; clash checks must use the stock bounds. */

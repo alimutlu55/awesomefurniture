@@ -1,5 +1,4 @@
-import { PANEL } from '../wardrobe/catalog.js';
-import { plinthOf } from '../wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
 import { worktopThickness, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 import { kitchenUnit, WORKTOP, KITCHEN_PLINTH_SETBACK, installationKind } from './kitchen-units';
@@ -19,7 +18,10 @@ export interface UnitPose {
   readonly state: { readonly plinthHeight?: number | undefined; readonly worktopThickness?: number | undefined;
     readonly leftPanelThickness?: number | undefined; readonly rightPanelThickness?: number | undefined;
     readonly endPanelThickness?: number | undefined; readonly endPanelSides?: readonly (-1 | 1)[] | undefined;
-    readonly materials?: ConfiguredMaterialsState | undefined; readonly w: number; readonly h: number; readonly d: number; readonly product?: 'kitchen' | undefined; readonly unit?: KitchenUnitKey | undefined };
+    readonly materials?: ConfiguredMaterialsState | undefined;
+    readonly construction?: PanelStockDesign['construction'];
+    readonly w: number; readonly h: number; readonly d: number;
+    readonly product?: 'kitchen' | undefined; readonly unit?: KitchenUnitKey | undefined };
 }
 export interface Pose { x: number; y: number; z: number; angle: number }
 /** A slab along a run: `length` along the units' width, `depth` from `back` towards the front. */
@@ -53,7 +55,7 @@ const backLine = (c: UnitPose, angle: number) => across(c, angle) - c.state.d / 
 function sidePanel(s: UnitPose['state'], side: -1 | 1) {
   const explicit = side < 0 ? s.leftPanelThickness : s.rightPanelThickness;
   if (explicit !== undefined) return { w: explicit, cfg: explicit > 0 };
-  const has = Boolean(s.endPanelSides?.includes(side)), w = has ? s.endPanelThickness ?? PANEL : 0;
+  const has = Boolean(s.endPanelSides?.includes(side)), w = has ? s.endPanelThickness ?? wardrobePanelThickness(s) : 0;
   return { w, cfg: has && w > 0 && s.endPanelThickness !== undefined };
 }
 
