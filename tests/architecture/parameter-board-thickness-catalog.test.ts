@@ -17,6 +17,7 @@ import { buildModel } from '../../src/domain/engine/build-model';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
+import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -428,6 +429,75 @@ test('carcass-only 19 mm studio default pairs drawer box wall thickness and SKU 
     assert.equal(wall.decorId, 'b:board-studio:oak-18', `drawer-slot ${wall.name} decorId`);
   }
 });
+
+for (const withCarcassThickness of [false, true]) {
+  test(`carcass rollback re-resolves shelves in the retained family (${withCarcassThickness ? 'numeric and material defaults' : 'material default'})`, () => {
+    const soloCarcass = profile.collections.materials.own.find(item => item.id === 'solo-19-carcass')!;
+    const defaults = {
+      ...profile.collections.materials.defaults,
+      carcass: { wardrobe: 'b:board-studio:solo-19-carcass', kitchen: 'b:board-studio:solo-19-carcass' },
+      drawers: { wardrobe: 'b:board-studio:oak-16', kitchen: 'b:board-studio:oak-16' },
+    };
+    const resolved = resolveCatalog({
+      ...profile,
+      parameters: {
+        ...(withCarcassThickness ? { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } } : {}),
+        shelfThickness: { defaults: { wardrobe: 18, kitchen: 18 } },
+        drawerThickness: { defaults: { wardrobe: 25, kitchen: 25 } },
+      },
+      collections: {
+        materials: {
+          ...profile.collections.materials,
+          allow: [...profile.collections.materials.allow, 'egger-h1318-st10', 'egger-w1100-st9'],
+          own: [...profile.collections.materials.own, { ...soloCarcass, id: 'solo-18-shelf', thicknessMm: 18 }],
+          defaults,
+        },
+      },
+    }, { business: 'board-studio' });
+    assert.ok(resolved.ok);
+    const known = knownItems(resolved.catalog);
+    const wardrobe: EditorDesign = {
+      ...createInitialDesign(), w: 60, n: 1,
+      secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+    };
+    const kitchen = createKitchenDesign('base', 'drawers');
+
+    for (const [kind, initial] of [['wardrobe', wardrobe], ['kitchen', kitchen]] as const) {
+      const before = structuredClone(initial);
+      const { design, skipped } = stampNewPiece(initial, resolved.catalog);
+      assert.deepEqual(initial, before);
+      assert.deepEqual([...skipped].sort((a, b) => a.key.localeCompare(b.key)), [
+        { key: 'carcassThickness', value: 19, reason: 'missing-stock' },
+        { key: 'drawerThickness', value: 25, reason: 'missing-stock' },
+      ]);
+      const json = serializeProject(sceneToProject(createProject('rollback', 'Stock rollback'), {
+        activeWardrobe: 1, nextWardrobeId: 2,
+        wardrobes: [{ id: 1, name: kind, x: 0, y: 0, z: 0, angle: 0,
+          state: { ...createEditorState(), construction: undefined, ...design } }],
+      }), known);
+      const state = projectToScene(deserializeProject(json, known))!.wardrobes[0]!.state;
+      const carcassId = resolveMaterials(initial).carcassDecorId;
+      assert.equal(state.materials?.carcassDecorId, carcassId);
+      assert.equal(state.materials?.frontDecorId, defaults.fronts[kind]);
+      assert.equal(state.materials?.backingDecorId, defaults.backing[kind]);
+      assert.equal(state.construction?.shelfThicknessMm, 18);
+      assert.equal(state.materials?.shelfDecorId ?? carcassId, carcassId);
+      assert.deepEqual(state.secs[0]?.map(item => item.h), initial.secs[0]?.map(item => item.h));
+
+      const built = makePiece(alone(state), 1)!;
+      assert.deepEqual(verifyPiece(built), []);
+      const roles = ['Side', 'Box side', 'Box back', kind === 'kitchen' ? 'Box front' : 'Shelf'];
+      for (const role of roles) {
+        const parts = built.parts.filter(part => part.name === role);
+        assert.ok(parts.length > 0, `${kind} builds ${role}`);
+        for (const part of parts) {
+          near(part.cut.thickness, 1.8, `${kind} ${role} keeps 18 mm stock`);
+          assert.equal(part.decorId, carcassId, `${kind} ${role} uses the retained family`);
+        }
+      }
+    }
+  });
+}
 
 test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 mm rejection, codec validation, and exact offered SKU', () => {
   const catalog = activeCatalog();
