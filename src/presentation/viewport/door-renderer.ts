@@ -80,16 +80,57 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         }
         return candidates.sort((p, q) => Math.abs(p - edgeXFromLeft) - Math.abs(q - edgeXFromLeft))[0]!;
     };
-    const pulloutSpansByBay = new Map<number, [number, number][]>();
+    // Collect every interior obstruction per bay that a hinge plate/arm must clear:
+    // 1. All pull-out drawers/baskets (full Y span + cover deck thickness above).
+    // 2. Every horizontal shelf, drawer cover deck, or horizontal divider reaching the front of the bay.
+    const blockedSpansByBay = new Map<number, [number, number][]>();
+    const addBlocked = (bay: number, y0: number, y1: number) => {
+        if (bay < 0) return;
+        (blockedSpansByBay.get(bay) ?? (blockedSpansByBay.set(bay, []), blockedSpansByBay.get(bay)!)).push([y0, y1]);
+    };
     for (const { group: fg } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
-        const boxes = meshBoundsIn(fg, group);
-        for (const box of boxes) {
+        for (const box of meshBoundsIn(fg, group)) {
             const cx = (box.x0 + box.x1) / 2 + design.w / 2;
             const bay = bayBounds.findIndex(b => cx >= b.x0 - .1 && cx <= b.x1 + .1);
-            if (bay >= 0) (pulloutSpansByBay.get(bay) ?? (pulloutSpansByBay.set(bay, []), pulloutSpansByBay.get(bay)!)).push([box.y0, box.y1]);
+            addBlocked(bay, box.y0, box.y1 + stock);
         }
     }
-    const usedPlates = new Map<string, number[]>();
+    // Scan horizontal interior boards (shelves, drawer cover decks, horizontal dividers) near the cabinet front.
+    for (const box of meshBoundsIn(group, group)) {
+        const h = box.y1 - box.y0;
+        if (h <= 0.1 || h > 4.0 || box.z1 < design.d / 2 - 12 || box.y0 < 12 || box.y1 > design.h - 4) continue;
+        const x0 = box.x0 + design.w / 2, x1 = box.x1 + design.w / 2;
+        bayBounds.forEach((b, bay) => {
+            if (x1 > b.x0 + 1 && x0 < b.x1 - 1) addBlocked(bay, box.y0, box.y1);
+        });
+    }
+    // Pre-compute aligned hinge stations per opening so left & right doors of a 2-door pair stay horizontally symmetric.
+    const usedPlates = new Map<string, number[]>(), openingStations = new Map<string, number[]>();
+    const uprightKeyOf = (bay: number, left: boolean, edgeX: number) =>
+        String(Math.round((uprightFaces(bay, left, edgeX) - (left ? stock / 2 : -stock / 2)) * 10));
+    const pickStations = (openingKey: string, area: typeof leaves[number], edgeTop: number, pitch: number, hasPair: boolean): number[] => {
+        const cached = openingStations.get(openingKey);
+        if (cached) return cached;
+        const base = area.y0;
+        const rawSpans = (blockedSpansByBay.get(area.bay) ?? []).map(([y0, y1]): [number, number] => [y0 - base, y1 - base]);
+        const keys = hasPair
+            ? [uprightKeyOf(area.bay, true, area.x0), uprightKeyOf(area.bay, false, bayBounds[area.bay]?.x1 ?? area.x1)]
+            : [uprightKeyOf(area.bay, area.hinge === 'left', area.hinge === 'left' ? area.x0 : area.x1)];
+        const taken = keys.flatMap(k => usedPlates.get(k) ?? []);
+        const hung: number[] = [];
+        const steps = [0, pitch, -pitch, 2 * pitch, -2 * pitch, 3 * pitch, -3 * pitch];
+        const stations = hingeStationsClear(edgeTop - base, rawSpans).map(s => {
+            const ok = (off: number) => base + s + off >= base + 7 && base + s + off <= edgeTop - 7
+                && hung.every(q => Math.abs(q - (s + off)) >= 2 * pitch)
+                && taken.every(y => Math.abs(y - (base + s + off)) >= pitch - .1);
+            const dy = steps.find(off => ok(off) && !hingeClashes([s + off], rawSpans).length) ?? steps.find(ok) ?? 0;
+            hung.push(s + dy);
+            return base + s + dy;
+        });
+        for (const k of keys) usedPlates.set(k, [...(usedPlates.get(k) ?? []), ...stations]);
+        openingStations.set(openingKey, stations);
+        return stations;
+    };
     leaves.forEach(area => {
         const w = area.x1 - area.x0, left = area.hinge === 'left', pivot = new Group();
         const ax = area.x0, top = doorTop(design, ax, area.x1).map(p => ({ x: p.x - ax, y: Math.min(p.y, area.y1) }));
@@ -166,22 +207,8 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             cupFromEdgeMm: kind.cup?.fromEdge ?? null,
             plateSetbackMm: kind.plate.line, maxAngleRad: angle,
         }) : undefined;
-        // Place visible hinges at the same pullout-cleared stations as Make, staggered a System 32 pitch on shared partitions.
-        const rawSpans = (pulloutSpansByBay.get(area.bay) ?? []).map(([y0, y1]): [number, number] => [y0 - base, y1 - base]);
-        const uprightKey = String(Math.round((uprightFaceFromLeft - (left ? stock / 2 : -stock / 2)) * 10));
-        const taken = usedPlates.get(uprightKey) ?? [];
-        const hung: number[] = [];
-        const stations = hingeCfg ? hingeStationsClear(edgeTop - base, rawSpans).map(s => {
-            const pitch = kind.plate.pitch / 10;
-            const steps = [0, pitch, -pitch, 2 * pitch, -2 * pitch, 3 * pitch, -3 * pitch];
-            const ok = (off: number) => base + s + off >= base + 7 && base + s + off <= edgeTop - 7
-                && hung.every(q => Math.abs(q - (s + off)) >= 2 * pitch)
-                && taken.every(y => Math.abs(y - (base + s + off)) >= pitch - .1);
-            const dy = steps.find(off => ok(off) && !hingeClashes([s + off], rawSpans).length) ?? steps.find(ok) ?? 0;
-            hung.push(s + dy);
-            return base + s + dy;
-        }) : [];
-        if (hingeCfg) usedPlates.set(uprightKey, [...taken, ...stations]);
+        // Place visible hinges at pullout- & shelf-cleared stations, aligned across 2-door pairs and staggered on shared partitions.
+        const stations = hingeCfg ? pickStations(leafKey(area.bay, area.row), area, edgeTop, kind.plate.pitch / 10, area.of === 2) : [];
         const hinges: HingeAssembly3D[] = hingeCfg ? stations.map(yCm => {
             const asm = createHingeAssembly3D(hingeCfg, dir, yCm, hingeSteel, hingePin);
             group.add(asm.group);

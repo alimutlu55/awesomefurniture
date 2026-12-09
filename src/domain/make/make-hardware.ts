@@ -110,11 +110,12 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       const face = post ? (hinge === 'left' ? post.b.x1 : post.b.x0) : 0, sign = hinge === 'left' ? -1 : 1, z = post ? post.b.z1 - plate.line / 10 : 0;
       // A partition with doors hinged on both faces (a pair either side of it): a plate whose screws would meet the other
       // face's, or a connector, inside the board steps one System 32 pitch along it.
-      const clear = (y: number) => !post || (y - pitch / 2 >= post.b.y0 + 2 && y + pitch / 2 <= post.b.y1 - 2
-        && [-pitch / 2, pitch / 2].every(dy => !inTheWay(boards, [...drilled, ...holes], post, [face, y + dy, z], sign, plate.screw, 'plate')));
-      // A drawer behind the door, beside the upright it hangs from, slides past the hinges' plates and arms: they go
-      // above or below it (hingeStationsClear).
-      const spans = post ? pulloutSpans(boards, post.b, hinge, b) : [], hung: number[] = [];
+      const clear = (y: number) => y >= b.y0 + 3 && y <= edgeTop - 3 && (!post || (y - pitch / 2 >= post.b.y0 + 2 && y + pitch / 2 <= post.b.y1 - 2
+        && [-pitch / 2, pitch / 2].every(dy => !inTheWay(boards, [...drilled, ...holes], post, [face, y + dy, z], sign, plate.screw, 'plate'))));
+      // Drawers and horizontal shelves beside the upright clear the hinges' plates and arms (hingeStationsClear).
+      const shelfSpans: [number, number][] = post ? boards.filter(q => thinAxis(q) === 'y' && q.stock === 'carcass' && q.z1 > b.z0 - 12
+        && q.y0 > b.y0 + 2 && q.y1 < b.y1 - 2 && (hinge === 'left' ? Math.abs(q.x0 - face) < 1 : Math.abs(q.x1 - face) < 1)).map(q => [q.y0 - b.y0, q.y1 - b.y0]) : [];
+      const spans = post ? [...pulloutSpans(boards, post.b, hinge, b), ...shelfSpans] : [], hung: number[] = [];
       for (const s of hingeStationsClear(edgeTop - b.y0, spans)) {
         // Stepped a pitch at a time out of other holes' way, still clear of the drawers and of this door's other hinges.
         const steps = [0, PITCH, -PITCH, 2 * PITCH, -2 * PITCH, 3 * PITCH, -3 * PITCH], apart = (dy: number) => hung.every(q => Math.abs(q - s - dy) >= 2 * PITCH);
