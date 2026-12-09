@@ -943,12 +943,18 @@ The run-wide edit stays a command writing every unit of the run (D1).
   preset and narrows near 300 cm. `assign` moves the top and refuses a height the piece is not made in.
 - `plinthSetback` (`business`/`piece`, 0–15 cm, at most half the unit's depth, `field: false`) applies to kitchen floor
   units. It is saved on the design (`EditorDesign`, `Wardrobe`, mapper, codec) and inherited by fillers and covers.
-- Doors start above the piece's plinth; `shapeProblems` / `sectionCeiling`, Sketch (`sketchInterior`, `layoutSketch`,
+- Doors start above the piece's plinth; `shapeProblems`, `ceilingTop` (a wardrobe fitted under a room's ceiling), `createFromTemplate`, Sketch (`sketchInterior`, `layoutSketch`,
   `resizeFrame`, `baseLine`, `drawingFromSketch`, `SketchDrawing.plinthHeight`), the 3D frame of a shaped wardrobe,
   the image specification and the marketing elevation read the piece's plinth. Kitchen runs join a plinth only across
   equal finish, height and setback; the run plinth, vent grille, unit section, cutting list note and D2 detail use the
   unit's setback (D2 names a setback other than 60 mm in its title). The run renderer's cache key includes it.
 - Wardrobe plinth rails keep their 4 cm setback (base methods are B28). Auto design still plans on `PLINTH` until B17.
+  **What that breaks:** `assign` raises the piece by the plinth's rise, so Auto design on a 15 cm plinth plans for the
+  8 cm one and every fitting stands that much too high: the sections overflow their clear interior by 7 cm at 15 cm and
+  by 17 cm at 25 cm (the plinth minus 8 cm), and Make's check reports nothing. Until B17, Auto design is only right on an 8 cm plinth.
+- A plinth at 0.5 cm cannot be built (Make flags the drilling); the lowest real plinth height belongs to B28.
+- A business range that leaves out the platform default now needs a default for each kind it applies to
+  (`checkParameterChoice`); `joinery.json` gains the wardrobe plinth (12 cm) and kitchen board (19 mm) defaults.
 - `KITCHEN_PLINTH_SETBACK` is gone with its `planned:B11` entries; six dead `PLINTH` imports are removed.
   `parameters.test.ts` and `parameter-limits.test.ts` compare a wardrobe's `plinthHeight` with the platform range rather
   than the pre-registry record, which held no range the piece had. Covered by `parameter-plinth.test.ts` and
@@ -1057,6 +1063,9 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
 - [ ] Goldens unchanged at the defaults.
 - [ ] Auto design at 19 mm and a 120 mm base plans every wardrobe from 60 to 300 cm, and each result passes the live
       check.
+- [ ] On a raised plinth (15 cm and 25 cm) no fitting rises above the clear interior of its section: assert the
+      geometry itself (tallest fitting top against the section's ceiling), not only the live check, which did not
+      catch the B11 overflow.
 - [ ] Ratchet zero for `PANEL`, `PLINTH`, `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`; no `planned:B17` entry is left.
       `PANEL` and `PLINTH` leave `wardrobe/catalog.js`.
 

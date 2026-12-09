@@ -16,6 +16,7 @@ import { installationKind, isFixture, kitchenUnit } from './kitchen-units';
  */
 const CM = .1;
 const round = (v: number) => Math.round(v * 10) / 10;
+const round2 = (v: number) => Math.round(v * 100) / 100;
 /** The unit is a cabinet: a sink or hob stands on its own and has none of these settings. */
 const cabinet = (d: ParameterDesign) => d.product === 'kitchen' && !isFixture(d);
 const hasFridge = (d: ParameterDesign) => d.secs.flat().some(i => i.k === 'fridge');
@@ -34,14 +35,15 @@ export const PLINTH_HEIGHT = defineParameter({
   fallback: d => plinthOf({ ...d, plinthHeight: undefined }),
   assign: (design, plinthHeight) => {
     if (!hasPlinth(design)) return null;
-    const delta = plinthHeight - plinthOf(design), h = Math.round((design.h + delta) * 100) / 100, [lowest, tallest] = plinthHeights(design);
+    const h = round2(design.h + plinthHeight - plinthOf(design)), [lowest, tallest] = plinthHeights(design);
     if (h < lowest - 1e-6 || h > tallest + 1e-6) return null;
-    // Keep carcass and fitting heights, moving only the plinth and the top it supports.
-    const { shape } = design;
+    // Keep carcass and fitting heights, moving only the plinth and the top it supports: the height and a shaped top
+    // move by the same rounded rise, so the top's highest point stays the piece's height.
+    const rise = round2(h - design.h), { shape } = design;
     return {
       ...design, plinthHeight, h,
-      ...(shape ? { shape: { ...shape, top: shape.top.map(p => ({ ...p, y: p.y + delta })),
-        ...(shape.back ? { back: shape.back.map(y => y + delta) } : {}) } } : {}),
+      ...(shape ? { shape: { ...shape, top: shape.top.map(p => ({ ...p, y: p.y + rise })),
+        ...(shape.back ? { back: shape.back.map(y => y + rise) } : {}) } } : {}),
     };
   },
   // The plinth is part of the piece's height, so it may only change as far as keeps the piece a height it is made in.

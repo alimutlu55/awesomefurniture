@@ -151,3 +151,22 @@ test('a template shape is checked against the piece\'s own plinth, not the defau
   const raised = createFromTemplate('under-stairs', { ...size, plinth: 30 });
   assert.deepEqual(raised.shape.top, [{ x: 0, y: 40 }, { x: 200, y: 40 }]);
 });
+
+test('plinth · a shaped top rises by the same rounded amount as the piece', () => {
+  const start = createFromTemplate('sloped', { w: 200, h: 230, maxN: 6 });
+  const shaped = { ...hinged(), shape: start.shape, n: start.n, wt: start.wt, h: 230 };
+  // 10.004 cm is 2.004 above the 8 cm default; the height is kept to 0.01 cm, and the top must follow it exactly.
+  const next = parameter('plinthHeight').assign!(shaped, 10.004)!;
+  assert.equal(next.h, 232);
+  assert.equal(Math.max(...next.shape!.top.map(p => p.y)), next.h, 'the highest point of the top is the height');
+  assert.deepEqual(next.shape!.top.map((p, i) => p.y - shaped.shape!.top[i]!.y), next.shape!.top.map(() => 2));
+});
+
+test('plinth · a wardrobe builds at every plinth height its rails have room for', () => {
+  // The rail's end pilots and the bearer's face screws share a short rail: a whole 32 mm step can jump over the gap
+  // between them (12 cm used to fail), so the set-out looks in finer steps. Under 5 cm a rail is too short (B28).
+  for (let cm = 5; cm <= 30; cm += .5) {
+    const design = withPlinth(hinged(), cm);
+    assert.deepEqual(verifyPiece(makePiece({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, 1)!).map(d => d.kind + ': ' + d.what), [], `plinth ${cm} cm`);
+  }
+});
