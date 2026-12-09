@@ -6,6 +6,7 @@ import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { DOOR, fittingDepth, backFaceOf, dividerBoardRect, interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts, type FrontStyle, type LeafHandleOverride } from './front-styles';
+import { handleOnEdge, resolveLeafHandle } from './handles';
 import type { HingeKind } from './hinges';
 import { groupOpenings, type OpeningGroup } from './door-groups';
 import { slides, slidingDepth } from './sliding-doors';
@@ -87,9 +88,11 @@ export interface DoorLeaf extends DoorOpening { leaf: number; of: number; hinge:
 export type DoorHang = 'auto' | 'left' | 'right';
 
 /** Which side a wardrobe door leaf hinges on: the cabinet's chosen hang ('left' puts the handle on the right;
- * 'right' on the left), or by default the side nearer the wardrobe's end so handles meet towards the middle. */
-export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'>, design: Pick<EditorDesign, 'w' | 'doorHang'>): 'left' | 'right' {
+ * 'right' on the left), paired handle-to-handle (L, R, L, R) on even multi-bay wardrobes so no handle sits beside
+ * a neighbour's hinge, or otherwise the side nearer the wardrobe's end. */
+export function doorHingeSide(area: Pick<DoorArea, 'x0' | 'x1'> & { readonly bay?: number | undefined }, design: Pick<EditorDesign, 'w' | 'doorHang'>, bayCount?: number): 'left' | 'right' {
     if (design.doorHang === 'left' || design.doorHang === 'right') return design.doorHang;
+    if (bayCount && bayCount >= 4 && bayCount % 2 === 0 && area.bay !== undefined) return area.bay % 2 === 0 ? 'left' : 'right';
     return (area.x0 + area.x1) / 2 <= design.w / 2 ? 'left' : 'right';
 }
 
@@ -172,17 +175,30 @@ export function cabinetDoors(design: EditorDesign, widths: readonly number[]): C
  * leaves a reveal apart. A single leaf hinges as set, or as the cabinet hangs its doors (doorHingeSide); a pair hinges
  * outward and meets in the middle, so the handles meet there too. A leaf is named by its door's first opening. */
 export function cabinetDoorLeaves(design: EditorDesign, widths: readonly number[]): DoorLeaf[] {
-    const fit = doorFit(design), { leaves: settings } = resolveFronts(design);
-    return cabinetDoors(design, widths).flatMap(({ openings: _covered, of, ...opening }) => {
+    const fit = doorFit(design), { leaves: settings } = resolveFronts(design), materials = resolveMaterials(design);
+    const auto = design.doorHang !== 'left' && design.doorHang !== 'right';
+    const leaves = cabinetDoors(design, widths).flatMap(({ openings: _covered, of, ...opening }) => {
         const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0, each = (width - (of - 1) * fit.reveal) / of;
         return Array.from({ length: of }, (_, leaf): DoorLeaf => {
             const x0 = opening.x0 + leaf * (each + fit.reveal), x1 = leaf === of - 1 ? opening.x1 : x0 + each;
             // Only a single-leaf opening has uprights on both edges; in a 2-door pair each leaf can only hinge on its outer upright.
             const set = of === 1 ? (settings[leafKey(opening.bay, opening.row, leaf)]?.hinge ?? settings[key]?.hinge) : undefined;
-            const hinge = set ?? (of === 1 ? doorHingeSide(opening, design) : leaf < of / 2 ? 'left' : 'right');
+            const hinge = set ?? (of === 1 ? doorHingeSide(opening, design, widths.length) : leaf < of / 2 ? 'left' : 'right');
             const own = settings[leafKey(opening.bay, opening.row, leaf)], hingeKind = own?.hingeKind ?? settings[key]?.hingeKind, decorId = own?.decor ?? settings[key]?.decor;
             const style = own?.style ?? settings[key]?.style, handle = own?.handle ?? settings[key]?.handle;
             return { ...opening, x0, x1, leaf, of, hinge, ...(hingeKind ? { hingeKind } : {}), ...(decorId ? { decorId } : {}), ...(style ? { style } : {}), ...(handle ? { handle } : {}) };
         });
+    });
+    // If an auto-hinged single-leaf door has a projecting edge/profile pull whose handle edge sits right beside
+    // a neighbouring door's hinge (e.g. Bay 0 next to a 2-door Bay 1), flip it hinge-to-hinge so the neighbour opens freely.
+    if (!auto) return leaves;
+    return leaves.map(l => {
+        const key = leafKey(l.bay, l.row), lkey = leafKey(l.bay, l.row, l.leaf);
+        if (l.of !== 1 || settings[lkey]?.hinge || settings[key]?.hinge) return l;
+        const h = resolveLeafHandle(materials, l.handle);
+        if (h.none || !handleOnEdge(h.kind)) return l;
+        const handleX = l.hinge === 'left' ? l.x1 : l.x0, otherX = l.hinge === 'left' ? l.x0 : l.x1;
+        const hitsHinge = (x: number) => leaves.some(o => o !== l && o.y0 < l.y1 && o.y1 > l.y0 && Math.abs((o.hinge === 'left' ? o.x0 : o.x1) - x) < 1.5);
+        return hitsHinge(handleX) && !hitsHinge(otherX) ? { ...l, hinge: l.hinge === 'left' ? 'right' : 'left' } : l;
     });
 }

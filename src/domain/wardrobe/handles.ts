@@ -103,6 +103,8 @@ export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
 export const handleOnEdge = (kind: HandleDef) => kind.key === 'edge' || kind.key === 'profile';
 /** How far in from the free edge a handle's centre stands on a door. Cm. */
 const FROM_EDGE = (HANDLE_ENTRY.rules.edgeInsetMm ?? 40) / 10;
+/** Half of a 1.5 mm edge/profile pull lip: seats the pull flush with the door's edge so it never crosses into the reveal. Cm. */
+const EDGE_LIP_INSET = 0.08;
 /** How far below the top of a drawer front (>= 20 cm tall) a horizontal handle sits. Cm. */
 const DRAWER_TOP_DROP = (HANDLE_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;
 /** Door handles sit at this height from the floor where the leaf spans it, so the handles of a piece line up. Cm. */
@@ -127,11 +129,11 @@ export function handlePlacement(front: { readonly x0: number; readonly x1: numbe
   }
   const along = handleCentres(handle.kind, handle.size, door ? y1 - y0 : x1 - x0);
   if (door) {
-    const right = front.hinge === 'right', inset = onEdge ? 0 : FROM_EDGE, x = right ? x0 + inset : x1 - inset;
+    const right = front.hinge === 'right', inset = onEdge ? EDGE_LIP_INSET : FROM_EDGE, x = right ? x0 + inset : x1 - inset;
     const y = handle.size === 'full' ? (y0 + y1) / 2 : y0 >= HANDLE_HEIGHT + 20 ? y0 + 8 : y1 <= HANDLE_HEIGHT ? y1 - 8 : Math.min(y1 - 10, Math.max(y0 + 10, HANDLE_HEIGHT));
     const sx = back ? (right ? x0 + 1 : x1 - 1) : x;
     return { x, y, vertical: true, back, screws: along.map(t => [sx, y + t] as const) };
   }
-  const x = (x0 + x1) / 2, y = onEdge ? y1 : y1 - y0 < 20 ? (y0 + y1) / 2 : y1 - DRAWER_TOP_DROP;
+  const x = (x0 + x1) / 2, y = onEdge ? y1 - EDGE_LIP_INSET : y1 - y0 < 20 ? (y0 + y1) / 2 : y1 - DRAWER_TOP_DROP;
   return { x, y, vertical: false, back, screws: along.map(t => [x + t, back ? y1 - 1 : y] as const) };
 }

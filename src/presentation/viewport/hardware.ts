@@ -178,7 +178,7 @@ export function handleMesh(handle: ReturnType<typeof resolveHandle>, run: number
       post.rotation.x = Math.PI / 2; post.position.z = 1; head.position.z = 2.4; head.scale.z = .7;
       group.add(post, head);
     } else if (kind.key === 'recessed') group.add(box(2.4, span + 2, .1, .05));
-    else { const proud = Math.max(.2, kind.projectionMm / 10); group.add(box(.4, kind.key === 'profile' ? run : span + 2, proud, proud / 2)); }
+    else { const proud = Math.max(.2, kind.projectionMm / 10); group.add(box(.15, kind.key === 'profile' ? run : span + 2, proud, proud / 2)); }
   }
   if (!vertical) group.rotation.z = Math.PI / 2;
   group.traverse(o => { o.castShadow = true; });

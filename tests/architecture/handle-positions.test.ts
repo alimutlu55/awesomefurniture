@@ -65,3 +65,21 @@ test('drawer handles are level, centred across the front, and drilled where they
   }
   assert.equal(new Set(fronts.map(({ b }) => handlePlacement({ ...b, door: false }, handle).x)).size, 1, 'one column of handles');
 });
+
+test('edge and profile pulls stay flush within their door leaf and never block the neighbouring door', () => {
+  for (const kind of ['edge', 'profile'] as const) {
+    const s = wardrobe({ fronts: { leaves: { '0.0.0': { handle: { kind } } } } });
+    const group = new THREE.Group(), mat = new THREE.MeshStandardMaterial();
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = group) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent.add(mesh); return mesh;
+    };
+    const pivots = renderCabinetDoors(s, createWardrobeGeometry(() => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
+    const leaf0 = pivots.find(p => p.userData.leaf === '0.0.0')!;
+    const leaf1 = pivots.find(p => p.userData.leaf === '0.0.1')!;
+    const b0 = leaf0.userData.frontMotion.boxes as { x0: number; x1: number }[];
+    const b1 = leaf1.userData.frontMotion.boxes as { x0: number; x1: number }[];
+    const max0 = Math.max(...b0.map(b => b.x1));
+    const min1 = Math.min(...b1.map(b => b.x0));
+    assert.ok(max0 < min1 - 0.1, `${kind} pull on leaf 0 (${max0}) must stay clear of leaf 1 (${min1})`);
+  }
+});

@@ -1,5 +1,8 @@
 import { FRONT_STYLES, frontStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
-import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, resolveLeafHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, handleOnEdge, resolveLeafHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
+import { leafKey as makeLeafKey } from '../../domain/wardrobe/front-styles';
 import { resolveMaterials, type HandleFinish } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
@@ -185,7 +188,16 @@ export function leafHandlePopover(
         return `<button type="button" class="lp-chip${on ? ' on' : ''}" data-leaf-handle-size="${sz}" aria-pressed="${on}">${sz === 'full' ? 'Full height' : `${sz} mm`}</button>`;
       }).join('')}</div></section>`;
 
-    wrap.innerHTML = scopeBar(!!own) + `<section class="mp-row" data-row="style"><h4>Handle</h4><div class="mp-cards">${cards}</div></section>${dots}${sizes}`;
+    const edgeClashNote = !h.none && handleOnEdge(h.kind) && (() => {
+      const leaves = cabinetDoorLeaves(design, createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths());
+      const cur = leaves.find(l => makeLeafKey(l.bay, l.row, l.leaf) === leafKey);
+      if (!cur) return false;
+      const handleX = cur.hinge === 'left' ? cur.x1 : cur.x0;
+      return leaves.some(o => o !== cur && o.y0 < cur.y1 && o.y1 > cur.y0
+        && Math.abs((o.hinge === 'left' ? o.x0 : o.x1) - handleX) < 1.5);
+    })() ? '<p class="door-style-note">This edge pull sits beside the neighbouring door\'s hinge and will limit its opening angle. Flip the neighbouring door\'s hinge side or use an inset handle.</p>' : '';
+
+    wrap.innerHTML = scopeBar(!!own) + `<section class="mp-row" data-row="style"><h4>Handle</h4><div class="mp-cards">${cards}</div></section>${edgeClashNote}${dots}${sizes}`;
 
     wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafHandle(leafKey, null); render(); });
     for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-kind]')) {
