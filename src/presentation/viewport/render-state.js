@@ -11,6 +11,8 @@ export function createRenderState() {
         Gr: null,
         hits: [],
         pivots: [],
+        /** @type {import('./front-animation').FrontScene | null} */
+        frontScene: null,
         labs: [],
         outs: [],
         ihits: [],

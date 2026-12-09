@@ -3,7 +3,7 @@ import { innerFrontBehindDoor, isFrontBoard, piecefronts, type Front } from '../
 import { cornerFaceWidths } from '../drawings/corner-widths';
 import type { PlacedPiece } from '../drawings/room-pieces';
 import { isKitchen } from '../furniture/furniture';
-import { kitchenUnit } from '../kitchen/kitchen-units';
+import { installationKind, kitchenUnit } from '../kitchen/kitchen-units';
 import { resolveMaterials } from '../materials/configured-materials';
 import { madeStyle } from '../wardrobe/front-styles';
 import { getDecor } from '../materials/decor-catalog';
@@ -22,11 +22,11 @@ import {
   hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { installationKind } from '../kitchen/kitchen-units';
-import { interiorFloorOf, wardrobePanelThickness } from '../wardrobe/carcass';
+import { interiorFloorOf, plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, type FittingHardware } from '../wardrobe/fittings';
-import { plinthOf } from '../wardrobe/carcass';
 import { drawerExtension } from '../wardrobe/drawer-runners';
+import { drawerTravel } from '../wardrobe/drawer-mechanism';
+import type { DrawerBox } from './drawer-box';
 import { hinge as hingeOf, hingeClashes, hingeFor, hingeStationsClear } from '../wardrobe/hinges';
 import { handleFittingSize, handlePlacement, resolveHandle } from '../wardrobe/handles';
 import { boreIsClear } from './bore-clearance';
@@ -368,32 +368,32 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   return { holes, fittings, grooves };
 }
 
-/** How a board moves when the piece is opened: a door swings about its hinge edge (`pivot` x and z in the piece's
- * frame; `dir` +1 turns it out to the right), a drawer front and its box slide out `by` centimetres. */
-export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1 } | { readonly kind: 'slide'; readonly by: number }
+export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number } | { readonly kind: 'slide'; readonly by: number }
   | { readonly kind: 'glide'; readonly by: number }; // a sliding leaf runs `by` cm along x (negative: to the left)
 const OPEN_PULL_RATIO = RUNNER_ENTRY.motion?.kind === 'telescope' ? RUNNER_ENTRY.motion.openPullRatio : .7;
-/** How far a drawer is pulled out to be seen open: 70% of its runners' extension, for a piece `depth` deep. Cm. */
-export const drawerPull = (depth: number) => Math.round(drawerExtension(depth) * OPEN_PULL_RATIO);
+export const drawerPull = (depth: number) => drawerTravel(drawerExtension(depth));
 
-export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[]): (Motion | null)[] {
+export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[], boards: readonly Board[], drawers: readonly DrawerBox[] = []): (Motion | null)[] {
   const { fronts } = piecefronts(piece.design, cornerFaceWidths(piece, pieces)), out: (Motion | null)[] = boards.map(() => null);
-  const pull = drawerPull(piece.design.d);
   boards.forEach((b, i) => {
     if (b.stock !== 'door' && b.stock !== 'front') return;
     const f = frontOf(fronts, b);
     if (f?.opens === 'side' && !f.label) {
       const left = (f.hinge ?? 'left') === 'left';
-      out[i] = { kind: 'swing', pivot: [left ? b.x0 : b.x1, b.z0], dir: left ? 1 : -1 };
+      const angle = hingeOf(hingeFor(f, piece.design, f.glass ?? false)).angle * Math.PI / 180;
+      out[i] = { kind: 'swing', pivot: [left ? b.x0 : b.x1, isKitchen(piece.design) ? b.z0 : (b.z0 + b.z1) / 2], dir: left ? 1 : -1, angle };
     } else if (f?.opens === 'pull' || b.name === 'Drawer front') {
-      // The front and the box behind it: the box's boards stand within the front's width and height.
-      const side = boards.find(x=>x.name==='Box side' && x.x0>=b.x0-1 && x.x1<=b.x1+1 && x.y0>=b.y0-1 && x.y1<=b.y1+1);
-      const cargoRunner = onPulloutFrame(boards[i]!) ? cargoPulloutGeometry((b.x0+b.x1)/2,b.y0,b.x1-b.x0,b.y1-b.y0,piece.design.d).runners.length : undefined;
-      const travel = cargoRunner !== undefined ? cargoRunner * OPEN_PULL_RATIO : side ? Math.round((side.z1-side.z0)*OPEN_PULL_RATIO) : pull;
-      out[i] = { kind: 'slide', by: travel };
-      boards.forEach((x, k) => { if (x.note === 'drawer box' && x.x0 >= b.x0 - 1 && x.x1 <= b.x1 + 1 && x.y0 >= b.y0 - 1 && x.y1 <= b.y1 + 1) out[k] = { kind: 'slide', by: travel }; });
+      const drawer = drawers.find(d => (d.applied ?? d.front) === i);
+      const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;
+      const travel = cargo ? cargo.runners.length * OPEN_PULL_RATIO : drawer ? drawerTravel(boards[drawer.front]!.z0 - boards[drawer.back]!.z0) : drawerPull(piece.design.d);
+      const motion: Motion = { kind: 'slide', by: travel };
+      out[i] = motion;
+      if (drawer) for (const k of [drawer.front, ...drawer.sides, drawer.back, drawer.bottom]) out[k] = motion;
     }
   });
-  for (const [i, by] of slidingGlides(piece, boards)) out[i] = { kind: 'glide', by };
+  for (const [ids, by] of slidingGlides(piece, boards)) {
+    const motion: Motion = { kind: 'glide', by };
+    for (const i of ids) out[i] = motion;
+  }
   return out;
 }

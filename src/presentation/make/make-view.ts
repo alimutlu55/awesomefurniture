@@ -1,3 +1,6 @@
+import { obstacles } from '../../domain/drawings/plan-clearances';
+import { placePieces } from '../../domain/drawings/room-pieces';
+import { drawingInputOf } from '../../application/engine/scene-input';
 import * as THREE from 'three';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cutLayout, type CutLayout } from '../../domain/make/make-cut-layout';
@@ -66,7 +69,7 @@ export function createMakeView(ports: MakeViewPorts) {
     if (reference) makeTime = player.time;
     const displayed = reference ?? original;
     player.load(displayed, -st.pose.y, !reference && buildsLying(original, ports.scene()));
-    player.seek(reference ? 0 : makeTime); make3d.show(displayed, st.pose);
+    player.seek(reference ? 0 : makeTime); make3d.show(displayed, st.pose, roomSolids(drawingInputOf(ports.scene())));
   }
   const { studio, enterStudio, leaveStudio, inspect, stageForPart, studioAction, historyChanged, fittedCamera: studioCamera, filmFacts } = createStudioController({
     st, player, make3d, app, view, ports, reducedMotion, hidePanel, showPanel, filming, paper, showFilm, followFrom, length: cm => length(cm), material,
@@ -257,18 +260,19 @@ export function createMakeView(ports: MakeViewPorts) {
   /** The piece with this id taken apart, from the design as it is now. */
   function pieceOf(id: number) {
     const s = ports.scene(), cabinet = s.wardrobes.find(c => c.id === id);
-    const input = { studio: s.studio, pieces: s.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, design: c.state })) };
-    return { cabinet, piece: cabinet ? makePiece(input, cabinet.id) : null };
+    const input = drawingInputOf(s);
+    return { cabinet, piece: cabinet ? makePiece(input, cabinet.id) : null, input };
   }
+  const roomSolids = (input: ReturnType<typeof drawingInputOf>) => obstacles(input.studio, placePieces(input));
   function open() {
-    const { cabinet, piece } = pieceOf(ports.scene().activeWardrobe);
+    const { cabinet, piece, input } = pieceOf(ports.scene().activeWardrobe);
     if (!piece || !cabinet) { ports.toast('Select a wardrobe or cabinet to make'); return; }
     editorPose = { ...ports.camera.camNow() };
     ports.closePanels();
     Object.assign(st, { piece, pose: { x: cabinet.x, y: cabinet.y || 0, z: cabinet.z, angle: cabinet.angle }, apartOn: false, apart: 0, selected: null, marks: '',
       id: cabinet.id, tab: 'parts', cut: null, openOn: false, open: 0, filming: false });
     player.load(piece, -(cabinet.y || 0), buildsLying(piece, ports.scene())); player.seek(0);
-    make3d.show(piece, st.pose);
+    make3d.show(piece, st.pose, roomSolids(input));
     make3d.setLook(st.look);
     make3d.setSolidFronts(st.solidFronts);
     paper(true);
@@ -371,12 +375,12 @@ export function createMakeView(ports: MakeViewPorts) {
   }
   /** Takes the piece apart again from the design as it is now, keeping the view, the tab and the part picked. */
   function rebuild() {
-    const { piece } = pieceOf(st.id);
+    const { piece, input } = pieceOf(st.id);
     if (!piece) { close('piece_gone'); return; }
     const selected = st.selected !== null && piece.parts.some(p => p.n === st.selected) ? st.selected : null;
     Object.assign(st, { piece, cut: null, marks: '', shotsFor: '' });
     player.load(piece, -st.pose.y, buildsLying(piece, ports.scene()));
-    make3d.show(piece, st.pose);
+    make3d.show(piece, st.pose, roomSolids(input));
     make3d.setLook(st.look); make3d.setSolidFronts(st.solidFronts); make3d.setApart(st.apart); make3d.setOpen(st.open); make3d.setSelected(selected);
     st.selected = selected;
     renderPanel();

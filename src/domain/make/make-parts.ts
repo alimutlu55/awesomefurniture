@@ -138,7 +138,7 @@ export function makePlacedPiece(piece: PlacedPiece, pieces: readonly PlacedPiece
   const { w, h, d } = piece.design;
   return {
     piece, parts: makeParts(boards, piece.design, holes), size: { w, h, d }, boards, construction, holes, grooves: [...back.grooves, ...box.grooves, ...hardware.grooves], fittings,
-    steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings), findings: drillingChecks(boards, holes, tracks), motions: frontMotions(piece, pieces, boards),
+    steps: assemblySteps(boards, fittings, sequence, box.drawers), buy: buyList(fittings), findings: drillingChecks(boards, holes, tracks), motions: frontMotions(piece, pieces, boards, box.drawers),
     drawers: box.drawers, sequence, joints: choices, sliding,
   };
 }

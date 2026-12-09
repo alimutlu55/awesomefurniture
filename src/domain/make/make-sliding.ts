@@ -77,7 +77,7 @@ export function slidingTrackGrooves(piece: PlacedPiece, boards: readonly Board[]
 
 /** The leaves' boards and how far each runs along its track when the piece is shown open (cm, negative: to the left):
  * each as far as it goes to show what is behind it. */
-export function slidingGlides(piece: PlacedPiece, boards: readonly Board[]): [number, number][] {
+export function slidingGlides(piece: PlacedPiece, boards: readonly Board[]): [number[], number][] {
   const leaves = isKitchen(piece.design) ? [] : slidingLeaves(piece.design), shift = slidingOpenShift(leaves);
-  return leaves.flatMap((leaf, k) => shift[k] ? leafBoards(boards, leaf).map((i): [number, number] => [i, shift[k]!]) : []);
+  return leaves.flatMap((leaf, k) => shift[k] ? [[leafBoards(boards, leaf), shift[k]!]] : []);
 }

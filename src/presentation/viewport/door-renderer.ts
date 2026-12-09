@@ -1,3 +1,4 @@
+import { registerFront } from './front-animation';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { BufferGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 import type { Material, Object3D } from 'three';
@@ -21,12 +22,7 @@ import { chosenLeaf, type createSelectionState } from '../editor/selection-state
 import { renderDoorSpaces, type DoorDraft } from './door-spaces';
 import { renderSlidingDoors } from './sliding-door-renderer';
 import { slides } from '../../domain/wardrobe/sliding-doors';
-/** Doors follow structural compartments and the wardrobe's outer profile. Each leaf's pivot names it (`leaf`:
- * bay.row.leaf, `bay`) so a tap can choose it; the chosen leaf (selection-state chosenLeaf) of the `picked` wardrobe wears the selection look a
- * chosen fitting has. Opened, a leaf swings to its hinge's angle (`userData.t`, radians); the pull-out fittings among
- * `items` (drawers) are returned with them: the part of each that travels, to slide out by its runner's open pull
- * (`userData.slide`, cm) when the piece is shown open. While doors are being placed (`placing`), each open
- * space is outlined and a drag's rectangle shown (door-spaces.ts). */
+/** Render door leaves and identify each moving front in its cabinet's closed frame. */
 export function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
     picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
     items: readonly { readonly it: { readonly k: string }; readonly group: Object3D }[] = []): Object3D[] {
@@ -34,8 +30,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it.
     for (const { group: fitting } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
         const { part, travel } = slidingPart(fitting, drawerPull(design.d));
-        part.userData.slide = travel;
-        part.userData.rest = part.position.z;
+        registerFront(part, group, { kind: 'slide', by: travel });
         pivots.push(part);
     }
     // Placing doors on the chosen piece: its open spaces and the drag (door-spaces.ts).
@@ -112,9 +107,12 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             pull.position.set(at.x - (left ? area.x0 : area.x1), at.y, t / 2);
             pivot.add(pull);
         }
-        pivot.userData.t = (left ? -1 : 1) * hinge(hingeFor(area, design, leafGlass(design, area))).angle * Math.PI / 180;
-        pivot.rotation.y = design.open ? pivot.userData.t : 0;
+        const angle = hinge(hingeFor(area, design, leafGlass(design, area))).angle * Math.PI / 180;
         group.add(pivot);
+        registerFront(pivot, group, { kind: 'swing', dir: left ? 1 : -1, angle, pivot: [hingeX, pivot.position.z] }, [{
+            x0: area.x0 - design.w / 2, x1: area.x1 - design.w / 2, y0: base, y1: Math.max(...top.map(p => p.y)),
+            z0: pivot.position.z - t / 2, z1: pivot.position.z + t / 2,
+        }]);
         pivots.push(pivot);
     });
     return pivots;

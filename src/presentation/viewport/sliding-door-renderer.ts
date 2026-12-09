@@ -1,3 +1,4 @@
+import { registerFront } from './front-animation';
 import { Group } from 'three';
 import type { Material, Object3D } from 'three';
 import type { EditorState } from '../../application/projects/editor-scene';
@@ -21,8 +22,7 @@ const rect = (x0: number, x1: number, y0: number, y1: number) => [{ x: x0, y: y0
  * into the top and base and do not show), drawn with the parts a hinged door is: its board as panelBuilder makes it, a
  * glass or mirror decor as decorateFront and the mirror (mirror-surface.ts) draw it, the pull from the handle registry
  * (handleMesh, where handlePlacement puts it) and an aluminium leaf's frame in the handles' metal (its upright profiles are its pull).
- * Each leaf is a pivot that runs along x when the piece is shown open (`userData.slideX`, cm, from `userData.restX`), as
- * far as slidingOpenShift says it goes.
+ * Each leaf runs along x as far as slidingOpenShift says it goes.
  */
 export function renderSlidingDoors(design: EditorState, group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Resources, panel: Material, hardware: Material): Object3D[] {
     const setup = slidingSetup(design), leaves = slidingLeaves(design), shift = slidingOpenShift(leaves), build = panelBuilder(box, prism);
@@ -71,10 +71,11 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
             if (grip) { grip.position.set(at(place.x), place.y, leaf.depth / 2); pivot.add(grip); }
         }
         pivot.userData.sliding = leaf.index;
-        pivot.userData.restX = pivot.position.x;
-        pivot.userData.slideX = shift[k] ?? 0;
-        if (design.open) pivot.position.x += pivot.userData.slideX;
         group.add(pivot);
+        registerFront(pivot, group, { kind: 'glide', by: shift[k] ?? 0 }, [{
+            x0: leaf.x0 - design.w / 2, x1: leaf.x1 - design.w / 2, y0: leafBottom, y1: leafTop,
+            z0: pivot.position.z - leaf.depth / 2, z1: pivot.position.z + leaf.depth / 2,
+        }]);
         pivots.push(pivot);
     });
     return pivots;

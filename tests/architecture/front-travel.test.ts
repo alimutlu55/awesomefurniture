@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { makeFrontTravel } from '../../src/domain/make/make-front-travel';
+import { obstacles } from '../../src/domain/drawings/plan-clearances';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { frontSolids, type MovingFront, solveFrontTravel } from '../../src/domain/wardrobe/front-travel';
+
+const design = { ...createEditorState(), w: 60, h: 180, d: 60, n: 1, doors: 'none' as const,
+  secs: [[{ k: 'drawer' as const, h: 20 }], [], [], [], [], []] };
+const cabinet = { id: 1, name: 'Drawer cabinet', x: 0, y: 0, z: 0, angle: 0, design };
+const neighbor = { ...cabinet, id: 2, z: 70, design: { ...design, secs: [[], [], [], [], [], []] } };
+
+test('Make stops a drawer before the cabinet across the aisle', () => {
+  const input = { pieces: [cabinet, neighbor] }, piece = makePiece(input, cabinet.id)!;
+  const index = piece.boards.findIndex(b => b.name === 'Drawer front');
+  const motion = piece.motions[index];
+  assert.ok(motion?.kind === 'slide');
+  const frontZ = piece.boards[index]!.z1 - design.d / 2;
+  const neighborZ = neighbor.z - neighbor.design.d / 2;
+  const path = makeFrontTravel(piece, obstacles(undefined, placePieces(input)));
+  const travel = path(1)[index]!;
+  assert.ok(travel > 0 && travel < 1);
+  assert.ok(Math.abs(frontZ + motion.by * travel - neighborZ) < .1, 'the drawer stops at the neighboring cabinet');
+  assert.equal(path(0)[index], 0);
+  assert.ok(piece.drawers[0]!.sides.every(side => path(1)[side] === travel), 'the whole box stops with the front');
+});
+
+test('a wardrobe opens its door before extending the drawer behind it', () => {
+  const hinged = { ...cabinet, design: { ...design, doors: 'hinged' as const } };
+  const piece = makePiece({ pieces: [hinged] }, hinged.id)!;
+  const drawer = piece.boards.findIndex(b => b.name === 'Drawer front'), door = piece.boards.findIndex(b => b.name === 'Door');
+  const path = makeFrontTravel(piece, []);
+  assert.ok(path(.25)[door]! > 0);
+  assert.equal(path(.25)[drawer], 0);
+  assert.equal(path(1)[door], 1);
+  assert.equal(path(1)[drawer], 1);
+  for (let t = 0; t <= 1; t += .05) {
+    if (path(t)[drawer]! > 0) assert.equal(path(t)[door], 1);
+  }
+});
+
+test('a swing stops at an obstacle along its arc even when the final angle would clear it', () => {
+  const part: MovingFront = {
+    motion: { kind: 'swing', dir: 1, angle: Math.PI / 2, pivot: [0, 0] },
+    boxes: [{ x0: 0, x1: 50, y0: 2, y1: 40, z0: 0, z1: 2 }],
+    pose: { x: 0, y: 0, z: 0, angle: 90 }, owner: 1,
+  };
+  const blocker = { x0: 20, x1: 25, y0: 15, y1: 30, z0: 20, z1: 25 };
+  const [solid] = frontSolids([blocker], { x: 0, y: 0, z: 0, angle: 90 });
+  const path = solveFrontTravel([part], [solid!], [], [1]);
+  assert.ok(path(1)[0]! > 0 && path(1)[0]! < .5);
+  assert.equal(solveFrontTravel([part], [{ ...solid!, bottom: 41, top: 50 }], [], [1])(1)[0], 1,
+    'an obstacle above its height does not limit the swing');
+});
+
+test('a drawer stops at its own door when a room obstacle limits the swing', () => {
+  const hinged = { ...cabinet, design: { ...design, doors: 'hinged' as const } };
+  const piece = makePiece({ pieces: [hinged] }, hinged.id)!;
+  const drawer = piece.boards.findIndex(b => b.name === 'Drawer front'), door = piece.boards.findIndex(b => b.name === 'Door');
+  const [blocker] = frontSolids([{ x0: 20, x1: 25, y0: 100, y1: 140, z0: 36, z1: 41 }], cabinet);
+  const end = makeFrontTravel(piece, [{ ...blocker!, key: 'wall', group: 'wall', owners: [] }])(1);
+  assert.ok(end[door]! > 0 && end[door]! < .15, 'the door only opens partway');
+  assert.ok(end[drawer]! > 0 && end[drawer]! < .15, 'the drawer stops at the door below the wall obstruction');
+});

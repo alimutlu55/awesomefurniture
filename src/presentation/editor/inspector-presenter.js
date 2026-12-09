@@ -182,7 +182,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
                 b.setAttribute('aria-pressed', String(on));
             });
         }
-        $('#open').disabled = model.activeCabinet().state.doors === 'none';
+        $('#open').disabled = doors === 'none' && !cabState.secs.some(sec => sec.some(it => hasTrait(it.k, 'pullout')));
         const effF = model.activeCabinet().state.item < 0 ? geometry.sectionSpaceMeasurements(model.activeCabinet().state.sel).h : (model.activeCabinet().state.secs[model.activeCabinet().state.sel][model.activeCabinet().state.item]?.w ? geometry.itemFreeAbove(model.activeCabinet().state.sel, model.activeCabinet().state.item) : f);
         /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#toolbar [data-m],#pop2 [data-m],#pill-menu [data-m]')).forEach(b => {
             const m = b.dataset.m, bad = (geometry.effectiveMin(m) > effF && !geometry.edgeGap(m)) || !geometry.itemFeasible(m, ws[model.activeCabinet().state.sel]);

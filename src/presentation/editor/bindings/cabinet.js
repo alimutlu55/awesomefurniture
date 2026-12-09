@@ -1,3 +1,4 @@
+import { openAction } from '../front-actions';
 import { MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../../domain/wardrobe/cabinet-limits';
 import { bindDecorPicker } from '../decor-picker';
 import { createPiecePicker } from '../piece-picker';
@@ -113,11 +114,8 @@ export function renderDoorChoices({ dom, }) {
     }
 }
 /** @param {import('./cabinet.ports').BindDoorsOpenTogglePorts} ports */
-export function bindDoorsOpenToggle({ dom, model }) {
-    const { $ } = dom;
-    $('#open').onclick = () => {
-        model.activeCabinet().state.open = !model.activeCabinet().state.open;
-    };
+export function bindDoorsOpenToggle({ dom, model, renderState }) {
+    dom.$('#open').onclick = () => openAction('open-doors', { model, renderState });
 }
 /** @param {import('./cabinet.ports').BindWardrobeSelectPorts} ports */
 export function bindWardrobeSelect({ dom, inspector }) {

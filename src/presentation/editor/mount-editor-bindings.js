@@ -80,7 +80,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
-    bindDoorChoice({ dom, commands }); bindDoorsOpenToggle({ dom, model });
+    bindDoorChoice({ dom, commands }); bindDoorsOpenToggle({ dom, model, renderState });
     bindUndoButton({ dom, inspector }); bindRedoButton({ dom, inspector });
     bindEditShortcuts({ dom, inspector, selectionState, model, commands, lifetime });
     bindWardrobeSelect({ dom, inspector }); bindWardrobeAdd({ dom, inspector });

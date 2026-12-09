@@ -1,3 +1,6 @@
+import type { Obstacle } from '../../domain/drawings/plan-clearances';
+import { makeFrontTravel } from '../../domain/make/make-front-travel';
+import { swingRotation } from '../../domain/wardrobe/front-travel';
 import * as THREE from 'three';
 import { createSlidingAssembly3d } from './sliding-assembly-3d';
 import { createPaxAssembly3d } from './pax-assembly-3d';
@@ -22,7 +25,7 @@ export const MAKE_LAYER = 3;
 export type MakeLook = 'lines' | 'material' | 'xray';
 type Resources = Pick<ReturnType<typeof createViewportResources>, 'M' | 'decorTexture' | 'contact'>;
 
-const OPEN_ANGLE = 100 * Math.PI / 180, INK = 0x1a1a1a, PAPER = 0xfbfbf8, SELECTED = 0xe3eaf5, XRAY = 0x3e6fc2, FADE = .14;
+const INK = 0x1a1a1a, PAPER = 0xfbfbf8, SELECTED = 0xe3eaf5, XRAY = 0x3e6fc2, FADE = .14;
 /** Outlines as an assembly manual draws them: a steady width on screen however near the camera is (pixels). */
 const PEN = 1.5, PEN_PICKED = 2.4;
 const easeInOut = (t: number) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -95,6 +98,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   let boards: BoardMesh[] = [], look: MakeLook = 'lines', selected: number | null = null, solidFronts = false, amount = 0, open = 0;
   // The film of the assembly at one moment, or null when it is not playing.
   let film: MakeFilm | null = null;
+  let frontPath: ((t: number) => readonly number[]) | undefined;
   const fittings = createMakeFittings(MAKE_LAYER), play = createMakePlay(MAKE_LAYER), visibility = createAssemblyVisibility();
   let sliding: ReturnType<typeof createSlidingAssembly3d> | null = null;
   let blocked = new Set<number>(), pax: ReturnType<typeof createPaxAssembly3d> | null = null;
@@ -135,18 +139,19 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     // A front left out to see in takes its handle and its holes with it: no handle hanging on nothing.
     fittings.hideOn(new Set(left));
   }
-  /** Puts every board where it is at the current amounts apart and open: a door turns about its hinge edge (up to
-   * 100°), a drawer slides out on its runners. */
+  /** Puts every board where it is at the current amounts apart and open: doors and drawers follow their checked paths. */
   function place() {
     if (film) { carry(film); fittings.motion(film.nudge, film.pull); return; }
     mat.visible = false;
+    const travels = frontPath?.(open);
     for (const b of boards) {
       const at = b.face.position.set(b.rest.x + b.apart[0] * amount, b.rest.y + b.apart[1] * amount, b.rest.z + b.apart[2] * amount);
       let turn = 0;
-      if (b.motion?.kind === 'slide') at.z += b.motion.by * open;
-      else if (b.motion?.kind === 'glide') at.x += b.motion.by * open;
+      const travel = travels?.[b.index] ?? 0;
+      if (b.motion?.kind === 'slide') at.z += b.motion.by * travel;
+      else if (b.motion?.kind === 'glide') at.x += b.motion.by * travel;
       else if (b.motion?.kind === 'swing' && b.pivot) {
-        turn = -b.motion.dir * open * OPEN_ANGLE;
+        turn = swingRotation(b.motion, travel);
         const vx = b.rest.x - b.pivot.x, vz = b.rest.z - b.pivot.z, c = Math.cos(turn), s = Math.sin(turn);
         at.x += b.pivot.x + vx * c + vz * s - b.rest.x;
         at.z += b.pivot.z - vx * s + vz * c - b.rest.z;
@@ -208,8 +213,10 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
   return {
     group,
     /** Builds the piece at its place in the room: `pose` is where the editor stands it. */
-    show(piece: MakePiece, pose: { x: number; y: number; z: number; angle: number }) {
+    show(piece: MakePiece, pose: { x: number; y: number; z: number; angle: number }, room: readonly Obstacle[] = []) {
       clear();
+      let path: ReturnType<typeof makeFrontTravel> | undefined;
+      frontPath = t => t ? (path ??= makeFrontTravel(piece, room))(t) : [];
       selected = null; amount = 0; open = 0; film = null; size = piece.size;
       if (piece.pax) { pax = createPaxAssembly3d(piece.pax, MAKE_LAYER); group.add(pax.root); pax.show(0, 0); }
       if (piece.sliding) { sliding = createSlidingAssembly3d(piece, piece.sliding, MAKE_LAYER); group.add(sliding.root); sliding.show(); }
