@@ -2,7 +2,7 @@ import { FITTINGS, fitting, hasTrait, type FittingDef, type FittingKind } from '
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { DOOR_LIMITS } from '../wardrobe/door-layout';
-import { wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { SKETCH_BOARD, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from './sketch';
 
@@ -73,7 +73,7 @@ export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly
   const bays = sketchBays(s, panel).length;
   if (bays > SKETCH_MAX_BAYS) out.push({ path: 'frame', message: `At most ${SKETCH_MAX_BAYS} bays side by side: take out ${bays - SKETCH_MAX_BAYS} full-height upright${bays - SKETCH_MAX_BAYS > 1 ? 's' : ''}.` });
   const rules = sketchGeometry(design);
-  for (const { path, cell, rect } of layoutSketch(s, panel, shelf).cells) {
+  for (const { path, cell, rect } of layoutSketch(s, panel, shelf, plinthOf(design)).cells) {
     const w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
     if (w < SKETCH_MIN_GAP - 1e-6 || h < SKETCH_MIN_GAP - 1e-6) {
       out.push({ path, message: 'Two boards overlap here: move one of them.' });

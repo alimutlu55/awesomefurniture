@@ -1,4 +1,3 @@
-import { LEG_ENTRY } from '../hardware/hardware-registry';
 
 /**
  * Kitchen units: the modular boxes a kitchen is built from. Base units stand on the floor under a
@@ -60,9 +59,8 @@ export const KITCHEN_UNIT_KEYS = KITCHEN_UNITS.map(u => u.key) as readonly Kitch
 export const kitchenUnit = (key: string | undefined): KitchenUnitDef =>
   (KITCHEN_UNITS as readonly KitchenUnitDef[]).find(u => u.key === key) ?? KITCHEN_UNITS[0];
 
-/** Worktop thickness, its overhang at the front, and the plinth's setback from the front. */
+/** Worktop thickness and its overhang at the front. The plinth's setback is a parameter (plinthSetbackOf). */
 export const WORKTOP = { thickness: 4, overhang: 2 } as const;
-export const KITCHEN_PLINTH_SETBACK = (LEG_ENTRY.rules.clearanceMm.frontSetback ?? 60) / 10;
 
 export const installationKind = (design: { product?: string | undefined; unit?: string | undefined }) =>
   design.product === 'kitchen' ? kitchenUnit(design.unit).installation : undefined;

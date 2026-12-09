@@ -1,10 +1,10 @@
 import { installationKind } from '../kitchen/kitchen-units';
 import { worktopThickness } from '../materials/configured-materials';
-import { backFaceOf, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, plinthOf, plinthSetbackOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fittingDepthOf } from '../wardrobe/door-layout';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { KITCHEN_PLINTH_SETBACK, WORKTOP, kitchenUnit } from '../kitchen/kitchen-units';
+import { WORKTOP, kitchenUnit } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
 import { type Item, type P, type View, line, mm, note, rect, stops } from './drawing';
 import { type Board, type MountedBoard, cabinetBoards } from './cabinet-boards';
@@ -198,7 +198,7 @@ function sectionView(p: PlacedPiece, boards: readonly Board[], pieces: readonly 
     depths.push(d.d + WORKTOP.overhang);
   }
   if (unit?.plinth) {
-    const z = d.d - KITCHEN_PLINTH_SETBACK;
+    const z = d.d - plinthSetbackOf(d);
     out.push(rect(mm(z - 1.6), 0, mm(z), mm(plinthOf(d)), 'cut', 'hatch'));
     depths.push(z);
   }

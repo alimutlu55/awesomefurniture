@@ -3,7 +3,7 @@ import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
 import { stampNewPiece } from '../../domain/catalog/stamp';
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import { layoutSketch, sketchBays, type Sketch } from '../../domain/sketch/sketch';
 import { emptyDrawing, type SketchDrawing } from '../../domain/sketch/sketch-panels';
@@ -67,7 +67,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     const base = mode === 'redraw' ? active().state : stampNewPiece(createInitialDesign()).design;
     const stock = wardrobePanelThickness(base);
     const leaves = sketchToDesign(sketch, base, materials).leaves.length;
-    track('sketch_built', { mode, bays: sketchBays(sketch, stock).length, spaces: layoutSketch(sketch, stock).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
+    track('sketch_built', { mode, bays: sketchBays(sketch, stock).length, spaces: layoutSketch(sketch, stock, stock, plinthOf(base)).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
     // A new piece says what any piece added says ("Wardrobe 2 added", from adding it); a redraw says it was redrawn.
     if (mode === 'redraw') toast('Redrawn from the sketch');
     return [];
@@ -77,8 +77,8 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'new';
     built = false;
     opened = performance.now();
-    const stock = wardrobePanelThickness(stampNewPiece(createInitialDesign()).design);
-    sheet.open(draft ?? emptyDrawing(START_DEPTH, stock), 'Build in 3D');
+    const base = stampNewPiece(createInitialDesign()).design;
+    sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(base), base.plinthHeight), 'Build in 3D');
     track('sketch_opened', { mode });
   }
   function openRedraw() {
@@ -86,7 +86,8 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     if ('message' in read) { toast(read.message); return; }
     mode = 'redraw';
     opened = performance.now();
-    sheet.open(drawingFromSketch(read.sketch, { x: 0 }, wardrobePanelThickness(active().state)), 'Update piece');
+    const state = active().state;
+    sheet.open(drawingFromSketch(read.sketch, { x: 0 }, wardrobePanelThickness(state), state.plinthHeight), 'Update piece');
     track('sketch_opened', { mode });
   }
   // "Draw your own" lives in sheets drawn by other presenters (Add furniture): one delegated listener finds it.

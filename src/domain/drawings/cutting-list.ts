@@ -2,7 +2,7 @@ import { decorCode, getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
-import { KITCHEN_PLINTH_SETBACK } from '../kitchen/kitchen-units';
+import { plinthSetbackOf } from '../wardrobe/plinth-values';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import type { Board, BoardStock } from './cabinet-boards';
 import { makePlacedPiece } from '../make/make-parts';
@@ -66,7 +66,7 @@ export function cuttingList(pieces: readonly PlacedPiece[]): Table[] {
     } else {
       const pt = plinthBoardThickness(design);
       all.push({ mark: run, part: 'Plinth', qty: 1, length: mm(s.length), width: mm(s.height), thick: mm(pt), material: 'Plinth ' + mm(pt) + ' · ' + fin,
-        edges: '—', note: 'set back ' + mm(KITCHEN_PLINTH_SETBACK) + ' from the fronts' });
+        edges: '—', note: 'set back ' + mm(plinthSetbackOf(design)) + ' from the fronts' });
     }
   }
   // Area of each material, for ordering boards.

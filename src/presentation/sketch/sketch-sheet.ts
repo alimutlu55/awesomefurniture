@@ -1,5 +1,5 @@
 import type { Sketch, SketchCell, SketchRect } from '../../domain/sketch/sketch';
-import { addPanel, boardOf, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../domain/sketch/sketch-panels';
+import { addPanel, boardOf, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, plinthOfDrawing, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize, tidyFrame, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
@@ -321,7 +321,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     if (group) { catalog = { group, open: true }; renderCatalog(); return; }
     if (target.closest('[data-catalog-toggle]')) { catalog = { ...catalog, open: !catalog.open }; picked = {}; renderCatalog(); render(); return; }
     const template = sketchTemplate(target.closest<HTMLElement>('[data-sketch-template]')?.dataset.sketchTemplate ?? '');
-    if (template) { picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(drawingFromSketch(template.sketch, { x: 0 }, drawing.boardThickness)); view.fit(drawing, room()); render(); }
+    if (template) { picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(drawingFromSketch(template.sketch, { x: 0 }, drawing.boardThickness, drawing.plinthHeight)); view.fit(drawing, room()); render(); }
   }
   function action(act: string) {
     if (act === 'close') return close();
@@ -329,7 +329,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     else if (act === 'redo' && future.length) { past.push(drawing); drawing = future.pop()!; notice = null; }
     else if (act === 'fronts') hideFronts = !hideFronts;
     else if (act === 'fit') view.fit(drawing, room());
-    else if (act === 'clear' && drawing.panels.length) { picked = {}; commit(emptyDrawing(drawing.d, drawing.boardThickness)); return; }
+    else if (act === 'clear' && drawing.panels.length) { picked = {}; commit(emptyDrawing(drawing.d, drawing.boardThickness, drawing.plinthHeight)); return; }
     else if (act === 'build') return build();
     render();
   }
@@ -342,10 +342,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     if (!key) return;
     if (key === 'd') { commit({ ...drawing, d: value }); return; }
     if (!seen.sketch || !seen.box) return;
-    const resized = resizeFrame(seen.sketch, { [key]: value }, boardOf(drawing));
+    const resized = resizeFrame(seen.sketch, { [key]: value }, boardOf(drawing), boardOf(drawing), plinthOfDrawing(drawing));
     if ('message' in resized) { say(resized.message); return; }
     picked = {};
-    commit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }, drawing.boardThickness));
+    commit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }, drawing.boardThickness, drawing.plinthHeight));
   });
   lifetime.listen(root, 'keydown', (e: Event) => {
     const ev = e as KeyboardEvent;

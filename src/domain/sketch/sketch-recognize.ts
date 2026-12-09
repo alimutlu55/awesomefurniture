@@ -1,7 +1,7 @@
 import { MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import type { FrontOverlay, FrontStyle } from '../wardrobe/front-styles';
 import { EMPTY_CELL, SKETCH_VERSION, isSplit, layoutSketch, mm, sketchInterior, type Sketch, type SketchCell, type SketchNode, type SketchPath, type SketchRect } from './sketch';
-import { T, baseLine, boardOf, panelId, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
+import { T, baseLine, boardOf, panelId, plinthOfDrawing, type SketchDrawing, type SketchMark, type SketchPanel } from './sketch-panels';
 
 /**
  * A drawing read as a piece of furniture: the outermost uprights are its sides, the highest board across them its top, a board at plinth height its base, and
@@ -39,7 +39,7 @@ const STOPS_SHORT = 'This board stops short: drag its end to the board it meets.
 export interface SketchFrame { readonly left: SketchPanel; readonly right: SketchPanel; readonly top: SketchPanel; readonly base?: SketchPanel; readonly y0: number }
 
 export function frameOf(drawing: SketchDrawing): SketchFrame | { readonly message: string } {
-  const t = boardOf(drawing), baseY = baseLine(t);
+  const t = boardOf(drawing), baseY = baseLine(t, plinthOfDrawing(drawing));
   const uprights = drawing.panels.filter(p => p.axis === 'v').sort((a, b) => a.at - b.at);
   if (uprights.length < 2) return { message: 'Draw the two sides: drag up or down.' };
   // The top: the highest board across that reaches (over, between or past) two uprights standing up to it. Those
@@ -67,7 +67,7 @@ export function frameOf(drawing: SketchDrawing): SketchFrame | { readonly messag
 export function tidyFrame(drawing: SketchDrawing): SketchDrawing {
   const f = frameOf(drawing), t = boardOf(drawing);
   if ('message' in f) return drawing;
-  const { left, right, top, base, y0 } = f, inL = left.at + t / 2, inR = right.at - t / 2, floor = y0 + baseLine(t) + t / 2, roof = top.at - t / 2;
+  const { left, right, top, base, y0 } = f, inL = left.at + t / 2, inR = right.at - t / 2, floor = y0 + baseLine(t, plinthOfDrawing(drawing)) + t / 2, roof = top.at - t / 2;
   let changed = false;
   const set = (p: SketchPanel, from: number, to: number): SketchPanel => {
     const next = { ...p, from: mm(from), to: mm(to) };
@@ -102,9 +102,9 @@ export function recognize(drawing: SketchDrawing): Recognition {
   roles.set(left.id, 'side'); roles.set(right.id, 'side'); roles.set(top.id, 'top');
   if (base) roles.set(base.id, 'base');
   // The clear interior, from the inside of the left side and the top of the base board.
-  const ox = x0 + t, oy = y0 + baseLine(t) + t / 2;
+  const plinth = plinthOfDrawing(drawing), ox = x0 + t, oy = y0 + baseLine(t, plinth) + t / 2;
   const sketch0: Sketch = { version: SKETCH_VERSION, w, h, d: drawing.d, root: EMPTY_CELL };
-  const { W, H } = sketchInterior(sketch0, t);
+  const { W, H } = sketchInterior(sketch0, t, plinth);
   type Inner = { panel: SketchPanel; at: number; from: number; to: number };
   const inner: Inner[] = [];
   for (const p of drawing.panels) {
@@ -140,7 +140,7 @@ export function recognize(drawing: SketchDrawing): Recognition {
     problems.push({ panel: b.panel.id, message: STOPS_SHORT });
   }
   // What each space holds and how it closes, from the marks inside it.
-  const placed = layoutSketch({ ...sketch0, root: tree }, t).cells;
+  const placed = layoutSketch({ ...sketch0, root: tree }, t, t, plinth).cells;
   const world = (r: SketchRect): SketchRect => ({ x0: mm(r.x0 + ox), x1: mm(r.x1 + ox), y0: mm(r.y0 + oy), y1: mm(r.y1 + oy) });
   let root = tree;
   const cells = placed.map(c => {
@@ -174,8 +174,8 @@ function replace(root: SketchNode, path: SketchPath, next: SketchNode): SketchNo
 
 /** A piece drawn: its sides from y 0, its top over them, its base on the plinth, each split as a board across its
  * space, and a mark in every space that holds something or closes. Reads back as the same sketch. */
-export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, boardThickness?: number): SketchDrawing {
-  const t = boardThickness ?? T, baseY = baseLine(t);
+export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, boardThickness?: number, plinthHeight?: number): SketchDrawing {
+  const t = boardThickness ?? T, plinth = plinthOfDrawing({ plinthHeight }), baseY = baseLine(t, plinth);
   const ox = at.x + t, oy = baseY + t / 2, panels: SketchPanel[] = [], marks: SketchMark[] = [];
   panels.push({ id: panelId(), axis: 'v', at: mm(at.x + t / 2), from: 0, to: mm(s.h - t) });
   panels.push({ id: panelId(), axis: 'v', at: mm(at.x + s.w - t / 2), from: 0, to: mm(s.h - t) });
@@ -194,7 +194,7 @@ export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, board
     visit(node.a, a);
     visit(node.b, b);
   };
-  const { W, H } = sketchInterior(s, t);
+  const { W, H } = sketchInterior(s, t, plinth);
   visit(s.root, { x0: 0, x1: W, y0: 0, y1: H });
-  return { version: 1, d: s.d, ...(boardThickness !== undefined ? { boardThickness } : {}), panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}) };
+  return { version: 1, d: s.d, ...(boardThickness !== undefined ? { boardThickness } : {}), ...(plinthHeight !== undefined ? { plinthHeight } : {}), panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}) };
 }

@@ -7,7 +7,7 @@ import { studioPlacementObstacles, studioObstacles } from '../../domain/studio/s
 import type { Pose } from '../../domain/pieces/piece-model';
 import { roomHeight } from '../../domain/studio/studio';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { resizeShape, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { createCeilingCommands } from './ceiling-commands';
 
@@ -54,7 +54,7 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
     state.sel = Math.min(state.sel, state.n - 1);
     if ((!roomFallback || size.h === undefined) && ceilings.follow(candidate, false)) return null;
     const shape = resolveShape(state);
-    if (shapeProblems(shape, w, wardrobePanelThickness(state)).length || ceilingClearance(studio, { ...candidate, w, d })(shape)) return null;
+    if (shapeProblems(shape, w, wardrobePanelThickness(state), plinthOf(state)).length || ceilingClearance(studio, { ...candidate, w, d })(shape)) return null;
     return collision.cabinetCollides(candidate) ? null : candidate;
   }
   let accepted: EditorCabinet | null = null;

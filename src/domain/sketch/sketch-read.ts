@@ -1,4 +1,4 @@
-import { dividerBoardRect, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import { dividerBoardRect, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { cabinetDoorAreas, autoLeafCount, doorFit } from '../wardrobe/door-layout';
 import { leafKey, resolveFronts } from '../wardrobe/front-styles';
 import { hasTrait } from '../wardrobe/fittings';
@@ -23,7 +23,7 @@ export function designToSketch(design: EditorDesign): SketchRead {
   if (design.product || design.unit) return { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
   if (!isRegularShape(design.shape)) return { ok: false, message: 'A shaped wardrobe cannot be redrawn as a sketch yet.' };
   const panel = wardrobePanelThickness(design), shelf = wardrobeShelfThickness(design);
-  const rules = sketchGeometry(design), widths = sectionWidths(design), { H } = sketchInterior(design, panel);
+  const rules = sketchGeometry(design), widths = sectionWidths(design), { H } = sketchInterior(design, panel, plinthOf(design));
   const bays: SketchNode[] = [];
   let origin = 0;
   for (let i = 0; i < design.n; i++) {
@@ -96,7 +96,8 @@ function readCell(design: EditorDesign, rules: Rules, { items, layout, boards }:
 /** Each space's door, from the opening that covers it. */
 function readFronts(design: EditorDesign, sketch: Sketch, widths: readonly number[], panel: number, shelf: number): Sketch {
   if (design.doors === 'none') return sketch;
-  const cells = layoutSketch(sketch, panel, shelf).cells, interior = sketchInterior(sketch, panel), floor = interior.floor + panel, { leaves } = resolveFronts(design), reveal = doorFit(design).reveal;
+  const plinth = plinthOf(design), cells = layoutSketch(sketch, panel, shelf, plinth).cells, interior = sketchInterior(sketch, panel, plinth);
+  const floor = interior.floor + panel, { leaves } = resolveFronts(design), reveal = doorFit(design).reveal;
   let root = sketch.root;
   for (const o of cabinetDoorAreas(design, widths)) {
     const x = (o.x0 + o.x1) / 2 - panel, y0 = o.y0 - floor, y1 = Math.min(o.y1 - floor, interior.H);

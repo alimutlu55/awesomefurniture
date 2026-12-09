@@ -70,12 +70,6 @@
     }
   },
   "src/domain/kitchen/kitchen-units.ts": {
-    "KITCHEN_PLINTH_SETBACK": {
-      "reason": {
-        "planned": "B11"
-      },
-      "note": "Move the plinth setback to the base settings."
-    },
     "WORKTOP": {
       "reason": {
         "planned": "B15"

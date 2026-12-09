@@ -1,7 +1,7 @@
-import { plinthOf, wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
+import { plinthOf, plinthSetbackOf, wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
 import { worktopThickness, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
-import { kitchenUnit, WORKTOP, KITCHEN_PLINTH_SETBACK, installationKind } from './kitchen-units';
+import { kitchenUnit, WORKTOP, installationKind } from './kitchen-units';
 import type { KitchenUnitKey } from './kitchen-units';
 
 /**
@@ -15,7 +15,7 @@ export interface UnitPose {
   readonly y?: number | undefined;
   readonly z: number;
   readonly angle: number;
-  readonly state: { readonly plinthHeight?: number | undefined; readonly worktopThickness?: number | undefined;
+  readonly state: { readonly plinthHeight?: number | undefined; readonly plinthSetback?: number | undefined; readonly worktopThickness?: number | undefined;
     readonly leftPanelThickness?: number | undefined; readonly rightPanelThickness?: number | undefined;
     readonly endPanelThickness?: number | undefined; readonly endPanelSides?: readonly (-1 | 1)[] | undefined;
     readonly materials?: ConfiguredMaterialsState | undefined;
@@ -112,9 +112,13 @@ export function kitchenSpans(units: readonly UnitPose[]): KitchenSpan[] {
     spans.push(span('backsplash', run, top(first) + worktopThickness(first.state), 60, back, thickness));
   }
   const floor = units.filter(c => isKitchenUnit(c) && kitchenUnit(c.state.unit).plinth && plinthOf(c.state) > 0 && onFloor(c));
-  for (const run of kitchenRuns(floor, (a, b) => a.state.materials?.carcassDecorId === b.state.materials?.carcassDecorId && plinthOf(a.state) === plinthOf(b.state))) {
+  // One plinth joins units of the same carcass finish, plinth height and setback.
+  const samePlinth = (a: UnitPose, b: UnitPose) => a.state.materials?.carcassDecorId === b.state.materials?.carcassDecorId
+    && plinthOf(a.state) === plinthOf(b.state) && plinthSetbackOf(a.state) === plinthSetbackOf(b.state);
+  for (const run of kitchenRuns(floor, samePlinth)) {
     const angle = run[0]!.angle, back = Math.min(...run.map(c => backLine(c, angle)));
-    spans.push(span('plinth', run, 0, plinthOf(run[0]!.state), back, Math.min(...run.map(c => backLine(c, angle) - back + c.state.d)) - KITCHEN_PLINTH_SETBACK));
+    const depth = Math.min(...run.map(c => backLine(c, angle) - back + c.state.d)) - plinthSetbackOf(run[0]!.state);
+    spans.push(span('plinth', run, 0, plinthOf(run[0]!.state), back, depth));
   }
   return spans;
 }

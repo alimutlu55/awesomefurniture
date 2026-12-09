@@ -1,10 +1,9 @@
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from './editor-design';
-import { PLINTH } from './catalog.js';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { hasLegacyWholePieceStock } from '../make/board-values';
-import { DOOR, fittingDepth, backFaceOf, dividerBoardRect, interiorFloorOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
+import { DOOR, fittingDepth, backFaceOf, dividerBoardRect, interiorFloorOf, plinthOf, wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness, type PanelStockDesign } from './carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, outerPolyline, resolveShape } from './shape/wardrobe-shape';
 import { MAX_LEAVES, frontOverlay, leafKey, resolveFronts } from './front-styles';
 import { groupOpenings, type OpeningGroup } from './door-groups';
@@ -134,7 +133,7 @@ export function cabinetDoorAreas(design: EditorDesign, widths: readonly number[]
         };
         // A leaf covers the outer sides (as its overlay says) and half of each partition: neighbours meet on its centre line.
         const x0 = section === 0 ? outer : origin - stock / 2 + seam, x1 = section === widths.length - 1 ? origin + width + stock - outer : origin + width + stock / 2 - seam;
-        visit({ x0: 0, x1: width, y0: 0, y1: Infinity }, { x0, x1, y0: PLINTH + fit.showing + fit.reveal, y1: Infinity }, boards);
+        visit({ x0: 0, x1: width, y0: 0, y1: Infinity }, { x0, x1, y0: plinthOf(design) + fit.showing + fit.reveal, y1: Infinity }, boards);
         bay.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0).forEach((area, row) => result.push({ ...area, bay: section, row }));
         origin += width + stock;
     });
