@@ -439,6 +439,9 @@
     "status": {
       "platform": "Service status is room planning metadata."
     },
+    "stockBacked": {
+      "platform": "Saved board roles that explicitly opted into stock-backed selection."
+    },
     "swing": {
       "platform": "A room door swings inward or outward."
     },

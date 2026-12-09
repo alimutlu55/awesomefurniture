@@ -5,7 +5,7 @@ import { installationSlab } from '../kitchen/installation-parts';
 import { kitchenFrontThickness } from '../kitchen/installation-parts';
 import { defaultMaterials, resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
-import { hasLegacyWholePieceStock } from '../make/board-values';
+import { hasLegacyWholePieceStock, hasStockBackedRole } from '../make/board-values';
 import { fitsStock } from '../make/stock-sheet';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, partitionDepth, plinthOf, wardrobeBackThickness, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
@@ -174,7 +174,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness);
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!;
-        const frontStock = it.thicknessMm !== undefined || hasLegacyWholePieceStock(design) || !design.materials
+        const frontStock = it.thicknessMm !== undefined || !hasStockBackedRole(design, 'carcass') || hasLegacyWholePieceStock(design) || !design.materials
           ? wardrobeItemThickness(design, it)
           : getDecor(it.f ? defaultMaterials(it.f).frontDecorId : materials.frontDecorId).thicknessMm / 10;
         const front = fitting(it.k)?.innerFront ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, inside, frontStock) : null;

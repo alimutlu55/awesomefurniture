@@ -6,7 +6,7 @@ import type { BoardDecorSKU, TargetZone } from '../materials/decor-types';
 import { stocksOf } from '../materials/material-stocks';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
-  carcassThicknessMm, drawerThicknessMm, hasCarcass, isStockBacked, savedCarcassThicknessMm,
+  carcassThicknessMm, drawerThicknessMm, hasCarcass, hasStockBackedRole, savedCarcassThicknessMm,
   savedDrawerThicknessMm, savedShelfThicknessMm, shelfThicknessMm,
 } from './board-values';
 import { BOARD_MM } from './board-stock';
@@ -39,10 +39,82 @@ export function resolveBoardStock(
   return { ok: true, value: match };
 }
 
+interface CarcassFamilyResolution {
+  readonly carcass: BoardDecorSKU;
+  readonly shelfDecorId: string | undefined;
+  readonly drawerDecorId: string | undefined;
+}
+
+/**
+ * Resolve and validate every board role that belongs to the carcass material family (carcass, independent shelf,
+ * and carcass-inherited drawer box) together before any field is mutated.
+ */
+function resolveCarcassFamilyUpdate(
+  design: EditorDesign,
+  decorId: string,
+  chosen: BoardDecorSKU,
+  materials: ConfiguredMaterialsState,
+  offered: readonly BoardDecorSKU[],
+): BoardStockResult<CarcassFamilyResolution> {
+  const carcassStockBacked = hasStockBackedRole(design, 'carcass');
+  const shelfStockBacked = hasStockBackedRole(design, 'shelf');
+  const drawerStockBacked = hasStockBackedRole(design, 'drawer');
+
+  let carcass = chosen;
+  if (carcassStockBacked) {
+    const targetCarcassMm = savedCarcassThicknessMm(design) ?? carcassThicknessMm(design);
+    const carcassStock = resolveBoardStock(offered, decorId, targetCarcassMm, 'carcass');
+    if (carcassStock.ok === false) return carcassStock;
+    const carcassRange = rangeForParameter({ boards: ['side', 'partition', 'top', 'base'], platform: BOARD_MM, unit: 'mm' }, design);
+    if (carcassStock.value.thicknessMm < carcassRange.min || carcassStock.value.thicknessMm > carcassRange.max) {
+      return {
+        ok: false, reason: 'outside-range',
+        message: `carcassThickness ${carcassStock.value.thicknessMm} mm is outside ${carcassRange.min}–${carcassRange.max} mm`,
+      };
+    }
+    carcass = carcassStock.value;
+  }
+
+  const savedShelfMm = savedShelfThicknessMm(design);
+  const needsShelfStock = (shelfStockBacked || !!materials.shelfDecorId)
+    && (savedShelfMm !== undefined || !!materials.shelfDecorId);
+  const targetShelfMm = savedShelfMm ?? (materials.shelfDecorId ? shelfThicknessMm(design) : undefined);
+  let shelfDecorId: string | undefined;
+  if (needsShelfStock && targetShelfMm !== undefined && targetShelfMm !== carcass.thicknessMm) {
+    const shelfStock = resolveBoardStock(offered, decorId, targetShelfMm, 'carcass');
+    if (shelfStock.ok === false) return shelfStock;
+    const shelfRange = rangeForParameter({ boards: ['shelf'], platform: BOARD_MM, unit: 'mm' }, design);
+    if (shelfStock.value.thicknessMm < shelfRange.min || shelfStock.value.thicknessMm > shelfRange.max) {
+      return {
+        ok: false, reason: 'outside-range',
+        message: `shelfThickness ${shelfStock.value.thicknessMm} mm is outside ${shelfRange.min}–${shelfRange.max} mm`,
+      };
+    }
+    if (shelfStock.value.id !== carcass.id) shelfDecorId = shelfStock.value.id;
+  }
+
+  const savedDrawerMm = savedDrawerThicknessMm(design);
+  let drawerDecorId = materials.drawerDecorId;
+  if (drawerStockBacked && savedDrawerMm !== undefined && !materials.drawerDecorId) {
+    const drawerStock = resolveBoardStock(offered, decorId, savedDrawerMm, 'drawers');
+    if (drawerStock.ok === false) return drawerStock;
+    const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
+    if (drawerStock.value.thicknessMm < drawerRange.min || drawerStock.value.thicknessMm > drawerRange.max) {
+      return {
+        ok: false, reason: 'outside-range',
+        message: `drawerThickness ${drawerStock.value.thicknessMm} mm is outside ${drawerRange.min}–${drawerRange.max} mm`,
+      };
+    }
+    if (drawerStock.value.id !== carcass.id) drawerDecorId = drawerStock.value.id;
+  }
+
+  return { ok: true, value: { carcass, shelfDecorId, drawerDecorId } };
+}
+
 /**
  * Apply a new material choice in `zone` to a piece using the same stock-family and hardware-limit rules as
- * thickness assignment. When a carcass change also affects saved shelf or drawer thicknesses, every affected
- * board role is validated together before anything changes.
+ * thickness assignment. Any change that affects the carcass family (carcass edits or linked front edits)
+ * resolves and validates carcass, shelf and drawer stocks together before anything changes.
  */
 export function applyBoardMaterial<D extends EditorDesign>(
   design: D,
@@ -60,56 +132,17 @@ export function applyBoardMaterial<D extends EditorDesign>(
   const materials: ConfiguredMaterialsState = { ...resolveMaterials(design) };
 
   if (zone === 'carcass' && hasCarcass(design)) {
-    const targetCarcassMm = savedCarcassThicknessMm(design) ?? (isStockBacked(design) ? carcassThicknessMm(design) : chosen.thicknessMm);
-    const carcassStock = resolveBoardStock(offered, decorId, targetCarcassMm, 'carcass');
-    if (carcassStock.ok === false) return carcassStock;
-    const carcassRange = rangeForParameter({ boards: ['side', 'partition', 'top', 'base'], platform: BOARD_MM, unit: 'mm' }, design);
-    if (carcassStock.value.thicknessMm < carcassRange.min || carcassStock.value.thicknessMm > carcassRange.max) {
-      return {
-        ok: false, reason: 'outside-range',
-        message: `carcassThickness ${carcassStock.value.thicknessMm} mm is outside ${carcassRange.min}–${carcassRange.max} mm`,
-      };
-    }
-
-    const savedShelfMm = savedShelfThicknessMm(design);
-    let nextShelfId: string | undefined;
-    if (savedShelfMm !== undefined && savedShelfMm !== carcassStock.value.thicknessMm) {
-      const shelfStock = resolveBoardStock(offered, decorId, savedShelfMm, 'carcass');
-      if (shelfStock.ok === false) return shelfStock;
-      const shelfRange = rangeForParameter({ boards: ['shelf'], platform: BOARD_MM, unit: 'mm' }, design);
-      if (shelfStock.value.thicknessMm < shelfRange.min || shelfStock.value.thicknessMm > shelfRange.max) {
-        return {
-          ok: false, reason: 'outside-range',
-          message: `shelfThickness ${shelfStock.value.thicknessMm} mm is outside ${shelfRange.min}–${shelfRange.max} mm`,
-        };
-      }
-      nextShelfId = shelfStock.value.id;
-    }
-
-    const savedDrawerMm = savedDrawerThicknessMm(design);
-    let nextDrawerId = materials.drawerDecorId;
-    if (savedDrawerMm !== undefined && !materials.drawerDecorId) {
-      const drawerStock = resolveBoardStock(offered, decorId, savedDrawerMm, 'drawers');
-      if (drawerStock.ok === false) return drawerStock;
-      const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
-      if (drawerStock.value.thicknessMm < drawerRange.min || drawerStock.value.thicknessMm > drawerRange.max) {
-        return {
-          ok: false, reason: 'outside-range',
-          message: `drawerThickness ${drawerStock.value.thicknessMm} mm is outside ${drawerRange.min}–${drawerRange.max} mm`,
-        };
-      }
-      if (drawerStock.value.id !== carcassStock.value.id) nextDrawerId = drawerStock.value.id;
-    }
-
+    const resolved = resolveCarcassFamilyUpdate(design, decorId, chosen, materials, offered);
+    if (resolved.ok === false) return resolved;
+    const { carcass, shelfDecorId, drawerDecorId } = resolved.value;
     const linked = !!materials.linkedDecors;
-    const compatibleFront = chosen.allowedZones.includes('fronts');
-    materials.carcassDecorId = carcassStock.value.id;
-    if (nextShelfId) materials.shelfDecorId = nextShelfId;
+    materials.carcassDecorId = carcass.id;
+    if (shelfDecorId) materials.shelfDecorId = shelfDecorId;
     else delete materials.shelfDecorId;
-    if (nextDrawerId) materials.drawerDecorId = nextDrawerId;
+    if (drawerDecorId) materials.drawerDecorId = drawerDecorId;
     if (linked) {
-      if (compatibleFront && carcassStock.value.allowedZones.includes('fronts') && carcassStock.value.id === chosen.id) {
-        materials.frontDecorId = carcassStock.value.id;
+      if (chosen.allowedZones.includes('fronts') && carcass.allowedZones.includes('fronts') && carcass.id === chosen.id) {
+        materials.frontDecorId = carcass.id;
       } else {
         materials.linkedDecors = false;
       }
@@ -118,34 +151,38 @@ export function applyBoardMaterial<D extends EditorDesign>(
   }
 
   if (zone === 'drawers' && hasCarcass(design)) {
-    const targetDrawerMm = savedDrawerThicknessMm(design) ?? (isStockBacked(design) ? drawerThicknessMm(design) : chosen.thicknessMm);
-    const drawerStock = resolveBoardStock(offered, decorId, targetDrawerMm, 'drawers');
-    if (drawerStock.ok === false) return drawerStock;
-    const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
-    if (drawerStock.value.thicknessMm < drawerRange.min || drawerStock.value.thicknessMm > drawerRange.max) {
-      return {
-        ok: false, reason: 'outside-range',
-        message: `drawerThickness ${drawerStock.value.thicknessMm} mm is outside ${drawerRange.min}–${drawerRange.max} mm`,
-      };
+    if (hasStockBackedRole(design, 'drawer')) {
+      const targetDrawerMm = savedDrawerThicknessMm(design) ?? drawerThicknessMm(design);
+      const drawerStock = resolveBoardStock(offered, decorId, targetDrawerMm, 'drawers');
+      if (drawerStock.ok === false) return drawerStock;
+      const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
+      if (drawerStock.value.thicknessMm < drawerRange.min || drawerStock.value.thicknessMm > drawerRange.max) {
+        return {
+          ok: false, reason: 'outside-range',
+          message: `drawerThickness ${drawerStock.value.thicknessMm} mm is outside ${drawerRange.min}–${drawerRange.max} mm`,
+        };
+      }
+      materials.drawerDecorId = drawerStock.value.id;
+    } else {
+      materials.drawerDecorId = chosen.id;
     }
-    materials.drawerDecorId = drawerStock.value.id;
     return { ok: true, value: { ...design, materials } };
   }
 
-  // Other zones (fronts, worktop, backing, backsplash) keep their independent SKU selection.
+  // Other zones (fronts, worktop, backing, backsplash).
   const next: D = { ...design, materials };
   if (zone === 'fronts') {
     const linked = !!materials.linkedDecors;
     if (linked && chosen.allowedZones.includes('carcass') && hasCarcass(design)) {
-      const targetCarcassMm = savedCarcassThicknessMm(design) ?? (isStockBacked(design) ? carcassThicknessMm(design) : chosen.thicknessMm);
-      const carcassStock = resolveBoardStock(offered, decorId, targetCarcassMm, 'carcass');
-      if (carcassStock.ok === true && carcassStock.value.id === chosen.id) {
-        materials.carcassDecorId = chosen.id;
-        materials.frontDecorId = chosen.id;
-      } else {
-        materials.frontDecorId = chosen.id;
-        materials.linkedDecors = false;
-      }
+      const resolved = resolveCarcassFamilyUpdate(design, decorId, chosen, materials, offered);
+      if (resolved.ok === false) return resolved;
+      const { carcass, shelfDecorId, drawerDecorId } = resolved.value;
+      materials.carcassDecorId = carcass.id;
+      if (shelfDecorId) materials.shelfDecorId = shelfDecorId;
+      else delete materials.shelfDecorId;
+      if (drawerDecorId) materials.drawerDecorId = drawerDecorId;
+      materials.frontDecorId = chosen.id;
+      if (carcass.id !== chosen.id) materials.linkedDecors = false;
     } else {
       materials.frontDecorId = chosen.id;
       if (linked && materials.carcassDecorId !== chosen.id) materials.linkedDecors = false;

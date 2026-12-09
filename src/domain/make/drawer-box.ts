@@ -6,7 +6,7 @@ import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY, RUNNER_ENTRY } from '../hardware/ha
 import { resolveMaterials } from '../materials/configured-materials';
 import { backFaceOf } from '../wardrobe/carcass';
 import { DEFAULT_BOARD_MM } from './board-stock';
-import { drawerThicknessMm, isStockBacked, savedDrawerThicknessMm } from './board-values';
+import { drawerThicknessMm, hasStockBackedRole, savedDrawerThicknessMm } from './board-values';
 import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
@@ -85,7 +85,7 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
   for (const f of boards) {
     if (!drawerFront(f, piece)) continue;
     const hasDrawerStock = savedDrawerThicknessMm(design) !== undefined
-      || (isStockBacked(design) && !!design.materials?.drawerDecorId);
+      || (hasStockBackedRole(design, 'drawer') && !!design.materials?.drawerDecorId);
     const stock = hasDrawerStock ? drawerThicknessMm(design) / 10
       : isKitchen(design) ? DEFAULT_BOARD_MM / 10 : f.cut.thickness;
     const [cx, cy] = centre(f), { left, right } = uprightsAround(boards, cx, cy, h);

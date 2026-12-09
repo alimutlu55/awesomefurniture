@@ -67,6 +67,24 @@ function studioCatalog(overrides: {
             thicknessMm: 18, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm walnut',
             grain: 'vertical', colour: '#6e4e37', description: '18mm studio walnut',
           },
+          {
+            id: 'walnut-19', name: 'Studio Walnut 19mm', code: 'STD-WAL-ONLY19', supplier: 'Studio', surface: 'Matte',
+            category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+            thicknessMm: 19, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm walnut',
+            grain: 'vertical', colour: '#6e4e37', description: '19mm studio walnut (no 18mm sibling)',
+          },
+          {
+            id: 'ash-18', name: 'Studio Ash 18mm', code: 'STD-ASH', supplier: 'Studio', surface: 'Matte',
+            category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+            thicknessMm: 18, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm ash',
+            grain: 'vertical', colour: '#d7c4a3', description: '18mm studio ash',
+          },
+          {
+            id: 'ash-19', name: 'Studio Ash 19mm', code: 'STD-ASH', supplier: 'Studio', surface: 'Matte',
+            category: 'natural_veneer', construction: 'plywood', zones: ['carcass', 'fronts', 'drawers'],
+            thicknessMm: 19, edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm ash',
+            grain: 'vertical', colour: '#d7c4a3', description: '19mm studio ash',
+          },
         ],
         defaults: {
           carcass: {
@@ -286,7 +304,7 @@ test('reapplying carcass thickness preserves independent shelf stock and per-par
   assert.ok(reapplied);
   assert.equal(reapplied.construction?.panelThicknessMm, 19);
   assert.equal(reapplied.construction?.shelfThicknessMm, 18);
-  assert.equal(reapplied.construction?.stockBacked, true);
+  assert.deepEqual(reapplied.construction?.stockBacked, ['carcass', 'shelf']);
   assert.equal(reapplied.materials?.carcassDecorId, 'b:studio:oak-19');
   assert.equal(reapplied.materials?.shelfDecorId, 'b:studio:oak-18');
   assert.equal(reapplied.secs[0]![1]!.thicknessMm, 25);
@@ -299,22 +317,80 @@ test('reapplying carcass thickness preserves independent shelf stock and per-par
     null,
   );
   assert.equal(reason, 'missing-stock');
+
+  // Assigning shelf stock alone on a legacy 18 mm wardrobe only scopes stockBacked to 'shelf' and keeps its 18 mm back.
+  const legacy18: EditorDesign = {
+    ...createInitialDesign(),
+    materials: {
+      carcassDecorId: 'egger-h3170-st12', frontDecorId: 'egger-h3170-st12',
+      handleFinish: 'brushed_brass', internalAccessoryFinish: 'anodized_champagne', linkedDecors: true,
+    },
+    construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 18 },
+  };
+  const shelfOnly = parameter('shelfThickness').assign!(legacy18, 18, { materials: offered })!;
+  assert.deepEqual(shelfOnly.construction?.stockBacked, ['shelf']);
+  const [shelfOnlyPiece] = placePieces(alone(shelfOnly));
+  const shelfOnlyBack = pieceBoards(shelfOnlyPiece!, [shelfOnlyPiece!]).find(b => b.role === 'back')!;
+  near(shelfOnlyBack.cut.thickness, 1.8, 'shelf-only stockBacked leaves legacy 18 mm back unchanged');
 });
 
-test('material commands reject missing stock on a 19 mm carcass and leave the piece unchanged', () => {
-  const state = {
-    ...createEditorState(),
-    ...parameter('carcassThickness').assign!(createInitialDesign(), 19)!,
+test('linked front edits validate carcass and independent shelf families together and stay saveable', () => {
+  const catalog = studioCatalog();
+  const offered = catalog.collections.get('materials').offered.map(e => e.item);
+  const known = knownItems(catalog);
+  const linked19: EditorDesign = {
+    ...createInitialDesign(),
+    construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 19, shelfThicknessMm: 18, stockBacked: ['carcass', 'shelf'] },
+    materials: {
+      carcassDecorId: 'b:studio:oak-19', frontDecorId: 'b:studio:oak-19', shelfDecorId: 'b:studio:oak-18',
+      handleFinish: 'brushed_brass', internalAccessoryFinish: 'anodized_champagne', linkedDecors: true,
+    },
   };
-  const before = structuredClone(state);
-  const reports: string[] = [];
-  const commands = createDesignCommands(() => state, { report: msg => reports.push(msg) });
 
-  // Alpine White (egger-w1100-st9) is only offered in 18 mm on the public catalog, so both setDecor and setOwnDecor refuse it.
+  // A 19 mm front whose family has no 18 mm shelf is rejected so carcass and shelf never split across families.
+  const rejected = applyBoardMaterial(linked19, 'fronts', 'b:studio:walnut-19', offered);
+  assert.equal(rejected.ok, false);
+  if (rejected.ok === false) assert.equal(rejected.reason, 'missing-stock');
+
+  // A 19 mm front whose family also offers 18 mm shelves updates carcass, front and shelf together and saves cleanly.
+  const swapped = applyBoardMaterial(linked19, 'fronts', 'b:studio:ash-19', offered);
+  assert.equal(swapped.ok, true);
+  if (swapped.ok === true) {
+    assert.equal(swapped.value.materials?.carcassDecorId, 'b:studio:ash-19');
+    assert.equal(swapped.value.materials?.frontDecorId, 'b:studio:ash-19');
+    assert.equal(swapped.value.materials?.shelfDecorId, 'b:studio:ash-18');
+    assert.equal(swapped.value.materials?.linkedDecors, true);
+    const doc = sceneToProject(createProject('linked', 'Linked'), {
+      activeWardrobe: 1, nextWardrobeId: 2,
+      wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...swapped.value } }],
+    });
+    assert.doesNotThrow(() => deserializeProject(serializeProject(doc, known), known));
+  }
+});
+
+test('material commands preserve legacy numeric-only finish edits while rejecting missing stock on stock-backed pieces', () => {
+  // Legacy numeric-only 25 mm wardrobe (not stockBacked) still accepts Alpine White as before.
+  const legacy25 = {
+    ...createEditorState(),
+    ...parameter('carcassThickness').assign!(createInitialDesign(), 25)!,
+  };
+  const legacyCommands = createDesignCommands(() => legacy25);
+  assert.equal(legacyCommands.setOwnDecor('carcass', 'egger-w1100-st9'), true);
+  assert.equal(legacy25.materials?.carcassDecorId, 'egger-w1100-st9');
+  assert.equal(legacy25.construction?.panelThicknessMm, 25);
+
+  // Stock-backed 19 mm wardrobe refuses Alpine White (18 mm only) and leaves the piece unchanged.
+  const stockBacked19 = {
+    ...createEditorState(),
+    construction: { joints: 'confirmat' as const, back: 'nailed' as const, panelThicknessMm: 19, stockBacked: ['carcass' as const] },
+  };
+  const before = structuredClone(stockBacked19);
+  const reports: string[] = [];
+  const commands = createDesignCommands(() => stockBacked19, { report: msg => reports.push(msg) });
   assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.setDecor('carcass', 'egger-w1100-st9'), false);
-  assert.equal(state.materials?.carcassDecorId, before.materials?.carcassDecorId);
-  assert.equal(state.construction?.panelThicknessMm, 19);
+  assert.equal(stockBacked19.materials?.carcassDecorId, before.materials?.carcassDecorId);
+  assert.equal(stockBacked19.construction?.panelThicknessMm, 19);
   assert.ok(reports.some(msg => msg.includes('19 mm')));
 });
 
