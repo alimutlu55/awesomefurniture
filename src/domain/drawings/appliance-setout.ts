@@ -2,8 +2,7 @@ import type { Studio } from '../studio/studio';
 import { kitchenSpans, unitAxes, type KitchenSpan } from '../kitchen/kitchen-runs';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fitting, hasTrait } from '../wardrobe/fittings';
-import { PANEL } from '../wardrobe/catalog.js';
-import { interiorDepth } from '../wardrobe/carcass';
+import { interiorDepth, wardrobePanelThickness } from '../wardrobe/carcass';
 import { isKitchen } from '../furniture/furniture';
 import { mm, type DrawingIssue, type Item, type Table, note } from './drawing';
 import { local, plan } from './plan-symbols';
@@ -18,7 +17,8 @@ export interface ApplianceAllocation {
 export function applianceAllocations(p: PlacedPiece): ApplianceAllocation[] {
   if (!isKitchen(p.design) || p.fixture) return [];
   const geometry = createWardrobeGeometry(() => ({ ...p.design, sel: 0, item: -1, divider: -1, space: null }));
-  const out: ApplianceAllocation[] = []; let left = PANEL;
+  const stock = wardrobePanelThickness(p.design);
+  const out: ApplianceAllocation[] = []; let left = stock;
   geometry.widths().forEach((width, bay) => {
     geometry.computeLayout(bay).forEach((pos, index) => {
       const item = p.design.secs[bay]![index]!;
@@ -26,7 +26,7 @@ export function applianceAllocations(p: PlacedPiece): ApplianceAllocation[] {
       out.push({ reference: p.mark + '.' + (out.length + 1), name: fitting(item.k)!.zone.label ?? fitting(item.k)!.name,
         x: left + pos.off, y: pos.y0, width: pos.w, height: pos.y1 - pos.y0, depth: interiorDepth(p.design.d) });
     });
-    left += width + PANEL;
+    left += width + stock;
   });
   return out;
 }

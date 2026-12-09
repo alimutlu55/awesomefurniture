@@ -1,5 +1,5 @@
 import type { Sketch, SketchCell, SketchRect } from '../../domain/sketch/sketch';
-import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../domain/sketch/sketch-panels';
+import { addPanel, boardOf, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize, tidyFrame, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
@@ -116,8 +116,9 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     // keeps its text.
     if (markup !== popMarkup && !(pop.contains(focused()) && focused()?.tagName === 'INPUT')) { pop.innerHTML = markup; popMarkup = markup; }
     if (narrow()) { pop.style.left = pop.style.top = ''; return; }
+    const t = boardOf(drawing);
     const r: SketchRect = cell ? cell.rect : board!.axis === 'v'
-      ? { x0: board!.at - T / 2, x1: board!.at + T / 2, y0: board!.from, y1: board!.to } : { x0: board!.from, x1: board!.to, y0: board!.at - T / 2, y1: board!.at + T / 2 };
+      ? { x0: board!.at - t / 2, x1: board!.at + t / 2, y0: board!.from, y1: board!.to } : { x0: board!.from, x1: board!.to, y0: board!.at - t / 2, y1: board!.at + t / 2 };
     // Beside the piece, level with what is picked: never over the drawing, so the next space stays free to tap.
     const piece = seen.box ?? r, box = stage.getBoundingClientRect(), w = pop.offsetWidth || 260, h = pop.offsetHeight || 200;
     const right = view.toScreen(piece.x1, r.y1), left = view.toScreen(piece.x0, r.y1);
@@ -160,10 +161,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     let change = patch;
     const paired = patch.front === 'door' && !oneDoorFits(c.rect);
     if (paired) change = { ...patch, front: 'pair', hinge: undefined };
-    const h = c.rect.y1 - c.rect.y0, next = { ...c.cell, ...change }, range = fillRange(next.fill, h);
+    const t = boardOf(drawing), h = c.rect.y1 - c.rect.y0, next = { ...c.cell, ...change }, range = fillRange(next.fill, h, t);
     if (next.fill === 'shelves' || next.fill === 'drawers') {
       if (!range) { say(`This space is too low for ${next.fill}.`); return; }
-      next.count = Math.min(range[1], Math.max(range[0], next.count ?? defaultCount(next.fill, h) ?? range[0]));
+      next.count = Math.min(range[1], Math.max(range[0], next.count ?? defaultCount(next.fill, h, t) ?? range[0]));
     }
     const result = markSpace(drawing, c.rect, { ...change, ...(next.count !== undefined ? { count: next.count } : {}) });
     // A choice the space cannot take is not made: the reason is said instead (a rail too low, drawers too narrow).
@@ -205,7 +206,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     // board picks it either way.
     // A picked board's end, held, makes it longer or shorter.
     const board = picked.panel ? drawing.panels.find(x => x.id === picked.panel) : undefined;
-    const end = board && panelEndNear(board, p.x, p.y, reach(touch));
+    const end = board && panelEndNear(board, p.x, p.y, reach(touch), boardOf(drawing));
     if (board && end) { gesture = { kind: 'stretch', id: board.id, end, from: drawing, touch }; return; }
     const near = panelNear(drawing, p.x, p.y, hit(touch));
     gesture = near && near.id === picked.panel ? { kind: 'move', id: near.id, from: drawing, offset: (near.axis === 'v' ? p.x : p.y) - near.at, moved: false, touch }
@@ -320,7 +321,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     if (group) { catalog = { group, open: true }; renderCatalog(); return; }
     if (target.closest('[data-catalog-toggle]')) { catalog = { ...catalog, open: !catalog.open }; picked = {}; renderCatalog(); render(); return; }
     const template = sketchTemplate(target.closest<HTMLElement>('[data-sketch-template]')?.dataset.sketchTemplate ?? '');
-    if (template) { picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(drawingFromSketch(template.sketch)); view.fit(drawing, room()); render(); }
+    if (template) { picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(drawingFromSketch(template.sketch, { x: 0 }, drawing.boardThickness)); view.fit(drawing, room()); render(); }
   }
   function action(act: string) {
     if (act === 'close') return close();
@@ -328,7 +329,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     else if (act === 'redo' && future.length) { past.push(drawing); drawing = future.pop()!; notice = null; }
     else if (act === 'fronts') hideFronts = !hideFronts;
     else if (act === 'fit') view.fit(drawing, room());
-    else if (act === 'clear' && drawing.panels.length) { picked = {}; commit(emptyDrawing(drawing.d)); return; }
+    else if (act === 'clear' && drawing.panels.length) { picked = {}; commit(emptyDrawing(drawing.d, drawing.boardThickness)); return; }
     else if (act === 'build') return build();
     render();
   }
@@ -341,10 +342,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     if (!key) return;
     if (key === 'd') { commit({ ...drawing, d: value }); return; }
     if (!seen.sketch || !seen.box) return;
-    const resized = resizeFrame(seen.sketch, { [key]: value });
+    const resized = resizeFrame(seen.sketch, { [key]: value }, boardOf(drawing));
     if ('message' in resized) { say(resized.message); return; }
     picked = {};
-    commit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }));
+    commit(drawingFromSketch(resized.sketch, { x: seen.box.x0 }, drawing.boardThickness));
   });
   lifetime.listen(root, 'keydown', (e: Event) => {
     const ev = e as KeyboardEvent;

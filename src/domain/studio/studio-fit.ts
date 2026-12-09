@@ -4,7 +4,7 @@
  * room's ceiling elsewhere, as a fitted built-in does. The result is an ordinary wardrobe top profile, so
  * fittings, rendering, saving and Auto design treat it like any shaped wardrobe. Centimetres.
  */
-import { PANEL } from '../wardrobe/catalog.js';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { MAX_OUTER_HEIGHT, MAX_SLOPE_DEG, MIN_OUTER_HEIGHT, MIN_SEGMENT, shapeProblems } from '../wardrobe/shape/wardrobe-shape';
 import { weightsFor } from '../wardrobe/shape/shape-templates';
 import type { ShapePoint, WardrobeShape } from '../wardrobe/shape/wardrobe-shape';
@@ -19,8 +19,7 @@ export type CeilingFit = { readonly shape: WardrobeShape } | { readonly problem:
 /** Samples across the width (cm). Steps are placed on the safe side of a sample, so a top never rises
  * into the ceiling by more than this. */
 const STEP = .5;
-/** A step must leave room for its riser and a top panel beside it at each end. */
-const END = 2 * PANEL + MIN_SEGMENT;
+const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 const STEEP = Math.tan(MAX_SLOPE_DEG * Math.PI / 180) * STEP + .3;
 const round = (v: number) => Math.round(v * 10) / 10;
 
@@ -43,7 +42,7 @@ function clearHeights(studio: Studio, f: Placed): number[] {
 
 /** The wardrobe's top under the room's ceilings: a shape when a ceiling comes down over it, a problem
  * when it is too low there for any wardrobe, null when none does (it stays as it is). */
-export function ceilingTop(studio: Studio | undefined, f: Placed): CeilingFit | null {
+export function ceilingTop(studio: Studio | undefined, f: Placed, thickness = DEFAULT_THICKNESS): CeilingFit | null {
   if (!studio?.ceilings?.length) return null;
   const cap = Math.min(MAX_OUTER_HEIGHT, roomHeight(studio) - (f.y ?? 0));
   const ys = clearHeights(studio, f).map(y => Math.min(cap, y));
@@ -51,19 +50,21 @@ export function ceilingTop(studio: Studio | undefined, f: Placed): CeilingFit | 
   const lowest = Math.min(...ys);
   if (lowest < MIN_OUTER_HEIGHT) return { problem: 'The ceiling is too low here for a wardrobe. Move it where there is more height.' };
   const n = ys.length - 1, x = (i: number) => round(i * f.w / n);
+  // A step must leave room for its riser and a top panel beside it at each end.
+  const end = 2 * thickness + MIN_SEGMENT;
   // Steps too close to a side, or to each other, flatten to the lower height: the top must stay under the ceiling.
   const steps = () => ys.flatMap((y, i) => i < n && Math.abs(ys[i + 1]! - y) > STEEP ? [i] : []);
   const flatten = (i0: number, i1: number) => { const m = Math.min(...ys.slice(i0, i1 + 1)); for (let i = i0; i <= i1; i++) ys[i] = m; };
   for (let guard = 0; guard < 40; guard++) {
-    const list = steps(), near = list.find((s, k) => x(s) < END || x(s + 1) > f.w - END || (list[k + 1] !== undefined && x(list[k + 1]!) - x(s + 1) < MIN_SEGMENT + PANEL));
+    const list = steps(), near = list.find((s, k) => x(s) < end || x(s + 1) > f.w - end || (list[k + 1] !== undefined && x(list[k + 1]!) - x(s + 1) < MIN_SEGMENT + thickness));
     if (near === undefined) break;
     const k = list.indexOf(near), next = list[k + 1];
-    if (x(near) < END) flatten(0, near + 1);
-    else if (x(near + 1) > f.w - END) flatten(near, n);
+    if (x(near) < end) flatten(0, near + 1);
+    else if (x(near + 1) > f.w - end) flatten(near, n);
     else flatten(near, next! + 1);
   }
   const shape: WardrobeShape = { template: 'room', top: profile(ys, x) };
-  if (!shapeProblems(shape, f.w).length) return { shape };
+  if (!shapeProblems(shape, f.w, thickness).length) return { shape };
   // Whatever the ceiling's detail, a flat top at its lowest point always fits under it.
   return { shape: { template: 'room', top: [{ x: 0, y: round(lowest) }, { x: f.w, y: round(lowest) }] } };
 }
@@ -109,17 +110,17 @@ function simplify(ys: readonly number[], i0: number, i1: number): number[] {
  * step and each bend of the top, so every section has one simple top (a tall column, the part under a
  * landing, the part under the flight), and long stretches split evenly, about a metre each. At most
  * `maxN` sections, none narrower than 30 cm. */
-export function sectionsUnder(shape: WardrobeShape, w: number, maxN: number): { n: number; wt: number[] } {
+export function sectionsUnder(shape: WardrobeShape, w: number, maxN: number, thickness = DEFAULT_THICKNESS): { n: number; wt: number[] } {
   const bends = [...new Set(shape.top.slice(1, -1).map(p => p.x))];
   // A partition's left face: under a step its board continues the step's riser, under a bend it is centred.
   const steps = new Set(shape.top.flatMap((p, k, all) => k > 0 && Math.abs(all[k - 1]!.x - p.x) < 1e-6 ? [p.x] : []));
   const face = (x: number) => {
-    if (!steps.has(x)) return x - PANEL / 2;
+    if (!steps.has(x)) return x - thickness / 2;
     const k = shape.top.findIndex(p => p.x === x), down = shape.top[k]!.y > shape.top[k + 1]!.y;
-    return down ? x - PANEL : x;
+    return down ? x - thickness : x;
   };
-  let cuts = bends.map(face).filter(x => x > 30 + PANEL && x < w - 30 - 2 * PANEL);
-  cuts = cuts.filter((x, k) => k === 0 || x - cuts[k - 1]! >= 30 + PANEL);
+  let cuts = bends.map(face).filter(x => x > 30 + thickness && x < w - 30 - 2 * thickness);
+  cuts = cuts.filter((x, k) => k === 0 || x - cuts[k - 1]! >= 30 + thickness);
   const edges = [0, ...cuts, w], out: number[] = [];
   for (let k = 0; k < edges.length - 1; k++) {
     const span = edges[k + 1]! - edges[k]!, parts = Math.max(1, Math.round(span / 100));
@@ -127,5 +128,5 @@ export function sectionsUnder(shape: WardrobeShape, w: number, maxN: number): { 
     if (k < edges.length - 2) out.push(edges[k + 1]!);
   }
   const chosen = out.slice(0, Math.max(0, maxN - 1)).sort((a, b) => a - b);
-  return { n: chosen.length + 1, wt: weightsFor(w, chosen).concat(Array(6).fill(100)).slice(0, 6) };
+  return { n: chosen.length + 1, wt: weightsFor(w, chosen, thickness).concat(Array(6).fill(100)).slice(0, 6) };
 }

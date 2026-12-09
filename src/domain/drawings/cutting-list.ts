@@ -6,10 +6,14 @@ import { KITCHEN_PLINTH_SETBACK } from '../kitchen/kitchen-units';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import type { Board, BoardStock } from './cabinet-boards';
 import { makePlacedPiece } from '../make/make-parts';
+import { savedCarcassThicknessMm, wardrobePanelThickness, type PanelStockDesign } from '../make/board-values';
 import type { PlacedPiece } from './room-pieces';
 
 /** A kitchen run's plinth board thickness. Centimetres. */
 const PLINTH_BOARD = 1.6;
+/** Resolved kitchen plinth board thickness (cm): 16 mm for legacy unconfigured kitchens, else the carcass stock. */
+export const plinthBoardThickness = (d: PanelStockDesign) =>
+  d.materials || savedCarcassThicknessMm(d) !== undefined ? wardrobePanelThickness(d) : PLINTH_BOARD;
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
 const STOCK: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board' };
 
@@ -60,7 +64,8 @@ export function cuttingList(pieces: readonly PlacedPiece[]): Table[] {
       all.push({ mark: run, part: 'Backsplash', qty: 1, length: mm(s.length), width: mm(s.height), thick: mm(s.depth),
         material: decorCode(getDecor(materials.backsplashDecorId!)), edges: 'L2 W2', note: '600mm high; sealed edges and worktop joint' });
     } else {
-      all.push({ mark: run, part: 'Plinth', qty: 1, length: mm(s.length), width: mm(s.height), thick: mm(design.materials ? 1.8 : PLINTH_BOARD), material: 'Plinth ' + mm(design.materials ? 1.8 : PLINTH_BOARD) + ' · ' + fin,
+      const pt = plinthBoardThickness(design);
+      all.push({ mark: run, part: 'Plinth', qty: 1, length: mm(s.length), width: mm(s.height), thick: mm(pt), material: 'Plinth ' + mm(pt) + ' · ' + fin,
         edges: '—', note: 'set back ' + mm(KITCHEN_PLINTH_SETBACK) + ' from the fronts' });
     }
   }
