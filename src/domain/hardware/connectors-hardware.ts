@@ -353,6 +353,7 @@ export const NAIL_ENTRY: HardwareEntry = {
     clearanceMm: {},
     boardThicknessMm: { min: 3, max: 8, standard: [3, 6] },
     maxSpacingMm: 150,
+    minReachMm: 14,
   },
   drilling: [],
   fixings: [

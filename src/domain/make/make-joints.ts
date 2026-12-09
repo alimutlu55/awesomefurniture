@@ -111,6 +111,8 @@ const CONNECTOR_SPACING_CM = (CONFIRMAT_ENTRY.rules.maxSpacingMm ?? 300) / 10;
 const CONNECTOR_PITCH_CM = (CONFIRMAT_ENTRY.rules.pitchMm ?? 32) / 10;
 const CAM_LINE_CM = (CAM_ENTRY.rules.systemLineMm ?? 34) / 10;
 const NAIL_SPACING_CM = (NAIL_ENTRY.rules.maxSpacingMm ?? 150) / 10;
+/** A board takes nails only where it reaches this far past the back's face (the nail entry's rule). */
+const NAIL_MIN_REACH_CM = NAIL_ENTRY.rules.minReachMm! / 10;
 const NAIL_SIZE = NAIL_ENTRY.display.listLine.defaultSpec;
 /** A connector stays at least this far from the end of its joint when it steps aside, centimetres. */
 const CONNECTOR_END_CM = 1.6;
@@ -267,7 +269,7 @@ export function backFixing(boards: readonly Board[], construction: Construction)
         const y0=Math.min(...polygon.map(p=>p.y)),y1=Math.max(...polygon.map(p=>p.y));
         const z0=Math.max(back.z0,b.z0),z1=Math.min(back.z1,b.z1);
         if (z1-z0>1e-9) grooves.push({board:i,lo:[x0,y0,z0],hi:[x1,y1,z1],outline:polygon,kind:construction.back==='grooved'?'groove':'rebate'});
-        if (construction.back === 'grooved' || Math.abs(b.z0-back.z1)>1e-9 && z1-z0<=0 || b.z1-back.z1<1.4) return;
+        if (construction.back === 'grooved' || Math.abs(b.z0-back.z1)>1e-9 && z1-z0<=0 || b.z1-back.z1<NAIL_MIN_REACH_CM) return;
         const run = x1-x0 > y1-y0 ? 'x' : 'y', other=run==='x'?'y':'x', low=run==='x'?x0:y0, high=run==='x'?x1:y1;
         const count=Math.max(1,Math.ceil((high-low)/NAIL_SPACING_CM));
         for(let n=0;n<count;n++) {

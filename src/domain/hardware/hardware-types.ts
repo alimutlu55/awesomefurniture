@@ -1,11 +1,8 @@
 import type { ToolKey } from './tools';
 import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
 import type { OwnItemBuildContext } from '../catalog/collection-registry';
-/**
- * Domain hardware registry types.
- * Every dimension in a hardware entry is in millimetres (mm) and angles in degrees.
- * Pure data only: no DOM, no Three.js, no brand-locked templates.
- */
+/** Domain hardware registry types. Every dimension in a hardware entry is in millimetres (mm) and angles in degrees.
+ * Pure data only: no DOM, no Three.js, no brand-locked templates. */
 
 export type HardwareCategory =
   | 'rail'
@@ -189,6 +186,8 @@ export interface HardwareRulesSpec {
   /** The nearest a fitting may come to the end it is set in from, when it has to move from `edgeInsetMm`. */
   readonly minEdgeInsetMm?: number;
   readonly maxSpacingMm?: number;
+  /** How far a board must reach past the face of what is fixed to it to take the fixing (a nail through a back). */
+  readonly minReachMm?: number;
   readonly systemLineMm?: number;
   readonly pitchMm?: number;
   readonly exclusions?: readonly HardwareExclusionRule[];

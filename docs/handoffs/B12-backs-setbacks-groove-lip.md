@@ -302,7 +302,8 @@ a board with a SKU of another thickness:
   piece, as B11 did for the plinth.
 - **`BACK_JOINERY.engagement` (0.6):** add it to `fixed-constants.json` as `{ planned: "B26" }`, note "groove depth
   becomes the grooved method's parameter". Removing `BACK_REAR_LIP` turns it into a bare numeric export that the guard
-  will flag.
+  will flag. *As built:* the guard refuses any new `planned` entry, so `BACK_JOINERY` is module-private in
+  `back-construction.ts` instead; B26's text in `multi-tenant-tasks.md` names it there.
 
 ### 6. Kitchen units
 

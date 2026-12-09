@@ -1035,6 +1035,8 @@ apply to such a piece); otherwise 6 mm.
 - Known, not changed: the regular 3D frame (not depth-shaped) draws from `cabinetBoards`, so a grooved back is shown at
   z 0..back without its lip. A business backing default reaches a kitchen unit only where its carcass has a backing at
   that thickness (joinery's `egger-u708-st9` has none: `missing-stock`, 6 mm back kept).
+- The nail's reach is registry data: `NAIL_ENTRY.rules.minReachMm` (14) replaces the literal 1.4 in `make-joints.ts`
+  (a board takes nails only where it reaches that far past the back's face).
 - Covered by `parameter-backs.test.ts`, `parameter-backs-catalog.test.ts` and `back-readers-default.test.ts`.
 
 ### B13 Fronts: thickness, standoff, overlay, reveals, inner fronts

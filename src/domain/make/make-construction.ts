@@ -39,7 +39,8 @@ export interface Construction {
 export const DEFAULT_CONSTRUCTION: Construction = { joints: 'confirmat', back: 'nailed' };
 
 /** What the saved format accepts for the back and the setbacks, in whole millimetres: the platform ranges of the
- * parameters that set them (back-parameters.ts). A back reaches 40 mm because an old whole-piece stock sets it. */
+ * parameters that set them (back-parameters.ts). A back reaches 40 mm for a grooved back; the nail entry narrows a nailed
+ * back to 8 mm. An old whole-piece stock does not use this field: its back follows the carcass. */
 export const BACK_CONSTRUCTION_MM = {
   backThicknessMm: { min: 3, max: 40, step: 1 },
   backLipMm: { min: 4, max: 20, step: 1 },
