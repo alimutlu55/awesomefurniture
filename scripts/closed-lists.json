@@ -265,6 +265,11 @@
       "opens": "B21"
     }
   },
+  "src/domain/wardrobe/hinge-kinematics.ts": {
+    "HingeCranking": {
+      "platform": "Physical concealed-hinge overlay cranking geometries (full, half, inset)."
+    }
+  },
   "src/domain/wardrobe/hinges.ts": {
     "HingeKind": {
       "collection": "hinges",
@@ -331,6 +336,9 @@
     },
     "join": {
       "platform": "The geometry supplies a left or right side."
+    },
+    "size": {
+      "platform": "A handle spans either a numeric millimetre length or the full height of the door."
     },
     "reveal": {
       "collection": "front-reveals",

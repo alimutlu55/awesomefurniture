@@ -4,7 +4,7 @@ import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { leafKey as makeLeafKey } from '../../domain/wardrobe/front-styles';
 import { resolveMaterials, type HandleFinish } from '../../domain/materials/configured-materials';
-import { getDecor } from '../../domain/materials/decor-catalog';
+import { getDecor, knownDecors } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 
@@ -72,7 +72,7 @@ export function leafStylePopover(
   wrap.className = 'leaf-panel';
   wrap.dataset.leafStyle = leafKey;
 
-  const allGlazing = browseMaterials('fronts', '', 'glass');
+  const allGlazing = browseMaterials(knownDecors(), 'fronts', '', 'glass');
   const glassSkus = allGlazing.filter(s => !isMirrorSku(s));
   const mirrorSkus = allGlazing.filter(s => isMirrorSku(s));
   const defaultGlassId = glassSkus[0]?.id;
@@ -267,20 +267,20 @@ export function leafMaterialPopover(
 
     const renderBody = () => {
       if (!isSolid) {
-        const skus = browseMaterials('fronts', '', 'glass').filter(s => doorType === 'mirror' ? isMirrorSku(s) : !isMirrorSku(s));
+        const skus = browseMaterials(knownDecors(), 'fronts', '', 'glass').filter(s => doorType === 'mirror' ? isMirrorSku(s) : !isMirrorSku(s));
         const heading = doorType === 'mirror' ? 'Mirror finishes' : 'Glass finishes';
         const other = doorType === 'mirror' ? 'solid or glass' : 'solid or mirror';
         body.innerHTML = `<section class="mp-row"><div class="mp-rowhead"><h4>${heading}</h4></div>`
           + `<div class="mp-cards">${skus.map(cardHtml).join('')}</div></section>`
           + `<p class="door-style-note">Showing ${doorType} finishes for this door. Change door type in Style for ${other}.</p>`;
       } else if (query.trim()) {
-        const hits = browseMaterials('fronts', query.trim(), 'all').filter(s => s.category !== 'glass_mirror');
+        const hits = browseMaterials(knownDecors(), 'fronts', query.trim(), 'all').filter(s => s.category !== 'glass_mirror');
         body.innerHTML = hits.length
           ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
           : '<p class="door-style-note">No solid finishes match your search.</p>';
       } else {
         body.innerHTML = SOLID_ROW_ORDER.map(filter => {
-          const all = browseMaterials('fronts', '', filter);
+          const all = browseMaterials(knownDecors(), 'fronts', '', filter);
           if (!all.length) return '';
           const open = expanded.has(filter);
           const shown = open ? all : all.slice(0, ROW_PREVIEW);
@@ -340,13 +340,13 @@ export function drawerMaterialPopover(
 
     const renderBody = () => {
       if (query.trim()) {
-        const hits = browseMaterials('drawers', query.trim(), 'all');
+        const hits = browseMaterials(knownDecors(), 'drawers', query.trim(), 'all');
         body.innerHTML = hits.length
           ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
           : '<p class="door-style-note">No drawer finishes match your search.</p>';
       } else {
         body.innerHTML = SOLID_ROW_ORDER.map(filter => {
-          const all = browseMaterials('drawers', '', filter);
+          const all = browseMaterials(knownDecors(), 'drawers', '', filter);
           if (!all.length) return '';
           const open = expanded.has(filter);
           const shown = open ? all : all.slice(0, ROW_PREVIEW);

@@ -186,13 +186,13 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             mounted.position.set(at.x - (left ? area.x0 : area.x1), at.y, 0);
             pivot.add(mounted);
         }
-        const kind = resolveHinge(area, design, leafGlass(design, area)), kindKey = kind.key, angle = kind.angle * Math.PI / 180;
+        const kind = resolveHinge(area, design, leafGlass(design, area)), angle = kind.angle * Math.PI / 180;
         const dir: 1 | -1 = left ? 1 : -1;
         const edgeXFromLeft = left ? area.x0 : area.x1;
         const uprightFaceFromLeft = uprightFaces(area.bay, left, edgeXFromLeft);
         const hasUpright = Math.abs(uprightFaceFromLeft - edgeXFromLeft) <= stock + 2;
         const hingeCfg = hasUpright ? buildHingeConfig({
-            kind: kindKey, doorThicknessCm: t, revealCm: fit.reveal,
+            kind: kind.role, doorThicknessCm: t, revealCm: fit.reveal,
             uprightFaceX: uprightFaceFromLeft - design.w / 2,
             carcassFrontZ: design.d / 2,
             hingeEdgeX: hingeX, doorBackZ: pivot.position.z - t, dir,

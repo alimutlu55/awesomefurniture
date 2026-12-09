@@ -102,8 +102,8 @@ export function resolveHandle(materials: { handleKind?: string | undefined; hand
 
 /** Resolve a single door leaf's handle, merging any per-leaf override over the cabinet's default handle. */
 export function resolveLeafHandle(
-  materials: { handleKind?: HandleKind | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined,
-  override?: { readonly kind?: HandleKind | undefined; readonly size?: HandleSize | undefined; readonly finish?: HandleFinish | undefined } | undefined,
+  materials: { handleKind?: string | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined,
+  override?: { readonly kind?: string | undefined; readonly size?: HandleSize | undefined; readonly finish?: HandleFinish | undefined } | undefined,
 ) {
   if (!override) return resolveHandle(materials);
   const kind = override.kind ?? materials?.handleKind;

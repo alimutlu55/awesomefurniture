@@ -397,12 +397,18 @@
     "item": {
       "wide": [
         [
-          "replace",
-          "Replace"
+          "open-drawer",
+          "Open",
+          "Open or close this drawer"
         ],
         [
           "resize",
           "Size"
+        ],
+        [
+          "drawer-material",
+          "Material",
+          "Finish for this drawer"
         ],
         [
           "duplicate",
@@ -427,12 +433,18 @@
       ],
       "compact": [
         [
-          "replace",
-          "Replace"
+          "open-drawer",
+          "Open",
+          "Open or close this drawer"
         ],
         [
           "resize",
           "Size"
+        ],
+        [
+          "drawer-material",
+          "Material",
+          "Finish for this drawer"
         ],
         [
           "duplicate",
@@ -505,18 +517,34 @@
     "leaf": {
       "wide": [
         [
+          "leaf-open",
+          "Open",
+          "Open or close this door"
+        ],
+        [
           "leaf-hinge",
           "Hinge side",
           "Hang on the other side"
         ],
         [
-          "leaf-leaves",
-          "Doors",
-          "Shape this door"
+          "leaf-style",
+          "Style",
+          "Door style"
         ],
         [
           "leaf-handle",
-          "Handle"
+          "Handle",
+          "Handle for this door"
+        ],
+        [
+          "leaf-material",
+          "Material",
+          "Finish for this door"
+        ],
+        [
+          "leaf-leaves",
+          "Doors",
+          "Shape this door"
         ],
         [
           "leaf-facts",
@@ -534,18 +562,34 @@
       ],
       "compact": [
         [
+          "leaf-open",
+          "Open",
+          "Open or close this door"
+        ],
+        [
           "leaf-hinge",
           "Hinge side",
           "Hang on the other side"
         ],
         [
-          "leaf-leaves",
-          "Doors",
-          "Shape this door"
+          "leaf-style",
+          "Style",
+          "Door style"
         ],
         [
           "leaf-handle",
-          "Handle"
+          "Handle",
+          "Handle for this door"
+        ],
+        [
+          "leaf-material",
+          "Material",
+          "Finish for this door"
+        ],
+        [
+          "leaf-leaves",
+          "Doors",
+          "Shape this door"
         ],
         [
           "leaf-facts",
@@ -1161,10 +1205,6 @@
       [
         "leaves-0",
         "Take door off"
-      ],
-      [
-        "place-doors",
-        "Draw doors"
       ]
     ]
   },

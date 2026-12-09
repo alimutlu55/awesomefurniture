@@ -24,8 +24,6 @@
  *   linkage solver for the visible scissor/4-bar arms. It does not model exact stamped-steel
  *   link tolerances, soft-close cam forces, or ±2 mm post-install adjustment screw offsets.
  */
-import type { HingeKind } from './hinges';
-
 export type HingeCranking = 'full' | 'half' | 'inset';
 
 /**
@@ -62,7 +60,7 @@ export const DEFAULT_HINGE_SPEC: HingeGeometrySpec = Object.freeze({
 });
 
 export interface HingeKinematicsConfig {
-  readonly kind: HingeKind;
+  readonly kind: string;
   readonly cranking: HingeCranking;
   /** Door leaf thickness FD, mm. */
   readonly doorThicknessMm: number;
@@ -115,11 +113,11 @@ export interface HingeLinkagePose {
 
 const ss = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
-export const isZeroProtrusionKind = (kind: HingeKind): boolean =>
+export const isZeroProtrusionKind = (kind: string): boolean =>
   kind === 'zero' || kind === 'wide' || kind === 'widest';
 
 export interface HingeConfigInput {
-  readonly kind: HingeKind;
+  readonly kind: string;
   readonly doorThicknessCm: number;
   readonly revealCm: number;
   readonly uprightFaceX: number;

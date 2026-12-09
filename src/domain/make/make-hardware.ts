@@ -367,10 +367,10 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
     const f = frontOf(fronts, b);
     if (f?.opens === 'side' && !f.label) {
       const left = (f.hinge ?? 'left') === 'left', dir: 1 | -1 = left ? 1 : -1, edgeX = left ? b.x0 : b.x1;
-      const kindKey = hingeFor(f, piece.design, f.glass ?? false, piece.sides), kind = hingeOf(kindKey), angle = kind.angle * Math.PI / 180;
+      const kind = resolveHinge(f, piece.design, f.glass ?? false, piece.sides), angle = kind.angle * Math.PI / 180;
       const { left: upL, right: upR } = uprightsAround(boards, left ? edgeX + 3 : edgeX - 3, b.y0 + 10, piece.design.h), post = left ? upL : upR;
       const hinge = post ? buildHingeConfig({
-        kind: kindKey, doorThicknessCm: b.z1 - b.z0, revealCm: reveal,
+        kind: kind.role, doorThicknessCm: b.z1 - b.z0, revealCm: reveal,
         uprightFaceX: left ? post.b.x1 : post.b.x0, carcassFrontZ: post.b.z1,
         hingeEdgeX: edgeX, doorBackZ: b.z0, dir, cupFromEdgeMm: kind.cup?.fromEdge ?? null,
         plateSetbackMm: kind.plate.line, maxAngleRad: angle,

@@ -2,7 +2,8 @@ import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
 import { doorOver, layDoors, type DoorLayoutId } from '../../domain/wardrobe/door-plans';
-import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, resolveFronts, withFrontOverlay, withFrontSettings, withFrontStyle, type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
+import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
+    type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
 
 type Ports = {

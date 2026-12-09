@@ -391,8 +391,7 @@ export function createMakeView(ports: MakeViewPorts) {
     panel, { attributes: true, attributeFilter: ['class'] });
   bindMakeInput({ dom, lifetime, resources, app, panel, st, player, studio, showFilm, studioAction, select, step, leaveStudio, close, historyChanged, construct,
     note: n => ports.note?.(n), film: filmFacts });
-  // Changing between Studio and Furniture leaves Make.
-  listen(dom.$('#view-modes'), 'click', () => close('view_mode'), true);
+  listen(dom.$('#view-modes'), 'click', () => close('view_mode'), true); // Changing between Studio and Furniture leaves Make.
   lifetime.cleanup(onLengthUnitChange(() => { st.marks = ''; renderPanel(); }));
   lifetime.cleanup(onLanguageChange(() => { st.marks = ''; }));
   lifetime.cleanup(() => { close(); make3d.dispose(); overlay.remove(); panel.remove(); studio.root?.remove(); });
