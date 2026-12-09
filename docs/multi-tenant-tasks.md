@@ -259,7 +259,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
-| B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | — |
+| B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Handoff ready |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | — |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | — |
@@ -877,15 +877,13 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 
 **Size** L · **Depends on** B08 (B10 is merged into this task)
 
+**Handoff** [B09 board thickness everywhere else](handoffs/B09-board-thickness-everywhere.md).
+
 **Do.** A mechanical move once B08 has the source. One commit per layer, so each is reviewed on its own.
-- Domain and application: migrate the remaining `PANEL` readers in `src/domain/drawings/`, `src/domain/make/`, `src/domain/sketch/`,
-  `src/domain/studio/`, `src/application/` (commands, projects, spec) and `src/infrastructure/serialization/`.
-  `plinthAndBase` in `drawings/construction-details.ts` (its `frontThickness = PANEL` default) takes the piece's values.
-- Presentation: move `PANEL` out of `src/presentation/` (viewport builders, dimensions, overlays, resize, door spaces,
-  the marketing page's preview). Remove `PANEL` from `wardrobe/catalog.js` once only the planner reads it (B17 removes
-  the last reader).
-- `constantUses` lists every file and count (about 78 uses here: drawings 10, sketch 10, studio 6, make 2, application
-  13, serialization 1, viewport 20, editor 17, marketing 2).
+- Domain and application: migrate the remaining `PANEL` readers (and `PANEL as T` aliases, `SKETCH_BOARD = PANEL`, and literal `1.8` board thicknesses) in `src/domain/make/`, `src/domain/wardrobe/`, `src/domain/geometry/`, `src/domain/kitchen/`, `src/domain/engine/`, `src/domain/drawings/`, `src/domain/sketch/`, `src/domain/studio/`, `src/application/` (commands, projects, spec), and `src/infrastructure/serialization/`.
+  `plinthAndBase` and the other details in `drawings/construction-details.ts` take the piece's values.
+- Presentation: move `PANEL` out of `src/presentation/` (viewport builders, dimensions, overlays, resize, Sketch, editor gestures/guides, and the marketing page's preview). Keep `PANEL` in `wardrobe/catalog.js` for `src/domain/planner/*` only until B17 removes the planner's reads and refreshes `wardrobe-planner.js`'s hash.
+- Tighten `scripts/architecture/constant-uses.mjs` so aliased imports (`import { PANEL as T }`) are counted too. `constantUses` lists 50 non-planner files (113 lines) plus 4 aliased files at `b2c9a22e`.
 
 **Acceptance criteria.**
 - [ ] `PANEL` ratchet is zero everywhere but the planner.
