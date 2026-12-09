@@ -181,6 +181,22 @@
           "cupRimMm": 5,
           "boardMinMm": 16,
           "boardMaxMm": 22
+        },
+        {
+          "id": "thick-23",
+          "name": "Atelier thick door 95°",
+          "code": "ADB-H95T",
+          "supplier": "Atelier du Bois",
+          "picture": "asset:hardware/hinge-110.webp",
+          "role": "thick",
+          "angleDeg": 95,
+          "loadKg": 6,
+          "softClose": "yes",
+          "cupDiameterMm": 35,
+          "cupDepthMm": 15,
+          "cupRimMm": 5,
+          "boardMinMm": 23,
+          "boardMaxMm": 28
         }
       ],
       "defaults": {

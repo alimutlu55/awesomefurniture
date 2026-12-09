@@ -1064,14 +1064,65 @@ takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry a
   readers, and two are bugs to fix first.
 
 **Acceptance criteria.**
-- [ ] Ratchet zero for `DOOR`; no `planned:B13` entry is left (B49's constants are retargeted to B49).
-- [ ] 22 mm inset fronts with 2 mm reveals on a wardrobe: door sizes, hinge choice, drawings and Make follow and pass
+- [x] Ratchet zero for `DOOR`; no `planned:B13` entry is left (B49's constants are retargeted to B49).
+- [x] 22 mm inset fronts with 2 mm reveals on a wardrobe: door sizes, hinge choice, drawings and Make follow and pass
       the live check, with a nailed 6 mm back.
-- [ ] A 26 mm door hangs on the thick-door hinge; a business's own thick-door hinge sets its own threshold.
-- [ ] Default pieces unchanged by test; a stamped joinery kitchen gets its 22 mm front stock.
+- [x] A 26 mm door hangs on the thick-door hinge; a business's own thick-door hinge sets its own threshold.
+- [x] Default pieces unchanged by test; a stamped joinery kitchen gets its 22 mm front stock.
 
 **Verify.** `hinge-choice.test.ts`, `door-geometry.test.ts`, `door-styles-3d.test.ts`, `buildability.test.ts`, new
 `parameter-fronts.test.ts`.
+
+**As built.**
+- `src/domain/wardrobe/front-values.ts` (a leaf, in `constructionFiles`): `savedFrontThickness` (none on a legacy
+  whole-piece stock), `frontThicknessFallback` (kitchen: the front decor, else 18 mm; legacy: the carcass; another piece
+  with materials: the front decor unless glass doors over a wooden front; else the hinge's 16 mm), `frontThicknessOf`,
+  `doorStandoff` (the hinge's 12 mm standoff and 3 mm bumper, module-private) and `FRONT_THICKNESS_CM`, the parameter's
+  platform range (0.4–5 cm, classified `parameter: frontThickness`). `DOOR` is gone from the code and the ratchet (99 to 97
+  older entries); the home page's door study reads `frontThicknessOf({})`, still 16 mm.
+- `FRONT_THICKNESS` (`kitchen-parameters.ts`) applies to kitchen units as before and to wardrobes and storage pieces with a
+  carcass that are not a legacy whole-piece stock; it refuses the latter with `does-not-fit`. With offered materials it
+  resolves the front material's stock (`resolveBoardStock`, zone `fronts`) and adds `'front'` to `stockBacked`
+  (`withFrontStock`, `make/front-stock.ts`); without them it sets the thickness and drops the role when the front material
+  is no longer that thickness. `setKitchenConstruction` passes the offered materials when the role is set and reports a
+  `missing-stock` refusal. Choosing a front finish on a piece with the role (`keepFrontStock`, both the linked and the
+  unlinked path of `applyBoardMaterial`) moves the thickness within `frontThicknessRange`, refuses outside it with the
+  limit, and drops the role for glass. The codec refuses a `'front'` role whose front material is not a `fronts` material
+  at the saved thickness. The cutting list names a door or front of another thickness than its material by its cut alone.
+- `leafThickness`: glass leaves as before, a legacy stock's carcass, a leaf's own decor, else `frontThicknessOf`.
+- Hinge choice: the platform `thick` variant has `boardThicknessMm: { min: 26, max: 28 }`; `HINGE_RULES` gains
+  `thick` / slot `thick-doors` after glass, applying from the piece's thick-door hinge's minimum (`thickDoorFromMm`).
+  `HingeLeaf.decorId` and the wider `HingeDesign` let it read the leaf's thickness. `pieceHardwareLimits` joins a leaf's
+  thinner hinge to the thick-door hinge where their ranges meet (`hingesByThickness`): two records, one bounding below and
+  one above, so the platform range stays 1.6–2.8 cm (upper limit now named "Thick-door hinge, 95°") and a 26 mm door does
+  not shut the way back. Where they do not meet (joinery's blum-110 at 16–22 mm against the platform's 26), the range is
+  the side the leaf stands on now.
+- Joinery fixture: `frontThickness.defaults.wardrobe: 1.8`, an own `oak-22` (fronts only, 22 mm), kitchen fronts default to
+  `b:joinery:oak` (stamped to `oak-22` at 2.2), and an own thick-door hinge `thick-23` (23–28 mm, offered without a
+  default) to test D7's own threshold.
+- Covered by `parameter-fronts.test.ts` and `parameter-fronts-catalog.test.ts`.
+- Behaviour changes, measured:
+  - `doorThickness` of a kitchen unit reads its saved value (2.2, was 1.8), and of a kitchen unit without materials 1.8
+    (was 1.6). Drawings and Make of all 22 kitchen presets are byte-identical in both cases.
+  - A wardrobe saved with `frontThickness` (older files; the 3D view already drew it) now cuts, draws and makes its doors at
+    that thickness.
+  - A legacy whole-piece wardrobe with a 26–28 mm carcass hangs its doors on the thick-door hinge, which it buys; at 30 mm
+    the live check's finding names that hinge ("Thick-door hinge, 95° takes up to 28 mm board").
+  - The cutting list labels a door or front whose material is another thickness by its cut alone (e.g. a kitchen at a
+    saved 22 mm over an 18 mm decor: "Front 22", was "Front 22 · <code>").
+  - Default pieces: drawings and Make of the default wardrobe, the editor's start piece and every kitchen preset are
+    identical before and after (compared at each commit).
+- Deviations from the handoff:
+  - `kitchenFrontThickness` stays as a one-line wrapper, `frontThicknessOf({ ...d, product: 'kitchen' })`: its corner and
+    run callers hold a unit's state typed without `product`, and a bare `frontThicknessOf` would give such a state the
+    wardrobe fallback.
+  - `hinges.ts` reads `frontThicknessOf` and the leaf's decor directly: `door-layout` reaches `hinges.ts` through
+    `sliding-doors` and `front-styles`.
+  - The front stock helpers live in `make/front-stock.ts`: `board-stock-selection.ts` would pass its 400-line limit.
+  - `board-finish-command.ts` needed no new line: `isStockBacked` already sends a piece with any stock role, `'front'`
+    included, through `applyBoardMaterial`.
+  - The piece's range needed the joined hinge records above: with the thick-door hinge picked by thickness, the range of
+    a 26 mm door would otherwise have been the thick hinge's 26–28 mm alone.
 
 ### B49 Fronts: reveals, inner fronts and handle height
 

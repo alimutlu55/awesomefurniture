@@ -207,6 +207,17 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   step. A nailed back stops at the nail's 8 mm (`limitedBy.max: 'nail'`); a thicker back needs the grooved method, chosen
   in Make. A grooved back stands `backGrooveLip` in from the rear, and the base and partitions run to the rear, grooved
   for it. Drawer bottoms stay 6 mm and never take an 8 mm backing's label.
+- **Fronts and hinge choice (B13).** `frontThickness` (centimetres, saved on the piece as before) applies to every piece
+  with fronts: kitchen units (not end panels) and wardrobes and storage pieces with a carcass (not an old whole-piece
+  stock, whose doors follow its carcass). It is read through `src/domain/wardrobe/front-values.ts` (`frontThicknessOf`,
+  `doorStandoff`), its fallback today's answer per kind. It is the front material's stock (D4): with offered materials,
+  assigning it picks the front material of the same board at that thickness (`resolveBoardStock` in the `fronts` zone) and
+  adds the `'front'` stock role (`withFrontStock`, `src/domain/make/front-stock.ts`), or skips with `missing-stock`; the
+  codec refuses a `'front'` role whose front material is not that thickness. Choosing a front finish on a piece with the
+  role moves the thickness with it within the hinges' range; glass drops the role. Without the role the kitchen Size field
+  sets the thickness alone, as before. A door at least as thick as the piece's thick-door hinge takes hangs on it
+  (`HINGE_RULES`, slot `thick-doors`): 26 mm on the platform's, the minimum of a business's own thick-door hinge otherwise.
+  A business whose range starts above 1.6 cm gives wardrobes a default, as a new wardrobe without materials starts there.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

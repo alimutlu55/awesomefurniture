@@ -52,11 +52,33 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
 - A chosen door's **Doors** menu: 1 or 2 leaves; **Separate doors** (on a door over several spaces: one per space again,
   in the door's look); **Take door off**; **Draw doors**.
 
+## Thickness and hinges
+
+- **How thick a door is** (`src/domain/wardrobe/front-values.ts`, B13): the piece's `frontThickness` (centimetres, saved on
+  the piece) is the thickness of every front without its own decor: doors, drawer fronts and flaps, on wardrobes, storage
+  pieces and kitchen units. Unsaved, it is the front material's thickness (18 mm on a kitchen unit without materials; 16 mm,
+  the hinge's thinnest door, on a piece without materials). A leaf with its own decor takes that decor's thickness; glass
+  keeps the glass's; an old piece saved with a whole-piece board stock keeps doors at its carcass thickness and has no
+  setting. `leafThickness` and `doorThickness` in `door-layout.ts` read it.
+- **Where it stands**: a closed door's middle stands `doorStandoff` in front of the carcass: the hinge's 12 mm, or half
+  the door and the 3 mm bumper gap for a door thicker than 18 mm; an inset door half its thickness behind the front edge.
+  These are the hinge's clearances (`HINGE_ENTRY.rules.clearanceMm`), not a setting.
+- **Front stock**: with a business's materials the thickness is the front material's stock: setting it picks the same board
+  at that thickness and marks the fronts stock-backed (`'front'` in `construction.stockBacked`, `make/front-stock.ts`).
+  Choosing a front finish then moves the thickness with it within the hinges' range, or is refused with the limit;
+  glass drops the mark.
+- **Which hinge** (`HINGE_RULES` in `hinges.ts`, first match): beside a blind corner, glass or mirror (clamped), a door at
+  least as thick as the piece's thick-door hinge takes (26 mm on the platform's; a business's own thick-door hinge sets its
+  own), pull-outs behind, against a wall or neighbour, else standard. Each rule is a slot of the `hinges` collection
+  (`thick-doors` for the thick-door rule). The range a piece's fronts may take joins the hinge a leaf takes on a thinner door
+  to the thick-door hinge's, where the two meet (`pieceHardwareLimits`): 16–28 mm on the platform.
+
 ## Tests
 
 `tests/architecture/door-shaping.test.ts` (joins, separate, take off, put on, saving, limits, buildability in every joint
 system), `door-plans.test.ts` (layouts offered and hung, tall pieces, drags over doors, buildability), `front-commands.test.ts`, `contextual-actions.test.cjs`; in the browser `scripts/check-door-shaping.cjs`
-(1440×900 mouse, 375×812 touch).
+(1440×900 mouse, 375×812 touch). Thickness and hinge choice: `parameter-fronts.test.ts` and, with a business's catalog,
+`parameter-fronts-catalog.test.ts`; `hinge-choice.test.ts`, `door-geometry.test.ts`.
 
 ## Known limits
 
