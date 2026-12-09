@@ -5,7 +5,7 @@ const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
 const toilet=fixturePiece({id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Auto design and Sketch (redrawing from the front) are available for wardrobes, but not kitchen cabinets.
 const FURNITURE_TOOLS=['add-item','resize','make','drawings','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','sketch','make','drawings','more']],['kitchen',FURNITURE_TOOLS],['item',['replace','resize','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
+for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','sketch','make','drawings','more']],['kitchen',FURNITURE_TOOLS],['item',['open-drawer','resize','drawer-material','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
 test('compact wardrobe keeps Sketch and Drawings visible and puts Auto design first in More',()=>{
@@ -21,12 +21,12 @@ test('Make holds the toolbar while it is open: Done first, then its own tools; V
  assert.deepEqual(makeViewActions.map(([key])=>key),['view-iso','view-front','view-side','view-top','look-lines','look-material','look-xray','make-open','make-numbers','make-apart']);
 });
 test('selected furniture offers Add directly',()=>{for(const kind of ['wardrobe','kitchen'])assert.ok(contextualActions(kind).some(action=>action[0]==='add-item'&&action[1]==='Add'));});
-test('every kind of furniture has Finish, Doors & handles and Open all in More alongside duplicate, reset and remove',()=>{
- for(const [kind,more] of Object.entries(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['fronts','handles','open-doors','duplicate','reset','remove'],kind);
+test('every kind of furniture has Finish and Doors & handles in More alongside duplicate, reset and remove (no Open all)',()=>{
+ for(const [kind,more] of Object.entries(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['fronts','handles','duplicate','reset','remove'],kind);
  assert.deepEqual(wardrobeMoreActions,furnitureMoreActions.wardrobe);
 });
 test('no toolbar offers Move: furniture, an item or a divider is dragged where it goes',()=>{for(const s of ['wardrobe','kitchen','item','divider'])assert.ok(!contextualActions(s).some(([key])=>key==='move'),s);});
-test('item More exposes its storage purpose; Replace is a tool',()=>assert.deepEqual(itemMoreActions,[['open-drawer','Open drawer'],['stores','Stores']]));
+test('item More exposes its storage purpose only (Open drawer is promoted to primary bar)',()=>assert.deepEqual(itemMoreActions,[['stores','Stores']]));
 const {wallMoreActions,studioMoreActions,fieldActions}=require('../src/domain/wardrobe/contextual-actions.js');
 test('a selected wall offers Add, Size, Paint/Finish directly with Split and Remove in More',()=>{
  assert.deepEqual(contextualActions('wall').map(([key])=>key),['new','wall-size','wall-paint','more','undo','redo']);
@@ -45,15 +45,15 @@ test('every editable selection has exactly one Size entry and no separate Shape 
   assert.ok(!actions.some(([,label])=>label==='Shape'),selection);
  }
 });
-test('a chosen door leaf offers its hinge side, its door\'s shape and the handle; Doors lists one to MAX_LEAVES leaves, the joins, Separate and No door',()=>{
+test('a chosen door leaf offers its own Open, Hinge side, Style, Handle, Material, Doors and Details; Doors lists one to MAX_LEAVES, Separate and Take door off',()=>{
  const {leafCountActions}=require('../src/domain/wardrobe/contextual-actions.js');
  const {MAX_LEAVES}=require('../src/domain/wardrobe/front-styles');
- assert.deepEqual(contextualActions('leaf').map(([key])=>key),['leaf-hinge','leaf-leaves','leaf-handle','leaf-facts','undo','redo']);
+ assert.deepEqual(contextualActions('leaf').map(([key])=>key),['leaf-open','leaf-hinge','leaf-style','leaf-handle','leaf-material','leaf-leaves','leaf-facts','undo','redo']);
  assert.ok(fieldActions.includes('leaf-facts'),'Details opens the door\'s facts in the toolbar\'s own popover');
  assert.deepEqual(leafCountActions.map(([key])=>key),[...Array.from({length:MAX_LEAVES},(_,n)=>'leaves-'+(n+1)),
-  'leaf-separate','leaves-0','place-doors']);
+  'leaf-separate','leaves-0']);
  assert.deepEqual(leafCountActions.slice(0,MAX_LEAVES).map(([,label])=>label),['1 door','2 doors']);
- assert.equal(leafCountActions.at(-2)[1],'Take door off');
+ assert.equal(leafCountActions.at(-1)[1],'Take door off');
 });
 
 test('Studio pieces expose exactly the tools their capabilities support',()=>{

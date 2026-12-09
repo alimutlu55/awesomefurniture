@@ -6,9 +6,14 @@ import { defaultMaterials, resolveMaterials } from '../materials/configured-mate
 import { fitsStock } from '../make/stock-sheet';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { PANEL } from '../wardrobe/catalog.js';
-import { backFaceOf, besideInnerFrontDepth, fittingDepth, innerFront, partitionDepth, plinthOf, wardrobeBackThickness, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import {
+  backFaceOf, besideInnerFrontDepth, boardDepth, fittingDepth, innerFront, partitionDepth,
+  partitionSetbackFor, plinthOf, wardrobeBackThickness, wardrobeItemThickness,
+  wardrobePanelThickness, wardrobeShelfThickness,
+} from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
 import { doorFit, doorTop, frontInside, leafThickness, partitionInside } from '../wardrobe/door-layout';
+import { drawerHingeSpacers } from '../wardrobe/hinge-spacers';
 import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
@@ -147,8 +152,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (i < widths.length - 1) {
       // A partition a split base or top stops at runs through it: down to the base's underside, up to the top's face.
       const line = bayL + sw + stock / 2, from = near(baseSeams, line) ? lift : iy, through = topSeams.get(Math.round(line * 100));
-      // Behind sliding doors a partition stops behind their tracks, so the leaves run past it (door-layout.ts).
-      const between = partitionDepth(d, partitionInside(design), back);
+      // Behind sliding doors a partition stops behind their tracks; behind hinged/glass doors it runs flush to the front.
+      const between = boardDepth(d, partitionSetbackFor(design) + partitionInside(design), back);
       const standing = upright('Partition', 'carcass', design, bayL + sw, bayL + sw + stock, from, between.z0, between.z1, 'L1');
       out.push(through === undefined ? standing : board('Partition', 'carcass', { x0: standing.x0, x1: standing.x1, y0: from, y1: through, z0: between.z0, z1: between.z1 }, 'L1', 'y'));
     }
@@ -165,6 +170,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       const rects = geometry.sectionDividers(i).map(q => ({ ...geometry.dividerRect(q), orientation: q.orientation })), shared = sectionDividerBoards(rects, iy);
       const panels = fittingPanels(lay.map((q, j) => ({ ...q, k: items[j]!.k, thickness: wardrobeShelfThickness(design, items[j]) })), iy,
         (x0, x1) => iy + geometry.ceilingTop(i, x0, x1), shared, sectionUprights(sw, rects, iy), shelfThickness);
+      const bayPulloutSpans: [number, number][] = panels.flatMap((p, j) =>
+        fitting(items[j]!.k)?.innerFront ? [[p.front.y0, p.front.y1] as [number, number]] : [],
+      );
       panels.forEach((p, j) => {
         const it = items[j]!, pos = lay[j]!, frontStock = wardrobeItemThickness(design, it), front = fitting(it.k)?.innerFront ? innerFront(d, p.front.y0, p.front.y1 - p.front.y0, inside, frontStock) : null;
         // The boards over and under a drawer stop behind its front (carcass.ts).
@@ -173,7 +181,10 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
         // The side a drawer stack's runners are screwed to where it has no upright (shared-board-spans.ts).
         for (const s of p.side) out.push(board('Divider', 'carcass', { x0: bayL + s.x0, x1: bayL + s.x1, y0: s.y0, y1: s.y1, z0: deck.z0, z1: deck.z1 }, 'L1', 'y'));
         if (front) {
-          const extent = { x0: bayL + pos.off + .2, x1: bayL + pos.off + pos.w - .2, y0: front.y0, y1: front.y1, z0: front.z0, z1: front.z1 };
+          const sp = drawerHingeSpacers(design, widths, i, bayL + pos.off, bayL + pos.off + pos.w, front.y0, front.y1, bayPulloutSpans);
+          if (sp.left > 0) out.push(board('Hinge spacer', 'carcass', { x0: bayL + pos.off, x1: bayL + pos.off + sp.left, y0: front.y0, y1: front.y1, z0: deck.z0, z1: front.z0 }, 'L1', 'y'));
+          if (sp.right > 0) out.push(board('Hinge spacer', 'carcass', { x0: bayL + pos.off + pos.w - sp.right, x1: bayL + pos.off + pos.w, y0: front.y0, y1: front.y1, z0: deck.z0, z1: front.z0 }, 'L1', 'y'));
+          const extent = { x0: bayL + pos.off + sp.left + .2, x1: bayL + pos.off + pos.w - sp.right - .2, y0: front.y0, y1: front.y1, z0: front.z0, z1: front.z1 };
           out.push(board('Drawer front', 'front', extent, 'L2 W2', 'y', { kind: it.k, ...(it.f ? { decorId: defaultMaterials(it.f).frontDecorId } : {}),
             ...(innerFrontBehindDoor(design, it) ? { note: 'finger grip' } : {}) }));
         }

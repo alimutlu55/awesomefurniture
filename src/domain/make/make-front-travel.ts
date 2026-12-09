@@ -1,6 +1,7 @@
 import type { Obstacle } from '../drawings/plan-clearances';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../wardrobe/front-travel';
+import { hingeFixedBox } from '../wardrobe/hinge-kinematics';
 import type { Motion } from './make-hardware';
 import type { MakePiece } from './make-parts';
 
@@ -24,6 +25,11 @@ export function makeFrontTravel(piece: MakePiece, room: readonly Obstacle[],
     }
     return index;
   });
+  for (const f of piece.fittings) {
+    if (f.kind !== 'hinge') continue;
+    const m = piece.motions[f.boards[0] ?? -1];
+    if (m?.kind === 'swing' && m.hinge) still.push(hingeFixedBox(m.hinge, m.dir, f.at[1]));
+  }
   const path = solveFrontTravel(parts, frontSolids(still, pose), room, parts.map(() => 1));
   return (progress: number) => {
     const travel = path(progress);

@@ -158,9 +158,9 @@
    within half so the piece stays in view. A drag follows the finger up to that height and rises over the top pills
    (mode switcher 41), below menus and dialogs (60+); the keyboard layout is shared. */
 @media (max-width:900px) {
- #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"]) { --finish-sheet-full:calc(100% - var(--safe-top) - 8px); }
- #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"])[data-sheet-position="expanded"] { height:var(--finish-sheet-full); max-height:var(--finish-sheet-full); z-index:42; }
- #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"])[data-sheet-dragging] { max-height:var(--finish-sheet-full); z-index:42; }
+ #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"],[data-context-section="leaf-material"],[data-context-section="leaf-handle"],[data-context-section="drawer-material"]) { --finish-sheet-full:calc(100% - var(--safe-top) - 8px); }
+ #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"],[data-context-section="leaf-material"],[data-context-section="leaf-handle"],[data-context-section="drawer-material"])[data-sheet-position="expanded"] { height:var(--finish-sheet-full); max-height:var(--finish-sheet-full); z-index:42; }
+ #app #left.mobile-bottom-sheet:is([data-context-section="fronts"],[data-context-section="material"],[data-context-section="wall-paint"],[data-context-section="leaf-material"],[data-context-section="leaf-handle"],[data-context-section="drawer-material"])[data-sheet-dragging] { max-height:var(--finish-sheet-full); z-index:42; }
 }
 /* Drawing doors (door-mode.ts): the bar takes the toolbar's place, with a card per door layout over Undo and Done. */
 .door-bar { position:absolute; left:50%; bottom:calc(12px + env(safe-area-inset-bottom, 0px)); z-index:9; transform:translateX(-50%);

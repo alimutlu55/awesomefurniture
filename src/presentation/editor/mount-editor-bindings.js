@@ -229,7 +229,8 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     leftBtns.append(leftClose);
     leftHeader.append(leftTitle, leftBtns);
     $('#left').prepend(leftHeader);
-    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish', handles: 'Doors & handles' };
+    const sectionTitles = { resize: 'Size', sections: 'Sections', material: 'Finish', doors: 'Doors', fronts: 'Finish',
+        handles: 'Doors & handles', 'leaf-style': 'Style', 'leaf-handle': 'Handle', 'leaf-material': 'Material', 'drawer-material': 'Material' };
     const openControls = key => {
         if (elements.app.classList.contains('props-open') && $('#left').dataset.contextSection === key) {
             animateMobileSheetClose($('#left'));
@@ -338,18 +339,12 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 camera.frameScene();
                 return;
             }
-            if (selectionState.viewMode === 'studio' && OPENING_KINDS.includes(key)) {
-                room.actOnWall(key); return;
-            }
+            if (selectionState.viewMode === 'studio' && OPENING_KINDS.includes(key)) { room.actOnWall(key); return; }
             if (key === 'wall-size' || key === 'ceiling-size') {
                 if (room.resizePanel.showing('surface-shape')) { animateMobileSheetClose($('#left')); elements.app.classList.add('props-hidden'); elements.app.classList.remove('props-open'); return; }
-                leftTitle.textContent = 'Size';
-                room.openShape(); return;
+                leftTitle.textContent = 'Size'; room.openShape(); return;
             }
-            if (['opening-size', 'fixture-size'].includes(key)) {
-                leftTitle.textContent = 'Size';
-                room.resizePanel.open(); return;
-            }
+            if (['opening-size', 'fixture-size'].includes(key)) { leftTitle.textContent = 'Size'; room.resizePanel.open(); return; }
             if (selectionState.room?.kind === 'wall' && key === 'wardrobe-here') { const wall = selectionState.room.id; inspector.addCabinet(false, undefined, wall); return; }
             if (key === 'new' && selectionState.room?.kind === 'wall') {
                 if ($('#pop2').classList.contains('show') && $('#pop2').dataset.addContext === 'wall') { inspector.hidePop(); return; }

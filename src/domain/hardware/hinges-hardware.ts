@@ -88,6 +88,8 @@ export const HINGE_ENTRY: HardwareEntry = {
       // Half the mounting plate (about 50 mm long) and its arm, plus room to pass: a drawer behind the door slides past
       // the hinge on its side only clear of it (a flat-pack wardrobe's drawers go a hole higher with hinged doors).
       pullout: 30,
+      bumper: 3,
+      spacer: 26,
     },
     boardThicknessMm: { min: 16, max: 28, standard: [16, 18, 19, 22] },
     maxLeafMm: { width: 600, height: 2400 },

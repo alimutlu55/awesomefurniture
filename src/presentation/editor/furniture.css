@@ -36,7 +36,11 @@ svg.kitchen-art{filter:none}
 
 /* Finish: the piece's boards. Doors & handles: its doors (where it has whole-front doors), handles and fittings' metal. */
 #left[data-context-section="fronts"] [data-wardrobe-controls="material"],
-#left[data-context-section="handles"] [data-wardrobe-controls="handles"]{display:block}
+#left[data-context-section="handles"] [data-wardrobe-controls="handles"],
+#left[data-context-section="leaf-style"] [data-wardrobe-controls="leaf-panel"],
+#left[data-context-section="leaf-handle"] [data-wardrobe-controls="leaf-panel"],
+#left[data-context-section="leaf-material"] [data-wardrobe-controls="leaf-panel"],
+#left[data-context-section="drawer-material"] [data-wardrobe-controls="leaf-panel"]{display:block}
 #app #left:is([data-context-section="fronts"],[data-context-section="handles"]) [data-wardrobe-controls] > h2{display:block!important;margin:4px 0 10px;font-size:13px;font-weight:600}
 /* The door choice (none, hinged, glass) sits in Doors & handles, for pieces whose doors are whole fronts. */
 #left:not([data-whole-doors]) .hp-doors > :is(.door-grid:not(.door-styles),[data-doors-title]){display:none}
@@ -145,7 +149,15 @@ svg.kitchen-art{filter:none}
 /* Door style cards: the Doors cards' look, four across. */
 .door-styles{grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 6px}.door-styles button{display:flex;flex-direction:column;justify-content:flex-start;gap:7px;padding:0;background:transparent;color:var(--ink);font-size:11.5px;line-height:1.2}
 .door-style[hidden],.door-style-note[hidden]{display:none!important}.door-style-note{margin:4px 0 8px;font-size:12px;line-height:1.4;color:var(--mute,#7d725f)}
-/* A door's Details popover grows to its facts; a menu's current choice carries a check. */
+/* A door's Details popover grows cleanly to its content; a menu's current choice carries a check. */
 .contextual-control-popover:has(.door-facts){width:max-content!important;max-width:calc(100% - 24px)!important}
+.leaf-panel{display:flex;flex-direction:column;gap:12px;color:var(--ink,#2a2722)}
+.leaf-panel .lp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute,#7d725f)}
+.leaf-panel .lp-reset{padding:5px 11px;border-radius:999px;border:1px solid #0002;background:#fff;color:var(--ink,#2a2722);font-size:12px;font-weight:600;cursor:pointer}
+.leaf-panel .lp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.leaf-panel .lp-chip{padding:7px 13px;border-radius:999px;border:1px solid #0002;background:#fff;color:#2a2722;font-size:12.5px;font-weight:600;cursor:pointer}
+.leaf-panel .lp-chip.on{background:#383c30;border-color:#383c30;color:#fff}
+.leaf-panel .lp-label{margin:4px 0 0;font-size:12px;font-weight:700;color:var(--mute,#7d725f)}
+.leaf-panel .lp-search{display:block;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid #0002;background:#fff;font-size:13px;color:var(--ink,#2a2722)}
 .contextual-popover[role="menu"] button[aria-checked="true"]{font-weight:650}
 .contextual-popover[role="menu"] button[aria-checked="true"]::after{content:"✓";margin-left:auto;padding-left:18px;font-weight:700}

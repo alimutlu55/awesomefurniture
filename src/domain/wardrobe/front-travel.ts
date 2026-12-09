@@ -4,6 +4,7 @@ import { type Obstacle, overlapDepth } from '../drawings/plan-clearances';
 import type { DrawingPiece } from '../drawings/room-pieces';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import type { Motion } from '../make/make-hardware';
+import { swingPose } from './hinge-kinematics';
 
 type Bounds = Pick<Board, 'x0' | 'x1' | 'y0' | 'y1' | 'z0' | 'z1'>;
 type Placement = Pick<DrawingPiece, 'x' | 'y' | 'z' | 'angle'>;
@@ -19,13 +20,15 @@ export const swingRotation = (motion: Extract<Motion, { kind: 'swing' }>, travel
 
 export function frontSolids(boxes: readonly Bounds[], pose: Placement, motion?: Motion, travel = 0): Solid[] {
   const { u, v } = unitAxes(pose.angle);
-  const a = motion?.kind === 'swing' ? swingRotation(motion, travel) : 0, c = Math.cos(a), s = Math.sin(a);
+  const swing = motion?.kind === 'swing' ? swingPose(motion, travel) : null;
+  const a = swing?.rotY ?? 0, c = Math.cos(a), s = Math.sin(a);
   const [px, pz] = motion?.kind === 'swing' ? motion.pivot : [0, 0];
-  const dx = motion?.kind === 'glide' ? motion.by * travel : 0, dz = motion?.kind === 'slide' ? motion.by * travel : 0;
+  const dx = motion?.kind === 'glide' ? motion.by * travel : (swing?.dx ?? 0);
+  const dz = motion?.kind === 'slide' ? motion.by * travel : (swing?.dz ?? 0);
   return boxes.map(b => ({
     bottom: pose.y + b.y0, top: pose.y + b.y1,
     points: ([[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]] as const).map(([x, z]) => {
-      const t = px + (x - px) * c + (z - pz) * s + dx, n = pz - (x - px) * s + (z - pz) * c + dz;
+      const t = px + dx + (x - px) * c + (z - pz) * s, n = pz + dz - (x - px) * s + (z - pz) * c;
       return { x: 10 * (pose.x + u.x * t + v.x * n), y: -10 * (pose.z + u.z * t + v.z * n) };
     }),
   }));
@@ -68,7 +71,8 @@ function speed(part: MovingFront): number {
   const { motion, boxes } = part;
   if (motion.kind !== 'swing') return Math.abs(motion.by) * 10;
   const [x, z] = motion.pivot;
-  return Math.abs(motion.angle) * 10 * Math.max(0, ...boxes.map(b =>
+  const throwMargin = motion.hinge ? 45 : 0;
+  return throwMargin + Math.abs(motion.angle) * 10 * Math.max(0, ...boxes.map(b =>
     Math.hypot(Math.max(Math.abs(b.x0 - x), Math.abs(b.x1 - x)), Math.max(Math.abs(b.z0 - z), Math.abs(b.z1 - z)))));
 }
 
@@ -98,7 +102,8 @@ export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly 
     i !== j && ranges[j]!.some(b => canMeet(i, b, b.reach)) ? [j] : []));
   const groups = [
     parts.map((p, i) => p.motion.kind === 'slide' && desired[i]! < current[i]! ? i : -1),
-    parts.map((p, i) => p.motion.kind !== 'slide' && desired[i] !== current[i] ? i : -1),
+    parts.map((p, i) => p.motion.kind !== 'slide' && desired[i]! < current[i]! ? i : -1),
+    parts.map((p, i) => p.motion.kind !== 'slide' && desired[i]! > current[i]! ? i : -1),
     parts.map((p, i) => p.motion.kind === 'slide' && desired[i]! > current[i]! ? i : -1),
   ].map(group => group.filter(i => i >= 0));
   for (const group of groups) {

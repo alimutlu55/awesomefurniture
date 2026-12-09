@@ -85,7 +85,7 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Board
     const stock = design.product === 'kitchen' ? PANEL : f.cut.thickness;
     const [cx, cy] = centre(f), { left, right } = uprightsAround(boards, cx, cy, h);
     if (!left || !right) continue;
-    const x0 = left.b.x1 + RUNNER_CLEARANCE, x1 = right.b.x0 - RUNNER_CLEARANCE;
+    const x0 = Math.max(left.b.x1, f.x0 - .2) + RUNNER_CLEARANCE, x1 = Math.min(right.b.x0, f.x1 + .2) - RUNNER_CLEARANCE;
     // A front at or proud of the carcass's front edge is applied; one inside it is the box's own front. The carcass edge is
     // the deeper upright's: a drawer stack's own side stops behind the fronts, as the boards between drawers do.
     const applied = f.z0 >= Math.max(left.b.z1, right.b.z1) - .01;

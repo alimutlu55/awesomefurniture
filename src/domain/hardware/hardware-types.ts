@@ -162,6 +162,12 @@ export interface HardwareRulesSpec {
     readonly endCutShort?: number;
     /** A hinge's plate and arm keep this clear of anything that pulls out past them (a drawer, its box and runners). */
     readonly pullout?: number;
+    /** Closed door back-face buffer gap in front of the carcass front edge (silicone damper / bumper thickness). */
+    readonly bumper?: number;
+    /** Hinge-side drawer packer strip width when a drawer stack shares height with a hinge plate/arm. */
+    readonly spacer?: number;
+    /** Stamped metal lip thickness of an edge pull or rebated profile pull. */
+    readonly edgeLip?: number;
   };
   readonly boardThicknessMm: {
     readonly min: number;

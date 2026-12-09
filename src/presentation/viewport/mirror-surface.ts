@@ -18,8 +18,11 @@ export function addMirror(outline: readonly Point2[], depth: number, z: number, 
   const shape = new THREE.Shape(outline.map(p => new THREE.Vector2(p.x, p.y)));
   // Reflector blends its colour over the reflection as an overlay: mid-grey (0x808080) leaves the room as it is, lighter
   // washes it out to white. Silver is a touch darker and cooler than neutral, as real silvered glass; bronze is warm.
+  // Scene units are centimetres with camera.far = 50000: a positive clipBias (e.g. 0.003) pushes the oblique near clip
+  // plane ~1 cm behind the mirror into the cabinet interior, letting clothes, drawer handles and hinges bleed into the
+  // reflection. A slight negative clipBias keeps everything behind the mirror strictly clipped.
   const mirror = new Reflector(new THREE.ShapeGeometry(shape), { color: new THREE.Color(style === 'bronze_mirror' ? 0x8f7558 : 0x7a7f83),
-    textureWidth: 512, textureHeight: 1024, clipBias: .003 });
+    textureWidth: 512, textureHeight: 1024, clipBias: -0.0005 });
   mirror.position.z = z + depth / 2 + .01;
   mirror.userData.planarMirror = true;
   // A hair in front of the leaf's own face: without an offset the two fight for each pixel and the glass stripes.

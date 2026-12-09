@@ -87,8 +87,11 @@ test('hinged and glass leaves render separately, with opposing hinges and workin
             else pivots.forEach(p => close(p.rotation.y, 0));
             const left = pivots[0]!.children[0] as Mesh, right = pivots[1]!.children[0] as Mesh;
             left.geometry.computeBoundingBox(); right.geometry.computeBoundingBox();
-            close(pivots[0]!.position.x + left.position.x + left.geometry.boundingBox!.max.x, -.1);
-            close(pivots[1]!.position.x + right.position.x + right.geometry.boundingBox!.min.x, .1);
+            // Closed seam gap is ±1 mm; when open, the concealed-hinge linkage translates the pivot away from rest.
+            if (!open) {
+                close(pivots[0]!.position.x + left.position.x + left.geometry.boundingBox!.max.x, -.1);
+                close(pivots[1]!.position.x + right.position.x + right.geometry.boundingBox!.min.x, .1);
+            }
         }
     }
 });

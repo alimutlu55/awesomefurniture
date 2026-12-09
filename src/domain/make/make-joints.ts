@@ -50,7 +50,9 @@ export interface Fitting {
     /** A screw that holds a piece of hardware (`of`) to its board: a hinge's, a plate's, a handle's, a leg's. */
     | 'fixing'
     /** A screw that fixes the piece to the building (a wall plug and screw): the fixing follows the wall. */
-    | 'wall-fixing';
+    | 'wall-fixing'
+    /** Concealed hinge cranking application derived from actual overlay on the upright. */
+    | 'full-overlay' | 'half-overlay' | 'inset';
   /** The fitting a `fixing` screw holds, by its place in the piece's fitting list. */
   readonly of?: number;
   /** One purchased runner pair, with both stationary and moving attachment boards. */

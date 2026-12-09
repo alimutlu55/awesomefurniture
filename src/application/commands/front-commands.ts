@@ -2,7 +2,7 @@ import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
 import { doorOver, layDoors, type DoorLayoutId } from '../../domain/wardrobe/door-plans';
-import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafSettings } from '../../domain/wardrobe/front-styles';
+import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
 
 type Ports = {
@@ -25,10 +25,11 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
         edit(leaves);
         design.fronts = { ...design.fronts, leaves };
     });
-    /** Hangs the leaf on its other side: its hinges move to the other edge, its handle to the edge they left. */
+    /** Hangs a single-leaf door on its other side: its hinges move to the other upright, its handle to the edge they left.
+     * A leaf in a 2-door pair only has an upright on its outer edge, so it cannot flip into mid-air. */
     function flipLeafHinge(key: string) {
         const leaf = leafOf(key);
-        if (!leaf) return false;
+        if (!leaf || leaf.of > 1) return false;
         write(leaves => { leaves[key] = { ...leaves[key], hinge: leaf.hinge === 'left' ? 'right' : 'left' }; });
         return true;
     }
@@ -89,5 +90,36 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     function setFrontReveal(reveal: FrontRevealMm) {
         return isFrontReveal(reveal) && setFronts({ reveal });
     }
-    return { flipLeafHinge, setOpeningLeaves, joinDoor, separateDoors, takeDoorOff, putDoorOn, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
+    /** Sets or clears (null) one door leaf's own style (Slab, Shaker, Profiled edge, Handle rail). */
+    function setLeafStyle(key: string, style: FrontStyle | null) {
+        if (!leafOf(key)) return false;
+        if (style !== null && !frontStyle(style)) return false;
+        write(leaves => {
+            const next = { ...leaves[key] };
+            if (style === null) delete next.style; else next.style = style;
+            leaves[key] = next;
+        });
+        return true;
+    }
+    /** Sets or clears (null) one door leaf's own handle override (kind, size, finish, or push-to-open). */
+    function setLeafHandle(key: string, handle: LeafHandleOverride | null) {
+        if (!leafOf(key)) return false;
+        write(leaves => {
+            const next = { ...leaves[key] };
+            if (handle === null) delete next.handle; else next.handle = { ...next.handle, ...handle };
+            leaves[key] = next;
+        });
+        return true;
+    }
+    /** Sets or clears (null) one door leaf's own decor/material. */
+    function setLeafDecor(key: string, decorId: string | null) {
+        if (!leafOf(key)) return false;
+        write(leaves => {
+            const next = { ...leaves[key] };
+            if (decorId === null) delete next.decor; else next.decor = decorId;
+            leaves[key] = next;
+        });
+        return true;
+    }
+    return { flipLeafHinge, setOpeningLeaves, setLeafStyle, setLeafHandle, setLeafDecor, joinDoor, separateDoors, takeDoorOff, putDoorOn, layOutDoors, doorAcross, setFrontStyle, setFrontOverlay, setFrontReveal };
 }

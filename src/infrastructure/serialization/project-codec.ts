@@ -59,6 +59,7 @@ const editorItem = z.strictObject({
   thicknessMm: panelThicknessMm,
   k: kindEnum,
   f: z.enum(['Oak','White','Walnut','Graphite','Sage']).nullable().optional(),
+  decor: z.string().min(1).max(120).optional(),
   h: pieceLength('h').nonnegative(), purpose: purposeEnum.optional(),
   w: pieceLength('w').positive().optional(), x: nonnegative.optional(), y: nonnegative.optional(), ax: z.enum(['l','c','r']).optional(),
   front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(),

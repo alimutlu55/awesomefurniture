@@ -25,10 +25,9 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
         // A click anywhere else leaves the room part it had selected, and the door leaf.
         selectionState.room = null;
         selectionState.leaf = null;
-        // A shut door of the chosen piece chooses that leaf, and the bay it closes (its fittings are reached with the
-        // doors open, as they are moved).
+        // Clicking a door leaf (shut or swung open) selects that leaf; clicking into an open bay reaches its fittings.
         const state = !studioMode && selectionState.focusOn ? model.activeCabinet().state : null;
-        const door = state && state.doors !== 'none' && !state.open ? picking.leafAt(e) : undefined;
+        const door = state && state.doors !== 'none' ? picking.leafAt(e) : undefined;
         if (door && door.wardrobe === model.scene.activeWardrobe) {
             camera.camRelease();
             emptyTap = null;

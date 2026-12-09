@@ -24,6 +24,9 @@ export const wardrobeBackThickness = (design: PanelStockDesign) =>
 export const supportsNailedBack = (design: PanelStockDesign) => wardrobeBackThickness(design) * 10 <= (NAIL_ENTRY.rules.boardThicknessMm.max ?? 8);
 export const backFaceOf = (design: PanelStockDesign) => wardrobeBackThickness(design) + (constructionOf(design).back === 'grooved' ? BACK_REAR_LIP : 0);
 export const PARTITION_SETBACK = .5;
+/** Hinged and glass doors clip onto partitions on the same 37 mm line as outer gables, so door-bearing partitions run flush to the front. */
+export const partitionSetbackFor = (design: { readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }) =>
+  design.doors && design.doors !== 'none' && design.fronts?.style !== 'sliding' ? 0 : PARTITION_SETBACK;
 export const FITTING_SETBACK = 1.4;
 export const wardrobePanelThickness = (design: PanelStockDesign) =>
   design.product === 'kitchen' ? PANEL : (constructionOf(design).panelThicknessMm ?? PANEL * 10) / 10;
@@ -94,8 +97,8 @@ export function innerFront(d: number, y0: number, h: number, inside = 0, thickne
 export const besideInnerFrontDepth = (d: number, inside = 0, rearFace = BACK_PANEL, thickness = PANEL) => boardDepth(d, INNER_FRONT_GAP + thickness + .1 + inside, rearFace);
 /** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
  * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
-export const partitionDepthOf = (design: PanelStockDesign & { d: number }, inside = 0) =>
-  boardDepth(design.d, PARTITION_SETBACK + inside, constructionOf(design).back === 'grooved' ? 0 : wardrobeBackThickness(design));
+export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>
+  boardDepth(design.d, partitionSetbackFor(design) + inside, constructionOf(design).back === 'grooved' ? 0 : wardrobeBackThickness(design));
 export const partitionDepth = (d: number, inside = 0, rearFace = BACK_PANEL) => boardDepth(d, PARTITION_SETBACK + inside, rearFace);
 /** Clear depth inside the carcass, from the back board to the front edge. */
 export const interiorDepth = (d: number) => d - BACK_PANEL;
@@ -108,6 +111,8 @@ export const depthForFitting = (usable: number) => usable + BACK_PANEL + FITTING
 export const DOOR = {
   thickness: (HINGE_ENTRY.rules.boardThicknessMm.min ?? 16) / 10,
   standoff: (HINGE_ENTRY.rules.clearanceMm.standoff ?? 12) / 10,
+  /** Fixed bumper gap between carcass front edge and closed door back face (from HINGE_ENTRY), preserved for thick doors. */
+  gap: (HINGE_ENTRY.rules.clearanceMm.bumper ?? 3) / 10,
 } as const;
 
 /** A hanging rail: its centre sits RAIL_DROP below the top of the fitting's clear space, so hanger hooks
