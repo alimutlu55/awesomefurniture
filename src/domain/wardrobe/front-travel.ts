@@ -51,10 +51,11 @@ function sweptPoints(start: readonly P[], end: readonly P[]): P[] {
 
 function boxesContact(a: Solid, b: Solid, startA: Solid, startB: Solid, sweepA: Solid, sweepB: Solid, padding: number) {
   const height = 10 * (Math.min(a.top, b.top) - Math.max(a.bottom, b.bottom));
-  if (height <= .1 || overlapDepth(sweepA.points, sweepB.points, padding) <= .1) return false;
+  const tolerance = .01; // mm, for floating-point noise and common-face contact
+  if (height <= tolerance || overlapDepth(sweepA.points, sweepB.points, padding) <= tolerance) return false;
   const before = Math.min(height, overlapDepth(startA.points, startB.points));
   // Older designs can start with board overlap. Let them move apart without increasing penetration.
-  return before <= .1 || Math.min(height, overlapDepth(a.points, b.points)) > before + 1e-6;
+  return before <= tolerance || Math.min(height, overlapDepth(a.points, b.points)) > before + 1e-6;
 }
 
 function extent(points: readonly P[]) {
@@ -115,18 +116,22 @@ export function solveFrontTravel(parts: readonly MovingFront[], fixed: readonly 
         const sweep = boxes.map((b, k) => ({ ...b, points: sweptPoints(old[k]!.points, b.points) }));
         return [i, { value, boxes, sweep, padding }] as const;
       }));
+      const contact = (i: number, j: number, moveI: boolean, moveJ: boolean) => {
+        const a = moveI ? next.get(i) : undefined, b = moveJ ? next.get(j) : undefined;
+        return poses[i]!.some((startA, k) => poses[j]!.some((startB, l) =>
+          boxesContact(a?.boxes[k] ?? startA, b?.boxes[l] ?? startB, startA, startB,
+            a?.sweep[k] ?? startA, b?.sweep[l] ?? startB, (a?.padding ?? 0) + (b?.padding ?? 0))));
+      };
       // Recheck after a stop: another part might have counted on the stopped part moving out of its way.
       let stopped: number[];
       do {
-        stopped = [...next].filter(([i, { boxes, sweep, padding }]) => boxes.some((a, k) => {
-          const start = poses[i]![k]!, swept = sweep[k]!;
-          return blockers[i]!.some(b => boxesContact(a, b, start, b, swept, b, padding))
-            || neighbors[i]!.some(j => {
-              const moving = next.get(j);
-              return poses[j]!.some((b, l) => boxesContact(a, moving?.boxes[l] ?? b, start, b, swept,
-                moving?.sweep[l] ?? b, padding + (moving?.padding ?? 0)));
-            });
-        })).map(([i]) => i);
+        stopped = [...next].filter(([i, { boxes, sweep, padding }]) =>
+          boxes.some((a, k) => blockers[i]!.some(b => boxesContact(a, b, poses[i]![k]!, b, sweep[k]!, b, padding)))
+          || neighbors[i]!.some(j => {
+            if (!contact(i, j, true, true)) return false;
+            // Keep the leaf that can move away when only the other leaf's advance causes contact.
+            return !next.has(j) || contact(i, j, true, false) || !contact(i, j, false, true);
+          })).map(([i]) => i);
         stopped.forEach(i => { active.delete(i); next.delete(i); });
       } while (stopped.length && next.size);
       if (!next.size) break;

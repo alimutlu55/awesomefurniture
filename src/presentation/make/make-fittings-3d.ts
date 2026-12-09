@@ -27,7 +27,7 @@ const Y = new THREE.Vector3(0, 1, 0), AXES = [new THREE.Vector3(1, 0, 0), new TH
 
 export interface FittingsLayer {
   /** Builds the holes and hardware; `meshOf(i)` is board i's mesh and `rest(i)` where it stands assembled. */
-  build(piece: MakePiece, meshOf: (board: number) => THREE.Object3D | undefined, rest: (board: number) => THREE.Vector3, root: THREE.Object3D): void;
+  build(piece: MakePiece, meshOf: (board: number) => THREE.Object3D | undefined, rest: (board: number) => THREE.Vector3, root: THREE.Object3D, handleBuilt?: (board: number, handle: THREE.Object3D) => void): void;
   /** The film of the assembly at one moment: which holes are drilled, and how far each fitting has come in (null: not
    * yet; 0 waiting at the end of its line, 1 home) and into view (`seen`, 0 to 1); or everything, home (null). */
   only(hole: ((index: number) => boolean) | null, fitting: ((index: number) => number | null) | null, seen?: (index: number) => number): void;
@@ -268,7 +268,7 @@ export function createMakeFittings(layer: number): FittingsLayer {
   }
 
   return {
-    build(piece, meshOf, rest, root) {
+    build(piece, meshOf, rest, root, handleBuilt) {
       this.clear();
       links = piece.fittings.map(f => f.boards);
       frontStepItems = piece.fittings
@@ -356,7 +356,10 @@ export function createMakeFittings(layer: number): FittingsLayer {
           }
         } else {
           const board = f.kind === 'handle' ? f.boards[0] ?? null : null, host = board === null ? undefined : meshOf(board);
-          if (host && board !== null) { mesh.position.sub(rest(board)); host.add(mesh); } else root.add(mesh);
+          if (host && board !== null) {
+            mesh.position.sub(rest(board)); host.add(mesh);
+            handleBuilt?.(board, mesh);
+          } else root.add(mesh);
           fittings.push({ mesh, index, board: host ? board : null, home: mesh.position.clone(), from: fromFor(f.kind), size: mesh.scale.clone() });
           // A drawer's locking plate and lever sit on its runner's front pin: out with the runner, in with the drawer.
           const under = f.kind === 'drawerLock' ? f.boards[0] : undefined, moving = under === undefined ? undefined : meshOf(under);

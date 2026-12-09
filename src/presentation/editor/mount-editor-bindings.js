@@ -294,7 +294,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             }
         },
     });
-    createContextualToolbar({document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:$('#launch-wizard'), state:leafToolState({ selectionState, model, widths: () => geometry.widths() }),
+    createContextualToolbar({document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:$('#launch-wizard'), state:leafToolState({ selectionState, model, widths: () => geometry.widths(), renderState }),
         getSelection: () => {
             viewModes.sync();
             if (make.active) return 'make';

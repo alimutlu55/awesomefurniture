@@ -82,7 +82,7 @@ test('hinged and glass leaves render separately, with opposing hinges and workin
             assert.ok(pivots.every(p => angles.includes(p.userData.frontMotion.motion.angle)));
             pivots.forEach(p => Object.assign(p.userData, { state: s, wardrobe: 1 }));
             const scene = { poseKey: '', pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design: s }] };
-            createFrontAnimation()(pivots, scene, null, 1);
+            createFrontAnimation()(pivots, scene, { showOpen: null }, 1);
             if (open) assert.ok(pivots[0]!.rotation.y < 0 && pivots[1]!.rotation.y > 0);
             else pivots.forEach(p => close(p.rotation.y, 0));
             const left = pivots[0]!.children[0] as Mesh, right = pivots[1]!.children[0] as Mesh;

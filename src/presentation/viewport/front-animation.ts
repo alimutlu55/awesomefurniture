@@ -1,4 +1,6 @@
-import { Box3, Matrix4, type Mesh, type Object3D } from 'three';
+import type { Object3D } from 'three';
+import { meshBoundsIn } from './frame-geometry';
+import { isPulloutOpen, type OpenRenderState } from '../editor/front-actions';
 import type { DrawingInput } from '../../domain/drawings/room-pieces';
 import { placePieces } from '../../domain/drawings/room-pieces';
 import { obstacles } from '../../domain/drawings/plan-clearances';
@@ -20,19 +22,7 @@ interface FrontPivot {
 /** Record the closed pose. Drawer meshes already come from drawerMechanism and the front's slab dimensions. */
 export function registerFront(pivot: Object3D, cabinet: Object3D, motion: Motion, bounds?: Boxes): void {
   const rest = { x: pivot.position.x, z: pivot.position.z };
-  const boxes: Boxes[number][] = [];
-  if (!bounds) {
-    pivot.updateWorldMatrix(true, true);
-    const inverse = new Matrix4().copy(cabinet.matrixWorld).invert(), matrix = new Matrix4(), box = new Box3();
-    pivot.traverse(o => {
-      const mesh = o as Mesh;
-      if (!mesh.isMesh) return;
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-      box.copy(mesh.geometry.boundingBox!).applyMatrix4(matrix.multiplyMatrices(inverse, o.matrixWorld));
-      if (!box.isEmpty()) boxes.push({ x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, z0: box.min.z, z1: box.max.z });
-    });
-  }
-  pivot.userData.frontMotion = { motion, rest, boxes: bounds ?? boxes, travel: 0 } satisfies FrontPivot;
+  pivot.userData.frontMotion = { motion, rest, boxes: bounds ?? meshBoundsIn(pivot, cabinet), travel: 0 } satisfies FrontPivot;
 }
 
 function moveFront(pivot: Object3D, travel: number) {
@@ -56,10 +46,10 @@ export function carryFrontTravel(previous: readonly Object3D[], next: readonly O
 export function createFrontAnimation() {
   let scene: FrontScene | null = null, pivots: readonly Object3D[] = [], targets: number[] = [];
   let progress = 1, path: (t: number) => readonly number[] = () => [];
-  return (next: readonly Object3D[], input: FrontScene | null, showOpen: object | null, advance: number) => {
+  return (next: readonly Object3D[], input: FrontScene | null, stateOfFronts: OpenRenderState, advance: number) => {
     const desired = next.map(pivot => {
-      const { state, frontMotion } = pivot.userData;
-      return state.open && (frontMotion.motion.kind !== 'slide' || showOpen === state) ? 1 : 0;
+      const { state, frontMotion, item } = pivot.userData;
+      return (frontMotion.motion.kind === 'slide' ? isPulloutOpen(state, item, stateOfFronts) : state.open) ? 1 : 0;
     });
     if (pivots !== next || scene !== input || desired.some((t, i) => t !== targets[i])) {
       const moved = scene !== null && scene.poseKey !== input?.poseKey;

@@ -1,7 +1,7 @@
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
 import { rearShape } from '../../domain/wardrobe/shape/depth-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
-import type { Material, Object3D } from 'three';
+import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
 import { PLINTH } from '../../domain/wardrobe/catalog.js';
 import { partitionDepth, wardrobeBackThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { ceilingMin, ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -79,4 +79,20 @@ export function renderUpright(design: Pick<EditorDesign, 'w' | 'h' | 'd' | 'n' |
     const pieces = ceilingPieces(rearShape(shape), wardrobePanelThickness(design));
     const back = points.map((p, i) => i < 2 ? p : { x: p.x, y: ceilingMin(pieces, p.x + design.w / 2, p.x + design.w / 2) });
     return prism(points, depth, z, material, undefined, back);
+}
+
+
+/** Bounds of the individual meshes in an object's closed pose, in the cabinet's frame. */
+export function meshBoundsIn(object: Object3D, cabinet: Object3D) {
+    object.updateWorldMatrix(true, true);
+    const inverse = new Matrix4().copy(cabinet.matrixWorld).invert(), matrix = new Matrix4(), box = new Box3();
+    const boxes: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }[] = [];
+    object.traverse(o => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh) return;
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        box.copy(mesh.geometry.boundingBox!).applyMatrix4(matrix.multiplyMatrices(inverse, o.matrixWorld));
+        if (!box.isEmpty()) boxes.push({ x0: box.min.x, x1: box.max.x, y0: box.min.y, y1: box.max.y, z0: box.min.z, z1: box.max.z });
+    });
+    return boxes;
 }

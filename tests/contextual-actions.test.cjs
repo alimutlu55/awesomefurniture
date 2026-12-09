@@ -21,12 +21,12 @@ test('Make holds the toolbar while it is open: Done first, then its own tools; V
  assert.deepEqual(makeViewActions.map(([key])=>key),['view-iso','view-front','view-side','view-top','look-lines','look-material','look-xray','make-open','make-numbers','make-apart']);
 });
 test('selected furniture offers Add directly',()=>{for(const kind of ['wardrobe','kitchen'])assert.ok(contextualActions(kind).some(action=>action[0]==='add-item'&&action[1]==='Add'));});
-test('every kind of furniture has Fronts, Sections and Open doors in More alongside duplicate, reset and remove',()=>{
- for(const [kind,more] of Object.entries(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['fronts','handles','duplicate','reset','remove'],kind);
+test('every kind of furniture has Finish, Doors & handles and Open all in More alongside duplicate, reset and remove',()=>{
+ for(const [kind,more] of Object.entries(furnitureMoreActions))assert.deepEqual(more.map(([key])=>key),['fronts','handles','open-doors','duplicate','reset','remove'],kind);
  assert.deepEqual(wardrobeMoreActions,furnitureMoreActions.wardrobe);
 });
 test('no toolbar offers Move: furniture, an item or a divider is dragged where it goes',()=>{for(const s of ['wardrobe','kitchen','item','divider'])assert.ok(!contextualActions(s).some(([key])=>key==='move'),s);});
-test('item More exposes its storage purpose; Replace is a tool',()=>assert.deepEqual(itemMoreActions,[['stores','Stores']]));
+test('item More exposes its storage purpose; Replace is a tool',()=>assert.deepEqual(itemMoreActions,[['open-drawer','Open drawer'],['stores','Stores']]));
 const {wallMoreActions,studioMoreActions,fieldActions}=require('../src/domain/wardrobe/contextual-actions.js');
 test('a selected wall offers Add, Size, Paint/Finish directly with Split and Remove in More',()=>{
  assert.deepEqual(contextualActions('wall').map(([key])=>key),['new','wall-size','wall-paint','more','undo','redo']);

@@ -6,7 +6,7 @@ import { MAX_LEAVES } from './front-styles';
 const toolsOf = module => [...(module.autoDesign ? [['auto', 'Auto design']] : []), ['add-item', 'Add'], ['resize', 'Size'],
     ...(module.sketch ? [['sketch', 'Sketch', 'Redraw it as a sketch']] : []), ['make', 'Make', 'Make: every part, measured'], ['drawings', 'Drawings'], ['more', 'More']];
 /** More: the piece's finish (its boards), its doors and handles (where its doors are laid out and drawn too, and opened and closed). */
-const menusOf = () => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ['duplicate', 'Duplicate'], ['reset', 'Reset'], ['remove', 'Remove']] });
+const menusOf = () => ({ more: [['fronts', 'Finish'], ['handles', 'Doors & handles'], ['open-doors', 'Open all'], ['duplicate', 'Duplicate'], ['reset', 'Reset'], ['remove', 'Remove']] });
 const actions = {
     // Nothing selected in Furniture: Add opens one sheet with a tab per kind of furniture; a piece is selected by tapping it.
     none: [['add', 'Add'], ['more', 'More']],
@@ -59,7 +59,7 @@ function roomPieceActions(type, capabilities) {
     return [...(capabilities.typed ? [type] : []), ...(capabilities.resizable ? [['fixture-size', 'Size']] : []),
         ...(capabilities.finishable ? [['fixture-finish', 'Finish']] : []), ['more', 'More']];
 }
-export const itemMoreActions = [['stores', 'Stores']];
+export const itemMoreActions = [['open-drawer', 'Open drawer'], ['stores', 'Stores']];
 /** A chosen leaf's Doors menu: its door hung as one leaf up to MAX_LEAVES side by side; separated back into one door per
  * space (offered on a door over several); taken off; or Draw doors, where doors are dragged over spaces. */
 export const leafCountActions = [...Array.from({ length: MAX_LEAVES }, (_, n) => ['leaves-' + (n + 1), n ? n + 1 + ' doors' : '1 door']),

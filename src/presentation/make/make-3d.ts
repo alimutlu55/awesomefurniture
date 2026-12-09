@@ -1,4 +1,5 @@
 import type { Obstacle } from '../../domain/drawings/plan-clearances';
+import { meshBoundsIn } from '../viewport/frame-geometry';
 import { makeFrontTravel } from '../../domain/make/make-front-travel';
 import { swingRotation } from '../../domain/wardrobe/front-travel';
 import * as THREE from 'three';
@@ -208,6 +209,7 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     group.clear();
     group.add(mat);
     boards = [];
+    frontPath = undefined;
   }
 
   return {
@@ -215,8 +217,6 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
     /** Builds the piece at its place in the room: `pose` is where the editor stands it. */
     show(piece: MakePiece, pose: { x: number; y: number; z: number; angle: number }, room: readonly Obstacle[] = []) {
       clear();
-      let path: ReturnType<typeof makeFrontTravel> | undefined;
-      frontPath = t => t ? (path ??= makeFrontTravel(piece, room))(t) : [];
       selected = null; amount = 0; open = 0; film = null; size = piece.size;
       if (piece.pax) { pax = createPaxAssembly3d(piece.pax, MAKE_LAYER); group.add(pax.root); pax.show(0, 0); }
       if (piece.sliding) { sliding = createSlidingAssembly3d(piece, piece.sliding, MAKE_LAYER); group.add(sliding.root); sliding.show(); }
@@ -241,7 +241,15 @@ export function createMake3d(resources: Resources, scene: THREE.Scene) {
       });
       visibility.build(boards.map(b => ({ index: b.index, face: b.face, rest: b.rest, stock: b.board.stock })));
       const byIndex = new Map(boards.map(b => [b.index, b]));
-      fittings.build(piece, i => byIndex.get(i)?.face, i => byIndex.get(i)?.rest ?? new THREE.Vector3(), group);
+      const handles = new Map<number, ReturnType<typeof meshBoundsIn>>();
+      fittings.build(piece, i => byIndex.get(i)?.face, i => byIndex.get(i)?.rest ?? new THREE.Vector3(), group, (i, handle) => {
+        const { face, rest } = byIndex.get(i)!;
+        const x = rest.x + size.w / 2, z = rest.z + size.d / 2;
+        handles.set(i, meshBoundsIn(handle, face).map(b => ({ x0: b.x0 + x, x1: b.x1 + x,
+          y0: b.y0 + rest.y, y1: b.y1 + rest.y, z0: b.z0 + z, z1: b.z1 + z })));
+      });
+      let path: ReturnType<typeof makeFrontTravel> | undefined;
+      frontPath = t => t ? (path ??= makeFrontTravel(piece, room, handles))(t) : [];
       play.build(piece, i => byIndex.get(i)?.face, i => byIndex.get(i)?.rest ?? new THREE.Vector3(), group);
       contact.position.set(pose.x, pose.y + .05, pose.z);
       contact.scale.set(piece.size.w * 1.5, piece.size.d * 2, 1);

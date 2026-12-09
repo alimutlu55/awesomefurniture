@@ -50,7 +50,7 @@ export function createFrameRenderer({ dom, clock = performance, lifetime, render
                 interactionState.drag.settling = false;
             }
         }
-        animateFronts(renderState.pivots, renderState.frontScene, renderState.showOpen, kk(5));
+        animateFronts(renderState.pivots, renderState.frontScene, renderState, kk(5));
         stepGarmentSway(renderState.garments, dt, _n / 1000, matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false);
         // Surfaces still loading sweep their light; with reduced motion it stands still.
         if (!matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) tickLoadingShimmer(_n);

@@ -381,7 +381,7 @@ export function frontMotions(piece: PlacedPiece, pieces: readonly PlacedPiece[],
     if (f?.opens === 'side' && !f.label) {
       const left = (f.hinge ?? 'left') === 'left';
       const angle = hingeOf(hingeFor(f, piece.design, f.glass ?? false)).angle * Math.PI / 180;
-      out[i] = { kind: 'swing', pivot: [left ? b.x0 : b.x1, isKitchen(piece.design) ? b.z0 : (b.z0 + b.z1) / 2], dir: left ? 1 : -1, angle };
+      out[i] = { kind: 'swing', pivot: [left ? b.x0 : b.x1, b.z1], dir: left ? 1 : -1, angle };
     } else if (f?.opens === 'pull' || b.name === 'Drawer front') {
       const drawer = drawers.find(d => (d.applied ?? d.front) === i);
       const cargo = onPulloutFrame(b) ? cargoPulloutGeometry((b.x0 + b.x1) / 2, b.y0, b.x1 - b.x0, b.y1 - b.y0, piece.design.d) : undefined;

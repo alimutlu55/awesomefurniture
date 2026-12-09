@@ -49,7 +49,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         water:icon('room-water'),socket:icon('room-socket'),duct:icon('room-duct'),gas:icon('room-gas'),radiator:icon('room-radiator'),switch:icon('room-switch'),
         'add-wall':icon('room-wall'),split:icon('split'),'wall-size':icon('sliders'),
         'view-iso':icon('make'),'view-front':icon('front'),'view-side':icon('side'),'view-top':icon('top'),'look-lines':icon('lines'),'look-material':icon('material'),
-        'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-doors':icon('open')};
+        'look-xray':icon('xray'),'make-apart':icon('apart'),'make-open':icon('open'),'make-numbers':icon('numbers'),'open-doors':icon('open'),'open-drawer':icon('open')};
     const moreActions = {...Object.fromEntries(Object.entries(furnitureMenus).map(([kind, menus]) => [kind, menus.more])),installation:installationMoreActions,
         item:itemMoreActions,wall:wallMoreActions,studio:studioMoreActions};
     /** The tools that open a menu, and what each lists for the selection. */
@@ -104,15 +104,15 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             b.type = 'button';
             b.dataset.action = key;
             b.setAttribute('role', 'menuitem');
-            b.dataset.action = key;
+            const textLabel = state?.label?.(key) ?? label;
             if (menuIcons[key]) b.innerHTML = menuIcons[key];
             const text = document.createElement('span');
-            text.textContent = label;
+            text.textContent = textLabel;
             b.append(text);
             if (key === 'stores') b.disabled = !controls(key).length;
             const checked = state?.checked?.(key);
             if (checked !== undefined) { b.setAttribute('role', 'menuitemradio'); b.setAttribute('aria-checked', String(checked)); }
-            b.onclick = () => key === 'stores' || fieldActions.includes(key) ? showControls(key, label, trigger) : key === 'auto' && autoDesign ? (close(), autoDesign.click()) : (close(), execute(key));
+            b.onclick = () => key === 'stores' || fieldActions.includes(key) ? showControls(key, textLabel, trigger) : key === 'auto' && autoDesign ? (close(), autoDesign.click()) : (close(), execute(key));
             return b;
         }));
         menu.replaceChildren(items);

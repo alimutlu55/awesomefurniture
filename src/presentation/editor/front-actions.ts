@@ -1,5 +1,6 @@
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
+import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import { doorAt } from '../../domain/wardrobe/door-shaping';
 import { chosenLeaf, type createSelectionState } from './selection-state.js';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
@@ -60,16 +61,54 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
 /** A door tool from the toolbar: a chosen leaf's (leafAction) or Open doors (openAction). False when `key` is neither. */
 export const doorToolAction = (key: string, ports: LeafActionPorts & Parameters<typeof openAction>[1]) => leafAction(key, ports) || openAction(key, ports);
 
+export interface OpenRenderState {
+    showOpen: object | null;
+    openItems?: WeakSet<object>;
+    closedItems?: WeakSet<object>;
+}
+
+/** Whether a pull-out item (drawer, basket, trouser rack) is currently slid open. */
+export function isPulloutOpen(state: { readonly open?: boolean; readonly doors?: string }, item: object | undefined, renderState: OpenRenderState): boolean {
+    if (!item) return false;
+    if (state.doors && state.doors !== 'none' && !state.open) return false;
+    if (state.open && renderState.showOpen === state) return !renderState.closedItems?.has(item);
+    return !!renderState.openItems?.has(item);
+}
+
 /**
- * Shows the chosen piece open: front parts travel as far as their clearance allows. Press again to close them.
- * False for any other key.
+ * Shows the chosen piece open (`open-doors`: doors swing open and all drawers slide out, or close again), or toggles
+ * the selected pull-out item (`open-drawer`) open/closed on its own. Not an undo step. False for any other key.
  */
-export function openAction(key: string, { model, renderState }: { readonly model: Model; readonly renderState: { showOpen: object | null } }): boolean {
-    if (key !== 'open-doors' || !model.scene.wardrobes.length) return false;
-    const state = model.activeCabinet().state, shown = !!state.open && renderState.showOpen === state;
-    state.open = !shown;
-    renderState.showOpen = shown ? null : state;
-    return true;
+export function openAction(key: string, { model, renderState }: { readonly model: Model; readonly renderState: OpenRenderState }): boolean {
+    if (!model.scene.wardrobes.length) return false;
+    const state = model.activeCabinet().state;
+    if (key === 'open-doors') {
+        const shown = !!state.open && renderState.showOpen === state;
+        for (const it of state.secs.flat()) {
+            renderState.openItems?.delete(it);
+            renderState.closedItems?.delete(it);
+        }
+        state.open = !shown;
+        renderState.showOpen = shown ? null : state;
+        return true;
+    }
+    if (key === 'open-drawer') {
+        const item = state.item >= 0 ? state.secs[state.sel]?.[state.item] : undefined;
+        if (!item || !hasTrait(item.k, 'pullout')) return false;
+        renderState.openItems ??= new WeakSet();
+        renderState.closedItems ??= new WeakSet();
+        if (state.open && renderState.showOpen === state) {
+            if (renderState.closedItems.has(item)) renderState.closedItems.delete(item);
+            else renderState.closedItems.add(item);
+        } else if (renderState.openItems.has(item)) {
+            renderState.openItems.delete(item);
+        } else {
+            renderState.openItems.add(item);
+            if (state.doors !== 'none' && !state.open) state.open = true;
+        }
+        return true;
+    }
+    return false;
 }
 
 /** The chosen leaf's facts (contextual-actions `leaf-facts`, P1-11): a small drawing and its numbers, for the toolbar's
@@ -86,13 +125,34 @@ export function leafControls(key: string, { selectionState, model, document }: P
  * What the chosen leaf's tools show now (the toolbar's `state`): the side it hangs on ("Hinged left"), how many doors its
  * opening has ("2 doors"), and that count checked in the Doors menu. Nothing when no leaf is chosen.
  */
-export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'model'> & { readonly widths: () => readonly number[] }) {
+export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'model'> & { readonly widths: () => readonly number[]; readonly renderState?: OpenRenderState }) {
     const leaf = () => {
         const key = chosen(ports);
         return key ? cabinetDoorLeaves(ports.model.activeCabinet().state, ports.widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key) : undefined;
     };
+    const selectedPullout = () => {
+        if (!ports.model.scene.wardrobes.length) return undefined;
+        const state = ports.model.activeCabinet().state;
+        const item = state.item >= 0 ? state.secs[state.sel]?.[state.item] : undefined;
+        return item && hasTrait(item.k, 'pullout') ? { state, item } : undefined;
+    };
     return {
         label(key: string | undefined) {
+            if (key === 'open-drawer') {
+                const picked = selectedPullout();
+                if (!picked) return undefined;
+                const open = ports.renderState ? isPulloutOpen(picked.state, picked.item, ports.renderState) : false;
+                const isDrawer = fitting(picked.item.k)?.innerFront || picked.item.k === 'cutlery' || picked.item.k === 'pan';
+                return open ? (isDrawer ? 'Close drawer' : 'Close') : (isDrawer ? 'Open drawer' : 'Open');
+            }
+            if (key === 'open-doors' && ports.model.scene.wardrobes.length && ports.renderState) {
+                const state = ports.model.activeCabinet().state;
+                const shown = !!state.open && ports.renderState.showOpen === state;
+                const hasPullouts = state.secs.some(sec => sec.some(it => hasTrait(it.k, 'pullout')));
+                if (state.doors === 'none') return shown ? 'Close drawers' : 'Open drawers';
+                if (hasPullouts) return shown ? 'Close all' : 'Open all';
+                return shown ? 'Close doors' : 'Open doors';
+            }
             if (key !== 'leaf-hinge' && key !== 'leaf-leaves') return undefined;
             const l = leaf();
             return !l ? undefined : key === 'leaf-hinge' ? (l.hinge === 'left' ? 'Hinged left' : 'Hinged right') : l.of === 1 ? '1 door' : l.of + ' doors';
@@ -103,6 +163,11 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
         },
         /** Separate only on a door over several spaces. */
         offered(key: string) {
+            if (key === 'open-drawer') return !!selectedPullout();
+            if (key === 'open-doors') {
+                const state = ports.model.activeCabinet().state;
+                return state.doors !== 'none' || state.secs.some(sec => sec.some(it => hasTrait(it.k, 'pullout')));
+            }
             const chosenKey = chosen(ports);
             if (!chosenKey || key !== 'leaf-separate') return undefined;
             return (doorAt(ports.model.activeCabinet().state, ports.widths(), chosenKey)?.openings.length ?? 0) > 1;
