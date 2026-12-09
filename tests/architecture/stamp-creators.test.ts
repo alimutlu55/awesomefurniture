@@ -23,7 +23,7 @@ const sites: Record<string, Creation> = {
   'application/commands/sketch-commands.ts:const { design, leaves } = sketchToDesign(sketch, base ?? stampNewPiece(createInitialDesign()).design, materials);': 'check only',
   'presentation/editor/wardrobe-shelf-thickness.ts:const { min, max } = limits(inspector, createInitialDesign());': 'check only',
   "presentation/sketch/sketch-wiring.ts:const base = mode === 'redraw' ? active().state : stampNewPiece(createInitialDesign()).design;": 'check only',
-  'presentation/sketch/sketch-wiring.ts:const stock = wardrobePanelThickness(stampNewPiece(createInitialDesign()).design);': 'check only',
+  'presentation/sketch/sketch-wiring.ts:const base = stampNewPiece(createInitialDesign()).design;': 'check only',
 };
 
 const primitives = ['createEditorState', 'createKitchenDesign', 'createKitchenFiller', 'createKitchenCover', 'createInitialDesign', 'newDesign',
