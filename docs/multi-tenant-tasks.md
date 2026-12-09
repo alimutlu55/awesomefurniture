@@ -264,7 +264,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
-| B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Handoff ready |
+| B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Built (branch `claude/intelligent-heisenberg-1584jn`, 2026-12-09; not merged) |
 | B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M | — |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
@@ -994,13 +994,46 @@ The fallback reproduces today exactly: an old file's whole-piece stock still set
   one stated behaviour-change commit.
 
 **Acceptance criteria.**
-- [ ] Ratchet zero for these constants; no `planned:B12` entry is left.
-- [ ] An 8 mm grooved back: the groove in Make, the cutting list and the interior depth follow and pass the live check.
-- [ ] `backThickness` declares `boards: ['back']`: with a nailed back, its range stops at 8 mm, limited by the nail
+- [x] Ratchet zero for these constants; no `planned:B12` entry is left.
+- [x] An 8 mm grooved back: the groove in Make, the cutting list and the interior depth follow and pass the live check.
+- [x] `backThickness` declares `boards: ['back']`: with a nailed back, its range stops at 8 mm, limited by the nail
       entry, and more is refused (moved here from B07, which had no back parameter to test).
-- [ ] Default pieces give exactly today's depths, by test.
+- [x] Default pieces give exactly today's depths, by test.
 
 **Verify.** `make.test.ts`, `buildability.test.ts`, new parameter test, `npm run check`.
+
+**As built.**
+- Eighteen parameters. The four entries are in `make/back-parameters.ts` (`BACK_THICKNESS`, `BACK_GROOVE_LIP`,
+  `PARTITION_SETBACK_PARAMETER`, `FITTING_SETBACK_PARAMETER`), `business`/`piece`, `field: false`. Their platform ranges
+  are `BACK_CONSTRUCTION_MM` in `make-construction.ts`: back 3–40, lip 4–20, partition setback 0–30 and fitting setback
+  0–50 mm. `constructionOf` keeps a saved value only when it is a whole number in range. `isDefaultConstruction`
+  replaces the joints/back comparison in `make-commands.ts`.
+- `back-values.ts` holds the defaults (6, 6, 5, 14 mm) and the readers: `wardrobeBackThickness`, `backLipOf`,
+  `isGroovedBack`, `backFaceOf` (a grooved back's face is lip + back), `carcassRearFaceOf`, `partitionSetbackOf`,
+  `partitionSetbackFor` (0 behind hinged or glass doors) and `fittingSetbackOf` (kitchen: 14 mm). `boardDepth`,
+  `fittingDepth` and `besideInnerFrontDepth` take the rear face and setback as arguments, so no caller can forget them.
+- `'back'` is a board-stock role. `withBackStock` / `chooseBacking` (`board-stock-selection.ts`): choosing a backing of
+  another thickness on a stock-backed carcass sets `backThicknessMm` in the same undo step, or refuses outside the range
+  (a nailed back: `… outside 3–8 mm`, `limitedBy.max: 'nail'`). The codec refuses `stockBacked: ['back']` whose backing
+  SKU is not a backing at the saved back thickness. Drawer bottoms keep 6 mm and are labelled with a backing SKU only
+  at 6 mm (`stockAt`); the cutting list names a back by its cut alone when the SKU's thickness differs.
+- Deviations from the handoff:
+  - `cabinetBoards` keeps the base's envelope rear at the back's thickness. Make's `backBoards` grooves it to z 0, as it
+    did before, so Make and the drawings agree; only the 3D depth-shaped frame uses `baseDepthOf` directly.
+  - `BACK_JOINERY` (the groove's 6 mm engagement) is module-private in `back-construction.ts`, not `planned:B26`: the
+    configurability guard refuses a new planned constant. B26 takes it from there.
+  - A legacy whole-piece piece that chooses a backing of another thickness keeps today's behaviour, not refused (its
+    back follows the carcass until it is made stock-backed), so the public app does not change.
+  - The 3D badge minimums (`minFittingDepth`) read the rendered piece rather than the defaults.
+  - Wardrobe inner drawers are sized from their inner front's face, not the piece's depth, so they do not follow
+    `drawerExtension` (a d 57 cm wardrobe drawer is a 50 cm box with either back). Kitchen drawer units do. This was
+    already so before B12.
+  - D4 of every wardrobe with hinged or glass doors changes: the partition line is drawn flush, as the model builds it
+    (it was drawn 5 mm back).
+- Known, not changed: the regular 3D frame (not depth-shaped) draws from `cabinetBoards`, so a grooved back is shown at
+  z 0..back without its lip. A business backing default reaches a kitchen unit only where its carcass has a backing at
+  that thickness (joinery's `egger-u708-st9` has none: `missing-stock`, 6 mm back kept).
+- Covered by `parameter-backs.test.ts`, `parameter-backs-catalog.test.ts` and `back-readers-default.test.ts`.
 
 ### B13 Fronts: thickness, standoff, overlay, reveals, inner fronts
 
@@ -1419,7 +1452,7 @@ ten files.
   Move the per-method branches out of `make-joints.ts`, `make-fixing.ts`, `make-verify.ts`, `bore-clearance.ts`,
   `assembly-plan.ts` and `make-commands.ts`.
 - `back` family: nailed and grooved, from `BACK_FIXINGS`. The grooved method takes B12's `backGrooveLip` (same key, D10)
-  and the groove's depth (`BACK_JOINERY.engagement`, `planned:B26` since B12) as its parameters.
+  and the groove's depth (`BACK_JOINERY.engagement`, module-private in `make/back-construction.ts` since B12) as its parameters.
 - `hardware/piece-hardware.ts` (B07) branches on the joint key (the connector, the other connector Make may switch
   to for access, the bolt with cams). Those become the joint methods' declared hardware.
 - The constants planned for this task (`planned:B26` in `fixed-constants.json`): the labour estimates

@@ -9,8 +9,8 @@ overlay, with what was fixed and what is left. Branch `feature/millwork-precisio
 |---|---|
 | Bays are whole millimetres; `Σ bays + (n + 1) × 1.8 = W` exactly, for any width, bay count and weighting | `sectionWidths` (`shape/wardrobe-shape.ts`) via `shareMillimetres` (`geometry/millimetres.ts`) |
 | Auto design, section split/merge and the kitchen renderer use the same bay widths | `selection-spaces.ts` `partitionOptions`, `section-change-plan.ts`, `kitchen-run-renderer.ts` |
-| Every board deduction comes from one module: back board 0.6, partition setback 0.5, fitting setback 1.4 (usable depth `d − 2`), rail 6 cm under the clear top | `src/domain/wardrobe/carcass.ts` |
-| No board runs into another (shelves, partitions and base board start on the back board's face) | `carcass.ts`, `frame-geometry.ts`, `fitting-renderer.ts`, `roof-divider.ts` |
+| Every board deduction is the piece's own, read through one module: the back board (6 mm by default), a grooved back's lip (6 mm), the partition setback (5 mm) and the fitting setback (14 mm; usable depth `d − 2` at the defaults), rail 6 cm under the clear top. Since B12 these are parameters a business sets (`backThickness`, `backGrooveLip`, `partitionSetback`, `fittingSetback`), saved on `Construction` in mm; read them with `backFaceOf`, `partitionSetbackOf` / `partitionSetbackFor`, `fittingSetbackOf`, `baseDepthOf`, `fittingDepthOf` | `src/domain/wardrobe/back-values.ts`, `carcass.ts` |
+| No board runs into another (shelves start on the back's face; partitions and the base board on a nailed back's face, or at the rear grooved for a grooved back) | `carcass.ts`, `frame-geometry.ts`, `fitting-renderer.ts`, `roof-divider.ts`, `make/back-construction.ts` |
 | Clearances run to the face of what is really there (fitting, shelf board, top, base), never through it | `wardrobe-rules/clearances.js` |
 
 ## Findings

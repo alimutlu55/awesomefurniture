@@ -197,6 +197,16 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   thicknesses (`wardrobePanelThickness`, `wardrobeShelfThickness`, `wardrobeDividerThickness`, `drawerBoxWallThickness`).
   `scripts/architecture/constant-uses.mjs` also counts aliased named imports (`import { PANEL as T }`), and `PANEL`
   is down to zero everywhere outside `src/domain/planner/*` and `src/domain/wardrobe/catalog.js` (retired in B17).
+- **Backs and setbacks (B12).** `backThickness`, `backGrooveLip` and `partitionSetback` apply to every carcass piece;
+  `fittingSetback` to wardrobes and storage pieces (kitchen shelves keep their own). They are saved in whole millimetres on
+  `Construction` (`backThicknessMm`, `backLipMm`, `partitionSetbackMm`, `fittingSetbackMm`) and read through
+  `src/domain/wardrobe/back-values.ts` (`backFaceOf`, `partitionSetbackOf`, `fittingSetbackOf`). The back's thickness is
+  its backing stock: with offered materials, assigning it picks the backing of the carcass's board family at that
+  thickness (`resolveBoardStock` in the `backing` zone) and adds the `'back'` stock role, or skips with `missing-stock`.
+  Choosing a backing finish of another thickness on a stock-backed piece moves `backThicknessMm` with it in one undo
+  step. A nailed back stops at the nail's 8 mm (`limitedBy.max: 'nail'`); a thicker back needs the grooved method, chosen
+  in Make. A grooved back stands `backGrooveLip` in from the rear, and the base and partitions run to the rear, grooved
+  for it. Drawer bottoms stay 6 mm and never take an 8 mm backing's label.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.
