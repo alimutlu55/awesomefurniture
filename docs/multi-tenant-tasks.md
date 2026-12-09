@@ -981,7 +981,8 @@ The run-wide edit stays a command writing every unit of the run (D1).
 - `fittingSetback` (today `FITTING_SETBACK`): wardrobes and storage pieces. Kitchen shelves stay on `KITCHEN_SHELF`
   (B14).
 
-The fallback reproduces today exactly: an old file's whole-piece stock still sets its back; otherwise 6 mm.
+The fallback reproduces today exactly: an old file's whole-piece stock still sets its back (`backThickness` does not
+apply to such a piece); otherwise 6 mm.
 
 *Checked against the code (2026-12-09)*:
 - The switch from nailed to grooved happens only on that legacy path (`board-parameters.ts:126`). `backThickness`

@@ -222,21 +222,21 @@ existing order is unchanged.
 
 | Key | Unit | Platform | Levels | Group / field | `boards` | `appliesTo` | `saved` | `fallback` |
 |---|---|---|---|---|---|---|---|---|
-| `backThickness` | mm | 3–40, step 1 | business, piece | `boards` / `field: false` | `['back']` | `hasCarcass` | `construction.backThicknessMm` unless legacy whole-piece | `wardrobeBackThickness(d) * 10` with the saved field cleared: 6, or the legacy carcass mm |
+| `backThickness` | mm | 3–40, step 1 | business, piece | `boards` / `field: false` | `['back']` | `hasCarcass && !hasLegacyWholePieceStock` | `construction.backThicknessMm` | 6 |
 | `backGrooveLip` | mm | 4–20, step 1 | business, piece | `boards` / `field: false` | — | `hasCarcass` | `construction.backLipMm` | 6 |
 | `partitionSetback` | mm | 0–30, step 1 | business, piece | `boards` / `field: false` | — | `hasCarcass` | `construction.partitionSetbackMm` | 5 |
 | `fittingSetback` | mm | 0–50, step 1 | business, piece | `boards` / `field: false` | — | `hasCarcass && !isKitchen` | `construction.fittingSetbackMm` | 14 |
 
-- **`backThickness` platform max is 40** so an old whole-piece back (up to 40 mm today) stays inside the platform range.
-  The nail entry narrows a nailed back to 3–8 mm.
+- **`backThickness` does not apply to a legacy whole-piece piece.** There the back follows the carcass parameter, as
+  today, and may be thicker than a nail allows: an old file can hold an 18 or 19 mm back marked nailed. Giving such a
+  piece a back range would mean a range (3–8 mm, from the nail) that cannot contain its own value. The platform max of
+  40 is for grooved backs chosen through the parameter; the nail entry narrows a nailed back to 3–8 mm.
   - `parameterRange(design, 'backThickness')` on a nailed back is `{ min: 3, max: 8, limitedBy: { max: 'nail' } }`.
     That names the nail entry: this is the plan's "refused, naming the nail entry", through `limitedBy`.
   - On a grooved back the range is 3–40.
   - `assign` does not switch nailed to grooved. A thick back on a nailed piece is refused, and the business chooses
     grooved in Make. Only the legacy carcass path keeps its switch.
 - **`backThickness.assign(design, mm, context?)`:**
-  - **Legacy whole-piece:** refuse (`null`). The back follows the carcass there; making the carcass stock-backed comes
-    first.
   - **With `context.materials`** (stamping, or a business choice):
     - Resolve the backing stock with the existing `resolveBoardStock(context.materials, current, mm, 'backing')`
       (`board-stock-selection.ts:23`), where `current = backingDecorId ?? carcassDecorId`. Same maker, code and surface
@@ -274,8 +274,9 @@ a board with a SKU of another thickness:
   `backFaceOf(design)` and `fittingSetbackOf(design)`.
 - `besideInnerFrontDepth(…, rearFace, …)`: `rearFace` is required.
 - Replace `partitionDepth(d, inside, rearFace)` with `baseDepthOf(design)`, for the base board:
-  `boardDepth(d, partitionSetbackOf(design), rearFace)`. The rear face is 0 when grooved, else the back thickness,
-  as `cabinet-boards.ts:122` does today.
+  `boardDepth(d, partitionSetbackOf(design), wardrobeBackThickness(design))`, exactly what `cabinet-boards.ts:122`
+  passes today. Under a grooved back, `back-construction.ts` still runs the base on to z 0 afterwards: keep that step
+  where it is.
 - `interiorDepth(design) = d - backFaceOf(design)`.
 - `depthForFitting(usable, design) = usable + backFaceOf(design) + fittingSetbackOf(design)`. This is the exact
   inverse of `fittingDepthOf` with no doors.
@@ -358,8 +359,8 @@ row changes on purpose: its `interiorDepth` becomes 58.1, and its `drawerExtensi
       `FITTING_SETBACK`, in `constantUses` or `plannedConstants`. No `planned: B12` entry is left in
       `fixed-constants.json`.
 - [ ] `pieceConstruction(createInitialDesign())` gives `backThickness 6`, `backGrooveLip 6`, `partitionSetback 5` and
-      `fittingSetback 14`. A kitchen base unit gives the first three and no `fittingSetback`. A legacy 19 mm file gives
-      `backThickness 19`.
+      `fittingSetback 14`. A kitchen base unit gives the first three and no `fittingSetback`. A legacy 19 mm file gives no
+      `backThickness` (the parameter does not apply), and its geometry still uses a 1.9 cm back.
 - [ ] **Default pieces unchanged:** the first two rows of the baseline table are reproduced exactly by test, before and
       after (d).
 - [ ] **8 mm grooved back, lip 6, on a d 60 wardrobe:**
