@@ -136,6 +136,7 @@ function buildWardrobeSchema(known: KnownItems) {
       drawerThicknessMm: construction('drawerThickness'),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional() }).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
+    plinthSetback: construction('plinthSetback'),
     fridgeSplit: construction('fridgeSplit'),
     leftPanelThickness: construction('leftPanelThickness'),
     rightPanelThickness: construction('rightPanelThickness'),

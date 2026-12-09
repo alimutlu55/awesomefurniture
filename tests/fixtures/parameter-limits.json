@@ -1,16 +1,19 @@
 {
   "wardrobe": {
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}}
   },
   "wardrobe-drawers": {
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"runner"}}}
   },
   "unit:base": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -33,6 +36,7 @@
   },
   "unit:tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -44,6 +48,7 @@
   },
   "unit:filler": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.4,"max":5,"limitedBy":{"min":"screw"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}}
   },
@@ -55,6 +60,7 @@
   "unit:shelf": {},
   "kitchen-preset:filler": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.4,"max":5,"limitedBy":{"min":"screw"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}}
   },
@@ -63,6 +69,7 @@
   },
   "kitchen-preset:base": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -75,6 +82,7 @@
   },
   "kitchen-preset:drawers": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -87,6 +95,7 @@
   },
   "kitchen-preset:oven-under": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -101,6 +110,7 @@
   "kitchen-preset:hob-top": {},
   "kitchen-preset:dishwasher": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -113,6 +123,7 @@
   },
   "kitchen-preset:fridge-under": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -169,6 +180,7 @@
   },
   "kitchen-preset:cargo": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -181,6 +193,7 @@
   },
   "kitchen-preset:corner": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -193,6 +206,7 @@
   },
   "kitchen-preset:tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -204,6 +218,7 @@
   },
   "kitchen-preset:cargo-tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -215,6 +230,7 @@
   },
   "kitchen-preset:fridge": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -229,6 +245,7 @@
   },
   "kitchen-preset:fridge-tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -243,6 +260,7 @@
   },
   "kitchen-preset:oven-tower": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -254,6 +272,7 @@
   },
   "kitchen-preset:larder": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -264,21 +283,25 @@
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"runner"}}}
   },
   "piece-preset:chest": {
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}}
   },
   "piece-preset:sideboard": {
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}}
   },
   "piece-preset:tv-unit": {
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}}
   },
   "piece-preset:shoe-cabinet": {
+    "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}}

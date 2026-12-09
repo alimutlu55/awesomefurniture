@@ -18,7 +18,9 @@ test('the public range table narrows the old ranges and includes every new piece
   const table = Object.fromEntries(pieces.map(([name, design]) => [
     name, Object.fromEntries(PARAMETERS.filter(entry => entry.appliesTo(design)).map(entry => {
       const { key } = entry;
-      const before = legacy[name.startsWith('wardrobe') ? 'wardrobe:default' : name][key]?.range
+      // B11 gave wardrobes and storage pieces a plinth height: their legacy entry was never a range they had.
+      const piecePlinth = key === 'plinthHeight' && design.product !== 'kitchen';
+      const before = (piecePlinth ? undefined : legacy[name.startsWith('wardrobe') ? 'wardrobe:default' : name][key]?.range)
         ?? { min: entry.platform.min, max: entry.platform.max };
       const after = parameterRange(design, key), value = param(design, key);
       assert.ok(after.min >= before.min && after.max <= before.max, `${name} ${key}: range widened`);
