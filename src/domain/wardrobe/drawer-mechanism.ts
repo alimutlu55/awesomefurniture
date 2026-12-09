@@ -1,5 +1,5 @@
 import { RUNNER_ENTRY } from '../hardware/hardware-registry';
-import { PANEL } from './catalog.js';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { RUNNER_CLEARANCE, RUNNER_LENGTHS, RUNNER_REAR_GAP, runnerForSpace } from './drawer-runners';
 
 /**
@@ -43,7 +43,7 @@ export const drawerTravel = (length: number) => Math.round(length * OPEN_PULL);
  * carcass's rear face (the back board's front) at `rear`. A wardrobe drawer's own front is its box front; an `applied`
  * front (a kitchen drawer's, over the carcass) has a box front of its own behind it, ending at `frontBack`.
  */
-export function drawerMechanism({ x0, x1, floor, ceiling, frontY1, frontBack, rear, applied = false, thickness = PANEL }: {
+export function drawerMechanism({ x0, x1, floor, ceiling, frontY1, frontBack, rear, applied = false, thickness = DEFAULT_BOARD_MM / 10 }: {
   x0: number; x1: number; floor: number; ceiling: number; frontY1: number; frontBack: number; rear: number; applied?: boolean; thickness?: number;
 }): DrawerMechanism {
   const T = thickness, length = runnerForSpace(frontBack - rear - RUNNER_REAR_GAP) ?? RUNNER_LENGTHS[0]!;

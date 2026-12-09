@@ -1,17 +1,23 @@
 import { isKitchen } from '../furniture/furniture-module';
 import {
-  hasLegacyWholePieceStock, type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness,
+  hasLegacyWholePieceStock, horizontalDividerCenterOffset, horizontalDividerOrdinate, horizontalDividerUnderside,
+  type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness,
   wardrobePanelThickness, wardrobeShelfThickness,
 } from '../make/board-values';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { constructionOf } from '../make/make-construction';
 import type { EditorDivider } from './editor-design';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { NAIL_ENTRY } from '../hardware/connectors-hardware';
 import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
-import { PANEL, PLINTH } from './catalog.js';
+import { PLINTH } from './catalog.js';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 
-export { type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness };
+export {
+  horizontalDividerCenterOffset, horizontalDividerOrdinate, horizontalDividerUnderside,
+  type PanelStockDesign, wardrobeDividerThickness, wardrobeItemThickness,
+  wardrobePanelThickness, wardrobeShelfThickness,
+};
 
 /** How a wardrobe carcass is built up, in centimetres: the one place every board deduction comes from.
  *
@@ -38,7 +44,7 @@ export function dividerBoardRect(design: PanelStockDesign, part: EditorDivider) 
   const thickness = wardrobeDividerThickness(design, part);
   if (part.orientation !== 'horizontal') return { x0: part.x! - thickness / 2, x1: part.x! + thickness / 2, y0: part.y0!, y1: part.y1! };
   // The stored ordinate keeps the original underside fixed when thickness changes.
-  const y0 = part.y! - PANEL / 2;
+  const y0 = horizontalDividerUnderside(part.y!);
   return { x0: part.x0!, x1: part.x1!, y0, y1: y0 + thickness };
 }
 
@@ -56,14 +62,14 @@ export function shelfSpanFor(thickness: number): number {
 }
 /** The clear fitting depth a side-facing hanging rail needs for clothes on hangers (decision D3). Centimetres. */
 export const MIN_HANGING_DEPTH = (RAIL_ENTRY.rules.minCarcassDepthMm ?? 530) / 10;
-/** Height of the base board's top face: where the clear interior starts. */
-export const INTERIOR_FLOOR = PLINTH + PANEL;
 /** The plinth under a carcass: 8 cm, except for a unit that hangs on a wall (a kitchen wall unit), whose bottom board is
  * its lower edge. Everything vertical in the engine starts from this, so a wall unit has no dead space under its floor. */
 export const plinthOf = (design: { product?: string | undefined; unit?: string | undefined; plinthHeight?: number | undefined }) =>
   isKitchen(design) ? (kitchenUnit(design.unit).elevation > 0 || kitchenUnit(design.unit).installation === 'end-panel' ? 0 : design.plinthHeight ?? PLINTH) : PLINTH;
 /** Height of the top face of the base board of a design: where its clear interior starts. */
 export const interiorFloorOf = (design: PanelStockDesign & { unit?: string | undefined; plinthHeight?: number | undefined }) => plinthOf(design) + wardrobePanelThickness(design);
+/** Height of the base board's top face: where the clear interior starts. */
+export const INTERIOR_FLOOR = interiorFloorOf({});
 
 /** A board running from the back board's face to `setback` behind the front edge of a cabinet `d` deep.
  * `z0`/`z1` are measured from the back (z = 0); `centre` is cabinet-centred, as the renderer places boards. */
@@ -82,11 +88,11 @@ export const INNER_FRONT_REVEAL = (HINGE_ENTRY.rules.clearanceMm.reveal ?? 3) / 
  * the stack half of one to the boards over and under it. The board over or under a drawer stops 1 mm behind that front,
  * which closes over its edge: the deeper shelf line would run into it. */
 export const INNER_FRONT_GAP = .3;
-export function innerFront(d: number, y0: number, h: number, inside = 0, thickness = PANEL) {
+export function innerFront(d: number, y0: number, h: number, inside = 0, thickness = DEFAULT_BOARD_MM / 10) {
   const z1 = d - INNER_FRONT_GAP - inside, z0 = z1 - thickness, edge = INNER_FRONT_REVEAL / 2;
   return { y0: y0 + edge, y1: y0 + h - edge, z0, z1, centre: (z0 + z1) / 2 - d / 2 };
 }
-export const besideInnerFrontDepth = (d: number, inside = 0, rearFace = BACK_PANEL, thickness = PANEL) => boardDepth(d, INNER_FRONT_GAP + thickness + .1 + inside, rearFace);
+export const besideInnerFrontDepth = (d: number, inside = 0, rearFace = BACK_PANEL, thickness = DEFAULT_BOARD_MM / 10) => boardDepth(d, INNER_FRONT_GAP + thickness + .1 + inside, rearFace);
 /** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
  * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
 export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>

@@ -1,4 +1,4 @@
-import { PANEL } from '../wardrobe/catalog.js';
+import { wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
 import { isCoverUnit } from './kitchen-design';
 import { installationKind, isFixture } from './kitchen-units';
 import { unitAxes, RUN_TOLERANCE } from './kitchen-runs';
@@ -6,7 +6,7 @@ import { cornerCabinetWidths, cornerReturnSides } from './corner-widths';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import type { WardrobeShape } from '../wardrobe/shape/wardrobe-shape';
 
-interface PanelState {
+interface PanelState extends PanelStockDesign {
   w: number; h: number; d: number; product?: 'kitchen' | undefined; unit?: EditorDesign['unit'];
   n?: number | undefined; secs?: readonly (readonly EditorItem[])[] | undefined;
   leftPanelThickness?: number | undefined; rightPanelThickness?: number | undefined;
@@ -19,16 +19,17 @@ export interface PanelPose<S extends PanelState = PanelState> {
 const EPS = 1e-7;
 export const sidePanelThickness = (d: PanelState, side: -1 | 1) =>
   (side < 0 ? d.leftPanelThickness : d.rightPanelThickness)
-  ?? (d.endPanelSides ? (d.endPanelSides.includes(side) ? d.endPanelThickness ?? PANEL : 0) : d.endPanelThickness ?? 0);
+  ?? (d.endPanelSides ? (d.endPanelSides.includes(side) ? d.endPanelThickness ?? wardrobePanelThickness(d) : 0) : d.endPanelThickness ?? 0);
 export const endPanelThickness = (d: PanelState) =>
   d.endPanelThickness ?? Math.max(d.leftPanelThickness ?? 0, d.rightPanelThickness ?? 0);
 type PanelSideConfig = Pick<PanelState, 'leftPanelThickness' | 'rightPanelThickness' | 'endPanelThickness'>
+  & PanelStockDesign
   & { readonly endPanelSides?: readonly (-1 | 1)[] | undefined };
 export function panelAtSide(d: PanelSideConfig, side: -1 | 1) {
   const explicit = side < 0 ? d.leftPanelThickness : d.rightPanelThickness;
   if (explicit !== undefined) return { width: explicit, configured: explicit > 0 };
   const has = Boolean(d.endPanelSides?.includes(side));
-  const width = has ? d.endPanelThickness ?? PANEL : 0;
+  const width = has ? d.endPanelThickness ?? wardrobePanelThickness(d) : 0;
   return { width, configured: has && width > 0 && d.endPanelThickness !== undefined };
 }
 const solid = (p: PanelPose) => !isFixture(p.state);
@@ -60,7 +61,7 @@ function sideOccupiedWithin(box: PanelPose, others: readonly PanelPose[], side: 
 
 /** A vertical extension inherits the source's finishes and construction, with the side's actual roof profile.
  * Stored cabinet dimensions stay intact: this board occupies an additional, separately dimensioned width. */
-export function endPanelDesign<S extends PanelState>(source: S, side: -1 | 1, width = sidePanelThickness(source, side) || PANEL) {
+export function endPanelDesign<S extends PanelState>(source: S, side: -1 | 1, width = sidePanelThickness(source, side) || wardrobePanelThickness(source)) {
   const from = structuredClone(source), top = from.shape?.top, at = side < 0 ? 0 : (top?.length ?? 1) - 1;
   const front = top?.[at]?.y ?? from.h, back = from.shape?.back?.[at] ?? front;
   const shape: WardrobeShape | undefined = top ? { template: 'custom', top: [{ x: 0, y: front }, { x: width, y: front }], back: [back, back] } : undefined;

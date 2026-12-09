@@ -4,7 +4,7 @@
  * left open unless a door is planned over it (`openByDefault`), or why the change cannot be made.
  */
 import type { EditorDesign } from './editor-design';
-import { autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, type DoorArea, type DoorOpening } from './door-layout';
+import { autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, doorJoinAcross, type DoorArea, type DoorOpening } from './door-layout';
 import { groupOf, groupOpenings, neighbourOpening } from './door-groups';
 import { doorsHung, look, sizeProblem, type DoorShapeResult } from './door-shaping';
 import { leafKey, parseLeafKey, resolveFronts, type LeafSettings } from './front-styles';
@@ -20,7 +20,7 @@ const topOf = (design: Design, y: number) => Number.isFinite(y) ? y : design.h;
 /** The fronts with exactly these doors. Every space keeps its look (hinge kind, decor); a new door takes its first
  * space's and is hung with the leaves its width needs; a kept door keeps its count, hinge side and leaves' own settings. */
 function hang(design: Design, widths: readonly number[], blocks: readonly Block[], key = ''): DoorShapeResult {
-    const before = resolveFronts(design).leaves, leaves: Leaves = {}, reveal = doorFit(design).reveal;
+    const before = resolveFronts(design).leaves, leaves: Leaves = {}, reveal = doorFit(design).reveal, across = doorJoinAcross(design);
     const keptLeads = new Set(blocks.filter(b => b.kept).map(b => leafKey([...b.openings].sort(first)[0]!.bay, [...b.openings].sort(first)[0]!.row)));
     for (const [k, set] of Object.entries(before)) {
         const at = parseLeafKey(k);
@@ -31,16 +31,16 @@ function hang(design: Design, widths: readonly number[], blocks: readonly Block[
     for (const block of blocks) {
         const members = [...block.openings].sort(first), lead = members[0]!, k = leafKey(lead.bay, lead.row);
         for (const o of members) {
-            const join = (['up', 'right'] as const).filter(side => neighbourOpening(members, o, side));
+            const join = (['up', 'right'] as const).filter(side => neighbourOpening(members, o, side, across));
             if (join.length) leaves[leafKey(o.bay, o.row)] = { ...leaves[leafKey(o.bay, o.row)], join };
         }
         const width = Math.max(...members.map(o => o.x1)) - Math.min(...members.map(o => o.x0));
         leaves[k] = { ...leaves[k], ...block.kept, leaves: block.kept?.leaves ?? autoLeafCount(width, reveal) };
-        const join = members.length > 1 ? (['up', 'right'] as const).filter(side => neighbourOpening(members, lead, side)) : [];
+        const join = members.length > 1 ? (['up', 'right'] as const).filter(side => neighbourOpening(members, lead, side, across)) : [];
         if (join.length) leaves[k] = { ...leaves[k]!, join };
     }
     const fronts = { ...design.fronts, leaves, openByDefault: true };
-    const groups = groupOpenings(cabinetDoorAreas(design, widths), leaves);
+    const groups = groupOpenings(cabinetDoorAreas(design, widths), leaves, across);
     if (blocks.some(b => groupOf(groups, b.openings[0]!.bay, b.openings[0]!.row)?.openings.length !== b.openings.length))
         return { reason: 'A door covers a rectangle of spaces side by side or one above another.' };
     return { fronts, doors: blocks.length ? doorsHung(design) : 'none', key };
@@ -48,10 +48,10 @@ function hang(design: Design, widths: readonly number[], blocks: readonly Block[
 
 /** The spaces of one column (a bay, or part of one between partitions), bottom to top, split where two do not meet
  * across a single board. */
-function columns(openings: readonly DoorOpening[]): DoorOpening[][] {
+function columns(openings: readonly DoorOpening[], across?: number): DoorOpening[][] {
     const result: DoorOpening[][] = [];
     for (const o of [...openings].sort((a, b) => a.bay - b.bay || a.x0 - b.x0 || a.y0 - b.y0)) {
-        const run = result.find(r => r[r.length - 1] === neighbourOpening(openings, o, 'down'));
+        const run = result.find(r => r[r.length - 1] === neighbourOpening(openings, o, 'down', across));
         if (run) run.push(o);
         else result.push([o]);
     }
@@ -93,7 +93,7 @@ const signature = (blocks: readonly (readonly DoorOpening[])[]) => blocks.map(b 
 
 /** The layouts that give this cabinet different doors, in order, each listed once (the first of any that match). */
 export function doorLayouts(design: Design, widths: readonly number[]): DoorLayoutOption[] {
-    const runs = columns(cabinetDoorAreas(design, widths)), seen = new Set<string>();
+    const runs = columns(cabinetDoorAreas(design, widths), doorJoinAcross(design)), seen = new Set<string>();
     const now = signature(cabinetDoors(design, widths).filter(d => d.of > 0).map(d => [...d.openings]));
     return LAYOUTS.flatMap(layout => {
         const blocks = layout.plan(design, runs), sig = signature(blocks);
@@ -107,7 +107,7 @@ export function doorLayouts(design: Design, widths: readonly number[]): DoorLayo
 export function layDoors(design: Design, widths: readonly number[], id: DoorLayoutId): DoorShapeResult {
     const layout = LAYOUTS.find(l => l.id === id);
     if (!layout) return { reason: 'There is no such door layout.' };
-    return hang(design, widths, layout.plan(design, columns(cabinetDoorAreas(design, widths))).map(openings => ({ openings })));
+    return hang(design, widths, layout.plan(design, columns(cabinetDoorAreas(design, widths), doorJoinAcross(design))).map(openings => ({ openings })));
 }
 
 /** The spaces of the rectangle from one space to another (bay.row keys), when they tile it edge to edge. */

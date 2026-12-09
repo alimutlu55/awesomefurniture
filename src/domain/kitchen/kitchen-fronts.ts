@@ -1,6 +1,6 @@
 import { CORNER_MECHANISM_ENTRY, HINGE_ENTRY } from '../hardware/hardware-registry';
 import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
-import { PANEL } from '../wardrobe/catalog.js';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { autoLeafCount } from '../wardrobe/door-layout';
 import type { DesignFronts, FrontRevealMm } from '../wardrobe/front-styles';
@@ -31,7 +31,7 @@ export function fullHeightFridgeHousing(design: EditorDesign): boolean {
  * side panels. Any one frame of reference, centimetres.
  */
 export function kitchenFrontRect(unit: KitchenUnitKey | undefined, cx: number, y: number, sw: number, h: number,
-  inside: { bottom: number; top: number }, outer?: { left: number; right: number }, fillTop = false, panel = PANEL) {
+  inside: { bottom: number; top: number }, outer?: { left: number; right: number }, fillTop = false, panel = DEFAULT_BOARD_MM / 10) {
   const edge = (side: number, face: number) => outer !== undefined && Math.abs(side - face) < panel + .01 ? panel : panel / 2;
   const x0 = cx - sw / 2 - edge(cx - sw / 2, outer?.left ?? 0), x1 = cx + sw / 2 + edge(cx + sw / 2, outer?.right ?? 0);
   const y0 = Math.abs(y - inside.bottom) < .05 ? (kitchenUnit(unit).plinth ? y - panel : 0) : y;

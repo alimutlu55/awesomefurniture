@@ -6,7 +6,7 @@
 import type { EditorDesign } from './editor-design';
 import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
-import { DOOR_LIMITS, autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
+import { DOOR_LIMITS, autoLeafCount, cabinetDoorAreas, cabinetDoors, doorFit, doorJoinAcross, type CabinetDoor, type DoorArea, type DoorOpening } from './door-layout';
 import { groupOf, neighbourOpening, type DoorSide } from './door-groups';
 import { MAX_LEAVES, leafKey, parseLeafKey, resolveFronts, type DesignFronts, type DoorJoin, type LeafSettings } from './front-styles';
 
@@ -23,9 +23,9 @@ export function doorAt(design: Design, widths: readonly number[], key: string): 
 /** The door on `side` of `door` that it can be joined with: every opening along that edge has its neighbour in the same
  * door, and that door is exactly as wide (above, below) or as tall (beside), so the two make one rectangle. */
 function besideDoor(design: Design, widths: readonly number[], door: CabinetDoor, side: DoorSide): CabinetDoor | undefined {
-    const openings = cabinetDoorAreas(design, widths), doors = cabinetDoors(design, widths);
-    const edge = door.openings.filter(o => !door.openings.includes(neighbourOpening(door.openings, o, side) as DoorOpening));
-    const others = edge.map(o => neighbourOpening(openings, o, side));
+    const openings = cabinetDoorAreas(design, widths), doors = cabinetDoors(design, widths), across = doorJoinAcross(design);
+    const edge = door.openings.filter(o => !door.openings.includes(neighbourOpening(door.openings, o, side, across) as DoorOpening));
+    const others = edge.map(o => neighbourOpening(openings, o, side, across));
     if (!others.length || others.some(o => !o)) return undefined;
     const found = others.map(o => groupOf(doors, o!.bay, o!.row));
     const other = found[0];
@@ -83,9 +83,9 @@ export function joinDoors(design: Design, widths: readonly number[], key: string
     if (problem) return { reason: problem };
     const other = besideDoor(design, widths, door, side)!, fronts = resolveFronts(design), leaves: Leaves = { ...fronts.leaves };
     const [low, high] = side === 'up' || side === 'right' ? [door, other] : [other, door], saved: DoorJoin = side === 'up' || side === 'down' ? 'up' : 'right';
-    const dir: DoorSide = saved === 'up' ? 'up' : 'right';
+    const dir: DoorSide = saved === 'up' ? 'up' : 'right', across = doorJoinAcross(design);
     for (const o of low.openings) {
-        const n = neighbourOpening(high.openings, o, dir);
+        const n = neighbourOpening(high.openings, o, dir, across);
         if (!n) continue;
         const k = leafKey(o.bay, o.row), join = leaves[k]?.join ?? [];
         leaves[k] = { ...leaves[k], join: join.includes(saved) ? join : [...join, saved] };

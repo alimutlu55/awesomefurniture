@@ -139,39 +139,14 @@
     "src/domain/engine/passport.ts": {
       "STOCK": 1
     },
-    "src/domain/engine/physics/structure.ts": {
-      "PANEL": 1
-    },
-    "src/domain/geometry/shared-board-spans.ts": {
-      "PANEL": 4
-    },
     "src/domain/geometry/wardrobe-rules/clearances.js": {
       "RAIL_DROP": 1
     },
     "src/domain/geometry/wardrobe-rules/sliding-access.ts": {
-      "INNER_FRONT_REVEAL": 1,
-      "PANEL": 3
-    },
-    "src/domain/kitchen/cabinet-lighting.ts": {
-      "PANEL": 3
-    },
-    "src/domain/kitchen/end-panels.ts": {
-      "PANEL": 3
-    },
-    "src/domain/kitchen/installation-parts.ts": {
-      "PANEL": 1
-    },
-    "src/domain/kitchen/kitchen-fronts.ts": {
-      "PANEL": 1
-    },
-    "src/domain/kitchen/kitchen-runs.ts": {
-      "PANEL": 1
+      "INNER_FRONT_REVEAL": 1
     },
     "src/domain/make/back-construction.ts": {
       "BACK_REAR_LIP": 1
-    },
-    "src/domain/make/board-stock.ts": {
-      "PANEL": 1
     },
     "src/domain/make/make-cut-layout.ts": {
       "STOCK": 1
@@ -226,24 +201,17 @@
       "INNER_FRONT_GAP": 3,
       "INNER_FRONT_REVEAL": 2,
       "MIN_HANGING_DEPTH": 1,
-      "PANEL": 4,
       "PARTITION_SETBACK": 3,
-      "PLINTH": 2,
+      "PLINTH": 1,
       "RAIL_DROP": 1
     },
     "src/domain/wardrobe/catalog.js": {
       "PANEL": 1,
       "PLINTH": 1
     },
-    "src/domain/wardrobe/door-groups.ts": {
-      "PANEL": 1
-    },
     "src/domain/wardrobe/door-layout.ts": {
       "DOOR": 2,
       "PLINTH": 1
-    },
-    "src/domain/wardrobe/drawer-mechanism.ts": {
-      "PANEL": 1
     },
     "src/domain/wardrobe/drawer-runners.ts": {
       "BACK_PANEL": 1
@@ -251,14 +219,7 @@
     "src/domain/wardrobe/front-styles.ts": {
       "FRONT_REVEALS_MM": 4
     },
-    "src/domain/wardrobe/shape/angle-cut.ts": {
-      "PANEL": 1
-    },
-    "src/domain/wardrobe/shape/shape-templates.ts": {
-      "PANEL": 7
-    },
     "src/domain/wardrobe/shape/wardrobe-shape.ts": {
-      "PANEL": 5,
       "PLINTH": 2
     },
     "src/infrastructure/serialization/fronts-schema.ts": {

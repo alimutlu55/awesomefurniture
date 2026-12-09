@@ -2,8 +2,8 @@ import type { Board } from '../../drawings/cabinet-boards';
 import { clearSpan } from '../../drawings/manufacturing-rules/shelf-span';
 import { hardware } from '../../hardware/hardware-registry';
 import type { HardwareEntry } from '../../hardware/hardware-types';
+import { carcassThicknessMm } from '../../make/board-values';
 import { type MakePiece, decorOf } from '../../make/make-parts';
-import { PANEL } from '../../wardrobe/catalog.js';
 import type { Content } from './contents';
 import { boardMass, substrateOf } from './substrate';
 
@@ -44,13 +44,15 @@ export const SAG_LIMIT = 1 / 200;
 export const DRAWER_SELF_KG = 3;
 
 /** A hardware's longest span without a centre support (mm), for boards of the carcass's thickness. */
-function maxSpanMm(entry: HardwareEntry): number | undefined {
+function maxSpanMm(entry: HardwareEntry, boardThicknessMm: number): number | undefined {
   const span = entry.rules.maxSpanMm;
   // One test a line, so the looser typecheck of the editor's JavaScript (which now reaches the engine through Make's
   // gate) narrows each case too.
   if (typeof span === 'number') return span;
   if (span === undefined) return undefined;
-  return span[Math.round(PANEL * 10)] ?? Math.max(...Object.values(span));
+  const listed = Object.keys(span).map(Number).sort((a, b) => a - b);
+  const match = [...listed].reverse().find(t => t <= boardThicknessMm + 1e-6);
+  return match !== undefined ? span[match] : Math.max(...Object.values(span));
 }
 
 /** How much a shelf bends, millimetres, under `kg` spread over it: long-term, at mid-span. */
@@ -77,14 +79,14 @@ function shelfChecks(make: MakePiece, contents: readonly Content[]): LoadCheck[]
   return out;
 }
 
-function fittingChecks(contents: readonly Content[]): LoadCheck[] {
-  const out: LoadCheck[] = [];
+function fittingChecks(make: MakePiece, contents: readonly Content[]): LoadCheck[] {
+  const out: LoadCheck[] = [], boardThicknessMm = carcassThicknessMm(make.piece.design);
   for (const c of contents) {
     const entry = c.carried.kind === 'boards' ? undefined : c.carried.hardware ? hardware(c.carried.hardware) : undefined;
     if (!entry) continue;
     const at = { bay: c.bay, item: c.item };
     if (c.carried.kind === 'rail') {
-      const max = maxSpanMm(entry), span = c.carried.spanCm * 10;
+      const max = maxSpanMm(entry, boardThicknessMm), span = c.carried.spanCm * 10;
       if (max) out.push({ kind: 'rail-span', ...at, utilisation: span / max, measured: span, limit: max, unit: 'mm', kg: c.kg });
       if (entry.rules.ratedLoadKg) out.push({ kind: 'lift-load', ...at, utilisation: c.kg / entry.rules.ratedLoadKg, measured: c.kg, limit: entry.rules.ratedLoadKg, unit: 'kg', kg: c.kg });
     } else if (entry.rules.ratedLoadKg) {
@@ -112,5 +114,5 @@ function hingeChecks(make: MakePiece): LoadCheck[] {
 
 /** Every load check of a piece. */
 export function loadChecks(make: MakePiece, contents: readonly Content[]): LoadCheck[] {
-  return [...shelfChecks(make, contents), ...fittingChecks(contents), ...hingeChecks(make)];
+  return [...shelfChecks(make, contents), ...fittingChecks(make, contents), ...hingeChecks(make)];
 }

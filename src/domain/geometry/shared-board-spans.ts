@@ -1,5 +1,7 @@
-import { PANEL } from '../wardrobe/catalog.js';
+import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { hasTrait } from '../wardrobe/fittings';
+
+const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 export interface BoardRect {x0:number;x1:number;y0:number;y1:number}
 
@@ -14,7 +16,7 @@ export function sectionDividerBoards(dividers: readonly { orientation?: 'horizon
  * Frame ceilings and explicit shelves own shared boundaries. Centimetres. */
 /** A ceiling is a flat height or, under a shaped top, the highest underside over a span. */
 export type Ceiling=number|((x0:number,x1:number)=>number);
-export function fittingBoardSpans(top:Pick<BoardRect,'x0'|'x1'> & {y1:number},ceiling:Ceiling,boards:readonly BoardRect[],thickness=PANEL) {
+export function fittingBoardSpans(top:Pick<BoardRect,'x0'|'x1'> & {y1:number},ceiling:Ceiling,boards:readonly BoardRect[],thickness=DEFAULT_THICKNESS) {
  if(top.y1>=(typeof ceiling==='number'?ceiling:ceiling(top.x0,top.x1))-.05)return [];
  let spans=[{x0:top.x0,x1:top.x1}];
  for(const board of boards){
@@ -82,7 +84,7 @@ export function stackFrontSpans(items:readonly Fitted[],stacks:readonly (readonl
  * the section's frame.
  */
 export function drawerStackSides(items:readonly Fitted[],panels:readonly {top:readonly BoardRect[];bottom:readonly BoardRect[]}[],uprights:SectionUprights,
- stacks:readonly (readonly number[])[]=drawerStacks(items),thickness=PANEL) {
+ stacks:readonly (readonly number[])[]=drawerStacks(items),thickness=DEFAULT_THICKNESS) {
  const sides:{owner:number;side:BoardRect}[]=[];
  const standing=(x:number,y0:number,y1:number)=>near(x,0)||near(x,uprights.width)
   ||uprights.dividers.some(q=>(near(q.x0,x)||near(q.x1,x))&&q.y0<=y0+.5&&q.y1>=y1-.5);
@@ -102,7 +104,7 @@ export function drawerStackSides(items:readonly Fitted[],panels:readonly {top:re
 /** Top boards own touching boundaries before bottom boards. Hanging rails need
  * no bottom board. Explicit boards and the cabinet frame take precedence. With `uprights`, a drawer stack with no upright
  * at an edge gets a side there (`side`, on the stack's top drawer), and the boards inside the stack stop at it. */
-export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceiling,explicit:readonly BoardRect[],uprights?:SectionUprights,thickness=PANEL) {
+export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceiling,explicit:readonly BoardRect[],uprights?:SectionUprights,thickness=DEFAULT_THICKNESS) {
  const owners=[...explicit],stacks=drawerStacks(items),fronts=stackFrontSpans(items,stacks);
  // Inside a stack of drawers no board: only under its lowest drawer and over its highest.
  const notTop=new Set(stacks.flatMap(st=>st.slice(0,-1))),notBottom=new Set(stacks.flatMap(st=>st.slice(1)));
@@ -128,7 +130,7 @@ export function fittingPanels(items:readonly Fitted[],floor:number,ceiling:Ceili
   result[owner]!.side.push(side);
   // A board between two drawers of the stack stops at its side; the boards under and over the whole stack run past it.
   const cut=(b:BoardRect)=>b.y0<side.y0-.01||b.y1>side.y1+.01||b.x1<=side.x0+.01||b.x0>=side.x1-.01?[b]
-   :[{...b,x1:Math.min(b.x1,side.x0)},{...b,x0:Math.max(b.x0,side.x1)}].filter(q=>q.x1-q.x0>PANEL+.01);
+   :[{...b,x1:Math.min(b.x1,side.x0)},{...b,x0:Math.max(b.x0,side.x1)}].filter(q=>q.x1-q.x0>thickness+.01);
   for(const r of result){r.top=r.top.flatMap(cut);r.bottom=r.bottom.flatMap(cut);}
  }
  const maxRise=Math.max(thickness,...owners.map(board=>board.y1-board.y0));

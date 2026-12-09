@@ -87,6 +87,11 @@
     "BOARD_MM": {
       "reason": "platform-proven-limit",
       "note": "Defines the supported integer thickness range for the current carcass and shelf parameters."
+    },
+    "DEFAULT_BOARD_MM": {
+      "reason": {
+        "parameter": "carcassThickness"
+      }
     }
   },
   "src/domain/make/bore-clearance.ts": {

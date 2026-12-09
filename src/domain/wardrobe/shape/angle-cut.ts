@@ -1,4 +1,4 @@
-import { PANEL } from '../catalog.js';
+import { DEFAULT_BOARD_MM } from '../../make/board-stock';
 import type { ItemKind } from '../wardrobe';
 import { ceilingMin, fitSpans, type CeilingPiece, type Span } from './wardrobe-shape';
 
@@ -82,7 +82,7 @@ export function bestWindowClear(pieces: readonly CeilingPiece[], x0: number, x1:
 }
 
 /** Board lengths of a shelf cut to the top: front-view length along its top and bottom faces. */
-export function cutBoardLengths(pieces: readonly CeilingPiece[], x0: number, x1: number, bottom: number) {
-  const top = bottom + PANEL, length = (y: number) => fitSpans(pieces, x0, x1, y).reduce((s, q) => s + q.x1 - q.x0, 0);
+export function cutBoardLengths(pieces: readonly CeilingPiece[], x0: number, x1: number, bottom: number, thickness = DEFAULT_BOARD_MM / 10) {
+  const top = bottom + thickness, length = (y: number) => fitSpans(pieces, x0, x1, y).reduce((s, q) => s + q.x1 - q.x0, 0);
   return { top: length(top), bottom: length(bottom), cut: length(top) < x1 - x0 - .05 };
 }

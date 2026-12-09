@@ -1,5 +1,4 @@
-import { PANEL as T } from '../../wardrobe/catalog.js';
-import { dividerBoardRect, wardrobeDividerThickness, wardrobeShelfThickness } from '../../wardrobe/carcass';
+import { dividerBoardRect, horizontalDividerOrdinate, wardrobeDividerThickness, wardrobeShelfThickness } from '../../wardrobe/carcass';
 import { fittingDepthOf } from '../../wardrobe/door-layout';
 import { MIN_CUT_BOARD } from '../../wardrobe/shape/angle-cut';
 import { shelfContact, uprightContact } from './board-contact.js';
@@ -127,7 +126,7 @@ export function createDividersRules(ctx, deps) {
             if (a.y1 - a.y0 < thickness + 30) {
                 return null;
             }
-            Object.assign(next, { x0: a.x0, x1: a.x1, y: (a.y0 + a.y1 - thickness + T) / 2 });
+            Object.assign(next, { x0: a.x0, x1: a.x1, y: horizontalDividerOrdinate((a.y0 + a.y1 - thickness) / 2) });
         }
         else {
             if (a.x1 - a.x0 < wardrobeDividerThickness(getDesign(), next) + 50) {
@@ -152,8 +151,8 @@ export function createDividersRules(ctx, deps) {
             return null;
         }
         const hor = d.orientation === 'horizontal', key = hor ? 'y' : 'x', a = dividerBounds(d), thickness = wardrobeDividerThickness(getDesign(), d);
-        const lo = hor ? a.y0 + T / 2 : a.x0 + thickness / 2;
-        const hi = hor ? a.y1 + T / 2 - thickness : a.x1 - thickness / 2, GAP = 3, bw = widths()[d.i];
+        const lo = hor ? horizontalDividerOrdinate(a.y0) : a.x0 + thickness / 2;
+        const hi = hor ? horizontalDividerOrdinate(a.y1 - thickness) : a.x1 - thickness / 2, GAP = 3, bw = widths()[d.i];
         const obs = computeLayout(d.i).map(q => ({ x0: q.x0, x1: q.x1, y0: q.relY0, y1: q.relY1 })).concat((getDesign().dividers || []).filter(q => q.i === d.i).map(dividerRect));
         const ok = v => {
             const r = dividerRect({ ...d, [key]: v });

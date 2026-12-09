@@ -1,10 +1,13 @@
 import { valueAt } from './ceiling-polyline';
 export { ceilingPolyline } from './ceiling-polyline';
 import { installationKind } from '../../kitchen/kitchen-units';
-import { PANEL, PLINTH } from '../catalog.js';
+import { DEFAULT_BOARD_MM } from '../../make/board-stock';
+import { PLINTH } from '../catalog.js';
 import { wardrobePanelThickness, type PanelStockDesign } from '../carcass';
 import { rearShape, withRear } from './depth-shape';
 import { shareMillimetres, toMm } from '../../geometry/millimetres';
+
+const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 /** Built-in wardrobe skeletons share one model: an x-monotone outer top profile
  * over the full cabinet width. Every template, sloped or stepped, is data in this
@@ -124,7 +127,7 @@ function boardDrop(a: ShapePoint, b: ShapePoint, thickness: number) {
 }
 
 /** Top boards with vertical end cuts and step risers on each step's higher side. */
-export function shapeBoards(shape: WardrobeShape, thickness = PANEL): BoardPolygon[] {
+export function shapeBoards(shape: WardrobeShape, thickness = DEFAULT_THICKNESS): BoardPolygon[] {
   const pts = shape.top, boards: BoardPolygon[] = [];
   const dropAt = (k: number) => {
     const a = pts[k], b = pts[k + 1];
@@ -147,7 +150,7 @@ export function shapeBoards(shape: WardrobeShape, thickness = PANEL): BoardPolyg
 
 /** The underside of the top boards across the full width. The clear interior lies
  * below the minimum of the overlapping pieces. */
-export function ceilingPieces(shape: WardrobeShape, thickness = PANEL): CeilingPiece[] {
+export function ceilingPieces(shape: WardrobeShape, thickness = DEFAULT_THICKNESS): CeilingPiece[] {
   return [...shapeBoards(shape, thickness), ...(shape.back ? shapeBoards(rearShape(shape), thickness) : [])].map(board => {
     const [p0, p1] = board.points as [{ x: number; y: number }, { x: number; y: number }];
     return { x0: p0.x, x1: p1.x, y0: p0.y, y1: p1.y };
@@ -259,7 +262,7 @@ export function shapePanels(shape: WardrobeShape): ShapePanel[] {
 }
 
 /** Every rule a buildable skeleton must satisfy. Empty when valid. */
-export function shapeProblems(shape: WardrobeShape, w: number, thickness = PANEL): string[] {
+export function shapeProblems(shape: WardrobeShape, w: number, thickness = DEFAULT_THICKNESS): string[] {
   const pts = shape.top, problems: string[] = [];
   if (!(SHAPE_TEMPLATE_IDS as readonly string[]).includes(shape.template)) problems.push('Unknown wardrobe shape.');
   if (pts.length < 2) return [...problems, 'A wardrobe top needs at least two points.'];
@@ -362,9 +365,9 @@ export function splitPanel(shape: WardrobeShape, from: number, position?: number
   return withRear(shape, top);
 }
 /** Add a step in the middle of a top panel: the right part drops by `drop` cm. */
-export function addStep(shape: WardrobeShape, from: number, drop = 20): WardrobeShape {
+export function addStep(shape: WardrobeShape, from: number, drop = 20, thickness = DEFAULT_THICKNESS): WardrobeShape {
   const a = shape.top[from], b = shape.top[from + 1];
-  if (!a || !b || b.x - a.x < 2 * MIN_SEGMENT + 2 * PANEL) return shape;
+  if (!a || !b || b.x - a.x < 2 * MIN_SEGMENT + 2 * thickness) return shape;
   const x = round((a.x + b.x) / 2), y = round((a.y + b.y) / 2), top = shape.top.map(p => ({ ...p }));
   top.splice(from + 1, 0, { x, y }, { x, y: round(y - drop) });
   for (let k = from + 3; k < top.length; k++) top[k]!.y = round(top[k]!.y - drop);
@@ -382,7 +385,7 @@ export function removePoint(shape: WardrobeShape, index: number): WardrobeShape 
 }
 
 /** Clear interior (relative to the base board) available to fittings in a section span. */
-export function sectionCeiling(pieces: readonly CeilingPiece[], origin: number, x0: number, x1: number, thickness = PANEL): number {
+export function sectionCeiling(pieces: readonly CeilingPiece[], origin: number, x0: number, x1: number, thickness = DEFAULT_THICKNESS): number {
   return ceilingMin(pieces, origin + x0, origin + x1) - (PLINTH + thickness);
 }
 
