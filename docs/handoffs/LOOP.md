@@ -114,6 +114,12 @@ for it, and never start a second task.
 - has no `claude/biz-<ID>-*` branch on the remote with commits that are not in `feature/business-studios` (someone else
   may be on it: skip the task and take the next).
 
+Before you take it, look for a session already on it: `list_sessions` with `mine: true` (every page), then
+`get_session` on each one that is not archived. If one was active in the last 24 hours and its title or task summary
+names the task ID, the owner is already on it: set the row to `In progress (owner's session \`session_…\`)`, commit
+("<ID> in progress in the owner's session") and push, then go on as step 2a says. Do the same for the task in
+progress whenever a PR appears whose worker you cannot name.
+
 If no task qualifies, wait 3600 s and look again.
 
 **c. Make it ready.** Do `ORCHESTRATOR.md` "Every task must fit the framework" sections 2 and 3. Fix what they find in the
