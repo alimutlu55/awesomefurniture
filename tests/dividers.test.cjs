@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const {designFixture,gestureFixture}=require('./helpers/editor-fixture.cjs');
 function fixture(items=[]){
- const c=vm.createContext({S:{w:200,h:230,d:60,n:3,wt:[100,100,100],secs:[[],items,[]],sel:1,item:-1,dividers:[]},G:{},act(fn){fn()},toast(){},deep:true,pillOn:true});
+ const c=vm.createContext({S:{w:200,h:230,d:60,n:3,wt:[100,100,100],secs:[[],items,[]],sel:1,item:-1,dividers:[]},G:{},frontBlocks(){return false},act(fn){fn()},toast(){},deep:true,pillOn:true});
  designFixture(c);
  return{c,run:code=>vm.runInContext(code,c)};
 }

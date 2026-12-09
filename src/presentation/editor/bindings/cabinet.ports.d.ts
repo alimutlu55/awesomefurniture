@@ -31,10 +31,6 @@ readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 
 }
 
-export type BindDoorsOpenTogglePorts = Parameters<typeof import('../front-actions').openAction>[1] & {
-readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
-};
-
 export interface BindWardrobeSelectPorts {
 readonly dom: ReturnType<typeof import('../editor-dom.js').createEditorDom>;
 readonly inspector: Readonly<Pick<ReturnType<typeof import('../inspector-presenter.js').createInspectorPresenter>, 'selectCabinet'>>;

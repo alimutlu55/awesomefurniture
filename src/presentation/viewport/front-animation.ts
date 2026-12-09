@@ -1,6 +1,6 @@
 import type { Object3D } from 'three';
 import { meshBoundsIn } from './frame-geometry';
-import { isLeafOpen, isPulloutOpen, type OpenRenderState } from '../editor/front-actions';
+import { doorFrontKey, slidingLeafKey, type FrontMotionState } from './front-motion-state';
 import type { DrawingInput } from '../../domain/drawings/room-pieces';
 import { placePieces } from '../../domain/drawings/room-pieces';
 import { obstacles } from '../../domain/drawings/plan-clearances';
@@ -19,8 +19,8 @@ interface FrontPivot {
   readonly rest: { x: number; z: number };
   readonly boxes: Boxes;
   readonly hit: Object3D | undefined;
-  readonly hitTargets: readonly { readonly object: Object3D; readonly z: number }[];
   travel: number;
+  readonly hitTargets: readonly { readonly object: Object3D; readonly z: number }[];
 }
 
 /** Record the closed pose. Drawer meshes already come from drawerMechanism and the front's slab dimensions. */
@@ -49,50 +49,42 @@ function moveFront(pivot: Object3D, travel: number) {
   } else pivot.position.x = rest.x + motion.by * travel;
 }
 
-/** A selection or toggle can rebuild a cabinet while its fronts are still moving. */
-export function carryFrontTravel(previous: readonly Object3D[], next: readonly Object3D[]) {
-  next.forEach((pivot, i) => {
-    const before = previous[i]?.userData.frontMotion as FrontPivot | undefined;
-    const after = pivot.userData.frontMotion as FrontPivot;
-    if (before?.travel && JSON.stringify(before.boxes) === JSON.stringify(after.boxes)
-      && JSON.stringify(before.motion) === JSON.stringify(after.motion)) moveFront(pivot, before.travel);
-  });
+function frontKey(pivot: Object3D, fronts: FrontMotionState) {
+  const { wardrobe, leaf, sliding, item } = pivot.userData;
+  if (typeof leaf === 'string') return doorFrontKey(wardrobe, leaf);
+  if (typeof sliding === 'number') return doorFrontKey(wardrobe, slidingLeafKey(sliding));
+  return fronts.itemKey(wardrobe, item);
 }
 
-export function createFrontAnimation() {
-  let scene: FrontScene | null = null, pivots: readonly Object3D[] = [], targets: number[] = [];
-  let progress = 1, path: (t: number) => readonly number[] = () => [];
-  return (next: readonly Object3D[], input: FrontScene | null, stateOfFronts: OpenRenderState, advance: number) => {
-    // When specific drawers are opened individually (showOpen !== state), open only the doors
-    // covering those drawers' bays so a neighbouring middle leaf stays parked closed out of the way.
-    const openPulloutBays = new Map<object, Set<number>>();
-    for (const pivot of next) {
-      const { state, frontMotion, item } = pivot.userData;
-      if (frontMotion.motion.kind !== 'slide' || !isPulloutOpen(state, item, stateOfFronts)) continue;
-      if (stateOfFronts.showOpen === state) continue;
-      const secs = (state as { secs?: readonly (readonly object[])[] }).secs;
-      const bay = secs ? secs.findIndex(sec => sec.includes(item)) : -1;
-      if (bay >= 0) (openPulloutBays.get(state) ?? (openPulloutBays.set(state, new Set()), openPulloutBays.get(state)!)).add(bay);
+export function createFrontAnimation(fronts: FrontMotionState) {
+  let scene: FrontScene | null = null, pivots: readonly Object3D[] = [], keys: string[] = [];
+  let active: ReturnType<FrontMotionState['request']> = null;
+  let resetVersion = fronts.resetVersion(), progress = 1;
+  let path: (t: number) => readonly number[] = () => [];
+  return (next: readonly Object3D[], input: FrontScene | null, advance: number) => {
+    const rebuilt = pivots !== next;
+    if (rebuilt) {
+      pivots = next;
+      keys = pivots.map(pivot => frontKey(pivot, fronts));
+      fronts.bind(new Map(pivots.map((pivot, i) => {
+        const { motion, boxes } = pivot.userData.frontMotion as FrontPivot;
+        return [keys[i]!, JSON.stringify([motion, boxes])];
+      })));
     }
-    const desired = next.map(pivot => {
-      const { state, frontMotion, item, bay, leaf } = pivot.userData;
-      if (frontMotion.motion.kind === 'slide') return isPulloutOpen(state, item, stateOfFronts) ? 1 : 0;
-      const selective = openPulloutBays.get(state);
-      const leafOpen = typeof leaf === 'string' && stateOfFronts.openLeaves?.has(state)
-        ? isLeafOpen(state, leaf, stateOfFronts)
-        : undefined;
-      if (selective && typeof bay === 'number') return (selective.has(bay) || !!leafOpen) ? 1 : 0;
-      if (leafOpen !== undefined) return leafOpen ? 1 : 0;
-      return state.open ? 1 : 0;
-    });
-    if (pivots !== next || scene !== input || desired.some((t, i) => t !== targets[i])) {
-      const moved = scene !== null && scene.poseKey !== input?.poseKey;
-      pivots = next; scene = input; targets = desired; progress = 0;
-      const from = pivots.map(p => {
-        if (moved) moveFront(p, 0);
-        return (p.userData.frontMotion as FrontPivot).travel;
-      });
-      if (!input || !desired.some((t, i) => t !== from[i] || t !== 0)) { progress = 1; return; }
+    if (rebuilt || resetVersion !== fronts.resetVersion()) {
+      resetVersion = fronts.resetVersion();
+      pivots.forEach((pivot, i) => moveFront(pivot, fronts.travel(keys[i]!)));
+    }
+    const request = fronts.request();
+    if (!request || !input) { active = null; return; }
+    if (rebuilt || scene !== input || active !== request) {
+      scene = input; active = request; progress = 0;
+      const from = keys.map(key => fronts.travel(key));
+      const desired = keys.map((key, i) => request.get(key) ?? from[i]!);
+      if (desired.every((target, i) => target === from[i])) {
+        fronts.finish(request);
+        return;
+      }
       const placed = placePieces(input), byId = new Map(placed.map(p => [p.id, p]));
       const parts = pivots.map(pivot => {
         const { frontMotion: f, wardrobe: owner } = pivot.userData;
@@ -113,16 +105,15 @@ export function createFrontAnimation() {
         return boxes && owner ? frontSolids(boxes, owner) : [];
       });
       path = solveFrontTravel(parts, [...fixed, ...hingeSolids], obstacles(input.studio, placed), desired, from);
-      if (moved) {
-        const values = path(1);
-        pivots.forEach((pivot, i) => moveFront(pivot, values[i]!));
-        progress = 1;
-      }
     }
-    if (progress === 1) return;
     progress += (1 - progress) * advance;
     if (progress > .999) progress = 1;
     const values = path(progress);
-    pivots.forEach((pivot, i) => moveFront(pivot, values[i]!));
+    pivots.forEach((pivot, i) => {
+      if (!request.has(keys[i]!)) return;
+      moveFront(pivot, values[i]!);
+      fronts.update(keys[i]!, values[i]!);
+    });
+    if (progress === 1) fronts.finish(request);
   };
 }

@@ -1,3 +1,4 @@
+import { createFrontMotionState } from '../../src/presentation/viewport/front-motion-state';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -78,13 +79,16 @@ test('a drawer carries its click target and highlight to its solved position', (
   const pose = { poseKey: '', pieces: [cabinet] };
   registerFront(pivot, parent, { kind: 'slide', by: 20 }, [{ x0: -20, x1: 20, y0: 80, y1: 90, z0: 28, z1: 30 }], hit);
   Object.assign(pivot.userData, { item, state: design, wardrobe: cabinet.id });
-  const animate = createFrontAnimation(), pivots = [pivot], open = { showOpen: null, openItems: new WeakSet([item]) };
-  animate(pivots, pose, open, 1);
+  const fronts = createFrontMotionState(), animate = createFrontAnimation(fronts), pivots = [pivot];
+  animate(pivots, pose, 1);
+  const key = fronts.itemKey(cabinet.id, item);
+  fronts.start([key], 1);
+  animate(pivots, pose, 1);
   assert.equal(pivot.position.z, 20);
   assert.equal(hit.position.z, 20);
   assert.equal(highlight.position.z, 20);
-  open.openItems.delete(item);
-  animate(pivots, pose, open, 1);
+  fronts.start([key], 0);
+  animate(pivots, pose, 1);
   assert.equal(hit.position.z, 0);
   assert.equal(highlight.position.z, 0);
 });

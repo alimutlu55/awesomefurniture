@@ -77,8 +77,9 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
         // The piece moves once the pointer moves, so a tap on it still chooses what is under it. Its frame counts as the piece.
         const pieceUnder = () => opening?.object.userData.wardrobe ?? picking.pieceAt(e);
         const body = !onPart && !selectionState.shapeEditing ? pieceUnder() : undefined;
-        const doorsShut = model.activeCabinet().state.doors !== 'none' && !model.activeCabinet().state.open;
-        if (onPart && part.userData.divider !== undefined && !doorsShut) {
+        const cabinet = model.activeCabinet(), point = onPart ? picking.frontPoint(e) : null;
+        const covered = point && picking.frontBlocks(cabinet, point.x, point.y);
+        if (onPart && part.userData.divider !== undefined && !covered) {
             // The chosen divider is dragged where it is.
             interactions.beginDividerDrag(e, part.userData.divider);
             return;
@@ -93,8 +94,8 @@ export function bindCanvasPointerdown({ dom, camera, touch, interactions, inspec
                 return;
             }
         }
-        if (onPart && part.userData.divider === undefined && !doorsShut) {
-            const p = picking.frontPoint(e), g = geometry.itemGeom(u.i, u.j);
+        if (onPart && part.userData.divider === undefined && !covered) {
+            const p = point, g = geometry.itemGeom(u.i, u.j);
             if (!g) return;
             // Cut fittings use an extruded outline with its mesh at the origin.
             // Grabbing is measured from the model, independent of mesh shape.

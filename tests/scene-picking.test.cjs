@@ -23,3 +23,30 @@ for (const reverse of [false, true]) test(`a divider owns the overlap with adjac
     fitting.position.z = 15; group.updateMatrixWorld(true);
     assert.equal(picking.cast(e, [divider, fitting]).object, fitting);
 });
+
+test('interior access follows the door covering that point at its actual position', () => {
+    const group = new THREE.Group();
+    group.userData.wardrobe = 1;
+    group.position.set(12, 0, 20);
+    group.rotation.y = Math.PI / 3;
+    const material = new THREE.MeshBasicMaterial();
+    const makeDoor = x => {
+        const pivot = new THREE.Group();
+        pivot.userData = { wardrobe: 1, frontMotion: { motion: { kind: 'swing' } } };
+        pivot.position.set(x, 0, 31);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(48, 100, 2), material);
+        panel.position.set(24, 80, 0);
+        pivot.add(panel);
+        group.add(pivot);
+        return pivot;
+    };
+    const left = makeDoor(-49), right = makeDoor(1);
+    const picking = createScenePicking({ renderState: { wardrobeGroups: [group], pivots: [left, right] } });
+    const cabinet = { id: 1, state: { doors: 'hinged', w: 100, d: 60 } };
+    assert.equal(picking.frontBlocks(cabinet, -25, 16), false, 'the uncovered drawer is accessible below its door');
+    assert.equal(picking.frontBlocks(cabinet, -25, 80), true);
+    assert.equal(picking.frontBlocks(cabinet, 25, 80), true);
+    left.rotation.y = -Math.PI / 2;
+    assert.equal(picking.frontBlocks(cabinet, -25, 80), false);
+    assert.equal(picking.frontBlocks(cabinet, 25, 80), true, 'the other bay is still covered');
+});

@@ -112,11 +112,6 @@ export function renderDoorChoices({ dom, }) {
         b.setAttribute('aria-label', k === 'none' ? 'No doors' : k + ' doors');
     }
 }
-/** @param {import('./cabinet.ports').BindDoorsOpenTogglePorts} ports */
-export function bindDoorsOpenToggle({ dom }) {
-    const btn = dom.$('#open');
-    if (btn) btn.hidden = true;
-}
 /** @param {import('./cabinet.ports').BindWardrobeSelectPorts} ports */
 export function bindWardrobeSelect({ dom, inspector }) {
     const { $ } = dom;

@@ -2,13 +2,9 @@ import { INTERIOR_SNAP_CM, snapArmed, snapToleranceCm } from '../../domain/geome
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'resources' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'rendering' | 'history' | 'inspector'>} ports */
 export function createDividerDrag({ dom, resources, model, picking, camera, cameraState, interactionState, commands, rendering, history, inspector }) {
     function beginDividerDrag(e, index, target = resources.cv) {
-        if (model.activeCabinet().state.doors !== 'none' && !model.activeCabinet().state.open) {
-            return;
-        }
-        const d = model.activeCabinet().state.dividers?.[index], point = picking.frontPoint(e);
-        if (!d || !point) {
-            return;
-        }
+        const cabinet = model.activeCabinet();
+        const d = cabinet.state.dividers?.[index], point = picking.frontPoint(e);
+        if (!d || !point || picking.frontBlocks(cabinet, point.x, point.y)) return;
         target = resources.cv;
         camera.camRelease();
         cameraState.tgtY = cameraState.tgt.y;

@@ -38,7 +38,7 @@ function fixture(width = 375) {
     const renderState = { Gr: group, allHits: [bay], hits: [bay], allItemHits: [divider, fitting], ihits: [divider, fitting], wardrobeGroups: [group], outs: [] };
     const picking = { cast: (e, arr) => (e.zone === 'fitting' && arr.includes(fitting) ? { object: fitting } : e.zone === 'divider' && arr.includes(divider) ? { object: divider } : ['bay', 'divider', 'fitting'].includes(e.zone) && arr.includes(bay) ? { object: bay } : undefined),
         pieceAt: e => e.zone === 'frame' ? 1 : undefined, hitAt: () => -1,
-        frontPoint: e => new THREE.Vector3(e.clientX, e.clientY, 0), groundPoint: e => new THREE.Vector3(e.clientX, 0, e.clientY), screenPoint: p => ({ x: p.x, y: p.z - p.y }) };
+        frontBlocks: () => false, frontPoint: e => new THREE.Vector3(e.clientX, e.clientY, 0), groundPoint: e => new THREE.Vector3(e.clientX, 0, e.clientY), screenPoint: p => ({ x: p.x, y: p.z - p.y }) };
     const cameraState = { tgt: new THREE.Vector3(), vs: 0, vz: 1, el: .4 };
     const camera = { camRelease() {}, moveViewOff() {}, frameMobileInspector() {}, frameScene() {}, panBy() {} };
     let panel = '#pop4';

@@ -36,11 +36,18 @@ export function createEditorGestures({ dom, camera, rendering, inspector, shell,
         inspector.movementUI();
         resources.cv.style.cursor = 'grab';
     }
+    function itemBehindDoor(section, index) {
+        const cabinet = model.activeCabinet(), item = geometry.itemGeom(section, index);
+        if (!item || cabinet.state.doors === 'none') return false;
+        const y = (item.y0 + item.y1) / 2;
+        const x = item.x0 - cabinet.state.w / 2;
+        return [.25, .75].some(offset => picking.frontBlocks(cabinet, x + offset * item.w, y));
+    }
     function armMovement(mode) {
         if (model.activeCabinet().state.item < 0) {
             return;
         }
-        if (model.activeCabinet().state.doors !== 'none' && !model.activeCabinet().state.open) {
+        if (itemBehindDoor(model.activeCabinet().state.sel, model.activeCabinet().state.item)) {
             shell.toast('Open the doors before moving items.');
             return;
         }
@@ -180,7 +187,8 @@ export function createEditorGestures({ dom, camera, rendering, inspector, shell,
         return true;
     }
     function performMove(plan) {
-        if (model.activeCabinet().state.doors !== 'none' && !model.activeCabinet().state.open) {
+        if (plan.valid && (itemBehindDoor(plan.from.i, plan.from.j)
+            || (plan.swap && itemBehindDoor(plan.to, plan.index)))) {
             shell.toast('Open the doors before moving items.');
             return false;
         }

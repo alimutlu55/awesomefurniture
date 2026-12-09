@@ -1,4 +1,3 @@
-import { carryFrontTravel } from './front-animation';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { loftGeometry } from './loft-geometry';
 import { sizeCanvasAdd } from './canvas-add-sizing';
@@ -308,13 +307,11 @@ export function createCabinetRenderer({ dom, camera, interactions, inspector, sh
                 + JSON.stringify([widths.get(wardrobe.id), wardrobe.id === activeId && !!selectionState.editingSize]);
             let cached = buildCache.get(wardrobe.id);
             if (!cached || cached.key !== wKey) {
-                const previousPivots = cached?.pivots ?? [];
                 if (cached) buildCache.disposeWardrobe(wardrobe.id, sharedMaterials(), sharedGeometries());
                 renderDesign = wardrobe.state;
                 renderState.renderCabinet = wardrobe;
                 renderState.renderActive = wardrobe.id === model.scene.activeWardrobe;
                 buildCabinet();
-                carryFrontTravel(previousPivots, renderState.pivots);
                 cached = { key: wKey, Gr: renderState.Gr, hits: renderState.hits, outs: renderState.outs, ihits: renderState.ihits,
                     itemGroups: renderState.itemGroups, pivots: renderState.pivots, garments: renderState.garments ? [...renderState.garments] : [],
                     dividerVisuals: renderState.dividerVisuals ? [...renderState.dividerVisuals] : [], labs: [...renderState.labs] };

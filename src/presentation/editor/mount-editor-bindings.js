@@ -11,7 +11,7 @@ import { createResizePresenter } from './resize-presenter.js';
 import { mountResizeFields } from './resize-fields.js';
 import { bindDividerClose, bindDividerGap, bindDividerHeight, bindDividerRemove } from './bindings/divider.js';
 import { bindSecMinus, bindSecPlus, bindSectionDiagram } from './bindings/sections.js';
-import { bindCabinetDimensions, bindFinishSwatches, bindDoorChoice, renderDoorChoices, bindDoorsOpenToggle, bindWardrobeSelect, bindWardrobeAdd, bindResetAll } from './bindings/cabinet.js';
+import { bindCabinetDimensions, bindFinishSwatches, bindDoorChoice, renderDoorChoices, bindWardrobeSelect, bindWardrobeAdd, bindResetAll } from './bindings/cabinet.js';
 import { bindPillAddMenu, bindPillMenuDismiss, bindAddPanel } from './bindings/add-menu.js';
 import { bindUndoButton, bindRedoButton, bindEditShortcuts } from './bindings/history.js';
 import { bindItemResizeEscape, bindItemResizeBlur, bindItemDimensions, bindItemPanelClose, bindItemPanel, populateStoragePurposes, bindItemPurpose } from './bindings/item.js';
@@ -58,7 +58,8 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     // Doors in Doors & handles: layouts for the whole piece, and doors drawn over its spaces (door-mode.ts).
     const doors = createDoorMode({ view: $('#view'), keys: dom.window, lifetime, selectionState, piece: () => model.scene.wardrobes.length ? model.activeCabinet().state : undefined,
         panel: () => $('#hnds')?.querySelector('.hp-doors'), closePanel: () => $('#left-close')?.click(),
-        widths: () => geometry.widths(), frontPoint: e => picking.frontPoint(e), commands, undo: () => inspector.undo(), redraw: () => rendering.build(), frame: below => camera.frameFront({ below }) });
+        widths: () => geometry.widths(), closeFronts: () => renderState.frontMotion.closeCabinet(model.scene.activeWardrobe),
+        frontPoint: e => picking.frontPoint(e), commands, undo: () => inspector.undo(), redraw: () => rendering.build(), frame: below => camera.frameFront({ below }) });
     bindCanvasPointerdown({ dom, camera, touch, interactions, inspector, picking, geometry, interactionState, renderState, selectionState, resources, model, lifetime, room: room.surface,
         kitchenArray, make, picker, doors });
     bindCanvasPointermove({ dom, camera, touch, rendering, interactions, inspector, cameraState, interactionState, resources, lifetime, room: room.surface, kitchenArray, make, doors });
@@ -80,7 +81,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
-    bindDoorChoice({ dom, commands }); bindDoorsOpenToggle({ dom, model, renderState });
+    bindDoorChoice({ dom, commands });
     bindUndoButton({ dom, inspector }); bindRedoButton({ dom, inspector });
     bindEditShortcuts({ dom, inspector, selectionState, model, commands, lifetime });
     bindWardrobeSelect({ dom, inspector }); bindWardrobeAdd({ dom, inspector });
@@ -295,7 +296,9 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             }
         },
     });
-    createContextualToolbar({document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:$('#launch-wizard'), state:leafToolState({ selectionState, model, widths: () => geometry.widths(), renderState }),
+    const frontMotion = renderState.frontMotion;
+    const toolbar = createContextualToolbar({document, root:$('#toolbar'), app:elements.app, undo:$('#undo2'), redo:$('#redo2'), lifetime, compactLayout:dom.matchMedia('(max-width:900px)'), autoDesign:$('#launch-wizard'),
+        state:leafToolState({ selectionState, model, widths: () => geometry.widths(), frontMotion }),
         getSelection: () => {
             viewModes.sync();
             if (make.active) return 'make';
@@ -379,9 +382,10 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 else $('#remove-wardrobe').click();
             } else if (key === 'reset') $('#reset-all').click();
             else if (key === 'place-doors') doors.toggle();
-            else if (!doorToolAction(key, { selectionState, model, commands, openControls, $, renderState, redraw: () => rendering.build() })) openControls(key);
+            else if (!doorToolAction(key, { selectionState, model, commands, openControls, $, frontMotion, redraw: () => rendering.build() })) openControls(key);
         }
     });
+    lifetime.cleanup(frontMotion.subscribe(toolbar.sync));
     $('#menu-btn').innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></svg>';
     (() => {
         const k = (a, b) => '<kbd>' + a + '</kbd><span>' + b + '</span>', h = t => '<h3>' + t + '</h3>';

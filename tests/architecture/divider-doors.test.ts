@@ -1,3 +1,4 @@
+import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
 import { HINGES } from '../../src/domain/wardrobe/hinges';
 import { test } from 'node:test';
@@ -73,7 +74,6 @@ test('hinged and glass leaves render separately, with opposing hinges and workin
     for (const doors of ['hinged', 'glass', 'none'] as const) {
         s.doors = doors;
         for (const open of [false, true]) {
-            s.open = open;
             const group = new Group(), pivots = renderCabinetDoors(s, widths, group, box as never, () => { throw Error('Flat doors should be boxes'); }, { M: () => material } as never, material, material);
             assert.equal(pivots.length, doors === 'none' ? 0 : 2);
             if (doors === 'none') continue;
@@ -82,7 +82,10 @@ test('hinged and glass leaves render separately, with opposing hinges and workin
             assert.ok(pivots.every(p => angles.includes(p.userData.frontMotion.motion.angle)));
             pivots.forEach(p => Object.assign(p.userData, { state: s, wardrobe: 1 }));
             const scene = { poseKey: '', pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design: s }] };
-            createFrontAnimation()(pivots, scene, { showOpen: null }, 1);
+            const fronts = createFrontMotionState(), animate = createFrontAnimation(fronts);
+            animate(pivots, scene, 1);
+            if (open) fronts.start(pivots.map(p => doorFrontKey(1, p.userData.leaf)), 1);
+            animate(pivots, scene, 1);
             if (open) assert.ok(pivots[0]!.rotation.y < 0 && pivots[1]!.rotation.y > 0);
             else pivots.forEach(p => close(p.rotation.y, 0));
             const left = pivots[0]!.children[0] as Mesh, right = pivots[1]!.children[0] as Mesh;

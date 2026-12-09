@@ -166,6 +166,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 const next = projectToScene(project) ?? createEditorModel().scene;
                 const flags = applyViewportSession(project, next, session);
                 model.restore(JSON.stringify(next));
+                renderState.frontMotion.reset();
                 history.clear();
                 checkInstallation();
                 Object.assign(selectionState, flags);
@@ -361,6 +362,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         }
         function showScene(snapshot: string, keepPanel = false) {
             model.restore(snapshot);
+            renderState.frontMotion.reset();
             selectionState.room = null;
             selectionState.pendingStudioAction = null;
             if (!keepPanel) { inspector.hidePop(); inspector.clearFocus(); }

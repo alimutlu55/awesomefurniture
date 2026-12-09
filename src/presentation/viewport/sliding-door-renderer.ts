@@ -1,3 +1,4 @@
+import { slidingLeafKey } from './front-motion-state';
 import { registerFront } from './front-animation';
 import { Group } from 'three';
 import type { Material, Object3D } from 'three';
@@ -71,6 +72,7 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
             if (grip) { grip.position.set(at(place.x), place.y, leaf.depth / 2); pivot.add(grip); }
         }
         pivot.userData.sliding = leaf.index;
+        if (shift[k]) pivot.userData.leaf = slidingLeafKey(leaf.index);
         group.add(pivot);
         registerFront(pivot, group, { kind: 'glide', by: shift[k] ?? 0 }, [{
             x0: leaf.x0 - design.w / 2, x1: leaf.x1 - design.w / 2, y0: leafBottom, y1: leafTop,
