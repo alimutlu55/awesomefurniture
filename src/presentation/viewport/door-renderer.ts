@@ -25,13 +25,13 @@ import { slides } from '../../domain/wardrobe/sliding-doors';
 /** Render door leaves and identify each moving front in its cabinet's closed frame. */
 export function renderCabinetDoors(design: EditorState, widths: readonly number[], group: Object3D, box: BoxBuilder, prism: PrismBuilder, resources: Parameters<typeof createDecorMaterial>[0], panel: Material, hardware: Material,
     picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
-    items: readonly { readonly it: { readonly k: string }; readonly group: Object3D }[] = []): Object3D[] {
+    items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = []): Object3D[] {
     const pivots: Object3D[] = [];
     // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it.
-    for (const { group: fitting, it } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
+    for (const { group: fitting, hit, it } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
         const { part, travel } = slidingPart(fitting, drawerPull(design.d));
         part.userData.item = it;
-        registerFront(part, group, { kind: 'slide', by: travel });
+        registerFront(part, group, { kind: 'slide', by: travel }, undefined, hit);
         pivots.push(part);
     }
     // Placing doors on the chosen piece: its open spaces and the drag (door-spaces.ts).

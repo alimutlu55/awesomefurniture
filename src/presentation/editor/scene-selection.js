@@ -16,7 +16,10 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
     let emptyTap = null;
     function pick(e) {
         const studioMode = selectionState.viewMode === 'studio';
-        const h = studioMode ? null : picking.cast(e, renderState.allHits);
+        const opening = studioMode ? null : picking.cast(e, renderState.allHits);
+        const fitting = studioMode ? null : picking.cast(e, renderState.allItemHits);
+        // An extended drawer can be in front of a different opening, or outside the cabinet's silhouette.
+        const h = fitting?.object.userData.pulloutTravel > 0 && (!opening || fitting.distance <= opening.distance + .1) ? fitting : opening;
         const part = selectionState.viewMode === 'furniture' ? null : roomHit(e, h);
         if (part && room.pick(part)) return;
         // A click anywhere else leaves the room part it had selected, and the door leaf.
@@ -71,7 +74,7 @@ export function createSceneSelection({ dom, picking, renderState, inspector, sel
             inspector.update();
             return;
         }
-        const m = picking.cast(e, renderState.allItemHits);
+        const m = fitting;
         if (fittingAtOpening(h, m) && m.object.userData.wardrobe === model.scene.activeWardrobe) {
             // A selection replaces the open editing surface instead of leaving stale content.
             const app = dom.$('#app');

@@ -209,7 +209,6 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 const group = new THREE.Group(), parts = renderState.Gr.children.slice(start);
                 parts.forEach(o => group.add(o));
                 renderState.Gr.add(group);
-                renderState.itemGroups.push({ it, i, j, group, x: ix, y: iy0 });
                 const outline = cut ? cutShape(pos.x0, pos.x1, iy0, iy0 + hh)[0] : null;
                 let im;
                 if (outline) {
@@ -231,6 +230,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 io.renderOrder = 13;
                 renderState.Gr.add(io);
                 im.userData.o = io;
+                renderState.itemGroups.push({ it, i, j, group, x: ix, y: iy0, hit: im });
                 if (isel) {
                     itemDims(i, j);
                 }

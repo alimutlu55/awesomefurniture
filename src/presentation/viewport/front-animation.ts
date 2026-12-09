@@ -16,21 +16,29 @@ interface FrontPivot {
   readonly motion: Motion;
   readonly rest: { x: number; z: number };
   readonly boxes: Boxes;
+  readonly hit: Object3D | undefined;
+  readonly hitTargets: readonly { readonly object: Object3D; readonly z: number }[];
   travel: number;
 }
 
 /** Record the closed pose. Drawer meshes already come from drawerMechanism and the front's slab dimensions. */
-export function registerFront(pivot: Object3D, cabinet: Object3D, motion: Motion, bounds?: Boxes): void {
+export function registerFront(pivot: Object3D, cabinet: Object3D, motion: Motion, bounds?: Boxes, hit?: Object3D): void {
   const rest = { x: pivot.position.x, z: pivot.position.z };
-  pivot.userData.frontMotion = { motion, rest, boxes: bounds ?? meshBoundsIn(pivot, cabinet), travel: 0 } satisfies FrontPivot;
+  const hitTargets = hit ? [hit, hit.userData.o as Object3D | undefined].filter(o => o !== undefined)
+    .map(object => ({ object, z: object.position.z })) : [];
+  pivot.userData.frontMotion = { motion, rest, boxes: bounds ?? meshBoundsIn(pivot, cabinet), hit, hitTargets, travel: 0 } satisfies FrontPivot;
 }
 
 function moveFront(pivot: Object3D, travel: number) {
   const f = pivot.userData.frontMotion as FrontPivot, { motion, rest } = f;
   f.travel = travel;
   if (motion.kind === 'swing') pivot.rotation.y = swingRotation(motion, travel);
-  else if (motion.kind === 'slide') pivot.position.z = rest.z + motion.by * travel;
-  else pivot.position.x = rest.x + motion.by * travel;
+  else if (motion.kind === 'slide') {
+    const shift = motion.by * travel;
+    pivot.position.z = rest.z + shift;
+    if (f.hit) f.hit.userData.pulloutTravel = shift;
+    for (const { object, z } of f.hitTargets) object.position.z = z + shift;
+  } else pivot.position.x = rest.x + motion.by * travel;
 }
 
 /** A selection or toggle can rebuild a cabinet while its fronts are still moving. */

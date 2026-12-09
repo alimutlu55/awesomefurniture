@@ -4,6 +4,8 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { makeFrontTravel } from '../../src/domain/make/make-front-travel';
 import { obstacles } from '../../src/domain/drawings/plan-clearances';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { Group } from 'three';
+import { createFrontAnimation, registerFront } from '../../src/presentation/viewport/front-animation';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../../src/domain/wardrobe/front-travel';
 
@@ -66,4 +68,23 @@ test('a drawer stops at its own door when a room obstacle limits the swing', () 
   const end = makeFrontTravel(piece, [{ ...blocker!, key: 'wall', group: 'wall', owners: [] }])(1);
   assert.ok(end[door]! > 0 && end[door]! < .15, 'the door only opens partway');
   assert.ok(end[drawer]! > 0 && end[drawer]! < .15, 'the drawer stops at the door below the wall obstruction');
+});
+
+test('a drawer carries its click target and highlight to its solved position', () => {
+  const parent = new Group(), pivot = new Group(), hit = new Group(), highlight = new Group();
+  parent.add(pivot, hit, highlight);
+  hit.userData.o = highlight;
+  const item = design.secs[0]![0]!;
+  const pose = { poseKey: '', pieces: [cabinet] };
+  registerFront(pivot, parent, { kind: 'slide', by: 20 }, [{ x0: -20, x1: 20, y0: 80, y1: 90, z0: 28, z1: 30 }], hit);
+  Object.assign(pivot.userData, { item, state: design, wardrobe: cabinet.id });
+  const animate = createFrontAnimation(), pivots = [pivot], open = { showOpen: null, openItems: new WeakSet([item]) };
+  animate(pivots, pose, open, 1);
+  assert.equal(pivot.position.z, 20);
+  assert.equal(hit.position.z, 20);
+  assert.equal(highlight.position.z, 20);
+  open.openItems.delete(item);
+  animate(pivots, pose, open, 1);
+  assert.equal(hit.position.z, 0);
+  assert.equal(highlight.position.z, 0);
 });
