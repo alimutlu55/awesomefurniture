@@ -395,9 +395,10 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   assert.equal(stockBacked19.construction?.panelThicknessMm, 19);
   assert.ok(reports.some(msg => msg.includes('19 mm')));
 
-  // A valid palette on a stock-backed 18 mm piece applies its board finishes AND handles, accessories, profile and lighting.
+  // A valid palette on a stock-backed 18 mm piece applies its board finishes, updated per-part SKUs, AND handles, accessories, profile and lighting.
   const stockBacked18: ReturnType<typeof createEditorState> = {
     ...createEditorState(),
+    secs: [[{ k: 'shelf', h: 30, thicknessMm: 18, decorId: 'egger-h1318-st10' }], [], [], [], [], []],
     construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 18, stockBacked: ['carcass', 'drawer'] },
     materials: {
       carcassDecorId: 'egger-h1318-st10', frontDecorId: 'egger-h1318-st10',
@@ -415,6 +416,17 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   assert.equal(stockBacked18.materials?.internalAccessoryFinish, 'matte_black');
   assert.equal(stockBacked18.materials?.frontProfile, 'slab');
   assert.equal(stockBacked18.materials?.integratedLed, false);
+  assert.equal(stockBacked18.secs[0]![0]!.decorId, 'egger-f416-st10');
+  const paletteDoc = sceneToProject(createProject('pal', 'Palette'), {
+    activeWardrobe: 1, nextWardrobeId: 2,
+    wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: stockBacked18 }],
+  });
+  assert.doesNotThrow(() => deserializeProject(serializeProject(paletteDoc)));
+
+  // Project codec refuses a per-part shelf SKU whose thickness disagrees with the saved thicknessMm.
+  const mismatchedDoc = structuredClone(paletteDoc);
+  mismatchedDoc.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.thicknessMm = 22;
+  assert.throws(() => parseProject(mismatchedDoc), /Part stock thickness must match the saved part thickness/);
 });
 
 test('19 mm drawer box reaches Make and engine on kitchen applied fronts and wardrobe inner fronts', () => {
