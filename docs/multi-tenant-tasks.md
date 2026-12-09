@@ -264,7 +264,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
 | B11 | Plinth and base height | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
-| B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Built (branch `claude/intelligent-heisenberg-1584jn`, 2026-12-09; not merged) |
+| B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B13 | Fronts: thickness, standoff, overlay, reveals, inner fronts | 2 | B07 | M | — |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |

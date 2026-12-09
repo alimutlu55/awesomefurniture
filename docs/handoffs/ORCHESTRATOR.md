@@ -184,12 +184,15 @@ the owner in one line.
 
 ## Where things stand (2026-12-09)
 
-- **Done:** B01–B09, B11, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
 - **B11 merged:** one `plinthHeight` for every floor-standing piece and `plinthSetback` for kitchen floor units. Auto
   design still plans on an 8 cm plinth until B17 (sections overflow by the plinth minus 8 cm; B17's criteria measure it).
   Plinths under 5 cm cannot be built until B28 sets the lowest height.
-- **Next, in the Overview order:** B12, B13, B14, B15, B16 (any order), then B17.
+- **B12 merged:** `backThickness`, `backGrooveLip`, `partitionSetback`, `fittingSetback` (`make/back-parameters.ts`,
+  readers in `wardrobe/back-values.ts`); a `'back'` board-stock role. A legacy whole-piece piece keeps its back on the
+  carcass (the parameter does not apply). The groove's 6 mm depth is module-private in `back-construction.ts` for B26.
+- **Next, in the Overview order:** B13, B14, B15, B16 (any order), then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
