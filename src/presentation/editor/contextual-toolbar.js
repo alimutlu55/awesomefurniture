@@ -43,7 +43,8 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'fixture-type':icon('fixture-type'),'furnishing-type':icon('furnishing-type'),'fixture-size':icon('sliders'),'fixture-finish':icon('material'),make:icon('make'),drawings:icon('drawings'),sketch:icon('sketch'),
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
         'leaf-open':icon('open'),'leaf-hinge':icon('flip'),'leaf-style':icon('doors'),'leaf-handle':icon('sliders'),
-        'leaf-material':icon('material'),'leaf-leaves':icon('split'),'leaf-facts':icon('view')};
+        'leaf-material':icon('material'),'leaf-leaves':icon('split'),'leaf-facts':icon('view'),
+        'open-drawer':icon('open'),'drawer-material':icon('material')};
     const menuIcons = {auto:icon('spark'),'add-item':icon('plus'),new:icon('plus'),
         shape:icon('wardrobe'),sections:icon('divider'),fronts:icon('material'),handles:icon('doors'),material:icon('material'),doors:icon('doors'),duplicate:ibIcon('dup'),reset:icon('reset'),remove:ibIcon('del'),
         stores:icon('drawer'),replace:ibIcon('typ'),turn:icon('turn'),door:icon('room-door'),window:icon('room-window'),archway:icon('room-archway'),
@@ -121,8 +122,9 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         positionMenu(trigger);
         menu.querySelector('button')?.focus({preventScroll:true});
     }
-    /** Each tool's label as it stands now: its state's, else its own. */
+    /** Each tool's label and visibility as it stands now: its state's, else its own. */
     const sync = () => row.querySelectorAll('button[data-action]').forEach(b => {
+        b.hidden = state?.offered?.(b.dataset.action) === false;
         const text = b.querySelector('span'), now = state?.label?.(b.dataset.action) ?? b.dataset.label;
         if (text && now && text.textContent !== now) { text.textContent = now; b.setAttribute('aria-label', now); }
     });
@@ -148,7 +150,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
             if (opensMenu(key)) {b.setAttribute('aria-haspopup','menu'); b.setAttribute('aria-expanded','false');}
             if (fieldActions.includes(key)) {b.setAttribute('aria-haspopup','dialog'); b.setAttribute('aria-expanded','false');}
             b.onclick = () => key === 'auto' && autoDesign ? (close(), autoDesign.click()) : opensMenu(key) ? showMenu(menuOf(key, selection, capabilities),b)
-                : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? showControls(key,label,b) : close()) : (close(),execute(key,b));
+                : fieldActions.includes(key) ? (menu.hidden || menuTrigger !== b ? showControls(key,label,b) : close()) : (close(),execute(key,b),sync());
             return b;
         }));
         sync();

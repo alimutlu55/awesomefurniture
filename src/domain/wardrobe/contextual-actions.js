@@ -20,8 +20,8 @@ const actions = {
     // Make, open on a piece: Done goes back to Furniture; the piece taken apart, its doors solid or as outlines, its
     // measurements on or off; View holds the square views, the looks and part numbers; Parts lists every part.
     make: [['make-done', 'Done'], ['make-assembly', 'Assembly'], ['make-fronts', 'Fronts'], ['make-measures', 'Sizes'], ['make-view', 'View'], ['make-parts', 'Parts']],
-    // A selected item or divider: the same order as furniture, what it is first, then size, duplicate, remove.
-    item: [['replace', 'Replace'], ['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove'], ['more', 'More']],
+    // A selected item or divider: pull-out Open/Close first, then size, material (drawers), duplicate, remove, more.
+    item: [['open-drawer', 'Open', 'Open or close this drawer'], ['resize', 'Size'], ['drawer-material', 'Material', 'Finish for this drawer'], ['duplicate', 'Duplicate'], ['remove', 'Remove'], ['more', 'More']],
     divider: [['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
     // A chosen door leaf: every action is scoped strictly to this selected door leaf.
     leaf: [['leaf-open', 'Open', 'Open or close this door'], ['leaf-hinge', 'Hinge side', 'Hang on the other side'],
@@ -61,7 +61,7 @@ function roomPieceActions(type, capabilities) {
     return [...(capabilities.typed ? [type] : []), ...(capabilities.resizable ? [['fixture-size', 'Size']] : []),
         ...(capabilities.finishable ? [['fixture-finish', 'Finish']] : []), ['more', 'More']];
 }
-export const itemMoreActions = [['open-drawer', 'Open drawer'], ['stores', 'Stores']];
+export const itemMoreActions = [['stores', 'Stores']];
 /** A chosen leaf's Doors menu: its door hung as one leaf up to MAX_LEAVES side by side; separated back into one door per
  * space (offered on a door over several); or taken off. Draw doors lives in piece-level Doors & handles. */
 export const leafCountActions = [...Array.from({ length: MAX_LEAVES }, (_, n) => ['leaves-' + (n + 1), n ? n + 1 + ' doors' : '1 door']),

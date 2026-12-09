@@ -119,8 +119,10 @@ export function createHingeAssembly3D(
   // 2. Cup (Ø35 mm bored into door back) or glass clamp attached to the door.
   const cupGroup = new THREE.Group();
   if (rest.isGlassClamp) {
-    const clamp = makeBox(3.4, 4.2, 1.1, metal);
-    clamp.position.set(0, 0, 0.55);
+    // Keep the glass/mirror clamp within the door thickness so it never pokes through a 6 mm glass front face.
+    const clampD = Math.min(0.45, Math.max(0.25, cfg.doorThicknessMm / 10 - 0.1));
+    const clamp = makeBox(3.0, 4.0, clampD, metal);
+    clamp.position.set(0, 0, clampD / 2);
     cupGroup.add(clamp);
   } else {
     const cup = makeCyl(1.75, 1.15, metal, 'z');

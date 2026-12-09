@@ -238,4 +238,16 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
   shortPiece.boards.forEach((b, i) => {
     if (b.name === 'Drawer front') assert.equal(endShort[i], 1, `spaced drawer at y=${b.y0} clears every hinge plate and extends 100%`);
   });
+
+  // 5. Stacked drawers behind the same door always share identical widths & X alignment (never staggered).
+  const stacked = {
+    ...createEditorState(),
+    w: 240, h: 240, d: 60, n: 2, doors: 'hinged' as const,
+    secs: [[{ k: 'drawer' as const, h: 24 }, { k: 'drawer' as const, h: 24 }], [], [], [], [], []],
+  };
+  const stackedPiece = makePiece({ pieces: [{ id: 1, name: 'Stacked', x: 0, y: 0, z: 0, angle: 0, design: stacked }] }, 1)!;
+  const stackedFronts = stackedPiece.boards.filter(b => b.name === 'Drawer front');
+  assert.equal(stackedFronts.length, 2, 'two stacked drawer fronts built');
+  assert.ok(Math.abs(stackedFronts[0]!.x0 - stackedFronts[1]!.x0) < 0.01, `stacked drawers align on left (${stackedFronts[0]!.x0} vs ${stackedFronts[1]!.x0})`);
+  assert.ok(Math.abs(stackedFronts[0]!.x1 - stackedFronts[1]!.x1) < 0.01, `stacked drawers align on right (${stackedFronts[0]!.x1} vs ${stackedFronts[1]!.x1})`);
 });

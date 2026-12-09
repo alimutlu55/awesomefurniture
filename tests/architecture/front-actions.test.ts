@@ -28,9 +28,9 @@ test('a selected drawer opens and closes individually via More, and interacts cl
   const renderState: OpenRenderState = { showOpen: null, openItems: new WeakSet(), closedItems: new WeakSet() };
   const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => [80], renderState });
 
-  // Drawer selected: visible in More, labelled 'Open drawer'.
+  // Drawer selected: offered directly in the toolbar, labelled 'Open'.
   assert.equal(tool.offered('open-drawer'), true);
-  assert.equal(tool.label('open-drawer'), 'Open drawer');
+  assert.equal(tool.label('open-drawer'), 'Open');
   assert.equal(tool.label('open-doors'), 'Open drawers');
   assert.equal(isPulloutOpen(state, d0, renderState), false);
   assert.equal(isPulloutOpen(state, d1, renderState), false);
@@ -39,34 +39,36 @@ test('a selected drawer opens and closes individually via More, and interacts cl
   assert.ok(openAction('open-drawer', { model, renderState }));
   assert.equal(isPulloutOpen(state, d0, renderState), true);
   assert.equal(isPulloutOpen(state, d1, renderState), false);
-  assert.equal(tool.label('open-drawer'), 'Close drawer');
+  assert.equal(tool.label('open-drawer'), 'Close');
 
   // Close d0 again.
   assert.ok(openAction('open-drawer', { model, renderState }));
   assert.equal(isPulloutOpen(state, d0, renderState), false);
-  assert.equal(tool.label('open-drawer'), 'Open drawer');
+  assert.equal(tool.label('open-drawer'), 'Open');
 
   // Open all drawers via piece More.
   assert.ok(openAction('open-doors', { model, renderState }));
   assert.equal(isPulloutOpen(state, d0, renderState), true);
   assert.equal(isPulloutOpen(state, d1, renderState), true);
   assert.equal(tool.label('open-doors'), 'Close drawers');
-  assert.equal(tool.label('open-drawer'), 'Close drawer');
+  assert.equal(tool.label('open-drawer'), 'Close');
 
   // Close just d0 while all others stay open.
   assert.ok(openAction('open-drawer', { model, renderState }));
   assert.equal(isPulloutOpen(state, d0, renderState), false);
   assert.equal(isPulloutOpen(state, d1, renderState), true);
-  assert.equal(tool.label('open-drawer'), 'Open drawer');
+  assert.equal(tool.label('open-drawer'), 'Open');
+  assert.equal(tool.offered('drawer-material'), true);
 
   // Close all clears per-item overrides too.
   assert.ok(openAction('open-doors', { model, renderState }));
   assert.equal(isPulloutOpen(state, d0, renderState), false);
   assert.equal(isPulloutOpen(state, d1, renderState), false);
 
-  // Non-pullout selected (shelf): open-drawer is hidden and does nothing.
+  // Non-pullout selected (shelf): open-drawer and drawer-material are hidden and do nothing.
   state.item = 2;
   assert.equal(tool.offered('open-drawer'), false);
+  assert.equal(tool.offered('drawer-material'), false);
   assert.equal(openAction('open-drawer', { model, renderState }), false);
 });
 

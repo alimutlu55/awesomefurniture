@@ -336,12 +336,8 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
             if (edit.fullWidth || edit.align !== undefined || edit.stretch) {
                 effects.milestone('tune');
             }
-            if (edit.finish !== undefined) {
-                it.f = edit.finish || null;
-                if (edit.finish) {
-                    effects.milestone('paint');
-                }
-            }
+            if (edit.finish !== undefined) { it.f = edit.finish || null; if (edit.finish) effects.milestone('paint'); }
+            if (edit.decor !== undefined) { if (edit.decor) { it.decor = edit.decor; effects.milestone('paint'); } else delete it.decor; }
             if (edit.stretch) {
                 it.h = Math.min(MODS[it.k].mx, it.h + rules.itemFreeAbove(i, j));
             }

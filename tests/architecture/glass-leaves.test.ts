@@ -12,6 +12,9 @@ import { designerPalettes } from '../../src/domain/materials/designer-palettes';
 import { decorCode, getDecor } from '../../src/domain/materials/decor-catalog';
 import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
 import { hinge } from '../../src/domain/wardrobe/hinges';
+import { buildHingeConfig } from '../../src/domain/wardrobe/hinge-kinematics';
+import { createHingeAssembly3D } from '../../src/presentation/viewport/hinge-3d';
+import { Box3, MeshBasicMaterial } from 'three';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 
 /** Glass and mirror (P1-16): a front material any style that allows it can use, per leaf, hanging on glass hinges with
@@ -59,4 +62,18 @@ test('a leaf\'s decor must be a front decor its style allows', () => {
   assert.deepEqual(frontsProblems({ leaves: { '0.0': { decor: MIRROR } } }), []);
   assert.match(frontsProblems({ style: 'shaker', leaves: { '0.0': { decor: MIRROR } } }).join(), /shaker front cannot be made in/);
   assert.match(frontsProblems({ leaves: { '0.0': { decor: 'nope' } } }).join(), /not a front decor/);
+});
+
+test('6 mm glass hinge clamp stays behind the glass front face', () => {
+  const cfg = buildHingeConfig({
+    kind: 'glass', doorThicknessCm: 0.6, revealCm: 0.3,
+    uprightFaceX: -118.2, carcassFrontZ: 30, hingeEdgeX: -119.85, doorBackZ: 30.9,
+    dir: 1, cupFromEdgeMm: null, plateSetbackMm: 37, maxAngleRad: 95 * Math.PI / 180,
+  });
+  const mat = new MeshBasicMaterial();
+  const asm = createHingeAssembly3D(cfg, 1, 120, mat, mat);
+  asm.group.updateMatrixWorld(true);
+  const bounds = new Box3().setFromObject(asm.movingGroup);
+  const doorFrontZ = cfg.doorBackZ + cfg.doorThicknessMm / 10;
+  assert.ok(bounds.max.z <= doorFrontZ + 0.01, `glass clamp max.z (${bounds.max.z}) must not poke past door front (${doorFrontZ})`);
 });

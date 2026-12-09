@@ -6,7 +6,7 @@ import { chosenLeaf, type createSelectionState } from './selection-state.js';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 import { doorFacts, doorFactsHtml } from './door-facts';
-import { leafHandlePopover, leafMaterialPopover, leafStylePopover } from './leaf-popovers';
+import { drawerMaterialPopover, leafHandlePopover, leafMaterialPopover, leafStylePopover } from './leaf-popovers';
 import { drawingInputOf } from '../../application/engine/scene-input';
 
 type Model = Pick<ReturnType<typeof createEditorModel>, 'scene' | 'activeCabinet'>;
@@ -14,7 +14,8 @@ type SelectionState = ReturnType<typeof createSelectionState>;
 export interface LeafActionPorts {
     readonly selectionState: SelectionState;
     readonly model: Model;
-    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor' | 'separateDoors' | 'takeDoorOff'>;
+    readonly commands: Pick<ReturnType<typeof createDesignCommands>, 'flipLeafHinge' | 'setOpeningLeaves' | 'setLeafStyle' | 'setLeafHandle' | 'setLeafDecor' | 'separateDoors' | 'takeDoorOff'>
+        & Partial<Pick<ReturnType<typeof createDesignCommands>, 'editItem'>>;
     /** Opens a section of the settings panel, as the toolbar's own tools do. */
     readonly openControls: (key: string) => void;
     readonly $: (selector: string) => HTMLElement | null;
@@ -82,8 +83,35 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
     return true;
 }
 
-/** A door tool from the toolbar: a chosen leaf's (leafAction) or Open doors (openAction). False when `key` is neither. */
-export const doorToolAction = (key: string, ports: LeafActionPorts & Parameters<typeof openAction>[1]) => leafAction(key, ports) || openAction(key, ports);
+/** Mounts a contextual `#left` drawer panel for a selected leaf or drawer. */
+function mountLeftPanel(ports: Pick<LeafActionPorts, '$' | 'openControls'>, key: string, build: (doc: Document) => HTMLElement) {
+    const left = ports.$('#left');
+    if (left) {
+        let host = left.querySelector<HTMLElement>('[data-wardrobe-controls="leaf-panel"]');
+        if (!host) {
+            host = left.ownerDocument.createElement('div');
+            host.className = 'sec';
+            host.dataset.wardrobeControls = 'leaf-panel';
+            left.appendChild(host);
+        }
+        host.innerHTML = '';
+        host.appendChild(build(host.ownerDocument));
+    }
+    ports.openControls(key);
+}
+
+/** A door or drawer tool from the toolbar: a chosen leaf's (leafAction), drawer Material, or Open/Close (openAction). */
+export function doorToolAction(key: string, ports: LeafActionPorts & Parameters<typeof openAction>[1]): boolean {
+    if (key === 'drawer-material' && ports.model.scene.wardrobes.length) {
+        const state = ports.model.activeCabinet().state;
+        const item = state.item >= 0 ? state.secs[state.sel]?.[state.item] : undefined;
+        if (!item) return false;
+        const bay = state.sel, idx = state.item;
+        mountLeftPanel(ports, key, doc => drawerMaterialPopover(doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor })));
+        return true;
+    }
+    return leafAction(key, ports) || openAction(key, ports);
+}
 
 export interface OpenRenderState {
     showOpen: object | null;
@@ -167,7 +195,7 @@ export function openAction(key: string, { model, renderState }: { readonly model
             }
         } else if (renderState.openItems.has(item)) {
             renderState.openItems.delete(item);
-            if (state.doors !== 'none' && !state.secs.flat().some(it => renderState.openItems?.has(it))) state.open = false;
+            if (state.doors !== 'none' && !(renderState.openLeaves?.get(state)?.size) && !state.secs.flat().some(it => renderState.openItems?.has(it))) state.open = false;
         } else {
             renderState.openItems.add(item);
             if (state.doors !== 'none' && !state.open) state.open = true;
@@ -207,14 +235,18 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
         const item = state.item >= 0 ? state.secs[state.sel]?.[state.item] : undefined;
         return item && hasTrait(item.k, 'pullout') ? { state, item } : undefined;
     };
+    const selectedDrawer = () => {
+        const picked = selectedPullout();
+        if (!picked) return undefined;
+        return fitting(picked.item.k)?.innerFront || picked.item.k === 'cutlery' || picked.item.k === 'pan' ? picked : undefined;
+    };
     return {
         label(key: string | undefined) {
             if (key === 'open-drawer') {
                 const picked = selectedPullout();
                 if (!picked) return undefined;
                 const open = ports.renderState ? isPulloutOpen(picked.state, picked.item, ports.renderState) : false;
-                const isDrawer = fitting(picked.item.k)?.innerFront || picked.item.k === 'cutlery' || picked.item.k === 'pan';
-                return open ? (isDrawer ? 'Close drawer' : 'Close') : (isDrawer ? 'Open drawer' : 'Open');
+                return open ? 'Close' : 'Open';
             }
             if (key === 'open-doors' && ports.model.scene.wardrobes.length && ports.renderState) {
                 const state = ports.model.activeCabinet().state;
@@ -241,6 +273,7 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
         /** Separate only on a door over several spaces. */
         offered(key: string) {
             if (key === 'open-drawer') return !!selectedPullout();
+            if (key === 'drawer-material') return !!selectedDrawer();
             if (key === 'open-doors') {
                 const state = ports.model.activeCabinet().state;
                 return state.doors !== 'none' || state.secs.some(sec => sec.some(it => hasTrait(it.k, 'pullout')));

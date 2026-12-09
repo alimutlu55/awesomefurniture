@@ -50,7 +50,12 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     const leafMaterial = (id: string | undefined) => {
         if (!id) return material;
         let m = own.get(id);
-        if (!m) { m = createDecorMaterial(resources, getDecor(id)); own.set(id, m); ((group.userData.ownedMaterials ??= []) as Material[]).push(m); }
+        if (!m) {
+            m = createDecorMaterial(resources, getDecor(id));
+            if (panel.userData.frameColor) m.userData.frameColor = panel.userData.frameColor;
+            own.set(id, m);
+            ((group.userData.ownedMaterials ??= []) as Material[]).push(m);
+        }
         return m;
     };
     // The reveal round each leaf as it reads: the leaf's banded front edge in shadow. A line is a pixel wide at any

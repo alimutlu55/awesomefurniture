@@ -48,11 +48,13 @@ test('no hinge plate sits beside a drawer behind its door', () => {
   }
 });
 
-test('a door too short to move its hinges past the drawers is a critical finding', () => {
+test('a door too short to move its hinges past the drawers gets 26 mm hinge spacers and clears every hinge', () => {
   const [, design] = goldenWardrobes().find(([n]) => n === 'stepped-default')!;
-  const input = alone({ ...design, doors: 'hinged' }), found = hingeDrawer(input, placePieces(input));
-  assert.ok(found.length > 0);
-  assert.ok(found.every(f => f.severity === 'critical' && f.fix === 'Move the drawer up or down'));
+  const input = alone({ ...design, doors: 'hinged' }), pieces = placePieces(input);
+  const found = hingeDrawer(input, pieces);
+  assert.deepEqual(found, [], 'uniform 26 mm hinge-side spacers clear every drawer behind the stepped door');
+  const mp = made({ ...design, doors: 'hinged' });
+  assert.ok(mp.boards.some(b => b.name === 'Hinge spacer'), 'Hinge spacer boards are generated for the stepped door');
 });
 
 test('the bottom slides into its grooves with an equal gap each end; the grooves are full depth', () => {

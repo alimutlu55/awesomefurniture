@@ -84,7 +84,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + PANEL, right: getRenderDesign().w / 2 - PANEL });
             return;
         }
-        const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = wardrobeItemThickness(design, it), override = it.f ? getDecor(defaultMaterials(it.f).carcassDecorId) : null;
+        const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = wardrobeItemThickness(design, it);
+        const override = it.decor ? (() => { try { return getDecor(it.decor); } catch { return null; } })() : it.f ? getDecor(defaultMaterials(it.f).carcassDecorId) : null;
         const P = override ? createDecorMaterial(resources, override) : mp, D = override ? createDecorMaterial(resources, override) : md;
         if (override) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(P, D);
         // A drawer's own front, and the boards over and under it stopping behind that front (carcass.ts).

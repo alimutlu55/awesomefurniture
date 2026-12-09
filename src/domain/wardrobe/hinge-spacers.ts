@@ -55,7 +55,9 @@ export function drawerHingeSpacers(
       .filter(([a, b]) => b > leaf.y0 && a < edgeTop)
       .map(([a, b]) => [a - leaf.y0, b - leaf.y0]);
     const stations = hingeStationsClear(len, blocked);
-    if (hingeClashes(stations, [[y0 - leaf.y0, y1 - leaf.y0]]).length > 0) {
+    // Apply the spacer consistently to every drawer behind this leaf whenever ANY drawer in the
+    // stack shares height with a hinge, so stacked drawers always keep identical widths and align flush.
+    if (hingeClashes(stations, blocked).length > 0) {
       if (onLeft) left = HINGE_SPACER_CM;
       if (onRight) right = HINGE_SPACER_CM;
     }
