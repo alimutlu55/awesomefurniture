@@ -103,7 +103,12 @@ export function createFrontAnimation() {
         const still = boards.filter((_, i) => !motions[i] || (p.design.product === 'kitchen' && motions[i]?.kind === 'swing'));
         return frontSolids(still, { ...p, x: p.x - (u.x * w + v.x * d) / 2, z: p.z - (u.z * w + v.z * d) / 2 });
       });
-      path = solveFrontTravel(parts, fixed, obstacles(input.studio, placed), desired, from);
+      const hingeSolids = pivots.flatMap(pivot => {
+        const boxes = pivot.userData.hingeBoxes as Boxes | undefined;
+        const owner = byId.get(pivot.userData.wardrobe);
+        return boxes && owner ? frontSolids(boxes, owner) : [];
+      });
+      path = solveFrontTravel(parts, [...fixed, ...hingeSolids], obstacles(input.studio, placed), desired, from);
       if (moved) {
         const values = path(1);
         pivots.forEach((pivot, i) => moveFront(pivot, values[i]!));

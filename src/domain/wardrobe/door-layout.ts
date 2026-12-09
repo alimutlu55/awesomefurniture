@@ -59,7 +59,7 @@ export function doorFit(design: Pick<EditorDesign, 'materials' | 'doors' | 'fron
     const inset = overlay.inset && design.doors !== 'none' && design.product !== 'kitchen';
     const stock = wardrobePanelThickness(design);
     return { reveal: fronts.reveal / 10, inset, showing: inset ? stock : stock * (1 - overlay.cover),
-        standoff: inset ? -t / 2 : DOOR.standoff, inside: inset ? t : 0, partitions: 0 };
+        standoff: inset ? -t / 2 : Math.max(DOOR.standoff, t / 2 + DOOR.gap), inside: inset ? t : 0, partitions: 0 };
 }
 /** Depth a design's closed doors take from inside its carcass (see DoorFit.inside). */
 export const frontInside = (design: Pick<EditorDesign, 'materials' | 'doors' | 'fronts' | 'product' | 'construction'> & { w?: number | undefined }) => doorFit(design).inside;

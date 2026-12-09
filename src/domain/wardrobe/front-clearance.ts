@@ -15,6 +15,7 @@ import { unitAxes } from '../kitchen/kitchen-runs';
 import type { Motion } from '../make/make-hardware';
 import type { MakePiece } from '../make/make-parts';
 import { frontSolids, type MovingFront, solveFrontTravel } from './front-travel';
+import { hingeFixedBox } from './hinge-kinematics';
 
 export interface BlockedPullout {
   readonly boardIndex: number;
@@ -67,6 +68,11 @@ export function analyzeFrontClearance(
       parts[index] = { ...part, boxes: [...part.boxes, ...boxes] };
     }
   });
+  for (const f of piece.fittings) {
+    if (f.kind !== 'hinge') continue;
+    const m = piece.motions[f.boards[0] ?? -1];
+    if (m?.kind === 'swing' && m.hinge) still.push(hingeFixedBox(m.hinge, m.dir, f.at[1]));
+  }
 
   const fixed = frontSolids(still, pose);
   const allEnd = solveFrontTravel(parts, fixed, room, parts.map(() => 1))(1);

@@ -130,7 +130,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         shadow.position.y = .12 - (renderState.renderCabinet.y || 0);
         shadow.userData.floorShadow = true;
         renderState.Gr.add(shadow);
-        const { w, h, d, n } = getRenderDesign(), fd = fittingDepthOf(getRenderDesign()), pd = partitionDepthOf(getRenderDesign(), partitionInside(getRenderDesign())), materials = createCabinetMaterials(resources, getRenderDesign()), { panel: mp, back: md, hardware: mh } = materials, ws = geometry.widths(), iy = interiorFloorOf(getRenderDesign()), V = THREE.Vector3, panel = panelBuilder(box, prism), shaped = !isRegularShape(getRenderDesign().shape);
+        const rd = getRenderDesign(), { w, h, d, n } = rd, fd = fittingDepthOf(rd), pd = partitionDepthOf(rd, partitionInside(rd)), materials = createCabinetMaterials(resources, rd), { panel: mp, back: md, hardware: mh } = materials, ws = geometry.widths(), iy = interiorFloorOf(rd), V = THREE.Vector3, panel = panelBuilder(box, prism), shaped = !isRegularShape(rd.shape);
         const mf = materials.front, ma = materials.accessory;
         addCabinetLighting(getRenderDesign(), renderState.Gr);
         renderState.Gr.userData.ownedMaterials = materials.owned;

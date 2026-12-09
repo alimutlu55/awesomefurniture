@@ -266,6 +266,29 @@ export function hingeLinkagePose(theta: number, cfg: HingeKinematicsConfig): Hin
   };
 }
 
+/**
+ * 3D bounding box (in cabinet-local cm) of the fixed hinge mounting plate and clipped arm
+ * protruding into the bay from the upright's inner face at height `yCm`.
+ * Included as a static obstacle in `solveFrontTravel` so drawers cannot pass through steel hardware.
+ */
+export function hingeFixedBox(
+  cfg: HingeKinematicsConfig,
+  dir: 1 | -1,
+  yCm: number,
+): { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly z0: number; readonly z1: number } {
+  const plateHeight = 8.5 + cfg.plateHeightMm;
+  const armReachCm = (plateHeight + (cfg.cranking === 'half' ? 5.5 : cfg.cranking === 'inset' ? 9.5 : 2.5) + 5) / 10;
+  const a = cfg.uprightFaceX, b = a + dir * armReachCm;
+  return {
+    x0: Math.min(a, b),
+    x1: Math.max(a, b),
+    y0: yCm - 2.6,
+    y1: yCm + 2.6,
+    z0: cfg.carcassFrontZ - (cfg.plateSetbackMm + 12) / 10,
+    z1: cfg.carcassFrontZ - 0.2,
+  };
+}
+
 /** Validate a hinge configuration against published clearance metrics across its entire opening range. */
 export function verifyHingeClearance(cfg: HingeKinematicsConfig): {
   readonly minRevealMm: number;

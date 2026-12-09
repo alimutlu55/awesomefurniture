@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { buildHingeConfig, hingeLinkagePose, verifyHingeClearance } from '../../src/domain/wardrobe/hinge-kinematics';
+import { buildHingeConfig, hingeFixedBox, hingeLinkagePose, verifyHingeClearance } from '../../src/domain/wardrobe/hinge-kinematics';
+import { doorFit } from '../../src/domain/wardrobe/door-layout';
+import { frontSolids, solveFrontTravel } from '../../src/domain/wardrobe/front-travel';
 import { analyzeFrontClearance } from '../../src/domain/wardrobe/front-clearance';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { makeFrontTravel } from '../../src/domain/make/make-front-travel';
@@ -183,4 +185,57 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, opens
     contact.material.dispose();
   }
   void slidingPart;
+});
+
+test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hinge plate blocks unspaced drawers, and 26 mm spacers clear short-door drawers', () => {
+  // 1. Thick 25 mm door preserves a 3 mm back-face buffer gap instead of intersecting the carcass.
+  const thickDesign = {
+    ...createEditorState(),
+    w: 60, h: 200, d: 60, n: 1, doors: 'hinged' as const,
+    construction: { joints: 'confirmat' as const, back: 'nailed' as const, panelThicknessMm: 25 as const },
+  };
+  const thickFit = doorFit(thickDesign);
+  assert.ok(Math.abs((thickFit.standoff - 2.5 / 2) - 0.3) < 1e-6, `25 mm door keeps 3 mm back-face gap, got ${(thickFit.standoff - 1.25) * 10} mm`);
+
+  // 2. Door-bearing center partition runs flush to the carcass front (z1 = d = 60 cm).
+  const twoBay = {
+    ...createEditorState(),
+    w: 240, h: 240, d: 60, n: 2, doors: 'hinged' as const,
+    secs: [[{ k: 'drawer' as const, h: 20 }], [{ k: 'drawer' as const, h: 20 }], [], [], [], []],
+  };
+  const twoPiece = makePiece({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: twoBay }] }, 1)!;
+  const partition = twoPiece.boards.find(b => b.name === 'Partition')!;
+  assert.equal(partition.z1, 60, 'hinged-door partition runs flush to carcass front (60 cm)');
+  assert.ok(twoPiece.fittings.some(f => f.kind === 'hinge' && f.purpose === 'half-overlay'), 'Make tags shared-partition hinges as half-overlay');
+
+  // 3. A fixed hinge plate/arm solid blocks an unspaced drawer at the same Y-height.
+  const cfg = buildHingeConfig({
+    kind: 'zero', doorThicknessCm: 1.8, revealCm: 0.2,
+    uprightFaceX: 1.8, carcassFrontZ: 60, hingeEdgeX: 0.1, doorBackZ: 60.3,
+    dir: 1, cupFromEdgeMm: 22.5, plateSetbackMm: 37, maxAngleRad: 155 * DEG,
+  });
+  const plateSolid = frontSolids([hingeFixedBox(cfg, 1, 20)], { x: 0, y: 0, z: 0, angle: 0 });
+  const unspacedDrawer = {
+    boxes: [{ x0: 2.0, x1: 58.0, y0: 10, y1: 30, z0: 20, z1: 54.0 }],
+    motion: { kind: 'slide' as const, by: 39 },
+    pose: { x: 0, y: 0, z: 0, angle: 0 },
+    owner: 1,
+  };
+  const blockedTravel = solveFrontTravel([unspacedDrawer], plateSolid, [], [1])(1)[0]!;
+  assert.ok(blockedTravel < 0.05, `unspaced drawer stops at fixed hinge plate instead of ghosting (travel=${blockedTravel})`);
+
+  // 4. Short 50 cm lower door over two 25 cm drawers automatically gets 26 mm hinge-side packer strips and clears every hinge.
+  const shortDoor = {
+    ...createEditorState(),
+    w: 60, h: 240, d: 60, n: 1, doors: 'hinged' as const,
+    dividers: [{ i: 0, orientation: 'horizontal' as const, y: 50, x0: 0, x1: 56.4 }],
+    secs: [[{ k: 'drawer' as const, h: 24 }, { k: 'drawer' as const, h: 24 }], [], [], [], [], []],
+  };
+  const shortPiece = makePiece({ pieces: [{ id: 1, name: 'Short', x: 0, y: 0, z: 0, angle: 0, design: shortDoor }] }, 1)!;
+  const spacers = shortPiece.boards.filter(b => b.name === 'Hinge spacer');
+  assert.ok(spacers.length >= 2, '26 mm hinge-side packer strips are generated behind the short door');
+  const endShort = makeFrontTravel(shortPiece, [])(1);
+  shortPiece.boards.forEach((b, i) => {
+    if (b.name === 'Drawer front') assert.equal(endShort[i], 1, `spaced drawer at y=${b.y0} clears every hinge plate and extends 100%`);
+  });
 });

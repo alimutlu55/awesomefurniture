@@ -12,7 +12,7 @@ import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
 import { dividerBoardRect, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { hinge, hingeFor, hingeStationsClear } from '../../domain/wardrobe/hinges';
-import { buildHingeConfig } from '../../domain/wardrobe/hinge-kinematics';
+import { buildHingeConfig, hingeFixedBox } from '../../domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/make-hardware';
@@ -169,6 +169,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             return asm;
         });
         pivot.userData.hinges = hinges;
+        pivot.userData.hingeBoxes = stations.map(yCm => hingeFixedBox(hingeCfg, dir, yCm));
         group.add(pivot);
         registerFront(pivot, group, { kind: 'swing', dir, angle, pivot: [hingeX, pivot.position.z], hinge: hingeCfg }, [{
             x0: area.x0 - design.w / 2, x1: area.x1 - design.w / 2, y0: base, y1: Math.max(...top.map(p => p.y)),

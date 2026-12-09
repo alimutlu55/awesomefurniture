@@ -62,7 +62,7 @@ function fixedPanelStations(b: Board): Vec3[] {
 }
 
 /** How near the upright's face something must come to slide past the hinges on it, centimetres. */
-const PAST_HINGES = 3;
+const PAST_HINGES = 2.5;
 /**
  * The heights, from `door`'s lower end, of what slides out past the hinges on `post` behind that door: a drawer's own
  * front inside the carcass and its box, beside the face the door hangs from.
@@ -123,10 +123,12 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
         const y = b.y0 + s + dy;
         const inset = (kind.cup?.fromEdge ?? 22.5) / 10, cup: Vec3 = [edgeX + (hinge === 'left' ? inset : -inset), y, b.z0];
         if (kind.cup) holes.push({ board: i, kind: 'cup', at: cup, axis: 2, sign: 1, d: kind.cup.d, depth: kind.cup.depth, of: fittings.length });
-        fittings.push({ kind: 'hinge', at: cup, axis: 2, boards: post ? [i, post.i] : [i], size: kind.size });
+        const crank = post ? (hinge === 'left' ? post.b.x1 - edgeX : edgeX - post.b.x0) * 10 : 16;
+        const cranking = crank < -0.5 ? 'inset' : crank < 12 ? 'half-overlay' : 'full-overlay';
+        fittings.push({ kind: 'hinge', at: cup, axis: 2, boards: post ? [i, post.i] : [i], size: kind.size, purpose: cranking });
         if (!post) continue;
         for (const dy of [-pitch / 2, pitch / 2]) holes.push({ board: post.i, kind: 'plate', at: [face, y + dy, z], axis: 0, sign, ...plate.screw, of: fittings.length });
-        fittings.push({ kind: 'plate', at: [face, y, z], axis: 0, boards: [post.i] });
+        fittings.push({ kind: 'plate', at: [face, y, z], axis: 0, boards: [post.i], size: crank < -0.5 && kind.key === 'zero' ? '9 mm' : '0 mm' });
       }
     }
     // A drawer's own front behind closed doors has a finger grip, not a handle (D4).
@@ -217,14 +219,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
 
     // 4 × M4 × 6 machine screws locking the 4 basket slide brackets (2–3 pręt & 16–17 pręt) to the slides (Manual Page 4 Step 3).
     for (const sb of cargo.slideBrackets) {
-      fittings.push({
-        kind: 'screw',
-        at: sb.screwAt,
-        axis: 1,
-        boards: [i],
-        size: cargoLockFix.size,
-        purpose: cargoLockFix.purpose ?? 'cargo-lock',
-      });
+      fittings.push({ kind: 'screw', at: sb.screwAt, axis: 1, boards: [i], size: cargoLockFix.size, purpose: cargoLockFix.purpose ?? 'cargo-lock' });
     }
 
     // 2 × 3D-adjustable front fittings (Mocowania frontu 103.5 × 36.5 mm, 78 mm screw spacing) + 4 × 4×14 screws (Manual Page 5 Step 4).
@@ -329,6 +324,11 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     if (f?.label && (f.opens === 'side' || f.opens === 'down')) fittings.push({ kind: 'applianceKit', at: centre(b), axis: 2, boards: [i], size: APPLIANCE_KIT_ENTRY.display.listLine.defaultSpec });
     // A front that does not open (a blind corner panel, a filler cover) is screwed on from inside the carcass.
     else if (f?.opens === 'fixed') for (const at of fixedPanelStations(b)) fittings.push({ kind: 'screw', at, axis: 2, boards: [i], size: PANEL_SCREW, purpose: 'front-fixing' });
+    else if (b.name === 'Hinge spacer') {
+      const { left, right } = uprightsAround(boards, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, h);
+      const host = left && Math.abs(b.x0 - left.b.x1) < .1 ? left : right && Math.abs(right.b.x0 - b.x1) < .1 ? right : undefined;
+      if (host) for (const z of [b.z0 + 5, b.z1 - 5]) fittings.push({ kind: 'screw', at: [host === left ? b.x0 : b.x1, (b.y0 + b.y1) / 2, z], axis: 0, boards: [i, host.i], size: PANEL_SCREW, purpose: 'front-fixing' });
+    }
   });
   // A filler strip or an end panel is one board, screwed on from inside the cabinet beside it; a wall shelf stands on
   // brackets, one at each end and one more every 800 mm.
