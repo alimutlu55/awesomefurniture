@@ -126,7 +126,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
         applyShapeTemplate(template: ShapeTemplateId) {
             const cabinet = active(), state = cabinet.state, empty = !state.secs.some(items => items.length) && !state.dividers.length;
             const stock = wardrobePanelThickness(state);
-            const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: geometry.maxN(), thickness: stock });
+            const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: geometry.maxN(), thickness: stock, plinth: plinthOf(state) });
             const next = structuredClone(state);
             if (empty) Object.assign(next, { n: start.n, wt: start.wt, sel: Math.min(state.sel, start.n - 1) });
             const shape = structuredClone(start.shape);

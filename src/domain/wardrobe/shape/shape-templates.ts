@@ -107,7 +107,7 @@ export function shapeTemplate(id: ShapeTemplateId): ShapeTemplate {
 }
 
 /** A template's starting skeleton, guaranteed valid for this size or regular. */
-export function createFromTemplate(id: ShapeTemplateId, size: { w: number; h: number; maxN: number; thickness?: number | undefined }) {
+export function createFromTemplate(id: ShapeTemplateId, size: { w: number; h: number; maxN: number; thickness?: number | undefined; plinth?: number | undefined }) {
   const result = shapeTemplate(id).create(size);
-  return shapeProblems(result.shape, size.w, size.thickness).length ? { ...SHAPE_TEMPLATES[0]!.create(size), shape: { template: id, top: [{ x: 0, y: size.h }, { x: size.w, y: size.h }] } } : result;
+  return shapeProblems(result.shape, size.w, size.thickness, size.plinth).length ? { ...SHAPE_TEMPLATES[0]!.create(size), shape: { template: id, top: [{ x: 0, y: size.h }, { x: size.w, y: size.h }] } } : result;
 }

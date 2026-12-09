@@ -7,6 +7,7 @@
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { MAX_OUTER_HEIGHT, MAX_SLOPE_DEG, MIN_OUTER_HEIGHT, MIN_SEGMENT, shapeProblems } from '../wardrobe/shape/wardrobe-shape';
 import { weightsFor } from '../wardrobe/shape/shape-templates';
+import { DEFAULT_PLINTH_CM } from '../wardrobe/plinth-values';
 import type { ShapePoint, WardrobeShape } from '../wardrobe/shape/wardrobe-shape';
 import { roomHeight } from './studio';
 import type { Studio } from './studio';
@@ -42,7 +43,7 @@ function clearHeights(studio: Studio, f: Placed): number[] {
 
 /** The wardrobe's top under the room's ceilings: a shape when a ceiling comes down over it, a problem
  * when it is too low there for any wardrobe, null when none does (it stays as it is). */
-export function ceilingTop(studio: Studio | undefined, f: Placed, thickness = DEFAULT_THICKNESS): CeilingFit | null {
+export function ceilingTop(studio: Studio | undefined, f: Placed, thickness = DEFAULT_THICKNESS, plinth = DEFAULT_PLINTH_CM): CeilingFit | null {
   if (!studio?.ceilings?.length) return null;
   const cap = Math.min(MAX_OUTER_HEIGHT, roomHeight(studio) - (f.y ?? 0));
   const ys = clearHeights(studio, f).map(y => Math.min(cap, y));
@@ -64,7 +65,7 @@ export function ceilingTop(studio: Studio | undefined, f: Placed, thickness = DE
     else flatten(near, next! + 1);
   }
   const shape: WardrobeShape = { template: 'room', top: profile(ys, x) };
-  if (!shapeProblems(shape, f.w, thickness).length) return { shape };
+  if (!shapeProblems(shape, f.w, thickness, plinth).length) return { shape };
   // Whatever the ceiling's detail, a flat top at its lowest point always fits under it.
   return { shape: { template: 'room', top: [{ x: 0, y: round(lowest) }, { x: f.w, y: round(lowest) }] } };
 }

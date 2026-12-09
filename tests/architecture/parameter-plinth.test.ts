@@ -141,3 +141,13 @@ for (const cm of [10, 15]) test(`plinth · a kitchen run on a ${cm * 10} mm plin
   assert.equal(plinthSetbackOf(reloaded), 8);
   assert.equal(param(reloaded, 'plinthHeight'), cm);
 });
+
+test('a template shape is checked against the piece\'s own plinth, not the default one', () => {
+  const size = { w: 200, h: 40, maxN: 4, thickness: 1.8 };
+  const low = createFromTemplate('under-stairs', { ...size, plinth: DEFAULT_PLINTH_CM });
+  assert.equal(low.shape.top.length, 3, 'a sloped top stands over the default plinth');
+  assert.deepEqual(shapeProblems(low.shape, size.w, size.thickness, DEFAULT_PLINTH_CM), []);
+  // A 30 cm plinth leaves under 15 cm clear under the lowest point, so the template stays a flat top.
+  const raised = createFromTemplate('under-stairs', { ...size, plinth: 30 });
+  assert.deepEqual(raised.shape.top, [{ x: 0, y: 40 }, { x: 200, y: 40 }]);
+});

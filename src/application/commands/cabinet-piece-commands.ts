@@ -71,7 +71,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         // A size asked for (a design spec): set before the shape and the place are worked out.
         if (!copy) for (const k of ['w', 'h', 'd'] as const) if (size[k] !== undefined) state[k] = size[k]!;
         if (!copy && template && template !== 'regular') {
-            const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(state) });
+            const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(state), plinth: plinthOf(state) });
             Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
         }
         let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : 0, z: original.z, angle: copy ? original.angle : 0, state };
