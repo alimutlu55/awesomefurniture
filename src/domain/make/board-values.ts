@@ -1,6 +1,6 @@
 import { isKitchen } from '../furniture/furniture-module';
 import { installationKind, isFixture } from '../kitchen/kitchen-units';
-import type { ConfiguredMaterialsState } from '../materials/configured-materials';
+import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import type { EditorDivider } from '../wardrobe/editor-design';
 import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
@@ -83,13 +83,17 @@ export const savedDrawerThicknessMm = (design: PanelStockDesign): number | undef
   hasCarcass(design) ? constructionOf(design).drawerThicknessMm : undefined;
 
 /** Drawer-box thickness fallback when no numeric override is saved: the drawer SKU's stock when stock-backed,
- * the carcass thickness on legacy whole-wardrobe overrides (matching Make's drawer walls), else 18 mm. */
+ * the carcass thickness on legacy whole-wardrobe overrides, the drawer or carcass SKU thickness on a
+ * stock-backed carcass (so drawer walls match the SKU they are cut from), else 18 mm. */
 export function drawerFallbackMm(design: PanelStockDesign): number {
   if (!hasCarcass(design)) return DEFAULT_BOARD_MM;
   if (hasStockBackedRole(design, 'drawer')) {
     return decorThicknessMm(design.materials?.drawerDecorId) ?? DEFAULT_BOARD_MM;
   }
   if (hasLegacyWholePieceStock(design)) return carcassThicknessMm(design);
+  if (hasStockBackedRole(design, 'carcass')) {
+    return decorThicknessMm(design.materials?.drawerDecorId) ?? carcassThicknessMm(design);
+  }
   return DEFAULT_BOARD_MM;
 }
 
@@ -97,20 +101,37 @@ export function drawerFallbackMm(design: PanelStockDesign): number {
 export const drawerThicknessMm = (design: PanelStockDesign): number =>
   savedDrawerThicknessMm(design) ?? drawerFallbackMm(design);
 
+/** Resolved drawer-box wall thickness and matching material SKU returned together for Make and B09 readers. */
+export interface DrawerBoxWallStock {
+  readonly thicknessMm: number;
+  readonly thicknessCm: number;
+  readonly decorId: string;
+}
+
 /**
  * Effective thickness (whole mm) of one drawer's box walls for Make and B09 readers.
- * Uses explicit or stock-backed drawer stock when set; otherwise on a wardrobe follows the drawer's
+ * Uses explicit or stock-backed drawer/carcass stock when set; otherwise on a wardrobe follows the drawer's
  * inner-front thickness (preserving per-part overrides and legacy whole-piece stock), and on a kitchen
  * uses the piece's resolved drawer thickness.
  */
 export function effectiveDrawerBoxThicknessMm(design: PanelStockDesign, innerFrontThicknessCm?: number): number {
-  if (savedDrawerThicknessMm(design) !== undefined || (hasStockBackedRole(design, 'drawer') && !!design.materials?.drawerDecorId)) {
+  if (savedDrawerThicknessMm(design) !== undefined
+    || hasStockBackedRole(design, 'drawer')
+    || hasStockBackedRole(design, 'carcass')) {
     return drawerThicknessMm(design);
   }
   if (!isKitchen(design) && innerFrontThicknessCm !== undefined) {
     return Math.round(innerFrontThicknessCm * 10);
   }
   return drawerThicknessMm(design);
+}
+
+/** Resolve one drawer's wall thickness and matching SKU together. */
+export function drawerBoxWallStock(design: PanelStockDesign & { finish?: string | undefined }, innerFrontThicknessCm?: number): DrawerBoxWallStock {
+  const m = resolveMaterials(design as Parameters<typeof resolveMaterials>[0]);
+  const decorId = m.drawerDecorId ?? m.carcassDecorId;
+  const thicknessMm = effectiveDrawerBoxThicknessMm(design, innerFrontThicknessCm);
+  return { thicknessMm, thicknessCm: thicknessMm / 10, decorId };
 }
 
 /** Effective thickness of one drawer's box walls in centimetres. */

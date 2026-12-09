@@ -10,6 +10,7 @@ import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-c
 import { knownItems } from '../../src/domain/catalog/known-items';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import { pieceConstruction } from '../../src/domain/construction/piece-construction';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { buildModel } from '../../src/domain/engine/build-model';
@@ -313,4 +314,75 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
   assert.equal(plainCommands.setOwnDecor('carcass', 'b:board-studio:retired-19'), false);
   assert.equal(plainCommands.setDecor('carcass', 'b:board-studio:retired-19'), false);
   assert.equal(plain.materials?.carcassDecorId, prevDecor);
+});
+
+test('carcass-only 19 mm studio default pairs drawer box wall thickness and SKU consistently across save and reopen', () => {
+  const carcassOnlyProfile = {
+    ...profile,
+    parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
+  };
+  const resolved = resolveCatalog(carcassOnlyProfile, { business: 'board-studio' });
+  assert.ok(resolved.ok);
+  const catalog = resolved.catalog;
+  const known = knownItems(catalog);
+
+  const wardrobe = stampNewPiece({
+    ...createInitialDesign(), w: 60, n: 1, doors: 'hinged',
+    secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+  }, catalog).design;
+  const kitchen = stampNewPiece(createKitchenDesign('base', 'drawers'), catalog).design;
+
+  assert.equal(wardrobe.materials?.drawerDecorId, undefined);
+  assert.equal(kitchen.materials?.drawerDecorId, undefined);
+  assert.equal(pieceConstruction(wardrobe).drawerThickness, 19);
+  assert.equal(pieceConstruction(kitchen).drawerThickness, 19);
+
+  const savedJson = serializeProject(sceneToProject(createProject('co', 'Carcass Only'), {
+    activeWardrobe: 1, nextWardrobeId: 3,
+    wardrobes: [
+      { id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...wardrobe } },
+      { id: 2, name: 'K', x: 100, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...kitchen } },
+    ],
+  }), known);
+  const reopened = projectToScene(deserializeProject(savedJson, known))!;
+  const wRe = reopened.wardrobes[0]!.state;
+  const kRe = reopened.wardrobes[1]!.state;
+
+  for (const [label, design] of [['wardrobe', wRe], ['kitchen', kRe]] as const) {
+    assert.equal(pieceConstruction(design).drawerThickness, 19, `${label} pieceConstruction`);
+    const built = makePiece(alone(design), 1)!;
+    assert.ok(built, `${label} built`);
+    assert.deepEqual(verifyPiece(built), [], `${label} verifyPiece`);
+    const boxWalls = built.parts.filter(p => p.name === 'Box side' || p.name === 'Box back' || p.name === 'Box front');
+    assert.ok(boxWalls.length >= 2, `${label} has drawer box walls`);
+    for (const wall of boxWalls) {
+      near(wall.cut.thickness, 1.9, `${label} ${wall.name} thickness`);
+      assert.equal(wall.decorId, 'b:board-studio:oak-19', `${label} ${wall.name} decorId`);
+    }
+  }
+
+  // When a studio sets a 19 mm carcass default AND an 18 mm drawer slot (with no drawerThickness default),
+  // drawer box walls use 18 mm with the 18 mm drawer SKU.
+  const drawerSlotProfile = {
+    ...carcassOnlyProfile,
+    collections: {
+      materials: {
+        ...profile.collections.materials,
+        defaults: {
+          ...profile.collections.materials.defaults,
+          drawers: { wardrobe: 'b:board-studio:oak-18', kitchen: 'b:board-studio:oak-18' },
+        },
+      },
+    },
+  };
+  const resolvedWithSlot = resolveCatalog(drawerSlotProfile, { business: 'board-studio' });
+  assert.ok(resolvedWithSlot.ok);
+  const kSlot = stampNewPiece(createKitchenDesign('base', 'drawers'), resolvedWithSlot.catalog).design;
+  assert.equal(pieceConstruction(kSlot).drawerThickness, 18);
+  const kSlotBuilt = makePiece(alone(kSlot), 1)!;
+  assert.deepEqual(verifyPiece(kSlotBuilt), []);
+  for (const wall of kSlotBuilt.parts.filter(p => p.name === 'Box side' || p.name === 'Box back' || p.name === 'Box front')) {
+    near(wall.cut.thickness, 1.8, `drawer-slot ${wall.name} thickness`);
+    assert.equal(wall.decorId, 'b:board-studio:oak-18', `drawer-slot ${wall.name} decorId`);
+  }
 });

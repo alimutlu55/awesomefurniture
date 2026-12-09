@@ -191,6 +191,15 @@ export function applyBoardMaterial<D extends EditorDesign>(
       }
       materials.drawerDecorId = drawerStock.value.id;
     } else {
+      if (hasStockBackedRole(design, 'carcass')) {
+        const drawerRange = rangeForParameter({ boards: ['drawer-box'], platform: BOARD_MM, unit: 'mm' }, design);
+        if (chosen.thicknessMm < drawerRange.min || chosen.thicknessMm > drawerRange.max) {
+          return {
+            ok: false, reason: 'outside-range',
+            message: `drawerThickness ${chosen.thicknessMm} mm is outside ${drawerRange.min}–${drawerRange.max} mm`,
+          };
+        }
+      }
       materials.drawerDecorId = chosen.id;
     }
     return { ok: true, value: { ...design, materials } };

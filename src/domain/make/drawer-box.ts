@@ -4,7 +4,7 @@ import { piecefronts } from '../drawings/fronts';
 import { BOLT_ENTRY, CAM_ENTRY, DOWEL_ENTRY, RUNNER_ENTRY } from '../hardware/hardware-registry';
 import { resolveMaterials } from '../materials/configured-materials';
 import { backFaceOf } from '../wardrobe/carcass';
-import { drawerBoxWallThickness } from './board-values';
+import { drawerBoxWallStock } from './board-values';
 import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
@@ -76,13 +76,13 @@ function drawerFront(f: Board, piece: PlacedPiece): boolean {
  */
 export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): MountedBoard[] {
   const { design } = piece, out: MountedBoard[] = [], h = design.h;
-  const m = resolveMaterials(design), decor = m.drawerDecorId ?? m.carcassDecorId, bottomDecor = m.backingDecorId ?? decor;
+  const m = resolveMaterials(design);
   const clearance = RUNNER_ENTRY.rules.clearanceMm, standoff = (clearance.standoff ?? 2) / 10;
   const bottomGap = (clearance.bottomGap ?? 15) / 10, topDrop = (clearance.topDrop ?? 40) / 10;
-  const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string; stock: number }[] = [];
+  const drawers: { f: Board; x0: number; x1: number; applied: boolean; face: number; zb: number; sideFront: number; lift: number; room: number; key: string; stock: number; decor: string }[] = [];
   for (const f of boards) {
     if (!drawerFront(f, piece)) continue;
-    const stock = drawerBoxWallThickness(design, f.cut.thickness);
+    const wall = drawerBoxWallStock(design, f.cut.thickness), stock = wall.thicknessCm;
     const [cx, cy] = centre(f), { left, right } = uprightsAround(boards, cx, cy, h);
     if (!left || !right) continue;
     const x0 = left.b.x1 + RUNNER_CLEARANCE, x1 = right.b.x0 - RUNNER_CLEARANCE;
@@ -99,7 +99,7 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
     // over that up to the board over it.
     const lift = floor - f.y0 + bottomGap, room = ceiling - f.y0;
     const key = [x0, x1, f.y1 - f.y0, length, applied, stock].map(v => typeof v === 'number' ? Math.round(v * 10) : v).join();
-    drawers.push({ f, x0, x1, applied, face, zb: face - length, sideFront: applied ? face - stock : face, lift, room, key, stock });
+    drawers.push({ f, x0, x1, applied, face, zb: face - length, sideFront: applied ? face - stock : face, lift, room, key, stock, decor: wall.decorId });
   }
   // Drawers alike (the same width, front and runner) get the same box at the same place behind their fronts, as a maker
   // cuts them: the highest any stands, the lowest any is. In a stack the lowest drawer stands clear of the board under
@@ -107,7 +107,8 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
   for (const d of drawers) {
     const alike = drawers.filter(o => o.key === d.key), lift = Math.max(...alike.map(o => o.lift));
     const tall = Math.min(25, d.f.y1 - d.f.y0 - topDrop, ...alike.map(o => o.room - lift - bottomGap));
-    const { f, x0, x1, applied, face, zb, sideFront, stock: T } = d, ys = f.y0 + lift;
+    const { f, x0, x1, applied, face, zb, sideFront, stock: T, decor } = d, ys = f.y0 + lift;
+    const bottomDecor = m.backingDecorId ?? decor;
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < MIN_TALL) continue;
     const g = BOTTOM_GROOVE, yb = ys + g.fromEdge, into = g.depth - BOTTOM_PLAY;
