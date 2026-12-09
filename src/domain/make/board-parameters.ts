@@ -74,8 +74,7 @@ export const CARCASS_THICKNESS = defineParameter({
     const carcassStockBacked = !!context?.materials || hasStockBackedRole(design, 'carcass');
     const shelfStockBacked = hasStockBackedRole(design, 'shelf');
     const preserveShelves = carcassStockBacked || shelfStockBacked;
-    const preservedShelfMm = preserveShelves && now.shelfThicknessMm !== undefined && now.shelfThicknessMm !== panelThicknessMm
-      ? now.shelfThicknessMm : undefined;
+    const preservedShelfMm = preserveShelves && now.shelfThicknessMm !== undefined ? now.shelfThicknessMm : undefined;
 
     if (context?.materials) {
       const materials = { ...resolveMaterials(candidate) };
@@ -158,7 +157,7 @@ export const SHELF_THICKNESS = defineParameter({
     const construction = constructionOf({
       construction: {
         ...now,
-        shelfThicknessMm: shelfThicknessMm === carcassMm ? undefined : shelfThicknessMm,
+        shelfThicknessMm: !shelfStockBacked && shelfThicknessMm === carcassMm ? undefined : shelfThicknessMm,
         ...(nextStockBacked ? { stockBacked: nextStockBacked } : {}),
       },
     });

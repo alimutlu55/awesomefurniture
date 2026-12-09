@@ -1,8 +1,8 @@
 import { activeCatalog } from '../../domain/catalog/active-catalog';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
-import { isStockBacked } from '../../domain/make/board-values';
+import { hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
 import {
-  assertDecorZone, defaultMaterials, resolveMaterials, withBoardFinish, withOwnBoardFinish, withHandleFinish, withAccessoryFinish, withHandle,
+  assertDecorZone, defaultMaterials, resolveMaterials, withHandleFinish, withAccessoryFinish, withHandle,
   type HandleFinish, type AccessoryFinish,
 } from '../../domain/materials/configured-materials';
 import { getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
@@ -11,6 +11,7 @@ import { type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorState } from '../projects/editor-scene';
 import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
+import { resolveCabinetBoardDecor } from './board-finish-command';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed'> & { report?: (message: string) => void };
@@ -46,35 +47,20 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     const offeredMaterials = () => materialsCollection().offered.map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        if (isRetiredDecor(id)) { effects.report?.(`Material ${id} is retired`); return false; }
-        const design = getDesign();
-        if (!isStockBacked(design)) {
-            const next = withBoardFinish(design, zone, id);
-            if (!next) return false;
-            run(() => { Object.assign(getDesign(), next); });
-            return true;
-        }
-        const result = applyBoardMaterial(design, zone, id, offeredMaterials());
-        if (result.ok === false) { effects.report?.(result.message); return false; }
-        run(() => { Object.assign(getDesign(), result.value); });
+        const result = resolveCabinetBoardDecor(getDesign(), zone, id);
+        if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
+        run(() => { Object.assign(getDesign(), result.state); });
         return true;
     }
     /** One part's decor on its own (fronts, inside, worktop...): fronts linked to the carcass are unlinked first, so
      * choosing for one part never changes another. One undo step; false when nothing changes. */
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        if (isRetiredDecor(id)) { effects.report?.(`Material ${id} is retired`); return false; }
         const design = getDesign();
-        let next: EditorState | null;
-        if (!isStockBacked(design)) {
-            next = withOwnBoardFinish(design, zone, id);
-        } else {
-            const unlinked = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
-            const result = applyBoardMaterial(unlinked, zone, id, offeredMaterials());
-            if (result.ok === false) { effects.report?.(result.message); return false; }
-            next = result.value;
-        }
-        if (!next || (JSON.stringify(next.materials) === JSON.stringify(design.materials) && next.doors === design.doors)) return false;
+        const result = resolveCabinetBoardDecor(design, zone, id, { own: true });
+        if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
+        const next = result.state;
+        if (JSON.stringify(next.materials) === JSON.stringify(design.materials) && next.doors === design.doors) return false;
         run(() => { Object.assign(getDesign(), next); });
         return true;
     }
@@ -85,7 +71,7 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         const combined = { ...palette.materials, ...(design.product === 'kitchen' ? palette.kitchen : {}) };
         const zoneEntries: readonly [TargetZone, string | undefined][] = [
             ['carcass', combined.carcassDecorId],
-            ['drawers', combined.drawerDecorId],
+            ['drawers', combined.drawerDecorId ?? (hasStockBackedRole(design, 'drawer') ? combined.carcassDecorId : undefined)],
             ['fronts', combined.frontDecorId],
             ['backing', combined.backingDecorId],
             ...(design.product === 'kitchen' ? [
@@ -108,10 +94,18 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
                 if (result.ok === false) { effects.report?.(result.message); return false; }
                 candidate = result.value;
             }
+            const resolved = candidate.materials!;
             const nextMaterials = {
                 ...combined,
-                ...candidate.materials,
-                linkedDecors: !!combined.linkedDecors && candidate.materials!.carcassDecorId === candidate.materials!.frontDecorId,
+                carcassDecorId: resolved.carcassDecorId,
+                frontDecorId: resolved.frontDecorId,
+                ...(resolved.shelfDecorId ? { shelfDecorId: resolved.shelfDecorId } : {}),
+                ...(combined.drawerDecorId || hasStockBackedRole(design, 'drawer')
+                    ? { drawerDecorId: resolved.drawerDecorId } : {}),
+                ...(combined.backingDecorId ? { backingDecorId: resolved.backingDecorId } : {}),
+                ...(combined.worktopDecorId ? { worktopDecorId: resolved.worktopDecorId } : {}),
+                ...(combined.backsplashDecorId ? { backsplashDecorId: resolved.backsplashDecorId } : {}),
+                linkedDecors: !!combined.linkedDecors && resolved.carcassDecorId === resolved.frontDecorId,
             };
             run(() => {
                 const target = getDesign();

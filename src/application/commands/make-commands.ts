@@ -3,7 +3,9 @@ import { isKitchen } from '../../domain/furniture/furniture';
 import { type Construction, constructionOf, DEFAULT_CONSTRUCTION, validShelfThickness } from '../../domain/make/make-construction';
 import { parameterRange } from '../../domain/construction/parameters';
 import { CARCASS_THICKNESS, DRAWER_THICKNESS, SHELF_THICKNESS } from '../../domain/make/board-parameters';
+import { resolveBoardStock } from '../../domain/make/board-stock-selection';
 import { hasStockBackedRole } from '../../domain/make/board-values';
+import { resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
@@ -35,6 +37,10 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
       }
       const { min, max } = parameterRange(state, 'shelfThickness');
       if (mm < min || mm > max) return false;
+      if (hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')) {
+        const stock = resolveBoardStock(offeredMaterials(), resolveMaterials(state).carcassDecorId, mm, 'carcass');
+        if (stock.ok === false) return false;
+      }
       const candidate = structuredClone(state);
       const part = target.kind === 'item' ? candidate.secs[target.bay]?.[target.index] : candidate.dividers[target.index];
       if (!part || part.thicknessMm === mm) return false;

@@ -108,6 +108,14 @@ function resolveCarcassFamilyUpdate(
     if (drawerStock.value.id !== carcass.id) drawerDecorId = drawerStock.value.id;
   }
 
+  if (carcassStockBacked || shelfStockBacked) {
+    for (const part of [...design.dividers, ...design.secs.flat()]) {
+      if (part.thicknessMm === undefined || part.thicknessMm === carcass.thicknessMm) continue;
+      const partStock = resolveBoardStock(offered, decorId, part.thicknessMm, 'carcass');
+      if (partStock.ok === false) return partStock;
+    }
+  }
+
   return { ok: true, value: { carcass, shelfDecorId, drawerDecorId } };
 }
 

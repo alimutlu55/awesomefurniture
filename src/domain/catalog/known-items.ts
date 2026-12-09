@@ -12,6 +12,8 @@ export interface KnownItems {
   has(collection: string, id: string): boolean;
   get<K extends CollectionKey>(collection: K, id: string): CollectionEntry<CollectionItem<K>> | undefined;
   get(collection: string, id: string): CollectionEntry<unknown> | undefined;
+  all<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItem<K>>[];
+  all(collection: string): readonly CollectionEntry<unknown>[];
 }
 
 export interface CatalogForKnownItems {
@@ -33,6 +35,9 @@ export function knownItems(catalog: CatalogForKnownItems): KnownItems {
     },
     get(collection: string, id: string) {
       return collections.get(collection).get(id);
+    },
+    all(collection: string) {
+      return collections.get(collection).known;
     },
   }) as KnownItems;
   cache.set(catalog, lookup);

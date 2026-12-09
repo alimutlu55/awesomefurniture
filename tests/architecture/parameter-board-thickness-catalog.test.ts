@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createMakeCommands } from '../../src/application/commands/make-commands';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -231,17 +232,32 @@ test('saved pieces survive studio default changes and retired stock reopens with
   for (const b of legacyWBuilt.boards.filter(b => b.name === 'Box side')) near(b.cut.thickness, 1.8, 'pre-B08 drawer box side stays 18 mm');
 });
 
-test('Size panel, designer palettes and retired SKUs stay consistent with offered stocks', () => {
+test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs stay consistent with offered stocks', () => {
   const catalog = activeCatalog();
-  const stamped = stampNewPiece({ ...createInitialDesign(), w: 80, n: 1 }, catalog).design;
+  const stamped = stampNewPiece({
+    ...createInitialDesign(), w: 80, n: 1,
+    secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+  }, catalog).design;
   const state = { ...createEditorState(), ...stamped };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const makeCommands = createMakeCommands(() => scene, () => {});
   const designCommands = createDesignCommands(() => state);
+  const sceneCommands = createSceneCommands(() => scene);
 
-  // Size panel changing a stock-backed 19 mm carcass to 22 mm swaps the SKU to oak-22 and keeps the 6 mm back.
+  // Generic cabinet finish command (setCabinetFinish) rejects 18 mm-only SKU on 19 mm carcass so shelf never splits families.
+  assert.equal(sceneCommands.setCabinetFinish(scene.wardrobes[0]!, 'carcass', 'egger-h3170-st12'), false);
+  assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-19');
+  assert.equal(state.materials?.shelfDecorId, 'b:board-studio:oak-18');
+
+  // Changing carcass 19 -> 18 -> 22 preserves the explicit 18 mm shelf choice through the temporary 18 == 18 match.
+  assert.equal(makeCommands.setPanelThickness(1, { kind: 'wardrobe' }, 18), true);
+  assert.equal(state.construction?.panelThicknessMm, 18);
+  assert.equal(state.construction?.shelfThicknessMm, 18);
+  assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-18');
+
   assert.equal(makeCommands.setPanelThickness(1, { kind: 'wardrobe' }, 22), true);
   assert.equal(state.construction?.panelThicknessMm, 22);
+  assert.equal(state.construction?.shelfThicknessMm, 18);
   assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-22');
   assert.equal(state.materials?.shelfDecorId, 'b:board-studio:oak-18');
   const [piece22] = placePieces(alone(state));
@@ -252,8 +268,25 @@ test('Size panel, designer palettes and retired SKUs stay consistent with offere
   assert.equal(state.construction?.panelThicknessMm, 22);
   assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-22');
 
-  // Designer palette cannot assign an 18 mm SKU to a 22 mm stock-backed piece.
-  assert.equal(designCommands.applyDesignerPalette('nordic-oak'), false);
+  // Per-part shelf override rejects missing 20 mm stock and sends exact 18 mm SKU to Make on a 19 mm carcass.
+  const single19 = stampNewPiece({
+    ...createInitialDesign(), w: 80, n: 1,
+    secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+  }, catalog).design;
+  const { shelfThicknessMm: _shelfMm, ...carcassOnly } = single19.construction!;
+  single19.construction = carcassOnly;
+  delete single19.materials!.shelfDecorId;
+  const partState = { ...createEditorState(), ...single19 };
+  const partScene: EditorScene = { wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state: partState }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const partMake = createMakeCommands(() => partScene, () => {});
+  assert.equal(partMake.setPanelThickness(1, { kind: 'item', bay: 0, index: 0 }, 20), false);
+  assert.equal(partState.secs[0]![0]!.thicknessMm, undefined);
+  assert.equal(partMake.setPanelThickness(1, { kind: 'item', bay: 0, index: 0 }, 18), true);
+  const builtPart = makePiece(alone(partState), 1)!;
+  assert.ok(builtPart.parts.some(p => p.name === 'Shelf' && Math.abs(p.cut.thickness - 1.8) < 1e-6 && p.decorId === 'b:board-studio:oak-18'));
+
+  // Real designer palette ('warm-japandi') cannot assign an 18 mm SKU to a 22 mm stock-backed piece.
+  assert.equal(designCommands.applyDesignerPalette('warm-japandi'), false);
   assert.equal(state.materials?.carcassDecorId, 'b:board-studio:oak-22');
 
   // Retired SKU is rejected as a new choice even on a plain piece with no thickness settings.
