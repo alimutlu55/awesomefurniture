@@ -246,7 +246,9 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
                 return state.doors !== 'none' || state.secs.some(sec => sec.some(it => hasTrait(it.k, 'pullout')));
             }
             const chosenKey = chosen(ports);
-            if (!chosenKey || key !== 'leaf-separate') return undefined;
+            if (!chosenKey) return undefined;
+            if (key === 'leaf-hinge') return leaf()?.of === 1;
+            if (key !== 'leaf-separate') return undefined;
             return (doorAt(ports.model.activeCabinet().state, ports.widths(), chosenKey)?.openings.length ?? 0) > 1;
         },
     };

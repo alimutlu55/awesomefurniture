@@ -177,7 +177,8 @@ export function cabinetDoorLeaves(design: EditorDesign, widths: readonly number[
         const key = leafKey(opening.bay, opening.row), width = opening.x1 - opening.x0, each = (width - (of - 1) * fit.reveal) / of;
         return Array.from({ length: of }, (_, leaf): DoorLeaf => {
             const x0 = opening.x0 + leaf * (each + fit.reveal), x1 = leaf === of - 1 ? opening.x1 : x0 + each;
-            const set = settings[leafKey(opening.bay, opening.row, leaf)]?.hinge ?? (of === 1 ? settings[key]?.hinge : undefined);
+            // Only a single-leaf opening has uprights on both edges; in a 2-door pair each leaf can only hinge on its outer upright.
+            const set = of === 1 ? (settings[leafKey(opening.bay, opening.row, leaf)]?.hinge ?? settings[key]?.hinge) : undefined;
             const hinge = set ?? (of === 1 ? doorHingeSide(opening, design) : leaf < of / 2 ? 'left' : 'right');
             const own = settings[leafKey(opening.bay, opening.row, leaf)], hingeKind = own?.hingeKind ?? settings[key]?.hingeKind, decorId = own?.decor ?? settings[key]?.decor;
             const style = own?.style ?? settings[key]?.style, handle = own?.handle ?? settings[key]?.handle;

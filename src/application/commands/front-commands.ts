@@ -25,10 +25,11 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
         edit(leaves);
         design.fronts = { ...design.fronts, leaves };
     });
-    /** Hangs the leaf on its other side: its hinges move to the other edge, its handle to the edge they left. */
+    /** Hangs a single-leaf door on its other side: its hinges move to the other upright, its handle to the edge they left.
+     * A leaf in a 2-door pair only has an upright on its outer edge, so it cannot flip into mid-air. */
     function flipLeafHinge(key: string) {
         const leaf = leafOf(key);
-        if (!leaf) return false;
+        if (!leaf || leaf.of > 1) return false;
         write(leaves => { leaves[key] = { ...leaves[key], hinge: leaf.hinge === 'left' ? 'right' : 'left' }; });
         return true;
     }

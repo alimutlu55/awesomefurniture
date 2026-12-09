@@ -152,31 +152,32 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         const dir: 1 | -1 = left ? 1 : -1;
         const edgeXFromLeft = left ? area.x0 : area.x1;
         const uprightFaceFromLeft = uprightFaces(area.bay, left, edgeXFromLeft);
-        const hingeCfg = buildHingeConfig({
+        const hasUpright = Math.abs(uprightFaceFromLeft - edgeXFromLeft) <= stock + 2;
+        const hingeCfg = hasUpright ? buildHingeConfig({
             kind: kindKey, doorThicknessCm: t, revealCm: fit.reveal,
             uprightFaceX: uprightFaceFromLeft - design.w / 2,
             carcassFrontZ: design.d / 2,
             hingeEdgeX: hingeX, doorBackZ: pivot.position.z - t, dir,
             cupFromEdgeMm: kind.cup?.fromEdge ?? null,
             plateSetbackMm: kind.plate.line, maxAngleRad: angle,
-        });
+        }) : undefined;
         // Place visible hinges at the same pullout-cleared stations as Make, staggered a System 32 pitch on shared partitions.
         const rawSpans = (pulloutSpansByBay.get(area.bay) ?? []).map(([y0, y1]): [number, number] => [y0 - base, y1 - base]);
         const uprightKey = String(Math.round((uprightFaceFromLeft - (left ? stock / 2 : -stock / 2)) * 10));
         const taken = usedPlates.get(uprightKey) ?? [];
-        const stations = hingeStationsClear(edgeTop - base, rawSpans).map(s => {
+        const stations = hingeCfg ? hingeStationsClear(edgeTop - base, rawSpans).map(s => {
             const pitch = kind.plate.pitch / 10;
             const dy = [0, pitch, -pitch, 2 * pitch, -2 * pitch].find(off => taken.every(y => Math.abs(y - (base + s + off)) >= pitch - .1)) ?? 0;
             return base + s + dy;
-        });
-        usedPlates.set(uprightKey, [...taken, ...stations]);
-        const hinges: HingeAssembly3D[] = stations.map(yCm => {
+        }) : [];
+        if (hingeCfg) usedPlates.set(uprightKey, [...taken, ...stations]);
+        const hinges: HingeAssembly3D[] = hingeCfg ? stations.map(yCm => {
             const asm = createHingeAssembly3D(hingeCfg, dir, yCm, hingeSteel, hingePin);
             group.add(asm.group);
             return asm;
-        });
+        }) : [];
         pivot.userData.hinges = hinges;
-        pivot.userData.hingeBoxes = stations.map(yCm => hingeFixedBox(hingeCfg, dir, yCm));
+        pivot.userData.hingeBoxes = hingeCfg ? stations.map(yCm => hingeFixedBox(hingeCfg, dir, yCm)) : [];
         group.add(pivot);
         registerFront(pivot, group, { kind: 'swing', dir, angle, pivot: [hingeX, pivot.position.z], hinge: hingeCfg }, [{
             x0: area.x0 - design.w / 2, x1: area.x1 - design.w / 2, y0: base, y1: Math.max(...top.map(p => p.y)),
