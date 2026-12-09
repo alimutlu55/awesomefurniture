@@ -56,7 +56,9 @@ test('backs · defaults: a 6 mm back, a 6 mm lip, 5 mm partition and 14 mm fitti
   assert.deepEqual([kitchen.backThickness, kitchen.backGrooveLip, kitchen.partitionSetback], [6, 6, 5]);
   assert.equal(kitchen.fittingSetback, undefined, 'kitchen shelves keep their own setback');
   const legacy = { ...createInitialDesign(), construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 19 } } as EditorDesign;
-  assert.equal(pieceConstruction(legacy).backThickness, 19, 'an old whole-piece stock keeps its thick back');
+  assert.equal(pieceConstruction(legacy).backThickness, undefined, 'an old whole-piece stock: the setting does not apply');
+  near(wardrobeBackThickness(legacy), 1.9, 'its back still follows the carcass');
+  assert.equal(parameter('backThickness').assign!(legacy, 6), null, 'nor can it be set there');
 });
 
 test('backs · an 8 mm grooved back with a 6 mm lip on a 60 cm wardrobe', () => {
@@ -68,7 +70,7 @@ test('backs · an 8 mm grooved back with a 6 mm lip on a 60 cm wardrobe', () => 
   near(interiorDepth(design), 58.6, 'interior depth');
   assert.equal(drawerExtension(60, backFaceOf(design)), 55, '57.6 cm left: still a 55 cm runner');
   near(partitionDepthOf(design).z0, 0, 'grooved partitions run to the rear');
-  near(baseDepthOf(design).z0, 0, 'the grooved base runs to the rear');
+  near(baseDepthOf(design).z0, .8, 'the base envelope starts at the back’s thickness, as cabinetBoards cuts it');
 
   const mp = make(design), back = mp.boards.find(b => b.name === 'Back')!;
   near(back.z0, .6, 'back rear'); near(back.z1, 1.4, 'back face'); near(back.cut.thickness, .8, 'back thickness');

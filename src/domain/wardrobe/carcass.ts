@@ -93,8 +93,9 @@ export const besideInnerFrontDepth = (d: number, inside: number, rearFace: numbe
  * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
 export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>
   boardDepth(design.d, partitionSetbackFor(design) + inside, carcassRearFaceOf(design));
-/** The base board: from the rear (grooved) or the back's face (nailed) to the partition setback behind the front. */
-export const baseDepthOf = (design: BackDesign & { d: number }) => boardDepth(design.d, partitionSetbackOf(design), carcassRearFaceOf(design));
+/** The base board's envelope: from the back's thickness to the partition setback behind the front, as cabinetBoards has
+ * always cut it. Under a grooved back, Make's backBoards runs it on to the rear (back-construction.ts). */
+export const baseDepthOf = (design: BackDesign & { d: number }) => boardDepth(design.d, partitionSetbackOf(design), wardrobeBackThickness(design));
 /** Clear depth inside the carcass, from the back board to the front edge. */
 export const interiorDepth = (design: BackDesign & { d: number }) => design.d - backFaceOf(design);
 /** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepthOf with no doors). */

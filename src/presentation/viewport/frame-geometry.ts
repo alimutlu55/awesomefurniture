@@ -63,8 +63,8 @@ export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism:
     });
     renderUpright(design, 0, stock, sidesFrom, d, materials.panel, box, prism);
     renderUpright(design, w - stock, w, sidesFrom, d, materials.panel, box, prism);
-    // The base board stops at a nailed back's face, or runs on to the rear grooved for it; the back sits between the
-    // sides, a grooved one its lip in from the rear (carcass.ts, back-values.ts).
+    // The base board stops at the back's thickness (Make grooves it on to the rear for a grooved back); the back sits
+    // between the sides, a grooved one its lip in from the rear (carcass.ts, back-values.ts).
     const base = baseDepthOf(design), lip = isGroovedBack(design) ? backLipOf(design) : 0;
     box(w - 2 * stock, stock, base.depth, 0, lift + stock / 2, base.centre, materials.panel);
     panel(boardUnderTop({ ...design, shape: back }, stock, w - stock, lift), backStock, -d / 2 + lip + backStock / 2, materials.back);

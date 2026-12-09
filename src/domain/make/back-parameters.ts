@@ -3,7 +3,7 @@ import { isKitchen } from '../furniture/furniture-module';
 import { resolveMaterials } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import {
-  backFallbackMm, DEFAULT_BACK_LIP_MM, DEFAULT_FITTING_SETBACK_MM, DEFAULT_PARTITION_SETBACK_MM, savedBackThicknessMm,
+  DEFAULT_BACK_LIP_MM, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, DEFAULT_PARTITION_SETBACK_MM, savedBackThicknessMm,
 } from '../wardrobe/back-values';
 import { resolveBoardStock, withBackStock } from './board-stock-selection';
 import { hasCarcass, hasLegacyWholePieceStock } from './board-values';
@@ -25,13 +25,13 @@ const savedField = (field: SavedField) => (design: ParameterDesign) =>
 
 /** The back's thickness is the backing material's stock (D4). With offered materials (stamping, a business's choice) it
  * picks the backing of the same board at that thickness; a nailed back stops at the nail's 8 mm (`boards: ['back']`), so a
- * thicker back needs the grooved method, chosen in Make. An old whole-piece stock keeps its back, which follows the
- * carcass: make the carcass stock-backed first. */
+ * thicker back needs the grooved method, chosen in Make. It does not apply to an old whole-piece stock: there the back
+ * follows the carcass, as before, and may be thicker than a nail allows (wardrobeBackThickness still reads it). */
 export const BACK_THICKNESS = defineParameter({
   key: 'backThickness', unit: 'mm', platform: BACK_CONSTRUCTION_MM.backThicknessMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Back thickness', field: false, boards: ['back'],
   saved: savedBackThicknessMm,
-  fallback: backFallbackMm,
+  fallback: () => DEFAULT_BACK_MM,
   assign: (design, backThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design)) return null;
     if (hasLegacyWholePieceStock(design)) {
@@ -52,7 +52,7 @@ export const BACK_THICKNESS = defineParameter({
     const stockBacked = matches ? now.stockBacked : now.stockBacked?.filter(role => role !== 'back');
     return { ...structuredClone(design), construction: constructionOf({ construction: { ...now, backThicknessMm, stockBacked } }) };
   },
-  appliesTo: hasCarcass,
+  appliesTo: design => hasCarcass(design) && !hasLegacyWholePieceStock(design),
 });
 
 /** How far a grooved back stands in from the rear. Set on every carcass piece, so a business default reaches nailed

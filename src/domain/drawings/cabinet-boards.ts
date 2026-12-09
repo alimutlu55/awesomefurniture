@@ -10,7 +10,7 @@ import { hasLegacyWholePieceStock, hasStockBackedRole } from '../make/board-valu
 import { fitsStock } from '../make/stock-sheet';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
-  backFaceOf, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, partitionSetbackOf, plinthOf, wardrobeBackThickness, wardrobeItemThickness,
+  backFaceOf, baseDepthOf, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness, wardrobeItemThickness,
   wardrobePanelThickness, wardrobeShelfThickness,
 } from '../wardrobe/carcass';
 import { ceilingPieces, ceilingPolyline, resolveShape, shapeBoards } from '../wardrobe/shape/wardrobe-shape';
@@ -118,7 +118,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: MountedBoard[] = [];
   const shelfThickness = wardrobeShelfThickness(design);
   const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
-  const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = boardDepth(d, partitionSetbackOf(design), back), inside = frontInside(design), fit = fittingDepthOf(design);
+  const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = baseDepthOf(design), inside = frontInside(design), fit = fittingDepthOf(design);
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;
   const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
   const stockBackedCarcassOrShelf = hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');

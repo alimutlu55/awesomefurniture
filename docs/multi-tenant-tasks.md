@@ -1018,13 +1018,14 @@ apply to such a piece); otherwise 6 mm.
   (a nailed back: `… outside 3–8 mm`, `limitedBy.max: 'nail'`). The codec refuses `stockBacked: ['back']` whose backing
   SKU is not a backing at the saved back thickness. Drawer bottoms keep 6 mm and are labelled with a backing SKU only
   at 6 mm (`stockAt`); the cutting list names a back by its cut alone when the SKU's thickness differs.
+- `backThickness` does not apply to a legacy whole-piece piece: its back follows the carcass (`wardrobeBackThickness`
+  still reads 1.9 cm for a 19 mm file) and `pieceConstruction` has no `backThickness`. `baseDepthOf` is the base's
+  envelope from the back's thickness, as `cabinetBoards` cuts it; Make's `backBoards` runs it to z 0 under a grooved back.
 - Deviations from the handoff:
-  - `cabinetBoards` keeps the base's envelope rear at the back's thickness. Make's `backBoards` grooves it to z 0, as it
-    did before, so Make and the drawings agree; only the 3D depth-shaped frame uses `baseDepthOf` directly.
   - `BACK_JOINERY` (the groove's 6 mm engagement) is module-private in `back-construction.ts`, not `planned:B26`: the
     configurability guard refuses a new planned constant. B26 takes it from there.
-  - A legacy whole-piece piece that chooses a backing of another thickness keeps today's behaviour, not refused (its
-    back follows the carcass until it is made stock-backed), so the public app does not change.
+  - A legacy whole-piece piece that chooses a backing finish of another thickness keeps today's behaviour, not refused
+    (its back follows the carcass until it is made stock-backed), so the public app does not change.
   - The 3D badge minimums (`minFittingDepth`) read the rendered piece rather than the defaults.
   - Wardrobe inner drawers are sized from their inner front's face, not the piece's depth, so they do not follow
     `drawerExtension` (a d 57 cm wardrobe drawer is a 50 cm box with either back). Kitchen drawer units do. This was
