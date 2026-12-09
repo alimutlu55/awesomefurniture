@@ -40,12 +40,28 @@ test('parameter choices are checked against the workshop range and the new piece
   assert.deepEqual(checkParameterChoice(carcass, { min: 19, max: 22, defaults: { wardrobe: 18, kitchen: 19, other: 19 } })
     .map(problem => problem.path), ['defaults.wardrobe', 'defaults.other']);
   const plinth = parameter('plinthHeight');
-  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 12 } }), []);
-  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 8 } })
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 12, kitchen: 12 } }), []);
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16, defaults: { wardrobe: 8, kitchen: 12 } })
     .map(problem => problem.path), ['defaults.wardrobe']);
   const worktop = parameter('worktopThickness');
   assert.deepEqual(checkParameterChoice(worktop, { defaults: { wardrobe: 4 } })
     .map(problem => problem.path), ['defaults.wardrobe']);
+});
+
+test('a range that leaves out the platform default needs a default for each kind it applies to', () => {
+  const plinth = parameter('plinthHeight'), carcass = parameter('carcassThickness'), worktop = parameter('worktopThickness');
+  // A new wardrobe and a new kitchen unit both start at 8 cm, below this range.
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, max: 16 }).map(problem => problem.path), ['defaults.wardrobe', 'defaults.kitchen']);
+  assert.deepEqual(checkParameterChoice(plinth, { min: 10, defaults: { kitchen: 12 } }).map(problem => problem.path), ['defaults.wardrobe']);
+  assert.deepEqual(checkParameterChoice(plinth, { max: 6, defaults: { wardrobe: 5 } }).map(problem => problem.path), ['defaults.kitchen']);
+  // Board thickness: both kinds start at 18 mm, so a range from 19 mm needs both.
+  assert.deepEqual(checkParameterChoice(carcass, { min: 19, max: 22, defaults: { wardrobe: 19 } }).map(problem => problem.path), ['defaults.kitchen']);
+  // A range that keeps the platform default, or a kind the parameter does not apply to, needs nothing.
+  assert.deepEqual(checkParameterChoice(plinth, { min: 6, max: 16 }), []);
+  assert.deepEqual(checkParameterChoice(carcass, { min: 18, max: 22 }), []);
+  assert.deepEqual(checkParameterChoice(worktop, { min: 5, max: 6, defaults: { kitchen: 5 } }), []);
+  // An invalid range reports itself, not also a missing default.
+  assert.deepEqual(checkParameterChoice(plinth, { min: 16, max: 10 }).map(problem => problem.path), ['max']);
 });
 
 test('collection shape validates slots and kind applicability independently of item availability', () => {
@@ -102,7 +118,8 @@ const invalidProfiles: readonly [string, object, Path][] = [
   ['parameter applicability', { parameters: { worktopThickness: { defaults: { wardrobe: 4 } } } }, ['parameters', 'worktopThickness', 'defaults', 'wardrobe']],
   ['slot applicability', { collections: { materials: { defaults: { worktop: { wardrobe: 'oak' } } } } }, ['collections', 'materials', 'defaults', 'worktop', 'wardrobe']],
   ['inverted range', { parameters: { plinthHeight: { min: 12, max: 8 } } }, ['parameters', 'plinthHeight', 'max']],
-  ['default outside business range', { parameters: { plinthHeight: { min: 10, defaults: { kitchen: 8 } } } }, ['parameters', 'plinthHeight', 'defaults', 'kitchen']],
+  ['default outside business range', { parameters: { plinthHeight: { min: 10, defaults: { wardrobe: 12, kitchen: 8 } } } }, ['parameters', 'plinthHeight', 'defaults', 'kitchen']],
+  ['missing default for a kind the range excludes', { parameters: { plinthHeight: { min: 10, max: 16, defaults: { kitchen: 12 } } } }, ['parameters', 'plinthHeight', 'defaults', 'wardrobe']],
   ['value outside platform range', { parameters: { plinthHeight: { max: 31 } } }, ['parameters', 'plinthHeight', 'max']],
   ['value off the step', { parameters: { carcassThickness: { defaults: { wardrobe: 18.5 } } } }, ['parameters', 'carcassThickness', 'defaults', 'wardrobe']],
   ['missing studio name', { studio: {} }, ['studio', 'name']],

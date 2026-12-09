@@ -101,7 +101,7 @@ test('business fixtures resolve to their own offers and workshop defaults', () =
   const plinth = joinery.parameters.get('plinthHeight');
   assert.deepEqual(plinth.range, { min: 10, max: 16 });
   assert.equal(plinth.defaultFor('kitchen'), 12);
-  assert.equal(plinth.defaultFor('wardrobe'), undefined);
+  assert.equal(plinth.defaultFor('wardrobe'), 12);
 
   const kitchen = fixture('kitchen-studio');
   assert.deepEqual(kitchen.collections.get('kitchen-units').offered.map(item => item.id).sort(), ['base', 'tall', 'upper']);

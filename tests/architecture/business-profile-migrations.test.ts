@@ -100,7 +100,7 @@ const registries = {
 };
 
 test('former parameter, collection and slot keys migrate to the same catalog as current keys', () => {
-  const parameterChoice = Object.freeze({ min: 10, defaults: Object.freeze({ kitchen: 12 }) });
+  const parameterChoice = Object.freeze({ min: 10, defaults: Object.freeze({ wardrobe: 12, kitchen: 12 }) });
   const slotChoice = Object.freeze({ kitchen: 'plain' });
   const old = Object.freeze({
     schemaVersion: 1,
