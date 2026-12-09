@@ -9,7 +9,8 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
 import { madeStyle } from '../wardrobe/front-styles';
 import { resolveHandle } from '../wardrobe/handles';
-import { resolveHinge } from '../wardrobe/hinges';
+import { frontThicknessOf } from '../wardrobe/front-values';
+import { hingesByThickness, type HingeDef, type HingeLeaf, type SideRoom } from '../wardrobe/hinges';
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
   APPLIANCE_KIT_ENTRY, BOLT_ENTRY, CABINET_HANGER_ENTRY, CAM_ENTRY, CARGO_MECHANISM_ENTRY,
@@ -87,8 +88,10 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
 
 /**
  * Hardware thickness limits for a piece: one record per entry in `pieceHardware`, except `HINGE_ENTRY`, which expands
- * to one record per distinct hinge the piece's non-glass hinged leaves resolve to (`resolveHinge`). A platform hinge
- * keeps the key `'hinge'`; an own hinge names itself by its `name`.
+ * to the hinges the piece's non-glass hinged leaves may hang on (`hingesByThickness`). A hinge without its own door range
+ * keeps the key `'hinge'` and the entry's range; one with its own range names itself by its `name`. A leaf the thick-door
+ * rule may reach takes its thinner hinge's range joined to the thick-door hinge's, when the two meet: two records, one
+ * bounding it below and one above. Where they do not meet, the range is the side the leaf stands on now.
  */
 export function pieceHardwareLimits(design: EditorDesign, layout?: PiecefrontsResult): readonly HardwareThicknessRecord[] {
   const entries = pieceHardware(design, layout);
@@ -105,23 +108,33 @@ export function pieceHardwareLimits(design: EditorDesign, layout?: PiecefrontsRe
       continue;
     }
     const seen = new Set<string>();
-    const addHinge = (def: ReturnType<typeof resolveHinge>) => {
-      const id = def.boardThicknessMm ? def.key : HINGE_ENTRY.key;
+    const rangeOf = (def: HingeDef) => def.boardThicknessMm ?? HINGE_ENTRY.rules.boardThicknessMm;
+    const keyOf = (def: HingeDef) => def.boardThicknessMm ? def.name : HINGE_ENTRY.key;
+    const add = (id: string, key: string, min: number, max: number) => {
       if (seen.has(id)) return;
       seen.add(id);
-      out.push({
-        key: def.boardThicknessMm ? def.name : HINGE_ENTRY.key,
-        mountsOn: HINGE_ENTRY.mountsOn,
-        boardThicknessMm: def.boardThicknessMm ?? HINGE_ENTRY.rules.boardThicknessMm,
-      });
+      out.push({ key, mountsOn: HINGE_ENTRY.mountsOn, boardThicknessMm: { min, max } });
+    };
+    const addHinge = (def: HingeDef) => add(def.boardThicknessMm ? def.key : HINGE_ENTRY.key, keyOf(def), rangeOf(def).min, rangeOf(def).max);
+    const addLeaf = (front: HingeLeaf, room?: SideRoom) => {
+      const { thin, thick } = hingesByThickness(front, design, false, room);
+      if (!thick) return addHinge(thin);
+      const below = rangeOf(thin), above = rangeOf(thick);
+      if (below.max >= above.min - 1 && below.min < above.min) {
+        add(`${thin.boardThicknessMm ? thin.key : HINGE_ENTRY.key}:from`, keyOf(thin), below.min, Infinity);
+        add(`${thick.key}:to`, keyOf(thick), -Infinity, above.max);
+        return;
+      }
+      const mm = Math.round(front.decorId ? getDecor(front.decorId).thicknessMm : frontThicknessOf(design) * 10);
+      return addHinge(mm >= above.min ? thick : thin);
     };
     const tightRoom = { left: 0, right: 0 };
     for (const front of hinged) {
-      addHinge(resolveHinge(front, design, false));
+      addLeaf(front);
       // Piece-level limits do not know what stands beside the cabinet; an end-hinged leaf may need the by-a-wall hinge.
       const side = front.hinge ?? 'left';
       const atEnd = side === 'left' ? front.x0 < 2 : front.x1 > design.w - 2;
-      if (atEnd) addHinge(resolveHinge(front, design, false, tightRoom));
+      if (atEnd) addLeaf(front, tightRoom);
     }
   }
   return out;

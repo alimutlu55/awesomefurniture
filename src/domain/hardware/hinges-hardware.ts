@@ -51,6 +51,9 @@ const HINGE_VARIANTS: readonly HardwareVariantSpec[] = [
     cup: { d: 35, depth: 15, fromEdge: 22.5 },
     use: 'Doors thicker than 25 mm',
     loadKg: 5,
+    // "Thicker than 25 mm" in whole millimetres, up to the entry's thickest door. Its minimum is where the thick-door rule
+    // starts (hinges.ts HINGE_RULES).
+    boardThicknessMm: { min: 26, max: 28 },
   },
   {
     key: 'glass',

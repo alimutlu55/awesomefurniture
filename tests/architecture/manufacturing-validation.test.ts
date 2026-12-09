@@ -107,7 +107,8 @@ test('a glass front is exempt and a thick hinged leaf keeps its finding ID and w
     construction: { joints: 'confirmat' as const, back: 'grooved' as const, panelThicknessMm: 30 } };
   const leaf = findings(thick).find(f => f.id.startsWith('leaf-thickness:W1:'));
   assert.ok(leaf);
-  assert.equal(leaf.rule, 'The available hinges take up to 28 mm board');
+  // B13: a 30 mm door is past the thick-door hinge's minimum, so it hangs on that hinge, which the finding names.
+  assert.equal(leaf.rule, 'Thick-door hinge, 95° takes up to 28 mm board');
   assert.equal(leaf.severity, 'critical');
 });
 

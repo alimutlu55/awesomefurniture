@@ -9,8 +9,10 @@ import { installedItems } from '../catalog/installed-items';
 import { HINGE_ENTRY, PLATE_ENTRY } from '../hardware/hinges-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import type { FurnitureKind } from '../furniture/furniture-module';
+import { getDecor } from '../materials/decor-catalog';
 import { hasTrait } from './fittings';
 import type { EditorDesign } from './editor-design';
+import { frontThicknessOf } from './front-values';
 
 /** Where hinge values come from, shown wherever a person reads them. */
 export const HINGE_SOURCE = HINGE_ENTRY.source;
@@ -110,6 +112,8 @@ export const TIGHT_SIDE = (HINGE_ENTRY.rules.clearanceMm.side ?? 100) / 10;
 
 export interface HingeLeaf {
   readonly hingeKind?: string | undefined;
+  /** The leaf's own front decor, when it has one: its thickness is the leaf's. */
+  readonly decorId?: string | undefined;
   readonly hinge?: 'left' | 'right' | undefined;
   readonly bay?: number | undefined;
   readonly corner?: boolean | undefined;
@@ -117,19 +121,33 @@ export interface HingeLeaf {
   readonly x1: number;
 }
 
+/** What hinge choice reads of a piece: its width and spaces (where a leaf is), its chosen hinges, and what sets its fronts'
+ * thickness (front-values.ts). */
+export type HingeDesign = Pick<EditorDesign, 'w' | 'secs'>
+  & Partial<Pick<EditorDesign, 'fronts' | 'materials' | 'doors' | 'product' | 'construction' | 'frontThickness' | 'unit'>>;
+
 export interface HingeRule {
   readonly role: HingeRole;
   readonly slot: string;
   readonly label: string;
   readonly kinds: (kind: FurnitureKind) => boolean;
-  readonly applies: (leaf: HingeLeaf, design: Pick<EditorDesign, 'w' | 'secs'>, glass: boolean, room?: SideRoom) => boolean;
+  readonly applies: (leaf: HingeLeaf, design: HingeDesign, glass: boolean, room?: SideRoom) => boolean;
 }
+
+/** A wooden leaf's thickness in whole millimetres: its own decor's, else the piece's fronts'. Read directly rather than
+ * through door-layout's leafThickness, which reaches this module through front-styles. */
+const leafThicknessMm = (leaf: HingeLeaf, design: HingeDesign) =>
+  Math.round(leaf.decorId ? getDecor(leaf.decorId).thicknessMm : frontThicknessOf(design) * 10);
+/** The thinnest door the piece's thick-door hinge takes, in mm: where the thick-door rule starts. None: it never applies. */
+export const thickDoorFromMm = (design: Pick<EditorDesign, 'fronts'>) =>
+  hinge(design.fronts?.hinges?.thick ?? 'thick').boardThicknessMm?.min;
 
 const GLASS_ROLE = (HINGE_ENTRY.rules.exclusions?.find(e => e.material === 'glass')?.fallbackVariant ?? 'glass') as HingeRole;
 
 /**
- * The ordered rules that pick a door's hinge role: blind corner, glass/mirror clamp, zero-protrusion over pull-outs,
- * wide against a wall or neighbour, else standard. Read by `hingeFor` and by the `hinges` collection's slots.
+ * The ordered rules that pick a door's hinge role: blind corner (a mechanism, whatever the door), glass/mirror clamp
+ * (clamped, whatever its thickness), a door at least as thick as the piece's thick-door hinge takes, zero-protrusion over
+ * pull-outs, wide against a wall or neighbour, else standard. Read by `hingeFor` and by the `hinges` collection's slots.
  */
 export const HINGE_RULES: readonly HingeRule[] = [
   {
@@ -145,6 +163,16 @@ export const HINGE_RULES: readonly HingeRule[] = [
     label: 'Glass and mirror doors',
     kinds: () => true,
     applies: (_leaf, _design, glass) => glass,
+  },
+  {
+    role: 'thick',
+    slot: 'thick-doors',
+    label: 'Doors thicker than the others take',
+    kinds: () => true,
+    applies: (leaf, design) => {
+      const from = thickDoorFromMm(design);
+      return from !== undefined && leafThicknessMm(leaf, design) >= from;
+    },
   },
   {
     role: 'zero',
@@ -177,7 +205,7 @@ export const HINGE_RULES: readonly HingeRule[] = [
  * The hinge role a door leaf takes: the kind set for it if it is a platform role; else the first matching rule in
  * `HINGE_RULES`. `leaf.bay` is a wardrobe door's bay.
  */
-export function hingeFor(leaf: HingeLeaf, design: Pick<EditorDesign, 'w' | 'secs'>, glass: boolean, room?: SideRoom): HingeKind {
+export function hingeFor(leaf: HingeLeaf, design: HingeDesign, glass: boolean, room?: SideRoom): HingeKind {
   if (leaf.hingeKind && HINGE_KINDS.includes(leaf.hingeKind as HingeKind)) return leaf.hingeKind as HingeKind;
   return HINGE_RULES.find(rule => rule.applies(leaf, design, glass, room))?.role ?? DEFAULT_HINGE;
 }
@@ -188,7 +216,7 @@ export function hingeFor(leaf: HingeLeaf, design: Pick<EditorDesign, 'w' | 'secs
  */
 export function resolveHinge(
   leaf: HingeLeaf,
-  design: Pick<EditorDesign, 'w' | 'secs' | 'fronts'>,
+  design: HingeDesign,
   glass: boolean,
   room?: SideRoom,
 ): HingeDef {
@@ -198,6 +226,21 @@ export function resolveHinge(
   }
   const role = hingeFor(leaf, design, glass, room);
   return hinge(design.fronts?.hinges?.[role] ?? role);
+}
+
+/**
+ * The hinges a leaf may hang on as its thickness changes, for the range a piece's fronts may take: the hinge it takes on
+ * a thinner door (`thin`) and, where the thick-door rule may reach it, the piece's thick-door hinge (`thick`). A leaf
+ * with its own hinge, beside a blind corner or of glass keeps one hinge whatever its thickness.
+ */
+export function hingesByThickness(leaf: HingeLeaf, design: HingeDesign, glass: boolean, room?: SideRoom): { thin: HingeDef; thick?: HingeDef } {
+  const explicit = leaf.hingeKind ? findHinge(leaf.hingeKind) : undefined;
+  if (explicit) return { thin: explicit };
+  const thickAt = HINGE_RULES.findIndex(rule => rule.role === 'thick');
+  const at = HINGE_RULES.findIndex((rule, index) => index !== thickAt && rule.applies(leaf, design, glass, room));
+  const rule = HINGE_RULES[at] ?? HINGE_RULES.at(-1)!, thin = hinge(design.fronts?.hinges?.[rule.role] ?? rule.role);
+  if (at < thickAt || thickDoorFromMm(design) === undefined) return { thin };
+  return { thin, thick: hinge(design.fronts?.hinges?.thick ?? 'thick') };
 }
 
 const THRESHOLDS = HINGE_ENTRY.rules.quantityByHeightMm ?? [[900, 2], [1600, 3], [2000, 4], [Infinity, 5]];

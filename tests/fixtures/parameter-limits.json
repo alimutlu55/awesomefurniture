@@ -1,6 +1,7 @@
 {
   "wardrobe": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":0.4,"max":5}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -11,6 +12,7 @@
   },
   "wardrobe-drawers": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.5,"limitedBy":{"min":"runner","max":"runner"}}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"runner"}}},
@@ -26,7 +28,7 @@
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"hinge"}}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"Thick-door hinge, 95°"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
@@ -40,7 +42,7 @@
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"hinge"}}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"Thick-door hinge, 95°"}}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -55,7 +57,7 @@
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "rightPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
-    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"hinge"}}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"Thick-door hinge, 95°"}}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -352,6 +354,7 @@
   },
   "piece-preset:chest": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":0.4,"max":5}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -362,6 +365,7 @@
   },
   "piece-preset:sideboard": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":0.4,"max":5}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -372,6 +376,7 @@
   },
   "piece-preset:tv-unit": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":0.4,"max":5}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -382,6 +387,7 @@
   },
   "piece-preset:shoe-cabinet": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
+    "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":0.4,"max":5}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
