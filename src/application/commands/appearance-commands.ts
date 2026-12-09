@@ -60,7 +60,9 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         const result = resolveCabinetBoardDecor(design, zone, id, { own: true });
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         const next = result.state;
-        if (JSON.stringify(next.materials) === JSON.stringify(design.materials) && next.doors === design.doors) return false;
+        if (JSON.stringify(next.materials) === JSON.stringify(design.materials)
+            && JSON.stringify(next.construction) === JSON.stringify(design.construction)
+            && next.doors === design.doors) return false;
         run(() => { Object.assign(getDesign(), next); });
         return true;
     }
@@ -79,14 +81,19 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
                 ['backsplash', combined.backsplashDecorId] as [TargetZone, string | undefined],
             ] : []),
         ];
+        const offered = offeredMaterials();
         for (const [, decorId] of zoneEntries) {
-            if (decorId && isRetiredDecor(decorId)) {
+            if (!decorId) continue;
+            if (isRetiredDecor(decorId)) {
                 effects.report?.(`Material ${decorId} is retired`);
+                return false;
+            }
+            if (!offered.some(item => item.id === decorId)) {
+                effects.report?.(`Material ${decorId} is not offered`);
                 return false;
             }
         }
         if (isStockBacked(design)) {
-            const offered = offeredMaterials();
             let candidate: EditorState = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
             for (const [zone, decorId] of zoneEntries) {
                 if (!decorId) continue;
@@ -112,6 +119,7 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
                 target.materials = nextMaterials;
                 target.secs = candidate.secs;
                 target.dividers = candidate.dividers;
+                if (candidate.construction) target.construction = candidate.construction;
                 if (target.product !== 'kitchen' && target.doors !== 'none') {
                     target.doors = getDecor(target.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
                 }

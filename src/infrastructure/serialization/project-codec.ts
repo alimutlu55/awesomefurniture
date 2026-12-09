@@ -16,6 +16,7 @@ import { MAX_REACH, MIN_REACH } from '../../domain/wardrobe/max-reach';
 import { LONG_DROP, MAX_GROWTH_PERCENT } from '../../domain/wardrobe/profile-limits';
 import { ALL_PURPOSES } from '../../domain/wardrobe/purposes';
 import { sameBoardStock } from '../../domain/materials/material-stocks';
+import { isDrawerBoxFitting } from '../../domain/make/board-values';
 import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/make/make-construction';
 import { PANEL } from '../../domain/wardrobe/catalog.js';
 import { wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
@@ -164,6 +165,34 @@ function buildWardrobeSchema(known: KnownItems) {
   if (cabinet.materials?.worktopDecorId && cabinet.product !== 'kitchen') fail('Only kitchen furniture has a worktop decor.');
   const carcassSku = cabinet.materials?.carcassDecorId
     ? known.get('materials', cabinet.materials.carcassDecorId)?.item : undefined;
+  const stockBacked = cabinet.construction?.stockBacked ?? [];
+  if (stockBacked.length > 0 && cabinet.materials) {
+    const hasRole = (role: (typeof BOARD_STOCK_ROLES)[number]) => stockBacked.includes(role);
+    const shelfSku = cabinet.materials.shelfDecorId
+      ? known.get('materials', cabinet.materials.shelfDecorId)?.item : carcassSku;
+    const drawerSku = cabinet.materials.drawerDecorId
+      ? known.get('materials', cabinet.materials.drawerDecorId)?.item : carcassSku;
+    const cabinetHasDrawers = cabinet.sections.some(sec => sec.items.some(it => isDrawerBoxFitting(it.editorItem?.k ?? it.kind)));
+    if (hasRole('carcass') && cabinet.construction?.panelThicknessMm !== undefined
+      && (!carcassSku || carcassSku.thicknessMm !== cabinet.construction.panelThicknessMm)) {
+      fail('Carcass stock thickness must match the saved carcass thickness.');
+    }
+    if ((hasRole('shelf') || hasRole('carcass')) && cabinet.construction?.shelfThicknessMm !== undefined
+      && (!shelfSku || shelfSku.thicknessMm !== cabinet.construction.shelfThicknessMm)) {
+      fail('Shelf stock thickness must match the saved shelf thickness.');
+    }
+    if (hasRole('drawer') || hasRole('carcass')) {
+      if (cabinet.construction?.drawerThicknessMm !== undefined) {
+        if (!drawerSku || !drawerSku.allowedZones.includes('drawers') || drawerSku.thicknessMm !== cabinet.construction.drawerThicknessMm) {
+          fail('Drawer stock must be drawer-eligible and match the saved drawer thickness.');
+        }
+      } else if (hasRole('drawer') || cabinetHasDrawers) {
+        if (!drawerSku || !drawerSku.allowedZones.includes('drawers')) {
+          fail('Drawer stock must be eligible for drawers.');
+        }
+      }
+    }
+  }
   for (const sec of cabinet.sections) {
     for (const part of [
       ...sec.items.map(it => it.editorItem),

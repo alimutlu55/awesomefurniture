@@ -3,6 +3,7 @@ import { installationKind, isFixture } from '../kitchen/kitchen-units';
 import { resolveMaterials, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import type { EditorDivider } from '../wardrobe/editor-design';
+import { fitting } from '../wardrobe/fittings';
 import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
 import { constructionOf, validShelfThickness, type BoardStockRole, type Construction } from './make-construction';
 
@@ -18,6 +19,19 @@ export interface PanelStockDesign {
 }
 
 const LEGACY_KITCHEN_SHELF_MM = 16;
+
+/** Whether a fitting kind builds a wooden drawer box in Make (wardrobe drawers and kitchen pull-out drawers, excluding cargo/pantry). */
+export function isDrawerBoxFitting(kind: string | undefined): boolean {
+  const def = fitting(kind);
+  return !!def && (!!def.innerFront || (def.opens === 'pull' && !!def.hardware?.includes('runners') && !def.hardware.includes('cargoMechanism')));
+}
+
+/** Whether a piece currently contains any fitting that builds a drawer box in Make. */
+export function hasDrawers(design: { n?: number | undefined; secs?: readonly (readonly { k: string }[])[] | undefined }): boolean {
+  const bays = design.secs ?? [];
+  const limit = design.n ?? bays.length;
+  return bays.slice(0, limit).some(bay => bay.some(item => isDrawerBoxFitting(item.k)));
+}
 
 /** Whether a piece has a structural carcass (wardrobes, storage pieces, and kitchen cabinets — not fixtures or slabs). */
 export const hasCarcass = (design: Pick<PanelStockDesign, 'product' | 'unit'>): boolean =>
@@ -126,10 +140,14 @@ export function effectiveDrawerBoxThicknessMm(design: PanelStockDesign, innerFro
   return drawerThicknessMm(design);
 }
 
-/** Resolve one drawer's wall thickness and matching SKU together. */
-export function drawerBoxWallStock(design: PanelStockDesign & { finish?: string | undefined }, innerFrontThicknessCm?: number): DrawerBoxWallStock {
+/** Resolve one drawer's wall thickness and matching SKU together, or null if a stock-backed piece has no drawer-eligible SKU. */
+export function drawerBoxWallStock(design: PanelStockDesign & { finish?: string | undefined }, innerFrontThicknessCm?: number): DrawerBoxWallStock | null {
   const m = resolveMaterials(design as Parameters<typeof resolveMaterials>[0]);
   const decorId = m.drawerDecorId ?? m.carcassDecorId;
+  if (isStockBacked(design)) {
+    const sku = findDecor(decorId);
+    if (!sku || !sku.allowedZones.includes('drawers')) return null;
+  }
   const thicknessMm = effectiveDrawerBoxThicknessMm(design, innerFrontThicknessCm);
   return { thicknessMm, thicknessCm: thicknessMm / 10, decorId };
 }
