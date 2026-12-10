@@ -1580,7 +1580,10 @@ Design decided by the orchestrator (2026-12-10); the handoff has the detail:
 - `endPanelDefaultThickness` (after `endPanelThickness`): mm 1–100 (`KITCHEN_CONSTRUCTION_MM.endPanelThicknessMm`),
   `business`/`piece`, `field: false`, fallback `wardrobePanelThickness * 10` (rounded). On a kitchen carcass it is
   `savedField` / `saveField('endPanelThicknessMm', isKitchenCarcass)`; on an End/Separator pane unit it reads and writes
-  `w`. The anchored pane takes `endPanelDesign(anchor.state, side)` unstamped; the standalone pane is stamped.
+  `w`. The pane anchored to a kitchen carcass takes `endPanelDesign(anchor.state, side)` unstamped (the anchor's own
+  value, else its board); the standalone pane is stamped. Beside an anchor the parameter does not apply to (a filler,
+  sink, hob or shelf) `addKitchenUnit` passes the stamped standalone pane's width (review round 1: under joinery a pane
+  beside a selected filler was 1.8, now 2.2; public 1.8).
 - `ventGrilleWidth` (450–600 mm, `VENT_GRILLE_WIDTH_MM` = `Math.min/max(...VENT_GRILLE_ENTRY.sizesMm)` in
   `make-construction.ts`, its own export so that `KITCHEN_CONSTRUCTION_MM` stays a literal numeric export)
   and `ventGrilleHeight` (10–300 mm), after `ventilationHeight`, on every kitchen carcass, fallbacks 600 and 100 mm.

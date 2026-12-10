@@ -40,6 +40,20 @@ test('joinery · a pane added beside the selected base unit is 2.2 at x 31.1; a 
   assert.equal(alone.state.w, 2.2);
 });
 
+test('joinery · a pane added beside a selected filler or sink takes the business value too: 2.2', () => {
+  const { commands } = room();
+  commands.addKitchenUnit('base');
+  const filler = commands.addKitchenUnit('filler')!;
+  assert.equal(filler.state.unit, 'filler');
+  const pane = commands.addKitchenUnit('end-panel')!;
+  assert.equal(pane.state.unit, 'end-panel');
+  assert.equal(pane.state.w, 2.2);
+  const sinkRoom = room();
+  sinkRoom.commands.addKitchenUnit('base');
+  sinkRoom.commands.addKitchenUnit('sink-top');
+  assert.equal(sinkRoom.commands.addKitchenUnit('end-panel')!.state.w, 2.2);
+});
+
 test('joinery · a unit typed to a right panel of 1.8 keeps 1.8', () => {
   const { scene, commands } = room();
   commands.addKitchenUnit('base');

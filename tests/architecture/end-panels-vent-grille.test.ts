@@ -37,6 +37,14 @@ test('end panels · public: a pane added beside a base unit is 1.8 cm at x 30.9;
   assert.equal(alone.state.w, 1.8);
 });
 
+test('end panels · public: a pane added beside a selected filler is 1.8', () => {
+  const { commands } = room();
+  commands.addKitchenUnit('base');
+  assert.equal(commands.addKitchenUnit('filler')!.state.unit, 'filler');
+  const pane = commands.addKitchenUnit('end-panel')!;
+  assert.deepEqual([pane.state.unit, pane.state.w], ['end-panel', 1.8]);
+});
+
 test('vent grille · public: a fridge unit with the width typed has no height and no grille, as before B54', () => {
   const { scene, commands } = room();
   const fridge = commands.addKitchenUnit('fridge-under')!;

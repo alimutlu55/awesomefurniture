@@ -1,4 +1,5 @@
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
+import { parameter } from '../../domain/construction/parameters';
 import { expandedEndPanels } from '../../domain/kitchen/explicit-panel-fit';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -101,8 +102,12 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const anchor = anchorFor(), { beside, ...spot } = placement, studio = scene.studio, wall = spot.placementWall;
       if (preset.unit === 'end-panel' && anchor) {
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
+        // A kitchen carcass sizes its own panels (its saved endPanelDefaultThickness, else its board). Beside a unit that
+        // has no such value (a filler, sink, hob or shelf) the pane is as thick as a standalone one: stamped.
+        const width = parameter('endPanelDefaultThickness').appliesTo(anchor.state) ? undefined
+          : stampNewPiece(createKitchenDesign(preset.unit, preset.key), undefined, start.own).design.w;
         for (const side of [1, -1] as const) {
-          const design = endPanelDesign(anchor.state, side);
+          const design = endPanelDesign(anchor.state, side, width);
           const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false };
           const panel = { ...pose, state, ...besidePose(anchor, state.w, state.d, side, anchor.y) };
           if (fits(panel)) return add(panel);

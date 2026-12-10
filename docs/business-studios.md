@@ -334,7 +334,10 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
     carcass board (1.8 cm), as before. The leaf `kitchen/panel-values.ts` holds the one panel-side reading
     (`sidePanelThickness`, `panelAtSide`, `endPanelThickness`; `kitchen-runs.ts` calls `panelAtSide`) and
     `endPanelWidthOf`, which replaces the carcass-board fallback of a legacy `endPanelSides` side and of `endPanelDesign`.
-    A pane added beside a unit takes that unit's value and keeps none of its panel or grille values. A typed side width
+    A pane added beside a kitchen carcass takes that unit's value (its saved one, else its board, so a unit made before
+    the business set a value still matches the panels it derives itself) and keeps none of its panel or grille values.
+    Beside a unit the value does not apply to (a filler, sink, hob or shelf) it is as thick as a standalone pane, stamped
+    with the business value (`addKitchenUnit`, `kitchen-commands.ts`). A typed side width
     (`leftPanelThickness`, `rightPanelThickness`) still wins, and the shared-panel syncing is unchanged.
   - `ventGrilleWidth` (450–600 mm, the range of the grille entry's `sizesMm`, read from `VENT_GRILLE_ENTRY`) and
     `ventGrilleHeight` (10–300 mm; the entry gives no height, so the vent height field's 30 cm), after
