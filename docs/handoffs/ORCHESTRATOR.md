@@ -435,6 +435,12 @@ the owner in one line.
   together (chosen by the files they touch); risky ones (B70, B38, B20 with B48) run alone. LOOP.md handles each open PR,
   starts a second task only from a listed pair, and after a merge has the other worker merge the new base and is
   reviewed again on what the merge changed. The owner's word replaces "one task at a time" in the loop's permissions.
+- **B37 handoff written** (2026-12-10): `businesses` and `design_sessions.business_id` (default `furnidraw`), the
+  check in `private.version_session()`, owner-only `session_read`, `open_shared_session(id, business)` as the only
+  read of someone else's design (`loadPublicSession` moves to it, asking as the installed business), follow policies
+  through `security definer` helpers, and `npm run check:supabase-sql` on a local Postgres (the orchestrator's baseline:
+  every migration applies with a small `auth` stub, the three SQL tests pass). B38 keeps saving the business, the
+  library per business and the message.
 - **Next, in the Order of work:** B23 (in progress) with B37 beside it, then B65, B64, B67, B68, B69, B63, B71, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

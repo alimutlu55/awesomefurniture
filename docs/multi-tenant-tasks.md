@@ -3023,6 +3023,14 @@ are **B60** (Deferred). No publish step here.
 
 Update `database.types.ts`.
 
+**Handoff:** [docs/handoffs/B37-businesses-database.md](handoffs/B37-businesses-database.md). Decided by the
+orchestrator (2026-12-10): the business check lives in the existing `private.version_session()` trigger (also inside
+`account_merge`'s transfer); `session_read` becomes owner-only and `open_shared_session(id, business)` is the only read
+of someone else's design, so the one client read (`loadPublicSession`, called by `session-bootstrap.ts`) moves to it in
+B37 and asks as the installed business (`furnidraw` on the public app); the follow policies get `security definer`
+helpers. Saving the business and the library per business stay B38. The SQL tests run on a local Postgres through a
+new `npm run check:supabase-sql` (a stub for Supabase's `auth`), not in CI. Runs beside B23 (Parallel pairs).
+
 **Acceptance criteria.**
 - [ ] The migration applies on a fresh database and on a copy of development; existing designs get `furnidraw`.
 - [ ] SQL tests: a design of one business is not returned for another, shared or not; a design cannot move between
@@ -3057,12 +3065,13 @@ on the general path, not on `kind === 'platform'`). Split (decided by the owner 
 database directory is **B61** (Deferred); B35's file directory stays the directory.
 
 **Do.**
-- Saving writes `business_id` from the installed catalog (`infrastructure/supabase/project-repository.ts`); a trigger
-  refuses unknown or suspended businesses.
+- Saving writes `business_id` from the installed catalog (`infrastructure/supabase/project-repository.ts`); B37's
+  trigger already refuses unknown or suspended businesses and the column's grant is in place.
 - The design library on a business's host lists only that business's designs; browser drafts are kept per business
   (`infrastructure/persistence/browser-drafts.ts`).
 - Shared links: a design shared on one business's host opens on that host only; elsewhere it says it belongs to another
-  studio. Replace the open read in `session_read` with `open_shared_session(id, business)`.
+  studio (B37 already reads it through `open_shared_session(id, business)`, which returns nothing for another
+  business: B38 tells the two cases apart for the message).
 - **Lift B35's pilot limits.** On a business's host: cloud saving (with `business_id`), sharing on the business's own
   address, analytics (tagged with the business), and `/api/*` behind the server's feature checks below. The file
   directory may now agree `sharing` (and `account` where saving needs it); `credits` stays out until B61.
