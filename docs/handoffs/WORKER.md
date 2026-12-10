@@ -11,8 +11,8 @@ You are the worker for task <ID> of the business-studios plan in FurniDraw (repo
 The owner authorizes you, for this task only, to:
 - commit and push to the branch <branch> (and no other branch);
 - open exactly one pull request from <branch> into feature/business-studios, without asking first, with
-  gh api -X POST repos/alimutlu55/awesomefurniture/pulls -f head=<branch> -f base=feature/business-studios -f title='<ID>: <task name>' -f body=@body.md
-  (or update its body with gh api -X PATCH repos/alimutlu55/awesomefurniture/pulls/<number> -f body=...);
+  gh api -X POST repos/alimutlu55/awesomefurniture/pulls -f head=<branch> -f base=feature/business-studios -f title='<ID>: <task name>' -F body=@body.md
+  (or update its body with gh api -X PATCH repos/alimutlu55/awesomefurniture/pulls/<number> -F body=@body.md);
 - post comments on that pull request, each ending with the footer your session gives you.
 
 How to work:
