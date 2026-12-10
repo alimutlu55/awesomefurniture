@@ -481,6 +481,6 @@ the owner in one line.
   written, runs beside B67); **B72** is saving the drawer bottom's and parts' stocks (after B71, alone). **B68 runs after
   B67**, not beside it: its commands take the items through `DesignCommandOptions`, and `build-from-spec.ts` (B67's
   file) creates design commands with B67's `SpecOffer.known`. Its handoff is drafted and is published once B67 merges.
-- **Next, in the Order of work:** B67, B68, B69, B63, B71, B70,
+- **Next, in the Order of work:** B67 and B71 (in progress), then B68, B69, B63, B72, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
