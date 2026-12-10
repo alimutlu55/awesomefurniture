@@ -527,6 +527,6 @@ the owner in one line.
   limit on every stock thickness it changes (`stockLimitRefusal`); glass keeps its own thickness.
 - **B73 merged** (2026-12-10, `19c6078c`, PR #84): a business's own kitchen unit types; `unit` stays the platform key and
   the own type is saved beside it as `unitType`, read only for names and codes.
-- **Next, in the Order of work:** B74 (handoff written), then B75, B70,
+- **Next, in the Order of work:** B74 (in progress), then B75, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
