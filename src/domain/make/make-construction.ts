@@ -56,6 +56,18 @@ export interface Construction {
   readonly kitchenShelfSideGapMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
+  /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
+  readonly sizeLimitsMm?: SizeLimitsMm | undefined;
+}
+/** One axis of a piece's saved size limits, in whole millimetres; a missing side reads the platform's. */
+export interface SizeLimitMm { readonly min?: number; readonly max?: number }
+/** A piece's saved size limits, named by the size kind they were written for (furniture/size-kinds.ts), so a record
+ * never binds a piece of another kind. Axes in w, h, d order. */
+export interface SizeLimitsMm {
+  readonly kind: string;
+  readonly w?: SizeLimitMm;
+  readonly h?: SizeLimitMm;
+  readonly d?: SizeLimitMm;
 }
 /** A fitting kind's saved lowest and highest height, in whole millimetres; a missing side reads the entry's. */
 export interface FittingHeightLimitsMm { readonly min?: number; readonly max?: number }
@@ -121,6 +133,28 @@ export function validFittingHeightsMm(saved: unknown): FittingHeightsMm | undefi
   return entries.length ? Object.fromEntries(entries) as FittingHeightsMm : undefined;
 }
 
+const SIZE_LIMIT_AXES = ['w', 'h', 'd'] as const;
+const positiveWholeMm = (mm: unknown): mm is number => typeof mm === 'number' && Number.isInteger(mm) && mm > 0;
+/** The saved size limits a piece keeps: a non-empty kind, each side a positive whole millimetre, the lowest no higher than
+ * the highest on each axis; empty axes dropped, axes in w, h, d order with `min` before `max`. Undefined when no axis is
+ * left. Whether the values fit the kind is the leaf's to say (furniture/size-limit-values.ts). Always a new record. */
+export function validSizeLimitsMm(saved: unknown): SizeLimitsMm | undefined {
+  if (!saved || typeof saved !== 'object') return undefined;
+  const record = saved as Readonly<Record<string, unknown>>;
+  const kind = record['kind'];
+  if (typeof kind !== 'string' || !kind.trim()) return undefined;
+  const axes = SIZE_LIMIT_AXES.flatMap(axis => {
+    const limits = Object.hasOwn(record, axis) ? record[axis] : undefined;
+    if (!limits || typeof limits !== 'object') return [];
+    const { min, max } = limits as { min?: unknown; max?: unknown };
+    const keep = { ...(positiveWholeMm(min) ? { min } : {}), ...(positiveWholeMm(max) ? { max } : {}) };
+    if (keep.min === undefined && keep.max === undefined) return [];
+    if (keep.min !== undefined && keep.max !== undefined && keep.min > keep.max) return [];
+    return [[axis, keep] as const];
+  });
+  return axes.length ? { kind, ...Object.fromEntries(axes) } as SizeLimitsMm : undefined;
+}
+
 /** Canonicalize stock-backed roles into registry order without duplicates. */
 export function normalizeStockBacked(roles: readonly BoardStockRole[] | undefined): readonly BoardStockRole[] | undefined {
   if (!roles?.length) return undefined;
@@ -142,6 +176,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
   const drawer = validBoardMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;
   const stockBacked = normalizeStockBacked(saved.stockBacked);
   const fittingHeightsMm = validFittingHeightsMm(saved.fittingHeightsMm);
+  const sizeLimitsMm = validSizeLimitsMm(saved.sizeLimitsMm);
   const keepMatchingShelf = stockBacked?.includes('shelf') ?? false;
   return {
     joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
@@ -153,6 +188,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
     ...(stockBacked ? { stockBacked } : {}),
     ...Object.fromEntries(MM_FIELDS.flatMap(field => validMmField(field, saved[field]) ? [[field, saved[field]]] : [])),
     ...(fittingHeightsMm ? { fittingHeightsMm } : {}),
+    ...(sizeLimitsMm ? { sizeLimitsMm } : {}),
   };
 }
 
