@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
 import { gateByMethods } from '../../src/domain/construction/method-parameters';
-import { certifyFamily, certifyMethod } from '../../src/domain/construction/method-certify';
+import { certifyFamily } from '../../src/domain/construction/method-certify';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { METHODS } from '../../src/domain/construction/methods';
 import { pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
@@ -116,14 +116,25 @@ test('a test-only family · certifyFamily returns no finding for either method o
   assert.deepEqual(findings, { flat: [], raised: [] });
 });
 
-test('a test-only family · certifyMethod fails closed on a piece that sets out no boards', () => {
-  const everywhere = methodRegistry([defineMethodFamily({ key: 'test-any', label: 'Test any', appliesTo: () => true, default: 'plain' })],
-    [defineMethod({ family: 'test-any', key: 'plain', label: 'Plain', model3d: 'test-plain' })]);
-  const sink = createKitchenDesign('sink-top');
-  assert.equal(makePiece({ pieces: [{ id: 1, name: 'Sink', x: 0, y: 0, z: 0, angle: 0, design: sink }] }, 1), null, 'a sink sets out no boards');
-  assert.deepEqual(certifyMethod(everywhere, 'test-any', 'plain', [sink]).map(defect => [defect.kind, defect.what]),
-    [['count', 'The piece sets out no boards']]);
-  assert.deepEqual(certifyFamily(everywhere, 'test-any', [createInitialDesign()]), { plain: [] });
+const everywhere = methodRegistry([defineMethodFamily({ key: 'test-any', label: 'Test any', appliesTo: () => true, default: 'plain' })], [
+  defineMethod({ family: 'test-any', key: 'plain', label: 'Plain', model3d: 'test-plain' }),
+  defineMethod({ family: 'test-any', key: 'hollow', label: 'Hollow', model3d: 'test-hollow' }),
+]);
+const makeAlone = (design: EditorDesign) => makePiece({ pieces: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, design }] }, 1);
+
+test('a test-only family · certification leaves out a piece Make never sets out (a sink or hob top)', () => {
+  const tops = [createKitchenDesign('sink-top'), createKitchenDesign('hob-top')];
+  for (const top of tops) assert.equal(makeAlone(top), null, `a ${top.unit} sets out no boards with or without a method`);
+  assert.deepEqual(certifyFamily(everywhere, 'test-any', [...tops, createInitialDesign(), createKitchenDesign('base')]), { plain: [], hollow: [] });
+});
+
+test('a test-only family · certification fails closed on a method that empties a piece', () => {
+  // A stub Make (certifyMethod's optional `make`) that takes nothing apart once the hollow method is the piece's.
+  const make = (design: EditorDesign) => pieceMethods(design, everywhere)['test-any'] === 'hollow' ? null : makeAlone(design);
+  const findings = certifyFamily(everywhere, 'test-any', [createInitialDesign(), createKitchenDesign('sink-top')], make);
+  assert.deepEqual(findings.plain, []);
+  assert.deepEqual(findings.hollow!.map(defect => [defect.kind, defect.what]), [['count', 'The piece sets out no boards']],
+    'the wardrobe is reported once; the sink top, empty either way, is left out');
 });
 
 test('the public app · no family: nothing stamped, saved, drawn or gated', () => {
