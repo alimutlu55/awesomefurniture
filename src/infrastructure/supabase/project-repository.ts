@@ -67,9 +67,14 @@ export class SupabaseProjectRepository implements ProjectRepository {
   }
 }
 
-export async function loadPublicSession(client: SupabaseClient<Database>, id: string, known: KnownItems = platformKnownItems()) {
-  const { data, error } = await client.from('design_sessions').select(`${fields},owner_id`)
-    .eq('id', id).eq('visibility', 'public').is('deleted_at', null).maybeSingle();
+/**
+ * A design someone shared, read through `open_shared_session` as `business` (the installed catalog's): another business's
+ * design reads as missing, like a private, removed or unknown one.
+ */
+export async function loadPublicSession(
+  client: SupabaseClient<Database>, id: string, business: string, known: KnownItems = platformKnownItems(),
+) {
+  const { data, error } = await client.rpc('open_shared_session', { p_id: id, p_business: business }).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error('This shared session is private, removed, or unavailable.');
   return { ...record(data, known), ownerId: data.owner_id };

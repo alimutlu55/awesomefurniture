@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      businesses: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+        }
+        Relationships: []
+      }
       creator_follows: {
         Row: {
           created_at: string
@@ -34,6 +52,7 @@ export type Database = {
       }
       design_sessions: {
         Row: {
+          business_id: string
           created_at: string
           deleted_at: string | null
           document: Json
@@ -46,6 +65,7 @@ export type Database = {
           visibility: string
         }
         Insert: {
+          business_id?: string
           created_at?: string
           deleted_at?: string | null
           document: Json
@@ -69,7 +89,15 @@ export type Database = {
           updated_at?: string
           visibility?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "design_sessions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       session_follows: {
         Row: {
@@ -131,7 +159,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      business_status: {
+        Args: { p_business: string }
+        Returns: string
+      }
+      open_shared_session: {
+        Args: { p_business: string; p_id: string }
+        Returns: {
+          document: Json
+          owner_id: string
+          revision: number
+          updated_at: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
