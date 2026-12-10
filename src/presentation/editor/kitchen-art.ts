@@ -89,6 +89,13 @@ export function kitchenFittingArt(kind: string): string {
     front(y, h);
     bar(x + 12, y + 7, w - 24, 0);
     out.push(`<rect x="${x + w - 18}" y="${y + 11}" width="12" height="3" rx="1" fill="#cbbfac"/>`);
+  } else if (kind === 'washer' || kind === 'dryer') {
+    // A white body, a dark control strip and a round porthole door; the washer's detergent drawer, the dryer's smaller door.
+    const washer = kind === 'washer', r = Math.min(w, h - 14) * (washer ? .36 : .32), cy = y + 8 + (h - 8) / 2;
+    front(y, h, '#eef0ef');
+    out.push(`<rect x="${x + 4}" y="${y + 3}" width="${w - 8}" height="5" rx="1" fill="#2a2e33"/>`
+      + (washer ? `<rect x="${x + 6}" y="${y + 3.8}" width="${w * .26}" height="3.4" rx=".6" fill="#b9bdc2"/>` : '')
+      + `<circle cx="${W / 2}" cy="${cy}" r="${r}" fill="#b9bdc2" stroke="#8a8f96" stroke-width="1"/><circle cx="${W / 2}" cy="${cy}" r="${r * .74}" fill="#1b1e22"/>`);
   } else if (kind === 'microwave') {
     front(y, h, '#b9bdc2');
     out.push(`<rect x="${x + 4}" y="${y + 4}" width="${w * .62}" height="${h - 8}" rx="1" fill="#1b1e22"/><rect x="${x + w * .62 + 8}" y="${y + 6}" width="${w * .38 - 14}" height="${h - 12}" rx="1" fill="#2a2e33"/>`);
