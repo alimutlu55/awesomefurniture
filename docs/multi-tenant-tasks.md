@@ -2698,6 +2698,13 @@ own handles never appear. B19 and B21 missed this file.
 **Verify.** The new test, the front-commands tests, `npm run typecheck:editor`, the per-door Playwright check that
 covers the popover.
 
+**Handoff:** [docs/handoffs/B68-offered-items.md](handoffs/B68-offered-items.md). Decided by the orchestrator
+(2026-12-10): one domain rule `offeredItem(items, collection, id)` (`domain/catalog/offered-item.ts`, taking
+`Pick<CatalogPort, 'offered'>` so a `CatalogPort` and B67's `KnownItems` both fit); `DesignCommandOptions.items`
+required and passed by every creator; the per-door popovers read `LeafActionPorts.catalog`; a walk test with a name
+guard so a new item-setting command must join it; `buildFromSpec` refuses a known item that is not offered through
+`offer.known` (the codec keeps accepting it).
+
 ### B71 An own item's values are fixed under its id
 
 **Size** S · **Depends on** B19, B21 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). Split on 2026-12-10 (decided by the orchestrator): the saved stocks went to **B72**.
