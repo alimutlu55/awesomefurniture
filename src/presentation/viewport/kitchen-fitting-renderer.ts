@@ -50,6 +50,25 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
     door: materials.door ?? materials.front, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
     frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), reveal, shelfSpan });
 
+  let enamel: THREE.Material | undefined;
+  /** A washer's or dryer's own front: a white body, a dark control strip along its top and a round door (a steel ring
+   * round dark glass) taking `door` of the front's width. Returns the door's centre height and radius. */
+  function portholeFront(x0: number, x1: number, y0: number, y1: number, door: number) {
+    if (!enamel) owned.push(enamel = materials.M('#eef0ef', { roughness: .35 }));
+    panel(x0, x1, y0, y1, enamel);
+    const fw = x1 - x0, strip = Math.min(6, (y1 - y0) * .1), front = face + frontThickness / 2 + .2, cx = (x0 + x1) / 2;
+    box(Math.max(4, fw - 6), strip, .4, cx, y1 - 2 - strip / 2, front, glass);
+    const r = Math.max(4, Math.min(fw * door, y1 - y0 - strip - 10) / 2), cy = y0 + (y1 - y0 - strip - 2) / 2;
+    for (const [radius, depth, material] of [[r, .8, steel], [r * .76, 1.2, glass]] as const) {
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, depth, 36), material);
+      disc.rotation.x = Math.PI / 2;
+      disc.position.set(cx, cy, front + depth / 2);
+      disc.castShadow = true;
+      group.add(disc);
+    }
+    return { cx, cy, r, front, strip };
+  }
+
   for (const s of faceWidths.filter(s => s.strip)) {
     const a = s.from - cabinetWidth / 2, b = s.to - cabinetWidth / 2;
     const part = box(b - a, cabinetHeight - plinthHeight, frontThickness,
@@ -151,6 +170,18 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         // An integrated dishwasher: a door that matches the fronts, with its handle along the top edge and a thin control strip.
         panel(x0, x1, y0, y1);
         pull(x1 - x0, frontCentre, y1 - 5);
+        break;
+      }
+      case 'washer': {
+        // A washing machine's own front: a wide porthole door and a detergent drawer at the left of the control strip.
+        const { front, strip } = portholeFront(x0, x1, y0, y1, .78);
+        box(Math.max(3, (x1 - x0) * .3), strip * .7, .6, x0 + 3 + (x1 - x0) * .15, y1 - 2 - strip / 2, front + .2, steel);
+        break;
+      }
+      case 'dryer': {
+        // A tumble dryer's own front: a smaller porthole door and its water tank's grip at the right of the control strip.
+        const { front, strip } = portholeFront(x0, x1, y0, y1, .7);
+        box(Math.max(3, (x1 - x0) * .22), strip * .45, .6, x1 - 3 - (x1 - x0) * .11, y1 - 2 - strip / 2, front + .2, steel);
         break;
       }
       case 'hood': {
