@@ -118,16 +118,20 @@ function builds(design: EditorDesign, key: Key, value: number) {
   assert.deepEqual(assemblyGate(inspect(alone(next), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
 }
 
-test('interior · both ends of the rail ranges build on a 100 cm wardrobe with a short and a long hang behind hinged doors', () => {
+test('interior · both ends of the rail ranges build on a wardrobe with a short and a long hang behind hinged doors', () => {
+  // The handoff's 100 cm piece for every end but the deepest hanging depth. At 600 mm its 58 cm of clear depth is short,
+  // so the rails must face front, which needs 55 cm bays: the same piece 120 cm wide (57.3 cm bays) proves that end.
+  const wide = () => Object.assign(railsBehindDoors(createEditorState()), { w: 120 });
   for (const key of RAIL_KEYS) {
     const { min, max } = parameter(key).platform;
-    for (const value of [min, max]) builds(railsBehindDoors(createEditorState()), key, value);
+    for (const value of [min, max]) builds(key === 'minHangingDepth' && value === max ? wide() : railsBehindDoors(createEditorState()), key, value);
   }
-  // The default piece is 60 cm deep: 58 cm clear. A hanging depth past that turns its fixed rails to face front, as a
-  // resize does; back within it they hang side-facing again.
-  const deep = assign(railsBehindDoors(createEditorState()), 'minHangingDepth', 600);
-  assert.deepEqual(deep.secs.slice(0, 2).map(bay => bay.map(it => it.front)), [[true], [true]]);
-  assert.deepEqual(assign(deep, 'minHangingDepth', 530).secs.slice(0, 2).map(bay => bay.map(it => 'front' in it)), [[false], [false]]);
+  const facing = (d: EditorDesign) => d.secs.slice(0, 2).map(bay => bay.map(it => !!it.front));
+  const deep = assign(wide(), 'minHangingDepth', 600);
+  assert.deepEqual(facing(deep), [[true], [true]], '120 cm: the rails face front at 600 mm');
+  assert.deepEqual(facing(assign(deep, 'minHangingDepth', 530)), [[false], [false]], 'and side-facing again at 530 mm');
+  // On the 100 cm piece (47.3 cm bays) they stay side-facing at 600 mm: the manufacturing check reports them.
+  assert.deepEqual(facing(assign(railsBehindDoors(createEditorState()), 'minHangingDepth', 600)), [[false], [false]], '100 cm: side-facing');
 });
 
 test('interior · both ends of the shelf insets build on the default base and tall units', () => {

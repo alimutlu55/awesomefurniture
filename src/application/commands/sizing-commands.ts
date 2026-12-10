@@ -1,6 +1,5 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { hasTrait } from '../../domain/wardrobe/fittings';
-import { railFacesFront } from '../../domain/wardrobe/interior-values';
+import { faceRails } from '../../domain/wardrobe/interior-values';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'report' | 'milestone' | 'changed'>;
@@ -131,11 +130,7 @@ export function createSizingCommands({ getDesign, effects, rules }: Ports) {
                     removed++;
                 }
             }
-            sec.forEach(it => {
-                if (hasTrait(it.k, 'fixedRail')) {
-                    it.front = railFacesFront(getDesign(), it.k);
-                }
-            });
+            faceRails(getDesign(), sec, ws[i]!);
             if (rules.overflow(i) > .05) {
                 squeezed = true;
                 removed += compressBay(i);

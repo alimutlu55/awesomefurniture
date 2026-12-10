@@ -41,13 +41,30 @@ export function frontRailNeeds(): { readonly width: number; readonly depth: numb
 export const railFacesFront = (d: Parameters<typeof fittingDepthOf>[0], kind: string | undefined): boolean =>
   hasTrait(kind, 'fixedRail') && fittingDepthOf(d).depth < minHangingDepthOf(d) - 1e-9;
 
+/** How a fixed rail `width` wide hangs in this piece once it is there (a resize, a new hanging depth): facing front where
+ * railFacesFront says so and it is as wide as a front-facing rail needs; else side-facing, even where the clear depth is
+ * short (the manufacturing check reports that, and behind sliding doors the piece is offered a deeper size). Re-facing
+ * never removes a rail. False for any other fitting. */
+export const railFacing = (d: Parameters<typeof fittingDepthOf>[0], kind: string | undefined, width: number): boolean =>
+  railFacesFront(d, kind) && width >= frontRailNeeds().width - .01;
+
+/** The width a fitting takes in a bay `bayWidth` wide: its own when narrower, else the bay's. Centimetres. */
+export const itemWidthIn = (it: { readonly w?: number | undefined }, bayWidth: number): number =>
+  it.w ? Math.min(it.w, bayWidth) : bayWidth;
+
+/** Faces every fixed rail among one bay's `items` as railFacing says (in place). */
+export function faceRails(d: Parameters<typeof fittingDepthOf>[0], items: readonly { readonly k: string; w?: number | undefined; front?: boolean | undefined }[], bayWidth: number): void {
+  for (const it of items) if (hasTrait(it.k, 'fixedRail')) it.front = railFacing(d, it.k, itemWidthIn(it, bayWidth));
+}
+
 /** The outer depth a fitting of `kind` needs in this piece. A fixed rail facing front (`front`, as hung; as Add item would
- * hang it when not given) needs what a front-facing rail needs; one hung side-facing needs the clear depth hangers need,
- * which railFacesFront already measured (none more where it has it, never enough where it has not). Any other fitting
- * needs its own minimum depth (`minDepth`, the fitting entry's). Centimetres. */
+ * hang it when not given) needs what a front-facing rail needs; one hung side-facing needs nothing more where the clear
+ * depth takes hangers (railFacesFront), and where it does not, the fitting entry's own minimum depth, as before B14 (a
+ * rail kept side-facing in a bay too narrow to face front). Any other fitting needs its own minimum depth (`minDepth`,
+ * the fitting entry's). Centimetres. */
 export function fittingDepthNeed(d: Parameters<typeof fittingDepthOf>[0], kind: string | undefined, minDepth: number,
   front = railFacesFront(d, kind)): number {
   if (!hasTrait(kind, 'fixedRail')) return minDepth;
   if (front) return frontRailNeeds().depth;
-  return railFacesFront(d, kind) ? Infinity : 0;
+  return railFacesFront(d, kind) ? minDepth : 0;
 }

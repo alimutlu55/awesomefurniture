@@ -3,7 +3,7 @@ import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../wardrobe/carcass';
 import { hasTrait } from '../../wardrobe/fittings';
-import { fittingDepthNeed, frontRailNeeds, railFacesFront } from '../../wardrobe/interior-values';
+import { fittingDepthNeed, frontRailNeeds, itemWidthIn, railFacesFront, railFacing } from '../../wardrobe/interior-values';
 import { MIN_WARDROBE_WIDTH } from '../../wardrobe/cabinet-limits';
 /** Fitting size rules: minimum widths and heights, feasibility, new items, bay counts.
  * Part of the wardrobe rules (see ../wardrobe-geometry.js). Centimetres; only the design is read.
@@ -70,7 +70,8 @@ export function createSizesRules(ctx, deps) {
         return Math.ceil(t * 10) / 10;
     };
     const okItem = (it, bw) => {
-        const w = it.w ? Math.min(it.w, bw) : bw, front = railFacesFront(getDesign(), it.k), m = MODS[it.k], needs = frontRailNeeds();
+        // A rail kept through a resize faces as railFacing says: never removed for facing alone.
+        const w = itemWidthIn(it, bw), front = railFacing(getDesign(), it.k, w), m = MODS[it.k], needs = frontRailNeeds();
         return getDesign().d >= fittingDepthNeed(getDesign(), it.k, m.d, front) && w >= (front ? needs.width : m.w) - .01 && !(it.k === 'lift' && !getDesign().profile.allowLift);
     };
     return { itemMinW, effectiveMin, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };

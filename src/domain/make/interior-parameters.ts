@@ -1,7 +1,7 @@
 import { defineParameter, type ParameterDesign } from '../construction/parameter-registry';
 import { kitchenShelfFitMm, type KitchenShelfFit } from '../kitchen/kitchen-shelves';
-import { hasTrait } from '../wardrobe/fittings';
-import { minHangingDepthFallbackMm, railDropFallbackMm, railFacesFront } from '../wardrobe/interior-values';
+import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
+import { faceRails, minHangingDepthFallbackMm, railDropFallbackMm } from '../wardrobe/interior-values';
 import { isCabinetPiece, isKitchenCarcass } from './board-values';
 import { INTERIOR_CONSTRUCTION_MM, type Construction, constructionOf } from './make-construction';
 
@@ -20,15 +20,13 @@ const saveField = (field: SavedField, applies: (d: ParameterDesign) => boolean) 
 };
 const savedField = (field: SavedField, applies: (d: ParameterDesign) => boolean) => (design: ParameterDesign) =>
   applies(design) ? constructionOf(design)[field] : undefined;
-/** The piece with each fixed rail facing as its hanging depth now asks (railFacesFront), as a resize re-faces them. */
-const withRailsFaced = (design: ParameterDesign): ParameterDesign => ({
-  ...design,
-  secs: design.secs.map(bay => bay.map(it => {
-    if (!hasTrait(it.k, 'fixedRail')) return it;
-    const { front: _, ...rail } = it;
-    return railFacesFront(design, it.k) ? { ...rail, front: true } : rail;
-  })),
-});
+/** The piece with each fixed rail faced as its new hanging depth asks, as a resize faces them (interior-values.ts
+ * faceRails: front only where the clear depth is short and the rail is wide enough; never removed). */
+function withRailsFaced(design: ParameterDesign): ParameterDesign {
+  const widths: number[] = createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null })).widths();
+  design.secs.slice(0, design.n).forEach((bay, i) => faceRails(design, bay, widths[i] ?? 0));
+  return design;
+}
 /** A kitchen shelf's inset when the piece saves none. */
 const shelfFallback = (key: keyof KitchenShelfFit) => () => kitchenShelfFitMm({})[key];
 
