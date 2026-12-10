@@ -5,6 +5,7 @@ import { sizeControlMarkup, bindSizeNumber, bindSizeSlider } from './size-contro
 import { syncResizeFields } from './resize-fields.js';
 import type { BindCabinetDimensionsPorts } from './bindings/cabinet.ports';
 import { lengthWithUnit } from './length-unit-state';
+import { syncValueButtons } from './value-buttons';
 import { PARAMETERS, applies, param } from '../../domain/construction/parameters';
 import { numberField } from '../../domain/construction/field-descriptors';
 import { fieldChoices } from '../../domain/construction/field-choices';
@@ -79,7 +80,7 @@ export function syncKitchenConstruction(dom: BindCabinetDimensionsPorts['dom'], 
     if (range) range.hidden = list;
     input.disabled = choices.disabled;
     input.title = choices.title;
-    if (choices.kind === 'list') syncChoices(group, choices, value);
+    if (choices.kind === 'list') syncValueButtons(group, { ...choices, labels: choices.values.map(lengthWithUnit) }, value, 'construction-value');
     // The fields offer only what this unit can be built with (a grille no wider than the unit), within the business's limit.
     else for (const field of [input, range]) {
       if (!field) continue;
@@ -90,17 +91,3 @@ export function syncKitchenConstruction(dom: BindCabinetDimensionsPorts['dom'], 
   syncResizeFields(root);
 }
 
-/** One button per allowed value (a saved one outside the list too), rebuilt only when the values or the length unit
- * change; the piece's own value is marked chosen. */
-function syncChoices(group: HTMLElement, { values, title, disabled }: { values: readonly number[]; title: string; disabled: boolean }, value: number) {
-  const seg = group.querySelector<HTMLElement>('.door-hang-seg')!, labels = values.map(lengthWithUnit);
-  if (seg.dataset.choices !== values.join() + '|' + labels.join()) {
-    seg.dataset.choices = values.join() + '|' + labels.join();
-    seg.innerHTML = values.map((v, i) => `<button type="button" data-construction-value="${v}">${labels[i]}</button>`).join('');
-  }
-  group.title = title;
-  for (const button of seg.querySelectorAll<HTMLButtonElement>('[data-construction-value]')) {
-    const on = Math.abs(Number(button.dataset.constructionValue) - value) < 1e-9;
-    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on)); button.disabled = disabled;
-  }
-}

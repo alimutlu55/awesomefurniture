@@ -11,6 +11,7 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import { wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { bindSizeNumber } from './size-control';
+import { syncValueButtons } from './value-buttons';
 import type { BindCabinetDimensionsPorts } from './bindings/cabinet.ports';
 
 type Ports = Pick<BindCabinetDimensionsPorts, 'dom' | 'model' | 'lifetime'> & {
@@ -106,7 +107,7 @@ export function bindWardrobePanelThickness({ dom, model, lifetime, apply, change
       field.hidden = choices.kind === 'list'; group.hidden = choices.kind !== 'list';
       input.disabled = choices.disabled; input.title = choices.title;
       if (choices.kind === 'range') { input.min = String(choices.min); input.max = String(choices.max); }
-      else syncChoices(group, choices, value);
+      else syncValueButtons(group, { ...choices, labels: choices.values.map(v => `${v} mm`) }, value, 'thickness-value');
       if (all) {
         all.hidden = !mixed && state.construction?.panelThicknessMm !== undefined;
         all.disabled = input.disabled;
@@ -116,16 +117,3 @@ export function bindWardrobePanelThickness({ dom, model, lifetime, apply, change
   return { render };
 }
 
-/** One "<n> mm" button per allowed thickness (a saved one outside the list too), rebuilt only when the values change;
- * the board's own thickness is marked chosen. */
-function syncChoices(group: HTMLElement, { values, title, disabled }: { values: readonly number[]; title: string; disabled: boolean }, value: number) {
-  const seg = group.querySelector<HTMLElement>('.door-hang-seg')!;
-  if ([...seg.querySelectorAll<HTMLElement>('[data-thickness-value]')].map(b => b.dataset.thicknessValue).join() !== values.join()) {
-    seg.innerHTML = values.map(v => `<button type="button" data-thickness-value="${v}">${v} mm</button>`).join('');
-  }
-  group.title = title;
-  for (const button of seg.querySelectorAll<HTMLButtonElement>('[data-thickness-value]')) {
-    const on = Number(button.dataset.thicknessValue) === value;
-    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on)); button.disabled = disabled;
-  }
-}
