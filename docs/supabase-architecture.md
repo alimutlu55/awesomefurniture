@@ -12,7 +12,8 @@ is asked whether to add it to the account (see [accounts.md](accounts.md)). Ther
 | Entity | Responsibility |
 | --- | --- |
 | `auth.users` | Guests (anonymous, no email) and accounts (email and password, or Google) |
-| `design_sessions` | Stable session ID, owner, visibility, revision, complete design |
+| `businesses` | Each business's id and status (`active`, `suspended`); the public app is `furnidraw`. Clients never read it |
+| `design_sessions` | Stable session ID, owner, business (`business_id`, fixed at insert), visibility, revision, complete design |
 | `session_revisions` | Immutable snapshots, readable only by the owner. Each design keeps its latest 20 and, before those, the last of each day it was edited (`20261205120000_prune_session_revisions.sql`) |
 | `session_follows`, `creator_follows` | Reserved relationships for future features; no current UI |
 
@@ -41,9 +42,21 @@ opening the menu alone does not publish it. The link contains the design-session
 ID and no write credential. The owner reopens the same session. Another visitor
 sees the saved design and receives an independently owned session for editing.
 Reopening the shared link reads its latest saved version. Future revocation can
-use the existing visibility field. Current shared records are public reads, not
-secret capability links; expiring/unlisted links would need hashed tokens and a
-narrow RPC rather than weaker ownership rules.
+use the existing visibility field. Shared records are public reads, not secret
+capability links; expiring/unlisted links would need hashed tokens and a narrow
+RPC rather than weaker ownership rules.
+
+Every design belongs to the business it was made under (`business_id`, default
+`furnidraw`; see [business-studios.md](business-studios.md#saved-designs-and-their-catalog)).
+The trigger that versions a design refuses an unknown or suspended business on
+insert, any change of business (also inside `account_merge`), and any change to a
+suspended business's design. Reading `design_sessions` is owner-only. Someone
+else's shared design is read only through `open_shared_session(id, business)`
+(`loadPublicSession`), which returns the design only when it is public, not
+deleted and of that business; otherwise nothing, as for an unknown id. The app
+asks as its installed business. Following a design or a creator checks for a
+public design through `security definer` helpers and is not limited to one
+business yet.
 
 ## Recovery and concurrency
 
