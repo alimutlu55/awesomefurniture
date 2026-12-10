@@ -25,6 +25,11 @@
         "kitchen": 2.2
       }
     },
+    "worktopOverhang": {
+      "defaults": {
+        "kitchen": 30
+      }
+    },
     "carcassThickness": {
       "min": 19,
       "max": 22,

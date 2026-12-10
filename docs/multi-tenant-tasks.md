@@ -1515,6 +1515,30 @@ range follows the unit), and the worktop with the sink fix is one PR's worth on 
 - [ ] Under joinery a sink or hob added or moved over a run stands on its worktop (96 cm).
 - [ ] Public app unchanged; no `planned:B52` entry is left.
 
+**As built.**
+- `worktopOverhang` (`kitchen/kitchen-parameters.ts`, right after `worktopThickness`; 116 parameters): whole mm 0–60,
+  `business`/`piece`, `field: false`, saved as `Construction.worktopOverhangMm` (`KITCHEN_CONSTRUCTION_MM` in
+  `MM_RANGES`, in the codec beside the kitchen shelf insets), fallback `WORKTOP.overhang * 10`. It and
+  `worktopThickness` share one predicate, `hasWorktop` (a cabinet, not a sink or hob, whose unit has a worktop, so
+  fillers and end panels too). B14's `saveField` / `savedField` moved to `make/construction-fields.ts` (a move commit;
+  `back-parameters.ts` and `front-parameters.ts` keep their own narrower copies). `KitchenConstructionKey` leaves the
+  overhang out: `setKitchenConstruction` sets the Size panel's cm values on the unit's state.
+- Leaf reader `kitchen/worktop-values.ts` (`worktopOverhangOf`, cm; imports only `kitchen-units.ts`). Every
+  `WORKTOP.overhang` reader goes through it (the table in the handoff); the run renderer's rebuild key reads it too, so
+  a changed overhang redraws. `CornerCabinet.state` takes the `WorktopDesign` shape. `worktopThickness` falls back to
+  `WORKTOP.thickness`. `WORKTOP` is classified `parameter: worktopOverhang`, `KITCHEN_CONSTRUCTION_MM` likewise; the
+  `plannedConstants` baseline line is gone.
+- `worktopTopAt(poses, point)` in `kitchen/worktop-solids.ts`; `placeNearKitchenRun` seats an `on-worktop` cabinet at
+  each spot before `fits`; `WorktopPiece` overrides `aim`. Under joinery a sink or hob added with a drawer unit selected
+  stands at x 0, y 96; moved along the run, off it and back it stays at 96. A single move from beside a raised run at 90
+  onto its worktop stops at the run's end, lifted to 96 (the sweep cannot pass through the slab); the next move goes on.
+  A height typed for a sink standing over a worktop is seated back on it.
+- joinery: `worktopOverhang { kitchen: 30 }` (61 deep). Tests: `worktop-overhang.test.ts` (public, mixed runs, saved
+  file), `worktop-overhang-catalog.test.ts` (inline 30 mm), `worktop-overhang-joinery.test.ts`. The public range table
+  gains `worktopOverhang` 0–60 on the twelve pieces with a worktop; golden, buildability and the hashes unchanged.
+- Runtime graph: `parameters.ts` reaches 145 modules (143 before), none on a cycle; the command graph has the same
+  single 3-module cycle as before. The Worker graph (427 modules) does not reach `active-catalog.ts`.
+
 ### B54 Kitchen end panel thickness and vent grille
 
 **Size** M · **Depends on** B52

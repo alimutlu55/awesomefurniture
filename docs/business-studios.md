@@ -310,6 +310,20 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
     from its unit's start. joinery starts wardrobes at 240 × 240, base units 92 cm high and corner units 90 wide, and
     hangs wall units at 150 cm. Storage pieces keep today's sizes (B53); fillers, end panels, sinks, hobs and shelves
     their registry sizes and heights; the welcome and the Add cards their own.
+- **Worktop overhang (B52).** `worktopOverhang` (`kitchen/kitchen-parameters.ts`, after `worktopThickness`): how far the
+  worktop stands out past the carcass front, whole mm 0–60 (0 a flush worktop, 60 a deep stone edge), `business` and
+  `piece` levels, no editor field. Saved as `Construction.worktopOverhangMm` (range in `KITCHEN_CONSTRUCTION_MM`), stamped
+  on each new cabinet whose unit carries a worktop (the same predicate as `worktopThickness`; sinks, hobs and wall units
+  take none), unsaved `WORKTOP.overhang` (2 cm). Every reader asks the leaf `kitchen/worktop-values.ts`
+  (`worktopOverhangOf`, cm): the run's worktop depth, the corner allowance and join reach, the plan's front chain (the
+  deepest front plus the largest overhang of the worktop units on the wall) and end depth, the unit section, D3 (its
+  title names the overhang only when the worktops use more than one) and the 3D sink and hob fittings, set half the
+  overhang forward. Units with different overhangs split a run into two worktops, as unequal thicknesses do.
+  `worktopThickness`'s fallback is `WORKTOP.thickness`. A sink or hob stands on the worktop under it
+  (`worktopTopAt` in `kitchen/worktop-solids.ts`: the highest worktop span whose footprint holds its centre) when added,
+  duplicated (`placeNearKitchenRun`) and moved (`WorktopPiece`'s `aim`); off any worktop it keeps its height, and it
+  does not follow a later change of the run's height. The joinery sample studio sets 30 mm, so its 92 cm base units
+  carry a worktop 61 deep whose top, at 96, is where a sink or hob stands.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

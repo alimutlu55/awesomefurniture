@@ -40,7 +40,7 @@ in the hardware entries. See [Limits from the hardware](business-studios.md#limi
 | Field | Meaning |
 |---|---|
 | `key` | The name saved in business profiles. Keep every previously used name in `formerKeys` after a rename. |
-| `unit` | The unit the value is **saved** in today: `cm` for the kitchen settings, `mm` for board stock. Convert with `toMillimetres` / `fromMillimetres`. |
+| `unit` | The unit the value is **saved** in today: `cm` for the kitchen settings on the unit's own state, `mm` for board stock and the `Construction` fields (`worktopOverhang` is a kitchen one). Convert with `toMillimetres` / `fromMillimetres`. |
 | `platform` | `{ min, max, step }`: what the saved format and the domain accept. A business may choose only inside it. |
 | `levels` | Where it may be set: `business` (a profile default, applied to new pieces from B05), `piece`, `part` (a shelf's or divider's own value). |
 | `saved` | The value the design saved, read **where it is saved today** (`undefined` when none). A new construction setting is saved as a named field on `Construction` (`make/make-construction.ts`), in whole millimetres: add the field, keep it in `constructionOf` only when it is a whole number inside its range, and teach `isDefaultConstruction` that an unset field is the default (B12's `backThicknessMm`, `backLipMm`, `partitionSetbackMm`, `fittingSetbackMm`). A setting that is not about how the piece is built stays a design field (`plinthHeight`, `worktopThickness`). There is no `construction.params` bag. |
