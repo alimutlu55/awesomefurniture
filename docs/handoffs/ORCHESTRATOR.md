@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -358,5 +358,18 @@ the owner in one line.
   B58, B27, B29, B30, B31, B25, B39. Deferred: B22, B57, B59–B62, B41–B44. B00 is the milestone's first task, led by the
   owner. The planned constants and closed lists of the joint and back methods now name B58. LOOP.md 2b picks from the
   plan's "Order of work".
-- **Next, in the Order of work:** B17 (in progress), then B56, B24, B23, B47, B33, B20, B48, B26, B28, B32, B37, B38.
+- **B17 merged** (2026-12-10, `096e040`): both planners plan on the piece's carcass, carried in the planner
+  configuration as `carcass: PlannerCarcass { panel, shelf, floor }` (cm; `planner/planner-carcass.ts`:
+  `plannerCarcass(design)` through `wardrobePanelThickness`, `wardrobeShelfThickness`, `interiorFloorOf`;
+  `PLATFORM_CARCASS` 1.8/1.8/9.8; `carcassOf(cfg)`, `interiorHeightOf(cfg)` = h − floor − panel). `plannerConfig()`
+  carries it, so every Auto design call reads it (the planner service's cache key is the configuration's JSON). The
+  selection context has `panel`, `shelf`, `base`, `shelfSpan` (mm; `shelfSpanFor(shelf)`); `SELECTION_RULES` no longer
+  has them. Sides, partitions, base and top use `panel`; every horizontal board placed or measured uses `shelf`
+  (`boardRect(board, { panel, shelf })`). `wardrobe-planner.js` sets `c.panel`, `c.shelf`, `c.base` in `normalize`
+  (hash refreshed). The planner writes a horizontal board's ordinate with the editor's fixed 0.9 cm underside datum
+  (`horizontalBoardAt`). `PANEL` and `PLINTH` are gone from `catalog.js` (tests use `tests/fixtures/platform-carcass.ts`);
+  ratchet 62. Fixed B11's raised-plinth overflow (7.2 / 17.2 cm on 15 / 25 cm plinths, now 0) and 25–30 mm shelves
+  failing the live check (also on the base). Public output byte-identical. Not covered: a part's own shelf thickness;
+  stock-backed shelf thickness untested. The interior (rail drop, depth rules, fitting heights) is B55, Conditional.
+- **Next, in the Order of work:** B56, then B24, B23, B47, B33, B20, B48, B26, B28, B32, B37, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
