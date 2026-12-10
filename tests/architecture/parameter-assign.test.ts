@@ -6,9 +6,10 @@ import { fitPanelThickness } from '../../src/domain/make/panel-thickness';
 import { shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
 
 const entries = PARAMETERS.filter(entry => entry.levels.includes('business'));
-const generatedHeights = new Set<string>(FITTING_HEIGHT_PARAMETERS.map(entry => entry.key));
+const generatedHeights = new Set<string>([...FITTING_HEIGHT_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));
 
 test('the business level requires an assignment', () => {
   for (const entry of entries) {
@@ -30,7 +31,8 @@ test('business parameters round-trip across each applicable new piece without mu
         let reason: string | undefined;
         const updated = entry.assign!(design, value, { onReject: r => { reason = r; } });
         // A fitting height (B50) that would leave an item of its kind in the new piece outside it is refused, not ranged
-        // (the base unit's 74.4 cm cupboard under a 122.5 cm lowest height).
+        // (the base unit's 74.4 cm cupboard under a 122.5 cm lowest height), and so is a size limit (B15) that would leave
+        // the piece's own size outside it (a 200 cm wardrobe under a 600 cm narrowest width).
         if (!updated && reason === 'does-not-fit' && generatedHeights.has(entry.key)) continue;
         assert.ok(updated, label);
         assert.notStrictEqual(updated, design, label);

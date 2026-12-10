@@ -76,7 +76,7 @@ export function checkParameterChoice(
     const path = `defaults.${kind}`;
     const module = kinds.find(module => module.key === kind);
     if (!module) problems.push({ path, message: 'is not a kind of furniture' });
-    else if (!parameter.appliesTo(module.newDesign())) problems.push({ path, message: 'this parameter does not apply to this kind' });
+    else if (!module.newDesigns().some(piece => parameter.appliesTo(piece))) problems.push({ path, message: 'this parameter does not apply to this kind' });
 
     const fieldProblems = checkField(field, value, deferCollectionLookup, path);
     problems.push(...fieldProblems);
@@ -86,14 +86,16 @@ export function checkParameterChoice(
   }
   // A range that leaves out what the platform would give a new piece must say what that piece gets instead.
   const rangeProblems = problems.some(problem => problem.path === 'min' || problem.path === 'max');
+  // Every piece a new one of the kind can start as (each kitchen unit) is checked; the first left out is named.
   for (const module of rangeProblems ? [] : kinds) {
-    const piece = module.newDesign();
-    if (!parameter.appliesTo(piece) || Object.hasOwn(defaults ?? {}, module.key)) continue;
-    const platformDefault = parameter.saved(piece) ?? parameter.fallback(piece);
-    if ((min !== undefined && platformDefault < min) || (max !== undefined && platformDefault > max)) {
+    if (Object.hasOwn(defaults ?? {}, module.key)) continue;
+    const outside = module.newDesigns().filter(piece => parameter.appliesTo(piece))
+      .map(piece => parameter.saved(piece) ?? parameter.fallback(piece))
+      .find(value => (min !== undefined && value < min) || (max !== undefined && value > max));
+    if (outside !== undefined) {
       problems.push({
         path: `defaults.${module.key}`,
-        message: `needs a default: a new ${module.key} starts at ${platformDefault} ${parameter.unit}, outside the business range`,
+        message: `needs a default: a new ${module.key} starts at ${outside} ${parameter.unit}, outside the business range`,
       });
     }
   }

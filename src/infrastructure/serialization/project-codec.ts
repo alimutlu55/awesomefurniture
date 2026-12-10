@@ -23,7 +23,7 @@ import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS, HEIGHT_SET_KINDS, fittingHeightPlatformMm } from '../../domain/wardrobe/fittings';
 import { fittingHeightKeys } from '../../domain/make/fitting-size-parameters';
-import type { FittingHeightsMm } from '../../domain/make/make-construction';
+import type { FittingHeightsMm, SizeLimitsMm } from '../../domain/make/make-construction';
 import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 import { frontsSchemaFor } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
@@ -61,6 +61,11 @@ const fittingHeightsMm = z.strictObject(Object.fromEntries(HEIGHT_SET_KINDS.map(
   return [kind, z.strictObject({ min: construction(keys.min), max: construction(keys.max) })
     .refine(h => (h.min ?? platform.min) <= (h.max ?? platform.max), 'The lowest height may not be above the highest.').optional()];
 }))) as unknown as z.ZodType<FittingHeightsMm>;
+/** A piece's saved size limits (B15): the size kind they were written for, and whole positive mm on each axis, the
+ * narrowest no wider than the widest. Whether they fit the kind is the leaf's to say (furniture/size-limit-values.ts). */
+const sizeLimitMm = z.strictObject({ min: finite.int().positive().optional(), max: finite.int().positive().optional() })
+  .refine(l => l.min === undefined || l.max === undefined || l.min <= l.max, 'The smallest size may not be above the largest.').optional();
+const sizeLimitsMm = z.strictObject({ kind: z.string().refine(kind => kind.trim().length > 0), w: sizeLimitMm, h: sizeLimitMm, d: sizeLimitMm }) as unknown as z.ZodType<SizeLimitsMm>;
 const pieceLength = (axis: 'w' | 'h') => finite.max(PIECE_ENVELOPE[axis][1]);
 const reach = finite.min(MIN_REACH).max(MAX_REACH);
 const name = z.string().trim().min(1).max(120);
@@ -151,6 +156,7 @@ function buildWardrobeSchema(known: KnownItems) {
       railDropMm: construction('railDrop'), minHangingDepthMm: construction('minHangingDepth'),
       kitchenShelfBackGapMm: construction('kitchenShelfBackGap'), kitchenShelfFrontInsetMm: construction('kitchenShelfFrontInset'),
       kitchenShelfSideGapMm: construction('kitchenShelfSideGap'), fittingHeightsMm: fittingHeightsMm.optional(),
+      sizeLimitsMm: sizeLimitsMm.optional(),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional() }).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'),

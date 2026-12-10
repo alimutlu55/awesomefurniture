@@ -16,5 +16,6 @@ export const WARDROBE_MODULE: FurnitureModule = {
     return preset ? MENU_KINDS.filter(kind => allowsPresetFitting(preset, kind)) : MENU_KINDS;
   },
   newDesign: createInitialDesign,
+  newDesigns: () => [createInitialDesign()],
   duplicate: design => structuredClone(design),
 };

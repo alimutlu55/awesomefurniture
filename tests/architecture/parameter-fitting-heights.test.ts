@@ -33,8 +33,10 @@ test('fitting heights · forty parameters, two per kind with an Add item menu th
   assert.ok(HEIGHT_SET_KINDS.every(kind => !hasTrait(kind, 'appliance')));
   assert.equal(FITTING_HEIGHT_PARAMETERS.length, 40);
   assert.deepEqual(FITTING_HEIGHT_PARAMETERS.map(p => p.key), HEIGHT_SET_KINDS.flatMap(k => [`${k}MinHeight`, `${k}MaxHeight`]));
-  // Registered last, lowest before highest, so a stamp that takes them in order always meets a valid pair.
-  assert.deepEqual(PARAMETERS.slice(-40).map(p => p.key), FITTING_HEIGHT_PARAMETERS.map(p => p.key));
+  // Registered together after the hand-written ones (B15's size limits follow them), lowest before highest, so a stamp that
+  // takes them in order always meets a valid pair.
+  const first = PARAMETERS.findIndex(p => p.key === FITTING_HEIGHT_PARAMETERS[0]!.key);
+  assert.deepEqual(PARAMETERS.slice(first, first + 40).map(p => p.key), FITTING_HEIGHT_PARAMETERS.map(p => p.key));
   for (const kind of HEIGHT_SET_KINDS) {
     const def = fitting(kind)!, { min, max } = keysOf(kind);
     for (const key of [min, max]) {

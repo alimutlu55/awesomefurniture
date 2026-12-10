@@ -43,6 +43,9 @@ export interface FurnitureModule {
   fittingKinds(design: FurnitureDesign): readonly FittingKind[];
   /** A new piece of this kind, as today's creator makes it. The collections read their platform defaults from it (domain/catalog). */
   newDesign(): EditorDesign;
+  /** Every piece a new one of this kind can start as (a wardrobe; each kitchen unit). A business default for this kind is
+   * checked against them (catalog/business-profile.ts). */
+  newDesigns(): readonly EditorDesign[];
   /** The design a duplicate starts from. */
   duplicate<T extends EditorDesign>(design: T): T;
   /** Reset defaults for this kind of furniture. The scene keeps its existing size and shape. */

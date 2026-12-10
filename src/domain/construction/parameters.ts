@@ -5,6 +5,7 @@ import { BACK_PARAMETERS } from '../make/back-parameters';
 import { FRONT_PARAMETERS } from '../make/front-parameters';
 import { INTERIOR_PARAMETERS } from '../make/interior-parameters';
 import { FITTING_HEIGHT_PARAMETERS } from '../make/fitting-size-parameters';
+import { SIZE_LIMIT_PARAMETERS } from '../furniture/size-limit-parameters';
 
 /** Every construction parameter the platform knows, in a stable order. Declare a new one next to what it describes
  * and list it here (docs/adding-a-parameter.md). Never copy this list: ask `PARAMETERS`, `parameter(key)`. */
@@ -12,5 +13,7 @@ export const { PARAMETERS, parameter, param, parameterRange, applies } = paramet
   ...KITCHEN_PARAMETERS, ...BOARD_PARAMETERS, ...BACK_PARAMETERS, ...FRONT_PARAMETERS, ...INTERIOR_PARAMETERS,
   // Generated from the fitting entries (B50); last, so each kind's lowest height stamps before its highest.
   ...FITTING_HEIGHT_PARAMETERS,
+  // Generated from the size kinds (B15): each axis's minimum stamps before its maximum.
+  ...SIZE_LIMIT_PARAMETERS,
 ] as const);
 export type ParameterKey = typeof PARAMETERS[number]['key'];

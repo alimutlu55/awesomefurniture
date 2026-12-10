@@ -1,0 +1,221 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { checkParameterChoice } from '../../src/domain/catalog/business-profile';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import type { ParameterAssignRejectReason } from '../../src/domain/construction/parameter-registry';
+import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/domain/construction/parameters';
+import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { SIZE_KINDS, sizeKindOf, type SizeKind } from '../../src/domain/furniture/size-kinds';
+import { SIZE_LIMIT_PARAMETERS, sizeLimitKeys, sizeLimitParameters } from '../../src/domain/furniture/size-limit-parameters';
+import { narrowSizes, savedSizeLimitMm } from '../../src/domain/furniture/size-limit-values';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, type KitchenUnitDef } from '../../src/domain/kitchen/kitchen-units';
+import { constructionOf } from '../../src/domain/make/make-construction';
+import { createProject } from '../../src/domain/project/project';
+import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../src/domain/wardrobe/cabinet-limits';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { MAX_OUTER_HEIGHT } from '../../src/domain/wardrobe/shape/wardrobe-shape';
+import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { editorState } from '../fixtures/parameter-designs';
+
+/** B15: each size kind's limits as generated parameters, saved as one `sizeLimitsMm` record and read by `narrowSizes`. */
+
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Sizes'),
+  { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+const withLimits = (d: EditorDesign, sizeLimitsMm: unknown): EditorDesign =>
+  ({ ...d, construction: { ...d.construction, sizeLimitsMm } } as EditorDesign);
+const cabinetUnits = (KITCHEN_UNITS as readonly KitchenUnitDef[]).filter(unit => !unit.fixture && !unit.installation);
+const AXES = [['w', 'Width', 'narrowest width', 'widest width'], ['h', 'Height', 'lowest height', 'tallest height'],
+  ['d', 'Depth', 'shallowest depth', 'deepest depth']] as const;
+
+test('size limits · twenty-four parameters, six per size kind, in kind, axis, side order', () => {
+  assert.deepEqual(SIZE_KINDS.map(kind => kind.key), ['wardrobe', ...cabinetUnits.map(unit => `${unit.key}Unit`)]);
+  assert.deepEqual(SIZE_KINDS.map(kind => kind.key), ['wardrobe', 'baseUnit', 'upperUnit', 'tallUnit']);
+  assert.deepEqual(SIZE_KINDS.map(kind => kind.name), ['Wardrobe', 'Base cabinet', 'Wall cabinet', 'Tall cabinet']);
+  // Platforms come from the registries: the wardrobe's constants (60: the lowest a resize allows) and each unit's sizes.
+  assert.deepEqual(SIZE_KINDS[0]!.platform,
+    { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [60, MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] });
+  for (const unit of cabinetUnits) assert.deepEqual(SIZE_KINDS.find(kind => kind.unit === unit.key)!.platform, unit.sizes, unit.key);
+
+  assert.equal(SIZE_LIMIT_PARAMETERS.length, 24);
+  const expected = SIZE_KINDS.flatMap(kind => AXES.flatMap(([axis, word, low, high]) => [
+    { key: `${kind.key}Min${word}`, label: `${kind.name}: ${low}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, atMost: `${kind.key}Max${word}` },
+    { key: `${kind.key}Max${word}`, label: `${kind.name}: ${high}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, atMost: undefined },
+  ]));
+  assert.deepEqual(SIZE_LIMIT_PARAMETERS.map(p => ({ key: p.key, label: p.label, min: p.platform.min, max: p.platform.max, atMost: p.atMost })), expected);
+  for (const p of SIZE_LIMIT_PARAMETERS) {
+    assert.equal(p.unit, 'mm', p.key);
+    assert.equal(p.platform.step, 1, p.key);
+    assert.deepEqual(p.levels, ['business', 'piece'], p.key);
+    assert.equal(p.group, 'boards', p.key);
+    assert.equal(p.field, false, p.key);
+  }
+  assert.equal(parameter('wardrobeMaxWidth').label, 'Wardrobe: widest width');
+  assert.equal(parameter('baseUnitMinWidth').label, 'Base cabinet: narrowest width');
+  // Registered last, after B50's fitting heights.
+  assert.deepEqual(PARAMETERS.slice(-24).map(p => p.key), SIZE_LIMIT_PARAMETERS.map(p => p.key));
+  // Keys are literal types: a size kind's key type-checks, a fixture's does not.
+  const keys = sizeLimitKeys('baseUnit');
+  const literal: 'baseUnitMinWidth' = keys.w.min;
+  assert.equal(literal, 'baseUnitMinWidth');
+  // @ts-expect-error a sink is not a size kind
+  assert.throws(() => parameter('sinkTopUnitMinWidth'), /Unknown parameter/);
+});
+
+test('size limits · a new cabinet unit in the registry brings six more', () => {
+  const island: SizeKind = { key: 'islandUnit' as SizeKind['key'], name: 'Island', platform: { w: [60, 240], h: [70, 100], d: [60, 120] } };
+  const generated = sizeLimitParameters(island);
+  assert.deepEqual(generated.map(p => p.key), ['islandUnitMinWidth', 'islandUnitMaxWidth', 'islandUnitMinHeight', 'islandUnitMaxHeight',
+    'islandUnitMinDepth', 'islandUnitMaxDepth']);
+  assert.deepEqual(generated.map(p => [p.platform.min, p.platform.max]), [[600, 2400], [600, 2400], [700, 1000], [700, 1000], [600, 1200], [600, 1200]]);
+});
+
+test('size limits · each applies to its own kind only: no storage piece, filler, end panel, sink, hob or shelf', () => {
+  const wardrobe = createInitialDesign();
+  const owners = (design: EditorDesign) => [...new Set(SIZE_LIMIT_PARAMETERS.filter(p => p.appliesTo(design)).map(p => p.key.replace(/(Min|Max).*$/, '')))];
+  assert.deepEqual(owners(wardrobe), ['wardrobe']);
+  for (const preset of PIECE_PRESETS) {
+    const piece = { ...wardrobe, ...preset.size, piecePreset: preset.id } as EditorDesign;
+    assert.equal(sizeKindOf(piece), undefined, preset.id);
+    assert.deepEqual(owners(piece), [], preset.id);
+  }
+  for (const unit of KITCHEN_UNIT_KEYS) {
+    const design = createKitchenDesign(unit);
+    const kind = cabinetUnits.some(entry => entry.key === unit) ? [`${unit}Unit`] : [];
+    assert.deepEqual(owners(design), kind, unit);
+    assert.equal(SIZE_LIMIT_PARAMETERS.filter(p => p.appliesTo(design)).length, kind.length * 6, unit);
+  }
+});
+
+test('size limits · fallbacks are the platform ends, a wardrobe\'s lowest height what its resize allows', () => {
+  const wardrobe = createInitialDesign();
+  assert.deepEqual(['wardrobeMinWidth', 'wardrobeMaxWidth', 'wardrobeMinHeight', 'wardrobeMaxHeight', 'wardrobeMinDepth', 'wardrobeMaxDepth']
+    .map(key => param(wardrobe, key as ParameterKey)), [200, 6000, 1800, 3000, 150, 900]);
+  assert.equal(param({ ...wardrobe, h: 150 }, 'wardrobeMinHeight'), 600);
+  const base = createKitchenDesign('base');
+  assert.deepEqual(Object.values(sizeLimitKeys('baseUnit')).flatMap(({ min, max }) => [param(base, min), param(base, max)]), [150, 1500, 700, 1000, 300, 800]);
+  // The pair rule: a minimum may not rise above the piece's maximum, a maximum may not fall below its minimum.
+  const narrowed = withLimits(base, { kind: 'baseUnit', w: { min: 300, max: 900 } });
+  assert.deepEqual(parameterRange(narrowed, 'baseUnitMinWidth'), { min: 150, max: 900 });
+  assert.deepEqual(parameterRange(narrowed, 'baseUnitMaxWidth'), { min: 300, max: 1500 });
+  assert.deepEqual(parameterRange(base, 'baseUnitMinWidth'), { min: 150, max: 1500 });
+});
+
+test('size limits · assign refuses outside the range and a limit the piece does not fit, and keeps the rest', () => {
+  const base = createKitchenDesign('base'), before = structuredClone(base);
+  const run = (key: ParameterKey, d: EditorDesign, value: number) => {
+    let reason: ParameterAssignRejectReason | undefined, message = '';
+    const updated = parameter(key).assign!(d, value, { onReject: (r, m) => { reason = r; message = m; } });
+    return { updated, reason, message };
+  };
+  assert.equal(run('baseUnitMinWidth', base, 100).reason, 'outside-range');
+  assert.equal(run('baseUnitMaxWidth', base, 1600).reason, 'outside-range');
+  const tooWide = run('baseUnitMinWidth', base, 700);
+  assert.equal(tooWide.updated, null);
+  assert.equal(tooWide.reason, 'does-not-fit');
+  assert.match(tooWide.message, /600 mm outside 700–1500 mm/);
+  assert.equal(run('baseUnitMaxWidth', base, 500).reason, 'does-not-fit');
+  const min = run('baseUnitMinWidth', base, 300).updated!;
+  const both = run('baseUnitMaxWidth', min, 900).updated!;
+  const depth = run('baseUnitMaxDepth', both, 600).updated!;
+  assert.deepEqual(depth.construction?.sizeLimitsMm, { kind: 'baseUnit', w: { min: 300, max: 900 }, d: { max: 600 } });
+  // The pair rule holds in assign too.
+  assert.equal(run('baseUnitMaxWidth', both, 250).reason, 'outside-range');
+  assert.deepEqual(base, before);
+  // Another kind's record is replaced, not merged: a wall unit never keeps a base unit's limits.
+  const wall = withLimits(createKitchenDesign('upper'), { kind: 'baseUnit', w: { min: 300 } });
+  assert.deepEqual(run('upperUnitMaxWidth', wall, 1200).updated!.construction?.sizeLimitsMm, { kind: 'upperUnit', w: { max: 1200 } });
+  assert.equal(run('wardrobeMaxWidth', base, 3000).updated, null);
+});
+
+test('size limits · the leaf narrows, never widens, and ignores a record of another kind or outside the platform', () => {
+  const base = createKitchenDesign('base');
+  const range = { w: [15, 150], h: [70, 100], d: [30, 80] } as const;
+  assert.deepEqual(narrowSizes(base, range), range);
+  assert.deepEqual(narrowSizes(withLimits(base, { kind: 'baseUnit', w: { min: 300, max: 900 } }), range), { w: [30, 90], h: [70, 100], d: [30, 80] });
+  // Never wider: a range already narrower than the saved one keeps its own end.
+  assert.deepEqual(narrowSizes(withLimits(base, { kind: 'baseUnit', w: { min: 300, max: 900 } }), { ...range, w: [40, 60] }).w, [40, 60]);
+  // A narrowed min past the range's max keeps the range's own.
+  assert.deepEqual(narrowSizes(withLimits(base, { kind: 'baseUnit', w: { min: 900 } }), { ...range, w: [15, 60] }).w, [15, 60]);
+  // A record of another kind is ignored: a base unit's limits on a wall unit, a wardrobe's on a chest.
+  const wall = withLimits(createKitchenDesign('upper'), { kind: 'baseUnit', w: { min: 300, max: 900 } });
+  assert.equal(savedSizeLimitMm(wall, 'w', 'min'), undefined);
+  assert.deepEqual(narrowSizes(wall, { w: [30, 150], h: [35, 130], d: [25, 70] }).w, [30, 150]);
+  const chest = withLimits({ ...createInitialDesign(), piecePreset: PIECE_PRESETS[0]!.id } as EditorDesign, { kind: 'wardrobe', w: { max: 3000 } });
+  assert.equal(savedSizeLimitMm(chest, 'w', 'max'), undefined);
+  // A value outside the kind's platform is ignored.
+  assert.equal(savedSizeLimitMm(withLimits(base, { kind: 'baseUnit', w: { max: 1600 } }), 'w', 'max'), undefined);
+  assert.equal(savedSizeLimitMm(withLimits(base, { kind: 'baseUnit', w: { min: 100 } }), 'w', 'min'), undefined);
+  assert.equal(savedSizeLimitMm(withLimits(base, { kind: 'baseUnit', w: { max: 900 } }), 'w', 'max'), 900);
+});
+
+test('size limits · a default for any new piece of the kind: a wall unit\'s limit takes defaults.kitchen', () => {
+  const kitchen = FURNITURE.find(module => module.key === 'kitchen')!;
+  assert.deepEqual(kitchen.newDesigns().map(design => design.unit), KITCHEN_UNIT_KEYS);
+  assert.deepEqual(FURNITURE.find(module => module.key === 'wardrobe')!.newDesigns().map(design => design.w), [createInitialDesign().w]);
+  assert.deepEqual(checkParameterChoice(parameter('upperUnitMaxWidth'), { defaults: { kitchen: 1200 } }), []);
+  assert.deepEqual(checkParameterChoice(parameter('wardrobeMaxWidth'), { defaults: { kitchen: 3000 } }),
+    [{ path: 'defaults.kitchen', message: 'this parameter does not apply to this kind' }]);
+  assert.deepEqual(checkParameterChoice(parameter('tallUnitMinHeight'), { min: 2000, max: 2700 }),
+    [{ path: 'defaults.kitchen', message: 'needs a default: a new kitchen starts at 1500 mm, outside the business range' }]);
+  const resolved = resolveCatalog({ schemaVersion: 1, parameters: { upperUnitMaxWidth: { defaults: { kitchen: 1200 } } } } as never, { business: 'probe' });
+  assert.ok(resolved.ok, JSON.stringify(!resolved.ok && resolved.problems));
+  // The stamp writes it on a new wall unit only.
+  assert.deepEqual(stampNewPiece(createKitchenDesign('upper'), resolved.catalog).design.construction?.sizeLimitsMm, { kind: 'upperUnit', w: { max: 1200 } });
+  assert.equal(stampNewPiece(createKitchenDesign('base'), resolved.catalog).design.construction?.sizeLimitsMm, undefined);
+});
+
+test('size limits · stamping skips a limit the new piece does not fit, and always stamps a pair inside the range', () => {
+  const resolve = (parameters: Record<string, unknown>) => {
+    const result = resolveCatalog({ schemaVersion: 1, parameters } as never, { business: 'probe' });
+    assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
+    return result.catalog;
+  };
+  const skippedMin = stampNewPiece(createKitchenDesign('base'), resolve({ baseUnitMinWidth: { defaults: { kitchen: 700 } } }));
+  assert.deepEqual(skippedMin.skipped, [{ key: 'baseUnitMinWidth', value: 700, reason: 'does-not-fit' }]);
+  assert.equal(skippedMin.design.construction?.sizeLimitsMm, undefined);
+  for (const [min, max] of [[300, 900], [600, 600], [150, 1500], [500, 700]] as const) {
+    const catalog = resolve({ baseUnitMinWidth: { defaults: { kitchen: min } }, baseUnitMaxWidth: { defaults: { kitchen: max } } });
+    const { design, skipped } = stampNewPiece(createKitchenDesign('base'), catalog);
+    assert.deepEqual(skipped, [], `${min}–${max}`);
+    assert.deepEqual(design.construction?.sizeLimitsMm, { kind: 'baseUnit', w: { min, max } }, `${min}–${max}`);
+  }
+  const index = (key: string) => PARAMETERS.findIndex(p => p.key === key);
+  for (const kind of SIZE_KINDS) for (const { min, max } of Object.values(sizeLimitKeys(kind.key))) assert.ok(index(min) < index(max), min);
+});
+
+test('size limits · the saved record round-trips; a file without one re-saves byte for byte; a reversed pair is refused', () => {
+  const design = withLimits(createKitchenDesign('base'), { d: { max: 600 }, w: { max: 900, min: 300 }, kind: 'baseUnit' });
+  assert.equal(JSON.stringify(constructionOf(design).sizeLimitsMm), '{"kind":"baseUnit","w":{"min":300,"max":900},"d":{"max":600}}');
+  const text = serializeProject(documentOf({ ...design, construction: constructionOf(design) }));
+  assert.equal(serializeProject(deserializeProject(text)), text);
+  assert.equal(JSON.stringify(JSON.parse(text).wardrobes[0].construction.sizeLimitsMm), '{"kind":"baseUnit","w":{"min":300,"max":900},"d":{"max":600}}');
+  for (const plainDesign of [createInitialDesign(), createKitchenDesign('base')]) {
+    const plain = serializeProject(documentOf(plainDesign));
+    assert.ok(!plain.includes('sizeLimitsMm'));
+    assert.equal(serializeProject(deserializeProject(plain)), plain);
+  }
+  const edit = (limits: unknown) => {
+    const doc = JSON.parse(text);
+    doc.wardrobes[0].construction.sizeLimitsMm = limits;
+    return doc;
+  };
+  assert.doesNotThrow(() => parseProject(edit({ kind: 'baseUnit', h: { min: 800 } })));
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 900, max: 300 } })), 'min above max');
+  assert.throws(() => parseProject(edit({ kind: '', w: { min: 300 } })), 'no kind');
+  assert.throws(() => parseProject(edit({ w: { min: 300 } })), 'no kind');
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 300.5 } })), 'not whole mm');
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 0 } })), 'not positive');
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { least: 300 } })), 'an unknown side');
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', x: { min: 300 } })), 'an unknown axis');
+  // The domain keeps only what the codec accepts, and never writes into the record it was given.
+  const given = { kind: 'baseUnit', w: { min: 900, max: 300 }, h: { min: 800 } };
+  assert.deepEqual(constructionOf({ construction: { sizeLimitsMm: given } as never }).sizeLimitsMm, { kind: 'baseUnit', h: { min: 800 } });
+  assert.deepEqual(given, { kind: 'baseUnit', w: { min: 900, max: 300 }, h: { min: 800 } });
+  assert.equal(constructionOf({ construction: { sizeLimitsMm: { kind: 'baseUnit', w: { min: 900, max: 300 } } } as never }).sizeLimitsMm, undefined);
+  assert.equal(constructionOf({ construction: { sizeLimitsMm: { kind: ' ', w: { min: 300 } } } as never }).sizeLimitsMm, undefined);
+});

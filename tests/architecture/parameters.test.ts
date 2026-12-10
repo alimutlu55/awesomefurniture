@@ -18,6 +18,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { wardrobeShelfThickness } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
 import { CODEC_CASES, editorState, parameterDesigns } from '../fixtures/parameter-designs';
 
 /**
@@ -32,21 +33,22 @@ const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <
 const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'),
   { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 
-test('parameters · the registry holds the twenty-eight settings and the generated fitting heights, once each, in a stable order', () => {
-  const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key);
+test('parameters · the registry holds the twenty-eight settings, the generated fitting heights and size limits, once each, in a stable order', () => {
+  const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key), sizes = SIZE_LIMIT_PARAMETERS.map(p => p.key);
   assert.equal(heights.length, 40);
+  assert.equal(sizes.length, 24);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'frontThickness', 'worktopThickness', 'ventilationWidth', 'ventilationHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
-    'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap', ...heights]);
+    'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap', ...heights, ...sizes]);
   assert.equal(parameter('plinthHeight').key, 'plinthHeight');
   assert.throws(() => parameter('nothing' as never), /Unknown parameter/);
   assert.throws(() => parameterRegistry([PARAMETERS[0], PARAMETERS[0]] as const), /share a key/);
   const business = ['plinthHeight', 'plinthSetback', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness', 'drawerThickness',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
-    'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap', ...heights];
+    'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap', ...heights, ...sizes];
   for (const p of PARAMETERS) {
     const levels = [...(business.includes(p.key) ? ['business'] : []), 'piece', ...(p.key === 'shelfThickness' ? ['part'] : [])];
     assert.deepEqual(p.levels, levels, p.key);

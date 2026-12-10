@@ -14,6 +14,7 @@ export const KITCHEN_MODULE: FurnitureModule = {
   allows: (kind, design) => (fitting(kind)?.kitchen?.units as readonly string[] | undefined)?.includes(kitchenUnit(design.unit).key) ?? false,
   fittingKinds: design => KITCHEN_MENU_KINDS.filter(k => KITCHEN_MODULE.allows(k, design)),
   newDesign: () => createKitchenDesign(KITCHEN_UNITS[0].key),
+  newDesigns: () => KITCHEN_UNITS.map(unit => createKitchenDesign(unit.key)),
   duplicate: duplicateKitchenDesign,
   reset: design => {
     const unit = design.unit ?? 'base', empty = createKitchenDesign(unit, unit);
