@@ -315,7 +315,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
 | B63 | Own presets and own unit types | 3 | B23 | L | — |
-| B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | — |
+| B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | In progress (worker `session_01AfDXVjU2oxnjjukysZAK1t`) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | — |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | M | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
@@ -2672,6 +2672,8 @@ own handles never appear. B19 and B21 missed this file.
   `resolveCabinetBoardDecor`). Name it so B20 reuses it for styles, overlays and finishes (`door-style-picker.ts`,
   `handles-panel.ts`, `sliding-doors-panel.ts`).
 - A test that walks every item-setting command and checks that it refuses an id that is not offered.
+- Runs after B67, not beside it (decided by the orchestrator, 2026-12-10): the commands take the items through
+  `DesignCommandOptions`, and `build-from-spec.ts` creates design commands with B67's `SpecOffer.known`.
 - The design spec uses the same check (from B67, decided by the orchestrator, 2026-12-10): `buildFromSpec` refuses a
   front style, overlay, hinge, handle, handle finish or front decor the business knows but does not offer (or has
   retired), through `SpecOffer.known` (B67), naming the offered ones with `offeredIds`.
