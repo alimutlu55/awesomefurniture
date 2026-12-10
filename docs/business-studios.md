@@ -292,7 +292,8 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
     `FurnitureModule.startAt(design, size)`: an axis outside `sizes(design)` or a shaped piece is refused; a kitchen unit
     refuses a width wider than what it holds is made in (`widestKitchenWidth` in `kitchen/kitchen-fit.ts`: a dishwasher
     60.6, a hood 90.6, a corner 120.6) and re-shares its first bay over a new height in the proportions it has
-    (`reshareKitchenContents`, held to the piece's own fitting heights). They are registered after everything that
+    (`reshareKitchenContents`, held to the piece's own fitting heights), refusing a height its contents do not fit in
+    (an oven, dishwasher or fridge unit 70 cm high: the stamp skips it with `does-not-fit` and the unit keeps its height). They are registered after everything that
     changes a unit's height or boards (the plinth, board thickness, B50's heights) and before B15's limits, so the size
     is the business's on its own plinth, laid out for its real inside, and the limits are stamped against it.
   - `<preset>PresetWidth|Height` for each axis a kitchen preset declares its own size on (10: `liftPresetWidth`,

@@ -101,11 +101,13 @@ export function createKitchenDesign(unitKey: KitchenUnitKey, presetKey?: string)
 }
 
 /** A kitchen unit at height `h`, its first bay's items shared over the new inside height in the proportions they have
- * now, each held to the piece's own fitting heights; the last takes the rest. A plain unit has nothing to share. */
-export function reshareKitchenContents(design: EditorDesign, h: number): EditorDesign {
+ * now, each held to the piece's own fitting heights; the last takes the rest. A plain unit has nothing to share. Null
+ * when the items, held to their lowest, add up to more than the new inside (an oven unit 70 cm high). */
+export function reshareKitchenContents(design: EditorDesign, h: number): EditorDesign | null {
   const items = design.secs[0] ?? [], unitKey = (design.unit ?? 'base') as KitchenUnitKey;
   const inside = kitchenInside(h, unitKey, design.plinthHeight, wardrobePanelThickness(design));
   const shared = shareHeight(items.map(it => [it.k, it.h] as const), inside, kind => fittingHeightsOf(design, kind));
+  if (shared.reduce((sum, it) => sum + it.h, 0) > inside + .01) return null;
   const first = items.map((it, i) => ({ ...structuredClone(it), h: shared[i]!.h }));
   return { ...structuredClone(design), h, secs: [first, ...structuredClone(design.secs.slice(1))] };
 }

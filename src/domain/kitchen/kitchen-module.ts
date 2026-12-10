@@ -20,13 +20,14 @@ export const KITCHEN_MODULE: FurnitureModule = {
   newDesign: () => createKitchenDesign(KITCHEN_UNITS[0].key),
   newDesigns: () => KITCHEN_UNITS.map(unit => createKitchenDesign(unit.key)),
   duplicate: duplicateKitchenDesign,
-  // No wider than its appliance or mechanism is made in; a new height re-shares its contents over the new inside.
+  // No wider than its appliance or mechanism is made in; a new height re-shares its contents over the new inside, and is
+  // refused when they do not fit in it.
   startAt: (design, size) => {
     const changes = startingChanges(KITCHEN_MODULE, design, size);
     if (!changes) return null;
     if (changes.w !== undefined && changes.w > widestKitchenWidth(design, sectionWidths(design)) + 1e-9) return null;
     const resized = changes.h === undefined ? structuredClone(design) : reshareKitchenContents(design, changes.h);
-    return { ...resized, ...changes };
+    return resized && { ...resized, ...changes };
   },
   reset: design => {
     const unit = design.unit ?? 'base', empty = createKitchenDesign(unit, unit);

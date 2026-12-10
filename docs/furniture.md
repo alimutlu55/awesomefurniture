@@ -24,7 +24,7 @@ flowchart LR
 |---|---|
 | `sizes(design)`: width, height, depth limits, today's range narrowed by the piece's saved size limits (`narrowSizes`, B15) | resize commands, placing, size fields and sliders, on-model size pills, Fill the gap |
 | `newDesigns()`: every piece a new one can start as (a wardrobe; each kitchen unit) | business defaults: one is accepted when its parameter applies to one of them, and each is checked for a needed default |
-| `startAt(design, size)`: a new piece at a starting size (a kitchen unit re-shares its contents over a new height and refuses a width its contents are not made in) | the stamp, for a business's starting sizes (B51) |
+| `startAt(design, size)`: a new piece at a starting size (a kitchen unit re-shares its contents over a new height, refusing a height they do not fit in, and refuses a width its contents are not made in) | the stamp, for a business's starting sizes (B51) |
 | `allows(kind, design)`, `fittingKinds(design)` | Add item, Replace, the type menu, keyboard shortcuts, the command guard |
 | `duplicate(design)` | Duplicate, and pull-to-array |
 | `reset(design)` | More › Reset restores the design defaults while keeping the piece's size, fitted outline and position. |

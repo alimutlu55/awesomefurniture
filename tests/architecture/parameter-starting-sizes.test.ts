@@ -17,6 +17,7 @@ import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-pa
 import { createKitchenDesign, kitchenPreset, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 /** B51: starting sizes stamped on a new piece, presets' own sizes and the wall unit's height read at creation. */
@@ -302,4 +303,36 @@ test('starting sizes · the public app makes every preset as before', () => {
     assert.deepEqual(presetStartingSize(preset, platform.parameters), { w: raw.w, h: raw.h, d: raw.d }, preset.key);
   }
   assert.deepEqual(size(createInitialDesign()), [200, 230, 60]);
+});
+
+test('starting sizes · a height the contents do not fit in is refused, and the unit keeps its own', () => {
+  const low = catalogOf({ baseUnitDefaultHeight: { defaults: { kitchen: 700 } } }, ['drawers', 'base']);
+  const drawers = newUnit('drawers', low);
+  assert.deepEqual(drawers.skipped, []);
+  assert.equal(drawers.design.h, 70);
+  // Inside 58.4 (70 less the 8 cm plinth and two 1.8 cm boards), shared 3 : 3 : 2.
+  assert.deepEqual(contents(drawers.design), ['pan 21.9', 'pan 21.9', 'cutlery 14.6']);
+  // An oven is at least 58 cm: cutlery and oven no longer fit a 58.4 cm inside.
+  const oven = newUnit('oven-under', low);
+  assert.deepEqual(oven.skipped, [{ key: 'baseUnitDefaultHeight', value: 700, reason: 'does-not-fit' }]);
+  assert.deepEqual([oven.design.h, ...contents(oven.design)], [86, 'cutlery 14.4', 'oven 60']);
+  assert.equal(presetStartingSize(kitchenPreset('oven-under')!, low.parameters).h, 86);
+  for (const key of ['oven-under', 'dishwasher', 'fridge-under'] as const) {
+    const preset = kitchenPreset(key)!;
+    assert.equal(startAt(createKitchenDesign(preset.unit, preset.key), { h: 70 }), null, key);
+  }
+  assert.equal(startAt(createKitchenDesign('upper', 'microwave'), { h: 35 }), null);
+  assert.equal(startAt(createKitchenDesign('tall', 'oven-tower'), { h: 150 }), null);
+});
+
+test('starting sizes · every preset at its unit\'s lowest and highest height lays out validly, or is refused', () => {
+  const table = KITCHEN_PRESETS.filter(preset => SIZE_KINDS.some(kind => kind.unit === preset.unit)).flatMap(preset =>
+    kitchenUnit(preset.unit).sizes.h.map(h => {
+      const started = startAt(createKitchenDesign(preset.unit, preset.key), { h });
+      const valid = started ? createWardrobeGeometry(() => started as never).sectionLayoutValid(0) : null;
+      return { preset: preset.key, h, result: started === null ? 'refused' : valid ? 'valid' : 'broken' };
+    }));
+  assert.deepEqual(table.filter(row => row.result === 'broken'), []);
+  assert.deepEqual(table.filter(row => row.result === 'refused').map(row => `${row.preset} ${row.h}`),
+    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'microwave 35', 'oven-tower 150']);
 });

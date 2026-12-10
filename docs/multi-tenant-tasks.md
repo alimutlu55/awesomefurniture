@@ -1467,7 +1467,8 @@ fridge-tall h 190: `kitchen-design.ts:17-40`), and the wall unit's height above 
   entry with another level, an `assign` or a field throws.
 - `FurnitureModule.startAt` (both modules; shared rule `startingChanges` in `furniture-module.ts`). The appliance width
   rule moved to `kitchen/kitchen-fit.ts` (`widestKitchenWidth`, `limitWidth` calls it); `shareHeight` takes a clamp and
-  `reshareKitchenContents` re-shares a unit's first bay over a new height with the piece's own fitting heights.
+  `reshareKitchenContents` re-shares a unit's first bay over a new height with the piece's own fitting heights, and refuses
+  (null) a height its contents, held to their lowest, overflow (an oven unit 70 cm high; review round 1).
 - `catalog/starting-values.ts` (`presetStartingValues`, `startingElevation`, `presetStartingSize`) takes the resolved
   parameters it is given and does not import `active-catalog.ts`: the catalog checks read it while a catalog resolves,
   and `active-catalog.ts` reaches `catalog-checks.ts`, so a default `activeCatalog()` there would be a runtime cycle. The
