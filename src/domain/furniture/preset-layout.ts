@@ -24,13 +24,17 @@ const layoutPath = (path: SketchPath | 'frame') => path === 'frame' ? 'layout' :
 
 const baseName = (preset: PiecePreset) => (PIECE_PRESETS.find(p => p.id === preset.basedOn)?.name ?? preset.name).toLowerCase();
 
+/** A preset's layout as a sketch of a piece of outer size `size` (cm): the one way a layout is drawn out. */
+export const presetLayoutSketch = (layout: SketchNode, size: { readonly w: number; readonly h: number; readonly d: number }): Sketch =>
+  ({ version: SKETCH_VERSION, w: size.w, h: size.h, d: size.d, root: layout });
+
 /** The layout built on `base` (a new piece of the preset, at its size), with what is wrong with it: each problem at
  * the space it is in. A fitting is taken when the preset takes it and `offersFitting` (the business's offer) offers it. */
 export function presetLayoutDesign(preset: PiecePreset, layout: SketchNode, base: EditorDesign, offersFitting: OffersFitting = everyFitting): { design: EditorDesign; problems: FieldProblem[] } {
   const takes = (kind: string) => preset.fittings.some(k => k === kind) && offersFitting(kind);
   const refusal = (kind: string) => preset.fittings.some(k => k === kind)
     ? `${fitting(kind)?.name ?? kind} is not offered here` : `${fitting(kind)?.name ?? kind} is not a fitting a ${baseName(preset)} takes`;
-  const sketch: Sketch = { version: SKETCH_VERSION, w: base.w, h: base.h, d: base.d, root: layout };
+  const sketch = presetLayoutSketch(layout, base);
   const { design, leaves } = sketchToDesign(sketch, takes, base);
   const untakenFills = fillsNotTaken(layout, '', takes, refusal);
   if (untakenFills.length) return { design, problems: untakenFills };
