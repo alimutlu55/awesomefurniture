@@ -29,7 +29,7 @@ import type { createViewportResources } from './viewport-resources.js';
 import type { BoxBuilder } from './frame-geometry';
 import { createKitchenFittingRenderer } from './kitchen-fitting-renderer';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
-import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
+import { frontRevealOf, handleHeightOf, innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
@@ -143,7 +143,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             // Behind closed doors a drawer has a finger grip: a handle would reach through the door (D4).
             const handle = resolveHandle(resolveMaterials(design)), pull = innerFrontBehindDoor(getRenderDesign(), it) ? null : handleMesh(handle, frontW, mh, false);
             if (pull) {
-                const at = handlePlacement({ x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1, door: false }, handle);
+                const at = handlePlacement({ x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1, door: false }, handle, handleHeightOf(design));
                 pull.position.set(at.x, at.y, front!.centre + frontStock / 2);
                 slide.add(pull);
             }

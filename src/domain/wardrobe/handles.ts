@@ -6,7 +6,7 @@
  * another file.
  */
 import { installedItems } from '../catalog/installed-items';
-import { HANDLE_ENTRY, HANDLE_FINISH_CATALOG, HANDLE_HEIGHT_MM } from '../hardware/handles-hardware';
+import { HANDLE_ENTRY, HANDLE_FINISH_CATALOG } from '../hardware/handles-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 
 export const HANDLE_SOURCE = HANDLE_ENTRY.source;
@@ -147,15 +147,14 @@ export const EDGE_LIP_CM = (HANDLE_ENTRY.rules.clearanceMm.edgeLip ?? 1.5) / 10;
 const EDGE_LIP_INSET = EDGE_LIP_CM / 2;
 /** How far below the top of a drawer front (>= 20 cm tall) a horizontal handle sits. Cm. */
 const DRAWER_TOP_DROP = (HANDLE_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;
-/** Door handles sit at this height from the floor where the leaf spans it, so the handles of a piece line up. Cm. */
-export const HANDLE_HEIGHT = HANDLE_HEIGHT_MM / 10;
-
 /**
- * Where a front's handle is, and its screws: the one place the 3D view and Make read it from.
+ * Where a front's handle is, and its screws: the one place the 3D view and Make read it from. A door's handle sits at
+ * `heightCm` from the floor where the leaf spans it, so the handles of a piece line up: the piece's own handle height
+ * (front-values.ts handleHeightOf).
  */
 export function handlePlacement(front: { readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number; readonly door: boolean;
   readonly hinge?: 'left' | 'right' | undefined; readonly outline?: readonly { x: number; y: number }[] | undefined },
-  handle: { readonly kind: HandleDef; readonly size: HandleSize | undefined }) {
+  handle: { readonly kind: HandleDef; readonly size: HandleSize | undefined }, heightCm: number) {
   const { x0, x1, y0, door } = front, onEdge = handleOnEdge(handle.kind), back = handle.kind.fixing === 'back';
   let y1 = front.y1;
   if (door && front.outline) {
@@ -170,7 +169,7 @@ export function handlePlacement(front: { readonly x0: number; readonly x1: numbe
   const along = handleCentres(handle.kind, handle.size, door ? y1 - y0 : x1 - x0);
   if (door) {
     const right = front.hinge === 'right', inset = onEdge ? EDGE_LIP_INSET : FROM_EDGE, x = right ? x0 + inset : x1 - inset;
-    const y = handle.size === 'full' ? (y0 + y1) / 2 : y0 >= HANDLE_HEIGHT + 20 ? y0 + 8 : y1 <= HANDLE_HEIGHT ? y1 - 8 : Math.min(y1 - 10, Math.max(y0 + 10, HANDLE_HEIGHT));
+    const y = handle.size === 'full' ? (y0 + y1) / 2 : y0 >= heightCm + 20 ? y0 + 8 : y1 <= heightCm ? y1 - 8 : Math.min(y1 - 10, Math.max(y0 + 10, heightCm));
     const sx = back ? (right ? x0 + 1 : x1 - 1) : x;
     return { x, y, vertical: true, back, screws: along.map(t => [sx, y + t] as const) };
   }

@@ -4,7 +4,10 @@ import * as THREE from 'three';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { makePiece } from '../../src/domain/make/make-parts';
-import { HANDLE_HEIGHT, HANDLE_KINDS, handleKind, handlePlacement, resolveHandle, type HandleSize } from '../../src/domain/wardrobe/handles';
+import { HANDLE_KINDS, handleKind, handlePlacement, resolveHandle, type HandleSize } from '../../src/domain/wardrobe/handles';
+import { handleHeightOf } from '../../src/domain/wardrobe/front-values';
+import { HANDLE_HEIGHT_MM } from '../../src/domain/hardware/handles-hardware';
+import { parameter } from '../../src/domain/construction/parameters';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 
@@ -21,7 +24,8 @@ const made = (s: EditorState) => makePiece({ pieces: [{ id: 1, name: 'W', x: 0, 
 test('the doors of a piece share one handle height', () => {
   const s = wardrobe(), handles = made(s).fittings.filter(f => f.kind === 'handle');
   assert.equal(handles.length, 4);
-  assert.deepEqual([...new Set(handles.map(h => h.at[1]))], [HANDLE_HEIGHT]);
+  assert.deepEqual([...new Set(handles.map(h => h.at[1]))], [HANDLE_HEIGHT_MM / 10]);
+  assert.equal(handleHeightOf(s), 100);
   // Doors split by a shelf board: the tall lower leaves keep the line, the short upper ones sit near their bottom.
   const split = wardrobe({ n: 1, w: 100, h: 240, dividers: [{ i: 0, orientation: 'horizontal', x0: 0, x1: 96.4, y: 180 }] });
   const ys = made(split).fittings.filter(f => f.kind === 'handle').map(f => f.at[1]).sort((a, b) => a - b);
@@ -38,6 +42,17 @@ function drawn(s: EditorState) {
   const pivots = renderCabinetDoors(s, createWardrobeGeometry(() => s).widths(), group, box as never, (() => new THREE.Mesh()) as never, { M: () => mat } as never, mat, mat);
   return pivots.flatMap(p => p.children.filter(c => c instanceof THREE.Group).map(pull => [p.position.x + pull.position.x + s.w / 2, pull.position.y]));
 }
+
+test('B49: the piece\'s handle height moves every door handle, in Make and in 3D; a kitchen keeps 100 cm', () => {
+  const s = wardrobe(), low = parameter('handleHeight').assign!(s, 900) as EditorState;
+  assert.equal(handleHeightOf(low), 90);
+  const handles = made(low).fittings.filter(f => f.kind === 'handle');
+  assert.equal(handles.length, 4);
+  assert.deepEqual([...new Set(handles.map(h => h.at[1]))], [90], 'full-height doors take their handle at 90 cm (100 before)');
+  assert.deepEqual([...new Set(drawn(low).map(([, y]) => Math.round(y! * 1000) / 1000))], [90], 'drawn where Make drills');
+  const kitchen = { ...low, product: 'kitchen' as const, unit: 'base' };
+  assert.equal(handleHeightOf(kitchen as never), 100, 'a kitchen unit takes HANDLE_HEIGHT_MM');
+});
 
 test('Make drills the handles where the 3D view draws them, for every kind', () => {
   for (const kind of HANDLE_KINDS) {
@@ -58,12 +73,12 @@ test('drawer handles are level, centred across the front, and drilled where they
   const fronts = piece.boards.map((b, i) => ({ b, i })).filter(({ b }) => b.name === 'Drawer front');
   assert.equal(fronts.length, 3);
   for (const { b, i } of fronts) {
-    const at = handlePlacement({ ...b, door: false }, handle), holes = piece.holes.filter(h => h.kind === 'handle' && h.board === i);
+    const at = handlePlacement({ ...b, door: false }, handle, handleHeightOf(s)), holes = piece.holes.filter(h => h.kind === 'handle' && h.board === i);
     assert.ok(Math.abs(at.x - (b.x0 + b.x1) / 2) < 1e-9, 'centred across the front');
     assert.deepEqual(holes.map(h => [h.at[0], h.at[1]]), at.screws.map(([x, y]) => [x, y]), 'drilled at its screws');
     assert.ok(holes.every(h => h.at[1] === holes[0]!.at[1]), 'level');
   }
-  assert.equal(new Set(fronts.map(({ b }) => handlePlacement({ ...b, door: false }, handle).x)).size, 1, 'one column of handles');
+  assert.equal(new Set(fronts.map(({ b }) => handlePlacement({ ...b, door: false }, handle, handleHeightOf(s)).x)).size, 1, 'one column of handles');
 });
 
 test('edge and profile pulls stay flush within their door leaf and never block the neighbouring door', () => {

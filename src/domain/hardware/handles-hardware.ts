@@ -20,7 +20,8 @@ export const HANDLE_FINISH_CATALOG = [
   { key: 'handleless_tip_on', name: 'Handleless · push-to-open', colour: '#242426' },
 ] as const;
 
-/** Standard door handle line height from the floor in millimetres (1000 mm = 100 cm). */
+/** The door handle's height from the floor when the piece saves none (the handleHeight parameter's fallback), and a
+ * kitchen unit's always. Millimetres. */
 export const HANDLE_HEIGHT_MM = 1000;
 
 /**

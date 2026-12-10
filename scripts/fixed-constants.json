@@ -22,9 +22,9 @@
   "src/domain/hardware/handles-hardware.ts": {
     "HANDLE_HEIGHT_MM": {
       "reason": {
-        "planned": "B49"
+        "parameter": "handleHeight"
       },
-      "note": "The full-height handle geometry currently uses one nominal length."
+      "note": "The door handle's height from the floor when the piece saves none: the handleHeight parameter's fallback (front-values.ts handleHeightOf), and a kitchen unit's always."
     }
   },
   "src/domain/kitchen/cargo-pullout.ts": {

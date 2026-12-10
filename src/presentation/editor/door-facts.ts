@@ -3,6 +3,7 @@ import { cabinetDoorLeaves, leafGlass } from '../../domain/wardrobe/door-layout'
 import { leafKey, madeStyle } from '../../domain/wardrobe/front-styles';
 import { hingeDisplayName, hingesFor, hingeStations, resolveHinge } from '../../domain/wardrobe/hinges';
 import { handleLabel, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
+import { handleHeightOf } from '../../domain/wardrobe/front-values';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { decorBadge, getDecor } from '../../domain/materials/decor-catalog';
 import { mm } from '../../domain/drawings/drawing';
@@ -46,7 +47,7 @@ export function doorFacts(input: DrawingInput, wardrobe: number, key: string): D
   const boards = pieceBoards(p, pieces), index = boards.findIndex(b => (b.stock === 'door' || b.stock === 'front') && isFrontBoard(front, b)), board = boards[index];
   const height = (board ? board.y1 : front.y1) - front.y0, materials = resolveMaterials(d);
   const kind = resolveHinge(front, d, front.glass ?? leafGlass(d, leaf), p.sides), handle = resolveLeafHandle(materials, leaf.handle), made = madeStyle({ ...d, materials }, leaf.decorId, leaf.style);
-  const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle);
+  const place = handlePlacement({ x0: front.x0, x1: front.x1, y0: front.y0, y1: front.y0 + height, outline: board?.outline, door: true, hinge: front.hinge }, handle, handleHeightOf(d));
   const findings = RULES.flatMap(rule => rule(input, pieces)).filter(f => f.at?.mark === p.mark && f.at.board === index);
   const madePiece = index >= 0 ? makePlacedPiece(p, pieces) : null;
   const clearance = madePiece ? analyzeFrontClearance(madePiece).blocked.find(b => b.blockedByDoor === index) : undefined;

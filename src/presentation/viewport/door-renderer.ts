@@ -7,6 +7,7 @@ import type { BoxBuilder, PrismBuilder } from './frame-geometry';
 import { meshBoundsIn, panelBuilder } from './frame-geometry';
 import { handleMesh } from './hardware';
 import { HANDLE_FINISH_DEFS, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
+import { handleHeightOf } from '../../domain/wardrobe/front-values';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { cabinetDoorLeaves, doorFit, doorTop, leafGlass, leafThickness } from '../../domain/wardrobe/door-layout';
@@ -179,7 +180,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
             ((group.userData.ownedMaterials ??= []) as Material[]).push(m);
             return m;
         })() : hardware;
-        const pull = handleMesh(handle, edgeTop - base, handleMat, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [{ x: area.x0, y: base }, { x: area.x1, y: base }, ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle);
+        const pull = handleMesh(handle, edgeTop - base, handleMat, true), at = handlePlacement({ x0: area.x0, x1: area.x1, y0: base, y1: Math.max(...top.map(p => p.y)), outline: [{ x: area.x0, y: base }, { x: area.x1, y: base }, ...top.slice().reverse().map(p => ({ x: p.x + ax, y: p.y }))], door: true, hinge: area.hinge }, handle, handleHeightOf(design));
         // A handle-rail door is its own grip: no handle.
         const mounted = pull && !(shaped && style.grip) ? pull : null;
         if (mounted) {
