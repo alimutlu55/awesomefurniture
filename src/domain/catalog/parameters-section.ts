@@ -22,7 +22,8 @@ export interface ResolvedParameters<Keys extends string = string> {
 }
 
 /** A parameter that may not exceed another (`atMost`, a lowest height under its highest): its defaults for the same kind
- * of furniture and its range's minimum may not lie above the partner's. */
+ * of furniture and its limit's minimum may not lie above the partner's maximum. A list's first value is its minimum and
+ * its last its maximum (B69). */
 export function checkParameterPairs(choices: ParameterChoices, parameters: readonly Parameter[]) {
   return parameters.flatMap(({ key, atMost }) => {
     const choice = atMost && Object.hasOwn(choices, key) ? choices[key] : undefined;
@@ -36,12 +37,17 @@ export function checkParameterPairs(choices: ParameterChoices, parameters: reado
         path: `${key}.defaults.${kind}`,
         message: `${defaults[kind]} is above ${atMost}'s default ${partnerDefaults[kind]}: ${key} may not exceed ${atMost}`,
       })),
-      ...above(choice.min, partner.max) ? [{
-        path: `${key}.min`, message: `${choice.min} is above ${atMost}'s maximum ${partner.max}: ${key} may not exceed ${atMost}`,
+      ...above(lowest(choice), highest(partner)) ? [{
+        path: `${key}.${Array.isArray(choice.values) ? 'values[0]' : 'min'}`,
+        message: `${lowest(choice)} is above ${atMost}'s maximum ${highest(partner)}: ${key} may not exceed ${atMost}`,
       }] : [],
     ];
   });
 }
+
+/** A choice's lowest and highest allowed value as written: a range's ends, or a list's first and last value. */
+const lowest = (choice: Record<string, unknown>) => Array.isArray(choice.values) ? choice.values[0] : choice.min;
+const highest = (choice: Record<string, unknown>) => Array.isArray(choice.values) ? choice.values.at(-1) : choice.max;
 
 export function checkParameters(choices: ParameterChoices, { registries }: ProfileSectionContext) {
   if (!isProfileRecord(choices)) return [objectProblem()];
@@ -54,7 +60,7 @@ function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], 
     const parameter = parameters.find(parameter => parameter.key === key);
     if (!parameter) return [{ path: key, message: 'unknown key' }];
     if (!isProfileRecord(choice)) return [objectProblem(key)];
-    const problems = unexpectedKeys(choice, ['min', 'max', 'defaults']);
+    const problems = unexpectedKeys(choice, ['min', 'max', 'values', 'defaults']);
     const { defaults } = choice;
     if (defaults !== undefined && !isProfileRecord(defaults)) problems.push(objectProblem('defaults'));
     else {

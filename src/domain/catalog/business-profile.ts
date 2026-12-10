@@ -22,9 +22,12 @@ export interface StudioSettings {
   readonly supportEmail?: string | undefined;
 }
 
+/** A business's limit on a setting: a range (`min`, `max`) or a list of allowed values (`values`, rising), never both
+ * (B69); and what a new piece of each kind starts at (`defaults`). */
 export interface ParameterChoice {
   readonly min?: number | undefined;
   readonly max?: number | undefined;
+  readonly values?: readonly number[] | undefined;
   readonly defaults?: Readonly<Record<string, number>> | undefined;
 }
 
@@ -64,7 +67,7 @@ export function businessParameters(list: readonly Parameter[] = PARAMETERS): rea
 export function checkParameterChoice(
   parameter: Parameter, choice: ParameterChoice, kinds: readonly FurnitureModule[] = FURNITURE,
 ): FieldProblem[] {
-  const { min, max, defaults } = choice;
+  const { min, max, values, defaults } = choice;
   const field = numberField(parameter);
   const problems: FieldProblem[] = [];
   if (min !== undefined) problems.push(...checkField(field, min, deferCollectionLookup, 'min'));
@@ -72,6 +75,11 @@ export function checkParameterChoice(
   if (min !== undefined && max !== undefined && min > max) {
     problems.push({ path: 'max', message: 'must be at least the minimum' });
   }
+  if (values !== undefined) problems.push(...checkValues(parameter, choice));
+  /** Whether a value lies outside the business's limit: below or above its range, or not among its values. */
+  const outsideLimit = (value: number) => values !== undefined
+    ? !values.includes(value)
+    : (min !== undefined && value < min) || (max !== undefined && value > max);
   for (const [kind, value] of Object.entries(defaults ?? {})) {
     const path = `defaults.${kind}`;
     const module = kinds.find(module => module.key === kind);
@@ -80,26 +88,42 @@ export function checkParameterChoice(
 
     const fieldProblems = checkField(field, value, deferCollectionLookup, path);
     problems.push(...fieldProblems);
-    if (fieldProblems.length === 0 && ((min !== undefined && value < min) || (max !== undefined && value > max))) {
-      problems.push({ path, message: 'must be inside the business range' });
+    if (fieldProblems.length === 0 && outsideLimit(value)) {
+      problems.push({ path, message: values !== undefined ? 'must be one of the listed values' : 'must be inside the business range' });
     }
   }
-  // A range that leaves out what the platform would give a new piece must say what that piece gets instead.
-  const rangeProblems = problems.some(problem => problem.path === 'min' || problem.path === 'max');
+  // A limit that leaves out what the platform would give a new piece must say what that piece gets instead.
+  const limitProblems = problems.some(problem => problem.path === 'min' || problem.path === 'max' || problem.path.startsWith('values'));
   // Every piece a new one of the kind can start as (each kitchen unit) is checked; the first left out is named.
-  for (const module of rangeProblems ? [] : kinds) {
+  for (const module of limitProblems ? [] : kinds) {
     if (Object.hasOwn(defaults ?? {}, module.key)) continue;
     const outside = module.newDesigns().filter(piece => parameter.appliesTo(piece))
       .map(piece => parameter.saved(piece) ?? parameter.fallback(piece))
-      .find(value => (min !== undefined && value < min) || (max !== undefined && value > max));
+      .find(outsideLimit);
     if (outside !== undefined) {
       problems.push({
         path: `defaults.${module.key}`,
-        message: `needs a default: a new ${module.key} starts at ${outside} ${parameter.unit}, outside the business range`,
+        message: `needs a default: a new ${module.key} starts at ${outside} ${parameter.unit}, outside the business ${values !== undefined ? 'values' : 'range'}`,
       });
     }
   }
   return problems;
+}
+
+/** A list of allowed values: never beside a range, never on a value read at creation, at least one, each on the platform's
+ * range and step, rising. */
+function checkValues(parameter: Parameter, { min, max, values = [] }: ParameterChoice): FieldProblem[] {
+  if (min !== undefined || max !== undefined) return [{ path: 'values', message: 'a limit is a range (min, max) or a list (values), not both' }];
+  if (parameter.readAtCreation) return [{ path: 'values', message: 'a value read at creation takes a range' }];
+  if (!Array.isArray(values)) return [{ path: 'values', message: 'must be a list of numbers' }];
+  if (values.length === 0) return [{ path: 'values', message: 'needs at least one value' }];
+  const field = numberField(parameter);
+  return values.flatMap((value, i) => {
+    const path = `values[${i}]`, fieldProblems = checkField(field, value, deferCollectionLookup, path);
+    if (fieldProblems.length) return fieldProblems;
+    const before = values[i - 1];
+    return i > 0 && typeof before === 'number' && value <= before ? [{ path, message: 'must be above the value before it' }] : [];
+  });
 }
 
 export function checkCollectionShape(

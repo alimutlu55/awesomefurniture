@@ -45,6 +45,7 @@ function parameterChoiceSchema(kinds: readonly FurnitureModule[]) {
   return z.strictObject({
     min: z.number().optional(),
     max: z.number().optional(),
+    values: z.array(z.number()).optional(),
     defaults: optionalObject(kinds, module => module.key, () => z.number()).optional(),
   });
 }
