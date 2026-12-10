@@ -159,8 +159,9 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   board is its lower edge (`plinthOf` in `carcass.ts`; everything vertical starts from it), so its height is the whole
   visible height and its fittings fill it less 3.6 cm of boards.
 - Sinks and hobs are drawn on the worktop; the worktop is not cut out under them.
-- A sink or hob stands on the worktop under it when it is added, duplicated or moved (B52). When the run under it later
-  changes height (a plinth edit), it keeps its height until it is moved.
+- A sink or hob stands on the worktop under it when it is added, duplicated or moved (B52), and a plinth or worktop
+  thickness change on the unit under it carries it. Resizing that unit's height does not: a lower unit leaves the sink
+  above its worktop until the sink is moved (a taller one is refused while the sink stands on it).
 - Design specs (`#spec=`, the agent API) build wardrobes only.
 - Corner units and worktops that turn a corner are not modelled: each straight run has its own.
 

@@ -321,8 +321,10 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   overhang forward. Units with different overhangs split a run into two worktops, as unequal thicknesses do.
   `worktopThickness`'s fallback is `WORKTOP.thickness`. A sink or hob stands on the worktop under it
   (`worktopTopAt` in `kitchen/worktop-solids.ts`: the highest worktop span whose footprint holds its centre) when added,
-  duplicated (`placeNearKitchenRun`) and moved (`WorktopPiece`'s `aim`); off any worktop it keeps its height, and it
-  does not follow a later change of the run's height. The joinery sample studio sets 30 mm, so its 92 cm base units
+  duplicated (`placeNearKitchenRun`) and moved (`WorktopPiece`'s `aim` and `move`: onto a worktop at another height it
+  goes up first or down last, never through the slab); off any worktop it keeps its height. A plinth or worktop
+  thickness change on the unit under it carries it (`setKitchenConstruction`); resizing the unit's height does not
+  (`docs/furniture.md`, Known limits). The joinery sample studio sets 30 mm, so its 92 cm base units
   carry a worktop 61 deep whose top, at 96, is where a sink or hob stands.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open

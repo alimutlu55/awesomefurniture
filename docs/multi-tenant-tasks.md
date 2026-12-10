@@ -1529,10 +1529,15 @@ range follows the unit), and the worktop with the sink fix is one PR's worth on 
   `WORKTOP.thickness`. `WORKTOP` is classified `parameter: worktopOverhang`, `KITCHEN_CONSTRUCTION_MM` likewise; the
   `plannedConstants` baseline line is gone.
 - `worktopTopAt(poses, point)` in `kitchen/worktop-solids.ts`; `placeNearKitchenRun` seats an `on-worktop` cabinet at
-  each spot before `fits`; `WorktopPiece` overrides `aim`. Under joinery a sink or hob added with a drawer unit selected
-  stands at x 0, y 96; moved along the run, off it and back it stays at 96. A single move from beside a raised run at 90
-  onto its worktop stops at the run's end, lifted to 96 (the sweep cannot pass through the slab); the next move goes on.
-  A height typed for a sink standing over a worktop is seated back on it.
+  each spot before `fits`; `WorktopPiece` overrides `aim`, and `move` (review round 2) so that onto a worktop at another
+  height it rises first and moves across, or moves across and drops last, each leg through `resolveMove` with
+  `options.from`. Under joinery a sink or hob added with a drawer unit selected stands at x 0, y 96; moved along the run,
+  off it and back it stays at 96, and one move from beside the run at 90 puts it on the worktop at 96. In the public
+  app, with a drawer unit on a 12 cm plinth (top 94) beside a base unit (top 90), an 80 cm sink moves 94 → 90 at x 70
+  and back to 94 at x 0 in one move each; centred at x 60 it still reaches over the higher worktop, so it rests at 94.
+  A height typed for a sink standing over a worktop is seated back on it. A plinth or worktop-thickness change on the
+  unit under a sink carries it (`setKitchenConstruction`, as before B52); resizing that unit's height does not (a lower
+  unit leaves the sink above it: Known limits in `furniture.md`, tested).
 - joinery: `worktopOverhang { kitchen: 30 }` (61 deep). Tests: `worktop-overhang.test.ts` (public, mixed runs, saved
   file), `worktop-overhang-catalog.test.ts` (inline 30 mm), `worktop-overhang-joinery.test.ts`. The public range table
   gains `worktopOverhang` 0–60 on the twelve pieces with a worktop; golden, buildability and the hashes unchanged.
