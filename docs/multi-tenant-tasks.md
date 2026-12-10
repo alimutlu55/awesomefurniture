@@ -286,7 +286,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | In progress (worker `session_01AfDXVnZuMyww26KwQM2Dpr`) |
-| B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | — |
+| B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Handoff ready |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
@@ -1143,6 +1143,11 @@ material, and the carcass becomes 30 mm.
 - [ ] The public app is unchanged: goldens, baseline hashes.
 
 **Verify.** The board-finish and paint command tests, the stock-selection tests, `npm run typecheck`.
+
+**Handoff:** [docs/handoffs/B77-material-limits.md](handoffs/B77-material-limits.md) (written by the orchestrator at
+`d9735929`). One check in the application compares the piece before and after the choice and asks `limits.refusal`
+for each changed stock thickness, in place of swapping `rangeForParameter` inside the stock selection (decided by the
+orchestrator, 2026-12-10).
 
 ---
 
