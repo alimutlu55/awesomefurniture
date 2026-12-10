@@ -45,7 +45,7 @@ test('fitting heights · forty parameters, two per kind with an Add item menu th
       assert.equal(entry.unit, 'mm');
       assert.deepEqual(entry.levels, ['business', 'piece']);
       assert.equal(entry.field, false);
-      assert.equal(entry.group, 'boards');
+      assert.equal(entry.group, 'fittingHeights');
     }
     assert.equal(parameter(min).label, `${def.name}: lowest height`);
     assert.equal(parameter(max).label, `${def.name}: highest height`);

@@ -45,6 +45,9 @@ const registryStart = (kind: SizeKind, axis: SizeAxis) =>
   kind.preset ? piecePreset(kind.preset)!.size[axis] : kind.unit ? kitchenUnit(kind.unit)[axis] : createInitialDesign()[axis];
 const kindOfUnit = (unit: string) => SIZE_KINDS.find(kind => kind.unit === unit);
 
+/** Every starting value is in one group of a business's form. */
+const GROUP = 'startingSizes';
+
 function startingSizeParameter<const Kind extends SizeKindKey, const Axis extends SizeAxis>(kind: SizeKind<Kind>, axis: Axis) {
   const key = startingSizeKey(kind.key, axis), appliesTo = appliesToKind(kind), fallback = Math.round(registryStart(kind, axis) * 10);
   const assign = (design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
@@ -54,7 +57,7 @@ function startingSizeParameter<const Kind extends SizeKindKey, const Axis extend
     return started;
   };
   return defineParameter({
-    key, unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: 'boards', field: false,
+    key, unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: GROUP, field: false,
     label: `${kind.name}: default ${AXIS_LABEL[axis]}`,
     saved: () => undefined, fallback: () => fallback, assign, appliesTo,
   });
@@ -63,7 +66,7 @@ function startingSizeParameter<const Kind extends SizeKindKey, const Axis extend
 function presetSizeParameter(preset: SizedPreset, kind: SizeKind, axis: PresetAxis) {
   const own = (preset.size as { readonly w?: number; readonly h?: number })[axis]!;
   return defineParameter({
-    key: presetSizeKey(preset, axis), unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: 'boards', field: false,
+    key: presetSizeKey(preset, axis), unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: GROUP, field: false,
     readAtCreation: true, label: `${preset.name}: ${AXIS_LABEL[axis]}`,
     saved: () => undefined, fallback: () => Math.round(own * 10), appliesTo: appliesToKind(kind),
   });
@@ -74,7 +77,7 @@ const ELEVATION_PLATFORM = { min: 1000, max: 2000, step: 1 } as const;
 function elevationParameter(kind: SizeKind) {
   const elevation = Math.round(kitchenUnit(kind.unit).elevation * 10);
   return defineParameter({
-    key: elevationKey(kind), unit: 'mm', platform: ELEVATION_PLATFORM, levels: ['business'], group: 'boards', field: false,
+    key: elevationKey(kind), unit: 'mm', platform: ELEVATION_PLATFORM, levels: ['business'], group: GROUP, field: false,
     readAtCreation: true, label: `${kind.name}: height above the floor`,
     saved: () => undefined, fallback: () => elevation, appliesTo: appliesToKind(kind),
   });

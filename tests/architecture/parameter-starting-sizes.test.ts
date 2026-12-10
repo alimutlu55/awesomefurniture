@@ -24,7 +24,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 /** B51: starting sizes stamped on a new piece, presets' own sizes and the wall unit's height read at creation. */
 
 const readAtCreation: ParameterDefinition<'probeAtCreation'> = {
-  key: 'probeAtCreation', unit: 'mm', platform: { min: 100, max: 200, step: 1 }, levels: ['business'], group: 'boards',
+  key: 'probeAtCreation', unit: 'mm', platform: { min: 100, max: 200, step: 1 }, levels: ['business'], group: 'startingSizes',
   label: 'Probe', field: false, readAtCreation: true, saved: () => undefined, fallback: () => 150, appliesTo: () => true,
 };
 
@@ -69,7 +69,7 @@ test('starting sizes · thirty-five parameters: twenty-four starting sizes, ten 
     assert.equal(p.unit, 'mm', p.key);
     assert.equal(p.platform.step, 1, p.key);
     assert.deepEqual(p.levels, ['business'], p.key);
-    assert.equal(p.group, 'boards', p.key);
+    assert.equal(p.group, 'startingSizes', p.key);
     assert.equal(p.field, false, p.key);
     assert.equal(p.saved(wardrobe), undefined, p.key);
     assert.equal(typeof p.assign, p.readAtCreation ? 'undefined' : 'function', p.key);

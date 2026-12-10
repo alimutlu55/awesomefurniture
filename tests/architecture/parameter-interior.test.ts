@@ -47,7 +47,7 @@ test('interior · the platform ranges, every one a saved setting in mm without a
     const p = parameter(key);
     assert.equal(p.unit, 'mm', key);
     assert.equal(p.field, false, key);
-    assert.equal(p.group, 'boards', key);
+    assert.equal(p.group, 'interior', key);
     assert.deepEqual(p.levels, ['business', 'piece'], key);
   }
   assert.deepEqual(RAIL_KEYS.map(key => pieceConstruction(wardrobe)[key]), [60, 530]);

@@ -67,7 +67,7 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
     return { ...structuredClone(design), construction };
   };
   return defineParameter({
-    key, unit: 'mm', platform, levels: ['business', 'piece'], group: 'boards', field: false,
+    key, unit: 'mm', platform, levels: ['business', 'piece'], group: 'sizeLimits', field: false,
     label: `${kind.name}: ${SIDE_LABEL[axis][side]}`,
     ...(side === 'min' ? { atMost: keyOf(kind.key, 'max', axis) } : {}),
     saved: design => appliesTo(design) ? savedSizeLimitMm(design, axis, side) : undefined,

@@ -57,7 +57,7 @@ function heightParameter<const Kind extends HeightSetKind, const Side extends He
     return { ...structuredClone(design), construction };
   };
   return defineParameter({
-    key, unit: 'mm', platform, levels: ['business', 'piece'], group: 'boards', field: false,
+    key, unit: 'mm', platform, levels: ['business', 'piece'], group: 'fittingHeights', field: false,
     label: `${def.name}: ${SIDE_LABEL[side]}`,
     ...(side === 'min' ? { atMost: `${kind}${SIDE_KEY.max}` } : {}),
     ...(def.formerKeys?.length ? { formerKeys: def.formerKeys.map(former => `${former}${SIDE_KEY[side]}`) } : {}),

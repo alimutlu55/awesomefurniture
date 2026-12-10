@@ -3,6 +3,7 @@ import type { BoardDecorSKU } from '../materials/decor-types';
 import type { BoardStockRole } from '../make/make-construction';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { ParameterUnit } from './parameter-units';
+import type { ParameterGroupKey } from './parameter-groups';
 
 /** Where a value may be set: a business's default, one piece, one part (a shelf or divider). */
 export type ParameterLevel = 'business' | 'piece' | 'part';
@@ -47,7 +48,8 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly atMost?: string;
   /** Whether the setting exists for this piece. Ask the unit, the module or a trait, never a list of kinds. */
   readonly appliesTo: (design: ParameterDesign) => boolean;
-  readonly group: 'kitchen' | 'boards';
+  /** The section of a business's form it sits in (`parameter-groups.ts`). */
+  readonly group: ParameterGroupKey;
   /** The editor field's label, word for word. */
   readonly label: string;
   /** False for a saved setting that has no editor field. */

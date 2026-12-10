@@ -62,7 +62,7 @@ test('size limits · forty-eight parameters, six per size kind, in kind, axis, s
     assert.equal(p.unit, 'mm', p.key);
     assert.equal(p.platform.step, 1, p.key);
     assert.deepEqual(p.levels, ['business', 'piece'], p.key);
-    assert.equal(p.group, 'boards', p.key);
+    assert.equal(p.group, 'sizeLimits', p.key);
     assert.equal(p.field, false, p.key);
   }
   assert.equal(parameter('wardrobeMaxWidth').label, 'Wardrobe: widest width');

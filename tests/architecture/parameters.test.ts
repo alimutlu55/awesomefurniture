@@ -88,8 +88,8 @@ test('parameters · every entry is sound', () => {
   }
   // B11 made plinthHeight shared by every floor-standing piece, and B13 frontThickness every piece with fronts; a wardrobe
   // has no other kitchen setting.
-  assert.deepEqual(PARAMETERS.filter(p => applies(createEditorState(), p.key) && p.group === 'kitchen').map(p => p.key), ['plinthHeight', 'frontThickness'],
-    'a wardrobe has no kitchen settings but its plinth and fronts');
+  assert.deepEqual(PARAMETERS.filter(p => applies(createEditorState(), p.key) && p.field && p.measure === 'length').map(p => p.key), ['plinthHeight', 'frontThickness'],
+    'of the kitchen Size panel\'s fields, a wardrobe has only its plinth and fronts');
 });
 
 test('parameters · millimetres convert both ways', () => {
@@ -197,7 +197,7 @@ test('saved designs · old values open as before: below the minimum is raised, a
 
 test('a new parameter costs one declaration: a field, a range, a value, a place in the piece and a saved-file rule', () => {
   const wallGap = defineParameter({
-    key: 'wallGap', unit: 'mm', platform: { min: 2, max: 10, step: 1 }, levels: ['piece'], group: 'boards', label: 'Gap to the wall',
+    key: 'wallGap', unit: 'mm', platform: { min: 2, max: 10, step: 1 }, levels: ['piece'], group: 'carcass', label: 'Gap to the wall',
     saved: d => (d as EditorDesign & { wallGapMm?: number }).wallGapMm,
     fallback: () => 4,
     range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, d.w / 10) }),

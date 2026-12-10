@@ -20,7 +20,7 @@ const STOCK_FIELDS = [
 const stockParameter = <const Key extends typeof STOCK_FIELDS[number][0]>(
   key: Key, field: keyof typeof STOCK_CONSTRUCTION_MM, axis: keyof StockSheetSize, label: string,
 ) => defineParameter({
-  key, unit: 'mm', platform: STOCK_CONSTRUCTION_MM[field], levels: ['business', 'piece'], group: 'boards', label, field: false,
+  key, unit: 'mm', platform: STOCK_CONSTRUCTION_MM[field], levels: ['business', 'piece'], group: 'stockSheet', label, field: false,
   saved: savedField(field, hasSheetParts),
   fallback: () => PLATFORM_SHEET[axis],
   assign: saveField(field, hasSheetParts),

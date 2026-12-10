@@ -21,7 +21,7 @@ import { BACK_CONSTRUCTION_MM, constructionOf } from './make-construction';
  * follows the carcass, as before, and may be thicker than a nail allows (wardrobeBackThickness still reads it). */
 export const BACK_THICKNESS = defineParameter({
   key: 'backThickness', unit: 'mm', platform: BACK_CONSTRUCTION_MM.backThicknessMm, levels: ['business', 'piece'],
-  group: 'boards', label: 'Back thickness', field: false, boards: ['back'], stock: 'back',
+  group: 'backs', label: 'Back thickness', field: false, boards: ['back'], stock: 'back',
   saved: savedBackThicknessMm,
   fallback: () => DEFAULT_BACK_MM,
   assign: (design, backThicknessMm, context?: ParameterAssignContext) => {
@@ -51,7 +51,7 @@ export const BACK_THICKNESS = defineParameter({
  * pieces too and takes effect once the back is grooved. B58 moves it into the grooved method, keeping the key (D10). */
 export const BACK_GROOVE_LIP = defineParameter({
   key: 'backGrooveLip', unit: 'mm', platform: BACK_CONSTRUCTION_MM.backLipMm, levels: ['business', 'piece'],
-  group: 'boards', label: 'Back groove lip', field: false,
+  group: 'backs', label: 'Back groove lip', field: false,
   saved: savedField('backLipMm', hasCarcass),
   fallback: () => DEFAULT_BACK_LIP_MM,
   assign: saveField('backLipMm', hasCarcass),
@@ -61,7 +61,7 @@ export const BACK_GROOVE_LIP = defineParameter({
 /** How far the base, and partitions no hinged or glass door bears on, stop behind the front. */
 export const PARTITION_SETBACK_PARAMETER = defineParameter({
   key: 'partitionSetback', unit: 'mm', platform: BACK_CONSTRUCTION_MM.partitionSetbackMm, levels: ['business', 'piece'],
-  group: 'boards', label: 'Partition setback', field: false,
+  group: 'backs', label: 'Partition setback', field: false,
   saved: savedField('partitionSetbackMm', hasCarcass),
   fallback: () => DEFAULT_PARTITION_SETBACK_MM,
   assign: saveField('partitionSetbackMm', hasCarcass),
@@ -71,7 +71,7 @@ export const PARTITION_SETBACK_PARAMETER = defineParameter({
 /** How far shelves and fitting boards stop behind the front. Kitchen shelves have their own insets (kitchen-shelves.ts). */
 export const FITTING_SETBACK_PARAMETER = defineParameter({
   key: 'fittingSetback', unit: 'mm', platform: BACK_CONSTRUCTION_MM.fittingSetbackMm, levels: ['business', 'piece'],
-  group: 'boards', label: 'Fitting setback', field: false,
+  group: 'backs', label: 'Fitting setback', field: false,
   saved: savedField('fittingSetbackMm', hasCarcass),
   fallback: () => DEFAULT_FITTING_SETBACK_MM,
   assign: (design, mm) => isKitchen(design) ? null : saveField('fittingSetbackMm', hasCarcass)(design, mm),
