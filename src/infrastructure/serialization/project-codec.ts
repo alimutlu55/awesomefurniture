@@ -21,7 +21,9 @@ import { BACK_FIXINGS, BOARD_STOCK_ROLES, JOINT_SYSTEMS } from '../../domain/mak
 import { horizontalDividerUnderside, plinthOf, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import type { Needs } from '../../domain/wardrobe/possessions';
 import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
-import { FITTING_KINDS } from '../../domain/wardrobe/fittings';
+import { FITTING_KINDS, HEIGHT_SET_KINDS, fittingHeightPlatformMm } from '../../domain/wardrobe/fittings';
+import { fittingHeightKeys } from '../../domain/make/fitting-size-parameters';
+import type { FittingHeightsMm } from '../../domain/make/make-construction';
 import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 import { frontsSchemaFor } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
@@ -52,6 +54,13 @@ const needsSchema = z.strictObject(Object.fromEntries(POSSESSIONS.map(p => [p.ke
  * set" (the usual 4 cm), and stays so. */
 const construction = (key: ParameterKey) => parameterSchema(parameter(key));
 /** One length inside a piece: no longer than the largest piece. */
+/** Each fitting kind's saved heights (B50), generated from the kinds with height settings: each side as its parameter
+ * accepts it, the lowest no higher than the highest (a missing side reads the entry's). */
+const fittingHeightsMm = z.strictObject(Object.fromEntries(HEIGHT_SET_KINDS.map(kind => {
+  const keys = fittingHeightKeys(kind), platform = fittingHeightPlatformMm(kind);
+  return [kind, z.strictObject({ min: construction(keys.min), max: construction(keys.max) })
+    .refine(h => (h.min ?? platform.min) <= (h.max ?? platform.max), 'The lowest height may not be above the highest.').optional()];
+}))) as unknown as z.ZodType<FittingHeightsMm>;
 const pieceLength = (axis: 'w' | 'h') => finite.max(PIECE_ENVELOPE[axis][1]);
 const reach = finite.min(MIN_REACH).max(MAX_REACH);
 const name = z.string().trim().min(1).max(120);
@@ -141,7 +150,7 @@ function buildWardrobeSchema(known: KnownItems) {
       innerFrontSideGapMm: construction('innerFrontSideGap'), handleHeightMm: construction('handleHeight'),
       railDropMm: construction('railDrop'), minHangingDepthMm: construction('minHangingDepth'),
       kitchenShelfBackGapMm: construction('kitchenShelfBackGap'), kitchenShelfFrontInsetMm: construction('kitchenShelfFrontInset'),
-      kitchenShelfSideGapMm: construction('kitchenShelfSideGap'),
+      kitchenShelfSideGapMm: construction('kitchenShelfSideGap'), fittingHeightsMm: fittingHeightsMm.optional(),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional() }).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'),

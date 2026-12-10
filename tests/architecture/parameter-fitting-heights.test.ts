@@ -1,0 +1,199 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { migrateBusinessProfile } from '../../src/infrastructure/serialization/business-profile-migrations';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import { parameterRegistry, type ParameterAssignRejectReason } from '../../src/domain/construction/parameter-registry';
+import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/domain/construction/parameters';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { FITTING_HEIGHT_PARAMETERS, fittingHeightKeys, fittingHeightParameters } from '../../src/domain/make/fitting-size-parameters';
+import { constructionOf } from '../../src/domain/make/make-construction';
+import { createProject } from '../../src/domain/project/project';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
+import {
+  FITTINGS, HEIGHT_SET_KINDS, fitting, hasTrait, type FittingDef, type HeightSetKind,
+} from '../../src/domain/wardrobe/fittings';
+import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { editorState, parameterDesigns } from '../fixtures/parameter-designs';
+
+const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Heights'),
+  { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
+const withHeights = (d: EditorDesign, heights: Record<string, { min?: number; max?: number }>): EditorDesign =>
+  ({ ...d, construction: { ...d.construction, fittingHeightsMm: heights } } as EditorDesign);
+const keysOf = (kind: HeightSetKind) => fittingHeightKeys(kind) as { min: ParameterKey; max: ParameterKey };
+
+test('fitting heights · forty parameters, two per kind with an Add item menu that is not an appliance', () => {
+  const kinds = (FITTINGS as readonly FittingDef[]).filter(f => f.menu && !f.traits.includes('appliance')).map(f => f.key);
+  assert.deepEqual(HEIGHT_SET_KINDS, kinds);
+  assert.equal(HEIGHT_SET_KINDS.length, 20);
+  assert.ok(!HEIGHT_SET_KINDS.includes('void' as never));
+  assert.ok(HEIGHT_SET_KINDS.every(kind => !hasTrait(kind, 'appliance')));
+  assert.equal(FITTING_HEIGHT_PARAMETERS.length, 40);
+  assert.deepEqual(FITTING_HEIGHT_PARAMETERS.map(p => p.key), HEIGHT_SET_KINDS.flatMap(k => [`${k}MinHeight`, `${k}MaxHeight`]));
+  // Registered last, lowest before highest, so a stamp that takes them in order always meets a valid pair.
+  assert.deepEqual(PARAMETERS.slice(-40).map(p => p.key), FITTING_HEIGHT_PARAMETERS.map(p => p.key));
+  for (const kind of HEIGHT_SET_KINDS) {
+    const def = fitting(kind)!, { min, max } = keysOf(kind);
+    for (const key of [min, max]) {
+      const entry = parameter(key);
+      assert.deepEqual(entry.platform, { min: def.min * 10, max: def.max * 10, step: 5 }, key);
+      assert.equal(entry.unit, 'mm');
+      assert.deepEqual(entry.levels, ['business', 'piece']);
+      assert.equal(entry.field, false);
+      assert.equal(entry.group, 'boards');
+    }
+    assert.equal(parameter(min).label, `${def.name}: lowest height`);
+    assert.equal(parameter(max).label, `${def.name}: highest height`);
+    assert.equal(parameter(min).atMost, max);
+    assert.equal(parameter(max).atMost, undefined);
+  }
+  // A new entry with a menu brings its two (FITTINGS is a constant, so the generator is run on a copy of an entry).
+  const [low, high] = fittingHeightParameters({ ...fitting('drawer')!, key: 'drawer', min: 12, max: 40 } as FittingDef & { key: 'drawer' });
+  assert.deepEqual([low.key, high.key, low.platform, high.platform], ['drawerMinHeight', 'drawerMaxHeight',
+    { min: 120, max: 400, step: 5 }, { min: 120, max: 400, step: 5 }]);
+});
+
+test('fitting heights · the registry and the leaf agree on every parameter design', () => {
+  for (const [name, design] of Object.entries(parameterDesigns())) {
+    for (const kind of HEIGHT_SET_KINDS) {
+      const { min, max } = keysOf(kind);
+      const applies = parameter(min).appliesTo(design);
+      assert.equal(parameter(max).appliesTo(design), applies);
+      const leaf = fittingHeightsOf(design, kind);
+      assert.deepEqual(leaf, { min: fitting(kind)!.min, max: fitting(kind)!.max }, `${name} ${kind}`);
+      if (applies) assert.deepEqual([param(design, min) / 10, param(design, max) / 10], [leaf.min, leaf.max], `${name} ${kind}`);
+    }
+  }
+  const wardrobe = withHeights(createInitialDesign(), { drawer: { min: 180, max: 250 } });
+  assert.deepEqual(fittingHeightsOf(wardrobe, 'drawer'), { min: 18, max: 25 });
+  assert.equal(param(wardrobe, 'drawerMinHeight'), 180);
+  assert.equal(param(wardrobe, 'drawerMaxHeight'), 250);
+  // A kind without height settings always reads its entry.
+  assert.deepEqual(fittingHeightsOf(withHeights(wardrobe, { oven: { min: 590 } }), 'oven'), { min: 58, max: 60 });
+  // Kitchen heights belong to kitchen units, wardrobe heights to wardrobes and storage pieces.
+  const base = createKitchenDesign('base');
+  assert.ok(parameter('cutleryMinHeight').appliesTo(base) && !parameter('cutleryMinHeight').appliesTo(createInitialDesign()));
+  assert.ok(parameter('drawerMinHeight').appliesTo(createInitialDesign()) && !parameter('drawerMinHeight').appliesTo(base));
+  assert.ok(parameter('flapMaxHeight').appliesTo(base), 'per product, not per kitchen unit');
+});
+
+test('fitting heights · each range at the defaults is the platform, and narrows with its partner', () => {
+  for (const [, design] of Object.entries(parameterDesigns())) {
+    for (const entry of FITTING_HEIGHT_PARAMETERS.filter(e => e.appliesTo(design))) {
+      assert.deepEqual(parameterRange(design, entry.key), { min: entry.platform.min, max: entry.platform.max }, entry.key);
+    }
+  }
+  const narrowed = withHeights(createInitialDesign(), { drawer: { max: 250 } });
+  assert.deepEqual(parameterRange(narrowed, 'drawerMinHeight'), { min: 150, max: 250 });
+  assert.deepEqual(parameterRange(withHeights(createInitialDesign(), { drawer: { min: 180 } }), 'drawerMaxHeight'), { min: 180, max: 300 });
+});
+
+test('fitting heights · the saved record round-trips in FITTINGS order and refuses a reversed pair or an unknown kind', () => {
+  const design = withHeights(createInitialDesign(), { long: { max: 1900 }, drawer: { max: 250, min: 180 } });
+  assert.deepEqual(JSON.stringify(constructionOf(design).fittingHeightsMm), '{"drawer":{"min":180,"max":250},"long":{"max":1900}}');
+  const text = serializeProject(documentOf({ ...design, construction: constructionOf(design) }));
+  assert.equal(serializeProject(deserializeProject(text)), text);
+  assert.equal(JSON.stringify(JSON.parse(text).wardrobes[0].construction.fittingHeightsMm), '{"drawer":{"min":180,"max":250},"long":{"max":1900}}');
+  // A file written in another order opens in FITTINGS order, min before max.
+  const reordered = JSON.parse(text);
+  reordered.wardrobes[0].construction.fittingHeightsMm = { long: { max: 1900 }, drawer: { max: 250, min: 180 } };
+  assert.equal(serializeProject(deserializeProject(JSON.stringify(reordered))), text);
+  const plain = serializeProject(documentOf(createInitialDesign()));
+  assert.ok(!plain.includes('fittingHeightsMm'));
+  assert.equal(serializeProject(deserializeProject(plain)), plain);
+  const edit = (heights: unknown) => {
+    const doc = JSON.parse(text);
+    doc.wardrobes[0].construction.fittingHeightsMm = heights;
+    return doc;
+  };
+  assert.doesNotThrow(() => parseProject(edit({ cutlery: { min: 120 } })));
+  assert.throws(() => parseProject(edit({ drawer: { min: 300, max: 200 } })));
+  assert.throws(() => parseProject(edit({ drawer: { min: 310 } })), 'outside the platform');
+  assert.throws(() => parseProject(edit({ drawer: { min: 152 } })), 'off the 5 mm step');
+  assert.throws(() => parseProject(edit({ oven: { min: 580 } })), 'an appliance');
+  assert.throws(() => parseProject(edit({ void: { min: 100 } })), 'free space');
+  assert.throws(() => parseProject(edit({ chest: { min: 200 } })), 'an unknown kind');
+  assert.throws(() => parseProject(edit({ drawer: { least: 200 } })), 'an unknown side');
+  // The domain keeps only what the codec accepts, and never writes into the record it was given.
+  const given = { drawer: { min: 300, max: 200 }, shelf: { min: 200 } };
+  assert.deepEqual(constructionOf({ construction: { fittingHeightsMm: given } as never }).fittingHeightsMm, { shelf: { min: 200 } });
+  assert.deepEqual(given, { drawer: { min: 300, max: 200 }, shelf: { min: 200 } });
+  assert.equal(constructionOf({ construction: { fittingHeightsMm: { drawer: { min: 300, max: 200 } } } as never }).fittingHeightsMm, undefined);
+});
+
+test('fitting heights · assign refuses outside the range and on an item that would not fit', () => {
+  const wardrobe: EditorDesign = { ...createInitialDesign(), n: 2, secs: [[{ k: 'drawer', h: 22 }], [], [], [], [], []] } as EditorDesign;
+  const before = structuredClone(wardrobe);
+  const run = (key: ParameterKey, d: EditorDesign, value: number) => {
+    let reason: ParameterAssignRejectReason | undefined, message = '';
+    const updated = parameter(key).assign!(d, value, { onReject: (r, m) => { reason = r; message = m; } });
+    return { updated, reason, message };
+  };
+  const set = run('drawerMinHeight', wardrobe, 180);
+  assert.ok(set.updated);
+  assert.deepEqual(set.updated.construction?.fittingHeightsMm, { drawer: { min: 180 } });
+  assert.deepEqual(wardrobe, before);
+  const both = run('drawerMaxHeight', set.updated, 250).updated!;
+  assert.deepEqual(both.construction?.fittingHeightsMm, { drawer: { min: 180, max: 250 } });
+  assert.deepEqual(run('drawerMinHeight', both, 260), { updated: null, reason: 'outside-range', message: 'drawerMinHeight 260 mm is outside 150–250 mm' });
+  assert.equal(run('drawerMaxHeight', wardrobe, 140).reason, 'outside-range');
+  const tooLow = run('drawerMaxHeight', wardrobe, 200);
+  assert.equal(tooLow.updated, null);
+  assert.equal(tooLow.reason, 'does-not-fit');
+  assert.match(tooLow.message, /drawer of 22 cm/);
+  assert.equal(run('drawerMinHeight', wardrobe, 225).reason, 'does-not-fit');
+  assert.ok(run('drawerMinHeight', wardrobe, 220).updated, 'an item at the new limit fits');
+  // The new base unit's 74.4 cm cupboard under a 60 cm highest height.
+  assert.equal(run('cupboardMaxHeight', createKitchenDesign('base'), 600).reason, 'does-not-fit');
+  assert.equal(run('cutleryMinHeight', createInitialDesign(), 120).updated, null, 'a kitchen height on a wardrobe');
+});
+
+test('fitting heights · a business pair whose lowest is above its highest is refused, naming both', () => {
+  const resolve = (parameters: Record<string, unknown>) => resolveCatalog({ schemaVersion: 1, parameters } as never, { business: 'probe' });
+  const defaults = resolve({ drawerMinHeight: { defaults: { wardrobe: 280 } }, drawerMaxHeight: { defaults: { wardrobe: 200 } } });
+  assert.ok(!defaults.ok);
+  assert.ok(defaults.problems.some(p => p.path.includes('drawerMinHeight') && p.message.includes('drawerMaxHeight')), JSON.stringify(defaults.problems));
+  const ranges = resolve({ drawerMinHeight: { min: 260 }, drawerMaxHeight: { max: 250 } });
+  assert.ok(!ranges.ok);
+  assert.ok(ranges.problems.some(p => p.path.includes('drawerMinHeight.min') && p.message.includes('drawerMaxHeight')), JSON.stringify(ranges.problems));
+  const fine = resolve({ drawerMinHeight: { defaults: { wardrobe: 180 } }, drawerMaxHeight: { defaults: { wardrobe: 250 } } });
+  assert.ok(fine.ok, JSON.stringify(!fine.ok && fine.problems));
+  assert.ok(resolve({ drawerMinHeight: { defaults: { wardrobe: 250 } }, drawerMaxHeight: { defaults: { wardrobe: 250 } } }).ok);
+});
+
+test('fitting heights · stamping takes the lowest before the highest and reports a height an item does not fit', () => {
+  const resolve = (parameters: Record<string, unknown>) => {
+    const result = resolveCatalog({ schemaVersion: 1, parameters } as never, { business: 'probe' });
+    assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
+    return result.catalog;
+  };
+  // 280 then 290: in the other order the highest (290) would be checked against the entry's lowest and the lowest (280)
+  // against 290, which also passes; a pair above the entry's default always stamps both when the lowest goes first.
+  for (const [min, max] of [[280, 290], [150, 160], [180, 250], [200, 200]] as const) {
+    const catalog = resolve({ drawerMinHeight: { defaults: { wardrobe: min } }, drawerMaxHeight: { defaults: { wardrobe: max } } });
+    const { design, skipped } = stampNewPiece(createInitialDesign(), catalog);
+    assert.deepEqual(skipped, [], `${min}–${max}`);
+    assert.deepEqual(design.construction?.fittingHeightsMm, { drawer: { min, max } });
+  }
+  const index = (key: string) => PARAMETERS.findIndex(p => p.key === key);
+  for (const kind of HEIGHT_SET_KINDS) assert.ok(index(`${kind}MinHeight`) < index(`${kind}MaxHeight`), kind);
+  const cupboard = resolve({ cupboardMaxHeight: { defaults: { kitchen: 600 } } });
+  const stamped = stampNewPiece(createKitchenDesign('base'), cupboard);
+  assert.deepEqual(stamped.skipped, [{ key: 'cupboardMaxHeight', value: 600, reason: 'does-not-fit' }]);
+  assert.equal(stamped.design.construction?.fittingHeightsMm, undefined);
+});
+
+test('fitting heights · a renamed fitting keeps its former keys on its generated parameters', () => {
+  const renamed = fittingHeightParameters({ ...fitting('drawer')!, key: 'drawer', formerKeys: ['chest'] } as FittingDef & { key: 'drawer' });
+  assert.deepEqual(renamed.map(p => p.formerKeys), [['chestMinHeight'], ['chestMaxHeight']]);
+  assert.deepEqual(FITTING_HEIGHT_PARAMETERS.filter(p => p.formerKeys).map(p => p.key), []);
+  const registries = { parameters: parameterRegistry(renamed).PARAMETERS };
+  const migrated = migrateBusinessProfile({ schemaVersion: 1, parameters: { chestMinHeight: { defaults: { wardrobe: 180 } } } }, { registries });
+  assert.ok(migrated.ok);
+  assert.deepEqual(migrated.value, { schemaVersion: 1, parameters: { drawerMinHeight: { defaults: { wardrobe: 180 } } } });
+  assert.throws(() => parameterRegistry([...renamed, ...fittingHeightParameters({ ...fitting('shelf')!, key: 'shelf', formerKeys: ['chest'] } as FittingDef & { key: 'shelf' })]),
+    /former key "chestMinHeight"/);
+});

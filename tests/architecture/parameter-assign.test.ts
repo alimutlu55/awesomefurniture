@@ -5,8 +5,10 @@ import { PARAMETERS, param, parameterRange } from '../../src/domain/construction
 import { fitPanelThickness } from '../../src/domain/make/panel-thickness';
 import { shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
 
 const entries = PARAMETERS.filter(entry => entry.levels.includes('business'));
+const generatedHeights = new Set<string>(FITTING_HEIGHT_PARAMETERS.map(entry => entry.key));
 
 test('the business level requires an assignment', () => {
   for (const entry of entries) {
@@ -25,7 +27,11 @@ test('business parameters round-trip across each applicable new piece without mu
       const middle = Number((Math.round((min + max) / (2 * step)) * step).toFixed(6));
       for (const value of [min, middle, max]) {
         const label = `${module.key} ${entry.key} = ${value}`;
-        const updated = entry.assign!(design, value);
+        let reason: string | undefined;
+        const updated = entry.assign!(design, value, { onReject: r => { reason = r; } });
+        // A fitting height (B50) that would leave an item of its kind in the new piece outside it is refused, not ranged
+        // (the base unit's 74.4 cm cupboard under a 122.5 cm lowest height).
+        if (!updated && reason === 'does-not-fit' && generatedHeights.has(entry.key)) continue;
         assert.ok(updated, label);
         assert.notStrictEqual(updated, design, label);
         assert.equal(param(updated, entry.key), value, label);

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { parameterRegistry } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, param, parameter, parameterRange } from '../../src/domain/construction/parameters';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
 import { CONFIRMAT_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { wardrobe } from './rule-fixtures';
@@ -13,10 +14,13 @@ const pieces = [
   ...Object.entries(parameterDesigns()).filter(([name]) => name.startsWith('unit:') || name.includes('-preset:')),
 ] as const;
 
+const generated = new Set<string>(FITTING_HEIGHT_PARAMETERS.map(entry => entry.key));
+
 test('the public range table narrows the old ranges and includes every new piece value', () => {
   const legacy = JSON.parse(readFileSync('tests/fixtures/parameter-baseline.json', 'utf8'));
   const table = Object.fromEntries(pieces.map(([name, design]) => [
-    name, Object.fromEntries(PARAMETERS.filter(entry => entry.appliesTo(design)).map(entry => {
+    // B50's generated fitting heights are the entries' own limits (parameter-fitting-heights.test.ts checks them).
+    name, Object.fromEntries(PARAMETERS.filter(entry => entry.appliesTo(design) && !generated.has(entry.key)).map(entry => {
       const { key } = entry;
       // B11 gave wardrobes and storage pieces a plinth height, and B13 a front thickness: their legacy entry was never a
       // range they had.

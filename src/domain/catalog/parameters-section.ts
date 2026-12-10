@@ -19,9 +19,35 @@ export interface ResolvedParameters<Keys extends string = string> {
   get<const Key extends Keys>(key: Key): ResolvedParameter<Key>;
 }
 
+/** A parameter that may not exceed another (`atMost`, a lowest height under its highest): its defaults for the same kind
+ * of furniture and its range's minimum may not lie above the partner's. */
+function checkPairs(choices: ParameterChoices, parameters: readonly Parameter[]) {
+  return parameters.flatMap(({ key, atMost }) => {
+    const choice = atMost && Object.hasOwn(choices, key) ? choices[key] : undefined;
+    const partner = atMost && Object.hasOwn(choices, atMost) ? choices[atMost] : undefined;
+    if (!atMost || !isProfileRecord(choice) || !isProfileRecord(partner)) return [];
+    const above = (low: unknown, high: unknown) => typeof low === 'number' && typeof high === 'number' && low > high;
+    const defaults = isProfileRecord(choice.defaults) ? choice.defaults : {};
+    const partnerDefaults = isProfileRecord(partner.defaults) ? partner.defaults : {};
+    return [
+      ...Object.keys(defaults).filter(kind => above(defaults[kind], partnerDefaults[kind])).map(kind => ({
+        path: `${key}.defaults.${kind}`,
+        message: `${defaults[kind]} is above ${atMost}'s default ${partnerDefaults[kind]}: ${key} may not exceed ${atMost}`,
+      })),
+      ...above(choice.min, partner.max) ? [{
+        path: `${key}.min`, message: `${choice.min} is above ${atMost}'s maximum ${partner.max}: ${key} may not exceed ${atMost}`,
+      }] : [],
+    ];
+  });
+}
+
 export function checkParameters(choices: ParameterChoices, { registries }: ProfileSectionContext) {
   if (!isProfileRecord(choices)) return [objectProblem()];
   const parameters = businessParameters(registries.parameters);
+  return [...checkEach(choices, parameters, registries), ...checkPairs(choices, parameters)];
+}
+
+function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], registries: ProfileSectionContext['registries']) {
   return Object.entries(choices).flatMap(([key, choice]) => {
     const parameter = parameters.find(parameter => parameter.key === key);
     if (!parameter) return [{ path: key, message: 'unknown key' }];

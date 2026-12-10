@@ -8,6 +8,7 @@ import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
 import { collection, COLLECTIONS } from '../../src/domain/catalog/collections';
 import { defineParameter } from '../../src/domain/construction/parameter-registry';
 import { parameter } from '../../src/domain/construction/parameters';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { APP_LANGUAGES } from '../../src/domain/language/app-languages';
 import {
@@ -22,6 +23,7 @@ test('business defaults belong to workshop standards that apply to a new piece',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
+    ...FITTING_HEIGHT_PARAMETERS.map(parameter => parameter.key),
   ]);
   const newPieces = FURNITURE.map(module => module.newDesign());
   for (const parameter of parameters) {

@@ -259,11 +259,15 @@ export const KITCHEN_MENU_KINDS = menuOrder('kitchen');
 /** Whether a workshop chooses a fitting kind's lowest and highest height (B50): a kind someone adds from Add item, other
  * than an appliance, whose heights come from its model. Free space keeps its entry's heights. */
 export const hasHeightSettings = (kind: string | undefined): boolean => !!fitting(kind)?.menu && !hasTrait(kind, 'appliance');
+type MenuFitting = Extract<typeof FITTINGS[number], { readonly menu: unknown }>;
+type ApplianceFitting<F> = F extends { readonly traits: readonly (infer T)[] } ? 'appliance' extends T ? F : never : never;
+/** A kind with height settings, as a type: one with a menu and without the appliance trait. */
+export type HeightSetKind = Exclude<MenuFitting, ApplianceFitting<MenuFitting>>['key'];
 /** The kinds with height settings, in FITTINGS order. */
-export const HEIGHT_SET_KINDS = FITTING_KINDS.filter(hasHeightSettings);
+export const HEIGHT_SET_KINDS = FITTING_KINDS.filter(hasHeightSettings) as readonly HeightSetKind[];
 /** What a kind's height settings may hold, in whole millimetres: its entry's heights, on a 5 mm step. */
-export function fittingHeightPlatformMm(kind: FittingKind): { readonly min: number; readonly max: number; readonly step: number } {
-  const def = fitting(kind)!;
+export function fittingHeightPlatformMm(kind: FittingKind | Pick<FittingDef, 'min' | 'max'>): { readonly min: number; readonly max: number; readonly step: number } {
+  const def = typeof kind === 'string' ? fitting(kind)! : kind;
   return { min: def.min * 10, max: def.max * 10, step: 5 };
 }
 

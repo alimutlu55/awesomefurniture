@@ -34,6 +34,9 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly assign?: (design: ParameterDesign, value: number, context?: ParameterAssignContext) => ParameterDesign | null;
   /** Narrows the platform range for one piece (a grille no wider than the unit, the heights a unit is made in). */
   readonly range?: (design: ParameterDesign, platform: ParameterRange) => ParameterRange;
+  /** The key of a parameter this one may not exceed (a lowest height under its highest): a business's defaults and range
+   * are checked as a pair (catalog/parameters-section.ts). */
+  readonly atMost?: string;
   /** Whether the setting exists for this piece. Ask the unit, the module or a trait, never a list of kinds. */
   readonly appliesTo: (design: ParameterDesign) => boolean;
   readonly group: 'kitchen' | 'boards';
