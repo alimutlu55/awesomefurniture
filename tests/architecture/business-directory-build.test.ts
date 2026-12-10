@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createServer } from 'vite';
 import { buildBusinessDirectory, resolveDevBusinessHost } from '../../scripts/business-directory';
 import { auditBuiltBusinessDist } from '../../scripts/check-business-build.mjs';
+import { startDevServer } from '../../scripts/vite-dev-server.mjs';
 import { auditPublicAssets } from '../../scripts/security-build';
 
 function withTempDir(fn: (dir: string) => Promise<void>) {
@@ -192,19 +192,13 @@ test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 
 });
 
 test('Vite dev middleware chain enforces business routing before API and static handlers (D13)', async () => {
-  const server = await createServer({
-    configFile: resolve('vite.config.ts'),
-    server: { port: 0, strictPort: false, hmr: false },
-    logLevel: 'silent',
-  });
-  await server.listen();
+  const { server, port, request, close } = await startDevServer();
   try {
-    const address = server.httpServer?.address();
-    assert.ok(address && typeof address === 'object');
-    const port = address.port;
+    // The config the check builds does not watch the file system.
+    assert.equal(Object.keys(server.watcher.getWatched()).length, 0, 'the dev server for checks must not watch files');
 
     // Business host /api/design-images must be 404 (never reaches designImageDev).
-    const apiRes = await fetch(`http://joinery.localhost:${port}/api/design-images`, {
+    const apiRes = await request(`http://joinery.localhost:${port}/api/design-images`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{}',
@@ -219,7 +213,7 @@ test('Vite dev middleware chain enforces business routing before API and static 
       `http://localhost:${port}/tests/fixtures/businesses/joinery.json`,
       `http://joinery.localhost:${port}/llms.txt`,
     ]) {
-      const res = await fetch(url);
+      const res = await request(url);
       assert.equal(res.status, 404, `${url} must return 404`);
     }
 
@@ -230,18 +224,18 @@ test('Vite dev middleware chain enforces business routing before API and static 
       resolve('businesses/directory.json'),
       resolve('tests/fixtures/businesses/joinery.json'),
     ]) {
-      const fsRes = await fetch(`http://localhost:${port}/@fs${absPath}`);
+      const fsRes = await request(`http://localhost:${port}/@fs${absPath}`);
       assert.ok(fsRes.status === 403 || fsRes.status === 404, `/@fs${absPath} must be denied (got ${fsRes.status})`);
     }
 
     // Business host root still serves the studio page without /llms.txt.
-    const pageRes = await fetch(`http://joinery.localhost:${port}/`);
+    const pageRes = await request(`http://joinery.localhost:${port}/`);
     assert.equal(pageRes.status, 200);
-    const pageHtml = await pageRes.text();
+    const pageHtml = pageRes.text;
     assert.match(pageHtml, /<title>Atelier du Bois<\/title>/);
     assert.ok(!pageHtml.includes('/llms.txt'), 'business page must not reference /llms.txt');
   } finally {
-    await server.close();
+    await close();
   }
 });
 
