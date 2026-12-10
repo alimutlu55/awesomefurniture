@@ -320,7 +320,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | In progress (worker `session_01AfDXVjicAaPKzwJ2yAURGf`) |
+| B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B73 | Own kitchen unit types | 3 | B63 | M | — |
 | B74 | Own presets carry a layout | 3 | B63 | M | — |
 | B75 | Own presets in Sketch | 3 | B63 | S | — |
@@ -2939,6 +2939,17 @@ included, in catalog order.
 it the only writer); a part's stock saved when `CARCASS_THICKNESS` / `SHELF_THICKNESS` make its role stock-backed; the
 read-time picks stay as named legacy functions for designs saved before.
 
+**As built** (`853c6ca4`, PR #81, one review round): `make/backing-stock.ts` `withBacking(materials, backing, items)` saves
+`backingDecorId` and `drawerBottomDecorId` together: the family's first 6 mm `backing` stock among the writer's items,
+else the backing itself (corrected in review: the handoff left it absent, which let a later 6 mm stock move it). Every
+writer goes through it (`withBoardFinish` with the known items, `withBackStock`, `chooseBacking`, the palettes with the
+offered ones); `backing-writers.test.ts` reads the sources. `BOTTOM_THICKNESS` moved to the leaf `make/drawer-bottom.ts`
+to break an import cycle, its ratchet entry with it (same name and count; accepted by the orchestrator, 2026-12-10).
+`updatePartDecors` moved to `make/part-stocks.ts`; `withPartStocks` saves unsaved part stocks in `CARCASS_THICKNESS` /
+`SHELF_THICKNESS` assign (a family without that thickness now refuses the assign). Legacy reads:
+`legacyDrawerBottomStock` (`drawer-box.ts`), `legacyPartStock` (`cabinet-boards.ts`). `DECOR_FIELDS` not extended (a
+palette never carries the bottom). Platform output unchanged (51 designs walked).
+
 ---
 
 ## Part 4: Construction methods
@@ -3055,9 +3066,10 @@ deducts banding from cut sizes and lists banded edges per board; the drawings ma
 runners. Each takes its box clearances and runner lengths from its runner variants, and a business adds its own
 runners (lengths, load, clearances) through the runner entry's `ownVariant` (B21's pattern). Each sets
 out its box in Make (`docs/drawer-assembly.md`). The box constants (`BOTTOM_GROOVE`, `BOTTOM_PLAY`,
-`BOTTOM_THICKNESS`, `GROOVE_WIDTH`, `make/drawer-box.ts`) become the drawer methods' parameters.
-Since B12, a drawer bottom takes the backing material's sibling at its own thickness (`stockAt`, `material-stocks.ts`),
-because the back may be thicker; keep that when `BOTTOM_THICKNESS` becomes a parameter.
+`GROOVE_WIDTH`, `make/drawer-box.ts`; `BOTTOM_THICKNESS`, `make/drawer-bottom.ts` since B72) become the drawer methods'
+parameters. Since B12, a drawer bottom takes the backing material's sibling at its own thickness, because the back may
+be thicker; since B72 that stock is saved with the backing (`withBacking`, `materials.drawerBottomDecorId`). Keep both
+when `BOTTOM_THICKNESS` becomes a parameter: `withBacking` reads it.
 The piece's runner limits its boards as its hinges do (B21): turn `pieceHardwareLimits`' hinge-only step
 (`piece-hardware.ts`) into one general step, where each entry says which of its variants the piece uses, so runners and
 hinges go through the same code, never a second special case.
