@@ -316,7 +316,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
-| B47 | Appliances collection | 3 | B23 | M | Handoff ready |
+| B47 | Appliances collection | 3 | B23 | M | In progress (worker `session_01AfDXVifDzfVhaJCeJfm3AG`) |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
 | B63 | Own storage presets | 3 | B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
