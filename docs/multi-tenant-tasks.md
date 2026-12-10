@@ -2051,9 +2051,31 @@ with the same ids.
   `#b4b8bd`) differs from `ACCESSORY_FINISH_CATALOG`'s (`#b9bdc2`): decide whether the darker render is on purpose,
   then read the catalog. The push-to-open "finish" (`handleless_tip_on` in `HANDLE_FINISH_CATALOG`) is a handle choice
   stored as a finish: decide whether it stays one.
+- **An own front style sets its geometry's numbers** (decided by the orchestrator, 2026-12-10, from a gap the owner's
+  product session found). Today the numbers live only in the platform entries of `FRONT_STYLES`
+  (`wardrobe/front-styles.ts`): Shaker `frame` 65/65/6 mm, Profiled edge `edgeProfileMm` 10, Handle rail `grip` 30 × 20.
+  A joinery's own door is usually a known style with its own measurements ("our Shaker: 80 mm stiles, 8 mm recess"), so
+  the own style is configuration, not a code task.
+  - Each geometry declares its numbers as own-item fields with platform limits: min, max, step, unit, label and help
+    (admin-ready, rule 15). Shaker: stile, rail, recess. Profiled: edge profile. Rail: grip height and depth.
+  - An own front style is its name, code, the geometry and its numbers within those limits. It is checked by the entry's
+    rules like own hardware (D7), and mapped to a `FrontStyleDef` with those numbers.
+  - Every reader takes the numbers from the chosen style, never from the code. These already read the style def: the 3D
+    front (`viewport/front-style-geometry.ts`) and the image prompt (`decor-prompt-manifest.ts`). These must move to the
+    made style: the material schedule (`drawings/material-schedule.ts:48` names "Micro-Shaker" from the legacy
+    `frontProfile`), the drawings and Make where the profile shows. `materialProfile` / `frontProfile` keep mapping
+    saved designs.
+  - Platform styles keep today's numbers, so the public app is unchanged (goldens, baseline hashes,
+    `door-styles-3d.test.ts`). The numbers are the platform items' data, not loose constants: no `fixed-constants.json`
+    entry.
+  - Out of scope: a new geometry (raised or bevelled panel, fluted fronts) is a platform entry, written in code.
 
 **Acceptance criteria.**
 - [ ] The closed-list ratchet has no finish, front style, overlay, glass or family entry left.
+- [ ] `joinery` adds an own Shaker with 80 mm stiles and an 8 mm recess. It shows by name in Doors & handles, renders
+      with 80/8 in 3D, and is named with its numbers in the drawings and the material schedule.
+- [ ] An own style's number outside its geometry's limits is refused, with the field and the limit named.
+- [ ] A test-only geometry number added to a style reaches every reader with no other code.
 - [ ] `joinery`'s own handle finish shows by its name in Doors & handles, renders in its colour and is named in the
       hardware list. `minimal` offers one front style and its door picker shows only it.
 
