@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
-import { infrastructureCatalogIssues, moduleReferences, workerCatalogIssues } from '../../scripts/architecture/catalog-boundary.mjs';
+import { activeCatalogIssues, moduleReferences, workerCatalogIssues } from '../../scripts/architecture/catalog-boundary.mjs';
 import { constantUseIssues, constantUseLines } from '../../scripts/architecture/constant-uses.mjs';
 import { PLATFORM_DEFAULT_FOLDERS, platformDefaultIssues } from '../../scripts/architecture/platform-defaults.mjs';
 import {
@@ -60,7 +60,7 @@ test('only app and design worker entry points can install the catalog', () => {
   }
 });
 
-test('the server Worker and infrastructure cannot read the active catalog', () => {
+test('the server Worker cannot reach the active catalog', () => {
   const worker = 'src/app/worker.ts';
   const router = 'src/infrastructure/api/router.ts';
   const stamp = 'src/domain/catalog/stamp.ts';
@@ -82,8 +82,17 @@ test('the server Worker and infrastructure cannot read the active catalog', () =
     graph.set(stamp, references(stamp, text));
     assert.deepEqual(workerCatalogIssues(graph), []);
   }
-  assert.match(infrastructureCatalogIssues(parseSource(router, 'activeCatalog()')).join('\n'), /Pass the catalog as a parameter/);
-  assert.deepEqual(infrastructureCatalogIssues(parseSource(stamp, 'activeCatalog()')), []);
+});
+
+test('only src/app and src/domain/catalog read the active catalog (B79)', () => {
+  for (const file of ['src/presentation/experience/spec-worker.ts', 'src/application/commands/scene-commands.ts', 'src/infrastructure/api/router.ts']) {
+    const found = activeCatalogIssues(parseSource(file, 'const offer = specOffer(activeCatalog());'));
+    assert.equal(found.length, 1, file);
+    assert.equal(found[0], `${file}:1 reads the active catalog. Pass the catalog as a parameter.`);
+  }
+  for (const file of ['src/app/editor.ts', 'src/domain/catalog/stamp.ts']) {
+    assert.deepEqual(activeCatalogIssues(parseSource(file, 'const offer = specOffer(activeCatalog());')), [], file);
+  }
 });
 
 test('infrastructure and the app take no platform default', () => {
@@ -108,10 +117,9 @@ test('infrastructure and the app take no platform default', () => {
       assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
     }
   }
-  assert.deepEqual(issues('src/presentation/editor/decor-picker.ts', 'function pick(catalog = defaultCatalogPort()) {}'), []);
   assert.deepEqual(issues('src/app/main.ts', 'const offer = furnitureOffer(catalogPort(platformCatalog()));'), []);
   assert.deepEqual(issues(link, 'function link(known: KnownItems, name = "Shared design") {}'), []);
-  assert.deepEqual(PLATFORM_DEFAULT_FOLDERS, ['src/infrastructure/', 'src/app/', 'src/domain/', 'src/application/']);
+  assert.deepEqual(PLATFORM_DEFAULT_FOLDERS, ['src/']);
 });
 
 test('the domain and the application take no platform default (B78)', () => {
@@ -139,6 +147,22 @@ test('the domain and the application take no platform default (B78)', () => {
   assert.equal(issues('src/domain/catalog/stamp.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }').length, 1);
   assert.deepEqual(issues(scene, 'const platform = catalogPort(platformCatalog());'), []);
   assert.deepEqual(issues(stamp, 'export function stampNewPiece(design: EditorDesign, catalog: StampCatalog) {}'), []);
+});
+
+test('the presentation takes no platform default (B79)', () => {
+  const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
+  for (const [file, text, name] of [
+    ['src/presentation/editor/mount-editor.ts', 'export function mountEditor({ root, features = defaultFeaturesPort() }: Options) {}', 'defaultFeaturesPort'],
+    ['src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog = defaultCatalogPort()) {}', 'defaultCatalogPort'],
+    ['src/presentation/editor/material-panel.ts', 'const materials = ports.materials ?? decorCatalog;', 'decorCatalog'],
+    ['src/presentation/editor/editor-runtime.ts', 'function startEditor(features: FeaturesPort, studio = PLATFORM_STUDIO) {}', 'PLATFORM_STUDIO'],
+    ['src/presentation/editor/add-menu-presenter.js', 'function createAddMenuPresenter({ offer = furnitureOffer(catalogPort(platformCatalog())) }) {}', 'platformCatalog'],
+  ] as const) {
+    const found = issues(file, text);
+    assert.equal(found.length, 1, text);
+    assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
+  }
+  assert.deepEqual(issues('src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog: CatalogPort) {}'), []);
 });
 
 test('the constant ratchet counts distinct identifier lines and excludes comments, strings and import/export declarations', () => {

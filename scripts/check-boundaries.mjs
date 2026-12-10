@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
-import { infrastructureCatalogIssues, moduleReferences, workerCatalogIssues } from './architecture/catalog-boundary.mjs';
+import { activeCatalogIssues, moduleReferences, workerCatalogIssues } from './architecture/catalog-boundary.mjs';
 import { parseSource, sourceFiles } from './architecture/source.mjs';
 
 const root = resolve('src');
@@ -34,7 +34,7 @@ for (const file of sourceFiles('src')) {
   });
   graph.set(file, references);
   for (const { specifier } of references) checkImport(resolve(file), specifier);
-  errors.push(...infrastructureCatalogIssues(source));
+  errors.push(...activeCatalogIssues(source));
 }
 errors.push(...workerCatalogIssues(graph));
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }

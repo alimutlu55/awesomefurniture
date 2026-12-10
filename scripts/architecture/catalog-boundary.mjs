@@ -37,9 +37,13 @@ export function moduleReferences(source, onComputedImport) {
   return references;
 }
 
-export function infrastructureCatalogIssues(source) {
+/** The folders that may read the active catalog: the app installs it and hands it on, and the catalog defines it. */
+export const ACTIVE_CATALOG_FOLDERS = ['src/app/', 'src/domain/catalog/'];
+
+/** A call to `activeCatalog` in any src/ file outside ACTIVE_CATALOG_FOLDERS: the caller is given the catalog instead. */
+export function activeCatalogIssues(source) {
   const issues = [];
-  if (!source.fileName.startsWith('src/infrastructure/')) return issues;
+  if (!source.fileName.startsWith('src/') || ACTIVE_CATALOG_FOLDERS.some(folder => source.fileName.startsWith(folder))) return issues;
   walk(source, node => {
     if (callsNamed(node, 'activeCatalog')) {
       issues.push(`${source.fileName}:${lineAt(source, node.getStart(source))} reads the active catalog. Pass the catalog as a parameter.`);

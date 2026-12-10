@@ -8,14 +8,14 @@
 // knownDecors, findDecor) is the framework, not a forgetful caller: a fallback in its own body is not reported, in the
 // file PLATFORM_DEFINITIONS ties it to only.
 //
-// The rule covers the folders in PLATFORM_DEFAULT_FOLDERS. B70 starts it with src/infrastructure/ and src/app/;
-// B78 adds src/domain/ and src/application/, and B79 adds src/presentation/. src/domain/catalog/ is checked like the rest:
+// The rule covers the folders in PLATFORM_DEFAULT_FOLDERS: every layer under src/ (B70 started it with src/infrastructure/
+// and src/app/, B78 added src/domain/ and src/application/, B79 src/presentation/). src/domain/catalog/ is checked like the rest:
 // its singletons (activeCatalog, platformCatalog) are definitions, not defaults. kitchenPreset is reported too (B78): as a
 // default it hands the platform's kitchen presets.
 import ts from 'typescript';
 import { lineAt, walk } from './source.mjs';
 
-export const PLATFORM_DEFAULT_FOLDERS = ['src/infrastructure/', 'src/app/', 'src/domain/', 'src/application/'];
+export const PLATFORM_DEFAULT_FOLDERS = ['src/'];
 
 export const PLATFORM_NAMES = new Set([
   'activeCatalog', 'platformCatalog', 'platformKnownItems', 'defaultCatalogPort', 'defaultFeaturesPort',
