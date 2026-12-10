@@ -15,8 +15,9 @@ export const PLATFORM_HOSTS: ReadonlySet<string> = new Set([
 
 const RESERVED_BUSINESS_IDS: ReadonlySet<string> = new Set([PUBLIC_BUSINESS]);
 
-/** Lowercase letters, digits and single hyphens, 1–40 characters (never leading, trailing or double hyphen). */
-const BUSINESS_ID_PATTERN = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,39}$/;
+/** Lowercase letters, digits and single hyphens, 1–40 characters (never leading, trailing or double hyphen). The
+ * `businesses` table checks the same pattern (supabase/migrations/20261210120000_businesses.sql, business-database.test.ts). */
+export const BUSINESS_ID_PATTERN = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,39}$/;
 
 export type BusinessHostMatch =
   | { readonly kind: 'platform' }
