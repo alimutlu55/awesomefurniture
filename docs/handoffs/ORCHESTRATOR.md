@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -289,5 +289,16 @@ the owner in one line.
   `worktopOverhangOf` reader, runs split on unequal overhangs) and seating sinks and hobs on the worktop under them (one
   `worktopTopAt`, used by `placeNearKitchenRun` and `WorktopPiece`; under joinery a sink was landing beside the run at
   90 cm); handoff written. **B54** is the end panels' thickness and the vent grille, after B52.
-- **Next, in the Overview order:** B52, then B53, B54 and B16, then B17.
+- **B52 merged** (2026-12-10, `dcb2477`): `worktopOverhang` (whole mm 0–60, `business`/`piece`, no field) saved as
+  `Construction.worktopOverhangMm` (`KITCHEN_CONSTRUCTION_MM`), stamped on every cabinet whose unit carries a worktop
+  (one predicate with `worktopThickness`, `hasWorktop`), read through the leaf `kitchen/worktop-values.ts`
+  (`worktopOverhangOf`): runs split on unequal overhangs; corner allowance, plan front chain and end depth, unit section,
+  D3 (names the overhang only when the worktops use more than one) and the 3D sink/hob offset read it. The whole-mm
+  `saveField` / `savedField` helpers are shared in `make/construction-fields.ts` (backs, fronts, interior and kitchen use
+  them). `worktopTopAt` (`kitchen/worktop-solids.ts`) seats a sink or hob on the worktop under it when added or
+  duplicated (`placeNearKitchenRun`) and moved (`WorktopPiece` overrides `aim` and `move`: onto a worktop at another
+  height it rises first or drops last, each leg through `resolveMove`). A plinth or worktop-thickness change carries a
+  sink on the unit; a height resize does not (Known limits). Joinery: 30 mm overhang, worktop 61 deep, top 96.
+  Parameters: 116.
+- **Next, in the Overview order:** B54, then B53 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
