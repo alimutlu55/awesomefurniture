@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { readFileSync } from 'node:fs';
+import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { describeScene } from '../../src/application/spec/describe-scene';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { designSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
@@ -88,4 +94,41 @@ test('the published JSON Schema names every room, ceiling shape and possession, 
   const text = JSON.stringify(designSpecJsonSchema());
   for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(text.includes(`"${name}"`), name);
   assert.match(text, /left end/, 'fields are described for agents');
+});
+
+// ----- B23: the spec reads what a business offers ------------------------------------------------------------------
+
+const specOffer = (business: string | null, collections: object = {}) => {
+  const profile = business
+    ? deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8'))
+    : { schemaVersion: 1, collections } as never;
+  const result = resolveCatalog(profile, { business: business ?? 'test', assets: `/businesses/${business}/` });
+  assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
+  return furnitureOffer(catalogPort(result.catalog));
+};
+const pathsOf = (built: ReturnType<typeof buildFromSpec>) => built.ok ? [] : built.problems.map(p => p.path);
+
+test('spec · a shape, a kind or a drawn fitting the business does not offer is refused at its path', () => {
+  const minimal = specOffer('minimal');
+  const attic = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'attic' }] }, 's', { offer: minimal });
+  assert.deepEqual(pathsOf(attic), ['wardrobes[0].shape']);
+  assert.ok(!attic.ok && /Attic shape is not offered here/.test(attic.problems[0]!.message));
+  assert.ok(buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'attic' }] }, 's').ok, 'the platform builds it');
+  const kitchen = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200 }] }, 's', { offer: specOffer('kitchen-studio') });
+  assert.deepEqual(kitchen.ok ? [] : kitchen.problems, [{ path: 'wardrobes[0]', message: 'Wardrobes are not offered here.' }]);
+  const drawn = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 100, height: 220, depth: 60, layout: { fill: 'shelves', count: 4, front: 'open' } }] } as never;
+  const noShelf = buildFromSpec(drawn, 's', { offer: specOffer(null, { fittings: { retired: ['shelf'] } }) });
+  assert.deepEqual(noShelf.ok ? [] : noShelf.problems, [{ path: 'wardrobes[0].layout', message: 'Shelf is not offered here.' }]);
+  assert.ok(buildFromSpec(drawn, 's').ok, 'the platform builds the drawn layout');
+});
+
+test('spec · under minimal, Auto design for a spec with `for` places no trouser pull-out, basket or pull-down rail', () => {
+  const spec = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, for: { short: 10, long: 4, pants: 10, folded: 20, shoes: 8, small: 20 } }] } as never;
+  const built = buildFromSpec(spec, 's', { offer: specOffer('minimal') });
+  assert.ok(built.ok, built.ok ? '' : JSON.stringify(built.problems));
+  const kinds = new Set(projectToScene(built.project)!.wardrobes.flatMap(c => c.state.secs.flat().map(it => it.k as string)));
+  assert.ok(kinds.size > 0);
+  for (const kind of ['pants', 'basket', 'lift']) assert.ok(!kinds.has(kind), kind);
+  // The planner was told the eight offered kinds.
+  assert.deepEqual([...kinds].filter(kind => !specOffer('minimal').offersFitting(kind)), []);
 });

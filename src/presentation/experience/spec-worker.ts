@@ -1,5 +1,7 @@
 import { activeCatalog, installCatalog, type CatalogSource } from '../../domain/catalog/active-catalog';
 import { buildFromSpec } from '../../application/spec/build-from-spec';
+import { catalogPort } from '../../domain/catalog/catalog-port';
+import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { DesignSpec } from '../../domain/spec/design-spec';
 
 /** Builds a design from its spec off the page's thread: Auto design plans each wardrobe here, so the welcome's
@@ -18,8 +20,8 @@ scope.onmessage = e => {
   }
   const { id, spec } = e.data;
   try {
-    const materials = activeCatalog().collections.get('materials').offered.map(entry => entry.item);
-    scope.postMessage({ id, result: buildFromSpec(spec, 'welcome', { materials }) });
+    const catalog = activeCatalog(), materials = catalog.collections.get('materials').offered.map(entry => entry.item);
+    scope.postMessage({ id, result: buildFromSpec(spec, 'welcome', { materials, offer: furnitureOffer(catalogPort(catalog)) }) });
   } catch {
     scope.postMessage({ id, result: null });
   }

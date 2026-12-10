@@ -5,6 +5,8 @@ import { projectToScene } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, engineReport } from '../application/engine/engine-report';
 import { activeCatalog } from '../domain/catalog/active-catalog';
+import { catalogPort } from '../domain/catalog/catalog-port';
+import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import { knownItems, type KnownItems } from '../domain/catalog/known-items';
 import type { BoardDecorSKU } from '../domain/materials/decor-types';
 import type { ProjectDocument } from '../domain/project/project';
@@ -158,7 +160,9 @@ export function checkSpec(value: unknown, options: { readonly sketch?: boolean; 
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
   const materials = options.materials ?? activeCatalog().collections.get('materials').offered.map(entry => entry.item);
-  const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), { ...options, materials });
+  // The business's offer: a kind, shape or drawn fitting it does not offer is refused by path; Auto design keeps to it.
+  const offer = furnitureOffer(catalogPort(activeCatalog()));
+  const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), { ...options, materials, offer });
   return built.ok ? { result: { ok: true, report: built.report }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }
 

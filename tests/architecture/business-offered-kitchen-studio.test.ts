@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkSpec } from '../../src/app/agent-api';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -64,4 +65,9 @@ test('kitchen-studio · a saved kitchen with an oven tower opens and edits', () 
   assert.ok(commands.addCabinet(true), 'it duplicates');
   assert.equal(scene.wardrobes.length, 2);
   assert.ok(scene.wardrobes[1]!.state.secs[0]!.some(it => it.k === 'oven'), 'the copy keeps the oven');
+});
+
+test('kitchen-studio · the agent API refuses any wardrobe', () => {
+  const { result } = checkSpec({ specVersion: 1, wardrobes: [{ width: 200 }] });
+  assert.deepEqual(result.ok ? [] : result.problems, [{ path: 'wardrobes[0]', message: 'Wardrobes are not offered here.' }]);
 });

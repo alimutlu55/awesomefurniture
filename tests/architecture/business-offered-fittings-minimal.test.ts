@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { checkSpec } from '../../src/app/agent-api';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -124,4 +125,10 @@ test('minimal · a saved design holding a trouser rack opens, edits, saves and r
   const again = reopened.wardrobes[0]!.state;
   assert.equal(again.secs[0]![0]!.k, 'pants');
   assert.equal(again.dividers.length, boards + 1);
+});
+
+test('minimal · the agent API refuses an attic wardrobe at its shape', () => {
+  const { result } = checkSpec({ specVersion: 1, wardrobes: [{ width: 200, shape: 'attic' }] });
+  assert.deepEqual(result.ok ? [] : result.problems.map(p => p.path), ['wardrobes[0].shape']);
+  assert.equal(checkSpec({ specVersion: 1, wardrobes: [{ width: 200 }] }).result.ok, true);
 });
