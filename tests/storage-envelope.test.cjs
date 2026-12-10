@@ -3,6 +3,9 @@ const {completeStorageEnvelope,hasUnassignedCompartment}=require('../src/domain/
 const {createSpaceModel,mergeAdjacentSpaces}=require('../src/domain/planner/selection-spaces.ts');
 const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 const cfg={w:63.6,h:230,d:60,reach:185,growth:0,upper:'none',needs:{short:0,long:0,pants:0,folded:12,shoes:0,small:0}};
 const input=[{width:60,items:[{k:'folded',purpose:'folded',h:22.8,x:0,y:0,w:60},{k:'folded',purpose:'folded',h:22.8,x:0,y:22.8,w:60}]}];
 const usefulGaps=(p,c)=>mergeAdjacentSpaces(createSpaceModel({...c,fixedSections:p.sections,fixedDividers:p.dividers}).spaces).filter(g=>g.w>=250&&g.h>=150);
@@ -48,9 +51,6 @@ test('clothing moves toward the prime band instead of remaining below empty adju
 });
 test('adjustable storage survives application, save, and reopen',()=>{
  const {createEditorState}=require('../src/application/projects/editor-state.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
  const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
  const {createProject}=require('../src/domain/project/project.ts');
  const {sceneToProject,projectToScene}=require('../src/application/projects/editor-mapper.ts');

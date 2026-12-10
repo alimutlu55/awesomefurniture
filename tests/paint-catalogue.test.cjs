@@ -12,10 +12,10 @@ const { createProject } = require('../src/domain/project/project.ts');
 const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
+
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
-
 // The same files the editor loads (paint-catalogue.ts imports them when the panel opens).
 const data = PAINT_BRANDS.map(b => JSON.parse(readFileSync(join(__dirname, `../src/domain/studio/paints/data/${b.id}.json`), 'utf8')));
 const paints = data.flatMap(paintsFrom), byId = new Map(paints.map(p => [p.id, p]));

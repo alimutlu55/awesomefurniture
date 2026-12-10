@@ -10,8 +10,8 @@ const {addPoint,stepEdge}=require('../src/domain/geometry/profile-polygon.ts');
 const {wardrobeDrawingRoof}=require('../src/domain/wardrobe/shape/size-drawing-profile.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
+const platformPort = catalogPort(platformCatalog());
 function fixture(){
  const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state:createEditorState(platform)}],activeWardrobe:1,nextWardrobeId:2});
  const checkpoints=[],messages=[];

@@ -3,6 +3,9 @@ const assert=require('node:assert/strict');
 const {designAll,selectSpecialists}=require('../src/domain/planner/selection-planner.ts');
 const {modulesFor}=require('../src/domain/planner/selection-modules.ts');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 const base={w:80,h:180,d:60,reach:150,growth:0,upper:'none',needs:{short:0,long:0,pants:0,folded:0,shoes:0,small:0}};
 test('Best Overall prioritizes coverage among partial layouts',()=>{
  const plan={id:'a',complete:false,score:90,partCount:2,positionSum:0,archetype:'balanced',metrics:{coverage:{total:.5}},heroes:{},dna:require('../src/domain/planner/layout-dna.ts').layoutDNA([],base),variations:[]};
@@ -57,9 +60,6 @@ test('shoe-heavy inventory fits completely without filler and still applies vali
 
 test('current possession fit outranks design quality; category balance breaks coverage ties',()=>{
  const {rankStoragePlans}=require('../src/domain/planner/selection-search.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
  const base={id:'base',complete:false,score:99,partCount:2,positionSum:0,metrics:{coverage:{total:.8}}};
  const missing={...base,id:'missing',inventory:{complete:false,coverage:.9,weakest:.5,missing:[]}};
  const fits={...base,id:'fits',score:50,inventory:{complete:true,coverage:1,weakest:1,missing:[]}};

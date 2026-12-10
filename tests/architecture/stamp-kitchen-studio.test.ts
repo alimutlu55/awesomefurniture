@@ -18,7 +18,11 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const installedPort = () => catalogPort(activeCatalog());
+/** The platform's offer and limits with kitchen-studio's stamp, as these tests ran before B78: they edit with what the
+ * studio does not offer (a knob, end panels, fillers) to check what its stamp gives the pieces. */
+const studioStampOnPlatformOffer = () => ({ ...catalogPort(platformCatalog()), stamp: installedPort().stamp });
 
 const business = 'kitchen-studio';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8'));
@@ -119,7 +123,7 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
 
 function editedRun() {
   const scene = kitchenScene();
-  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+  const commands = createSceneCommands(() => scene, { catalog: studioStampOnPlatformOffer() });
   const owner = commands.addKitchenUnit('base');
   assert.ok(owner);
   assert.equal(commands.setKitchenConstruction('plinthHeight', 13), true);
@@ -189,7 +193,7 @@ test('a filler matches the cabinet it touches when a different cabinet is select
 test('standalone installation parts take applicable business defaults', () => {
   for (const preset of ['end-panel', 'filler'] as const) {
     const scene = kitchenScene();
-    const commands = createSceneCommands(() => scene, { catalog: installedPort() });
+    const commands = createSceneCommands(() => scene, { catalog: studioStampOnPlatformOffer() });
     const added = commands.addKitchenUnit(preset);
     assert.ok(added);
     if (preset === 'filler') {

@@ -8,8 +8,8 @@ const { createStudio } = require('../src/domain/studio/studio-templates.ts');
 const { addCeiling } = require('../src/domain/studio/studio-ceiling.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
+const platformPort = catalogPort(platformCatalog());
 
 test('Reset everything restores the starting scene and Undo restores the complete previous design', () => {
     const model = createEditorModel(platform);

@@ -14,6 +14,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B23 with kitchen-studio installed: it offers four kitchen presets, so the Cabinets panel draws four cards and
@@ -54,7 +55,7 @@ test('kitchen-studio · addKitchenUnit refuses the oven tower with a message and
 
 test('kitchen-studio · a saved kitchen with an oven tower opens and edits', () => {
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  assert.ok(createSceneCommands(() => platform, { catalog: installedPort() }).addKitchenUnit('oven-tower'));
+  assert.ok(createSceneCommands(() => platform, { catalog: catalogPort(platformCatalog()) }).addKitchenUnit('oven-tower'));
   const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), platform), platformKnownItems());
   const scene = projectToScene(deserializeProject(json, knownItems(activeCatalog())))!;
   const tower = scene.wardrobes[0]!.state as EditorState;

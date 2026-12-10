@@ -1,6 +1,9 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {fittingBoardSpans,fittingPanels,sectionDividerBoards}=require('../src/domain/geometry/shared-board-spans.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 test('ceilings and explicit shelves own shared fitting boundaries',()=>{
  const top={x0:0,x1:60,y1:100};
  assert.deepEqual(fittingBoardSpans(top,100,[]),[]);
@@ -49,9 +52,6 @@ test('frame and explicit shelves supply support without duplicate fitting boards
 });
 test('box contents sit on the support board, including isolated and shared compartments',()=>{
  const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platform = catalogPort(platformCatalog());
  for(const k of ['seasonal','shelf','basket'])for(const shared of [false,true]){
   const meshes=[],mp={};
   const renderer=createFittingRenderer({resources:{wood:()=>mp,shade:()=>'',M:color=>({color})},mp,md:{},mh:{},h:230,d:60,

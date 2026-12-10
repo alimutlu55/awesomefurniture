@@ -16,8 +16,8 @@ const { createSceneSelection } = require('../src/presentation/editor/scene-selec
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/presentation/editor/bindings/canvas.js');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
+const platformPort = catalogPort(platformCatalog());
 
 function samePose(actual, expected) {
     for (const key of ['az', 'el', 'dist', 'x', 'y', 'z']) assert.ok(Math.abs(actual[key] - expected[key]) < 1e-8, key);

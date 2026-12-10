@@ -15,8 +15,8 @@ const { MODS } = require('../src/domain/wardrobe/catalog.js');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
+const platformPort = catalogPort(platformCatalog());
 
 /** Real selection and drag implementations, with a deterministic picking boundary and DOM pointer capture. */
 function fixture(width = 375) {

@@ -8,10 +8,10 @@ const { createItemResize } = require('../src/presentation/editor/item-resize.js'
 const { bindSizeSlider, syncSizeRange } = require('../src/presentation/editor/size-control.ts');
 const { MODS } = require('../src/domain/wardrobe/catalog.js');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
-
 function fixture(kind = 'drawer') {
     const state = { ...createEditorState(platform), w: 123.6, n: 1, sel: 0, item: 0, divider: -1, doors: 'none' };
     state.secs[0] = [{ k: kind, h: MODS[kind].h, x: 30, y: 0, w: 60 }, { k: 'drawer', h: 22, x: 0, y: 0, w: 30 }];

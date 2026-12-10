@@ -15,8 +15,8 @@ const { serializeProject, deserializeProject } = require('../src/infrastructure/
 const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
+const platformPort = catalogPort(platformCatalog());
 
 test('wall paint changes only the selected wall and preserves room geometry', () => {
     const room = createStudio('bedroom'), before = JSON.stringify(room);

@@ -2,14 +2,14 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 function fixture(){
  const {createEditorModel}=require('../src/application/projects/editor-model.js');
  const {createSceneCommands}=require('../src/application/commands/scene-commands.js');
  const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
-const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
-const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platformPort = catalogPort(platformCatalog());
-const platform = catalogPort(platformCatalog());
  const initial={w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],dividers:[],secs:[[{k:'drawer',h:22}],[],[],[],[],[]],profile:{reach:185}};
  const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe 1',x:0,y:0,z:0,angle:0,state:initial}],activeWardrobe:1,nextWardrobeId:2});
  const commands=createSceneCommands(()=>model.scene,{ catalog: platformPort, initialDesign:()=>structuredClone(initial)});

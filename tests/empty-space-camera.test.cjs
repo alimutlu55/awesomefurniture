@@ -9,10 +9,10 @@ const { createInteractionState } = require('../src/presentation/editor/interacti
 const { createSceneSelection } = require('../src/presentation/editor/scene-selection.js');
 const { createCameraController } = require('../src/presentation/viewport/camera-controller.js');
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/presentation/editor/bindings/canvas.js');
+
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
-
 function fixture(t, width, studio = true) {
     const previous = global.getComputedStyle;
     global.getComputedStyle = () => ({ getPropertyValue: () => '0' });

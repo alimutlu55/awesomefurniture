@@ -15,8 +15,8 @@ const { createShapeSession } = require('../../src/presentation/editor/surface-sh
 const { surfaceProfile } = require('../../src/domain/studio/surface-profile.ts');
 const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
-const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
+const platformPort = catalogPort(platformCatalog());
 
 /** Minimal DOM for production renderer tests. Removing a captured node loses its pointer,
  * as in the browser; drawing meshes uses real Three.js geometry without a WebGL context. */

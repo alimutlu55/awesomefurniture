@@ -6,10 +6,10 @@ const {createDesignCommands}=require('../src/application/commands/design-command
 const {createItemResize}=require('../src/presentation/editor/item-resize.js');
 const {createSceneHistory}=require('../src/application/history/scene-history.ts');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
-
 function fixture(){
  let state={...createEditorState(platform),product:'kitchen',unit:'upper',w:60,h:42,d:58,n:1,wt:[100],sel:0,item:0,
   secs:[[{k:'cupboard',h:38}]],dividers:[]};

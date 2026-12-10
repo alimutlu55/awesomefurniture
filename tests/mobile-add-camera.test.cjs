@@ -10,8 +10,8 @@ const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.j
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
-const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
+const platformPort = catalogPort(platformCatalog());
 
 function fixture(width=375,context) {
  let height=690,releases=0;
