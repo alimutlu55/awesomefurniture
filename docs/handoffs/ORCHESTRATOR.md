@@ -413,8 +413,8 @@ the owner in one line.
   re-planned before its handoff: appliances are fittings, so B23 already narrows them.
 - **B64 and B65 added** (2026-12-10, at the owner's request relayed from the owner's product session): **B64** makes
   the business directory test's Vite routing check run in worker containers (no proxy on loopback, no file watcher),
-  next after B23. **B65** brings `main` into `feature/business-studios` (three door and drawer motion fixes are missing);
-  it is Conditional until the owner says so in this session or sets its row to `—`, because bringing another branch in
-  is the owner's call.
-- **Next, in the Order of work:** B23 (in progress), then B64, B63, B47, B33, B20, B48, B26, B28, B32, B37, B38.
+  after B65. **B65** brings `main` into `feature/business-studios` (three door and drawer motion fixes are missing);
+  the owner started it in the orchestrator's session (2026-12-10: "Start B65, and run it before B64"). That is the
+  owner's word for this one merge of `main` only; `develop` still comes in only when the owner asks.
+- **Next, in the Order of work:** B23 (in progress), then B65, B64, B63, B47, B33, B20, B48, B26, B28, B32, B37, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

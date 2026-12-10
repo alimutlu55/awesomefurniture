@@ -280,7 +280,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B64 | The business directory test runs in worker containers | 1 | — | S | — |
-| B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Conditional (the owner's word) |
+| B65 | Bring `main` into `feature/business-studios` | 1 | — | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
@@ -338,7 +338,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B44 | Acceptance: two businesses side by side | 8 | all | M | Deferred |
 
 **Milestones.**
-- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B64, B63, B47, B33, B20, B48, B26,
+- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B63, B47, B33, B20, B48, B26,
   B28, B32, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
@@ -353,10 +353,8 @@ through, pointing at the task that now holds it.
 **Order of work** (decided by the owner for the First customer milestone, 2026-12-10). One task at a time; each starts only when its *Depends on* is done. The
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b).
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B64 → B63 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B37 → B38. Then the pilot with the customer.
+   B56 → B24 → B23 → B65 → B64 → B63 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B37 → B38. Then the pilot with the customer.
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
-   **B65** (bringing `main` in) is Conditional too: it starts when the owner says so in the orchestrator's session or
-   sets its row to `—` (added by the orchestrator, 2026-12-10).
 3. **Deferred:** B22, B57, B59, B60, B61, B62, B41, B42, B43, B44.
 
 Done before this order: B45; the pilot code B18 → B19 → B21 → B35; the dimensions B08–B16 and B49–B54.
@@ -867,7 +865,7 @@ switchable everywhere with no other change (D12).
 ### B64 The business directory test runs in worker containers
 
 **Size** S · **Depends on** — (added by the orchestrator, 2026-12-10, at the owner's request relayed from the owner's
-product session `session_01AfDXVjEYxEywR31LZUGH9F`; scheduled right after B23, which had already started)
+product session `session_01AfDXVjEYxEywR31LZUGH9F`; scheduled after B23 and B65 (the owner put B65 first, 2026-12-10))
 
 **Goal.** `tests/architecture/business-directory-build.test.ts` › "Vite dev middleware chain enforces business routing
 (D13)" fails with `TypeError: fetch failed` in every cloud worker container (B51, B52, B24 and the orchestrator saw it on
@@ -891,9 +889,9 @@ worker also hit Vite's file watcher crawling `/proc` (ENOSPC) in `check-business
 
 ### B65 Bring `main` into `feature/business-studios`
 
-**Size** M · **Depends on** — · **Conditional (the owner's word)** (added by the orchestrator, 2026-12-10, at the
-owner's request relayed from the owner's product session; bringing another branch into the base is the owner's call
-(`ORCHESTRATOR.md`), so it starts when the owner says so in the orchestrator's session or sets its row to `—`)
+**Size** M · **Depends on** — (added by the orchestrator, 2026-12-10, at the owner's request relayed from the owner's
+product session; started by the owner in the orchestrator's session, 2026-12-10: "Start B65, and run it before B64".
+It runs right after B23, which was already in progress)
 
 **Goal.** The public app's newest fixes on `main` are not in the branch, and the branch is merged to `main` in one go,
 so each day apart makes that merge harder. Missing at 2026-12-10 (checked by subject): `5a24a30` "Doors and drawers:
