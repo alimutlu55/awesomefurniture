@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createFrontMotionState } from './front-motion-state';
 export function createRenderState() {
     return {
         wardrobeGroups: [],
@@ -28,10 +29,6 @@ export function createRenderState() {
         itemEdgeHandles: [],
         lastFrameTime: null,
         garments: [],
-        /** The cabinet state of the piece shown open (Open doors): its drawers slide out too. Not saved.
-         * @type {object | null} */
-        showOpen: null,
-        openItems: new WeakSet(),
-        closedItems: new WeakSet()
+        frontMotion: createFrontMotionState(),
     };
 }

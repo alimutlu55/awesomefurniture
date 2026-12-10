@@ -1,3 +1,4 @@
+import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -23,14 +24,17 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, m
 
 function renderDoors(change: Partial<ReturnType<typeof createEditorState>>) {
   const design = createEditorState();
-  Object.assign(design, { doors: 'hinged', open: true, dividers: [], secs: [[], [], [], [], [], []] }, change);
+  Object.assign(design, { doors: 'hinged', dividers: [], secs: [[], [], [], [], [], []] }, change);
   const widths = createWardrobeGeometry(() => design).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
   const pivots = renderCabinetDoors(design, widths, group, box as never, (() => new THREE.Group()) as never, { M: () => mat } as never, mat, mat);
   const scene = { poseKey: '', pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design }] };
   pivots.forEach(pivot => Object.assign(pivot.userData, { state: design, wardrobe: 1 }));
-  createFrontAnimation()(pivots, scene, { showOpen: null }, 1);
+  const fronts = createFrontMotionState(), animate = createFrontAnimation(fronts);
+  animate(pivots, scene, 1);
+  fronts.start(pivots.map(pivot => doorFrontKey(1, pivot.userData.leaf)), 1);
+  animate(pivots, scene, 1);
   group.updateMatrixWorld(true);
   return { design, pivots, group, scene };
 }

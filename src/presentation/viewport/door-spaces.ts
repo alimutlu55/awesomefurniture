@@ -36,7 +36,7 @@ function outline(group: Object3D, area: DoorArea, z: number, w: number, material
  * (door-mode.ts), not from these.
  */
 export function renderDoorSpaces(design: EditorState, widths: readonly number[], group: Object3D, draft?: DoorDraft | null): void {
-    if (design.open || !furnitureModule(design).wholeDoors) return;
+    if (!furnitureModule(design).wholeDoors) return;
     const z = design.d / 2 + Math.max(doorFit(design).standoff, 0) + 1.6, top = (y: number) => Number.isFinite(y) ? y : design.h;
     const dash = flat('#2a2520', .6), owned = ((group.userData.ownedMaterials ??= []) as Material[]);
     owned.push(dash);

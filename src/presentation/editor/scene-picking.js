@@ -61,6 +61,22 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         while (g && !renderState.wardrobeGroups.includes(g)) g = g.parent;
         return g?.userData.wardrobe;
     }
+    /** Check whether a door covers a point on the cabinet front at its current position. */
+    function frontBlocks(cabinet, x, y) {
+        const group = renderState.wardrobeGroups.find(object => object.userData.wardrobe === cabinet.id);
+        if (!group || cabinet.state.doors === 'none') return false;
+        const doors = renderState.pivots.filter(pivot => pivot.userData.wardrobe === cabinet.id
+            && pivot.userData.frontMotion.motion.kind !== 'slide');
+        // Kitchen doors are fixed meshes in the editor.
+        if (!doors.length && cabinet.state.product === 'kitchen') return true;
+        const depth = cabinet.state.d / 2;
+        const distance = Math.max(cabinet.state.w, cabinet.state.d) + 10;
+        group.updateWorldMatrix(true, true);
+        const origin = group.localToWorld(new THREE.Vector3(x, y, depth + distance));
+        const end = group.localToWorld(new THREE.Vector3(x, y, depth - 1));
+        const ray = new THREE.Raycaster(origin, end.clone().sub(origin).normalize(), 0, end.distanceTo(origin));
+        return ray.intersectObjects(doors, true).some(hit => onShow(hit.object));
+    }
     /** The door leaf under the pointer, nearest first, with the wardrobe it hangs on and the bay it closes, or undefined. */
     function leafAt(e) {
         const r = getRect();
@@ -69,7 +85,7 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         while (p && p.userData.leaf === undefined) p = p.parent;
         let g = p;
         while (g && !renderState.wardrobeGroups.includes(g)) g = g.parent;
-        return p && g ? { wardrobe: g.userData.wardrobe, bay: p.userData.bay, key: p.userData.leaf } : undefined;
+        return p && g ? { wardrobe: g.userData.wardrobe, bay: p.userData.bay ?? model.activeCabinet().state.sel, key: p.userData.leaf } : undefined;
     }
     /** The first surface on show (a wall, the floor, furniture) on the line from `origin` through `toward`, no further
      * than `far` centimetres, or null. Hit boxes and hidden parts are seen through. */
@@ -95,5 +111,5 @@ export function createScenePicking({ dom, interactionState, renderState, resourc
         g.traverse(o => { if (onShow(o) && !o.userData.hit && o.geometry) pieceBox.union(partBox.setFromObject(o)); });
         return pieceBox.isEmpty() ? null : screenPoint(pieceBox.getCenter(middle));
     }
-    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt };
+    return { frontPoint, cast, hitAt, groundPoint, screenPoint, surfaceAlong, pieceAt, pieceScreen, leafAt, frontBlocks };
 }

@@ -10,7 +10,7 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         e.preventDefault();
         e.stopPropagation();
         const g = geometry.itemGeom(model.activeCabinet().state.sel, model.activeCabinet().state.item), it = model.activeCabinet().state.secs[model.activeCabinet().state.sel]?.[model.activeCabinet().state.item], p = picking.frontPoint(e);
-        if (!g || !it || !p || model.activeCabinet().state.doors !== 'none' && !model.activeCabinet().state.open) {
+        if (!g || !it || !p || picking.frontBlocks(model.activeCabinet(), p.x, p.y)) {
             return;
         }
         callbacks.cancelMovement();

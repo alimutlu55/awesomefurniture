@@ -1,3 +1,4 @@
+import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -12,7 +13,7 @@ import { makeFrontTravel } from '../../src/domain/make/make-front-travel';
 import { createMake3d } from '../../src/presentation/make/make-3d';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
 import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
-import { openAction, type OpenRenderState } from '../../src/presentation/editor/front-actions';
+import { leafToolState, openAction } from '../../src/presentation/editor/front-actions';
 import { slidingPart } from '../../src/presentation/viewport/drawer-slide';
 
 const DEG = Math.PI / 180;
@@ -93,7 +94,7 @@ test('single door with internal drawer opens to 155° with zero protrusion and f
   assert.ok(analyzeFrontClearance(piece).allClear, 'no clearance conflicts on single-bay door + drawer');
 });
 
-test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, opens one drawer independently to 39 cm, and retracts drawers before closing doors', () => {
+test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves only the selected front and reports blocked travel', () => {
   const d0 = { k: 'drawer' as const, h: 20 };
   const d1 = { k: 'drawer' as const, h: 20 };
   const design = {
@@ -119,7 +120,7 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, opens
   assert.equal(piece.size.h, 240);
   assert.equal(piece.size.d, 60);
 
-  // 2. Editor viewport: opening Bay 0's drawer independently keeps Bay 1's doors closed so Bay 0's drawer extends all 39 cm.
+  // 2. Editor viewport: the drawer cannot move through a closed door.
   const widths = createWardrobeGeometry(() => design).widths();
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial();
@@ -139,36 +140,64 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, opens
 
   const scene = { poseKey: '', pieces: [cabinet] };
   pivots.forEach(p => Object.assign(p.userData, { state: design, wardrobe: 1 }));
-  const animate = createFrontAnimation();
-  const renderState: OpenRenderState = { showOpen: null, openItems: new WeakSet(), closedItems: new WeakSet() };
+  const frontMotion = createFrontMotionState(), animate = createFrontAnimation(frontMotion);
   const model = { scene: { wardrobes: [{ id: 1, state: design }], activeWardrobe: 1 }, activeCabinet: () => ({ state: design }) } as never;
-
-  // Open Bay 0 drawer via open-drawer action.
-  design.sel = 0; design.item = 0;
-  assert.ok(openAction('open-drawer', { model, renderState }));
-  animate(pivots, scene, renderState, 1);
-
-  const bay0Drawer = pivots.find(p => p.userData.item === d0)!;
-  const bay1Drawer = pivots.find(p => p.userData.item === d1)!;
+  const tool = leafToolState({ selectionState: { leaf: null } as never, model, widths: () => widths, frontMotion });
+  const toggleDrawer = () => assert.ok(openAction('open-drawer', { model, frontMotion }));
+  const step = (advance = 1) => animate(pivots, scene, advance);
+  const drawer = frontMotion.itemKey(1, d0), neighborDrawer = frontMotion.itemKey(1, d1);
+  const travel = (p: THREE.Object3D) => p.userData.frontMotion.travel as number;
   const bay0Doors = doorPivots.filter(p => p.userData.bay === 0);
   const bay1Doors = doorPivots.filter(p => p.userData.bay === 1);
+  const keyOf = (p: THREE.Object3D) => doorFrontKey(1, p.userData.leaf);
+  design.sel = 0; design.item = 0;
+  step();
+  toggleDrawer();
+  step();
+  assert.ok(doorPivots.every(p => travel(p) === 0), 'opening a drawer leaves all doors where they are');
+  assert.ok(frontMotion.travel(drawer) < .02, 'drawer is stopped by its closed doors');
+  const blockedTravel = frontMotion.travel(drawer);
+  assert.equal(tool.label('open-drawer'), blockedTravel > .0001 ? 'Close' : 'Open');
+  if (blockedTravel > .0001) { toggleDrawer(); step(); }
 
-  assert.equal(bay0Drawer.userData.frontMotion.travel, 1, 'Bay 0 drawer extends 100% (39 cm) when opened independently');
-  assert.equal(bay1Drawer.userData.frontMotion.travel, 0, 'Bay 1 drawer stays closed');
-  assert.ok(bay0Doors[0]!.userData.frontMotion.travel === 1, 'Bay 0 outer leaf reaches 155°');
-  assert.ok(bay0Doors[1]!.userData.frontMotion.travel > 0.58, 'Bay 0 middle leaf opens past 90° with zero protrusion');
-  assert.ok(bay1Doors.every(p => p.userData.frontMotion.travel === 0), 'Bay 1 doors stay parked closed');
+  for (const door of bay0Doors) {
+    frontMotion.start([keyOf(door)], 1);
+    step();
+  }
+  assert.equal(frontMotion.travel(drawer), 0, 'opening the doors does not replay the blocked drawer request');
+  assert.equal(frontMotion.travel(neighborDrawer), 0);
+  assert.ok(bay1Doors.every(p => travel(p) === 0));
 
-  // 3. Close all retracts drawers completely before doors start closing.
-  assert.ok(openAction('open-doors', { model, renderState })); // opens all
-  assert.ok(openAction('open-doors', { model, renderState })); // closes all
-  // Advance partway: during the first half of Close all, drawers retract while doors stay open.
-  animate(pivots, scene, renderState, 0.35);
-  assert.ok(bay0Drawer.userData.frontMotion.travel < 1, 'drawer is retracting first');
-  assert.ok(bay0Doors[0]!.userData.frontMotion.travel > 0.99, 'doors wait until drawers finish retracting');
-  // Finish Close all.
-  animate(pivots, scene, renderState, 1);
-  assert.ok(pivots.every(p => p.userData.frontMotion.travel === 0), 'Close all finishes with all drawers and doors shut');
+  toggleDrawer();
+  step();
+  assert.equal(frontMotion.travel(drawer), 1, 'drawer can extend once both covering doors are open');
+  const middle = keyOf(bay1Doors[0]!);
+  frontMotion.start([middle], 1);
+  step();
+  assert.ok(frontMotion.travel(middle) < 1, 'the neighboring door cannot finish opening');
+  const blockedSwing = Math.abs(bay1Doors[0]!.rotation.y) / DEG;
+  assert.ok(blockedSwing > .016 && blockedSwing < .1, `the middle door stops within hinge clearance (${blockedSwing}°)`);
+  assert.equal(frontMotion.label(middle), 'Open', 'a swing within hinge clearance still offers Open');
+  assert.equal(frontMotion.request(), null, 'the blocked request has finished');
+  assert.ok(frontMotion.start([middle]));
+  assert.equal(frontMotion.request()?.get(middle), 1, 'pressing Open retries opening');
+  step();
+  const before = doorPivots.map(travel);
+  toggleDrawer();
+  step(.35);
+  assert.ok(frontMotion.travel(drawer) < 1);
+  step();
+  assert.equal(frontMotion.travel(drawer), 0);
+  assert.deepEqual(doorPivots.map(travel), before, 'closing the drawer never moves a door or retries blocked motion');
+
+  // A new mesh list after a selection change keeps the same front positions.
+  const next = renderCabinetDoors(design, widths, new THREE.Group(), box as never, (() => new THREE.Group()) as never,
+    { M: () => mat } as never, mat, mat, undefined, items.map(({ it }, i) => ({
+      it, group: makeDrawerItemGroup(i ? 1.1 : -118, i ? 118 : -1.1, 10, 30, 27.9, 29.7),
+    })));
+  next.forEach(p => Object.assign(p.userData, { state: design, wardrobe: 1 }));
+  animate(next, { ...scene }, 1);
+  assert.deepEqual(next.filter(p => p.userData.leaf).map(travel), before);
 
   // 4. Make 3D builds visible moving hinge assemblies matching Make's hinge fittings.
   const contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());

@@ -80,7 +80,7 @@ export function createDoorMode(ports: DoorModePorts) {
     function start(): boolean {
         const piece = ports.piece();
         if (!piece || !furnitureModule(piece).wholeDoors || slides(piece)) return false;
-        piece.open = false;
+        ports.closeFronts();
         Object.assign(selectionState, { placingDoors: true, doorDraft: null, leaf: null });
         bar.hidden = false; view.classList.add('placing-doors');
         seen = []; render(); ports.frame(bar.offsetHeight); ports.redraw();

@@ -35,12 +35,12 @@ export function bindAccordionGestures(ports: Ports) {
         const cabinet = model.scene.wardrobes.find(c => c.id === data?.wardrobe);
         if (!hit || !cabinet || typeof data?.i !== 'number') return null;
         const state = cabinet.state;
-        if (state.doors !== 'none' && !state.open) return null;
         let group = hit.object;
         const groups: readonly Object3D[] = renderState.wardrobeGroups;
         while (group.parent && !groups.includes(group)) group = group.parent;
         if (!groups.includes(group) || group.worldToLocal(resources.cam.position.clone()).z < state.d / 2) return null;
         const p = group.worldToLocal(hit.point.clone());
+        if (picking.frontBlocks(cabinet, p.x, p.y)) return null;
         const widths = (cabinet.id === model.scene.activeWardrobe ? geometry : createWardrobeGeometry(() => state)).widths(), stock = wardrobePanelThickness(state);
         const left = -state.w / 2 + stock + widths.slice(0, data.i).reduce((sum, w) => sum + w + stock, 0);
         const x = p.x - left;

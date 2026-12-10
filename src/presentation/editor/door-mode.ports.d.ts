@@ -23,6 +23,7 @@ export interface DoorModePorts {
   piece(): EditorState | undefined;
   /** Its bays' widths. */
   widths(): readonly number[];
+  closeFronts(): void;
   /** The point on the chosen piece's front under the pointer, in its frame (x from its middle, y from the floor), or null. */
   frontPoint(event: PointerEvent): { x: number; y: number } | null;
   readonly commands: {
