@@ -10,6 +10,7 @@ import { PARAMETERS, param, type ParameterKey } from '../../src/domain/construct
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESETS, presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
+import { piecePresetButtons } from '../../src/presentation/editor/piece-preset-art';
 import { constructionOf } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -140,4 +141,9 @@ test('storage pieces · a chest\'s own record survives save and load; a project 
     assert.deepEqual(back.construction?.sizeLimitsMm, construction?.sizeLimitsMm);
     assert.deepEqual(sizes(back), { w: [20, 600], h: [60, 300], d: [15, 90] });
   }
+});
+
+test('storage pieces · the Add sheet says what a piece is for, not a size a business may change', () => {
+  for (const preset of PIECE_PRESETS) assert.doesNotMatch(preset.description, /\d|×|\bcm\b/, preset.id);
+  assert.match(piecePresetButtons(), /title="Chest of drawers · Drawers for a bedroom"/);
 });

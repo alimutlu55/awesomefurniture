@@ -27,22 +27,22 @@ export interface PiecePreset {
 
 export const PIECE_PRESETS = [
   {
-    id: 'chest', category: 'chests', name: 'Chest of drawers', description: 'Drawers for a bedroom, 80 × 90 cm',
+    id: 'chest', category: 'chests', name: 'Chest of drawers', description: 'Drawers for a bedroom',
     size: { w: 80, h: 90, d: 45 }, holds: { folded: 24, small: 30 },
     fittings: ['drawer', 'sdrawer', 'folded', 'shelf'], doors: 'none', look: 'drawers',
   },
   {
-    id: 'sideboard', category: 'sideboards', name: 'Sideboard', description: 'Low and wide, for a living or dining room, 180 × 75 cm',
+    id: 'sideboard', category: 'sideboards', name: 'Sideboard', description: 'Low and wide, for a living or dining room',
     size: { w: 180, h: 75, d: 45 }, holds: { small: 30 }, smallItemsLabel: 'Small items',
     fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', look: 'drawers',
   },
   {
-    id: 'tv-unit', category: 'sideboards', name: 'TV unit', description: 'Low under a screen, 200 × 50 cm',
+    id: 'tv-unit', category: 'sideboards', name: 'TV unit', description: 'Low under a screen',
     size: { w: 200, h: 50, d: 40 }, holds: { small: 24 }, smallItemsLabel: 'Small items',
     fittings: ['shelf', 'drawer', 'sdrawer'], doors: 'none', look: 'drawers',
   },
   {
-    id: 'shoe-cabinet', category: 'shoe-cabinets', name: 'Shoe cabinet', description: 'For the hallway, 80 × 120 cm, 35 cm deep',
+    id: 'shoe-cabinet', category: 'shoe-cabinets', name: 'Shoe cabinet', description: 'For the hallway',
     size: { w: 80, h: 120, d: 35 }, holds: { shoes: 16 },
     fittings: ['shoe', 'shelf'], doors: 'none', look: 'doors',
   },
