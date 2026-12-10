@@ -14,6 +14,7 @@ import { BACK_CONSTRUCTION_MM, constructionOf, type Construction, withStockBacke
 import { wardrobeBackThickness } from '../wardrobe/back-values';
 import { keepFrontStock } from './front-stock';
 import { withBacking } from './backing-stock';
+import { updatePartDecors } from './part-stocks';
 
 export type BoardStockResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -253,21 +254,6 @@ function resolveCarcassFamilyUpdate(
   }
 
   return { ok: true, value: { carcass, shelfDecorId, drawerDecorId, addDrawerRole, partDecorByMm } };
-}
-
-function updatePartDecors<D extends EditorDesign>(design: D, carcass: BoardDecorSKU, partDecorByMm: ReadonlyMap<number, string>): D {
-  if (!partDecorByMm.size) return design;
-  const remap = <T extends { thicknessMm?: number | undefined; decorId?: string | undefined }>(part: T): T => {
-    if (!part.decorId && part.thicknessMm === undefined) return part;
-    const targetMm = part.thicknessMm ?? carcass.thicknessMm;
-    const nextId = partDecorByMm.get(targetMm);
-    return nextId ? { ...part, decorId: nextId } : part;
-  };
-  return {
-    ...design,
-    dividers: design.dividers.map(remap),
-    secs: design.secs.map(sec => sec.map(remap)),
-  };
 }
 
 /**
