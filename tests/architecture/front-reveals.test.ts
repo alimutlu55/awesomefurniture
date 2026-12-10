@@ -18,6 +18,7 @@ import { createFrontCommands } from '../../src/application/commands/front-comman
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B49: the reveal round each front is the piece's own (front-values.ts), and every place that saves, draws or makes a
  * front reads it. A kitchen's reveal falls back to the hinge entry's 3 mm, a wardrobe's to 2 mm. */
@@ -110,8 +111,8 @@ test('D1 names the units\' reveal and is drawn once for each; D2 and D3 name it 
 });
 
 test('the reveal\'s range: fronts that ask for another are refused, as before', () => {
-  assert.deepEqual(frontsProblems({ reveal: 5 }), ['A reveal of 5 mm is not offered: use 2, 3, 4 mm.']);
-  assert.deepEqual(frontsProblems({ reveal: 4 }), []);
+  assert.deepEqual(frontsProblems({ reveal: 5 }, undefined, platformKnownItems()), ['A reveal of 5 mm is not offered: use 2, 3, 4 mm.']);
+  assert.deepEqual(frontsProblems({ reveal: 4 }, undefined, platformKnownItems()), []);
   const state = createEditorState(), commands = createFrontCommands({ getDesign: () => state, widths: () => [state.w - 3.6], run: (fn: () => void) => fn() });
   assert.equal(commands.setFrontReveal(5), false);
   assert.ok(commands.setFrontReveal(3));

@@ -8,6 +8,7 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { frontsProblems, leafKey } from '../../src/domain/wardrobe/front-styles';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** The hinge catalogue: every kind walked through every field, and the hardware list and Make agreeing on what each door
  * hangs on. A failure names the kind and the step. */
@@ -70,5 +71,5 @@ test('hinges · a glass door takes the clamp hinge unless one is set; an unknown
   glass.materials = { ...glass.materials!, frontDecorId: 'agc-glass-planibel-grey-float' };
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: glass }] };
   assert.ok(hardwareList(placePieces(input)).flatMap(t => t.rows).some(r => r[0] === hinge('glass').name));
-  assert.match(frontsProblems({ leaves: { '0.0': { hingeKind: 'piano' as never } } }).join(), /unknown hinge "piano": use standard, wide/);
+  assert.match(frontsProblems({ leaves: { '0.0': { hingeKind: 'piano' as never } } }, undefined, platformKnownItems()).join(), /unknown hinge "piano": use standard, wide/);
 });

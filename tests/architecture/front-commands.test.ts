@@ -9,6 +9,7 @@ import { projectToScene, sceneToProject } from '../../src/application/projects/e
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** A chosen door leaf's tools (P1-05b): which side it hangs on and how many leaves its opening has, each one undo step,
  * saved with the design. */
@@ -33,7 +34,7 @@ test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
   commands.flipLeafHinge(key);
   const loaded = projectToScene(deserializeProject(save(scene(state))))!.wardrobes[0]!.state;
   assert.deepEqual(leaves(loaded), leaves(state));
-  assert.deepEqual(frontsProblems(state.fronts!), []);
+  assert.deepEqual(frontsProblems(state.fronts!, undefined, platformKnownItems()), []);
 });
 
 test('an opening splits into two leaves and back into one; the gone leaf\'s settings go with it', () => {
@@ -53,7 +54,7 @@ test('an opening splits into two leaves and back into one; the gone leaf\'s sett
   assert.equal(steps, 1);
   assert.deepEqual(leaves(state).map(([k]) => k), ['0.0.0']);
   assert.ok(!('0.0.1' in (state.fronts?.leaves ?? {})), 'the second leaf\'s settings are not kept');
-  assert.deepEqual(frontsProblems(state.fronts!), []);
+  assert.deepEqual(frontsProblems(state.fronts!, undefined, platformKnownItems()), []);
 });
 
 test('no doors, no leaf to change', () => {
@@ -79,7 +80,7 @@ test('the cabinet\'s door style, gap and overlay: one undo step each, an overlay
   assert.equal(commands.setFrontStyle('nope' as never), false);
   assert.equal(commands.setFrontStyle('shaker'), false, 'no change, no undo step');
   assert.equal(steps, 3);
-  assert.deepEqual(frontsProblems(state.fronts!), []);
+  assert.deepEqual(frontsProblems(state.fronts!, undefined, platformKnownItems()), []);
   const loaded = projectToScene(deserializeProject(save(scene(state))))!.wardrobes[0]!.state;
   assert.deepEqual(resolveFronts(loaded), resolveFronts(state), 'saved and loaded');
 });

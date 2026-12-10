@@ -15,6 +15,7 @@ import { hinge } from '../../src/domain/wardrobe/hinges';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import * as THREE from 'three';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Kitchen fronts read the front registries (P1-17): the one leaf rule, the reveal, the hinges and handles, and styles. */
 
@@ -52,7 +53,7 @@ test('a corner pull-out door hangs on blind-corner hinges; other kitchen doors a
 test('a kitchen unit can take Shaker fronts', () => {
   const unit = kitchen('base', 'base');
   unit.fronts = { style: 'shaker' };
-  assert.deepEqual(frontsProblems(unit.fronts, unit.n), []);
+  assert.deepEqual(frontsProblems(unit.fronts, unit.n, platformKnownItems()), []);
   assert.equal(resolveFronts(unit).style, 'shaker');
   const materials = createCabinetMaterials({ M: (color: string) => new THREE.MeshStandardMaterial({ color }) } as never, unit);
   assert.equal(materials.door.userData.frontProfile, 'micro_shaker', 'the 3D fronts take the Shaker frame');

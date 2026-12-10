@@ -10,6 +10,7 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { alone } from './rule-fixtures';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Doors planned in one go (door-plans.ts): a layout for the whole piece, or one door dragged over spaces, on the piece
  * reported: two bays of four spaces, three fixed shelves in each. */
@@ -66,7 +67,7 @@ test('a drag over spaces makes one door; doors it crosses give those spaces up',
   assert.equal(two.doors, 'hinged');
   const wide = apply(two, doorOver(two, w, '0.1', '1.2'));
   assert.deepEqual(doors(wide), ['0.0: 1', '0.1+0.2+1.1+1.2: 2'], 'across the partition: a pair; the door it crossed keeps its other space');
-  assert.deepEqual(frontsProblems(savedFronts(wide.fronts, wide)!), []);
+  assert.deepEqual(frontsProblems(savedFronts(wide.fronts, wide)!, undefined, platformKnownItems()), []);
   const tooTall = grid('none', 280);
   const r = doorOver(tooTall, widths(tooTall), '0.0', '0.3');
   assert.ok('reason' in r && /sag/.test(r.reason));

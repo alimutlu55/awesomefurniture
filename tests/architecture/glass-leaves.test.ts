@@ -16,6 +16,7 @@ import { buildHingeConfig } from '../../src/domain/wardrobe/hinge-kinematics';
 import { createHingeAssembly3D } from '../../src/presentation/viewport/hinge-3d';
 import { Box3, MeshBasicMaterial } from 'three';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Glass and mirror (P1-16): a front material any style that allows it can use, per leaf, hanging on glass hinges with
  * nothing drilled; designs with glass doors open as they were. */
@@ -59,9 +60,9 @@ test('one mirror leaf among wood ones hangs on glass hinges, alone, and is cut f
 });
 
 test('a leaf\'s decor must be a front decor its style allows', () => {
-  assert.deepEqual(frontsProblems({ leaves: { '0.0': { decor: MIRROR } } }), []);
-  assert.match(frontsProblems({ style: 'shaker', leaves: { '0.0': { decor: MIRROR } } }).join(), /shaker front cannot be made in/);
-  assert.match(frontsProblems({ leaves: { '0.0': { decor: 'nope' } } }).join(), /not a front decor/);
+  assert.deepEqual(frontsProblems({ leaves: { '0.0': { decor: MIRROR } } }, undefined, platformKnownItems()), []);
+  assert.match(frontsProblems({ style: 'shaker', leaves: { '0.0': { decor: MIRROR } } }, undefined, platformKnownItems()).join(), /shaker front cannot be made in/);
+  assert.match(frontsProblems({ leaves: { '0.0': { decor: 'nope' } } }, undefined, platformKnownItems()).join(), /not a front decor/);
 });
 
 test('6 mm glass hinge clamp stays behind the glass front face', () => {

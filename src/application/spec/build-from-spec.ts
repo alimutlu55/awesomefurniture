@@ -20,6 +20,7 @@ import { newWallClash } from '../../domain/studio/wall-solids';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
 import { frontsProblems, savedFronts } from '../../domain/wardrobe/front-styles';
+import { platformKnownItems } from '../../domain/catalog/known-items';
 import type { HandleFinish } from '../../domain/wardrobe/handles';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
@@ -145,7 +146,7 @@ export function buildFromSpec(
     if (w.handle?.kind || w.handle?.size !== undefined) design.setHandle(w.handle.kind ?? 'bar', w.handle.size);
     if (w.handle?.finish) design.setHandleFinish(w.handle.finish as HandleFinish);
     if (w.fronts) {
-      const wrong = frontsProblems(w.fronts, cabinet.state.n);
+      const wrong = frontsProblems(w.fronts, cabinet.state.n, platformKnownItems());
       if (wrong.length) return problems.push({ path: path + '.fronts', message: wrong[0]! });
       const fronts = savedFronts(w.layout ? { ...w.fronts, leaves: cabinet.state.fronts?.leaves } : w.fronts, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;

@@ -14,6 +14,7 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { alone } from './rule-fixtures';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Doors shaped by the person (door-groups.ts, door-shaping.ts): a door over several spaces, separated again, taken
  * off and put back, on a piece like the one reported: two bays of four spaces, three fixed shelves in each. */
@@ -55,7 +56,7 @@ test('a door joins the one above, below and beside it, over fixed shelves and th
   assert.deepEqual(doors(s), ['0.0+0.1+0.2+0.3+1.0+1.1+1.2+1.3: 2'], 'one door across both bays: two leaves, none wider than a hinge carries');
   const [a, b] = cabinetDoorLeaves(s, widths(s));
   assert.deepEqual([a!.hinge, b!.hinge], ['left', 'right'], 'the pair hinges outward');
-  assert.deepEqual(frontsProblems(savedFronts(s.fronts, s)!), []);
+  assert.deepEqual(frontsProblems(savedFronts(s.fronts, s)!, undefined, platformKnownItems()), []);
   assert.deepEqual(doors(reload(s)), doors(s), 'saved and loaded');
 });
 
@@ -95,7 +96,7 @@ test('a piece without doors gets one door where it is put, and the rest stay ope
   assert.equal(c.joinDoor('0.0.0', 'up'), '0.0.0', 'and stretched over the open space above it');
   assert.deepEqual(doors(s), ['0.0+0.1+0.2: 1']);
   assert.equal(s.fronts?.openByDefault, true);
-  assert.deepEqual(frontsProblems(savedFronts(s.fronts, s)!), []);
+  assert.deepEqual(frontsProblems(savedFronts(s.fronts, s)!, undefined, platformKnownItems()), []);
 });
 
 test('a piece put on doors from the panel gets them on every space again', () => {
@@ -125,7 +126,7 @@ test('joined doors are buildable as set out, in every joint system', () => {
 });
 
 test('fronts with a join or open spaces are checked like any other', () => {
-  assert.deepEqual(frontsProblems({ openByDefault: true, leaves: { '0.0': { leaves: 1, join: ['up', 'right'] } } }), []);
-  assert.equal(frontsProblems({ leaves: { '0.0.1': { join: ['up'] } } }).length, 1, 'a join on one leaf');
-  assert.equal(frontsProblems({ leaves: { '0.0': { join: ['down' as never] } } }).length, 1, 'down is the neighbour\'s up');
+  assert.deepEqual(frontsProblems({ openByDefault: true, leaves: { '0.0': { leaves: 1, join: ['up', 'right'] } } }, undefined, platformKnownItems()), []);
+  assert.equal(frontsProblems({ leaves: { '0.0.1': { join: ['up'] } } }, undefined, platformKnownItems()).length, 1, 'a join on one leaf');
+  assert.equal(frontsProblems({ leaves: { '0.0': { join: ['down' as never] } } }, undefined, platformKnownItems()).length, 1, 'down is the neighbour\'s up');
 });

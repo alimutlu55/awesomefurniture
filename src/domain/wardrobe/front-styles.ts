@@ -14,7 +14,7 @@ import type { DecorCategory } from '../materials/decor-types';
 import type { KnownItems } from '../catalog/known-items';
 import type { CollectionItem, CollectionKey } from '../catalog/collections-section';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
-import { HINGE_KINDS, HINGE_RULES, findHinge, type HingeRole } from './hinges';
+import { HINGE_RULES, type HingeRole } from './hinges';
 import { frontRevealFallbackMm, frontRevealMmOf, frontRevealSteps, isFrontRevealIn, type RevealDesign } from './front-values';
 import type { HandleFinish } from '../materials/configured-materials';
 import type { HandleKind, HandleSize } from './handles';
@@ -173,25 +173,25 @@ export function offeredIds<K extends CollectionKey>(known: KnownItems, collectio
 }
 
 /** Problem with one `fronts.hinges[role]` entry: unknown hinge id, or a hinge whose role does not match the rule. */
-export function hingeRoleProblem(role: string, id: string, known?: KnownItems): string | undefined {
-  const def = known ? known.get('hinges', id)?.item : findHinge(id);
-  if (!def) return `Hinge for "${role}": unknown hinge "${id}": use ${HINGE_KINDS.join(', ')}.`;
+export function hingeRoleProblem(role: string, id: string, known: KnownItems): string | undefined {
+  const def = known.get('hinges', id)?.item;
+  if (!def) return `Hinge for "${role}": unknown hinge "${id}": use ${offeredIds(known, 'hinges', h => h.role === role)}.`;
   if (def.role !== role) return `Hinge for "${role}": "${id}" has role "${def.role}", not "${role}".`;
   return undefined;
 }
 
 /** What is wrong with saved fronts, each as a sentence naming the bad value and what is allowed. `bays` is the cabinet's
- * bay count, when known. */
-export function frontsProblems(fronts: DesignFronts, bays?: number, known?: KnownItems): string[] {
+ * bay count, when known; `known` the items of the catalog the fronts belong to (what is wrong is checked against what it
+ * knows, and the "use …" lists name what it offers). */
+export function frontsProblems(fronts: DesignFronts, bays: number | undefined, known: KnownItems): string[] {
   const problems: string[] = [], list = (keys: readonly (string | number)[]) => keys.join(', ');
   const styleKey = fronts.style ?? DEFAULT_FRONT.style;
-  const style = known ? known.get('front-styles', styleKey)?.item : frontStyle(styleKey);
-  const hasOverlay = (key: string) => known ? known.has('front-overlays', key) : Boolean(frontOverlay(key));
-  const hasHinge = (key: string) => known ? known.has('hinges', key) : (HINGE_KINDS as readonly string[]).includes(key);
-  const lookupDecor = (id: string) => known ? known.get('materials', id)?.item : findDecor(id);
-  if (!style) problems.push(`Unknown front style "${fronts.style}": use ${list(FRONT_STYLES.map(s => s.key))}.`);
-  if (fronts.overlay !== undefined && !hasOverlay(fronts.overlay)) problems.push(`Unknown front overlay "${fronts.overlay}": use ${list(FRONT_OVERLAYS.map(o => o.key))}.`);
-  else if (style && fronts.overlay !== undefined && !(known && !frontOverlay(fronts.overlay)) && !(style.overlays as readonly string[]).includes(fronts.overlay)) {
+  const style = known.get('front-styles', styleKey)?.item;
+  const lookupDecor = (id: string) => known.get('materials', id)?.item;
+  if (!style) problems.push(`Unknown front style "${fronts.style}": use ${offeredIds(known, 'front-styles')}.`);
+  if (fronts.overlay !== undefined && !known.has('front-overlays', fronts.overlay)) problems.push(`Unknown front overlay "${fronts.overlay}": use ${offeredIds(known, 'front-overlays')}.`);
+  // A style's overlays name the platform's; an overlay of the business's own is not held to them.
+  else if (style && fronts.overlay !== undefined && frontOverlay(fronts.overlay) && !(style.overlays as readonly string[]).includes(fronts.overlay)) {
     problems.push(`A ${style.name.toLowerCase()} front cannot be hung ${fronts.overlay}: use ${list(style.overlays)}.`);
   }
   if (fronts.reveal !== undefined && !isFrontRevealIn(fronts.reveal)) problems.push(`A reveal of ${fronts.reveal} mm is not offered: use ${list(frontRevealSteps())} mm.`);
@@ -208,7 +208,7 @@ export function frontsProblems(fronts: DesignFronts, bays?: number, known?: Know
       for (const side of leaf.join) if (!(DOOR_JOINS as readonly string[]).includes(side)) problems.push(`"${key}": a door joins "up" or "right", not "${side}".`);
     }
     if (at.leaf !== undefined && at.leaf >= MAX_LEAVES) problems.push(`"${key}": an opening has at most ${MAX_LEAVES} leaves.`);
-    if (leaf.hingeKind !== undefined && !hasHinge(leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${list(HINGE_KINDS)}.`);
+    if (leaf.hingeKind !== undefined && !known.has('hinges', leaf.hingeKind)) problems.push(`"${key}": unknown hinge "${leaf.hingeKind}": use ${offeredIds(known, 'hinges')}.`);
     if (leaf.decor !== undefined) {
       const decor = lookupDecor(leaf.decor);
       if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`"${key}": "${leaf.decor}" is not a front decor.`);

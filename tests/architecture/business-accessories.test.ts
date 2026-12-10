@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
 import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
 import { frontsSchema, frontsSchemaFor } from '../../src/infrastructure/serialization/fronts-schema';
@@ -132,7 +132,7 @@ test('own hinge: refuses 45 mm cup, 2 mm rim, 15 mm deep cup on 16 mm door, glas
 
 test('fronts.hinges refuses a hinge whose role does not match its rule in both frontsProblems and frontsSchema', () => {
   const mismatched = { hinges: { glass: 'standard', standard: 'glass' } };
-  const problems = frontsProblems(mismatched);
+  const problems = frontsProblems(mismatched, undefined, platformKnownItems());
   assert.equal(problems.length, 2, `expected 2 role mismatch problems, got ${JSON.stringify(problems)}`);
   assert.ok(problems.some(p => /glass.*standard.*role "standard", not "glass"/.test(p)));
   assert.ok(problems.some(p => /standard.*glass.*role "glass", not "standard"/.test(p)));
