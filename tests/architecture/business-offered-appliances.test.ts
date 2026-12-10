@@ -156,10 +156,11 @@ test('a test-only appliance is offered, retired and counted by the preset rule w
   assert.ok(presetOffered(alone.offer));
 });
 
-test('a business that narrows nothing offers what FITTINGS holds: an appliance outside the registry is not offered', () => {
-  // No limit (every known fitting offered) falls back to the fittings registry, which a real appliance is an entry of.
+test('a business that narrows nothing offers the test-only appliance too: the offer reads its own entries', () => {
   const all = withToaster({});
-  assert.equal(all.offer.fittingLimit, undefined);
+  assert.equal(all.offer.fittingLimit, undefined, 'nothing narrowed');
   assert.ok(appliances(all.offer).includes('toaster'), 'listed among the offered entries');
-  assert.ok(!all.offer.offersFitting('toaster'), 'but not offered: it is not a FITTINGS entry');
+  assert.ok(all.offer.offersFitting('toaster'), 'and offered');
+  assert.ok(presetOffered(all.offer), 'a preset holding it is offered');
+  assert.ok(all.offer.offersFitting('void') && !all.offer.offersFitting('no-such-fitting'));
 });

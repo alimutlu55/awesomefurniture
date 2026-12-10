@@ -589,8 +589,9 @@ own kitchen unit types are B73.
   a Hanging space takes the tallest offered rail it fits, and a saved rail it would not build again reads as kept
   fittings, so redrawing a piece keeps what it holds.
 - **No fallback.** Every reader takes the offer, or its `offersFitting`, as a required parameter or port; there is no
-  "absent: everything is offered". The one rule for a fitting is `fittingOffered(limit, kind)`
-  (`wardrobe/fitting-offer.ts`), which the offer, `plannerTakes` and the add command ask.
+  "absent: everything is offered". The offer's `offersFitting` reads its offered `fittings` entries (B47); the rule
+  over a limit is `fittingOffered(limit, kind)` (`wardrobe/fitting-offer.ts`), which `plannerTakes`, the add command and
+  the catalog checks ask. Both answer alike for every registry fitting.
 - **What a profile must offer.** With kitchens, the preset a kitchen starts from (`STARTING_KITCHEN_PRESET`,
   `kitchen/kitchen-design.ts`: the first plain preset of the first unit type, `base`), its unit and its fittings
   (`offeredFurnitureCanStart`, at `collections.kitchen-presets`).

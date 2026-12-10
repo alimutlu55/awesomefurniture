@@ -6,7 +6,7 @@ import type { FittingDef, FittingKind } from '../wardrobe/fittings';
 import { KITCHEN_PRESETS, unitAppliance } from '../kitchen/kitchen-design';
 import { ownUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
-import { fittingLimitOf, fittingOffered } from '../wardrobe/fitting-offer';
+import { fittingLimitOf } from '../wardrobe/fitting-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
 import type { PiecePreset } from './piece-presets';
@@ -73,7 +73,10 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const offersPreset = (id: string) => storageIds.has(id);
   const fittings = port.offered('fittings');
   const fittingLimit = fittingLimitOf(fittings, port.known('fittings'));
-  const offersFitting = (kind: string) => fittingOffered(fittingLimit, kind);
+  // Its own offered entries, never the static registry: a fitting the business's collection holds is offered whether or
+  // not it narrows them (B47). Free space is never refused.
+  const fittingIds = idsOf(fittings);
+  const offersFitting = (kind: string) => kind === 'void' || fittingIds.has(kind);
   const presetIds = idsOf(port.offered('kitchen-presets')), unitIds = idsOf(port.offered('kitchen-units'));
   const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting, appliance: unitAppliance };
   const platformPresets = port.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices));
