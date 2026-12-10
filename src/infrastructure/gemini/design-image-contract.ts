@@ -12,6 +12,10 @@ import { FIN } from '../../domain/wardrobe/catalog.js';
 import type { Wardrobe } from '../../domain/wardrobe/wardrobe.ts';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue.ts';
 
+// The server's image contract keeps the platform's front decors until B38 gives the server the business (a module
+// constant, as the fronts and materials schemas are, not a fallback).
+const isPlatformFrontDecor = (id: string) => decorCatalog.some(sku => sku.id === id && sku.allowedZones.includes('fronts'));
+
 export const MAX_REQUEST_BYTES = 12 * 1024 * 1024;
 // A flat character check avoids regular-expression stack overflow on multi-megabyte images.
 const base64 = (max: number) => z.string().min(4).max(max).regex(/^[A-Za-z0-9+/]*={0,2}$/).refine(value => value.length % 4 === 0);
@@ -48,7 +52,7 @@ const specification = z.looseObject({
   technicalDrawings: z.array(z.json()).max(1000),
 }).refine(value => JSON.stringify(value).length <= 2 * 1024 * 1024, 'Design specification is too large')
   .refine(value => value.design.furniture.every(piece => Object.values(piece.fronts?.leaves ?? {})
-    .every(leaf => leaf.decor === undefined || decorCatalog.some(sku => sku.id === leaf.decor && sku.allowedZones.includes('fronts')))),
+    .every(leaf => leaf.decor === undefined || isPlatformFrontDecor(leaf.decor))),
   'Door leaf decors must be catalog front decors');
 export const designImageRequestSchema = z.strictObject({
   specification,
