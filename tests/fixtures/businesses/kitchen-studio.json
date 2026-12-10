@@ -9,6 +9,16 @@
       "defaults": {
         "kitchen": 10
       }
+    },
+    "baseUnitMinWidth": {
+      "defaults": {
+        "kitchen": 300
+      }
+    },
+    "baseUnitMaxWidth": {
+      "defaults": {
+        "kitchen": 900
+      }
     }
   },
   "collections": {

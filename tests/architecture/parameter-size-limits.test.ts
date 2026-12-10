@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { checkParameterChoice } from '../../src/domain/catalog/business-profile';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import type { ParameterAssignRejectReason } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/domain/construction/parameters';
 import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, presetSize } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf, type SizeKind } from '../../src/domain/furniture/size-kinds';
 import { SIZE_LIMIT_PARAMETERS, sizeLimitKeys, sizeLimitParameters } from '../../src/domain/furniture/size-limit-parameters';
 import { narrowSizes, savedSizeLimitMm } from '../../src/domain/furniture/size-limit-values';
@@ -279,4 +283,31 @@ test('size limits · a profile that offers a kitchen preset outside its own limi
   assert.ok(resolve({ baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['sink-top', 'filler', 'base']).ok);
   // The public app's catalog resolves.
   assert.ok(resolve({}).ok);
+});
+
+test('size limits · the public app fills an 80 cm base unit to 110 cm between walls 110 cm apart', () => {
+  const unit: EditorCabinet = { id: 1, name: 'Base', x: 0, y: 0, z: 29.5, angle: 0,
+    state: { ...createKitchenDesign('base'), w: 80, sel: 0, item: -1, divider: -1, space: null, open: false } };
+  const scene: EditorScene = { wardrobes: [unit], activeWardrobe: 1, nextWardrobeId: 2, studio: rectangleStudio(110, 200) };
+  const commands = createSceneCommands(() => scene);
+  assert.equal(commands.fillableSpace(), 30);
+  assert.equal(commands.fillSpace(), true);
+  assert.equal(unit.state.w, 110);
+});
+
+test('size limits · a storage piece is placed as itself, not held to the wardrobe limits it was stamped with', () => {
+  const resolved = resolveCatalog({ schemaVersion: 1, parameters: { wardrobeMinWidth: { defaults: { wardrobe: 1000 } } } } as never, { business: 'probe' });
+  assert.ok(resolved.ok);
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  const said: string[] = [];
+  const commands = createSceneCommands(() => scene, {
+    report: message => said.push(message), initialDesign: () => ({ ...createEditorState(), ...stampNewPiece(createEditorState(), resolved.catalog).design }),
+  });
+  // Before B15 placed it, an 80 cm chest was checked against the stamped wardrobe's 100 cm narrowest width and refused.
+  const chest = commands.addCabinet(false, 'regular', undefined, presetSize('chest'));
+  assert.ok(chest, said.join(' '));
+  assert.equal(chest.state.w, 80);
+  assert.deepEqual(furnitureModule(chest.state).sizes(chest.state).w, [20, 600]);
+  // A wardrobe is held to it.
+  assert.equal(commands.addCabinet(false, 'regular', undefined, { w: 80 }), null);
 });

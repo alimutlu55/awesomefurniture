@@ -265,6 +265,26 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   depths stay entry data, appliances and free space keep their entry heights (B47 for appliances), and Auto design plans
   on the entries' heights until B17. The joinery sample studio stamps wardrobe drawers at 18–25 cm and cutlery drawers at
   12–18 cm.
+- **Unit size limits (B15).** The narrowest and widest width, height and depth of each **size kind** are parameters
+  generated from the size kinds (`furniture/size-kinds.ts`, `SIZE_KINDS`): the wardrobe, and each `KITCHEN_UNITS` entry
+  with neither `fixture` nor `installation` (base, wall and tall units today, keys `baseUnit`, `upperUnit`, `tallUnit`).
+  Six per kind (`furniture/size-limit-parameters.ts`, `SIZE_LIMIT_PARAMETERS`, 24 today: `wardrobeMaxWidth`,
+  `baseUnitMinWidth`, `tallUnitMaxHeight`…), registered after the fitting heights, each axis's minimum before its
+  maximum. Whole mm, platform the kind's own range × 10 (the wardrobe's height from 60 cm, the lowest a resize allows),
+  unsaved the platform's end (a wardrobe's lowest height what its resize allows); `business` and `piece` levels, no editor
+  field, `atMost` on each minimum, the B50 pair rule for ranges. Saved as one record that names its kind,
+  `Construction.sizeLimitsMm` (`{ kind: 'baseUnit', w: { min: 300, max: 900 } }`), so a record never binds a piece of
+  another kind, and read through the leaf `furniture/size-limit-values.ts` (`narrowSizes`, which imports no parameter or
+  catalog). `furnitureModule(d).sizes(d)` narrows today's range with it, so typing, the size fields and sliders, the
+  on-model pills, Fill the gap and placement follow; a cover unit keeps its 5 cm minimum. The design spec and Sketch
+  narrow their own wardrobe ranges with the same function and keep their messages. A limit only narrows. `assign`
+  refuses a limit the piece's own size falls outside (`does-not-fit`: stamping skips it). Storage pieces, fillers, end
+  panels, sinks, hobs and wall shelves have no size kind and keep their sizes (B51); a storage piece is placed as itself,
+  not as the wardrobe it is stamped as. Two general rules came with it: a business default for a kind is accepted when
+  the parameter applies to one of the kind's `newDesigns()` (each kitchen unit), and "needs a default" checks each; and
+  `resolveCatalog` runs catalog-wide checks once every section has resolved (`catalog/catalog-checks.ts`), the first
+  refusing an offered kitchen preset outside its kind's business limits. kitchen-studio stamps base units at 30–90 cm
+  wide, joinery wardrobes at most 300 cm wide and 260 cm tall.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

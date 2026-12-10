@@ -11,6 +11,7 @@ import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { param } from '../../src/domain/construction/parameters';
 import { createKitchenDesign, isCoverUnit, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { makePiece } from '../../src/domain/make/make-parts';
+import { DEFAULT_CONSTRUCTION } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -45,6 +46,8 @@ const testProfile = {
   },
 };
 installCatalog({ business, profile: testProfile });
+/** What kitchen-studio stamps on a new base unit's construction: its 30–90 cm widths. */
+const baseUnitLimits = { ...DEFAULT_CONSTRUCTION, sizeLimitsMm: { kind: 'baseUnit', w: { min: 300, max: 900 } } };
 
 test('reset replaces stock-backed construction together with the cabinet finish', () => {
   const priorDefaults = resolveCatalog({
@@ -71,7 +74,8 @@ test('reset replaces stock-backed construction together with the cabinet finish'
 
     assert.equal(createSceneCommands(() => scene).resetCabinet(), true);
     const reopened = projectToScene(deserializeProject(save(), known))!.wardrobes[0]!.state;
-    assert.equal(reopened.construction, undefined);
+    // The stock-backed construction is gone; a kitchen unit keeps only the studio's base unit widths (B15).
+    assert.deepEqual(reopened.construction, original.product === 'kitchen' ? baseUnitLimits : undefined);
     const sides = makePiece(alone(reopened), 1)!.parts.filter(part => part.name === 'Side');
     assert.equal(sides.length, 2);
     for (const side of sides) {
@@ -91,7 +95,8 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
   assert.equal(param(savedPlinth, 'plinthHeight'), 10);
   assert.equal(added.state.h - param(added.state, 'plinthHeight'), base.h - param(base, 'plinthHeight'));
   assert.deepEqual(added.state.secs, base.secs);
-  assert.equal(added.state.construction, undefined);
+  // No carcass stock: the construction holds only the studio's base unit widths (B15).
+  assert.deepEqual(added.state.construction, baseUnitLimits);
   const json = serializeProject(sceneToProject(createProject('kitchen', 'Kitchen'), scene));
   assert.equal(JSON.parse(json).wardrobes[0].plinthHeight, 10);
 

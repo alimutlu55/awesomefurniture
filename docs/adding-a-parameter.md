@@ -70,9 +70,20 @@ union of literals (`HeightSetKind`, derived from `FITTINGS`), so `param(d, 'draw
 - Export the generated list. `parameters.test.ts` and `business-profile.test.ts` generate the keys from it, and the B07
   range table (`parameter-limits.json`) leaves them out: they are the entries' data, checked in their own test.
 
+B15's unit size limits are the second family (`furniture/size-limit-parameters.ts`): six per size kind
+(`furniture/size-kinds.ts`: the wardrobe and each kitchen cabinet unit), `<kind><Min|Max><Width|Height|Depth>`, registered
+after the fitting heights. Their record names the kind it was written for (`sizeLimitsMm.kind`), because one piece can
+change kind after it is stamped (a storage piece is stamped as a wardrobe, then given its preset); the leaf ignores a
+record of another kind.
+
+A business default is keyed by furniture kind, but one kind can start as several pieces (each kitchen unit):
+`FurnitureModule.newDesigns()` lists them. A default is accepted when the parameter applies to at least one of them, and
+a range that leaves out a new piece's value asks for a default when any of them it applies to falls outside. So a
+parameter that applies only to wall units takes `defaults.kitchen`.
+
 ## When to add the business level
 
-Use `business` when the setting is a workshop standard and applies to a new piece of at least one furniture kind.
+Use `business` when the setting is a workshop standard and applies to a new piece of at least one furniture kind (one of its `newDesigns()`).
 Plinth height, corner allowance, front thickness and worktop thickness are workshop standards. Carcass and shelf
 thickness describe the board stock a workshop buys. The profile takes one range and defaults by furniture kind. The entry's `assign` handles what the edit changes
 on the piece, including the plinth's effect on height and board stock refits. Keep room and neighbour checks in

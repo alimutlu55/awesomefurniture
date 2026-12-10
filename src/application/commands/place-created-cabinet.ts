@@ -1,6 +1,7 @@
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
+import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { studioPlacementObstacles, studioObstacles } from '../../domain/studio/studio-obstacles';
@@ -21,7 +22,10 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
  * selection, identity counters or undo history. Requested dimensions stay exact;
  * unrequested default width/depth can shrink to the available room. */
 export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet, copy: boolean, wall?: string, size: CreationSize = {}): EditorCabinet | null {
-  const sizes = furnitureModule(original.state).sizes(original.state);
+  // A storage piece is held to its own sizes: its preset is set only once it is placed (addCabinet), and the wardrobe's
+  // size limits it was stamped with are not its own (B15).
+  const piece = !copy && size.preset ? { ...original.state, piecePreset: size.preset as PiecePresetId } : original.state;
+  const sizes = furnitureModule(piece).sizes(piece);
   const [minW, maxW] = sizes.w, [minD, maxD] = sizes.d;
   if (!Number.isFinite(original.state.w) || original.state.w < minW || original.state.w > maxW) return null;
   if (!Number.isFinite(original.state.d) || original.state.d < minD || original.state.d > maxD) return null;
@@ -58,7 +62,7 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
     return collision.cabinetCollides(candidate) ? null : candidate;
   }
   let accepted: EditorCabinet | null = null;
-  const placement = pieceOf(original).place(roomOf(studio, scene.wardrobes), {
+  const placement = pieceOf({ ...original, state: piece }).place(roomOf(studio, scene.wardrobes), {
     wallId: targetWall, near: size.placementAlong, from: size.from, copy, fillWall: wall !== undefined, fallback: !!roomFallback,
     specifiedSize: { width: size.w, depth: size.d, height: size.h },
     accept: ({ x, z, angle, size: dimensions }) => {

@@ -22,7 +22,8 @@ flowchart LR
 
 | The module says | Used by |
 |---|---|
-| `sizes(design)`: width, height, depth limits | resize commands, placing, size fields and sliders, on-model size pills |
+| `sizes(design)`: width, height, depth limits, today's range narrowed by the piece's saved size limits (`narrowSizes`, B15) | resize commands, placing, size fields and sliders, on-model size pills, Fill the gap |
+| `newDesigns()`: every piece a new one can start as (a wardrobe; each kitchen unit) | business defaults: one is accepted when its parameter applies to one of them, and each is checked for a needed default |
 | `allows(kind, design)`, `fittingKinds(design)` | Add item, Replace, the type menu, keyboard shortcuts, the command guard |
 | `duplicate(design)` | Duplicate, and pull-to-array |
 | `reset(design)` | More › Reset restores the design defaults while keeping the piece's size, fitted outline and position. |
@@ -131,15 +132,19 @@ Additional storage, dividers or an offset appliance define their own front openi
 
 Centimetres, width × height × depth. Kitchen limits are in `kitchen-units.ts` (`sizes`), the wardrobe's in
 `wardrobe-module.ts`; a fitting can still need more than a size allows (its own minimum width, depth and height).
+The module answers them through `sizes(design)`, narrowed by the piece's saved size limits (`Construction.sizeLimitsMm`,
+`furniture/size-limit-values.ts`): a business sets them per size kind (the wardrobe and each cabinet unit,
+`furniture/size-kinds.ts`) and new pieces are stamped with them (B15, [business studios](business-studios.md)). A saved
+limit only narrows. The table is the platform's.
 
 | Piece | Width | Height | Depth |
 |---|---|---|---|
 | Wardrobe | 20–600 | 180–300 (down to 60 once short or shaped) | 15–90 |
-| Base cabinet | 30–150 | 70–100 | 30–80 |
+| Base cabinet | 15–150 | 70–100 | 30–80 |
 | Wall cabinet | 30–150 | 35–130 | 25–70 |
 | Tall cabinet | 30–100 | 150–270 | 30–80 |
 
-The 30 cm width floor comes from the engine's 25 cm minimum bay (see Known limits).
+The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum bay (see Known limits).
 
 ## Known limits
 

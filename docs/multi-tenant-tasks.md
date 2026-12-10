@@ -1391,6 +1391,36 @@ The design spec and Sketch narrow their own wardrobe ranges with the same functi
 **Verify.** `parameter-size-limits.test.ts`, `business-size-limits-*.test.ts`, `kitchen.test.ts`, `kitchen-runs.test.ts`,
 `tests/resize-target.test.cjs`, `tests/size-slider-session.test.cjs`.
 
+**As built.**
+- `furniture/size-kinds.ts`: `SIZE_KINDS` (wardrobe, then `baseUnit`, `upperUnit`, `tallUnit` from `KITCHEN_UNITS` entries
+  with neither `fixture` nor `installation`; keys typed from the registry, so `'sinkTopUnitMinWidth'` is a type error),
+  each with its platform (the wardrobe's 20–600 × 60–300 × 15–90 from `cabinet-limits.ts`, `MAX_OUTER_HEIGHT` and the new
+  `MIN_FITTED_HEIGHT`, which `resizeHeightMinimum` now reads; a unit's `sizes`), and `sizeKindOf`. `Construction.sizeLimitsMm`
+  (`{ kind, w?, h?, d? }`, kept by `validSizeLimitsMm` in `constructionOf`: non-empty kind, positive whole mm, min ≤ max,
+  axes in w, h, d order). The leaf `furniture/size-limit-values.ts` (`savedSizeLimitMm`, `narrowSizes`) ignores a record
+  of another kind and a value outside the kind's platform, and never widens.
+- `furniture/size-limit-parameters.ts`: `SIZE_LIMIT_PARAMETERS` (24), `sizeLimitParameters(kind)`, `sizeLimitKeys(kind)`;
+  registered after `FITTING_HEIGHT_PARAMETERS` (92 parameters). `assign` refuses `outside-range` and `does-not-fit` (the
+  piece's own size outside the new pair) and replaces a record of another kind. `FurnitureModule.newDesigns()`:
+  `checkParameterChoice` accepts a default when the parameter applies to one of them and asks for one when any of them
+  it applies to falls outside the range (`upperUnitMaxWidth` takes `defaults.kitchen`; a `tallUnitMinHeight` range of
+  2000–2700 "needs a default: a new kitchen starts at 1500 mm").
+- Readers: `WARDROBE_MODULE.sizes`, `KITCHEN_MODULE.sizes` (a cover unit keeps 5 cm and takes the saved maximum),
+  `buildFromSpec` (against the stamped new wardrobe from `createEditorState`) and `sketchProblems`; `FurnitureDesign`
+  carries the construction. Sketch's frame drag keeps the platform frame.
+- `catalog/catalog-checks.ts`: `CATALOG_CHECKS`, run by `resolveCatalog` after every section; the first,
+  `offeredPresetsFitSizeLimits`, refuses an offered kitchen preset outside its kind's business defaults for kitchens.
+- kitchen-studio stamps `baseUnitMinWidth` 300 / `baseUnitMaxWidth` 900; joinery `wardrobeMaxWidth` 3000 /
+  `wardrobeMaxHeight` 2600 (`business-size-limits-kitchen-studio.test.ts`, `business-size-limits-joinery.test.ts`).
+- Runtime graph: `parameters.ts` reaches 141 modules (138 before), none on a cycle through it; `size-kinds.ts`,
+  `size-limit-values.ts`, `furniture.ts`, both modules and `make-construction.ts` do not reach it. Each of the new files,
+  `furniture.ts` and `kitchen-module.ts` loads first in a fresh process with 92 `PARAMETERS`. The Worker graph does not
+  reach `active-catalog.ts` (`check:architecture`).
+- Found while building: `addCabinet` placed a storage piece before giving it its preset, so the wardrobe limits it was
+  stamped with held its placement (a 100 cm wardrobe minimum refused an 80 cm chest). `placeCreatedCabinet` now checks
+  the piece as the preset it will be. kitchen-studio's new units now save a construction (their size limits), so
+  `stamp-kitchen-studio.test.ts` expects that record instead of none.
+
 ### B51 Default unit sizes, preset sizes and the wall unit's height
 
 **Size** M · **Depends on** B15

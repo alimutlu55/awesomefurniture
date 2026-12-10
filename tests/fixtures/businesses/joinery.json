@@ -66,6 +66,16 @@
       "defaults": {
         "kitchen": 180
       }
+    },
+    "wardrobeMaxWidth": {
+      "defaults": {
+        "wardrobe": 3000
+      }
+    },
+    "wardrobeMaxHeight": {
+      "defaults": {
+        "wardrobe": 2600
+      }
     }
   },
   "collections": {
