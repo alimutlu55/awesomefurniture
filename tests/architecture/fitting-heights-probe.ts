@@ -7,6 +7,9 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { fitting, type FittingDef, type HeightSetKind } from '../../src/domain/wardrobe/fittings';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** B50 probes: a piece for each kind with height settings, with saved heights, and what the editor's paths give it. */
 
@@ -44,7 +47,7 @@ export function editorOn(state: EditorState) {
   const reports: string[] = [];
   const effects = { changed: () => {}, report: (m: string) => { reports.push(m); }, milestone: () => {}, closeInspector: () => {},
     requestUndo: () => {}, checkpoint: () => {} };
-  const commands = createItemCommands({ getDesign: () => state, run: fn => fn(), effects: effects as never, rules: rules as never,
+  const commands = createItemCommands({ materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => state, run: fn => fn(), effects: effects as never, rules: rules as never,
     callbacks: { addShelfBoard: () => {} } as never, limits: defaultCatalogPort().limits });
   return { rules, commands, reports };
 }

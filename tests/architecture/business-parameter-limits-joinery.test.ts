@@ -12,6 +12,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B69 with joinery installed (own file: it installs a catalog for the whole process): its ranges bind a client's edits,
  * not only the stamp. Plinth 10–16 cm, fronts 1.8–2.6 cm, carcass 19–22 mm, reveal 2–4 mm. */
@@ -61,7 +62,7 @@ test('joinery · an 18 mm carcass is refused on a wardrobe (joinery makes 19–2
   const { scene } = room();
   const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet()!;
   const said: string[] = [];
-  const make = createMakeCommands(() => scene, { checkpoint: () => {}, limits: catalog.limits, report: message => { said.push(message); } });
+  const make = createMakeCommands(() => scene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalog.limits, report: message => { said.push(message); } });
   const before = wardrobePanelThickness(wardrobe.state);
   assert.equal(make.setPanelThickness(wardrobe.id, { kind: 'wardrobe' }, 18), false);
   assert.deepEqual(said, ['Atelier du Bois: Panel thickness is 19–22 mm here.']);

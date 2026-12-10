@@ -292,7 +292,7 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
   }, catalog).design;
   const state = { ...createEditorState(installedPort()), ...stamped };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const makeCommands = createMakeCommands(() => scene, { checkpoint: () => {}, limits: catalogPort(activeCatalog()).limits, report: () => {} });
+  const makeCommands = createMakeCommands(() => scene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalogPort(activeCatalog()).limits, report: () => {} });
   const designCommands = createDesignCommands(() => state, {}, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   const sceneCommands = createSceneCommands(() => scene, { catalog: installedPort() });
 
@@ -330,7 +330,7 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
   delete single19.materials!.shelfDecorId;
   const partState = { ...createEditorState(installedPort()), ...single19 };
   const partScene: EditorScene = { wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state: partState }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const partMake = createMakeCommands(() => partScene, { checkpoint: () => {}, limits: catalogPort(activeCatalog()).limits, report: () => {} });
+  const partMake = createMakeCommands(() => partScene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalogPort(activeCatalog()).limits, report: () => {} });
   assert.equal(partMake.setPanelThickness(1, { kind: 'item', bay: 0, index: 0 }, 20), false);
   assert.equal(partState.secs[0]![0]!.thicknessMm, undefined);
   assert.equal(partMake.setPanelThickness(1, { kind: 'item', bay: 0, index: 0 }, 18), true);
@@ -575,7 +575,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
     secs: [[{ k: 'drawer', h: 20 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
   }, expRes.catalog).design };
   const expScene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: expW }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const expMake = createMakeCommands(() => expScene, { checkpoint: () => {}, limits: catalogPort(activeCatalog()).limits, report: () => {} });
+  const expMake = createMakeCommands(() => expScene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalogPort(activeCatalog()).limits, report: () => {} });
   assert.equal(expMake.setPanelThickness(1, { kind: 'wardrobe' }, 22), true);
   assert.equal(expW.materials?.carcassDecorId, 'b:board-studio:oak-22');
   assert.equal(expW.materials?.drawerDecorId, 'b:board-studio:oak-18');

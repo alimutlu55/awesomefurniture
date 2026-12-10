@@ -18,6 +18,7 @@ import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const make = (design: any) => makePiece({
@@ -224,7 +225,7 @@ test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMoun
     itemMinW: () => 10,
     sectionLayoutValid: () => true,
   };
-  const commands = createItemCommands({
+  const commands = createItemCommands({ materials: () => platformPort.offered('materials').map(entry => entry.item), 
     getDesign: () => design,
     run: (fn: () => void) => fn(),
     effects,

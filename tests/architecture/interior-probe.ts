@@ -13,6 +13,9 @@ import { createFittingRenderer } from '../../src/presentation/viewport/fitting-r
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** B14's rail piece: a 100 cm wardrobe, two bays, hinged doors, a short hang in bay 1 and a long hang in bay 2. */
 export const railsBehindDoors = (state: EditorState): EditorState => Object.assign(state, {
@@ -77,7 +80,7 @@ export function railDrops(state: EditorState) {
 export function addItem(design: EditorDesign, k: 'short' | 'long'): EditorItem {
   const rules = createWardrobeGeometry(() => design as never);
   const effects = { changed: () => {}, report: () => {} };
-  const commands = createItemCommands({ getDesign: () => design as never, run: fn => fn(), effects: effects as never, rules: rules as never,
+  const commands = createItemCommands({ materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => design as never, run: fn => fn(), effects: effects as never, rules: rules as never,
     callbacks: { addShelfBoard: () => {} } as never, limits: defaultCatalogPort().limits });
   Object.assign(design, { sel: 0, item: -1, space: null });
   commands.addMod(k);

@@ -1,4 +1,3 @@
-import { activeCatalog } from '../../domain/catalog/active-catalog';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { type Construction, constructionOf, isDefaultConstruction, validShelfThickness } from '../../domain/make/make-construction';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
@@ -7,6 +6,7 @@ import { resolveBoardStock } from '../../domain/make/board-stock-selection';
 import { hasStockBackedRole } from '../../domain/make/board-values';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
 import { fitPanelThickness, type ThicknessTarget } from '../../domain/make/panel-thickness';
@@ -16,11 +16,13 @@ interface MakeCommandOptions {
   /** What the business allows each board thickness to be on the piece (B69): a value it refuses is reported and not set. */
   limits: ParameterLimits;
   report(message: string): void;
+  /** The materials the business offers, which a board's stock is chosen among (B78). */
+  materials: readonly BoardDecorSKU[];
 }
 
 /** Save a piece's construction in one undo step. Defaults need no saved override. */
-export function createMakeCommands(getScene: () => EditorScene, { checkpoint, limits, report }: MakeCommandOptions) {
-  const offeredMaterials = () => activeCatalog().collections.get('materials').offered.map(entry => entry.item);
+export function createMakeCommands(getScene: () => EditorScene, { checkpoint, limits, report, materials }: MakeCommandOptions) {
+  const offeredMaterials = () => materials;
   const save = (state: EditorState, candidate: EditorDesign | null) => {
     if (!candidate) return false;
     checkpoint();

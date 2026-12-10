@@ -14,8 +14,10 @@ type Ports = {
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'plannerConfig' | 'currentLayout' | 'widths' | 'maxN'>;
     /** What the business allows each setting to be: drawers a layout brings keep to its drawer box thickness (B77). */
     limits: Pick<ParameterLimits, 'refusal'>;
+    /** The materials the business offers: a drawer's stock is chosen among them (B78). */
+    materials(): readonly import('../../domain/materials/decor-types').BoardDecorSKU[];
 };
-export function createLayoutCommands({ getDesign, effects, rules, limits }: Ports) {
+export function createLayoutCommands({ getDesign, effects, rules, limits, materials }: Ports) {
     /** Plan one bay. `height` overrides the outer height for bays under a lower top. */
     function autofill(i: number, height?: number) {
         const config = { ...rules.plannerConfig(), ...(height === undefined ? {} : { h: height }) }, other = rules.currentLayout();
@@ -28,7 +30,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits }: Port
             fixedSections: [{ width: rules.widths()[i]!, items: pinned }], fixedDividers: boards };
         const proposal = selectStorageLayouts(scoped)[0];
         if (!proposal) { effects.report('This bay cannot fit the current storage requirements'); return; }
-        const drawerStock = resolveDrawerStockForItems(getDesign(), proposal.sections[0]!.items, limits);
+        const drawerStock = resolveDrawerStockForItems(getDesign(), proposal.sections[0]!.items, limits, materials());
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });
         getDesign().secs[i] = structuredClone(proposal.sections[0]!.items);
@@ -38,7 +40,7 @@ export function createLayoutCommands({ getDesign, effects, rules, limits }: Port
         getDesign().profile.engaged = true;
     }
     function applyProposal(p: PlannerProposal,selected=0) {
-        const drawerStock = resolveDrawerStockForItems(getDesign(), p.sections.flatMap(s => s.items), limits);
+        const drawerStock = resolveDrawerStockForItems(getDesign(), p.sections.flatMap(s => s.items), limits, materials());
         if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return; }
         effects.checkpoint();
         if (drawerStock.state !== getDesign()) Object.assign(getDesign(), { materials: drawerStock.state.materials, construction: drawerStock.state.construction });

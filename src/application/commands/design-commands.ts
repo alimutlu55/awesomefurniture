@@ -38,6 +38,8 @@ export interface DesignCommandOptions {
 export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects, options: DesignCommandOptions) {
     const { items: offered, limits } = options;
     const { effects, run } = createCommandWorkflow(getDesign, supplied);
+    /** The materials the business offers, for a drawer's stock (B78). */
+    const materials = () => offered.offered('materials').map(entry => entry.item);
     const rules = createWardrobeGeometry(getDesign, effects.getBudget, { fittings: options.fittings });
     const dividers = createDividerCommands({ getDesign, effects, rules, run });
     const dividerAlign = createDividerAlign({ getDesign, rules, moveDividerTo: dividers.moveDividerTo });
@@ -52,8 +54,8 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     const sizing = createSizingCommands({ getDesign, effects, rules });
     const sliding = createSlidingCommands({ getDesign, run, effects, items: offered });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
-    const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard: dividers.addShelfBoard }, limits });
-    const layouts = createLayoutCommands({ getDesign, effects, rules, limits });
+    const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard: dividers.addShelfBoard }, limits, materials });
+    const layouts = createLayoutCommands({ getDesign, effects, rules, limits, materials });
     const appearance = createAppearanceCommands({ getDesign, effects, run, items: offered, limits });
     const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const baySplit = createBaySplitCommands({ getDesign, effects });
