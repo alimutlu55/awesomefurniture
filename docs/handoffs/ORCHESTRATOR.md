@@ -313,5 +313,9 @@ the owner in one line.
   carcass fill the other size when a person switches a grille on (`grilleSwitchedOn`, `kitchen/ventilation.ts`); their
   fallbacks are never applied. Joinery: 22 mm panels, 600 × 80 grille (its kitchen carcass stays 18 mm: the 19 mm stamp
   is skipped as missing-stock). Known gap (D4): an end panel is not checked against its material's stocks. Parameters: 119.
+- **B53 handoff written** (2026-12-10): storage pieces become size kinds generated from `PIECE_PRESETS` (`chestPiece` …,
+  36 new parameters, 155 in all); one creation path (`createPresetDesign`, stamped as itself; reset too); the TV unit's
+  platform starts at 50 cm; the size words leave the preset descriptions. B23 inherits own presets' kinds, offered
+  presets and the Sketch catalogue's storage sizes.
 - **Next, in the Overview order:** B53, then B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

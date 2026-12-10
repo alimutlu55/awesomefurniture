@@ -1606,24 +1606,34 @@ Design decided by the orchestrator (2026-12-10); the handoff has the detail:
 
 ### B53 Storage piece sizes and limits
 
-**Size** M · **Depends on** B51
+**Size** M · **Depends on** B51 · **Handoff** [B53-storage-piece-sizes.md](handoffs/B53-storage-piece-sizes.md)
 
 **Do.** The storage pieces (`PIECE_PRESETS`: chest of drawers, sideboard, TV unit, shoe cabinet) get size kinds of
 their own, so B15's six limits and B51's three starting sizes are generated for each, as they are for a wardrobe and a
-kitchen unit.
-- `sizeKindOf` gives a storage piece its preset's kind; the preset's `size` is its platform start. Its platform range
-  is today's wardrobe range, unless a preset needs its own.
-- A storage piece is made through `addCabinet` with `presetSize(id)` (`add-menu-presenter.js:70`,
-  `build-starter-design.ts:19`, `piece-commands.ts:318`), after the wardrobe stamp. Make its starting size and limits
-  reach it the way B51 does for kitchen units: one path, not a second stamp. `placeCreatedCabinet` already places it as
-  its preset (B15).
-- The catalog checks of B15 and B51 cover the new kinds through `SIZE_KINDS`, with no list of presets.
-- A preset's description gives its size in words ("80 × 90 cm"): decide whether it follows the business size.
+kitchen unit. Decided by the orchestrator (2026-12-10):
+- The kinds are generated from `PIECE_PRESETS` and appended to `SIZE_KINDS`, keyed `${camelCase(id)}Piece`
+  (`chestPiece` …), with a `preset` field. `sizeKindOf` gives a storage piece its preset's kind. 36 new parameters
+  (155 in all), set under `defaults.wardrobe` (a storage piece is wardrobe furniture).
+- A storage kind's platform is the wardrobe's, except its lowest height: the lower of 60 cm and the preset's height, so
+  the TV unit (made 50 cm high, today held to 60 once resized) can return to 50. A storage piece's resize range keeps
+  `resizeHeightMinimum` otherwise. The starting size is the preset's `size`.
+- One creation path: `createPresetDesign(id)` makes the piece a storage piece before the one stamp
+  (`createEditorState(preset?)`, `initialDesign(preset?)` in `addCabinet`). The creators pass only the preset
+  (`presetChoice`), and the stamped size is the requested size for placement. The pretend-preset in
+  `placeCreatedCabinet` goes. Reset stamps the piece as itself.
+- `WARDROBE_MODULE.newDesigns()` adds one design per preset, so the catalog checks of B15 and B51 and the profile checks
+  cover the new kinds with no list of presets.
+- The size words leave the preset descriptions ("80 × 90 cm"): they copied `size` and would be wrong under a business.
+  The card showing the business size waits for B23 (the Add sheet reading the offered presets).
+
+**Out of scope.** Which storage pieces are offered (B23); own storage presets' kinds (B23); the Sketch catalogue's
+storage templates at the registry sizes (B23); Auto design is unchanged.
 
 **Acceptance criteria.**
-- [ ] Under a test profile, a new chest starts at the business size and is held to the business limits; a wardrobe is
+- [ ] Under joinery, a new chest starts 100 cm wide and is held to 120; a new TV unit is 55 high; a wardrobe is
       unchanged.
-- [ ] Public app unchanged.
+- [ ] Public app unchanged: each preset's new design is deep-equal to before, from every creator; only a TV unit may be
+      resized down to 50 cm.
 
 ### B16 Stock sheet
 
@@ -1891,6 +1901,10 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
 - `piecePreset`, `PIECE_PRESET_IDS` (made lazy), and the kitchen unit and preset lookups resolve known items through `activeCatalog()`.
 - **Own presets as data**: a furniture kind, sizes inside the parameter ranges, fittings by bay or section, fronts and
   defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B32).
+  An own storage preset needs a size kind (B53 generates the kinds from the platform's `PIECE_PRESETS`): the kind of the
+  platform preset it is based on, or one generated from it. The Add sheet's storage cards should then show the size a
+  piece starts at under the business, and the Sketch catalogue's storage templates should take it (both read the
+  registry sizes after B53).
 - Own unit types: a platform unit type with the business's name, code and default sizes and fittings.
 - **The Sketch catalogue** (`SKETCH_CATALOG`, `sketch/sketch-catalog.ts`: ready-made sketches such as "Two-door wardrobe ·
   100 cm") is a collection too, and hides any sketch whose kind or fittings the business does not offer. A business's
