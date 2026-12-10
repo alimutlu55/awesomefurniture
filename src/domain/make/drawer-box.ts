@@ -110,8 +110,9 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
     const alike = drawers.filter(o => o.key === d.key), lift = Math.max(...alike.map(o => o.lift));
     const tall = Math.min(25, d.f.y1 - d.f.y0 - topDrop, ...alike.map(o => o.room - lift - bottomGap));
     const { f, x0, x1, applied, face, zb, sideFront, stock: T, decor } = d, ys = f.y0 + lift;
-    // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one.
-    const bottomDecor = m.backingDecorId ? stockAt(m.backingDecorId, Math.round(BOTTOM_THICKNESS * 10), 'backing')?.id ?? m.backingDecorId : decor;
+    // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one, saved with the
+    // backing (`withBacking`, B72); a design saved before has it picked as it is read.
+    const bottomDecor = m.drawerBottomDecorId ?? (m.backingDecorId ? legacyDrawerBottomStock(m.backingDecorId) : decor);
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < MIN_TALL) continue;
     const g = BOTTOM_GROOVE, yb = ys + g.fromEdge, into = g.depth - BOTTOM_PLAY;
@@ -122,6 +123,13 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
       part('Box bottom', 'drawer-bottom', x0 + T - into, x1 - T + into, yb, yb + BOTTOM_THICKNESS, zb + T - into, sideFront + into, 0, '—', bottomDecor));
   }
   return out;
+}
+
+/** Designs saved before B72: their drawer bottom's stock is not saved, so it is picked as the design is read, the backing
+ * family's first 6 mm stock among every known item (retired ones included, in catalog order), else the backing itself.
+ * A stock a business adds or retires can move it; a design saved since keeps `drawerBottomDecorId`. */
+export function legacyDrawerBottomStock(backing: string): string {
+  return stockAt(backing, Math.round(BOTTOM_THICKNESS * 10), 'backing')?.id ?? backing;
 }
 
 const overlaps = (a: Board, b: Board, axes: readonly (0 | 1 | 2)[]) => axes.every(k => {
