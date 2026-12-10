@@ -3203,9 +3203,9 @@ family in the milestone, B58 moves the joints and backs onto it.
 - The registry is in `REGISTRY_FILES`. `docs/adding-a-construction-method.md`.
 
 **Acceptance criteria.**
-- [ ] A test-only family with two methods, each with a 3D model key, is offered by a profile, stamped, saved, walked
+- [x] A test-only family with two methods, each with a 3D model key, is offered by a profile, stamped, saved, walked
       through every consumer and certified by the kit alone.
-- [ ] Buildability, assembly-plan, golden and Make tests pass without re-recording; the public app is unchanged.
+- [x] Buildability, assembly-plan, golden and Make tests pass without re-recording; the public app is unchanged.
 
 **Verify.** `npm run check`; new `methods.test.ts`.
 

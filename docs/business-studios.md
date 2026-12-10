@@ -14,7 +14,7 @@ The profile follows the registries and field descriptors in code. The admin will
 |---|---|---|
 | A number: board, back, front and shelf thickness, plinth or leg height, setbacks, reveals, rail drop, worktop thickness, unit sizes, size limits | **Parameter registry** (`src/domain/construction/`, [adding-a-parameter.md](adding-a-parameter.md)) | B01 (the ten kitchen settings and the two board stocks; more in B08–B17) |
 | A library: materials, finishes, hardware, handles, interior fittings, unit types, presets, furniture kinds | **Collection registry** (`src/domain/catalog/`, [adding-a-collection.md](adding-a-collection.md)) | B02 (fifteen libraries registered; B24 adds wardrobe shapes, B23 ready-made sketches; own items and the other hardware in B19–B24, B63) |
-| A way of building: joint method, back fixing, base, edge banding, drawer system, carcass layout | **Method registry** | Not yet (B26–B31) |
+| A way of building: joint method, back fixing, base, edge banding, drawer system, carcass layout | **Method registry** (`src/domain/construction/`, [adding-a-construction-method.md](adding-a-construction-method.md)) | B26 (the kit, no family yet; B28 base, B58 joints and backs) |
 | A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check | **Feature registry** | Not yet (B45; the server in B38) |
 | Who the studio is: name, logo, accent colour, default units, language, support email | **Profile `studio` section** | B03, B35 |
 
@@ -29,6 +29,7 @@ another business. Methods and features gain sections when their registries arriv
 | `studio` | `STUDIO_FIELDS` in `src/domain/catalog/business-profile.ts`. If supplied, it needs a name. The logo is an `asset:` reference. Accent colour, default length unit and default language are optional. Choices come from `LENGTH_UNITS` and `APP_LANGUAGES`. |
 | `parameters` | Parameters with the `business` level in `PARAMETERS`. A workshop standard has one limit, a range (`min`, `max`) or a list of allowed values (`values`, rising, each once; never both; B69), and a default per kind whose new piece uses it. Values use the parameter's registered unit and must fit its platform range and step. |
 | `collections` | Entries in `COLLECTIONS`. Each uses `CollectionChoice` for selections, own item values, defaults by slot and kind, and retired IDs. |
+| `methods` | Families in `METHODS` (B26). Each takes `allow` (the methods offered; all when left out) and `defaults` per kind. See [Construction methods](#construction-methods). |
 
 **The parameters a business fills in (B56).** Each parameter sits in one group of `PARAMETER_GROUPS`
 (`construction/parameter-groups.ts`: carcass boards, backs and setbacks, plinth, fronts, interior, kitchen units, worktop,
@@ -195,6 +196,7 @@ take the port from their caller. `buildFromSpec` reads it from `SpecOffer.port`.
 
 1. The collection slots apply explicit business defaults for the piece's kind. Materials are set before thickness
    parameters so a parameter can depend on the material.
+   The business's default method in each family for the piece's kind follows (B26, [Construction methods](#construction-methods)).
 2. Parameters apply in registry order (`catalog.parameters.list`, the registry the catalog was resolved with) when they apply to the piece. Defaults outside the piece's range or refused by
    its assignment leave the piece's value in place. The result lists their keys, values and reasons in `skipped`.
 
@@ -742,6 +744,39 @@ The feature registry (`src/domain/features/feature-registry.ts`) classifies ever
 Each feature resolves under `profile.features["<key>"]: { clients, staff }` (defaulting missing entries to `defaultFor`, rejecting unknown keys and rejecting switching a feature on when something in `requires` is off). `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`. Features marked `platformOnly: true` (such as `price-estimates`, D9) are agreed only when no agreement is given (the public app) and are refused if listed in any business's agreement.
 
 `featureOn(catalog, key, audience, piece?)` (`src/domain/features/feature-on.ts`) checks platform existence, `appliesTo(piece)`, operator `agreement`, business audience choice and transitive `requires` purely from the resolved catalog. `src/app/audience.ts` builds the editor's `FeaturesPort` via `sessionAudience(session)` (`'clients'` until B39). Switching a feature off hides ways in and avoids mounting panels, listeners and credit/agent surfaces while keeping any existing room, sketch or drawing data in saved designs intact.
+
+## Construction methods
+
+A method family is one choice about how a piece is built (on a plinth or on legs; how the carcass is joined), and each
+way of making it is one method entry (`src/domain/construction/method-registry.ts`, the platform's list in
+`methods.ts`; [adding-a-construction-method.md](adding-a-construction-method.md)). B26 built the kit; the platform
+registers no family yet, so the public app stamps, saves, draws and gates nothing. B28 adds the base family, B58 the
+joints and backs.
+
+A business chooses under `profile.methods["<family>"]: { allow?, defaults? }`:
+
+```json
+{
+  "schemaVersion": 1,
+  "methods": {
+    "base": { "allow": ["legs"], "defaults": { "kitchen": "legs", "wardrobe": "legs" } }
+  }
+}
+```
+
+`checkMethods` (`construction/methods-section.ts`) refuses, each at its path: an unknown family (`methods.<family>`), an
+unknown method (`methods.<family>.allow[<i>]` or `.defaults.<kind>`), a default for a kind the family does not apply to
+or that `allow` leaves out, and an `allow` that drops the family's default for a kind it applies to without the
+business's own default for that kind (`methods.<family>.defaults.<kind>`: "the platform default … is not allowed; choose
+one", the rule collection slots follow). `resolveMethods` gives `offered(family)`, `defaultFor(family, kind)` and
+`hasBusinessDefault(family, kind)`; the port gives `offeredMethods(family)` and `defaultMethod(family, kind)`.
+
+The stamp writes a family's method only where the business set the default for the piece's kind (`stampMethods`),
+after the collection slots and before the parameters, so a method's own parameters, which apply only while it is the
+piece's (`gateByMethods`), are stamped after it. A piece saves its methods as `construction.methods`; domain code reads
+them with `pieceMethods(design)`. A saved method the registry no longer knows is dropped by the codec and the piece kept.
+The method's hardware and limits are declared and exposed (`methodHardware`, `methodLimits`); B28 wires them into the
+hardware lists and limit checks.
 
 ## The studio by address
 
