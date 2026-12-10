@@ -29,10 +29,12 @@ type Blank = ReturnType<typeof createEditorState>;
 const config = (s: Blank) => createWardrobeGeometry(() => s).plannerConfig() as PlannerConfig;
 const withoutCarcass = ({ carcass: _carcass, ...rest }: PlannerConfig): PlannerConfig => rest;
 
-/** A wardrobe on a 19 mm carcass board standing on a plinth of `plinth` cm. */
-function blank19(w: number, h: number, d: number, plinth: number, template?: 'sloped'): Blank {
+/** A wardrobe on a 19 mm carcass board standing on a plinth of `plinth` cm; its shelves follow the carcass board unless
+ * `shelfMm` saves their own thickness. */
+function blank19(w: number, h: number, d: number, plinth: number, template?: 'sloped', shelfMm?: number): Blank {
   const s = createEditorState();
-  Object.assign(s, { w, h, d, plinthHeight: plinth, construction: { ...constructionOf({}), panelThicknessMm: 19 } });
+  Object.assign(s, { w, h, d, plinthHeight: plinth,
+    construction: { ...constructionOf({}), panelThicknessMm: 19, ...(shelfMm === undefined ? {} : { shelfThicknessMm: shelfMm }) } });
   if (template) {
     const start = createFromTemplate(template, { w, h, maxN: 6 });
     Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
@@ -69,12 +71,13 @@ const verify = (design: EditorDesign) => verifyPiece(makePiece(alone(design), 1)
 
 test('the configuration carries the piece\'s carcass; a public wardrobe plans on 1.8 cm and 9.8 cm', () => {
   const cfg = config(createEditorState());
-  assert.deepEqual(cfg.carcass, { panel: 1.8, floor: 9.8 });
-  assert.deepEqual(PLATFORM_CARCASS, { panel: 1.8, floor: 9.8 });
+  assert.deepEqual(cfg.carcass, { panel: 1.8, shelf: 1.8, floor: 9.8 });
+  assert.deepEqual(PLATFORM_CARCASS, { panel: 1.8, shelf: 1.8, floor: 9.8 });
   assert.equal(interiorHeightOf({ h: 230 }), 230 - 9.8 - 1.8);
   const piece = blank19(200, 230, 60, 12);
   assert.deepEqual(config(piece).carcass, plannerCarcass(piece));
-  assert.deepEqual(plannerCarcass(piece), { panel: 1.9, floor: 13.9 });
+  assert.deepEqual(plannerCarcass(piece), { panel: 1.9, shelf: 1.9, floor: 13.9 });
+  assert.deepEqual(plannerCarcass(blank19(200, 230, 60, 12, undefined, 25)), { panel: 1.9, shelf: 2.5, floor: 13.9 });
 });
 
 test('a configuration without a carcass plans exactly as one with the platform\'s: the six golden wardrobes', () => {
@@ -100,6 +103,16 @@ test('19 mm board on a 12 cm plinth: Auto design plans 60 to 300 cm, and each fi
   }
 });
 
+test('shelves of their own thickness (16, 25 and 30 mm) on a 19 mm carcass: 60 to 300 cm pass the live check and verifyPiece', () => {
+  for (const shelfMm of [16, 25, 30]) for (let w = 60; w <= 300; w += 20) {
+    const made = firstProposal(() => blank19(w, 230, 60, 12, undefined, shelfMm));
+    assert.ok(made, `${shelfMm} mm shelves, ${w} × 230 × 60: Auto design proposes something`);
+    const { design } = made!;
+    assert.deepEqual(liveIssues(design), [], `${shelfMm} mm shelves, ${w} × 230 × 60: live check`);
+    assert.deepEqual(verify(design), [], `${shelfMm} mm shelves, ${w} × 230 × 60: verifyPiece`);
+  }
+});
+
 test('raised plinths (15 and 25 cm): no fitting rises above the clear interior of its bay', () => {
   for (const plinth of [15, 25]) {
     const { design } = firstProposal(() => blank19(200, 230, 60, plinth))!;
@@ -114,7 +127,7 @@ test('raised plinths (15 and 25 cm): no fitting rises above the clear interior o
 test('a sloped wardrobe on a 15 cm plinth keeps every bay under its top, measured from the piece\'s floor', () => {
   const make = () => blank19(200, 230, 60, 15, 'sloped');
   const cfg = config(make()), floor = interiorFloorOf(make());
-  assert.deepEqual(cfg.carcass, { panel: 1.9, floor: 16.9 });
+  assert.deepEqual(cfg.carcass, { panel: 1.9, shelf: 1.9, floor: 16.9 });
   // bayClearHeights measures from the configuration's floor, 7.1 cm above the platform's 9.8: each bay's clear height is
   // that much lower (within a millimetre: the thicker boards also move each bay 1 mm per board along the slope).
   const widths = createWardrobeGeometry(make).widths(), own = bayClearHeights(cfg, widths)!, platform = bayClearHeights(withoutCarcass(cfg), widths)!;
