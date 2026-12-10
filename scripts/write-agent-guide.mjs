@@ -3,5 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { agentGuide } from '../src/app/agent-api.ts';
 import { platformKnownItems } from '../src/domain/catalog/known-items.ts';
-writeFileSync('public/llms.txt', agentGuide({ known: platformKnownItems() }));
+import { parameterLimits } from '../src/domain/catalog/parameter-limits-port.ts';
+import { platformCatalog } from '../src/domain/catalog/platform-catalog.ts';
+writeFileSync('public/llms.txt', agentGuide({ known: platformKnownItems(), limits: parameterLimits(platformCatalog()) }));
 console.log('public/llms.txt written');

@@ -15,8 +15,9 @@ import { CEILING_SHAPES } from '../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
 import { POSSESSIONS } from '../domain/wardrobe/possessions';
 import { MAX_LEAVES } from '../domain/wardrobe/front-styles';
-import { frontRevealSteps } from '../domain/wardrobe/front-values';
-import { parameter } from '../domain/construction/parameters';
+import { limitValues } from '../domain/construction/parameter-limit';
+import { parameterLimits, type ParameterLimits } from '../domain/catalog/parameter-limits-port';
+import { FURNITURE } from '../domain/furniture/furniture';
 import { HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import type { TrackEvent } from '../application/analytics/analytics-port';
@@ -76,10 +77,13 @@ function frontNames(known: KnownItems) {
   return { styles, overlays: overlays.map(o => `\`${o.id}\` (${o.label})`).join(', '), hinges, handles, finishes, decorList };
 }
 
-/** The guide, with every allowed name read from the registries, and every front item from what `known` (the business's
- * catalog) offers. */
-export function agentGuide({ priceEstimates = true, known }: { readonly priceEstimates?: boolean; readonly known: KnownItems }): string {
+/** The guide, with every allowed name read from the registries, every front item from what `known` (the business's
+ * catalog) offers, and the reveals from what `limits` (the same catalog) allows a new wardrobe (B69). */
+export function agentGuide({ priceEstimates = true, known, limits }: {
+  readonly priceEstimates?: boolean; readonly known: KnownItems; readonly limits: Pick<ParameterLimits, 'limitFor'>;
+}): string {
   const fronts = frontNames(known);
+  const reveals = limitValues(limits.limitFor('frontReveal', FURNITURE[0]!.newDesign()));
   const inspectLine = priceEstimates
     ? '- `inspect(spec?, currency?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,\n'
       + '  every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,\n'
@@ -154,7 +158,7 @@ the top make the bays (at most 6). Each space's door follows its \`front\`; \`fr
 ## Doors, fronts and handles (on a wardrobe)
 - \`doors\`: \`"none"\` (open, the default), \`"hinged"\` or \`"glass"\`; with a \`layout\`, each space's \`front\` decides and \`"glass"\` glazes them.
 - \`fronts.style\`: ${fronts.styles}.
-- \`fronts.overlay\`: ${fronts.overlays}. \`fronts.reveal\`: the gap round each leaf, ${frontRevealSteps(parameter('frontReveal').platform).join(', ')} mm.
+- \`fronts.overlay\`: ${fronts.overlays}. \`fronts.reveal\`: the gap round each leaf, ${reveals.join(', ')} mm.
 - \`fronts.leaves\`: settings per door opening, keyed \`"bay.row"\` (\`"0.0"\` is the bottom opening of the left bay), or per
   leaf \`"bay.row.leaf"\`: \`leaves\` (up to ${MAX_LEAVES}; an opening wider than ${DOOR_LIMITS.width} cm gets ${MAX_LEAVES} on its own), \`hinge\`
   (\`"left"\` or \`"right"\`), \`hingeKind\` and \`decor\` (a front decor id, for a glass or mirror leaf among wood ones${fronts.decorList}).
@@ -220,7 +224,7 @@ export function createAgentApi(
   };
   const api = {
     version: 1,
-    help: () => refused('design_guide') ?? (once('help'), agentGuide({ priceEstimates: getFeatures().on('price-estimates'), known: knownItems(activeCatalog()) })),
+    help: () => refused('design_guide') ?? (once('help'), agentGuide({ priceEstimates: getFeatures().on('price-estimates'), known: knownItems(activeCatalog()), limits: parameterLimits(activeCatalog()) })),
     schema: designSpecJsonSchema,
     example: () => structuredClone(EXAMPLE_SPEC),
     check: (spec: unknown) => {

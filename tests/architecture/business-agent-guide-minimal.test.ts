@@ -4,6 +4,7 @@ import test from 'node:test';
 import { agentGuide, checkSpec } from '../../src/app/agent-api';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { knownItems } from '../../src/domain/catalog/known-items';
+import { parameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
@@ -13,7 +14,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 installCatalog({ business: 'minimal', profile: deserializeBusinessProfile(text) });
 const known = knownItems(activeCatalog());
-const guide = agentGuide({ known });
+const guide = agentGuide({ known, limits: parameterLimits(activeCatalog()) });
 const line = (start: string) => {
   const found = guide.split('\n').find(l => l.startsWith(start));
   assert.ok(found, `no line starting ${start}`);

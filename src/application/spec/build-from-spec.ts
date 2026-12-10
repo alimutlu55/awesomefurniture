@@ -170,6 +170,12 @@ export function buildFromSpec(
       ...(w.fronts && !frontsProblems(w.fronts, cabinet.state.n, offer.known).length ? frontItems(w.fronts) : []),
     ].map(({ at, collection, id, keep }) => notOffered(offer.known, path + at, collection, id, keep)).filter(p => p !== undefined);
     if (unoffered.length) return problems.push(...unoffered);
+    // A reveal the business does not allow on this piece (B69), as setFrontReveal refuses it; a reveal off the platform's
+    // steps is the fronts checks' own (below), as for a saved design.
+    const reveal = w.fronts?.reveal;
+    const revealRefused = reveal !== undefined && !frontsProblems(w.fronts!, cabinet.state.n, offer.known).length
+      ? offer.limits.refusal('frontReveal', cabinet.state, reveal) : undefined;
+    if (revealRefused) return problems.push({ path: path + '.fronts.reveal', message: revealRefused.message });
     // A drawn layout's doors follow its spaces; "glass" still glazes them.
     if (w.doors && (!w.layout || (w.doors === 'glass' && cabinet.state.doors !== 'none'))) cabinet.state.doors = w.doors;
     // A size alone keeps the handle the wardrobe has (the studio's, or the platform's bar).

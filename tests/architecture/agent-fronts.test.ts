@@ -42,7 +42,7 @@ test('check explains what is wrong with fronts and handles, with the path and wh
 });
 
 test('the guide and /llms.txt name every style, overlay, hinge, handle and finish', () => {
-  const guide = agentGuide({ known: platformKnownItems() });
+  const guide = agentGuide({ known: platformKnownItems(), limits: PLATFORM_OFFER.limits });
   for (const key of [...FRONT_STYLES.map(s => s.key), ...FRONT_OVERLAYS.map(o => o.key), ...HINGES.map(h => h.key), ...HANDLES.map(h => h.key), ...HANDLE_FINISH_DEFS.map(f => f.key)])
     assert.ok(guide.includes('`' + key + '`'), `the guide names ${key}`);
   assert.match(guide, /common practice; check the maker's template/);

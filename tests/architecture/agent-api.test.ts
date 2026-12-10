@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EXAMPLE_SPEC, LINK_EXAMPLE, LINK_EXAMPLE_PATH, agentGuide, checkSpec, createAgentApi, fromBase64Url, registerWebMcpTools, specFromLink } from '../../src/app/agent-api';
@@ -18,11 +19,11 @@ function editor() {
 }
 
 test('public/llms.txt is the guide the page gives: regenerate with npm run agents:guide', () => {
-  assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ known: platformKnownItems() }));
+  assert.equal(readFileSync('public/llms.txt', 'utf8'), agentGuide({ known: platformKnownItems(), limits: PLATFORM_OFFER.limits }));
 });
 
 test('the guide names every built-in room, ceiling shape and possession, and its example builds', () => {
-  const guide = agentGuide({ known: platformKnownItems() });
+  const guide = agentGuide({ known: platformKnownItems(), limits: PLATFORM_OFFER.limits });
   for (const name of [...STUDIO_TEMPLATES.map(t => t.id), ...CEILING_SHAPES.map(c => c.id), ...POSSESSION_KEYS]) assert.ok(guide.includes('`' + name + '`'), name);
   assert.equal(checkSpec(EXAMPLE_SPEC).result.ok, true);
 });
@@ -68,7 +69,7 @@ test('assistants that only read pages find the link recipe and a working example
     assert.ok(html.includes('For AI assistants'), page);
     assert.ok(html.includes(LINK_EXAMPLE_PATH), page + ' carries the example link');
   }
-  assert.ok(agentGuide({ known: platformKnownItems() }).includes(LINK_EXAMPLE_PATH));
+  assert.ok(agentGuide({ known: platformKnownItems(), limits: PLATFORM_OFFER.limits }).includes(LINK_EXAMPLE_PATH));
   assert.deepEqual(specFromLink(LINK_EXAMPLE_PATH.slice(1)), LINK_EXAMPLE);
   assert.equal(checkSpec(LINK_EXAMPLE).result.ok, true, 'the example builds');
 });

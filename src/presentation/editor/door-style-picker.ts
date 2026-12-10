@@ -49,6 +49,13 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands) {
   root.appendChild(section);
 }
 
+/** The gap's buttons on this piece, smallest first: the reveals the business allows it (2, 3, 4 mm on the platform), and a
+ * saved reveal it no longer allows (D3), so the piece's own gap still shows as chosen. Mm. */
+export function gapChoices(design: EditorDesign, limits: Pick<ParameterLimits, 'limitFor'>): number[] {
+  const allowed = frontRevealChoices(design, limits), saved = design.fronts?.reveal;
+  return saved === undefined || allowed.includes(saved) ? allowed : [...allowed, saved].sort((a, b) => a - b);
+}
+
 /** Shows the cabinet's style, gap and overlay as chosen; hidden when it has no hinged doors. `limits`: what the business
  * allows the gap to be on this piece (B69). */
 export function syncDoorStyle(root: HTMLElement, design: EditorDesign, limits: Pick<ParameterLimits, 'limitFor'>) {
@@ -57,10 +64,7 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign, limits: P
   // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
   section.hidden = design.doors === 'none' || design.product === 'kitchen' || slides(design);
   const fronts = resolveFronts(design), style = frontStyle(fronts.style)!;
-  // The reveals the business allows this piece (2, 3, 4 mm on the platform), and a saved one it no longer allows (D3),
-  // in order, so the piece's own gap still shows as chosen.
-  const allowed = frontRevealChoices(design, limits), saved = design.fronts?.reveal;
-  const reveals = saved === undefined || allowed.includes(saved) ? allowed : [...allowed, saved].sort((a, b) => a - b);
+  const reveals = gapChoices(design, limits);
   const gap = section.querySelector<HTMLElement>('[data-front-reveal]')?.parentElement;
   if (gap && [...gap.querySelectorAll<HTMLElement>('[data-front-reveal]')].map(b => b.dataset.frontReveal).join() !== reveals.join()) {
     gap.innerHTML = revealChoices(reveals).map(v => `<button type="button" data-front-reveal="${v.value}" title="${v.title}">${v.text}</button>`).join('');

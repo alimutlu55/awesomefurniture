@@ -12,6 +12,7 @@ import { agentGuide } from '../src/app/agent-api';
 import { specOffer } from '../src/application/spec/build-from-spec';
 import { platformCatalog } from '../src/domain/catalog/platform-catalog';
 import { platformKnownItems } from '../src/domain/catalog/known-items';
+import { parameterLimits } from '../src/domain/catalog/parameter-limits-port';
 
 /** The marketing site is the platform's own: its figures are built under the platform's offer (B23). */
 const siteOffer = specOffer(platformCatalog());
@@ -66,7 +67,7 @@ export function marketingSite(): Plugin {
           return;
         }
         if (path === '/llms.txt') {
-          response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end(agentGuide({ known: platformKnownItems() })); return;
+          response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end(agentGuide({ known: platformKnownItems(), limits: parameterLimits(platformCatalog()) })); return;
         }
         if (path === '/editor/' || path === '/editor') {
           request.url = '/editor.html' + (request.url?.slice(path.length) ?? ''); next(); return;
@@ -105,7 +106,7 @@ export function marketingSite(): Plugin {
           + `<link rel="canonical" href="${siteOrigin}/kitchen-cabinet-design-software/"></head>`
           + `<body><a href="/kitchen-cabinet-design-software/">Redirecting...</a></body></html>`);
         await writeFile(resolve(output, 'sitemap.xml'), sitemap());
-        await writeFile(resolve(output, 'llms.txt'), agentGuide({ known: platformKnownItems() }));
+        await writeFile(resolve(output, 'llms.txt'), agentGuide({ known: platformKnownItems(), limits: parameterLimits(platformCatalog()) }));
         await writeFile(resolve(output, 'robots.txt'), isIndexableBuild()
           ? `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${siteOrigin}/sitemap.xml\n`
           : 'User-agent: *\nDisallow: /\n');
