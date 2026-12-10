@@ -314,7 +314,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
-| B63 | Own storage presets | 3 | B23 | M | In progress (worker `session_01AfDXVjf3bvs74GSgixYJMp`) |
+| B63 | Own storage presets | 3 | B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
@@ -2625,6 +2625,21 @@ it fits or give their niche sizes.
 **Verify.** `furniture-offer.test.ts`, the size-kind and starting-size tests, `golden.test.ts`, a joinery fixture test.
 
 **Handoff:** [docs/handoffs/B63-own-storage-presets.md](handoffs/B63-own-storage-presets.md).
+
+**As built** (`3b423a48`): `PiecePreset.basedOn` / `ownSize`; `PIECE_PRESETS_COLLECTION.ownItem` (`name`, `description`,
+`basedOn` from fixed `PIECE_PRESETS` options, `category` from `furniture-categories`, `widthCm` / `heightCm` / `depthCm`
+inside `STORAGE_PLATFORM`, the widest storage range, then held by `check` to the base kind's own range).
+`piecePreset(id)` reads the registry, else `installedItems()` (retired included; none on the server, which installs no
+catalog); `basePresetOf`, `storageKindOf`. `createPresetDesign` returns `undefined` for an unknown id (Reset keeps the
+piece) and `presetDesign(preset)` takes one in hand (the catalog checks resolve before any install), as do
+`presetStorageStartingValues` / `presetStorageStartingSize`. Per axis a new piece takes `ownSize`, else the base kind's
+business start, else the preset's size. Two catalog checks: `offeredStoragePresetsFitSizeLimits` and
+`ownStoragePresetsAreFiled` (own presets only). `FurnitureOffer.storagePresets` (offered items whose kind is offered)
+feeds the tiles, `offersPreset`, the Add sheet's cards (`piecePresetButtons(presets, startOf)`, drawn at
+`storagePieceSize`) and starter links (`starterDesignFromUrl(url, offer)`, offer required). `cabinetPieceKind` reads the
+base. Preset ids are `string` where a design names one; `PiecePresetId` stays the platform's union. Joinery: Oak chest
+(chest, Chests, 100 cm wide). Not covered: own presets in Sketch (B75), a layout of their own (B74), own kitchen unit
+types (B73).
 
 ### B73 Own kitchen unit types
 
