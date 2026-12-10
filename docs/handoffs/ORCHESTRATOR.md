@@ -490,6 +490,6 @@ the owner in one line.
 - **B68 handoff written** (2026-12-10): one `offeredItem` rule behind every item-setting command (required
   `DesignCommandOptions.items`), the per-door popovers from the business's `CatalogPort`, a walk test with a name guard,
   and the spec's build refuses known-but-not-offered items. B63 may run beside it (Parallel pairs).
-- **Next, in the Order of work:** B68, then B69, B63, B72, B70,
+- **Next, in the Order of work:** B68 (in progress), then B69, B63, B72, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
