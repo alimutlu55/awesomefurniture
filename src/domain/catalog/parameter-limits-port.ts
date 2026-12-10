@@ -29,9 +29,14 @@ export interface ParameterLimits {
 
 const TOLERANCE = 1e-9;
 
+type LimitedBy = { readonly min?: string; readonly max?: string } | undefined;
+
+/** The hardware holding a limit's ends, each named once: "A and B", or "A" when one entry holds both. */
+const hardwareNames = (limitedBy: LimitedBy) => [...new Set([limitedBy?.min, limitedBy?.max].filter(Boolean))].join(' and ');
+
 /** "No buildable value with A and B." */
-const nothingBuildable = (limitedBy: { readonly min?: string; readonly max?: string } | undefined): LimitRefusal => {
-  const entries = [limitedBy?.min, limitedBy?.max].filter(Boolean).join(' and ');
+const nothingBuildable = (limitedBy: LimitedBy): LimitRefusal => {
+  const entries = hardwareNames(limitedBy);
   return { reason: 'nothing-buildable', message: 'No buildable value' + (entries ? ' with ' + entries : '') + '.' };
 };
 
@@ -57,7 +62,7 @@ export function parameterLimits(catalog: { readonly parameters: ResolvedParamete
       const limit = limitFor(key, design), ends = limitEnds(limit);
       if (ends.min > ends.max) {
         // The piece takes other values: it is the business's own limit that leaves none of them.
-        const names = [limit.limitedBy?.min, limit.limitedBy?.max].filter(Boolean).join(' and ');
+        const names = hardwareNames(limit.limitedBy);
         return { reason: 'not-offered', message: `${studio}: ${label} is ${limitText(chosen, unit)} here, and this piece cannot be built with any of it`
           + (names ? ` (${names})` : '') + '.' };
       }
