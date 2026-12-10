@@ -82,6 +82,8 @@ export type FittingHardware = keyof typeof FITTING_HARDWARE;
 
 export interface FittingDef {
   readonly key: string;
+  /** The keys this kind answered to before it was renamed (D10). Its generated height parameters keep them too. */
+  readonly formerKeys?: readonly string[];
   /** Catalogue name. */
   readonly name: string;
   /** One-letter code used in compact layout summaries. */
@@ -253,6 +255,17 @@ const menuOrder = (product: 'wardrobe' | 'kitchen') => (FITTINGS as readonly Fit
 export const MENU_KINDS = menuOrder('wardrobe');
 /** Kitchen cabinet kinds in Add item menu order. */
 export const KITCHEN_MENU_KINDS = menuOrder('kitchen');
+
+/** Whether a workshop chooses a fitting kind's lowest and highest height (B50): a kind someone adds from Add item, other
+ * than an appliance, whose heights come from its model. Free space keeps its entry's heights. */
+export const hasHeightSettings = (kind: string | undefined): boolean => !!fitting(kind)?.menu && !hasTrait(kind, 'appliance');
+/** The kinds with height settings, in FITTINGS order. */
+export const HEIGHT_SET_KINDS = FITTING_KINDS.filter(hasHeightSettings);
+/** What a kind's height settings may hold, in whole millimetres: its entry's heights, on a 5 mm step. */
+export function fittingHeightPlatformMm(kind: FittingKind): { readonly min: number; readonly max: number; readonly step: number } {
+  const def = fitting(kind)!;
+  return { min: def.min * 10, max: def.max * 10, step: 5 };
+}
 
 /** The least height the planner gives a kind (cm): its `planner.min`, else its `min`. */
 export const plannerMin = (key: string) => { const f = fitting(key)!; return f.planner?.min ?? f.min; };

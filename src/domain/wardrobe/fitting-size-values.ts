@@ -1,0 +1,34 @@
+import { validFittingHeightsMm, type Construction } from '../make/make-construction';
+import { fitting, hasHeightSettings, type FittingKind } from './fittings';
+
+/**
+ * Each fitting kind's lowest and highest height on one piece (B50): what the piece saved (`fittingHeightsMm` on its
+ * `Construction`, whole millimetres), else the fitting entry's. One source for the wardrobe rules, Add item, resize, the
+ * inspector, kitchen fit, Sketch and the generated parameters (make/fitting-size-parameters.ts). Answers in centimetres.
+ * Kept free of the parameter registry: `sizes.js` and `kitchen-fit.ts` read it, and the registry reaches them.
+ */
+
+/** The narrowest design these readers depend on. */
+export interface FittingSizeDesign {
+  readonly construction?: Partial<Construction> | undefined;
+}
+export type HeightSide = 'min' | 'max';
+
+/** The entry's lowest or highest height, in millimetres: a height parameter's value when the piece saves none. */
+export const fittingHeightFallbackMm = (kind: FittingKind, side: HeightSide): number => fitting(kind)![side] * 10;
+
+/** A kind's saved height on one side, in millimetres; undefined when the piece saves none (or the kind has no settings). */
+export function savedFittingHeightMm(d: FittingSizeDesign, kind: string, side: HeightSide): number | undefined {
+  if (!hasHeightSettings(kind)) return undefined;
+  return validFittingHeightsMm(d.construction?.fittingHeightsMm)?.[kind as FittingKind]?.[side];
+}
+
+/** A kind's lowest and highest height on this piece: saved, else the entry's. A kind without height settings always
+ * reads its entry. Centimetres. */
+export function fittingHeightsOf(d: FittingSizeDesign, kind: string): { readonly min: number; readonly max: number } {
+  const def = fitting(kind)!;
+  const min = savedFittingHeightMm(d, kind, 'min'), max = savedFittingHeightMm(d, kind, 'max');
+  return { min: min === undefined ? def.min : min / 10, max: max === undefined ? def.max : max / 10 };
+}
+export const fittingMinHeightOf = (d: FittingSizeDesign, kind: string): number => fittingHeightsOf(d, kind).min;
+export const fittingMaxHeightOf = (d: FittingSizeDesign, kind: string): number => fittingHeightsOf(d, kind).max;

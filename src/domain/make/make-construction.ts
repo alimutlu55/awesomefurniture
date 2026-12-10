@@ -1,4 +1,5 @@
 import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
+import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../wardrobe/fittings';
 
 /**
  * How a piece is put together, chosen per piece in Make and saved with the design. Outside size stays fixed;
@@ -53,7 +54,12 @@ export interface Construction {
   readonly kitchenShelfFrontInsetMm?: number | undefined;
   /** The gap each side of a kitchen shelf, in whole millimetres. */
   readonly kitchenShelfSideGapMm?: number | undefined;
+  /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
+  readonly fittingHeightsMm?: FittingHeightsMm | undefined;
 }
+/** A fitting kind's saved lowest and highest height, in whole millimetres; a missing side reads the entry's. */
+export interface FittingHeightLimitsMm { readonly min?: number; readonly max?: number }
+export type FittingHeightsMm = Readonly<Partial<Record<FittingKind, FittingHeightLimitsMm>>>;
 export const DEFAULT_CONSTRUCTION: Construction = { joints: 'confirmat', back: 'nailed' };
 
 /** What the saved format accepts for the back and the setbacks, in whole millimetres: the platform ranges of the
@@ -91,6 +97,30 @@ const validMmField = (field: MmConstructionField, mm: unknown): mm is number => 
   return typeof mm === 'number' && Number.isInteger(mm) && mm >= min && mm <= max && (mm - min) % step === 0;
 };
 
+/** A saved height on its kind's platform: whole millimetres, on the step, inside the entry's heights. */
+const validHeightMm = (kind: FittingKind, mm: unknown): mm is number => {
+  const { min, max, step } = fittingHeightPlatformMm(kind);
+  return typeof mm === 'number' && Number.isInteger(mm) && mm >= min && mm <= max && (mm - min) % step === 0;
+};
+/** The saved fitting heights the piece keeps: kinds with height settings, valid values, lowest no higher than highest
+ * (a missing side read as the entry's), in FITTINGS order with `min` before `max`. Undefined when nothing is left.
+ * Always a new record. */
+export function validFittingHeightsMm(saved: unknown): FittingHeightsMm | undefined {
+  if (!saved || typeof saved !== 'object') return undefined;
+  const record = saved as Readonly<Record<string, unknown>>;
+  const entries = HEIGHT_SET_KINDS.flatMap(kind => {
+    const limits = Object.hasOwn(record, kind) ? record[kind] : undefined;
+    if (!limits || typeof limits !== 'object') return [];
+    const { min, max } = limits as { min?: unknown; max?: unknown };
+    const keep = { ...(validHeightMm(kind, min) ? { min } : {}), ...(validHeightMm(kind, max) ? { max } : {}) };
+    const platform = fittingHeightPlatformMm(kind);
+    if (keep.min === undefined && keep.max === undefined) return [];
+    if ((keep.min ?? platform.min) > (keep.max ?? platform.max)) return [];
+    return [[kind, keep] as const];
+  });
+  return entries.length ? Object.fromEntries(entries) as FittingHeightsMm : undefined;
+}
+
 /** Canonicalize stock-backed roles into registry order without duplicates. */
 export function normalizeStockBacked(roles: readonly BoardStockRole[] | undefined): readonly BoardStockRole[] | undefined {
   if (!roles?.length) return undefined;
@@ -111,6 +141,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
   const panel = validBoardMillimetres(saved.panelThicknessMm) ? saved.panelThicknessMm : undefined;
   const drawer = validBoardMillimetres(saved.drawerThicknessMm) ? saved.drawerThicknessMm : undefined;
   const stockBacked = normalizeStockBacked(saved.stockBacked);
+  const fittingHeightsMm = validFittingHeightsMm(saved.fittingHeightsMm);
   const keepMatchingShelf = stockBacked?.includes('shelf') ?? false;
   return {
     joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
@@ -121,6 +152,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
     ...(drawer !== undefined ? { drawerThicknessMm: drawer } : {}),
     ...(stockBacked ? { stockBacked } : {}),
     ...Object.fromEntries(MM_FIELDS.flatMap(field => validMmField(field, saved[field]) ? [[field, saved[field]]] : [])),
+    ...(fittingHeightsMm ? { fittingHeightsMm } : {}),
   };
 }
 
