@@ -285,7 +285,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
-| B76 | The editor's fields show the business's limit | 1 | B69 | M | Handoff ready |
+| B76 | The editor's fields show the business's limit | 1 | B69 | M | In progress (worker `session_01AfDXVnZuMyww26KwQM2Dpr`) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
