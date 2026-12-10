@@ -3,7 +3,8 @@ import type { TargetZone } from '../../domain/materials/decor-catalog';
 import type { AccessoryFinish, HandleFinish } from '../../domain/materials/configured-materials';
 import { DEFAULT_HANDLE, type HandleSize } from '../../domain/wardrobe/handles';
 import { createDesignCommands } from './design-commands';
-import type { ItemOffer } from '../../domain/catalog/offered-item';
+import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
+import type { CollectionKey } from '../../domain/catalog/collections-section';
 
 type PieceCommands = ReturnType<typeof createDesignCommands>;
 interface PaintOptions {
@@ -42,6 +43,23 @@ function put(piece: PieceCommands, change: PaintChange) {
  * piece as it was. Returns how many pieces changed.
  */
 export function createPaintCommands(getScene: () => EditorScene, { checkpoint, discardCheckpoint, report, items }: PaintOptions) {
+  /** Whether the studio does not offer `id` (offeredItem), said once for all the pieces rather than by each. */
+  const refuses = (collection: CollectionKey, id: string) => {
+    const offer = offeredItem(items, collection, id);
+    if (offer.ok === false) report(offer.message);
+    return !offer.ok;
+  };
+  /** A change whose decor, handle or finish the studio does not offer; a palette is checked by each piece. */
+  const refusedChange = (change: PaintChange) => {
+    switch (change.kind) {
+      case 'decor': return refuses('materials', change.id);
+      case 'palette': return false;
+      case 'handleFinish': return refuses('handle-finishes', change.finish);
+      case 'handle': return refuses('handles', change.handle);
+      case 'accessory': return refuses('accessory-finishes', change.finish);
+      case 'handles': return refuses('handle-finishes', change.finish) || refuses('handles', change.handle);
+    }
+  };
   function paintPieces(pieces: readonly EditorScene['wardrobes'][number][], paint: (piece: PieceCommands) => unknown): number {
     if (!pieces.length) return 0;
     const look = (p: EditorScene['wardrobes'][number]) => JSON.stringify(p.state.materials ?? null) + p.state.doors;
@@ -65,23 +83,23 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     /** The finish on one piece. 0 when the piece cannot take it or already has it. */
     paintPiece(id: number, change: PaintChange): number {
       const piece = getScene().wardrobes.find(w => w.id === id);
-      return piece ? paintPieces([piece], p => put(p, change)) : 0;
+      return piece && !refusedChange(change) ? paintPieces([piece], p => put(p, change)) : 0;
     },
     /** The finish on the pieces a person picked, in one undo step. Returns how many changed. */
     paintSomePieces(ids: readonly number[], change: PaintChange): number {
       const pieces = getScene().wardrobes.filter(w => ids.includes(w.id));
-      return paintPieces(pieces, p => put(p, change));
+      return refusedChange(change) ? 0 : paintPieces(pieces, p => put(p, change));
     },
     /** The finish on every piece. */
-    paintEveryPiece: (change: PaintChange) => painted(everyPiece(p => put(p, change)), 'Painted'),
+    paintEveryPiece: (change: PaintChange) => refusedChange(change) ? 0 : painted(everyPiece(p => put(p, change)), 'Painted'),
     /** One board decor on one part (carcass, fronts, drawers, back panels, worktop, backsplash) of every piece. */
-    paintAllDecor: (zone: TargetZone, id: string) => painted(everyPiece(p => p.setDecor(zone, id)), 'Painted'),
+    paintAllDecor: (zone: TargetZone, id: string) => refuses('materials', id) ? 0 : painted(everyPiece(p => p.setDecor(zone, id)), 'Painted'),
     /** A designer palette on every piece (each kitchen takes the palette's kitchen worktop and backsplash). */
     paintAllPalette: (id: string) => painted(everyPiece(p => p.applyDesignerPalette(id)), 'Palette applied'),
     setAllLinkedDecors: (linked: boolean) => everyPiece(p => p.setLinkedDecors(linked)),
-    setAllHandleFinish: (finish: HandleFinish) => everyPiece(p => p.setHandleFinish(finish)),
-    setAllHandles: (kind: string, size?: HandleSize) => everyPiece(p => p.setHandle(kind, size)),
-    setAllAccessoryFinish: (finish: AccessoryFinish) => everyPiece(p => p.setAccessoryFinish(finish)),
+    setAllHandleFinish: (finish: HandleFinish) => refuses('handle-finishes', finish) ? 0 : everyPiece(p => p.setHandleFinish(finish)),
+    setAllHandles: (kind: string, size?: HandleSize) => refuses('handles', kind) ? 0 : everyPiece(p => p.setHandle(kind, size)),
+    setAllAccessoryFinish: (finish: AccessoryFinish) => refuses('accessory-finishes', finish) ? 0 : everyPiece(p => p.setAccessoryFinish(finish)),
     /** Every other piece takes the active piece's boards, handles and fittings' finish: its whole look, in one step. */
     matchAllToActive(): number {
       const scene = getScene(), source = scene.wardrobes.find(w => w.id === scene.activeWardrobe)?.state.materials;
