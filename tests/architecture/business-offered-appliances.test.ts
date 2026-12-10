@@ -8,12 +8,15 @@ import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-i
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { KITCHEN_PRESETS, unitAppliance } from '../../src/domain/kitchen/kitchen-design';
-import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
+import { KITCHEN_PRESETS, createKitchenDesign, unitAppliance } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_UNITS, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { hasTrait } from '../../src/domain/wardrobe/fittings';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
+import { kitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 
 /** B47: a business's appliances are its offered fittings with the `appliance` trait; a worktop sink or hob is offered only
  * with its fitting, and so is an own unit type based on it. */
@@ -95,4 +98,20 @@ test('the add command refuses a Sink unit the business does not offer, and a sav
   // Duplicating is an edit, not adding a preset (B23).
   assert.ok(createSceneCommands(() => opened, { catalog: port }).addCabinet(true), 'it duplicates');
   assert.equal(opened.wardrobes[1]!.state.unit, 'sink-top');
+});
+
+/** Add item's intent line in a unit of `unit`, under a business that retires `retired`. */
+const intentOf = (unit: KitchenUnitKey, retired: string[]) => {
+  const offer = furnitureOffer(retired.length ? catalogPort(resolved({ collections: { fittings: { retired } } })) : platformPort);
+  const state = { ...createEditorState(platformPort), ...createKitchenDesign(unit), sel: 0, item: -1, space: null } as never;
+  return kitchenSuggestions(state, createWardrobeGeometry(() => state), offer.offersFitting).intent;
+};
+
+test('Add item\'s intent line names the worktop appliances the unit allows and the business offers', () => {
+  assert.equal(intentOf('base', []), '<b>Inside the base cabinet.</b> Drawers, doors and shelves, or a sink or hob under the worktop.', 'as today');
+  assert.equal(intentOf('base', ['hob']), '<b>Inside the base cabinet.</b> Drawers, doors and shelves, or a sink under the worktop.');
+  assert.equal(intentOf('base', ['sink']), '<b>Inside the base cabinet.</b> Drawers, doors and shelves, or a hob under the worktop.');
+  assert.equal(intentOf('base', ['sink', 'hob']), '<b>Inside the base cabinet.</b> Drawers, doors and shelves.');
+  assert.equal(intentOf('upper', []), '<b>Inside the wall cabinet.</b> Drawers, doors and shelves.', 'a wall unit takes neither');
+  assert.equal(intentOf('tall', []), '<b>Inside the tall cabinet.</b> Drawers, doors and shelves.');
 });
