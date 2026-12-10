@@ -1,6 +1,6 @@
 import type { EditorDesign } from './editor-design';
 import { defaultNeeds } from './possessions';
-import { piecePreset, presetProfile } from '../furniture/piece-presets';
+import { piecePreset, presetProfile, type PiecePreset } from '../furniture/piece-presets';
 
 /** A fresh design for each new cabinet. */
 export function createInitialDesign(): EditorDesign {
@@ -11,7 +11,13 @@ export function createInitialDesign(): EditorDesign {
  * anything stamps it, so the stamp gives it its own kind's values. Undefined for a preset nothing knows: the caller
  * decides (Reset keeps the piece as it is, `presetChoice` asks for none). */
 export function createPresetDesign(id: string): EditorDesign | undefined {
-  const preset = piecePreset(id), initial = createInitialDesign();
-  if (!preset) return undefined;
+  const preset = piecePreset(id);
+  return preset && presetDesign(preset);
+}
+
+/** A fresh storage piece of a preset already in hand (`createPresetDesign`), for readers that hold a resolved preset
+ * before any catalog is installed (the catalog checks). */
+export function presetDesign(preset: PiecePreset): EditorDesign {
+  const initial = createInitialDesign();
   return { ...initial, ...preset.size, doors: preset.doors, profile: presetProfile(initial.profile, preset), piecePreset: preset.id };
 }

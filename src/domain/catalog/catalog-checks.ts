@@ -1,6 +1,7 @@
 import type { FieldProblem } from '../construction/field-descriptors';
 import { furnitureModule, type FurnitureModule } from '../furniture/furniture';
-import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind } from '../furniture/size-kinds';
+import { SIZE_AXES, SIZE_KINDS, sizeKindOf, storageKindOf, type SizeAxis, type SizeKind } from '../furniture/size-kinds';
+import { basePresetOf, type PiecePreset } from '../furniture/piece-presets';
 import { sizeLimitKeys } from '../furniture/size-limit-parameters';
 import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
 import { createKitchenDesign, STARTING_KITCHEN_PRESET, type KitchenPreset } from '../kitchen/kitchen-design';
@@ -9,7 +10,7 @@ import { kitchenUnit } from '../kitchen/kitchen-units';
 import type { ProfileRegistries } from './profile-sections';
 import type { ResolvedCollections } from './collections-section';
 import type { ResolvedParameter, ResolvedParameters } from './parameters-section';
-import { presetStartingSize } from './starting-values';
+import { presetStartingSize, presetStorageStartingSize } from './starting-values';
 
 /**
  * Checks across sections, run by `resolveCatalog` once every section has resolved: what one section offers must agree
@@ -106,6 +107,33 @@ export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collecti
   });
 };
 
+/** Every offered own storage preset (B63) lies inside its base's size kind's business limits, at the size a new one starts
+ * at (`presetStorageStartingSize`). Reported only on an axis where that differs from its base kind's starting size (the
+ * business gave the preset its own): the kind's own start is reported once, by `startingSizesFitSizeLimits`. Otherwise the
+ * stamp would skip the limit a new one does not fit. */
+export const offeredStoragePresetsFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries) => {
+  if (!parameters || !collections || !registries.collections.some(collection => collection.key === 'piece-presets')) return [];
+  const known = knownParameters(parameters, registries);
+  const offered = collections.get('piece-presets').offered.map(entry => entry.item as PiecePreset).filter(preset => preset.basedOn);
+  return offered.flatMap(preset => {
+    const kind = storageKindOf(basePresetOf(preset)), start = kind && newPieceOf(kind, registries);
+    if (!kind || !start) return [];
+    const size = presetStorageStartingSize(preset, known);
+    return SIZE_AXES.flatMap(axis => {
+      const kindStart = known.get(startingSizeKeyOf(kind.key, axis)).defaultFor(start.furniture) ?? Math.round(start.piece[axis] * 10);
+      const mm = Math.round(size[axis] * 10);
+      if (mm === kindStart) return [];
+      const { outside, range } = limitsOf(known, kind, axis, start.furniture), key = outside(mm);
+      if (!key) return [];
+      const [word, plural] = AXIS_WORDS[axis];
+      return [{
+        path: 'collections.piece-presets',
+        message: `offers ${preset.name} at ${size[axis]} cm ${word}, outside ${kind.name} ${plural} ${range} cm (parameters.${key}): leave it out or widen the limit`,
+      }];
+    });
+  });
+};
+
 /** A business offers some furniture; every shaped kind it offers (wardrobes) starts from a shape it offers (B24): a new
  * one is made at the shape its kind's new piece has (no shape: regular), by the Add sheet's plain card, the first piece
  * of a session and the welcome alike; and the kind a kitchen starts as offers the preset it starts from (B23), with its
@@ -145,4 +173,4 @@ function kitchenCanStart(kinds: readonly FurnitureModule[], collections: Resolve
 }
 
 /** Every catalog-wide check, in the order its problems are reported. */
-export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredFurnitureCanStart];
+export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, offeredFurnitureCanStart];

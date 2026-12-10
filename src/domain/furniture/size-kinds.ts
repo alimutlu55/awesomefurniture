@@ -2,7 +2,7 @@ import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitDef } from '../kitchen/kitc
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { MIN_FITTED_HEIGHT, resizeHeightMinimum } from '../wardrobe/cabinet-size-limits';
 import { MAX_OUTER_HEIGHT, type ShapedDesign } from '../wardrobe/shape/wardrobe-shape';
-import { PIECE_PRESETS, type PiecePresetId } from './piece-presets';
+import { basePresetOf, PIECE_PRESETS, piecePreset, type PiecePresetId } from './piece-presets';
 
 /**
  * The kinds of piece whose outer sizes a workshop chooses (B15, B53): a wardrobe, each kitchen cabinet unit (a
@@ -82,12 +82,14 @@ export interface SizeKindDesign {
   readonly piecePreset?: string | undefined;
 }
 
-/** A piece's size kind: a kitchen design's cabinet unit, a storage piece's preset, a wardrobe; else none (an unknown
- * preset). */
+/** A piece's size kind: a kitchen design's cabinet unit, a storage piece's preset (a business's own preset: the one it
+ * is based on, B63), a wardrobe; else none (an unknown preset). */
 export function sizeKindOf(design: SizeKindDesign): SizeKind | undefined {
   if (design.product === 'kitchen') return SIZE_KINDS.find(kind => kind.unit === kitchenUnit(design.unit).key);
   if (design.product !== undefined && design.product !== 'wardrobe') return undefined;
-  return design.piecePreset ? SIZE_KINDS.find(kind => kind.preset === design.piecePreset) : WARDROBE_KIND;
+  if (!design.piecePreset) return WARDROBE_KIND;
+  const preset = piecePreset(design.piecePreset);
+  return preset && storageKindOf(basePresetOf(preset));
 }
 
 /** The lowest height a wardrobe or storage piece of `kind` may be resized to (cm): `resizeHeightMinimum`, except that a

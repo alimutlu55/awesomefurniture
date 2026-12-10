@@ -5,6 +5,10 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { PIECE_PRESETS_COLLECTION } from '../../src/domain/furniture/furniture-collections';
 import { basePresetOf, piecePreset, PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { ZodError } from 'zod';
+import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
+import { useInstalledItems } from '../../src/domain/catalog/installed-items';
+import { presetStorageStartingSize, presetStorageStartingValues, storageStartingSize } from '../../src/domain/catalog/starting-values';
+import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 /** B63: a business's own storage preset is a platform preset (`basedOn`) under its own id, name, description, category
@@ -77,4 +81,38 @@ test('own storage presets · a bad base, category or size is refused by path', (
   assert.deepEqual(problemsOf(() => resolveWith([{ ...OAK, heightCm: 50 }])),
     ['collections.piece-presets.own[0].heightCm: must be between 60 and 300 for a Chest of drawers']);
   assert.deepEqual(problemsOf(() => resolveWith([{ ...OAK, name: undefined }])), ['collections.piece-presets.own[0].name: Invalid input: expected string, received undefined']);
+});
+
+test('own storage presets · sized through the base\'s kind: its own size wins over the business\'s starting size', () => {
+  const result = resolveWith([OAK, { id: 'tall-chest', name: 'Tall chest', basedOn: 'chest', category: 'chests', heightCm: 110 }]);
+  assert.ok(result.ok, JSON.stringify(result.ok || result.problems));
+  const { catalog } = result, presets = catalog.collections.get('piece-presets');
+  const oak = presets.get('b:joinery:oak-chest')!.item, tall = presets.get('b:joinery:tall-chest')!.item;
+  // joinery starts a chest 100 cm wide (chestPieceDefaultWidth): the tall chest takes it, and its own height.
+  assert.deepEqual(presetStorageStartingSize(oak, catalog.parameters), { w: 100, h: 90, d: 45 });
+  assert.deepEqual(presetStorageStartingSize(tall, catalog.parameters), { w: 100, h: 110, d: 45 });
+  assert.deepEqual(presetStorageStartingValues(tall, catalog.parameters), { chestPieceDefaultWidth: 1000, chestPieceDefaultHeight: 1100, chestPieceDefaultDepth: 450 });
+  const wide = resolveWith([{ ...OAK, widthCm: 110 }]);
+  assert.ok(wide.ok);
+  assert.equal(presetStorageStartingSize(wide.catalog.collections.get('piece-presets').get('b:joinery:oak-chest')!.item, wide.catalog.parameters).w, 110);
+  // Through the installed catalog's known items: the lookups, the size kind and the stamp's starting values.
+  useInstalledItems(knownItems(catalog));
+  try {
+    assert.equal(piecePreset('b:joinery:tall-chest'), tall);
+    assert.equal(sizeKindOf({ piecePreset: 'b:joinery:tall-chest' })?.key, 'chestPiece');
+    assert.deepEqual(storageStartingSize('b:joinery:tall-chest', catalog.parameters), { w: 100, h: 110, d: 45 });
+    assert.equal(sizeKindOf({ piecePreset: 'b:joinery:no-such-piece' }), undefined);
+  } finally {
+    useInstalledItems(platformKnownItems());
+  }
+  assert.equal(piecePreset('b:joinery:tall-chest'), undefined, 'the platform knows no own preset');
+  assert.equal(SIZE_KINDS.filter(kind => kind.preset).length, PIECE_PRESETS.length, 'an own preset has no kind of its own');
+});
+
+test('own storage presets · a starting size outside the base kind\'s business limits is refused', () => {
+  assert.deepEqual(problemsOf(() => resolveWith([{ ...OAK, widthCm: 400 }])), [
+    'collections.piece-presets: offers Oak chest at 400 cm wide, outside Chest of drawers widths 20–120 cm (parameters.chestPieceMaxWidth): leave it out or widen the limit',
+  ]);
+  // Retired, it is not offered and not checked.
+  assert.ok(resolveWith([{ ...OAK, widthCm: 400 }], { retired: ['b:joinery:oak-chest'] }).ok);
 });

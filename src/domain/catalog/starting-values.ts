@@ -1,10 +1,11 @@
 import type { ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
-import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
+import { SIZE_AXES, SIZE_KINDS, storageKindOf, type SizeAxis } from '../furniture/size-kinds';
 import { elevationKeyOf, presetSizeKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
 import { createKitchenDesign, presetSize, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
-import { createInitialDesign, createPresetDesign } from '../wardrobe/default-design';
+import { createInitialDesign, presetDesign } from '../wardrobe/default-design';
+import { basePresetOf, piecePreset, type PiecePreset } from '../furniture/piece-presets';
 import type { ResolvedParameters } from './parameters-section';
 
 /**
@@ -36,25 +37,39 @@ export function presetStartingValues(preset: KitchenPreset, parameters: Resolved
   }));
 }
 
-/** What a new storage piece of `preset` starts at (B53), for the stamp's `own`: on each axis its size kind's business
- * starting size, else the preset's own size (mm). A storage piece's size is exact, as a kitchen preset's is: the stamp's
- * plinth raises a piece, and its starting size, stamped after the plinth, brings it back to the size it starts at. */
+/** What a new storage piece of `preset` starts at (B53), for the stamp's `own`: on each axis of its size kind (its
+ * base's, for a business's own preset, B63) the size the business gave the preset itself (`ownSize`), else the kind's
+ * business starting size, else the preset's own size (mm). So an own preset's size wins over the business's starting size
+ * for its base, as a kitchen preset's does. A storage piece's size is exact, as a kitchen preset's is: the stamp's plinth
+ * raises a piece, and its starting size, stamped after the plinth, brings it back to the size it starts at. */
 export function storageStartingValues(preset: string, parameters: ResolvedParameters): OwnStartingValues {
-  const kind = SIZE_KINDS.find(kind => kind.preset === preset), design = createPresetDesign(preset);
-  if (!kind || !design) return {};
-  const furniture = furnitureModule(design).key;
+  const found = piecePreset(preset);
+  return found ? presetStorageStartingValues(found, parameters) : {};
+}
+
+/** `storageStartingValues` of a preset in hand (the catalog checks hold a resolved one before any catalog is installed). */
+export function presetStorageStartingValues(preset: PiecePreset, parameters: ResolvedParameters): OwnStartingValues {
+  const kind = storageKindOf(basePresetOf(preset));
+  if (!kind) return {};
+  const design = presetDesign(preset), furniture = furnitureModule(design).key;
   return Object.fromEntries(SIZE_AXES.map(axis => {
-    const key = startingSizeKeyOf(kind.key, axis);
-    return [key, parameters.get(key).defaultFor(furniture) ?? Math.round(design[axis] * 10)];
+    const key = startingSizeKeyOf(kind.key, axis), own = preset.ownSize?.[axis];
+    return [key, own !== undefined ? Math.round(own * 10) : parameters.get(key).defaultFor(furniture) ?? Math.round(design[axis] * 10)];
   }));
 }
 
 /** The outer size (cm) a new storage piece of `preset` starts at: `storageStartingValues` read back per axis (B23, the Sketch
- * catalogue's storage templates), so a template and a piece from the Add sheet start the same size. */
+ * catalogue's storage templates; B63, the Add sheet's cards), so a template, a card and a piece from the Add sheet start
+ * the same size. A preset nothing knows starts as a plain wardrobe (`createEditorState`). */
 export function storageStartingSize(preset: string, parameters: ResolvedParameters): Record<SizeAxis, number> {
-  const kind = SIZE_KINDS.find(kind => kind.preset === preset), own = storageStartingValues(preset, parameters);
-  // A preset nothing knows starts as a plain wardrobe (`createEditorState`).
-  const design = createPresetDesign(preset) ?? createInitialDesign();
+  const found = piecePreset(preset);
+  if (!found) { const { w, h, d } = createInitialDesign(); return { w, h, d }; }
+  return presetStorageStartingSize(found, parameters);
+}
+
+/** `storageStartingSize` of a preset in hand. */
+export function presetStorageStartingSize(preset: PiecePreset, parameters: ResolvedParameters): Record<SizeAxis, number> {
+  const kind = storageKindOf(basePresetOf(preset)), own = presetStorageStartingValues(preset, parameters), design = presetDesign(preset);
   return Object.fromEntries(SIZE_AXES.map(axis => {
     const mm = kind ? own[startingSizeKeyOf(kind.key, axis)] : undefined;
     return [axis, mm === undefined ? design[axis] : mm / 10];
