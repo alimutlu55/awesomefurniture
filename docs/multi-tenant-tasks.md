@@ -914,6 +914,12 @@ worker also hit Vite's file watcher crawling `/proc` (ENOSPC) in `check-business
 
 **Verify.** `business-directory-build.test.ts`, `scripts/check-businesses.cjs`, CI `check`.
 
+**Handoff:** [docs/handoffs/B64-directory-test-in-containers.md](handoffs/B64-directory-test-in-containers.md). The
+cause is name resolution, not the proxy: the container cannot resolve `joinery.localhost` (`ENOTFOUND`), and `fetch`
+cannot set `Host`. One helper, `scripts/vite-dev-server.mjs` (`startDevServer`: the real config, `watch: null`, no HMR,
+requests through `node:http` with a `lookup` to the server's address), used by the test and by `check-businesses.cjs`,
+which now starts its own server (decided by the orchestrator, 2026-12-10).
+
 ### B65 Bring `main` into `feature/business-studios`
 
 **Size** M · **Depends on** — (added by the orchestrator, 2026-12-10, at the owner's request relayed from the owner's
