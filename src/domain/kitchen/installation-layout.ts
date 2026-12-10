@@ -6,7 +6,7 @@ import { sidePanelThickness } from './panel-values';
 import { matchingPanelLine, samePanelBack, flatPanel } from './shared-panels';
 import { installationSolid, localSolid } from './installation-parts';
 import { unitAxes, RUN_TOLERANCE } from './kitchen-runs';
-import { installationKind, isFixture, kitchenUnit } from './kitchen-units';
+import { installationKind, isFixture, isWorktopFixture } from './kitchen-units';
 import { cabinetBoards } from '../drawings/cabinet-boards';
 import { cornerCabinetWidths, cornerReturnJoints } from './corner-widths';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry.js';
@@ -38,7 +38,7 @@ function run<T extends InstallationPose>(boxes: T[], seed: T, blocked = new Set<
     }
     if (members.size === before) break;
   }
-  for (const f of boxes.filter(p => kitchenUnit(p.state.unit).fixture === 'sink' || kitchenUnit(p.state.unit).fixture === 'hob')) {
+  for (const f of boxes.filter(p => isWorktopFixture(p.state))) {
     if ([...members].some(p => Math.abs((f.y ?? 0) - (p.y ?? 0) - p.state.h - worktopThickness(p.state)) < .01
       && Math.abs(at(f, u) - at(p, u)) <= p.state.w / 2 + EPS && Math.abs(at(f, v) - at(p, v)) <= p.state.d / 2 + EPS)) members.add(f);
   }

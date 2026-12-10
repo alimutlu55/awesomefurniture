@@ -15,7 +15,7 @@ import { automaticEndPanels, rememberEndPanels } from '../../domain/kitchen/end-
 import { sidePanelThickness } from '../../domain/kitchen/panel-values';
 import { sharedEndPanels } from '../../domain/kitchen/shared-panels';
 import { grilleSwitchedOn } from '../../domain/kitchen/ventilation';
-import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { parameter, parameterRange } from '../../domain/construction/parameters';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
@@ -150,7 +150,7 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
         notify('That construction change does not fit the room or the existing fittings.'); return false;
       }
       const lift = state.h + worktopThickness(state) - oldTop, { u, v } = unitAxes(cabinet.angle);
-      const supported = scene.wardrobes.filter(p => kitchenUnit(p.state.unit).fixture === 'sink' || kitchenUnit(p.state.unit).fixture === 'hob')
+      const supported = scene.wardrobes.filter(p => isWorktopFixture(p.state))
         .filter(p => Math.abs((p.y ?? 0) - (cabinet.y ?? 0) - oldTop) < .01
           && Math.abs((p.x - cabinet.x) * u.x + (p.z - cabinet.z) * u.z) <= state.w / 2
           && Math.abs((p.x - cabinet.x) * v.x + (p.z - cabinet.z) * v.z) <= state.d / 2);
