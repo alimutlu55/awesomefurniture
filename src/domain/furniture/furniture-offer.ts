@@ -3,7 +3,8 @@ import type { CollectionEntry } from '../catalog/collection-registry';
 import { presetDesign } from '../wardrobe/default-design';
 import type { ShapeTemplate } from '../wardrobe/shape/shape-templates';
 import type { FittingDef, FittingKind } from '../wardrobe/fittings';
-import type { KitchenPreset } from '../kitchen/kitchen-design';
+import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
+import { ownUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { fittingOffered } from '../wardrobe/fitting-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
@@ -42,8 +43,9 @@ export interface FurnitureOffer {
   /** The offered fitting kinds when the business narrows them (fewer offered than known), else undefined: what Auto
    * design is told, so the platform's planner configuration has no new key. */
   readonly fittingLimit: readonly FittingKind[] | undefined;
-  /** Kitchen presets a person can add: allowed, their unit offered, and every fitting in their parts offered. */
-  readonly kitchenPresets: readonly CollectionEntry<KitchenPreset>[];
+  /** Kitchen presets a person can add: allowed, their unit offered, and every fitting in their parts offered; then a card
+   * for each offered own unit type whose base unit and that unit's plain preset are offered (B73). */
+  readonly kitchenPresets: readonly CollectionEntry<CabinetPreset>[];
   offersKitchenPreset(key: string): boolean;
   /** Whether the business offers a ready-made sketch (`sketch-templates`); which of them Sketch shows is
    * `offeredSketchTemplates` (sketch-catalog-offer.ts), which also asks for its kind, preset and fittings. */
@@ -75,7 +77,12 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const offersFitting = (kind: string) => fittingOffered(fittingLimit, kind);
   const presetIds = idsOf(port.offered('kitchen-presets')), unitIds = idsOf(port.offered('kitchen-units'));
   const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting };
-  const kitchenPresets = Object.freeze(port.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices)));
+  const platformPresets = port.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices));
+  const platformPresetIds = idsOf(platformPresets);
+  const plainOffered = (unit: string) => KITCHEN_PRESETS.some(preset => preset.unit === unit && preset.parts.length === 0 && platformPresetIds.has(preset.key));
+  const ownUnitCards = port.offered('kitchen-units').filter(entry => entry.item.id !== entry.item.unit && unitIds.has(entry.item.unit) && plainOffered(entry.item.unit))
+    .map((entry): CollectionEntry<CabinetPreset> => Object.freeze({ ...entry, item: ownUnitPreset(entry.item) }));
+  const kitchenPresets: readonly CollectionEntry<CabinetPreset>[] = Object.freeze([...platformPresets, ...ownUnitCards]);
   const kitchenPresetIds = idsOf(kitchenPresets), sketchIds = idsOf(port.offered('sketch-templates'));
   const held = new Set<string>([
     ...kinds.map(entry => entry.item.category),

@@ -13,8 +13,8 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { activeCatalog } from './active-catalog';
 import { COLLECTIONS } from './collections';
 import type { Catalog } from './resolve-catalog';
-import { presetStartingValues, startingElevation, storageStartingSize, storageStartingValues, type OwnStartingValues } from './starting-values';
-import type { KitchenPreset } from '../kitchen/kitchen-design';
+import { presetStartingValues, startingElevation, storageStartingSize, storageStartingValues, unitTypeStartingValues, type OwnStartingValues } from './starting-values';
+import { isOwnUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types';
 
 interface SkippedDefault {
   readonly key: ParameterKey;
@@ -43,9 +43,11 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog(), o
 }
 
 /** What a new kitchen unit of `preset` starts with under the catalog (B51): the preset's own starting values for the
- * stamp's `own`, so its own size wins over its unit's, and how high it hangs (cm). */
-export function kitchenUnitStart(preset: KitchenPreset, catalog = activeCatalog()) {
-  return { own: presetStartingValues(preset, catalog.parameters), elevation: startingElevation(preset.unit, catalog.parameters) };
+ * stamp's `own`, so its own size wins over its unit's, and how high it hangs (cm). A business's own unit type's card
+ * (B73) starts at the type's own size. */
+export function kitchenUnitStart(preset: CabinetPreset, catalog = activeCatalog()) {
+  const own = isOwnUnitPreset(preset) ? unitTypeStartingValues(preset) : presetStartingValues(preset, catalog.parameters);
+  return { own, elevation: startingElevation(preset.unit, catalog.parameters) };
 }
 
 /** What a new storage piece of `preset` starts with under the catalog (B53): its starting size for the stamp's `own`, so

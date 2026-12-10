@@ -1,4 +1,4 @@
-import type { KitchenPreset } from '../../domain/kitchen/kitchen-design';
+import { isOwnUnitPreset, unitTypeOf, type CabinetPreset } from '../../domain/kitchen/kitchen-unit-types';
 import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { kitchenPresetArt } from './kitchen-art';
@@ -19,13 +19,15 @@ interface KitchenPanelPorts {
  * (`offer.kitchenPresets`); a section with no card is not drawn. */
 export function createKitchenPanel({ dom, add, offer }: KitchenPanelPorts) {
   const presets = offer.kitchenPresets.map(entry => entry.item);
-  const card = (p: KitchenPreset, extra: string) => {
-    const unit = kitchenUnit(p.unit), title = esc(p.name + ' · ' + unit.description);
-    return `<button type="button" class="kitchen-product" data-add-kitchen="${p.key}"${extra} title="${title}">${kitchenPresetArt(p)}<span>${esc(p.name)}</span></button>`;
+  /** A card: a preset, or a business's own unit type (B73), drawn at its own size and described by its unit type. */
+  const card = (p: CabinetPreset, extra: string) => {
+    const own = isOwnUnitPreset(p), type = unitTypeOf({ unit: p.unit, unitType: own ? p.unitType : undefined });
+    const title = esc(p.name + ' · ' + type.description), art = kitchenPresetArt(own ? { ...p, size: p.ownSize } : p);
+    return `<button type="button" class="kitchen-product" data-add-kitchen="${esc(p.key)}"${extra} title="${title}">${art}<span>${esc(p.name)}</span></button>`;
   };
 
   /** The panel's sections: cabinets by where they stand, and what holds an appliance or a sink on its own. */
-  const sectionOf = (p: KitchenPreset) => kitchenUnit(p.unit).installation ? 'Installation parts' :
+  const sectionOf = (p: CabinetPreset) => kitchenUnit(p.unit).installation ? 'Installation parts' :
     (kitchenUnit(p.unit).fixture && p.unit !== 'shelf') || (p.parts as readonly (readonly [string, number])[]).some(([kind]) => hasTrait(kind, 'appliance')) ? 'Sinks and appliances'
     : p.unit === 'upper' || p.unit === 'shelf' ? 'Wall cabinets' : p.unit === 'tall' ? 'Tall cabinets' : 'Base cabinets';
   const SECTIONS = ['Base cabinets', 'Sinks and appliances', 'Wall cabinets', 'Tall cabinets', 'Installation parts'];

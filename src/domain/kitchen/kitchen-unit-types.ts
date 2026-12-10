@@ -1,5 +1,6 @@
 import { installedItems } from '../catalog/installed-items';
 import type { SizeAxis } from '../furniture/size-kinds';
+import type { KitchenPreset } from './kitchen-design';
 import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 
 /**
@@ -42,3 +43,25 @@ export function unitTypeOf(design: UnitTypeDesign): KitchenUnitType {
 
 /** How a unit type is named on a piece, a card or a drawing: `<code> <name>` when it has a code, else its name. */
 export const unitTypeName = (type: Pick<KitchenUnitType, 'name' | 'code'>) => type.code ? `${type.code} ${type.name}` : type.name;
+
+/** The Cabinets card of a business's own unit type (B73): a plain preset of its base unit under the own type's id and
+ * name, carrying that id (`unitType`) and the size a new one starts at. A new unit of it is its base unit with `unitType`
+ * set (`addKitchenUnit`). It declares no preset `size`: its own size reaches the stamp through `unitTypeStartingValues`,
+ * never a preset size parameter, which only a registered preset has. */
+export interface OwnUnitPreset {
+  readonly key: string;
+  readonly unit: KitchenUnitKey;
+  readonly name: string;
+  readonly parts: readonly [];
+  readonly size?: undefined;
+  readonly unitType: string;
+  readonly ownSize: Readonly<Partial<Record<SizeAxis, number>>>;
+}
+
+/** A card in the Cabinets panel: a platform kitchen preset, or a business's own unit type. */
+export type CabinetPreset = KitchenPreset | OwnUnitPreset;
+
+export const ownUnitPreset = (type: KitchenUnitType): OwnUnitPreset =>
+  Object.freeze({ key: type.id, unit: type.unit, name: type.name, parts: [] as const, unitType: type.id, ownSize: type.ownSize ?? {} });
+
+export const isOwnUnitPreset = (preset: CabinetPreset): preset is OwnUnitPreset => 'unitType' in preset;

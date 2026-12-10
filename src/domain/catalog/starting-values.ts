@@ -4,6 +4,7 @@ import { SIZE_AXES, SIZE_KINDS, storageKindOf, type SizeAxis } from '../furnitur
 import { elevationKeyOf, presetSizeKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
 import { createKitchenDesign, presetSize, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
+import type { KitchenUnitType } from '../kitchen/kitchen-unit-types';
 import { createInitialDesign, presetDesign } from '../wardrobe/default-design';
 import { basePresetOf, piecePreset, type PiecePreset } from '../furniture/piece-presets';
 import type { ResolvedParameters } from './parameters-section';
@@ -34,6 +35,18 @@ export function presetStartingValues(preset: KitchenPreset, parameters: Resolved
     const key = presetSizeKeyOf(preset, axis);
     if (!key || own[axis] === undefined) return [];
     return [[startingSizeKeyOf(kind.key, axis), parameters.get(key).defaultFor(furniture) ?? Math.round(own[axis] * 10)]];
+  }));
+}
+
+/** What a new unit of a business's own unit type starts at (B73), for the stamp's `own`: on each axis it sets, its own size
+ * under its base unit's starting-size key, so it wins over the business's starting size for that unit. A unit with no
+ * size kind takes none (the own item's check refuses one). */
+export function unitTypeStartingValues(type: Pick<KitchenUnitType, 'unit' | 'ownSize'>): OwnStartingValues {
+  const kind = kindOfUnit(type.unit);
+  if (!kind) return {};
+  return Object.fromEntries(SIZE_AXES.flatMap(axis => {
+    const cm = type.ownSize?.[axis];
+    return cm === undefined ? [] : [[startingSizeKeyOf(kind.key, axis), Math.round(cm * 10)]];
   }));
 }
 

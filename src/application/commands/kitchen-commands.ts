@@ -9,7 +9,7 @@ import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createKitchenCover, createKitchenDesign, createKitchenFiller, kitchenPreset } from '../../domain/kitchen/kitchen-design';
 import { installationKind, isFixture } from '../../domain/kitchen/kitchen-units';
-import { unitTypeName, unitTypeOf, type UnitTypeDesign } from '../../domain/kitchen/kitchen-unit-types';
+import { isOwnUnitPreset, unitTypeName, unitTypeOf, type CabinetPreset, type UnitTypeDesign } from '../../domain/kitchen/kitchen-unit-types';
 import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -28,13 +28,15 @@ interface KitchenCommandOptions {
   report?: (message: string) => void;
   /** Places a cabinet that has no kitchen neighbour, the way a new wardrobe is placed (in a room: against a free wall). */
   placeAlone: (cabinet: EditorCabinet, placement?: Omit<KitchenPlacement, 'beside'>) => EditorCabinet | null;
+  /** The card a key adds: a platform preset, or a business's own unit type it offers (B73). Default: the platform's presets. */
+  presetOf?: (key: string) => CabinetPreset | undefined;
 }
 
 /**
  * Kitchen units go together: a new unit stands beside the selected one (or the last one added), a wall unit
  * hangs over a base unit, and duplicates line up along the run. Each add is one undo step.
  */
-export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, placeAlone }: KitchenCommandOptions) {
+export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, placeAlone, presetOf = kitchenPreset }: KitchenCommandOptions) {
   const collision = createCabinetGeometry(() => getScene().wardrobes, () => studioObstacles(getScene().studio));
   const active = () => getScene().wardrobes.find(w => w.id === getScene().activeWardrobe);
   const maxTop = () => Math.max(
@@ -96,11 +98,14 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
      * wall in view, it joins the kitchen it belongs to. Otherwise it goes on the wall in view: beside a kitchen standing
      * against that wall, else in front of the viewer; another wall only when the one in view is full. */
     addKitchenUnit(presetKey: string, placement: KitchenPlacement = {}): EditorCabinet | null {
-      const preset = kitchenPreset(presetKey);
+      const preset = presetOf(presetKey);
       if (!preset) return null;
-      // How high it hangs and its preset's own size, under the active catalog (catalog/starting-values.ts).
+      // How high it hangs and its preset's own size (an own unit type's, B73), under the active catalog (catalog/starting-values.ts).
       const scene = getScene(), id = scene.nextWardrobeId, start = kitchenUnitStart(preset);
-      const pose = { id, name: preset.name + ' ' + id, x: 0, y: start.elevation, z: 0, angle: 0 };
+      // A business's own unit type is its base unit with the type saved beside it, and is named by it.
+      const typed = isOwnUnitPreset(preset) ? { unitType: preset.unitType } : {};
+      const name = isOwnUnitPreset(preset) ? named({ unit: preset.unit, ...typed }, id) : preset.name + ' ' + id;
+      const pose = { id, name, x: 0, y: start.elevation, z: 0, angle: 0 };
       const anchor = anchorFor(), { beside, ...spot } = placement, studio = scene.studio, wall = spot.placementWall;
       if (preset.unit === 'end-panel' && anchor) {
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
@@ -110,7 +115,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
           : stampNewPiece(createKitchenDesign(preset.unit, preset.key), undefined, start.own).design.w;
         for (const side of [1, -1] as const) {
           const design = endPanelDesign(anchor.state, side, width);
-          const state = { ...design, sel: 0, item: -1, divider: -1, space: null, open: false };
+          const state = { ...design, ...typed, sel: 0, item: -1, divider: -1, space: null, open: false };
           const panel = { ...pose, state, ...besidePose(anchor, state.w, state.d, side, anchor.y) };
           if (fits(panel)) return add(panel);
         }
@@ -121,13 +126,13 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       // A preset's own size wins over its unit's starting size.
       const design = stampNewPiece(raw, undefined, start.own).design;
       const selection = { sel: 0, item: -1, divider: -1, space: null, open: false };
-      const fresh: EditorCabinet = { ...pose, state: { ...design, ...selection } };
+      const fresh: EditorCabinet = { ...pose, state: { ...design, ...typed, ...selection } };
       const addNear = (source: EditorCabinet) => {
         if (installation !== 'filler' || !isKitchenUnit(source)) return placeNear(source, structuredClone(fresh));
         const run = runOf(source);
         for (const side of [1, -1] as const) {
           const neighbour = side === 1 ? run[run.length - 1]! : run[0]!;
-          const state = { ...createKitchenFiller(neighbour.state), ...selection };
+          const state = { ...createKitchenFiller(neighbour.state), ...typed, ...selection };
           const candidate = { ...fresh, state };
           const placed = at(candidate, besidePanel(neighbour, candidate, side));
           if (fits(placed)) return placed;

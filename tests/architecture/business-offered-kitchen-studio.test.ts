@@ -34,9 +34,9 @@ const kitchen = () => {
   return { scene, said, commands: createSceneCommands(() => scene, { report: message => said.push(message), catalog }) };
 };
 
-test('kitchen-studio · the Cabinets panel: four cards in three sections', () => {
+test('kitchen-studio · the Cabinets panel: four preset cards and its own unit type\'s, in three sections', () => {
   assert.deepEqual(panel(offer), [
-    '# Base cabinets', 'Base cabinet', 'Drawer unit', '# Wall cabinets', 'Wall cabinet', '# Tall cabinets', 'Tall cabinet',
+    '# Base cabinets', 'Base cabinet', 'Drawer unit', 'Base 45', '# Wall cabinets', 'Wall cabinet', '# Tall cabinets', 'Tall cabinet',
   ]);
   // On the platform every preset has its card.
   assert.equal(panel(furnitureOffer(defaultCatalogPort())).filter(line => !line.startsWith('# ')).length, KITCHEN_PRESETS.length);

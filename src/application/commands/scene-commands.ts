@@ -57,10 +57,13 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
         if (placed) createDesignCommands(() => placed.state, { report }, { items: catalog, limits: catalog.limits }).fitToShape();
         return placed;
     };
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone }), offer = furnitureOffer(catalog);
+    const offer = furnitureOffer(catalog);
+    /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
+    const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf });
     /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
     const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
-        const preset = kitchenPreset(presetKey);
+        const preset = presetOf(presetKey);
         if (preset && !offer.offersKitchenPreset(preset.key)) { report(preset.name + ' is not offered here'); return null; }
         return kitchen.addKitchenUnit(presetKey, placement);
     };

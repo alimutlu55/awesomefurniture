@@ -293,10 +293,11 @@ test('the platform offers every fitting, kitchen preset and storage piece, and n
   assert.ok(!plannerTakes({}, 'no-such-fitting') && !fittingOffered(undefined, 'no-such-fitting'));
 });
 
-test('kitchen-studio: its four kitchen presets, every fitting', () => {
+test('kitchen-studio: its four kitchen presets and its own unit type\'s card, every fitting', () => {
   const offer = fixture('kitchen-studio');
-  assert.deepEqual(ids(offer.kitchenPresets), ['base', 'drawers', 'upper', 'tall']);
-  assert.deepEqual(labels(offer.kitchenPresets), ['Base cabinet', 'Drawer unit', 'Wall cabinet', 'Tall cabinet']);
+  assert.deepEqual(ids(offer.kitchenPresets), ['base', 'drawers', 'upper', 'tall', 'b:kitchen-studio:b45']);
+  assert.deepEqual(labels(offer.kitchenPresets), ['Base cabinet', 'Drawer unit', 'Wall cabinet', 'Tall cabinet', 'Base 45']);
+  assert.ok(offer.offersKitchenPreset('b:kitchen-studio:b45'));
   assert.ok(!offer.offersKitchenPreset('oven-tower'));
   assert.equal(offer.fittingLimit, undefined);
 });

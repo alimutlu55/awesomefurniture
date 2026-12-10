@@ -57,6 +57,15 @@
         "base",
         "upper",
         "tall"
+      ],
+      "own": [
+        {
+          "id": "b45",
+          "name": "Base 45",
+          "code": "B45",
+          "basedOn": "base",
+          "widthCm": 45
+        }
       ]
     },
     "kitchen-presets": {
