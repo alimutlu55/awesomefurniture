@@ -49,8 +49,14 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
         getDesign().profile = boundedProfile(profile, getDesign().profile);
         effects.changed();
     }
+    /** A legacy finish (Oak, White...) as its decors, handle and fittings' finishes: refused when the business does not
+     * offer one of them. */
     function setFinish(finish: EditorState['fin']) {
-        run(() => { getDesign().fin = finish; getDesign().materials = defaultMaterials(finish); });
+        const materials = defaultMaterials(finish);
+        if (!offers('materials', materials.carcassDecorId) || !offers('materials', materials.frontDecorId)
+            || !offers('handle-finishes', materials.handleFinish) || !offers('accessory-finishes', materials.internalAccessoryFinish)) return false;
+        run(() => { getDesign().fin = finish; getDesign().materials = materials; });
+        return true;
     }
     const offeredMaterials = () => items.offered('materials').map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
