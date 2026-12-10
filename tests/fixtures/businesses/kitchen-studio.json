@@ -52,6 +52,12 @@
         }
       }
     },
+    "fittings": {
+      "retired": [
+        "microwave",
+        "dishwasher"
+      ]
+    },
     "kitchen-units": {
       "allow": [
         "base",
