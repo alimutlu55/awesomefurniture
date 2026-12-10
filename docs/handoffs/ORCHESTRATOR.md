@@ -420,6 +420,27 @@ the owner in one line.
   configured studio: `furnidraw` becomes a directory entry with its own profile, studio section, addresses and
   agreement; `PLATFORM_STUDIO`, `isPlatform`, `PLATFORM_HOSTS`, `kind === 'platform'` and `platformOnly` give way to
   the general path, with a guard against new platform-or-business branches. Before B37; B38 depends on it.
-- **Next, in the Order of work:** B23 (in progress), then B65, B64, B63, B47, B33, B20, B48, B26, B28, B32, B66, B37,
-  B38.
+- **Coupling audit** (2026-12-10, relayed from the owner's product session; every file:line re-checked at `cb1c4893`):
+  new tasks **B67** (a spec or agent request with the business's own hinge is refused: `buildFromSpec` calls
+  `frontsProblems` without `known`; the guide lists platform items), **B68** (the per-door popovers list every known
+  material and handle; one "offered and not retired" check for every item-setting command; B20 reuses it), **B69**
+  (owner's decision: a setting's limit is a range or a list of values, and it binds clients' edits; the editor and
+  commands read the platform's `parameterRange` today), **B70** (no default argument hands a caller the platform's
+  configuration; guards for `activeCatalog()` outside `src/app`), **B71** (an own item's values are fixed under its id;
+  stocks chosen at read time). B66 grows to L: `activeCatalog()` and the id lookups throw when nothing is installed, the
+  agent API is created after install, and `business-code.mjs` catches the other platform branches. B38 names the
+  server's module-level schemas. B23's `buildFromSpec` offer is required (handoff corrected; the worker was told before
+  its PR).
+- **Two tasks at a time** (decided by the owner, 2026-12-10: "run things in parallel if possible, if risks sequentially"): the plan's rule 1 and "Parallel pairs" list which tasks may run
+  together (chosen by the files they touch); risky ones (B70, B38, B20 with B48) run alone. LOOP.md handles each open PR,
+  starts a second task only from a listed pair, and after a merge has the other worker merge the new base and is
+  reviewed again on what the merge changed. The owner's word replaces "one task at a time" in the loop's permissions.
+- **B37 handoff written** (2026-12-10): `businesses` and `design_sessions.business_id` (default `furnidraw`), the
+  check in `private.version_session()`, owner-only `session_read`, `open_shared_session(id, business)` as the only
+  read of someone else's design (`loadPublicSession` moves to it, asking as the installed business), follow policies
+  through `security definer` helpers, and `npm run check:supabase-sql` on a local Postgres (the orchestrator's baseline:
+  every migration applies with a small `auth` stub, the three SQL tests pass). B38 keeps saving the business, the
+  library per business and the message.
+- **Next, in the Order of work:** B23 (in progress) with B37 beside it, then B65, B64, B67, B68, B69, B63, B71, B70,
+  B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

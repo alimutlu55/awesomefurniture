@@ -196,7 +196,9 @@ catalog. The database enforces it (B37 for designs; B60 and `business_isolation.
 
 ## Rules for every task
 
-1. **One task at a time, in order.** A task starts when everything in its *Depends on* is merged. Each task is one pull
+1. **In order; two at a time where they do not touch the same code.** A task starts when everything in its *Depends on*
+   is merged. At most two tasks are in progress, and only a pair listed under "Parallel pairs" (below the Order of
+   work) runs together (decided by the owner, 2026-12-10: "run things in parallel if possible, if risks sequentially"). Each task is one pull
    request from a branch `claude/biz-<task id>-<short-name>` against **`feature/business-studios`**, which holds both
    the code and the plan. The agent never pushes to `develop`, `main` or `feature/business-studios`. The reviewer
    reviews the pull request, merges it into `feature/business-studios` by fast-forward to the reviewed commit (never a
@@ -281,6 +283,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B64 | The business directory test runs in worker containers | 1 | — | S | — |
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | — |
+| B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | — |
+| B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
@@ -301,7 +305,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B56 | Registry finish-off: parameter groups, unique labels, values in the studio's unit | 2 | B16 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
-| B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
+| B20 | Finishes, front styles, glass and material families | 3 | B18, B68 | M | — |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
@@ -311,6 +315,9 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
 | B63 | Own presets and own unit types | 3 | B23 | L | — |
+| B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | — |
+| B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | — |
+| B71 | An own item's values are fixed under its id | 3 | B19, B21 | M | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
@@ -324,8 +331,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
-| B66 | The public app is a configured studio | 6 | B35, B45 | M | — |
-| B37 | Database: businesses and each design's business | 6 | B35 | M | — |
+| B66 | The public app is a configured studio | 6 | B35, B45, B70 | L | — |
+| B37 | Database: businesses and each design's business | 6 | B35 | M | In progress (worker `session_01AfDXVnwzQMQYxawtSH8wx6`) |
 | B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
@@ -339,8 +346,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B44 | Acceptance: two businesses side by side | 8 | all | M | Deferred |
 
 **Milestones.**
-- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B63, B47, B33, B20, B48, B26,
-  B28, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
+- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B70, B63,
+  B71, B47, B33, B20, B48, B26, B28, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -351,14 +358,33 @@ Parts 2, 3 and 4 can run in parallel after M1, as their dependencies allow. Task
 takes the next free number and is listed in the part where it belongs; a task merged into another keeps its row, struck
 through, pointing at the task that now holds it.
 
-**Order of work** (decided by the owner for the First customer milestone, 2026-12-10). One task at a time; each starts only when its *Depends on* is done. The
-loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b).
+**Order of work** (decided by the owner for the First customer milestone, 2026-12-10). Each task starts only when its *Depends on* is done. The
+loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
+only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B63 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 → B37 → B38. Then the pilot with the customer.
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B63 → B71 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
+   B37 → B38. Then the pilot with the customer. (B70 after B63 and B71, so it catches their callers and B71's codec
+   change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
 3. **Deferred:** B22, B57, B59, B60, B61, B62, B41, B42, B43, B44.
 
 Done before this order: B45; the pilot code B18 → B19 → B21 → B35; the dimensions B08–B16 and B49–B54.
+
+**Parallel pairs** (decided by the owner, 2026-12-10: "run things in parallel if possible, if risks sequentially"). Two tasks run at the same time only if their pair is listed here; every other task runs
+alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef1`), not only by *Depends on*:
+- **B37** with any task: a Supabase migration and `database.types.ts`, no editor code.
+- **B65** with B64: B65 is one merge of `main` and nothing else (rule 9); B64's test and Vite config are not on `main`.
+- **B64** with B67.
+- **B67** with B68, and with B71: the spec and front problems, against the per-door pickers and against stock SKUs.
+- **B68** with B63; **B63** with B71; **B69** with B71.
+- **B47** with B26; **B33** with B28; **B32** with B66.
+- **Alone:** B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
+  B48 (both add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
+  B71 (the parameter forms every later parameter task uses).
+- Files nearly every task edits (`CLAUDE.md`, `docs/business-studios.md`, the business fixtures, `scripts/closed-lists.json`,
+  `collections.ts`, `parameter-registry.ts`, `editor-runtime.ts`, `mount-editor-bindings.js`): each task only adds its own
+  lines there, and never reorders or reformats. When one of a pair merges, the other merges the new base into its branch
+  and is reviewed again on what the merge changed.
 
 ---
 
@@ -911,6 +937,93 @@ move only the selected front" (`accordion-gestures.ts`), `9c5c8aa` "Doors and dr
 **Acceptance criteria.**
 - [ ] Every commit of the content set is in the branch; nothing else changes.
 - [ ] `npm run check` passes in CI; the motion checks of the three commits pass.
+
+### B69 Setting limits are a range or a list, and they bind clients' edits
+
+**Size** M · **Depends on** B56 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). Owner's decision, in their words: "yes there should be configurable limits of
+course but it doesn't have to be ranges sometimes it can be ranges sometimes it can be selections like 18mm, 25mm etc".
+Runs before B63, B47, B20, B26 and B28: they add parameters (front-style numbers, method parameters, leg heights) that
+should be born with this.
+
+**Goal.** A business's limit on a setting is a range or a list of allowed values, and it binds what a client may set.
+Today a parameter choice is only `{ min, max, defaults }` (`catalog/parameters-section.ts:57`), and only the stamp reads
+the business's range (`rangeFor(design)`, `stamp.ts:78,108,158`). The editor's fields and the commands read the
+platform's `parameterRange` (platform range narrowed by hardware): `kitchen-construction.ts:32`,
+`kitchen-construction-fields.ts:63`, `wardrobe-shelf-thickness.ts:20`, `make-commands.ts:36,76`,
+`board-finish-command.ts:41`, `construction/front-reveal-choices.ts:9`. So on joinery's base unit a client can set a
+0–22 cm plinth against the business's 10–16, and a 1.6–2.8 cm front against 1.8–2.6.
+
+**Do.**
+- Profile: per parameter, either `{ min, max, defaults }` or `{ values: [...], defaults }`. Listed values lie inside
+  the platform range and on its step; defaults must be inside the choice. The profile codec and `checkParameterChoice`
+  check both forms (one check, used by both).
+- One resolver answers "what may this piece take" (platform ∩ hardware ∩ the business's range or list) and returns a
+  range or a list. Every reader asks it: editor fields, commands, the agent API and spec, and the stamp. No reader keeps
+  `parameterRange` for a business-limited setting.
+- The editor shows a number field for a range and choice buttons for a list, reusing the reveal's buttons
+  (`front-reveal-choices`); no new control. A refusal names the studio ("<studio> builds fronts of 18 or 25 mm").
+- A stock-backed board thickness keeps D4: a listed value must be a stock the material comes in.
+- Saved designs keep their values (D3) and show them; an edit must land inside the current limit.
+- The catalog checks try each listed value where they try a range's ends today. B42's forms render a range or a list
+  from the same descriptor, with no admin code.
+- Out of scope: wider limits for staff only.
+
+**Acceptance criteria.**
+- [ ] Under joinery the base unit's plinth field offers 10–16 cm and the command refuses 20; the front thickness offers
+      1.8–2.6.
+- [ ] A fixture with `frontThickness: { values: [18, 25] }` shows two buttons, the command refuses 22 with the studio's
+      name, and a saved design at 20 mm opens and shows 20.
+- [ ] A listed value off the platform step, outside the platform range, or not a stock of the material is refused by
+      the profile check with its path.
+- [ ] The public app is unchanged: goldens, baseline hashes, B07's range table.
+
+**Verify.** `parameters.test.ts`, the profile codec tests, the joinery and kitchen-studio fixture tests,
+`npm run typecheck:editor`, `npm run check:architecture`.
+
+### B70 No silent fallback to the platform's configuration
+
+**Size** L · **Depends on** B23, B67, B68 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). The owner does not want a second path: a caller that forgets to pass
+the business's configuration must not get the public app's.
+
+**Goal.** Every port, item lookup and offer is passed in. Today a default argument hands a forgetful caller the
+platform's configuration:
+- `stamp.ts:41,47,53` `catalog = activeCatalog()`; every production caller leaves it out (`kitchen-commands.ts`,
+  `editor-state.ts`, `sketch-commands.ts`, `sketch/sketch-wiring.ts`).
+- `scene-commands.ts:40` `catalog = defaultCatalogPort()`; left out by `scene-measurements.ts`, `cabinet-size-range.ts`,
+  `tactile-edits.ts`, `spec/build-from-spec.ts`, `projects/build-starter-design.ts`.
+- Presentation: `defaultFeaturesPort()`, `defaultCatalogPort()` and `PLATFORM_STUDIO` defaults in `mount-editor.ts:79`,
+  `editor-runtime.ts:86–87`, `mount-editor-bindings.js:38`, `decor-picker.ts:32`, `handles-panel.ts`,
+  `add-menu-presenter.js`, `shape-inspector.ts`, `agent-api.ts:260`, `project/starter-design.ts`.
+- Infrastructure: `known: KnownItems = platformKnownItems()` in `guest-handover.ts:102`, `browser-drafts.ts:65`,
+  `indexeddb-project-repository.ts:21`, `memory-project-repository.ts:12`, `records.ts:15`, `design-spec-codec.ts:100`,
+  `project-codec.ts:357,362,367,371`, `supabase/project-repository.ts:22,70`.
+- `materials = decorCatalog` taken as the offer: `spec-worker-client.ts` (the in-page path), `experience.ts`,
+  `home-figures.ts`, `wardrobe-planner.ts`, `sketch-design.ts`, `sketch-commands.ts`, `configured-materials.ts`,
+  `cabinet-piece.ts`, `decor-browser.ts`, `material-panel.ts`.
+- Commands that read `activeCatalog()` themselves: `appearance-commands.ts:45`, `board-finish-command.ts:30,71`,
+  `make-commands.ts:16`; and `spec-worker.ts:21` reads it after `installCatalog`.
+- Auto design's `fittings` option (B23) on `createWardrobeGeometry` and `createDesignCommands`: absent means every
+  fitting.
+
+**Do.**
+- Make each of these required; the caller passes what it holds. `src/app` (and the two design workers) are the only
+  places that read the installed catalog and hand it on. Delete `defaultCatalogPort()` and `defaultFeaturesPort()`.
+- Commands get the materials collection (offered plus `isRetired`) or `CatalogPort` from their factory, as
+  `kitchen-construction.ts:25` does. `installCatalog` returns the catalog, and the spec worker keeps that value.
+- One build path for a spec, in the worker or in the page, with the same inputs.
+- Guards: extend `scripts/architecture/catalog-boundary.mjs` so `activeCatalog()` and `installedItems()` are used only
+  in `src/app`, `src/domain/catalog` and the two worker entries (it checks only `src/infrastructure` and the Worker
+  today); a rule that fails on a platform port or catalog as a default argument (`= activeCatalog()`,
+  `= platformKnownItems()`, `= defaultCatalogPort()`, `= defaultFeaturesPort()`, `= PLATFORM_STUDIO`, `= decorCatalog`).
+- `activeCatalog()` still returns the platform's catalog when nothing is installed, and the id lookups still fall back:
+  making both throw needs the public app to install its own profile, which is B66.
+
+**Acceptance criteria.**
+- [ ] None of the defaults above is left; the new rule fails on each form, and the boundary check on an
+      `activeCatalog()` in `src/presentation` or `src/application`.
+- [ ] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
+
+**Verify.** `npm run check` (broad change).
 
 ---
 
@@ -2091,7 +2204,7 @@ A business enters its oak once with every thickness it stocks (for example 8, 19
 into one stock per thickness with stable derived ids, so `stocksOf` and B08's choice work unchanged. This lives here
 only, not in a separate task. Sheet sizes per material stay later (D4).
 
-**Size** M · **Depends on** B18
+**Size** M · **Depends on** B18, B68 (B68's offered-item check is reused here for styles, overlays and finishes; added by the orchestrator, 2026-12-10)
 
 **Do.** Open the closed lists into collections: handle finishes (`HANDLE_FINISH_CATALOG`), accessory finishes, front
 styles and profiles (`FRONT_STYLES`, `frontProfile` in `materials-schema.ts:14`), front overlays (`FRONT_OVERLAYS`),
@@ -2474,6 +2587,80 @@ it fits or give their niche sizes.
 
 **Verify.** `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`, `furniture-offer.test.ts`.
 
+### B67 The spec and the agent API take a business's own items
+
+**Size** M · **Depends on** B21, B23 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`)
+
+**Goal.** A spec or agent request that names the business's own hinge, style, overlay or material builds, and the
+guide and error texts name what the business offers. Today `buildFromSpec` (`application/spec/build-from-spec.ts`)
+calls `frontsProblems(w.fronts, cabinet.state.n)` without `known`, so `front-styles.ts:179–186` falls back to
+`HINGE_KINDS`, `FRONT_STYLES`, `FRONT_OVERLAYS` and `findDecor`. Under joinery `parseDesignSpec` accepts
+`fronts.leaves['0.0'].hingeKind = 'b:joinery:blum-110'`, then `buildFromSpec` refuses it as "unknown hinge … use
+standard, wide, widest, zero, thick, glass, corner". This hits the agent API and `#spec` links on a business's host.
+
+**Do.**
+- `known` is required on `frontsProblems` and `hingeRoleProblem`; `buildFromSpec` takes it in its options (`checkSpec`
+  already holds it, `agent-api.ts`), and the spec worker and the page pass it.
+- The "use …" lists in those problems, and the agent guide (`agent-api.ts:122–144`: styles, handles, finishes) and the
+  spec codec's error texts (`design-spec-codec.ts`, `fronts-schema.ts`) are generated from the offered items, not from
+  the platform registries.
+
+**Acceptance criteria.**
+- [ ] Under joinery a spec with its own hinge on a leaf builds; one with an unknown hinge is refused with the offered
+      hinges listed.
+- [ ] Under minimal the agent guide lists one front material and one handle.
+- [ ] The public app's spec, agent and welcome tests unchanged.
+
+**Verify.** The spec and agent API tests, a new joinery test file, `npm run typecheck:editor`.
+
+### B68 Per-door pickers and item-setting commands keep to the offer
+
+**Size** M · **Depends on** B19, B21 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). B20 reuses its check for styles, overlays and finishes.
+
+**Goal.** The per-door popovers show only what the business offers, and no command sets an id it does not offer.
+`presentation/editor/leaf-popovers.ts` (opened from `front-actions.ts`) lists `knownDecors()` (every known material,
+retired and not offered included), `HANDLES`, `HANDLE_FINISH_DEFS` and `FRONT_STYLES`; `setLeafDecor`
+(`front-commands.ts`) takes any id. Under minimal it shows 207 front materials against 1 offered and 6 handles against 1;
+own handles never appear. B19 and B21 missed this file.
+
+**Do.**
+- Pass `CatalogPort` through `front-actions` into the popovers; they list the offered items.
+- One shared check, "offered and not retired", used by every command that sets an item id (compare
+  `resolveCabinetBoardDecor`). Name it so B20 reuses it for styles, overlays and finishes (`door-style-picker.ts`,
+  `handles-panel.ts`, `sliding-doors-panel.ts`).
+- A test that walks every item-setting command and checks that it refuses an id that is not offered.
+
+**Acceptance criteria.**
+- [ ] Under minimal the per-door popover shows 1 front material and 1 handle; under joinery its own handle shows.
+- [ ] `setLeafDecor` with a material that is not offered, or retired, is refused; a saved design that holds one still
+      opens and shows it (D3).
+- [ ] The walk-every-command test fails when a new item-setting command skips the check.
+
+**Verify.** The new test, the front-commands tests, `npm run typecheck:editor`, the per-door Playwright check that
+covers the popover.
+
+### B71 An own item's values are fixed under its id
+
+**Size** M · **Depends on** B19, B21 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`)
+
+**Goal.** A saved design does not change when a business edits its own items (D3). Today values a design does not
+save are read from the item at read time (`piece-construction.ts` → `front-values.ts`, `configured-materials.ts`,
+`make/board-values.ts`), so a business that changes an own item's numbers under the same id moves every design that
+uses it, and `checkRetirement` (`catalog/retirement.ts`) checks only that ids stay offered or retired. `stockAt`
+(`material-stocks.ts`, used by `drawer-box.ts`) and `drawings/cabinet-boards.ts` pick a sibling stock at read time from
+every known item, retired ones included.
+
+**Do.**
+- `checkRetirement` (or its successor) refuses a changed item under an id that the previous version had: new values
+  take a new id.
+- Save the chosen stock SKU when it is assigned, as `shelfDecorId` already is, and read it back.
+
+**Acceptance criteria.**
+- [ ] A profile version that changes an own material's thickness under the same id is refused with its path.
+- [ ] A drawer box and a board in the drawings keep their stock after another stock of the family is added or retired.
+
+**Verify.** `retirement` tests, the drawer and drawings tests, a joinery fixture test.
+
 ---
 
 ## Part 4: Construction methods
@@ -2785,7 +2972,7 @@ and the pilot smoke test are still pending.
 
 ### B66 The public app is a configured studio
 
-**Size** M · **Depends on** B35, B45 (added by the orchestrator, 2026-12-10, at the owner's request relayed from the
+**Size** L · **Depends on** B35, B45, B70 (added by the orchestrator, 2026-12-10, at the owner's request relayed from the
 owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`: "my purpose is not to create two way of doing things in
 the app! I want everything configurable! so public app settings will be a configuration as well"). Before B37; B38
 builds on it.
@@ -2823,12 +3010,23 @@ platform-or-business branch in the code. Its construction values, libraries and 
 - furnidraw's construction values stay the platform's: its profile sets no parameter defaults, so D3 holds and new
   public designs save nothing new. The registries (what can be built, proven ranges, items, methods, features) stay
   code; every choice among them is configuration, the public app's included.
+- No fallback once the public app installs its profile (from the coupling audit relayed by the owner's product session, added by the orchestrator, 2026-12-10): `activeCatalog()` throws when nothing is installed
+  (`active-catalog.ts:41–43`; `active-catalog.test.ts` asserts the fallback today); `app/editor.ts` creates
+  `window.furnidraw` (the agent API) only after a successful install (today it is created before, so a business whose
+  install throws gets an agent API on the platform's catalog and features); the id lookups (`decor-catalog.ts`,
+  `hinges.ts` `findHinge`, `handles.ts` `findHandleKind`) keep `installedItems()` as the one sanctioned global but
+  throw when nothing is installed, and `hinge()` / `handleKind()` lose their `?? HINGES[0]` / `?? HANDLES[0]` defaults
+  (today `hinge('b:joinery:blum-110')` with nothing installed silently returns `standard`).
+- Extend `scripts/architecture/business-code.mjs`: it catches `=== PUBLIC_BUSINESS` and `'furnidraw'` only, not Set
+  membership, `kind === 'platform'`, `isPlatform` or `platformOnly`.
 - A guard: an architecture rule that fails on a platform-or-business branch (an `isPlatform`-style flag,
   `kind === 'platform'`, a fixed public host list). Where the code shows a special case must stay (for example the
   marketing site keyed to its host), it is a classified exception with a reason, never a silent branch.
 
 **Acceptance criteria.**
 - [ ] No `isPlatform`, `PLATFORM_STUDIO`, `PLATFORM_HOSTS` or `kind === 'platform'` left; the new guard fails on each.
+- [ ] With nothing installed, `activeCatalog()`, `findHinge` and `findHandleKind` throw; a business whose install throws
+      has no `window.furnidraw`.
 - [ ] furnidraw.com is unchanged: `public-surfaces.json`, goldens, baseline hashes, `cloudflare-production.test.ts`, the
       SEO and editor-entry checks; a new public design saves the same file as before.
 - [ ] A business cannot get price estimates without the operator's grant; furnidraw has them through its agreement.
@@ -2850,6 +3048,14 @@ are **B60** (Deferred). No publish step here.
   `open_shared_session(id, business)`, so a share link opens only on its business's own address.
 
 Update `database.types.ts`.
+
+**Handoff:** [docs/handoffs/B37-businesses-database.md](handoffs/B37-businesses-database.md). Decided by the
+orchestrator (2026-12-10): the business check lives in the existing `private.version_session()` trigger (also inside
+`account_merge`'s transfer); `session_read` becomes owner-only and `open_shared_session(id, business)` is the only read
+of someone else's design, so the one client read (`loadPublicSession`, called by `session-bootstrap.ts`) moves to it in
+B37 and asks as the installed business (`furnidraw` on the public app); the follow policies get `security definer`
+helpers. Saving the business and the library per business stay B38. The SQL tests run on a local Postgres through a
+new `npm run check:supabase-sql` (a stub for Supabase's `auth`), not in CI. Runs beside B23 (Parallel pairs).
 
 **Acceptance criteria.**
 - [ ] The migration applies on a fresh database and on a copy of development; existing designs get `furnidraw`.
@@ -2885,12 +3091,13 @@ on the general path, not on `kind === 'platform'`). Split (decided by the owner 
 database directory is **B61** (Deferred); B35's file directory stays the directory.
 
 **Do.**
-- Saving writes `business_id` from the installed catalog (`infrastructure/supabase/project-repository.ts`); a trigger
-  refuses unknown or suspended businesses.
+- Saving writes `business_id` from the installed catalog (`infrastructure/supabase/project-repository.ts`); B37's
+  trigger already refuses unknown or suspended businesses and the column's grant is in place.
 - The design library on a business's host lists only that business's designs; browser drafts are kept per business
   (`infrastructure/persistence/browser-drafts.ts`).
 - Shared links: a design shared on one business's host opens on that host only; elsewhere it says it belongs to another
-  studio. Replace the open read in `session_read` with `open_shared_session(id, business)`.
+  studio (B37 already reads it through `open_shared_session(id, business)`, which returns nothing for another
+  business: B38 tells the two cases apart for the message).
 - **Lift B35's pilot limits.** On a business's host: cloud saving (with `business_id`), sharing on the business's own
   address, analytics (tagged with the business), and `/api/*` behind the server's feature checks below. The file
   directory may now agree `sharing` (and `account` where saving needs it); `credits` stays out until B61.
@@ -2902,7 +3109,8 @@ database directory is **B61** (Deferred); B35's file directory stays the directo
   accepts designs using a business's own materials and hardware. The server code that looks materials up by id
   (`getDecor` through `configuration-summary.ts` and `decor-prompt-manifest.ts`) sees only the platform's items (B19:
   only `installCatalog` sets the installed lookup, and the Worker never installs), so it takes the request's lookup as a
-  parameter too. **Payment webhooks**
+  parameter too. The same holds for the module-level schemas `materials-schema.ts:43`, `fronts-schema.ts:79` and
+  `design-spec-codec.ts:97`, and for `selected-decors.ts:24` (from the coupling audit relayed by the owner's product session, added by the orchestrator, 2026-12-10). **Payment webhooks**
   (`/api/payments/<provider>/webhook`) are exempt: the payment provider calls them on FurniDraw's own host, for a payment
   that was already allowed at checkout.
 
