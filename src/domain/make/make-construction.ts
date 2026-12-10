@@ -43,6 +43,16 @@ export interface Construction {
   readonly innerFrontSideGapMm?: number | undefined;
   /** The door handle's height from the floor, in whole millimetres. */
   readonly handleHeightMm?: number | undefined;
+  /** How far a hanging rail's centre sits below the top of its space, in whole millimetres. */
+  readonly railDropMm?: number | undefined;
+  /** The clear fitting depth a side-facing hanging rail needs, in whole millimetres. */
+  readonly minHangingDepthMm?: number | undefined;
+  /** How far a kitchen shelf stands in front of the back's face, in whole millimetres. */
+  readonly kitchenShelfBackGapMm?: number | undefined;
+  /** How far a kitchen shelf stops behind the carcass's front edge, in whole millimetres. */
+  readonly kitchenShelfFrontInsetMm?: number | undefined;
+  /** The gap each side of a kitchen shelf, in whole millimetres. */
+  readonly kitchenShelfSideGapMm?: number | undefined;
 }
 export const DEFAULT_CONSTRUCTION: Construction = { joints: 'confirmat', back: 'nailed' };
 

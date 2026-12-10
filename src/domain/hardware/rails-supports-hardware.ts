@@ -19,6 +19,7 @@ export const RAIL_ENTRY: HardwareEntry = {
     },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
     minCarcassDepthMm: 530,
+    frontFacingMm: { minWidth: 550, minDepth: 350 },
     maxSpanMm: { 18: 1200, 25: 900 },
     costEur: 6,
   },

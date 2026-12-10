@@ -8,6 +8,21 @@ export interface HardwareExclusionRule {
   readonly reason: string;
 }
 
+/** A cargo pull-out frame as its maker builds it, in millimetres. */
+export interface CargoFrameRules {
+  /** The baskets any frame carries: fewer is a shelf, more leaves no room to lift a bottle out. */
+  readonly tiers: { readonly min: number; readonly max: number };
+  /** A frame this tall or taller is a larder (tall) frame; a lower one is a base frame. */
+  readonly tallHeightMm: number;
+  /** The most baskets a base frame carries, and the fewest a tall frame does. */
+  readonly baseMaxTiers: number;
+  readonly tallMinTiers: number;
+  /** A tall frame's baskets when none is chosen: one per this much of its height. */
+  readonly tierPitchMm: number;
+  /** A tall frame takes one more front fixing bracket at each of these heights it reaches (a base frame has two). */
+  readonly bracketHeightsMm: readonly number[];
+}
+
 export interface HardwareRulesSpec {
   readonly clearanceMm: {
     readonly side?: number;
@@ -55,6 +70,11 @@ export interface HardwareRulesSpec {
   readonly ratedLoadKg?: number;
   /** An aluminium sliding door frame's profiles (SLIDING_PROFILE_ENTRY). */
   readonly frameProfileMm?: FrameProfileGeometry;
+  /** What a rail needs to hang facing the front, across a shallow piece (RAIL_ENTRY): the space's width and the piece's
+   * outer depth. */
+  readonly frontFacingMm?: { readonly minWidth: number; readonly minDepth: number };
+  /** A cargo pull-out frame's baskets and heights (CARGO_MECHANISM_ENTRY): a business's own frame brings its own. */
+  readonly cargo?: CargoFrameRules;
   /** Concealed hinge cup limits (mm): diameter range, boring rim-to-edge range, and minimum board behind the cup. */
   readonly cupMm?: {
     readonly d: { readonly min: number; readonly max: number };

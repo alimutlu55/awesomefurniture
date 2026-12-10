@@ -4,7 +4,7 @@ import type { OwnItemBuildContext } from '../catalog/collection-registry';
 /** Domain hardware registry types. Every dimension in a hardware entry is in millimetres (mm) and angles in degrees.
  * Pure data only: no DOM, no Three.js, no brand-locked templates. */
 import type { HardwareRulesSpec } from './hardware-rules';
-export type { FrameProfileGeometry, HardwareExclusionRule, HardwareRulesSpec } from './hardware-rules';
+export type { CargoFrameRules, FrameProfileGeometry, HardwareExclusionRule, HardwareRulesSpec } from './hardware-rules';
 
 
 export type HardwareCategory =

@@ -29,6 +29,7 @@ export const CARGO_MECHANISM_ENTRY: HardwareEntry = {
     pitchMm: 374,
     maxSpacingMm: 192,
     edgeInsetMm: 142,
+    cargo: { tiers: { min: 2, max: 6 }, tallHeightMm: 1000, baseMaxTiers: 3, tallMinTiers: 3, tierPitchMm: 380, bracketHeightsMm: [1000, 1800] },
     costEur: 145,
   },
   drilling: [

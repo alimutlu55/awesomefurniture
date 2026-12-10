@@ -95,6 +95,16 @@ test('hardware registry · every entry passes domain, drilling, editor 3D, Make 
         entry.rules.boardThicknessMm.standard.length > 0,
       `${entry.key}: domain — boardThicknessMm range and standard thicknesses must be valid`,
     );
+    const cargo = entry.rules.cargo;
+    if (cargo) {
+      assert.ok(cargo.tiers.min >= 1 && cargo.tiers.min <= cargo.baseMaxTiers && cargo.baseMaxTiers <= cargo.tiers.max
+        && cargo.tallMinTiers >= cargo.tiers.min && cargo.tallMinTiers <= cargo.tiers.max, `${entry.key}: domain — cargo tier counts must nest`);
+      assert.ok(cargo.tallHeightMm > 0 && cargo.tierPitchMm > 0, `${entry.key}: domain — cargo tall height and tier pitch must be positive mm`);
+      assert.ok(cargo.bracketHeightsMm.every((h, i, all) => h >= cargo.tallHeightMm && (i === 0 || h > all[i - 1]!)),
+        `${entry.key}: domain — cargo bracket heights rise from the tall height`);
+    }
+    const facing = entry.rules.frontFacingMm;
+    if (facing) assert.ok(facing.minWidth > 0 && facing.minDepth > 0, `${entry.key}: domain — front-facing needs must be positive mm`);
     assert.ok(entry.source.trim().length >= 10, `${entry.key}: domain — must cite its millwork standard or practice source`);
     if (entry.defaultVariant) {
       assert.ok(
