@@ -40,7 +40,7 @@ in the hardware entries. See [Limits from the hardware](business-studios.md#limi
 | Field | Meaning |
 |---|---|
 | `key` | The name saved in business profiles. Keep every previously used name in `formerKeys` after a rename. |
-| `unit` | The unit the value is **saved** in today: `cm` for the kitchen settings on the unit's own state, `mm` for board stock and the `Construction` fields (`worktopOverhang` is a kitchen one). Convert with `toMillimetres` / `fromMillimetres`. |
+| `unit` | The unit the value is **saved** in today: `cm` for the kitchen settings on the unit's own state, `mm` for board stock and the `Construction` fields (`worktopOverhang`, `endPanelDefaultThickness`, `ventGrilleWidth` and `ventGrilleHeight` are kitchen ones). Convert with `toMillimetres` / `fromMillimetres`. |
 | `platform` | `{ min, max, step }`: what the saved format and the domain accept. A business may choose only inside it. |
 | `levels` | Where it may be set: `business` (a profile default, applied to new pieces from B05), `piece`, `part` (a shelf's or divider's own value). |
 | `saved` | The value the design saved, read **where it is saved today** (`undefined` when none). A new construction setting is saved as a named field on `Construction` (`make/make-construction.ts`), in whole millimetres: add the field, keep it in `constructionOf` only when it is a whole number inside its range, and teach `isDefaultConstruction` that an unset field is the default (B12's `backThicknessMm`, `backLipMm`, `partitionSetbackMm`, `fittingSetbackMm`). A setting that is not about how the piece is built stays a design field (`plinthHeight`, `worktopThickness`). There is no `construction.params` bag. |
@@ -107,8 +107,10 @@ the application command.
 
 Keep left and right panel thickness at piece level. A value of zero means the panel is absent, so a positive default
 would add panels to every new unit. The legacy `endPanelThickness` controls both sides and has no editor field.
-Ventilation width and height depend on the unit they fit into. `fridgeSplit` depends on the fitted fridge. The plan
-revisits end panels and ventilation in B15 and gives fridge dimensions to appliance models in B47.
+Ventilation width and height depend on the unit they fit into. `fridgeSplit` depends on the fitted fridge. B54 gives
+the business level to separate values that never add anything: `endPanelDefaultThickness` (how thick a panel is when it
+is added with no thickness of its own) and `ventGrilleWidth` / `ventGrilleHeight` (the size a grille takes when a person
+switches it on). B47 gives fridge dimensions to appliance models.
 
 ## What follows from the entry
 

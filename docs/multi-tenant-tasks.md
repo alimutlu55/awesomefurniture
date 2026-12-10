@@ -1571,6 +1571,36 @@ Design decided by the orchestrator (2026-12-10); the handoff has the detail:
       business size, fitted to its unit.
 - [ ] Public app unchanged.
 
+**As built.**
+- `kitchen/panel-values.ts` (a leaf: `wardrobe/carcass` and types): `sidePanelThickness`, `endPanelThickness` and
+  `panelAtSide` moved there from `end-panels.ts` (a move commit); `kitchen-runs.ts`'s `sidePanel` is gone and
+  `jointReserve` calls `panelAtSide`. `endPanelWidthOf(d)` (cm): `construction.endPanelThicknessMm` / 10, else
+  `wardrobePanelThickness(d)`; it is the fallback of a legacy `endPanelSides` side and of `endPanelDesign`'s width. A pane
+  `endPanelDesign` makes drops `endPanelThicknessMm`, `ventGrilleWidthMm` and `ventGrilleHeightMm` from its construction.
+- `endPanelDefaultThickness` (after `endPanelThickness`): mm 1–100 (`KITCHEN_CONSTRUCTION_MM.endPanelThicknessMm`),
+  `business`/`piece`, `field: false`, fallback `wardrobePanelThickness * 10` (rounded). On a kitchen carcass it is
+  `savedField` / `saveField('endPanelThicknessMm', isKitchenCarcass)`; on an End/Separator pane unit it reads and writes
+  `w`. The anchored pane takes `endPanelDesign(anchor.state, side)` unstamped; the standalone pane is stamped.
+- `ventGrilleWidth` (450–600 mm, `VENT_GRILLE_WIDTH_MM` = `Math.min/max(...VENT_GRILLE_ENTRY.sizesMm)` in
+  `make-construction.ts`, its own export so that `KITCHEN_CONSTRUCTION_MM` stays a literal numeric export)
+  and `ventGrilleHeight` (10–300 mm), after `ventilationHeight`, on every kitchen carcass, fallbacks 600 and 100 mm.
+  `grilleSwitchedOn(state, key, requested)` (`kitchen/ventilation.ts`) reads the saved size with `savedField`, fitted to
+  `state.w` / `plinthOf(state)`; `setKitchenConstruction` sets the other size from it. All three are in the codec and
+  left out of `KitchenConstructionKey`. 119 parameters.
+- joinery: `endPanelDefaultThickness` 22, `ventGrilleWidth` 600, `ventGrilleHeight` 80. Joinery asks for a 19 mm
+  carcass, but a kitchen unit's carcass stays 18 mm there (the stamp skips `carcassThickness` 19 as `missing-stock`), so
+  the joinery test tells 22 from 18. Tests: `end-panels-vent-grille.test.ts` (public, saved file, guards),
+  `end-panels-catalog.test.ts` (inline 25 mm), `end-panels-vent-grille-joinery.test.ts`. The public range table gains the
+  three new rows; `parameter-assign.test.ts` lists `endPanelDefaultThickness` among the values that follow the carcass
+  board. Golden, buildability and the hashes unchanged.
+- Runtime graph (esbuild metafile, packages external): `parameters.ts` reaches 146 modules (145 before), none on a cycle;
+  `make-construction.ts` → `kitchen-hardware.ts` closes none; the Worker graph (231 modules, 230 before, counted without
+  packages) does not reach `active-catalog.ts`.
+- Known gap (D4, for a later task): an end panel takes its unit's carcass material at any width up to 10 cm, and a
+  business value is not checked against the stocks that material comes in. Not changed: a grille can be set on a unit
+  without a fridge through the command; a business value never adds a panel or a grille; units made before a business
+  set a value keep none.
+
 ### B53 Storage piece sizes and limits
 
 **Size** M · **Depends on** B51

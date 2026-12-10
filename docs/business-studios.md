@@ -326,6 +326,27 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   thickness change on the unit under it carries it (`setKitchenConstruction`); resizing the unit's height does not
   (`docs/furniture.md`, Known limits). The joinery sample studio sets 30 mm, so its 92 cm base units
   carry a worktop 61 deep whose top, at 96, is where a sink or hob stands.
+- **End panel thickness and the vent grille (B54).** Values that size what a person adds; they never add a panel or a
+  grille themselves. All whole mm, `business` and `piece` levels, no editor field, in `kitchen/kitchen-parameters.ts`:
+  - `endPanelDefaultThickness` (1–100 mm, after `endPanelThickness`): how thick an end panel is when it is added with no
+    thickness of its own. A kitchen carcass saves it as `Construction.endPanelThicknessMm`; on an End/Separator pane unit
+    it is the pane's own width `w` (a pane's thickness is its width), so a standalone pane is stamped at it. Unsaved, the
+    carcass board (1.8 cm), as before. The leaf `kitchen/panel-values.ts` holds the one panel-side reading
+    (`sidePanelThickness`, `panelAtSide`, `endPanelThickness`; `kitchen-runs.ts` calls `panelAtSide`) and
+    `endPanelWidthOf`, which replaces the carcass-board fallback of a legacy `endPanelSides` side and of `endPanelDesign`.
+    A pane added beside a unit takes that unit's value and keeps none of its panel or grille values. A typed side width
+    (`leftPanelThickness`, `rightPanelThickness`) still wins, and the shared-panel syncing is unchanged.
+  - `ventGrilleWidth` (450–600 mm, the range of the grille entry's `sizesMm`, read from `VENT_GRILLE_ENTRY`) and
+    `ventGrilleHeight` (10–300 mm; the entry gives no height, so the vent height field's 30 cm), after
+    `ventilationHeight`, saved as `Construction.ventGrilleWidthMm` / `ventGrilleHeightMm` on every kitchen carcass (so a
+    unit given a fridge later has them). When a person switches a grille on (one size typed above 0 on a unit with
+    neither), the other takes the unit's saved size, no wider than the unit and no taller than its plinth
+    (`grilleSwitchedOn` in `kitchen/ventilation.ts`, called by `setKitchenConstruction`). Their fallbacks (600 and 100 mm)
+    are never applied: a unit that saves none sets only the size typed, as before.
+  The joinery sample studio sets 22 mm panels and a 600 × 80 mm grille: a pane added beside a base unit is 2.2 cm at
+  x 31.1, and a width of 45 typed on a fridge unit gives a 45 × 8 grille. Known gap: a panel's thickness is not checked
+  against the stocks its carcass material comes in (D4); a panel takes the carcass material at any width up to 10 cm,
+  as the Size field allows.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

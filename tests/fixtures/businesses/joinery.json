@@ -17,6 +17,11 @@
         "kitchen": 12
       }
     },
+    "endPanelDefaultThickness": {
+      "defaults": {
+        "kitchen": 22
+      }
+    },
     "frontThickness": {
       "min": 1.8,
       "max": 2.6,
@@ -28,6 +33,16 @@
     "worktopOverhang": {
       "defaults": {
         "kitchen": 30
+      }
+    },
+    "ventGrilleWidth": {
+      "defaults": {
+        "kitchen": 600
+      }
+    },
+    "ventGrilleHeight": {
+      "defaults": {
+        "kitchen": 80
       }
     },
     "carcassThickness": {

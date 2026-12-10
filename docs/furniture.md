@@ -162,6 +162,10 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
 - A sink or hob stands on the worktop under it when it is added, duplicated or moved (B52), and a plinth or worktop
   thickness change on the unit under it carries it. Resizing that unit's height does not: a lower unit leaves the sink
   above its worktop until the sink is moved (a taller one is refused while the sink stands on it).
+- An end panel takes its unit's carcass material at any thickness up to 10 cm (the Size field, or a business's
+  `endPanelDefaultThickness`, B54); nothing checks that the material comes in that thickness.
+- A vent grille can be set on any kitchen cabinet through the command, though the Size panel shows its fields only on
+  fridge units. A business's grille size (B54) only sizes a grille a person switches on.
 - Design specs (`#spec=`, the agent API) build wardrobes only.
 - Corner units and worktops that turn a corner are not modelled: each straight run has its own.
 
