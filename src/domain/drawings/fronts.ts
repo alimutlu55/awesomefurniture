@@ -2,7 +2,8 @@ import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import { getDecor } from '../materials/decor-catalog';
 import { plinthOf } from '../wardrobe/carcass';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
-import { interiorFloorOf, RAIL_DROP } from '../wardrobe/carcass';
+import { interiorFloorOf } from '../wardrobe/carcass';
+import { railDropOf } from '../wardrobe/interior-values';
 import { cabinetDoorLeaves, leafGlass } from '../wardrobe/door-layout';
 import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
@@ -86,14 +87,14 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths();
   const fronts: Front[] = [], inside: Inside[] = [], cornerPullouts: CornerPullout[] = [], cargoPullouts: CargoPulloutDetail[] = [], kitchen = isKitchen(design);
   let invalidFridgeSplit = false;
-  const stock = wardrobePanelThickness(design);
+  const stock = wardrobePanelThickness(design), railDrop = railDropOf(design);
   let bayL = stock;
   widths.forEach((sw, i) => {
     for (const [j, pos] of geometry.computeLayout(i).entries()) {
       const it = design.secs[i]![j]!, def = fitting(it.k)!, cx = bayL + pos.off + pos.w / 2;
       if (!kitchen) {
         inside.push({ kind: 'box', x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y0, y1: pos.y1 });
-        if (hasTrait(it.k, 'hanging')) inside.push({ kind: 'rail', x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y1 - RAIL_DROP, y1: pos.y1 - RAIL_DROP });
+        if (hasTrait(it.k, 'hanging')) inside.push({ kind: 'rail', x0: bayL + pos.off, x1: bayL + pos.off + pos.w, y0: pos.y1 - railDrop, y1: pos.y1 - railDrop });
         continue;
       }
       const r = kitchenFrontRect(design.unit, cx, pos.y0, pos.w, it.h, { bottom: interiorFloorOf(design), top: design.h - stock },

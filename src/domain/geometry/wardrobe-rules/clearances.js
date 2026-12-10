@@ -1,5 +1,6 @@
 import { hasTrait } from '../../wardrobe/fittings';
-import { interiorFloorOf, RAIL_DROP, wardrobeShelfThickness } from '../../wardrobe/carcass';
+import { interiorFloorOf, wardrobeShelfThickness } from '../../wardrobe/carcass';
+import { railDropOf } from '../../wardrobe/interior-values';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../shared-board-spans';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
@@ -58,7 +59,7 @@ export function createClearanceRules(ctx, deps) {
         const it = getDesign().secs[i]?.[j], layout = computeLayout(i), q = layout[j];
         if (!it || !q || !hasTrait(it.k, 'hanging')) return null;
         const fit = itemFit(i, q, it), coreTop = fit ? q.y0 + (fit.core.y1 - fit.core.y0) : q.y1;
-        const y = coreTop - RAIL_DROP, x0 = fit ? fit.core.x0 : q.x0, x1 = fit ? fit.core.x1 : q.x1;
+        const y = coreTop - railDropOf(getDesign()), x0 = fit ? fit.core.x0 : q.x0, x1 = fit ? fit.core.x1 : q.x1;
         const { below } = gapsAround(i, { x0, x1, y0: q.y0, y1: q.y1 }, sectionObstacles(i, layout).filter((_, k) => k !== j));
         return { y: round(y), drop: round(Math.max(0, y - below.y)), to: below.to, belowY: below.y, x: below.x };
     }

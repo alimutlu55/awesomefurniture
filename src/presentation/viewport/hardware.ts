@@ -3,11 +3,11 @@ import {
   HANDLE_ENTRY,
   HINGE_ENTRY,
   PLATE_ENTRY,
-  RAIL_ENTRY,
   RAIL_SUPPORT_ENTRY,
   SHELF_PIN_ENTRY,
 } from '../../domain/hardware/hardware-registry';
 import type { HardwareEntry } from '../../domain/hardware/hardware-types';
+import { railRadius } from '../../domain/wardrobe/interior-values';
 import { EDGE_LIP_CM, HANDLES, handleKind, type HandleSize, type resolveHandle } from '../../domain/wardrobe/handles';
 import type { Fitting } from '../../domain/make/make-joints';
 import type { MakePiece } from '../../domain/make/make-parts';
@@ -85,11 +85,10 @@ export function mountingPlateMesh(box: THREE.BufferGeometry, material: THREE.Mat
 }
 
 /**
- * Hanging rail 3D tube mesh, driven by `RAIL_ENTRY.display.model3d` in the domain hardware registry.
+ * Hanging rail 3D tube mesh, its radius the rail entry's own model (interior-values.ts railRadius).
  */
 export function railTubeMesh(at: THREE.Vector3, lengthCm: number, rod: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh {
-  const prim = RAIL_ENTRY.display.model3d.primitives[0]!;
-  const radiusCm = prim.sizeMm[0] / 20;
+  const radiusCm = railRadius();
   return orientedSolid(rod, material, at, new THREE.Vector3(radiusCm, lengthCm, radiusCm), X_AXIS);
 }
 

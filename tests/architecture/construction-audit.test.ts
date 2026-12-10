@@ -83,7 +83,8 @@ test('a shaped door sheet retains every modeled bore at its actual flat coordina
   }
 });
 
-import { baseDepthOf, fittingDepth, backFaceOf, fittingSetbackOf, plinthOf, RAIL_DROP } from '../../src/domain/wardrobe/carcass';
+import { baseDepthOf, fittingDepth, backFaceOf, fittingSetbackOf, plinthOf } from '../../src/domain/wardrobe/carcass';
+import { railDropOf } from '../../src/domain/wardrobe/interior-values';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { STOCK } from '../../src/domain/make/make-cut-layout';
 for (const [name, design] of cases) test(`carcass and hardware inventory: ${name}`, () => {
@@ -97,7 +98,7 @@ for (const [name, design] of cases) test(`carcass and hardware inventory: ${name
   }
   exact(fittingDepth(design.d, 0, backFaceOf(design), fittingSetbackOf(design)).depth*10,design.d*10-20,'fitting depth');
   exact(baseDepthOf(design).depth*10,design.d*10-11,'base depth');
-  assert.equal(RAIL_DROP*10,60);
+  assert.equal(railDropOf({})*10,60);
   assert.equal(mp.buy.reduce((s,l) => s+l.qty,0),mp.fittings.length);
   assert.deepEqual(mp.steps.flatMap(s => s.boards).sort((a,b) => a-b),mp.boards.map((_,i) => i));
   for (const f of mp.fittings) for (const i of f.boards) assert.ok(mp.boards[i], 'hardware references a board');

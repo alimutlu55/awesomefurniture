@@ -14,7 +14,8 @@ import {
   resolveAssemblyStages,
 } from '../../src/domain/hardware/hardware-registry';
 import type { AssemblyStage } from '../../src/domain/hardware/hardware-types';
-import { MIN_HANGING_DEPTH, RAIL_DROP, RAIL_RADIUS } from '../../src/domain/wardrobe/carcass';
+import { MIN_HANGING_DEPTH } from '../../src/domain/wardrobe/carcass';
+import { railDropOf, railRadius } from '../../src/domain/wardrobe/interior-values';
 import { doorStandoff } from '../../src/domain/wardrobe/front-values';
 import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
 import { RUNNER_CLEARANCE, RUNNER_LENGTHS, RUNNER_REAR_GAP } from '../../src/domain/wardrobe/drawer-runners';
@@ -250,8 +251,8 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
   assert.equal(DOOR_LIMITS.width * 10, HINGE_ENTRY.rules.maxLeafMm?.width, 'hinge: max door leaf width matches registry');
   assert.equal(DOOR_LIMITS.height * 10, HINGE_ENTRY.rules.maxLeafMm?.height, 'hinge: max door leaf height matches registry');
   assert.equal(MIN_HANGING_DEPTH * 10, RAIL_ENTRY.rules.minCarcassDepthMm, 'rail: min hanging depth matches registry');
-  assert.equal(RAIL_DROP * 10, RAIL_ENTRY.rules.clearanceMm.topDrop, 'rail: top drop matches registry');
-  assert.equal(RAIL_RADIUS * 10, RAIL_ENTRY.rules.clearanceMm.side, 'rail: radius matches registry');
+  assert.equal(railDropOf({}) * 10, RAIL_ENTRY.rules.clearanceMm.topDrop, 'rail: top drop matches registry');
+  assert.equal(railRadius() * 20, RAIL_ENTRY.display.model3d.primitives[0]!.sizeMm[0], 'rail: radius is the rail model\'s');
   const railSpans = typeof RAIL_ENTRY.rules.maxSpanMm === 'object' ? RAIL_ENTRY.rules.maxSpanMm : { 18: 1200, 25: 900 };
   assert.equal(SELECTION_RULES.railSpan, railSpans[18], 'planner: SELECTION_RULES.railSpan matches RAIL_ENTRY.rules.maxSpanMm');
   assert.equal(SELECTION_RULES.coatSpan, railSpans[25], 'planner: SELECTION_RULES.coatSpan matches RAIL_ENTRY.rules.maxSpanMm');

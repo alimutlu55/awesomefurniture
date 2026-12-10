@@ -101,8 +101,3 @@ export const baseDepthOf = (design: BackDesign & { d: number }) => boardDepth(de
 export const interiorDepth = (design: BackDesign & { d: number }) => design.d - backFaceOf(design);
 /** Outer cabinet depth that gives a fitting this usable depth (the inverse of fittingDepthOf with no doors). */
 export const depthForFitting = (usable: number, design: BackDesign) => usable + backFaceOf(design) + fittingSetbackOf(design);
-
-/** A hanging rail: its centre sits RAIL_DROP below the top of the fitting's clear space, so hanger hooks
- * clear the board above; garments hang from RAIL_RADIUS below the centre. */
-export const RAIL_DROP = (RAIL_ENTRY.rules.clearanceMm.topDrop ?? 60) / 10;
-export const RAIL_RADIUS = (RAIL_ENTRY.rules.clearanceMm.side ?? 12) / 10;

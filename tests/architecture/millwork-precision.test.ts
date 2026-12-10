@@ -94,12 +94,13 @@ test('a fitting measures its gaps to the real neighbour, never through it', asyn
 
 test('rail drop, drawer stack and an open shelf’s clear opening', async () => {
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const { RAIL_DROP, INTERIOR_FLOOR } = await import('../../src/domain/wardrobe/carcass');
+  const { INTERIOR_FLOOR } = await import('../../src/domain/wardrobe/carcass');
+  const RAIL_DROP = (await import('../../src/domain/wardrobe/interior-values')).railDropOf({});
   const S: any = { w: 200, h: 230, d: 60, n: 3, wt: [100, 100, 100], dividers: [], profile: { longDrop: 160 },
     secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'short', h: 106 }], [{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], []] };
   const g = createWardrobeGeometry(() => S);
   const rail = g.railDrop(0, 3)!;
-  assert.ok(Math.abs(rail.y - (INTERIOR_FLOOR + 66 + 106 - RAIL_DROP)) < .01, 'rail centre is RAIL_DROP under the fitting top');
+  assert.ok(Math.abs(rail.y - (INTERIOR_FLOOR + 66 + 106 - RAIL_DROP)) < .01, 'rail centre is the rail drop under the fitting top');
   assert.ok(Math.abs(rail.drop - (106 - RAIL_DROP)) < .01, 'drop runs from the rail to the drawer stack it hangs over');
   assert.equal(g.railDrop(0, 0), null, 'a drawer has no rail');
   const stack = g.drawerStack(0, 1)!;

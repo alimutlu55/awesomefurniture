@@ -2,6 +2,7 @@ import { SHELF_POSSESSIONS, shelfFits, unitsOnShelf } from '../../domain/wardrob
 import { MODS, ADD_ORDER } from '../../domain/wardrobe/catalog.js';
 import { interiorFloorOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
+import { railDropOf } from '../../domain/wardrobe/interior-values';
 import { furnitureModule, isKitchen } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 import { kitchenSuggestions } from './kitchen-suggestions';
@@ -17,6 +18,8 @@ export function createAddSuggestions(getDesign, rules) {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
         if (isKitchen(design)) return kitchenSuggestions(design, rules);
+        // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
+        const railDrop = railDropOf(design);
         const preset = piecePreset(design.piecePreset), module = furnitureModule(design);
         const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7))), onFloor = b - interiorFloorOf(design) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
         [...ADD_ORDER.filter(k => module.allows(k, design)), 'divider'].forEach((k, o) => {
@@ -39,7 +42,7 @@ export function createAddSuggestions(getDesign, rules) {
                         : short?.what === 'wide' ? 'Up to ' + measureNumber(short.need) + unitSuffix() + ' wide' : needs(mn, 'height');
                 }
                 else {
-                    const top = b + mn, ok = k === 'seasonal' || k === 'shelf' || k === 'void' ? true : k === 'short' || k === 'long' ? top - 6 <= reach + .03 : k === 'lift' ? top - 6 - 65 <= reach + .03 : hasTrait(k, 'drawerBox') ? top <= Math.min(reach, dMax) + .03 : top <= reach + .03;
+                    const top = b + mn, ok = k === 'seasonal' || k === 'shelf' || k === 'void' ? true : k === 'short' || k === 'long' ? top - railDrop <= reach + .03 : k === 'lift' ? top - railDrop - 65 <= reach + .03 : hasTrait(k, 'drawerBox') ? top <= Math.min(reach, dMax) + .03 : top <= reach + .03;
                     switch (k) {
                         case 'seasonal':
                             s = high ? 100 : above >= 34 ? (b >= reach - 60 ? 70 : 50) : b >= reach - 40 ? 25 : -10;

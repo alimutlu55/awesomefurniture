@@ -1,0 +1,70 @@
+import * as THREE from 'three';
+import type { EditorState } from '../../src/application/projects/editor-scene';
+import { piecefronts } from '../../src/domain/drawings/fronts';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
+import { hasTrait } from '../../src/domain/wardrobe/fittings';
+import { railRadius } from '../../src/domain/wardrobe/interior-values';
+import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
+import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
+import { alone } from './rule-fixtures';
+
+/** B14's rail piece: a 100 cm wardrobe, two bays, hinged doors, a short hang in bay 1 and a long hang in bay 2. */
+export const railsBehindDoors = (state: EditorState): EditorState => Object.assign(state, {
+  w: 100, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged',
+  secs: [[{ k: 'short', h: 100 }], [{ k: 'long', h: 170 }], [], [], [], []],
+});
+
+const round = (v: number) => Math.round(v * 1000) / 1000;
+
+/** How far each hanging rail hangs below the top of its fitting's space, as the drawings draw it, the wardrobe rules'
+ * clearances measure it, Make sets it out and the 3D view draws it, in bay order (cm). `radius` is the 3D rail's. */
+export function railDrops(state: EditorState) {
+  const geometry = createWardrobeGeometry(() => state), stock = wardrobePanelThickness(state);
+  const spaces: { i: number; j: number; top: number }[] = [];
+  geometry.widths().forEach((_, i) => geometry.computeLayout(i).forEach((pos, j) => {
+    if (hasTrait(state.secs[i]![j]!.k, 'hanging')) spaces.push({ i, j, top: pos.y1 });
+  }));
+  const drawn = piecefronts(state).inside.filter(r => r.kind === 'rail');
+  const make = makePiece(alone(state), 1)!.fittings.filter(f => f.kind === 'rail');
+  const clearances = spaces.map(s => s.top - geometry.railDrop(s.i, s.j)!.y);
+  // The 3D view: the cylinders the fitting renderer draws for each hanging fitting.
+  const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
+  const materials = createCabinetMaterials({ M }, state), group = new THREE.Group();
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, material: THREE.Material, parent?: THREE.Object3D) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    mesh.position.set(x, y, z);
+    (parent ?? group).add(mesh);
+    return mesh;
+  };
+  const renderer = createFittingRenderer({
+    resources: { M, wood: () => M('#d9c8b0'), shade: c => c },
+    mp: materials.panel, md: materials.drawer, mf: materials.front, door: materials.door, mh: materials.hardware,
+    h: state.h, d: state.d, box, geometry, group, getRenderDesign: () => state, garment: () => {},
+  });
+  const view: number[] = [], radii: number[] = [];
+  let bayL = -state.w / 2 + stock;
+  geometry.widths().forEach((sw, i) => {
+    geometry.computeLayout(i).forEach((pos, j) => {
+      const it = state.secs[i]![j]!;
+      if (!hasTrait(it.k, 'hanging')) return;
+      const before = group.children.length;
+      renderer.mod(it, bayL + pos.off + pos.w / 2, pos.y0, pos.w);
+      const rail = group.children.slice(before).find(o => o instanceof THREE.Mesh && o.geometry instanceof THREE.CylinderGeometry) as THREE.Mesh | undefined;
+      if (!rail) return;
+      view.push(pos.y1 - rail.position.y);
+      radii.push((rail.geometry as THREE.CylinderGeometry).parameters.radiusTop);
+    });
+    bayL += sw + stock;
+  });
+  group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+  return {
+    drawings: drawn.map((r, k) => round(spaces[k]!.top - r.y0)),
+    clearances: clearances.map(round),
+    make: make.map((f, k) => round(spaces[k]!.top - f.at[1])),
+    view: view.map(round),
+    radius: [...new Set(radii.map(round))],
+    expectedRadius: railRadius(),
+  };
+}

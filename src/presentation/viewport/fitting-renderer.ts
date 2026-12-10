@@ -8,13 +8,14 @@ import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { drawerBoxWallThickness } from '../../domain/make/board-values';
-import { backFaceOf, besideInnerFrontDepth, innerFront, interiorFloorOf, RAIL_DROP, RAIL_RADIUS, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { backFaceOf, besideInnerFrontDepth, innerFront, interiorFloorOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { drawerHingeSpacers } from '../../domain/wardrobe/hinge-spacers';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { drawerMechanism, drawerTravel } from '../../domain/wardrobe/drawer-mechanism';
 import { drawerExtension } from '../../domain/wardrobe/drawer-runners';
 import { drawerSlide, travelling } from './drawer-slide';
 import { fittingDepthOf, frontInside } from '../../domain/wardrobe/door-layout';
+import { railDropOf, railRadius } from '../../domain/wardrobe/interior-values';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import { COL } from '../editor/editor-format.js';
 import { type GarmentKey } from './garment-types';
@@ -232,7 +233,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             // A rail run front to back is as long as the depth fittings have (behind sliding doors' tracks, less than the
             // piece's): 2 cm short of the piece's depth otherwise, as before.
             const behindTracks = slides(getRenderDesign()), room = behindTracks ? fittingDepthOf(getRenderDesign()) : null, reach = room ? room.depth + 2 : d;
-            const ry = y + coreH - RAIL_DROP, front = !!it.front, len = front ? reach - 8 : Math.max(4, coreW - 3), r = new THREE.Mesh(new THREE.CylinderGeometry(RAIL_RADIUS, RAIL_RADIUS, len, 12), ma);
+            const ry = y + coreH - railDropOf(getRenderDesign()), radius = railRadius(), front = !!it.front, len = front ? reach - 8 : Math.max(4, coreW - 3), r = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 12), ma);
             r.rotation[front ? 'x' : 'z'] = Math.PI / 2;
             // Behind sliding doors the leaves run inside the piece: rail and garments are centred in the depth left behind
             // the tracks, and a garment (its turn on the hanger, sleeves and hem standing out about 1.45 times its shoulders)
