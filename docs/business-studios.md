@@ -174,6 +174,13 @@ own items, including retired ones.
   removed from `offered` (so pickers stop offering them). `checkRetirement(previous, next)` in
   `src/domain/catalog/retirement.ts` compares two resolved catalogs and reports any previously offered or retired item
   that was dropped without being retired; B37/B41 call it before publishing a new profile version.
+- **An own item's values are fixed under its id (B71).** A saved design keeps only an item's id and reads its values
+  (a material's thickness, a hinge's cup) from the catalog, so once a version is published an item's values never change
+  under its id. To change one, keep the old item and retire it, and add the new values under a new id (`oak` retired,
+  `oak-22` added). `checkRetirement` refuses an item whose values differ under an id the previous version knew (offered
+  or retired), at `collections.<key>.own`. For an own item it compares the field values the business wrote, kept on
+  the entry as `values`, except the asset fields (pictures, textures, swatches); for a platform or supplier item, the
+  item. So a rename through `labels`, a new picture or texture, and a move of the asset host pass.
 
 ## Own materials
 

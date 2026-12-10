@@ -317,7 +317,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B63 | Own presets and own unit types | 3 | B23 | L | — |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | In progress (worker `session_01AfDXVjU2oxnjjukysZAK1t`) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | — |
-| B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | In progress (worker `session_01AfDXVm7vQMrwZ8syPfvK7d`) |
+| B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
@@ -2709,6 +2709,11 @@ uses it, and `checkRetirement` (`catalog/retirement.ts`) checks only that ids st
 **Verify.** `catalog-codec.test.ts` (the retirement tests).
 
 **Handoff:** [docs/handoffs/B71-own-item-values-fixed.md](handoffs/B71-own-item-values-fixed.md).
+
+**As built** (`0cc62064`): `checkRetirement` refuses an id whose values changed, at `collections.<key>.own`. An own
+entry keeps the field values the business wrote as `CollectionEntry.values` (without `id` and the `kind: 'asset'`
+fields), and those are compared; platform and supplier entries compare `item`. So a rename, a new picture or texture
+and a move of the asset host pass. B41's publishing calls it.
 
 ### B72 Saved stocks for drawer bottoms and parts
 

@@ -10,6 +10,7 @@ import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-i
 import { platformCatalog, PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { checkRetirement } from '../../src/domain/catalog/retirement';
+import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { decorCatalog } from '../../src/domain/materials/decor-catalog';
@@ -374,4 +375,89 @@ test('checkRetirement · dropping a previously offered item without retiring it 
   assert.equal(droppedRetired.length, 2);
   assert.ok(droppedRetired.some(p => p.collection === 'materials' && p.id === retiredDecor.id));
   assert.ok(droppedRetired.some(p => p.collection === 'materials' && p.id === 'b:joinery:oak'));
+});
+
+// ----- B71: an item's values are fixed under its id. ------------------------------------------------------------------
+
+const JOINERY_PROFILE = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8')) as BusinessProfile;
+const JOINERY_OAK = (JOINERY_PROFILE.collections!['materials']!.own as readonly Record<string, unknown>[])
+  .find(item => item['id'] === 'oak')!;
+const OWN_HINGE = {
+  id: 'h-110', name: 'Atelier 110°', code: 'ADB-H110', supplier: 'Atelier du Bois', picture: 'asset:hardware/hinge-110.webp', role: 'standard',
+  angleDeg: 110, loadKg: 5, softClose: 'yes', cupDiameterMm: 35, cupDepthMm: 13, cupRimMm: 5, boardMinMm: 16, boardMaxMm: 22,
+};
+
+function resolvedVersion(profile: BusinessProfile, assets = 'https://assets.example/joinery/') {
+  const resolved = resolveCatalog(profile, { business: 'joinery', assets });
+  assert.ok(resolved.ok, !resolved.ok ? JSON.stringify(resolved.problems) : '');
+  return resolved.catalog;
+}
+
+const withOwnMaterials = (own: readonly Record<string, unknown>[], retired?: readonly string[]) => resolvedVersion({
+  schemaVersion: 1,
+  collections: { materials: { own, ...(retired ? { retired } : {}) } },
+});
+
+test('checkRetirement · an own material whose thickness changes under the same id is refused', () => {
+  const v1 = withOwnMaterials([JOINERY_OAK]);
+  const v2 = withOwnMaterials([{ ...JOINERY_OAK, thicknessMm: 22 }]);
+  assert.deepEqual(checkRetirement(v1, v2), [{
+    path: 'collections.materials.own',
+    collection: 'materials',
+    id: 'b:joinery:oak',
+    message: '"b:joinery:oak" in materials changed under the same id: give the new values a new id and retire this one',
+  }]);
+  assert.equal(checkRetirement(v2, v1).length, 1, 'either way');
+  assert.deepEqual(checkRetirement(v1, withOwnMaterials([JOINERY_OAK])), [], 'the same values built again pass');
+});
+
+test('checkRetirement · new values under a new id, with the old item kept and retired, pass', () => {
+  const v1 = withOwnMaterials([JOINERY_OAK]);
+  const v2 = withOwnMaterials(
+    [JOINERY_OAK, { ...JOINERY_OAK, id: 'oak-22', thicknessMm: 22 }],
+    ['b:joinery:oak'],
+  );
+  assert.deepEqual(checkRetirement(v1, v2), []);
+  // Changing the retired item's values later is refused too: saved designs still read them.
+  const v3 = withOwnMaterials(
+    [{ ...JOINERY_OAK, thicknessMm: 25 }, { ...JOINERY_OAK, id: 'oak-22', thicknessMm: 22 }],
+    ['b:joinery:oak'],
+  );
+  assert.deepEqual(checkRetirement(v2, v3).map(p => [p.path, p.id]), [['collections.materials.own', 'b:joinery:oak']]);
+});
+
+test('checkRetirement · renaming through labels changes no values and passes', () => {
+  const v1 = resolvedVersion({ schemaVersion: 1, collections: { 'furniture-categories': { allow: ['wardrobe', 'kitchen'] } } });
+  const v2 = resolvedVersion({
+    schemaVersion: 1,
+    collections: { 'furniture-categories': { allow: ['wardrobe', 'kitchen'], labels: { wardrobe: 'Armoires' } } },
+  });
+  assert.equal(v2.collections.get('furniture-categories').get('wardrobe')?.label, 'Armoires', 'the rename took');
+  assert.deepEqual(checkRetirement(v1, v2), []);
+});
+
+test('checkRetirement · the joinery fixture against itself passes', () => {
+  assert.deepEqual(checkRetirement(resolvedVersion(JOINERY_PROFILE), resolvedVersion(JOINERY_PROFILE)), []);
+});
+
+test('checkRetirement · an own hinge whose cup depth changes under the same id is refused', () => {
+  const hinges = (hinge: Record<string, unknown>) => resolvedVersion({ schemaVersion: 1, collections: { hinges: { own: [hinge] } } });
+  const problems = checkRetirement(hinges(OWN_HINGE), hinges({ ...OWN_HINGE, cupDepthMm: 12 }));
+  assert.deepEqual(problems.map(p => [p.path, p.collection, p.id]), [['collections.hinges.own', 'hinges', 'b:joinery:h-110']]);
+});
+
+test('checkRetirement · the joinery fixture under two asset hosts passes: pictures and textures are not values', () => {
+  const v1 = resolvedVersion(JOINERY_PROFILE, 'https://assets.example/joinery/');
+  const v2 = resolvedVersion(JOINERY_PROFILE, 'https://cdn.example/joinery/');
+  const textureOf = (catalog: typeof v1) => (catalog.collections.get('materials').get('b:joinery:oak')!.item as BoardDecorSKU).pbr.textureUrl;
+  assert.notEqual(textureOf(v1), textureOf(v2), 'the built items differ by their asset host');
+  assert.deepEqual(checkRetirement(v1, v2), []);
+});
+
+test('checkRetirement · an own hinge whose picture changes passes; a value changed beside it is still refused', () => {
+  const hinges = (hinge: Record<string, unknown>) => resolvedVersion({ schemaVersion: 1, collections: { hinges: { own: [hinge] } } });
+  const v1 = hinges(OWN_HINGE);
+  assert.deepEqual(checkRetirement(v1, hinges({ ...OWN_HINGE, picture: 'asset:other.png' })), []);
+  const both = checkRetirement(v1, hinges({ ...OWN_HINGE, picture: 'asset:other.png', cupDepthMm: 12 }));
+  assert.deepEqual(both.map(p => [p.path, p.collection, p.id]), [['collections.hinges.own', 'hinges', 'b:joinery:h-110']]);
 });
