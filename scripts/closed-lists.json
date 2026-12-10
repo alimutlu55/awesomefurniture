@@ -64,11 +64,11 @@
   "src/domain/make/make-construction.ts": {
     "BACK_FIXINGS": {
       "collection": "back-methods",
-      "opens": "B26"
+      "opens": "B58"
     },
     "JOINT_SYSTEMS": {
       "collection": "joint-methods",
-      "opens": "B26"
+      "opens": "B58"
     }
   },
   "src/domain/materials/configured-materials.ts": {
@@ -359,7 +359,7 @@
     },
     "back": {
       "collection": "back-methods",
-      "opens": "B26"
+      "opens": "B58"
     },
     "basketStyle": {
       "collection": "cargo-baskets",
@@ -412,7 +412,7 @@
     },
     "joints": {
       "collection": "joint-methods",
-      "opens": "B26"
+      "opens": "B58"
     },
     "kindEnum": {
       "collection": "fittings",

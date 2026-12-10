@@ -106,8 +106,10 @@ for it, and never start a second task.
 - Idle with no PR for more than 60 minutes, or failed: send it one message to carry on (name what is missing). If it is
   still stuck 60 minutes later, replace it.
 
-**b. Pick the next task**: the first row of the Overview table, in table order, that
-- is not Done, In progress, Deferred or merged into another task;
+**b. Pick the next task**: the first task in the plan's "Order of work" (under the Overview), in that order, then any
+other row of the Overview table in table order, that
+- is not Done, In progress, Deferred, Conditional (after the call) or merged into another task (a Conditional task
+  starts only when the owner says so, and the owner then changes its status in the plan);
 - has every task in "Depends on" Done;
 - is not human-led (B00) and needs nothing from outside the code (real data from a business, a Supabase setting, an
   account);

@@ -48,7 +48,7 @@ export const BACK_THICKNESS = defineParameter({
 });
 
 /** How far a grooved back stands in from the rear. Set on every carcass piece, so a business default reaches nailed
- * pieces too and takes effect once the back is grooved. B26 moves it into the grooved method, keeping the key (D10). */
+ * pieces too and takes effect once the back is grooved. B58 moves it into the grooved method, keeping the key (D10). */
 export const BACK_GROOVE_LIP = defineParameter({
   key: 'backGrooveLip', unit: 'mm', platform: BACK_CONSTRUCTION_MM.backLipMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Back groove lip', field: false,

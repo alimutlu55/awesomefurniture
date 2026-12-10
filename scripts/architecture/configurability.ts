@@ -207,9 +207,9 @@ export function constantClassificationIssues(file: string, exports: string[], en
 
 // These legacy lists have owners in the plan while their collections, methods or parameter remain unopened.
 const migrationOwners = new Map([
-  ['back-methods', 'B26'],
+  ['back-methods', 'B58'],
   ['cargo-baskets', 'B21'],
-  ['joint-methods', 'B26'],
+  ['joint-methods', 'B58'],
   ['material-families', 'B20'],
   ['wardrobe-shapes', 'B24'],
 ]);
