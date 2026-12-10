@@ -40,11 +40,11 @@ const VIEWPORTS = { desktop: [960, 600], phone: [375, 812] };
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
    await page.goto(base + '/shots-fixture');
    await page.evaluate(`(async () => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const state = ${FIXTURES[fixture]};
-    window.shotsEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } });
+    window.shotsEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } });
    })()`);
    await page.waitForTimeout(1500);
    const el = id => page.locator(`[data-editor-id="${id}"]`), toolbar = el('toolbar'), view = await el('view').boundingBox();

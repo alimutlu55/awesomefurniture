@@ -41,10 +41,9 @@ import insightStylesheet from '../insight/insight.css?raw';
 import backdropStylesheet from './studio-backdrop.css?raw';
 import returnCardStylesheet from '../retention/return-card.css?raw';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
-import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
-import { PLATFORM_STUDIO, platformCatalog, type StudioIdentity } from '../../domain/catalog/platform-catalog';
-import { specOffer, type SpecOffer } from '../../application/spec/build-from-spec';
-import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
+import type { StudioIdentity } from '../../domain/catalog/platform-catalog';
+import type { SpecOffer } from '../../application/spec/build-from-spec';
+import type { FeaturesPort } from '../../domain/features/feature-on';
 interface MountEditorBase {
     root: HTMLElement;
     initialScene?: EditorScene | undefined;
@@ -65,26 +64,23 @@ interface MountEditorBase {
     cameraPerspective?: 'front' | 'scene' | undefined;
     /** Scene keeps the photographic backdrop for embedded product previews. */
     backdrop?: 'paper' | 'scene' | undefined;
-    /** Active business studio features; defaults to every public feature enabled. */
-    features?: FeaturesPort | undefined;
-    /** Active studio identity (name, logo, accent, support email); defaults to FurniDraw. */
-    studio?: StudioIdentity | undefined;
+    /** The business's feature switches for this session's audience. */
+    features: FeaturesPort;
+    /** The business's studio identity (name, logo, accent, support email). */
+    studio: StudioIdentity;
+    /**
+     * What the welcome's spec is held to (the offer and the items it knows, B67) and, as its `port`, the catalog the
+     * editor's lists read (B79): one catalog, so the lists and the welcome never read two.
+     */
+    specOffer: SpecOffer;
 }
-/**
- * The catalog's offered items (`catalog`) and what the welcome's spec is held to (`specOffer`: the offer and the items it
- * knows, B67) come from one catalog: give both, or neither for the platform's. A catalog without its spec offer does
- * not compile, so the editor's lists and the welcome never read two catalogs.
- */
-export type EditorCatalog =
-    | { readonly catalog?: undefined; readonly specOffer?: undefined }
-    | { readonly catalog: CatalogPort; readonly specOffer: SpecOffer };
-export type MountEditorOptions = MountEditorBase & EditorCatalog;
+export type MountEditorOptions = MountEditorBase;
 const markup = withPossessionFields(rawMarkup);
 const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */
 export function mountEditor({
     root, initialScene, shareLink, onBack, credits, account, analytics = noopAnalytics,
-    onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features = defaultFeaturesPort(), catalog = defaultCatalogPort(), specOffer: offered = specOffer(platformCatalog()), studio = PLATFORM_STUDIO,
+    onDesignEdit, returnVisit, keepWork, cameraPerspective, backdrop = 'paper', features, specOffer, studio,
 }: MountEditorOptions) {
     if (mounted.has(root))
         throw new Error('This container already contains a mounted editor.');
@@ -117,7 +113,7 @@ export function mountEditor({
     });
     let editor:ReturnType<typeof startEditor>|undefined;
     try {
-        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, catalog, studio, offered);
+        editor = startEditor(initialScene, dom, shareLink, credits, account, cameraPerspective, analytics.track, onDesignEdit, returnVisit, keepWork, features, studio, specOffer);
         if (onBack) {
             dom.$('#view-modes').setAttribute('aria-label', 'Design navigation and editing mode');
             const back = dom.$('#designs-back');

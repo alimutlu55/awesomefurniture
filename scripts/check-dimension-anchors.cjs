@@ -12,13 +12,13 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
    await page.goto(base + '/dimension-anchor-fixture');
    await page.evaluate(async () => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
     const THREE = await import(url), projection = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
-    window.dimensionFixture = { THREE, createWardrobeGeometry, createKitchenDesign, createEditorState, platform, mountEditor, pose: null };
+    window.dimensionFixture = { THREE, createWardrobeGeometry, createKitchenDesign, createEditorState, platform, mountEditor, platformMount, pose: null };
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () {
      if (this.fov !== 35) return projection.call(this);
      const f = window.dimensionFixture;
@@ -47,7 +47,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
      state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: state.w - 3.6, y: 100 }];
      if (kind === 'slope') state.shape = { template: 'custom', top: [{ x: 0, y: 230 }, { x: 160, y: 170 }] };
      f.kind = kind;
-     f.editor = f.mountEditor({ root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: kind,
+     f.editor = f.mountEditor({ ...f.platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: kind,
       x: 25, y: kind === 'kitchen' || kind === 'fixture' ? 45 : 0, z: -20, angle: kind === 'kitchen' ? 35 : 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } });
     }, kind);
     await page.waitForTimeout(500);

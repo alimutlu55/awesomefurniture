@@ -1,10 +1,15 @@
 import {mountEditor} from '../src/presentation/editor/mount-editor';
+import {specOffer} from '../src/application/spec/build-from-spec';
+import {PLATFORM_STUDIO,platformCatalog} from '../src/domain/catalog/platform-catalog';
+import {featuresPort} from '../src/domain/features/feature-on';
+/** The platform's ports, named: the editor takes no default (B79). */
+const platform={features:featuresPort(platformCatalog(),'clients'),specOffer:specOffer(platformCatalog()),studio:PLATFORM_STUDIO};
 const first=document.querySelector<HTMLElement>('#first')!;
 const second=document.querySelector<HTMLElement>('#second')!;
 const status=document.querySelector<HTMLOutputElement>('#mount-status')!;
-let firstEditor:ReturnType<typeof mountEditor>|undefined=mountEditor({root:first});
-const secondEditor=mountEditor({root:second});
+let firstEditor:ReturnType<typeof mountEditor>|undefined=mountEditor({...platform,root:first});
+const secondEditor=mountEditor({...platform,root:second});
 document.querySelector<HTMLButtonElement>('#dispose-first')!.onclick=()=>{firstEditor?.dispose();firstEditor=undefined;status.value='First editor disposed; second remains mounted';};
-document.querySelector<HTMLButtonElement>('#mount-first')!.onclick=()=>{if(!firstEditor){firstEditor=mountEditor({root:first});status.value='Both editors mounted';}};
+document.querySelector<HTMLButtonElement>('#mount-first')!.onclick=()=>{if(!firstEditor){firstEditor=mountEditor({...platform,root:first});status.value='Both editors mounted';}};
 window.addEventListener('pagehide',()=>{firstEditor?.dispose();secondEditor.dispose();},{once:true});
 import.meta.hot?.dispose(()=>{firstEditor?.dispose();secondEditor.dispose();});

@@ -22,8 +22,8 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/corner-representation');
     await page.evaluate(async scene => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-      window.representationEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
+      window.representationEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
     }, scene);
     const poses = () => page.evaluate(() => window.representationEditor.scene().wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]));
     const before = await poses();

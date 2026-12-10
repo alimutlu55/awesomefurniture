@@ -14,7 +14,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/edge-resize-fixture');
     await page.evaluate(async kind => {
-     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
      const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
@@ -32,7 +32,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
       state.shape = { template: 'custom', top: [{ x: 0, y: 140 }, { x: 201.8, y: 100 }] };
       state.dividers = [{ i: 1, orientation: 'horizontal', x0: 0, x1: 98.2, y: 20.9 }];
      } else f.bay = 0;
-     try { f.editor = mountEditor({ root: document.querySelector('#editor'), initialScene: {
+     try { f.editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: {
       wardrobes: [{ id: 1, name: kind, x: 0, y: wall ? 142 : 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
      } }); } finally { THREE.PerspectiveCamera.prototype.updateProjectionMatrix = original; }
      f.rules = createWardrobeGeometry(() => f.editor.scene().wardrobes[0].state);

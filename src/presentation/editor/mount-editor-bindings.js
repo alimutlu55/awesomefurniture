@@ -31,12 +31,9 @@ import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture
 import { isFixture, installationKind } from '../../domain/kitchen/kitchen-units';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { selectedPiece } from '../../domain/pieces/pieces';
-import { defaultCatalogPort } from '../../domain/catalog/catalog-port';
-import { PLATFORM_STUDIO } from '../../domain/catalog/platform-catalog';
-import { defaultFeaturesPort } from '../../domain/features/feature-on';
 import { offersItemType } from './item-type-choices';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
-export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features = defaultFeaturesPort(), catalog = defaultCatalogPort(), offer, studio = PLATFORM_STUDIO }) {
+export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features, catalog, offer, studio }) {
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, offer, catalog });

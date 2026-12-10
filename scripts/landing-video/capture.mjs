@@ -32,12 +32,12 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             await p.route(origin + '/recording-host', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><meta charset="utf-8"><style>html,body,main{height:100%;margin:0}</style><main></main></html>' }));
             await p.goto(origin + '/recording-host');
             await p.evaluate(async (spec) => {
-                const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+                const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
                 const { buildFromSpec, specOffer } = await import('/src/application/spec/build-from-spec.ts');
                 const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
                 const { projectToScene } = await import('/src/application/projects/editor-mapper.ts');
                 const built = buildFromSpec(spec, 'landing-wardrobe', { offer: specOffer(platformCatalog()) });
-                mountEditor({ root: document.querySelector('main'), initialScene: projectToScene(built.project) });
+                mountEditor({ ...platformMount(), root: document.querySelector('main'), initialScene: projectToScene(built.project) });
             }, spec);
         }
         else if (stage === 'joinery') {

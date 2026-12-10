@@ -17,9 +17,9 @@ const hex = text => '<' + [...text].map(c => c.charCodeAt(0).toString(16).padSta
     '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor"></div></body></html>' }));
    await page.goto(base + '/release-fixture');
    await page.evaluate(async clash => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
-    window.releaseEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
+    window.releaseEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
      { id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
      { id: 2, name: 'W2', x: clash ? 80 : 260, y: 0, z: 0, angle: 0, state: createEditorState(platform) }] } });
    }, clash);

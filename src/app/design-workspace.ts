@@ -1,4 +1,4 @@
-import { mountEditor, type EditorCatalog } from '../presentation/editor/mount-editor';
+import { mountEditor } from '../presentation/editor/mount-editor';
 import { bindPageViewport } from '../presentation/editor/page-viewport';
 import { mountDesignLibrary } from '../presentation/designs/design-library';
 import { designPreview } from '../presentation/designs/design-preview';
@@ -17,7 +17,7 @@ import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
 import type { StudioIdentity } from '../domain/catalog/platform-catalog';
 import type { FeaturesPort } from '../domain/features/feature-on';
-import { appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
+import type { SpecOffer } from '../application/spec/build-from-spec';
 
 interface WorkspaceBase {
   root: HTMLElement;
@@ -31,17 +31,18 @@ interface WorkspaceBase {
   returnVisit?: Omit<ReturnVisit, 'designName'> | null;
   /** A guest who may be offered an account once, in the first design this visit opens. */
   keepWork?: KeepWorkOffer | null;
-  features?: FeaturesPort;
-  studio?: StudioIdentity;
+  features: FeaturesPort;
+  studio: StudioIdentity;
+  /** What a spec is held to (B67); its `port` is the catalog the editor's lists read (B79). */
+  specOffer: SpecOffer;
 }
 
-/** `catalog` and `specOffer` come from one catalog (B67): both, or neither for the active catalog's. */
-export type WorkspaceOptions = WorkspaceBase & EditorCatalog;
+export type WorkspaceOptions = WorkspaceBase;
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
 export function createDesignWorkspace({
   root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics,
-  returnVisit = null, keepWork = null, features = appFeatures(platform), catalog = appCatalog(), specOffer = appSpecOffer(), studio = appStudio(),
+  returnVisit = null, keepWork = null, features, specOffer, studio,
 }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
@@ -53,7 +54,7 @@ export function createDesignWorkspace({
   let disposed = false, navigation = 0;
   const opened = Date.now();
   // A starter the business does not offer opens the session as if there were none (B24).
-  const offer = furnitureOffer(catalog);
+  const offer = furnitureOffer(specOffer.port);
   const initialStarterUrl = starterDesignFromUrl(new URL(location.href), offer) ? location.href : null;
   let firstWork = false;
   const previewCache = new Map<string, string>();
@@ -132,7 +133,7 @@ export function createDesignWorkspace({
     analytics.setDesign(design.draft.document.id);
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
-      root, initialScene:projectToScene(design.draft.document), credits, account, analytics, features, catalog, specOffer, studio,
+      root, initialScene:projectToScene(design.draft.document), credits, account, analytics, features, specOffer, studio,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;

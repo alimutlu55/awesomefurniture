@@ -10,11 +10,11 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173';
   await page.route(base+'/make-camera-fixture',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>'}));
   await page.goto(base+'/make-camera-fixture');
   await page.evaluate(async()=>{
-   const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {createEditorState}=await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
+   const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');const {createEditorState}=await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
    const THREE=await import(performance.getEntriesByType('resource').find(e=>/\/three\.js\?/.test(e.name)).name);
    const original=THREE.PerspectiveCamera.prototype.updateMatrixWorld;window.cameras=new Set();window.THREE=THREE;
    THREE.PerspectiveCamera.prototype.updateMatrixWorld=function(...a){window.cameras.add(this);return original.apply(this,a);};
-   mountEditor({root:document.querySelector('#editor'),initialScene:{wardrobes:[{id:1,name:'W',x:0,y:0,z:0,angle:0,state:{...createEditorState(platform),w:120,h:220,d:60}}],activeWardrobe:1,nextWardrobeId:2}});
+   mountEditor({...platformMount(),root:document.querySelector('#editor'),initialScene:{wardrobes:[{id:1,name:'W',x:0,y:0,z:0,angle:0,state:{...createEditorState(platform),w:120,h:220,d:60}}],activeWardrobe:1,nextWardrobeId:2}});
   });
   await page.waitForTimeout(1500);
   const el=id=>page.locator(`[data-editor-id="${id}"]`),bar=el('toolbar'),view=await el('view').boundingBox();

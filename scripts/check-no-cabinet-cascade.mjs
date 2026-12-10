@@ -12,7 +12,7 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/no-cascade-fixture');
     const before = await page.evaluate(async () => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
@@ -22,7 +22,7 @@ try {
         state: { ...createEditorState(platform), ...createKitchenDesign('base', preset) } });
       const blind = unit(1, 0, 0, 0, 'corner'); blind.state.w = 102;
       const scene = { wardrobes: [blind, unit(2, 22, 49.8, 270, 'cargo'), unit(3, 22, 94.8, 270, 'base')], activeWardrobe: 2, nextWardrobeId: 4 };
-      window.noCascadeEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+      window.noCascadeEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.noCascadeRender = () => {
         const project = sceneToProject({ schemaVersion: 1, id: 'no-cascade', name: 'No cascade', units: 'cm', wardrobes: [] }, window.noCascadeEditor.scene());
         window.noCascadeEditor.viewport.render(project, { selection: { wardrobeId: project.wardrobes.find(p => p.editorLayout.cabinetId === 2).id,

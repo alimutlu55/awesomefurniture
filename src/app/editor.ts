@@ -96,7 +96,7 @@ async function main(): Promise<void> {
  analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), visits.visit));
  const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
  const keepWork=keepWorkFor(url,session,visits,returnVisit);
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,catalog:appCatalog(),specOffer:appSpecOffer(),studio,
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,specOffer:appSpecOffer(),studio,
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  startup.remove();
  await workspace.start();

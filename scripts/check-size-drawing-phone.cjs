@@ -13,14 +13,14 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>'}));
    await page.goto(base+'/size-phone-fixture');
    await page.evaluate(async room=>{
-    const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');
+    const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');
     const {buildFromSpec,specOffer}=await import('/src/application/spec/build-from-spec.ts');
     const {platformCatalog}=await import('/src/domain/catalog/platform-catalog.ts');
     const {projectToScene}=await import('/src/application/projects/editor-mapper.ts');
     const wardrobes=room?[{against:1,from:0,width:88,height:272,depth:40},{against:4,from:20,width:88,height:272,depth:40}]:[{width:88,height:272,depth:40}];
     const built=buildFromSpec({specVersion:1,...(room?{room:{width:160,depth:160,height:280}}:{}),wardrobes},'size-phone-test',{offer:specOffer(platformCatalog())});
     if(!built.ok)throw Error(JSON.stringify(built.problems));
-    window.phoneEditor=mountEditor({root:document.querySelector('#editor'),initialScene:projectToScene(built.project)});
+    window.phoneEditor=mountEditor({...platformMount(),root:document.querySelector('#editor'),initialScene:projectToScene(built.project)});
    },room);
    const el=id=>page.locator(`[data-editor-id="${id}"]`),drawing=el('wardrobe-size-drawing');
    await page.waitForTimeout(700);await selectFurniture(page);

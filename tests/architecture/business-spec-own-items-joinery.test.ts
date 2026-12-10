@@ -6,7 +6,8 @@ import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { studioOf } from '../../src/domain/catalog/platform-catalog';
+import { featuresPort } from '../../src/domain/features/feature-on';
 import { specOffer } from '../../src/application/spec/build-from-spec';
 import type { MountEditorOptions } from '../../src/presentation/editor/mount-editor';
 import type { WorkspaceOptions } from '../../src/app/design-workspace';
@@ -60,17 +61,18 @@ test('the business\'s own handle and front decor build', () => {
   assert.ok(checkSpec(spec({ leaves: { '0.0': { decor: 'b:joinery:oak' } } })).result.ok);
 });
 
-test('the editor and the workspace take a catalog only with its spec offer (types)', () => {
-  const root = {} as HTMLElement, catalog = catalogPort(activeCatalog()), offer = specOffer(activeCatalog());
-  const both: MountEditorOptions = { root, catalog, specOffer: offer };
-  const neither: MountEditorOptions = { root };
-  // @ts-expect-error a catalog without its spec offer would hold the welcome to the platform's items
-  const catalogOnly: MountEditorOptions = { root, catalog };
-  // @ts-expect-error a spec offer without its catalog
-  const offerOnly: MountEditorOptions = { root, specOffer: offer };
-  const base = { root, platform: {} as WorkspaceOptions['platform'], changed: () => {}, initialLink: async () => {} };
-  // @ts-expect-error the workspace too: a catalog without its spec offer
-  const workspaceCatalogOnly: WorkspaceOptions = { ...base, catalog };
-  const workspaceBoth: WorkspaceOptions = { ...base, catalog, specOffer: offer };
-  assert.ok([both, neither, catalogOnly, offerOnly, workspaceCatalogOnly, workspaceBoth].every(Boolean));
+test('the editor and the workspace take their spec offer, features and studio, and no catalog beside it (types, B79)', () => {
+  const root = {} as HTMLElement, offer = specOffer(activeCatalog());
+  const features = featuresPort(activeCatalog(), 'clients'), studio = studioOf(activeCatalog());
+  const editor: MountEditorOptions = { root, features, studio, specOffer: offer };
+  // @ts-expect-error a mount without its spec offer would read no business's catalog
+  const forgetful: MountEditorOptions = { root, features, studio };
+  // @ts-expect-error a catalog beside the spec offer: the editor's lists read only its port
+  const twoCatalogs: MountEditorOptions = { root, features, studio, specOffer: offer, catalog: offer.port };
+  const base = { root, platform: {} as WorkspaceOptions['platform'], changed: () => {}, initialLink: async () => {}, features, studio };
+  // @ts-expect-error the workspace too: no spec offer
+  const workspaceForgetful: WorkspaceOptions = { ...base };
+  const workspace: WorkspaceOptions = { ...base, specOffer: offer };
+  assert.equal(offer.port, specOffer(activeCatalog()).port);
+  assert.ok([editor, forgetful, twoCatalogs, workspaceForgetful, workspace].every(Boolean));
 });

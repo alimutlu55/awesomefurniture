@@ -12,12 +12,12 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/zero-pane-fixture');
     await page.evaluate(async () => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
-      window.zeroPaneEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: { wardrobes: [
+      window.zeroPaneEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: { wardrobes: [
         { id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign('base'), sel: 0, item: -1, divider: -1, space: null, open: false } }
       ], activeWardrobe: 1, nextWardrobeId: 2 } });
       window.zeroPaneRender = () => {

@@ -11,7 +11,7 @@ const fixture = '.studio-paint-review.html';
 await mkdir(output, { recursive: true });
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0"><main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
-import { mountEditor } from '/src/presentation/editor/mount-editor.ts';
+import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
 import { createEditorModel } from '/src/application/projects/editor-model.ts';
 import { catalogPort } from '/src/domain/catalog/catalog-port.ts';
 import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
@@ -21,7 +21,7 @@ import { createCabinetGeometry } from '/src/domain/geometry/cabinet-geometry.js'
 import { studioObstacles } from '/src/domain/studio/studio-obstacles.ts';
 const model = createEditorModel(platform); model.scene.studio = createStudio('bedroom');
 window.hasOverlap = createCabinetGeometry(() => [], () => studioObstacles(model.scene.studio)).cabinetCollides(model.activeCabinet());
-window.fixtureEditor = mountEditor({root:document.querySelector('#fixture'),initialScene:model.scene});
+window.fixtureEditor = mountEditor({...platformMount(),root:document.querySelector('#fixture'),initialScene:model.scene});
 </script></body></html>`);
 const browser = await chromium.launch({ headless: true, ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}) });
 try {

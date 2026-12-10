@@ -16,7 +16,7 @@ try {
       '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/corner-width-fixture');
     await page.evaluate(async () => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
@@ -37,7 +37,7 @@ try {
         // A real installation joint: the side starts 25 mm beyond the selected carcass front.
         { id: 2, name: 'Return', x: 29.95, z: 61.5, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'drawers') } },
       ], activeWardrobe: 1, nextWardrobeId: 3 };
-      const editor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+      const editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       const render = (active = 1) => {
         const project = sceneToProject({ schemaVersion: 1, id: 'corner', name: 'Corner QA', units: 'mm', wardrobes: [] }, editor.scene());
         const selected = project.wardrobes.find(w => w.editorLayout.cabinetId === active);

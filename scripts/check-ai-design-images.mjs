@@ -14,7 +14,7 @@ await mkdir(output, { recursive: true });
 const fixture = '.ai-image-review.html';
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
 <main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
-import { mountEditor } from '/src/presentation/editor/mount-editor.ts';
+import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
 import { buildFromSpec, specOffer } from '/src/application/spec/build-from-spec.ts';
 import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
 const offer = specOffer(platformCatalog());
@@ -29,7 +29,7 @@ if (!stairs.ok) throw new Error(JSON.stringify(stairs.problems));
 const query = new URLSearchParams(location.search);
 const scene = query.has('kitchen') ? ${JSON.stringify(drawingFixture('l'))} : query.has('under-stairs') ? projectToScene(stairs.project) : wardrobe;
 window.fixtureScene = scene;
-window.fixtureEditor=mountEditor({root:document.querySelector('#fixture'),initialScene:scene});
+window.fixtureEditor=mountEditor({...platformMount(),root:document.querySelector('#fixture'),initialScene:scene});
 </script></body></html>`);
 
 let browser;

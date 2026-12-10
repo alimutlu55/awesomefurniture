@@ -15,7 +15,7 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/separator-fixture');
     const audit = await page.evaluate(async project => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { projectToScene, sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const { automaticInstallationParts } = await import('/src/domain/kitchen/automatic-installation.ts');
       const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
@@ -23,7 +23,7 @@ try {
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
       const scene = projectToScene(project); scene.activeWardrobe = 29;
-      window.separatorEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+      window.separatorEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.selectSeparatorCabinet = id => {
         const current = sceneToProject(project, window.separatorEditor.scene());
         window.separatorEditor.viewport.render(current, { selection: { wardrobeId: current.wardrobes.find(p => p.editorLayout.cabinetId === id).id,

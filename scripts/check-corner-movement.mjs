@@ -15,7 +15,7 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/corner-movement');
     const result = await page.evaluate(async () => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts');
       const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
@@ -41,7 +41,7 @@ try {
       const problems = validateForManufacture({ pieces: scene.wardrobes.map(p => ({ ...p, design: p.state })) })
         .findings.filter(f => f.severity === 'critical');
       const settled = commands.settleCabinet(2);
-      window.cornerEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+      window.cornerEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       return { stops, gap: joint.bodyGap, clash, settled, problems };
     });
     assert.ok(result.stops.every(z => Math.abs(z - 48) < .001), JSON.stringify(result));

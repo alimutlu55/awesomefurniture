@@ -7,8 +7,8 @@ const output = process.env.DRAWING_OUTPUT ?? 'docs/verification/simple-drawing-v
 const fixture = '.professional-drawings-review.html';
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0">
 <main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
-import { mountEditor } from '/src/presentation/editor/mount-editor.ts';
-window.fixtureEditor=mountEditor({root:document.querySelector('#fixture'),initialScene:${JSON.stringify(drawingFixture(process.env.DRAWING_FIXTURE ?? 'l'))}});
+import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
+window.fixtureEditor=mountEditor({...platformMount(),root:document.querySelector('#fixture'),initialScene:${JSON.stringify(drawingFixture(process.env.DRAWING_FIXTURE ?? 'l'))}});
 </script></body></html>`);
 let browser;
 try {

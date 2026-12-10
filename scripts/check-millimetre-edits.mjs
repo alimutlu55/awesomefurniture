@@ -12,14 +12,14 @@ try {
       '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/millimetre-fixture');
     await page.evaluate(async () => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts'); setLengthUnit('mm');
       const state = { ...createEditorState(platform), w: 100, h: 200, d: 60, n: 1 };
       const scene = { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) }], activeWardrobe: 1, nextWardrobeId: 3 };
-      const editor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+      const editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.mmEditor = editor;
       const project = sceneToProject({ schemaVersion: 1, id: 'mm', name: 'Millimetre precision', units: 'mm', wardrobes: [] }, editor.scene());
       editor.viewport.render(project, { selection: { wardrobeId: project.wardrobes[0].id, sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });

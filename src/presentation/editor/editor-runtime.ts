@@ -76,19 +76,18 @@ import { mountReturnCard } from '../retention/return-card';
 import { watchKeepWorkOffer } from '../retention/keep-work-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
 import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
-import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
-import { PLATFORM_STUDIO, type StudioIdentity } from '../../domain/catalog/platform-catalog';
+import type { StudioIdentity } from '../../domain/catalog/platform-catalog';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import { storagePieceSize } from '../../domain/catalog/stamp';
-import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
+import type { FeaturesPort } from '../../domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
-export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink?: (scene: EditorScene) => Promise<string>,
-    creditsPlatform?: CreditsPlatform, accountPlatform?: AccountPlatform, cameraPerspective?: 'front' | 'scene', track: TrackEvent = () => {},
-    onDesignEdit?: (pieceCount: number) => void, returnVisit?: ReturnVisit, keepWork?: KeepWorkOffer, features: FeaturesPort = defaultFeaturesPort(),
-    catalog: CatalogPort = defaultCatalogPort(), studio: StudioIdentity = PLATFORM_STUDIO, specOffered?: SpecOffer) {
-    // Made by mountEditor from the same catalog as `catalog` (B67); never a platform default of its own.
-    if (!specOffered) throw new Error('startEditor needs the spec offer of its catalog');
+export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
+    creditsPlatform: CreditsPlatform | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
+    onDesignEdit: ((pieceCount: number) => void) | undefined, returnVisit: ReturnVisit | undefined, keepWork: KeepWorkOffer | undefined, features: FeaturesPort,
+    studio: StudioIdentity, specOffered: SpecOffer) {
+    // The editor's catalog is its spec offer's port (B79): the lists and the welcome read one catalog.
+    const catalog = specOffered.port;
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
         designCheckOn = features.on('design-check'), autoDesignOn = features.on('auto-design'), sketchOn = features.on('sketch'), { $ } = dom;
     const lifetime = createEditorLifetime(); lifetime.cleanup(() => dom.dispose());

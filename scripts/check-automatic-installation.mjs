@@ -13,7 +13,7 @@ try {
       '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/installation-fixture');
     await page.evaluate(async () => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
@@ -32,7 +32,7 @@ try {
         { id: 1, name: 'Corner cabinet', x: 0, z: 0, y: 0, angle: 0, state },
         { id: 2, name: 'Cargo', x: 22, z: 48, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo'), rightPanelThickness: 1.8 } },
       ], activeWardrobe: 1, nextWardrobeId: 3 };
-      const editor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+      const editor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       window.installationEditor = editor;
       const project = sceneToProject({ schemaVersion: 1, id: 'installation', name: 'Installation', units: 'mm', wardrobes: [] }, editor.scene());
       const selected = project.wardrobes.find(w => w.editorLayout.cabinetId === 1);

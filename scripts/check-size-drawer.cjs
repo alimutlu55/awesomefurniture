@@ -12,7 +12,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
     '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
    await page.goto(base + '/size-drawer-fixture');
    await page.evaluate(async kind => {
-    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+    const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const { rectangleStudio } = await import('/src/domain/studio/studio-templates.ts');
@@ -29,7 +29,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
       profile: [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
      createSceneCommands(() => scene, { catalog: platform }).followCeilings();
     }
-    window.sizeEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+    window.sizeEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
     const root = document.querySelector('#editor').shadowRoot;
     root.querySelector('[data-editor-id="left"]').dataset.contextSection = 'resize';
     root.querySelector('[data-editor-id="app"]').classList.add('props-open');

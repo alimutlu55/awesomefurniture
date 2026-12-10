@@ -14,13 +14,13 @@ try {
       '<meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor{margin:0;width:100%;height:100%;overflow:hidden}</style><div id="editor"></div>' }));
     await page.goto(base + '/clearance-fixture');
     const mounted = await page.evaluate(async project => {
-      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
       const { projectToScene, sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
       const scene = projectToScene(project); scene.activeWardrobe = 14;
-      window.clearanceEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
+      window.clearanceEditor = mountEditor({ ...platformMount(), root: document.querySelector('#editor'), initialScene: scene });
       const current = sceneToProject(project, window.clearanceEditor.scene());
       window.clearanceEditor.viewport.render(current, { selection: { wardrobeId: current.wardrobes.find(p => p.editorLayout.cabinetId === 14).id,
         sectionId: null, itemId: null, dividerId: null }, tool: 'select', openPanel: null });

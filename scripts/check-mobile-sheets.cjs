@@ -13,13 +13,13 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
     '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body,#editor-root{margin:0;width:100%;height:100%;overflow:hidden}</style></head><body><div id="editor-root"></div></body></html>'}));
    await page.goto(base+'/mobile-sheet-fixture');
    await page.evaluate(async id=>{
-    const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');
+    const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');const {platformMount}=await import('/scripts/lib/platform-mount.mjs');
     const {createEditorState}=await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const state=createEditorState(platform);state.doors='none';state.open=true;
     state.secs[0]=[{k:'shelf',h:30}];state.item=id==='pop3'?0:-1;
     state.dividers=[{i:0,orientation:'horizontal',x0:0,x1:64.3,y:100,area:{x0:0,x1:64.3,y0:0,y1:218.4}}];
     state.divider=id==='pop4'?0:-1;
-    window.sheetEditor=mountEditor({root:document.querySelector('#editor-root'),initialScene:{
+    window.sheetEditor=mountEditor({...platformMount(),root:document.querySelector('#editor-root'),initialScene:{
      wardrobes:[{id:1,name:'Furniture',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2}});
     document.querySelector('#editor-root').style.setProperty('--safe-bottom','34px');
    },id);

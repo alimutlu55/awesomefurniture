@@ -148,9 +148,9 @@ const roomLink=template=>'/editor.html#spec='+encodeURIComponent(JSON.stringify(
  await page.locator('[data-editor-id="add-furniture-btn"]').waitFor();
  await page.evaluate(async()=>{
   const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
-  const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
+  const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts'); const { platformMount } = await import('/scripts/lib/platform-mount.mjs');
   const root=document.createElement('div'); root.style.cssText='position:absolute;inset:0'; document.getElementById('editor-root').replaceWith(root);
-  mountEditor({ root, initialScene: { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
+  mountEditor({ ...platformMount(), root, initialScene: { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
    { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
    { id: 2, name: 'Wardrobe 2', x: 0, y: 0, z: 150, angle: 180, state: createEditorState(platform) }] } });
  });

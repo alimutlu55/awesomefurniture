@@ -9,7 +9,7 @@ const fixture = '.decor-review.html';
 await mkdir(output, { recursive: true });
 await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0"><main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
-import { mountEditor } from '/src/presentation/editor/mount-editor.ts';
+import { mountEditor } from '/src/presentation/editor/mount-editor.ts'; import { platformMount } from '/scripts/lib/platform-mount.mjs';
 import { createEditorModel } from '/src/application/projects/editor-model.ts';
 import { catalogPort } from '/src/domain/catalog/catalog-port.ts';
 import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
@@ -20,7 +20,7 @@ window.decorColorCheck = await verifyDecorColors();
 const model = createEditorModel(platform), state = model.activeCabinet().state;
 state.doors='hinged'; state.secs[0]=[{k:'drawer',h:22},{k:'shelf',h:40}];
 model.scene.studio=rectangleStudio(400,300); model.activeCabinet().z=115;
-window.fixtureEditor=mountEditor({root:document.querySelector('#fixture'),initialScene:model.scene});
+window.fixtureEditor=mountEditor({...platformMount(),root:document.querySelector('#fixture'),initialScene:model.scene});
 </script></body></html>`);
 let browser;
 try {
