@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -304,5 +304,14 @@ the owner in one line.
   `Construction.endPanelThicknessMm` on a carcass) read through a new leaf `kitchen/panel-values.ts` that also takes
   `sidePanelThickness` / `panelAtSide` (and replaces `kitchen-runs.ts`'s copy); `ventGrilleWidth` / `ventGrilleHeight`
   fill the other size when a grille is switched on. An end panel as a board stock (D4) is recorded as a known gap.
-- **Next, in the Overview order:** B54, then B53 and B16, then B17.
+- **B54 merged** (2026-12-10, `f87d1c6`): `endPanelDefaultThickness` (whole mm 1–100, `business`/`piece`, no field):
+  on a kitchen carcass `Construction.endPanelThicknessMm`, on an End/Separator pane its width `w`; read through the leaf
+  `kitchen/panel-values.ts` (`endPanelWidthOf`, and the one panel-side reading `sidePanelThickness` / `panelAtSide` /
+  `endPanelThickness`, moved there; `kitchen-runs.ts` has no copy). A pane beside a kitchen carcass takes the carcass's
+  value (else its board); beside a filler, sink, hob or shelf it is stamped like a standalone pane. `ventGrilleWidth`
+  (450–600 mm, `VENT_GRILLE_WIDTH_MM` read from the grille entry) and `ventGrilleHeight` (10–300 mm) on every kitchen
+  carcass fill the other size when a person switches a grille on (`grilleSwitchedOn`, `kitchen/ventilation.ts`); their
+  fallbacks are never applied. Joinery: 22 mm panels, 600 × 80 grille (its kitchen carcass stays 18 mm: the 19 mm stamp
+  is skipped as missing-stock). Known gap (D4): an end panel is not checked against its material's stocks. Parameters: 119.
+- **Next, in the Overview order:** B53, then B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
