@@ -201,7 +201,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             framing.frame();
             shell.toast(unit.name + ' added');
             return true;
-        } });
+        }, offer });
         // Pull-to-array: copies of a kitchen unit pulled out from its side or after a long press.
         const arrayFeedback = createTactileFeedback(dom);
         const kitchenArray = createKitchenArrayGesture({ dom, model, sceneCommands, history: { checkpoint: snapshot => history.checkpoint(snapshot) }, lifetime, picking, renderState,

@@ -25,6 +25,8 @@ import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemp
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
+import { furnitureOffer } from '../../domain/furniture/furniture-offer';
+import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
 import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 export interface ShapeFrame { w: number; x: number; z: number }
 interface SceneCommandOptions {
@@ -33,7 +35,7 @@ interface SceneCommandOptions {
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
     track?: TrackEvent;
-    /** What the studio offers (materials for stock-backed fronts); the platform's when not given. */
+    /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds); the platform's when not given. */
     catalog?: CatalogPort;
 }
 export function createSceneCommands(getScene: () => EditorScene, { initialDesign = createEditorState, checkpoint = () => { }, discardCheckpoint = () => { }, report = () => { },
@@ -56,7 +58,13 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
         if (placed) createDesignCommands(() => placed.state, { report }).fitToShape();
         return placed;
     };
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone });
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone }), offer = furnitureOffer(catalog);
+    /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
+    const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
+        const preset = kitchenPreset(presetKey);
+        if (preset && !offer.offersKitchenPreset(preset.key)) { report(preset.name + ' is not offered here'); return null; }
+        return kitchen.addKitchenUnit(presetKey, placement);
+    };
     /** Why an edit of a cabinet was refused: the piece names what it would run into. */
     const blockedMessage = (change: string, candidate: EditorCabinet) => {
         const scene = getScene(), piece = pieceOf(candidate);
@@ -84,7 +92,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
     const pieces = createPieceCommands(getScene, { checkpoint, report, track, cabinet: {
         active, initialDesign, collision, ceilings, geometry, design, blockedMessage, growFrontShape: growCabinetFront, discardCheckpoint,
         duplicateKitchenUnit: kitchen.duplicateKitchenUnit,
-    }, addKitchenUnit: kitchen.addKitchenUnit });
+    }, addKitchenUnit });
     const align = createAlignCommands(getScene, collision);
     const late = { resize: (_width: number) => false };
     const fill = createFillCommands({ getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });

@@ -5,7 +5,7 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { furnitureKind } from '../../domain/furniture/furniture';
 import { presetChoice } from '../../domain/furniture/piece-presets';
-import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
+import { kitchenPreset, STARTING_KITCHEN_PRESET } from '../../domain/kitchen/kitchen-design';
 import { snapTurn } from '../../domain/pieces/piece-motion';
 import { PIECE_KINDS, cabinetPiece, fixturePiece, furnishingPiece, newFixturePiece, newFurnishingPiece, roomOf, studioPiece } from '../../domain/pieces/pieces';
 import type { Duplicable, MoveOptions, PieceKey, Placement, Pose, Size } from '../../domain/pieces/piece-model';
@@ -309,7 +309,7 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
       const added = studioFamilies[family].add(id, hint.wallId, hint.near);
       return added === null ? null : { family, id: added };
     }
-    const key = id === 'kitchen' ? 'base' : id;
+    const key = id === 'kitchen' ? STARTING_KITCHEN_PRESET.key : id;
     const added = kitchenPreset(key) ? addKitchenUnit(key, {
       ...(hint.wallId === undefined ? {} : { placementWall: hint.wallId }),
       ...(hint.near === undefined ? {} : { placementAlong: hint.near }),

@@ -1,4 +1,5 @@
-import { KITCHEN_PRESETS } from '../../domain/kitchen/kitchen-design';
+import type { KitchenPreset } from '../../domain/kitchen/kitchen-design';
+import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { kitchenPresetArt } from './kitchen-art';
 import { esc } from './editor-format.js';
@@ -8,28 +9,32 @@ interface KitchenPanelPorts {
   readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
   /** Adds the unit of a preset beside the kitchen it belongs to; false when it does not fit. */
   readonly add: (preset: string) => boolean;
+  /** What the business offers: a card for each kitchen preset it offers (B23). */
+  readonly offer: Pick<FurnitureOffer, 'kitchenPresets'>;
 }
 
 /** The Cabinets category of Add: base, wall and tall units, and ready-made ones (drawers, sink, hob and oven,
  * fridge, pantry), drawn from the presets. On a desktop it is a fold of the Add panel; on a phone a category of
- * the catalogue. New units go beside the selected one; Add item fills them in. */
-export function createKitchenPanel({ dom, add }: KitchenPanelPorts) {
-  const card = (p: typeof KITCHEN_PRESETS[number], extra: string) => {
+ * the catalogue. New units go beside the selected one; Add item fills them in. Only the presets the business offers
+ * (`offer.kitchenPresets`); a section with no card is not drawn. */
+export function createKitchenPanel({ dom, add, offer }: KitchenPanelPorts) {
+  const presets = offer.kitchenPresets.map(entry => entry.item);
+  const card = (p: KitchenPreset, extra: string) => {
     const unit = kitchenUnit(p.unit), title = esc(p.name + ' · ' + unit.description);
     return `<button type="button" class="kitchen-product" data-add-kitchen="${p.key}"${extra} title="${title}">${kitchenPresetArt(p)}<span>${esc(p.name)}</span></button>`;
   };
 
   /** The panel's sections: cabinets by where they stand, and what holds an appliance or a sink on its own. */
-  const sectionOf = (p: typeof KITCHEN_PRESETS[number]) => kitchenUnit(p.unit).installation ? 'Installation parts' :
+  const sectionOf = (p: KitchenPreset) => kitchenUnit(p.unit).installation ? 'Installation parts' :
     (kitchenUnit(p.unit).fixture && p.unit !== 'shelf') || (p.parts as readonly (readonly [string, number])[]).some(([kind]) => hasTrait(kind, 'appliance')) ? 'Sinks and appliances'
     : p.unit === 'upper' || p.unit === 'shelf' ? 'Wall cabinets' : p.unit === 'tall' ? 'Tall cabinets' : 'Base cabinets';
   const SECTIONS = ['Base cabinets', 'Sinks and appliances', 'Wall cabinets', 'Tall cabinets', 'Installation parts'];
   /** Every card in the order of the sections, so related ones sit together. */
-  const buttons = (extra: string) => SECTIONS.flatMap(section => KITCHEN_PRESETS.filter(p => sectionOf(p) === section)).map(p => card(p, extra)).join('');
+  const buttons = (extra: string) => SECTIONS.flatMap(section => presets.filter(p => sectionOf(p) === section)).map(p => card(p, extra)).join('');
   function render() {
     const sections = SECTIONS;
     dom.$('#padd-kitchen').innerHTML = sections.map(section => {
-      const cards = KITCHEN_PRESETS.filter(p => sectionOf(p) === section).map(p => card(p, '')).join('');
+      const cards = presets.filter(p => sectionOf(p) === section).map(p => card(p, '')).join('');
       return cards ? `<p class="kitchen-group">${esc(section)}</p>${cards}` : '';
     }).join('');
   }
