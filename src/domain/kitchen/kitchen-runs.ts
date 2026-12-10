@@ -1,7 +1,8 @@
 import { plinthOf, plinthSetbackOf, wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
 import { worktopThickness, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
-import { kitchenUnit, WORKTOP, installationKind } from './kitchen-units';
+import { kitchenUnit, installationKind } from './kitchen-units';
+import { worktopOverhangOf } from './worktop-values';
 import type { KitchenUnitKey } from './kitchen-units';
 
 /**
@@ -98,10 +99,12 @@ export function kitchenSpans(units: readonly UnitPose[]): KitchenSpan[] {
   const spans: KitchenSpan[] = [];
   const top = (c: UnitPose) => (c.y || 0) + c.state.h;
   const worktop = units.filter(c => isKitchenUnit(c) && kitchenUnit(c.state.unit).worktop && onFloor(c));
-  for (const run of kitchenRuns(worktop, (a, b) => Math.abs(top(a) - top(b)) < .5 && a.state.materials?.worktopDecorId === b.state.materials?.worktopDecorId && worktopThickness(a.state) === worktopThickness(b.state))) {
+  // One worktop has one height, decor, thickness and front edge: units that differ in any of them split the run.
+  for (const run of kitchenRuns(worktop, (a, b) => Math.abs(top(a) - top(b)) < .5 && a.state.materials?.worktopDecorId === b.state.materials?.worktopDecorId
+    && worktopThickness(a.state) === worktopThickness(b.state) && worktopOverhangOf(a.state) === worktopOverhangOf(b.state))) {
     if (!run.some(c => !installationKind(c.state))) continue;
     const angle = run[0]!.angle, back = Math.min(...run.map(c => backLine(c, angle)));
-    spans.push(span('worktop', run, top(run[0]!), worktopThickness(run[0]!.state), back, Math.max(...run.map(c => backLine(c, angle) - back + c.state.d)) + WORKTOP.overhang));
+    spans.push(span('worktop', run, top(run[0]!), worktopThickness(run[0]!.state), back, Math.max(...run.map(c => backLine(c, angle) - back + c.state.d)) + worktopOverhangOf(run[0]!.state)));
   }
   const splash = worktop.filter(c => c.state.materials?.backsplashDecorId);
   for (const run of kitchenRuns(splash, (a, b) => Math.abs(top(a) - top(b)) < .5

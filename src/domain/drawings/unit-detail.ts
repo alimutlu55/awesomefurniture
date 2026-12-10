@@ -4,7 +4,8 @@ import { backFaceOf, backLipOf, isGroovedBack, plinthOf, plinthSetbackOf, wardro
 import { fittingDepthOf } from '../wardrobe/door-layout';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { WORKTOP, kitchenUnit } from '../kitchen/kitchen-units';
+import { kitchenUnit } from '../kitchen/kitchen-units';
+import { worktopOverhangOf } from '../kitchen/worktop-values';
 import { isKitchen } from '../furniture/furniture';
 import { type Item, type P, type View, line, mm, note, rect, stops } from './drawing';
 import { type Board, type MountedBoard, cabinetBoards } from './cabinet-boards';
@@ -196,8 +197,8 @@ function sectionView(p: PlacedPiece, boards: readonly Board[], pieces: readonly 
   const lip = isGroovedBack(d) ? backLipOf(d) : 0;
   const depths = [0, lip, lip + wardrobeBackThickness(d), ...(kitchen ? trayDepths : [fittingDepthOf(d).z1]), d.d, front];
   if (unit?.worktop) {
-    out.push(rect(0, mm(d.h), mm(d.d + WORKTOP.overhang), mm(d.h + worktopThickness(d)), 'cut', 'hatch'));
-    depths.push(d.d + WORKTOP.overhang);
+    out.push(rect(0, mm(d.h), mm(d.d + worktopOverhangOf(d)), mm(d.h + worktopThickness(d)), 'cut', 'hatch'));
+    depths.push(d.d + worktopOverhangOf(d));
   }
   if (unit?.plinth) {
     const z = d.d - plinthSetbackOf(d);

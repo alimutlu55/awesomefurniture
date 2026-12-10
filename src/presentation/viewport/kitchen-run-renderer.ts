@@ -3,7 +3,8 @@ import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import * as THREE from 'three';
 import { kitchenSpans, type UnitPose } from '../../domain/kitchen/kitchen-runs';
 import { hob, sinkWithTap, spanSlab } from './furniture-parts';
-import { WORKTOP, kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
+import { worktopOverhangOf } from '../../domain/kitchen/worktop-values';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { getDecor } from '../../domain/materials/decor-catalog';
@@ -85,7 +86,7 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
         const places = WardrobePlanner.layoutSection(items, centres[i]!.w);
         items.forEach((it, j) => {
           if (!hasTrait(it.k, 'worktop')) return;
-          const at = places[j]!, c = centres[i]!.left + at.x0 + at.w / 2, z = WORKTOP.overhang / 2;
+          const at = places[j]!, c = centres[i]!.left + at.x0 + at.w / 2, z = worktopOverhangOf(unit.state) / 2;
           if (it.k === 'sink') sinkWithTap(frame, c, top, at.w, unit.state.d, z, { steel, basin, drain: glass });
           else hob(frame, c, top, at.w, unit.state.d, z, { glass, ring });
         });
@@ -101,7 +102,7 @@ export function createKitchenRunRenderer(scene: THREE.Scene, resources: RunResou
       const pose = [u.x, u.y || 0, u.z, u.angle],
         size = [u.state.w, u.state.h, u.state.d, u.state.plinthHeight, plinthSetbackOf(u.state), wardrobePanelThickness(u.state),
           u.state.leftPanelThickness, u.state.rightPanelThickness, u.state.endPanelThickness, u.state.endPanelSides?.join(':'), u.state.cornerStrip,
-          JSON.stringify(u.state.shape), u.state.worktopThickness, u.state.n, u.state.wt.join(':')];
+          JSON.stringify(u.state.shape), u.state.worktopThickness, worktopOverhangOf(u.state), u.state.n, u.state.wt.join(':')];
       next += [u.id, ...pose, ...size, u.state.fin, JSON.stringify(u.state.materials), u.state.unit, u.state.secs.map(s => s.map(it => [it.k, it.w, it.x, it.ax, it.h].join(':')).join('.')).join('/')].join(',') + ';';
     }
     if (next === key) return;

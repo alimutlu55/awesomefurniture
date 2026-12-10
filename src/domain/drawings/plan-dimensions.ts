@@ -7,8 +7,12 @@ import { type PlacedPiece, wallGeometry } from './room-pieces';
 import { plan } from './plan-symbols';
 import { cornerFaceWidths, cornerWidthStops, installationWidthStops } from './corner-widths';
 import { unitAxes } from '../kitchen/kitchen-runs';
-import { kitchenUnit, WORKTOP, installationKind } from '../kitchen/kitchen-units';
+import { kitchenUnit, installationKind } from '../kitchen/kitchen-units';
+import { worktopOverhangOf } from '../kitchen/worktop-values';
 import { cornerChainLabels } from './corner-setout';
+
+/** A kitchen cabinet (not an installation strip or panel) that carries the worktop. */
+const worktopPiece = (p: PlacedPiece) => p.design.product === 'kitchen' && !installationKind(p.design) && kitchenUnit(p.design.unit).worktop;
 
 /** All stops use one finished-wall datum and are rounded once, after projection. The front-side chain is
  * independent of the upper-unit chain outside the wall. Real fillers, panels and empty gaps retain their ticks. */
@@ -49,7 +53,10 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
       const midReturns = returns.filter(([a, b]) => a > face.start + .5 && b < face.end - .5).flatMap(([a, b]) => [a, b]);
       const values = overview ? [left, right,
         ...floor.filter(p => cornerWidthStops(p, context).length > 2).flatMap(split)] : [...floor.flatMap(split), ...midReturns];
-      const top = floor.some(p => p.design.product === 'kitchen' && !installationKind(p.design) && kitchenUnit(p.design.unit).worktop) ? deepest + WORKTOP.overhang : deepest;
+      // The front chain stops at the deepest front plus the largest overhang of the worktops on the wall (not the deepest
+      // worktop unit's own front: a tall unit deeper than the base units beside it keeps the base units' overhang).
+      const overhangs = floor.filter(worktopPiece).map(p => worktopOverhangOf(p.design));
+      const top = overhangs.length ? deepest + Math.max(...overhangs) : deepest;
       const frontChain = chain(values, 0, top, -1, startReturn, endReturn);
       const quietIndices: number[] = [];
       for (const p of floor) {
@@ -79,7 +86,7 @@ export function planDimensions(studio: Studio, visible: readonly PlacedPiece[], 
         if (!continues) {
           const t = (atRight ? right : left) - face.start;
           const endDepth = endPiece.off + endPiece.design.d;
-          const endTop = endPiece.design.product === 'kitchen' && !installationKind(endPiece.design) && kitchenUnit(endPiece.design.unit).worktop ? endDepth + WORKTOP.overhang : endDepth;
+          const endTop = worktopPiece(endPiece) ? endDepth + worktopOverhangOf(endPiece.design) : endDepth;
           out.push({ kind: 'dims', origin: plan(face.from.x + l.ux * t, face.from.z + l.uz * t),
             dir: { x: l.nx, y: -l.nz }, side: atRight ? 1 : -1, clear: 0, row: 0, stops: stops([0, mm(endPiece.off), mm(endDepth), mm(endTop)]) });
         }

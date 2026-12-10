@@ -6,7 +6,10 @@ import { WORKTOP } from './kitchen-units';
  * project) reads `WORKTOP.overhang`. A leaf: it imports only `kitchen-units.ts`, so the run, corner, drawing and 3D
  * readers below the parameter registry can all ask it.
  */
-export function worktopOverhangOf(design: { construction?: { worktopOverhangMm?: number | undefined } | undefined }): number {
+/** What the overhang is read from: the unit's saved construction. */
+export interface WorktopDesign { readonly construction?: { readonly worktopOverhangMm?: number | undefined } | undefined }
+
+export function worktopOverhangOf(design: WorktopDesign): number {
   const mm = design.construction?.worktopOverhangMm;
   return typeof mm === 'number' ? mm / 10 : WORKTOP.overhang;
 }

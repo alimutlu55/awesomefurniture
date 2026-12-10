@@ -1,11 +1,12 @@
 import { kitchenFrontThickness } from './installation-parts';
 import { RUN_TOLERANCE, unitAxes } from './kitchen-runs';
-import { isFixture, installationKind, kitchenUnit, WORKTOP } from './kitchen-units';
+import { isFixture, installationKind, kitchenUnit } from './kitchen-units';
+import { worktopOverhangOf, type WorktopDesign } from './worktop-values';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 export interface CornerCabinet {
   readonly id: number | string; readonly x: number; readonly z: number; readonly y?: number | undefined; readonly angle: number;
-  readonly state: Pick<EditorDesign, 'w' | 'h' | 'd' | 'product' | 'unit' | 'cornerStrip'> & Partial<Pick<EditorDesign, 'frontThickness' | 'materials' | 'fin' | 'shape'>>;
+  readonly state: Pick<EditorDesign, 'w' | 'h' | 'd' | 'product' | 'unit' | 'cornerStrip'> & Partial<Pick<EditorDesign, 'frontThickness' | 'materials' | 'fin' | 'shape'>> & WorktopDesign;
 }
 type Cabinet = CornerCabinet;
 export interface FaceWidth { readonly from: number; readonly to: number; readonly covered: boolean; readonly strip?: boolean }
@@ -45,7 +46,7 @@ function coveredWidths(box: Cabinet, others: readonly Cabinet[]): FaceWidth[] {
   const w = box.state.w, plain = [{ from: 0, to: w, covered: false }];
   if (!cabinet(box)) return plain;
   const { u, v } = unitAxes(box.angle), front = { x: box.x + v.x * box.state.d / 2, z: box.z + v.z * box.state.d / 2 };
-  const allowance = RUN_TOLERANCE + (kitchenUnit(box.state.unit).worktop ? WORKTOP.overhang : 0);
+  const allowance = RUN_TOLERANCE + (kitchenUnit(box.state.unit).worktop ? worktopOverhangOf(box.state) : 0);
   const finish = Math.max(allowance, kitchenFrontThickness({ ...box.state, fin: box.state.fin ?? 'White' }));
   const covered: [number, number][] = [];
   for (const other of others) {
@@ -120,7 +121,7 @@ export function cornerReturnJoints(box: Cabinet, others: readonly Cabinet[]): Co
     if (Math.abs(dir) < .99) continue;
     const plane = { x: other.x + axes.v.x * other.state.d / 2, z: other.z + axes.v.z * other.state.d / 2 };
     const at = ((plane.x - front.x) * axes.v.x + (plane.z - front.z) * axes.v.z) / dir + box.state.w / 2;
-    const join = Math.max(strip, cornerStripWidth(other.state)) + Math.max(RUN_TOLERANCE + WORKTOP.overhang, kitchenFrontThickness({ ...other.state, fin: other.state.fin ?? 'White' }));
+    const join = Math.max(strip, cornerStripWidth(other.state)) + Math.max(RUN_TOLERANCE + worktopOverhangOf(other.state), kitchenFrontThickness({ ...other.state, fin: other.state.fin ?? 'White' }));
     const ix = front.x + u.x * (at - box.state.w / 2), iz = front.z + u.z * (at - box.state.w / 2);
     const onOther = (ix - other.x) * axes.u.x + (iz - other.z) * axes.u.z + other.state.w / 2;
     const nearOtherEnd = Math.min(Math.abs(onOther), Math.abs(onOther - other.state.w)) <= join + EPS;
