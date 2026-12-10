@@ -15,7 +15,6 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const installedPort = () => catalogPort(activeCatalog());
 
 /** B23 with kitchen-studio installed: it offers four kitchen presets, so the Cabinets panel draws four cards and
  * addKitchenUnit refuses the others, while a saved kitchen holding one still opens and edits (own file: it installs a
