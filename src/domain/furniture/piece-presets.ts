@@ -4,6 +4,7 @@ import type { EditorProfile } from '../wardrobe/editor-design';
 import type { FittingKind } from '../wardrobe/fittings';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
 import { installedItems } from '../catalog/installed-items';
+import type { SketchNode } from '../sketch/sketch';
 
 /**
  * Empty storage furniture. Each preset supplies the carcass size, fittings offered in Add, and the demand
@@ -29,6 +30,12 @@ export interface PiecePreset {
   readonly basedOn?: PiecePresetId;
   /** A business's own preset only: the axes of `size` the business set (cm); the others are its base's. */
   readonly ownSize?: Partial<Readonly<Record<'w' | 'h' | 'd', number>>>;
+  /** A business's own preset only (B74): the boards, fills and fronts a new one opens with, in the design spec's
+   * `layout` form, applied once when the piece is created (createEditorState); absent: it starts empty. */
+  readonly layout?: SketchNode;
+  /** A business's own preset only (B74): the front style (`front-styles`) and handle (`handles`) a new one takes. */
+  readonly frontStyle?: string;
+  readonly handle?: string;
 }
 
 export const PIECE_PRESETS = [

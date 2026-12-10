@@ -2,6 +2,7 @@ import type { FieldProblem } from '../construction/field-descriptors';
 import { furnitureModule, type FurnitureModule } from '../furniture/furniture';
 import { SIZE_AXES, SIZE_KINDS, sizeKindOf, storageKindOf, type SizeAxis, type SizeKind } from '../furniture/size-kinds';
 import { basePresetOf, type PiecePreset } from '../furniture/piece-presets';
+import { presetLayoutProblems } from '../furniture/preset-layout';
 import { sizeLimitKeys } from '../furniture/size-limit-parameters';
 import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
 import { createKitchenDesign, STARTING_KITCHEN_PRESET, type KitchenPreset } from '../kitchen/kitchen-design';
@@ -172,6 +173,28 @@ export const ownStoragePresetsAreFiled: CatalogCheck = ({ collections }, registr
     }));
 };
 
+/** Every offered own storage preset (B74) opens with what the business offers: the fittings of its layout, its front
+ * style and its handle. A new one is made with them, and a piece is never made with what the business does not offer.
+ * A retired preset is not checked: no new one is made. Reported at the own item's field (`layout.<step>` for a space). */
+export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ collections }, registries) => {
+  const registered = (key: string) => registries.collections.some(collection => collection.key === key);
+  if (!collections || !registered('piece-presets')) return [];
+  const presets = collections.get('piece-presets');
+  const fittings = registered('fittings') ? collections.get('fittings') : undefined;
+  const offersFitting = (kind: string) => kind === 'void' || (fittings?.isOffered(kind) ?? true);
+  const fields = [['frontStyle', 'front-styles'], ['handle', 'handles']] as const;
+  return presets.known.filter(entry => entry.layer === 'own').flatMap((entry, index) => {
+    const preset = entry.item as PiecePreset, at = `collections.piece-presets.own[${index}]`;
+    if (!presets.isOffered(entry.id)) return [];
+    const fronts = fields.flatMap(([field, key]) => {
+      const id = preset[field];
+      return id === undefined || !registered(key) || collections.get(key).isOffered(id) ? []
+        : [{ path: `${at}.${field}`, message: `"${id}" is not offered by ${key}: offer it or choose another` }];
+    });
+    return [...presetLayoutProblems(preset, offersFitting).map(p => ({ path: `${at}.${p.path}`, message: p.message })), ...fronts];
+  });
+};
+
 /** A business offers some furniture; every shaped kind it offers (wardrobes) starts from a shape it offers (B24): a new
  * one is made at the shape its kind's new piece has (no shape: regular), by the Add sheet's plain card, the first piece
  * of a session and the welcome alike; and the kind a kitchen starts as offers the preset it starts from (B23), with its
@@ -233,5 +256,5 @@ export const listedStocksAreOffered: CatalogCheck = ({ parameters, collections }
 
 export const CATALOG_CHECKS: readonly CatalogCheck[] = [
   startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, offeredUnitTypesFitSizeLimits,
-  ownStoragePresetsAreFiled, offeredFurnitureCanStart, listedStocksAreOffered,
+  ownStoragePresetsAreFiled, ownStoragePresetsOpenWithOffered, offeredFurnitureCanStart, listedStocksAreOffered,
 ];

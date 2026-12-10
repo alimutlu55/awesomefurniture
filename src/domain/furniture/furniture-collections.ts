@@ -4,6 +4,8 @@ import type { FieldDescriptor, FieldProblem } from '../construction/field-descri
 import { PIECE_PRESETS, type PiecePreset } from './piece-presets';
 import { FURNITURE_CATEGORIES, ROOMS, type FurnitureCategoryId } from './furniture-taxonomy';
 import { SIZE_AXES, STORAGE_PLATFORM, storageKindOf, type SizeAxis } from './size-kinds';
+import type { SketchNode } from '../sketch/sketch';
+import { presetLayoutProblems } from './preset-layout';
 
 const SIZE_FIELDS = { w: ['widthCm', 'Width'], h: ['heightCm', 'Height'], d: ['depthCm', 'Depth'] } as const satisfies Record<SizeAxis, readonly [string, string]>;
 
@@ -20,6 +22,10 @@ const OWN_PRESET_FIELDS: readonly FieldDescriptor[] = [
     kind: 'number', key: SIZE_FIELDS[axis][0], label: SIZE_FIELDS[axis][1], unit: 'cm', step: 1, optional: true,
     min: STORAGE_PLATFORM[axis][0], max: STORAGE_PLATFORM[axis][1], help: 'The size a new one starts at. Absent: the starting size of the piece it is based on.',
   })),
+  // B74: what a new one opens with, in the design spec's `layout` form, held to the piece it would make (checkOwnPreset).
+  { kind: 'sketch', key: 'layout', label: 'Layout', optional: true, help: 'The boards, fills and fronts a new one opens with. Absent: it starts empty.' },
+  { kind: 'choice', key: 'frontStyle', label: 'Front style', optional: true, from: { collection: 'front-styles' }, help: 'Absent: the business\'s own default.' },
+  { kind: 'choice', key: 'handle', label: 'Handle', optional: true, from: { collection: 'handles' }, help: 'Absent: the business\'s own default.' },
 ];
 
 const basePreset = (id: unknown) => PIECE_PRESETS.find(preset => preset.id === id)!;
@@ -33,18 +39,25 @@ function buildOwnPreset(values: Readonly<Record<string, unknown>>, id: string): 
   return {
     ...base, id, name: values['name'] as string, description: (values['description'] as string | undefined) ?? base.description,
     category: values['category'] as FurnitureCategoryId, basedOn: base.id, size: { ...base.size, ...ownSize }, ownSize,
+    ...optional('layout', values['layout'] as SketchNode | undefined),
+    ...optional('frontStyle', values['frontStyle'] as string | undefined),
+    ...optional('handle', values['handle'] as string | undefined),
   };
 }
 
-/** An own size inside its base's kind's platform range (a TV unit may be 50 cm high, a chest no lower than 60). */
+const optional = <K extends string, V>(key: K, value: V | undefined) => (value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
+
+/** An own size inside its base's kind's platform range (a TV unit may be 50 cm high, a chest no lower than 60), and a
+ * layout that fits the piece it would make, with the fittings its base takes (B74, preset-layout.ts). */
 function checkOwnPreset(preset: PiecePreset): FieldProblem[] {
   const kind = preset.basedOn && storageKindOf(preset.basedOn);
   if (!kind) return [];
-  return SIZE_AXES.flatMap(axis => {
+  const sizes = SIZE_AXES.flatMap(axis => {
     const cm = preset.ownSize?.[axis], [min, max] = kind.platform[axis];
     return cm === undefined || (cm >= min && cm <= max) ? []
       : [{ path: SIZE_FIELDS[axis][0], message: `must be between ${min} and ${max} for a ${kind.name}` }];
   });
+  return sizes.length ? sizes : presetLayoutProblems(preset);
 }
 
 export const PIECE_PRESETS_COLLECTION = defineCollection<PiecePreset, 'piece-presets'>({

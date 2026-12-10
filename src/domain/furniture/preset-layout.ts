@@ -1,0 +1,79 @@
+import type { FieldProblem } from '../construction/field-descriptors';
+import { withHandle } from '../materials/configured-materials';
+import { isSplit, SKETCH_VERSION, type Sketch, type SketchNode, type SketchPath } from '../sketch/sketch';
+import { sketchToDesign } from '../sketch/sketch-design';
+import { FILL_KIND, sketchProblems } from '../sketch/sketch-rules';
+import { presetDesign } from '../wardrobe/default-design';
+import type { EditorDesign } from '../wardrobe/editor-design';
+import type { OffersFitting } from '../wardrobe/fitting-offer';
+import { fitting } from '../wardrobe/fittings';
+import { withFrontStyle } from '../wardrobe/front-styles';
+import { PIECE_PRESETS, type PiecePreset } from './piece-presets';
+
+/**
+ * A business's own storage preset's layout (B74): the boards, fills and fronts a new piece of it opens with, in the
+ * design spec's `layout` form. One rule builds it and says where it is wrong, for the profile's checks (the preset's own
+ * check, and the catalog's for what the business offers) and for the piece made from it (createEditorState), so a
+ * layout the checks let through always applies. Applied once, when a piece is created (D3).
+ */
+
+const everyFitting: OffersFitting = () => true;
+
+/** Where a layout is wrong: the place a sketch rule names (`layout.a.b`; the frame at `layout`). */
+const layoutPath = (path: SketchPath | 'frame') => path === 'frame' ? 'layout' : ['layout', ...path].join('.');
+
+const baseName = (preset: PiecePreset) => (PIECE_PRESETS.find(p => p.id === preset.basedOn)?.name ?? preset.name).toLowerCase();
+
+/** The layout built on `base` (a new piece of the preset, at its size), with what is wrong with it: each problem at
+ * the space it is in. A fitting is taken when the preset takes it and `offersFitting` (the business's offer) offers it. */
+export function presetLayoutDesign(preset: PiecePreset, layout: SketchNode, base: EditorDesign, offersFitting: OffersFitting = everyFitting): { design: EditorDesign; problems: FieldProblem[] } {
+  const takes = (kind: string) => preset.fittings.some(k => k === kind) && offersFitting(kind);
+  const refusal = (kind: string) => preset.fittings.some(k => k === kind)
+    ? `${fitting(kind)?.name ?? kind} is not offered here` : `${fitting(kind)?.name ?? kind} is not a fitting a ${baseName(preset)} takes`;
+  const sketch: Sketch = { version: SKETCH_VERSION, w: base.w, h: base.h, d: base.d, root: layout };
+  const { design, leaves } = sketchToDesign(sketch, takes, base);
+  const untakenFills = fillsNotTaken(layout, '', takes, refusal);
+  if (untakenFills.length) return { design, problems: untakenFills };
+  const wrong = sketchProblems(sketch, design, takes, leaves).map(p => ({ path: layoutPath(p.path), message: p.message }));
+  if (wrong.length) return { design, problems: wrong };
+  const untaken = [...new Set(design.secs.slice(0, design.n).flat().map(item => item.k).filter(k => k !== 'void' && !takes(k)))];
+  return { design, problems: untaken.map(k => ({ path: 'layout', message: refusal(k) })) };
+}
+
+/** What is wrong with an own preset's layout on the piece it would make: its base preset's design at the own starting
+ * size. None without a layout. */
+export function presetLayoutProblems(preset: PiecePreset, offersFitting: OffersFitting = everyFitting): FieldProblem[] {
+  return preset.layout ? presetLayoutDesign(preset, preset.layout, presetDesign(preset), offersFitting).problems : [];
+}
+
+/** The spaces whose shelves or drawers are not taken, each at its place (a rail is `sketchProblems`'s own: it is measured
+ * against the rails taken). */
+function fillsNotTaken(node: SketchNode, path: SketchPath, takes: OffersFitting, refusal: (kind: string) => string): FieldProblem[] {
+  if (isSplit(node)) return [...fillsNotTaken(node.a, path + 'a', takes, refusal), ...fillsNotTaken(node.b, path + 'b', takes, refusal)];
+  const kind = node.fill === 'shelves' || node.fill === 'drawers' ? FILL_KIND[node.fill] : undefined;
+  return kind && !takes(kind) ? [{ path: layoutPath(path), message: refusal(kind) }] : [];
+}
+
+/**
+ * A new piece of `preset`, already stamped, with what the preset opens with: its layout at the piece's own size, then
+ * its front style and handle, written as the stamp and the handle command write them. A preset with none of them gives
+ * the piece back as it is. A layout the profile's checks let through always applies: one that does not throws, never
+ * opening the piece empty without saying why.
+ */
+export function withPresetLayout(design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting): EditorDesign {
+  let next = design;
+  if (preset.layout) {
+    const built = presetLayoutDesign(preset, preset.layout, design, offersFitting);
+    if (built.problems.length) {
+      throw new Error(`${preset.name}'s layout does not fit a new one: ${built.problems.map(p => `${p.path}: ${p.message}`).join('; ')}`);
+    }
+    next = built.design;
+  }
+  if (preset.frontStyle !== undefined) next = withFrontStyle(next, preset.frontStyle);
+  if (preset.handle !== undefined) {
+    const handled = withHandle(next, preset.handle);
+    if (!handled) throw new Error(`${preset.name}'s handle "${preset.handle}" is not a known handle`);
+    next = handled;
+  }
+  return next;
+}
