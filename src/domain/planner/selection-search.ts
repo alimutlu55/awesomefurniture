@@ -4,7 +4,7 @@ import { WardrobePlanner as physical } from './wardrobe-planner.js';
 import { CATEGORIES,selectionContext,SELECTION_RULES as R,clamp } from './selection-config';
 import type { Demand } from './selection-config';
 import { SHELF_POSSESSIONS,shelfPossession,unitsOnShelf } from '../wardrobe/possessions';
-import { createSpaceModel,partitionOptions } from './selection-spaces';
+import { createSpaceModel,horizontalBoardAt,partitionOptions } from './selection-spaces';
 import type { OpenSpace } from './selection-spaces';
 import { recoverStorageSpace } from './selection-recovery';
 import { finishStorageCompartments,unassignedSpaceWarnings } from './storage-compartments';
@@ -93,7 +93,7 @@ export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype
    }
    if(sp.w<=c.shelfSpan)for(const pitch of [R.grid*Math.ceil(c.reach*.2/R.grid),R.grid*Math.ceil(c.reach*.4/R.grid)]){
     if(pitch<=sp.y+R.minBay||pitch+c.panel>=sp.y+sp.h-R.minBay||state.dividers.length>=R.maxSections)continue;
-    expanded.push({...state,dividers:[...state.dividers,{i:sp.bay,orientation:'horizontal',x0:sp.x/10,x1:(sp.x+sp.w)/10,y:(pitch+c.panel/2)/10}],
+    expanded.push({...state,dividers:[...state.dividers,{i:sp.bay,orientation:'horizontal',x0:sp.x/10,x1:(sp.x+sp.w)/10,y:horizontalBoardAt(pitch)}],
      spaces:[...remaining,{...sp,h:pitch-sp.y},{...sp,y:pitch+c.panel,h:sp.y+sp.h-pitch-c.panel}],parts:state.parts+1,id:state.id+'h'+pitch});
    }
    for(const module of choice.modules){

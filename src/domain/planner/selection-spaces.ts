@@ -4,11 +4,17 @@ import { WardrobePlanner } from './wardrobe-planner.js';
 import { number,selectionContext,SELECTION_RULES as R } from './selection-config';
 import { bayClearHeights } from './bay-ceilings';
 import { shareMillimetres } from '../geometry/millimetres';
+import { horizontalDividerOrdinate } from '../make/board-values';
 export interface OpenSpace {bay:number;x:number;y:number;w:number;h:number;depth:number}
 export interface Rect {x:number;y:number;w:number;h:number}
+/** Millimetres from a horizontal board's underside to its saved ordinate (`EditorDivider.y`, board-values.ts). The editor
+ * keeps the underside there whatever the board's thickness, so the planner does too. */
+const DATUM=horizontalDividerOrdinate(0)*10;
+/** The saved ordinate (cm) of a horizontal board whose underside is `underside` mm above the interior floor. */
+export const horizontalBoardAt=(underside:number)=>(underside+DATUM)/10;
 /** A board's rectangle (mm), `panel` thick: the carcass board of the piece being planned (selectionContext). */
 export function boardRect(board:EditorDivider,panel:number):Rect {
- return board.orientation==='horizontal'?{x:number(board.x0,0)*10,y:number(board.y,0)*10-panel/2,w:(number(board.x1,0)-number(board.x0,0))*10,h:panel}
+ return board.orientation==='horizontal'?{x:number(board.x0,0)*10,y:number(board.y,0)*10-DATUM,w:(number(board.x1,0)-number(board.x0,0))*10,h:panel}
  :{x:number(board.x,0)*10-panel/2,y:number(board.y0,0)*10,w:panel,h:(number(board.y1,0)-number(board.y0,0))*10};
 }
 export function overlaps(a:Rect,b:Rect) {return a.x<b.x+b.w-.1&&b.x<a.x+a.w-.1&&a.y<b.y+b.h-.1&&b.y<a.y+a.h-.1;}

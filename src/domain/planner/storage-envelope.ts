@@ -1,6 +1,6 @@
 import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
 import type { EditorDivider } from '../wardrobe/editor-design';
-import { createSpaceModel,boardRect,mergeAdjacentSpaces } from './selection-spaces';
+import { createSpaceModel,boardRect,horizontalBoardAt,mergeAdjacentSpaces } from './selection-spaces';
 import { CATEGORIES,buildDemand,selectionContext,bandFit,SELECTION_RULES as R } from './selection-config';
 import { interactionHeight } from './selection-modules';
 import { upperShelfHeight,upperShelfSpaces } from './upper-shelf';
@@ -86,7 +86,7 @@ export function completeStorageEnvelope(input:readonly PlannerSection[],boards:r
   const clear=mergeAdjacentSpaces(createSpaceModel({...cfg,fixedSections:sections,fixedDividers:dividers}).spaces);
   for(const gap of clear){
    if(gap.y>datum-c.panel+.1||gap.y+gap.h<datum-.1||gap.w>c.shelfSpan+.1)continue;
-   dividers.push({i:gap.bay,orientation:'horizontal',x0:gap.x/10,x1:(gap.x+gap.w)/10,y:(datum-c.panel/2)/10});
+   dividers.push({i:gap.bay,orientation:'horizontal',x0:gap.x/10,x1:(gap.x+gap.w)/10,y:horizontalBoardAt(datum-c.panel)});
   }
  }
  // Support boards change the actual remaining clearance. Close the resulting
