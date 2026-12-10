@@ -56,7 +56,7 @@ test('joinery own preset layouts · a new Oak chest from createEditorState is 10
   const state = createEditorState(OAK);
   fourDrawers(state);
   builds(state);
-  const ys = drawersOf(state).map(item => item.y);
+  const ys = drawersOf(state).map(item => item.y ?? 0);
   assert.deepEqual(ys, [...ys].sort((a, b) => a - b), 'stacked from the bottom');
 });
 
