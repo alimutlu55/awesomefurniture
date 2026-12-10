@@ -2,6 +2,7 @@ import { stampNewPiece } from '../../domain/catalog/stamp';
 import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import type { EditorCabinet } from '../projects/editor-scene';
+import { createEditorState } from '../projects/editor-state';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { designToSketch, type SketchRead } from '../../domain/sketch/sketch-read';
 import { sketchProblems, type SketchProblem } from '../../domain/sketch/sketch-rules';
@@ -10,6 +11,11 @@ import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { decorCatalog } from '../../domain/materials/decor-catalog';
 import type { Sketch } from '../../domain/sketch/sketch';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+
+/** A new piece a sketch makes is built on: a new piece of its storage preset as Add furniture makes one (B75), else the
+ * plain stamped wardrobe. */
+export const newSketchPiece = (preset?: string): EditorDesign =>
+  preset === undefined ? stampNewPiece(createInitialDesign()).design : createEditorState(preset);
 
 export interface SketchCheck { readonly design: EditorDesign; readonly problems: readonly SketchProblem[] }
 
@@ -25,9 +31,10 @@ export function createSketchCommands({ active, checkpoint, materials = decorCata
   /** What the business offers (B23): a sketch builds and reads its spaces with the fittings it offers. */
   offersFitting: OffersFitting;
 }) {
-  /** The design a sketch makes, from the piece it redraws (or a fresh one), and every problem to put right first. */
+  /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
+   * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(sketch, offersFitting, base ?? stampNewPiece(createInitialDesign()).design, materials);
+    const { design, leaves } = sketchToDesign(sketch, offersFitting, base ?? newSketchPiece(sketch.preset), materials);
     return { design, problems: sketchProblems(sketch, design, offersFitting, leaves) };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */

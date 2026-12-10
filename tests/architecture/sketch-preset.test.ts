@@ -2,12 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPanel, markSpace, movePanel, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
 import { recognize, tidyFrame } from '../../src/domain/sketch/sketch-recognize';
-import { SKETCH_CATALOG, sketchTemplate, templateDrawing } from '../../src/domain/sketch/sketch-catalog';
+import { SKETCH_CATALOG, sketchTemplate, templateDrawing, type SketchTemplate } from '../../src/domain/sketch/sketch-catalog';
+import { resizeFrame } from '../../src/domain/sketch/sketch-edits';
+import { drawingFromSketch } from '../../src/domain/sketch/sketch-recognize';
+import type { Sketch } from '../../src/domain/sketch/sketch';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createSketchCommands } from '../../src/application/commands/sketch-commands';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
+import { furnitureKind } from '../../src/domain/furniture/furniture';
+import { PLATFORM_OFFER } from './platform-offer';
 
 /** B75: a drawing remembers the storage preset it is a piece of, through every edit, until a wardrobe template is dropped
  * or the last board goes. */
 
 const chest = sketchTemplate('chest')!;
+const fittingsOf = (state: EditorState) => state.secs.slice(0, state.n).flat().map(item => item.k);
 const presetOf = (d: SketchDrawing) => recognize(d).sketch?.preset;
 
 test('a dropped storage template is a piece of its preset; a wardrobe template is not', () => {
@@ -54,3 +64,72 @@ test('removing every board clears the preset; dropping a wardrobe template clear
   assert.ok(!('preset' in wardrobe));
   assert.equal(presetOf(wardrobe), undefined);
 });
+
+/** A room with the Sketch commands on its active piece, building a sketch as Draw your own does (sketch-wiring's finish):
+ * checked, a piece added at the sketch's size and of its preset, then the sketch put into it. */
+function sketchRoom() {
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  const commands = createSceneCommands(() => scene);
+  const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
+  const sketches = createSketchCommands({ active, checkpoint: () => {}, offersFitting: PLATFORM_OFFER.offersFitting });
+  const build = (sketch: Sketch) => {
+    assert.deepEqual(sketches.check(sketch).problems, []);
+    const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) });
+    assert.ok(piece, 'it fits the room');
+    assert.deepEqual(sketches.apply(piece, sketch).problems, []);
+    return piece;
+  };
+  return { scene, commands, sketches, build };
+}
+/** A template as dropped on the sheet, read back. */
+const dropped = (template: SketchTemplate) => recognize(templateDrawing(template)).sketch!;
+
+test('the chest template builds a chest of drawers: 80 × 90 × 45, four drawers, no doors, named after its preset', () => {
+  const { build } = sketchRoom(), piece = build(dropped(chest));
+  assert.equal(piece.state.piecePreset, 'chest');
+  assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, { w: 80, h: 90, d: 45 });
+  assert.deepEqual(fittingsOf(piece.state), ['drawer', 'drawer', 'drawer', 'drawer']);
+  assert.equal(piece.state.doors, 'none');
+  assert.equal(piece.name, `Chest of drawers ${piece.id}`);
+});
+
+test('every storage template builds a piece of its own preset, named after it; a wardrobe template a wardrobe', () => {
+  const { build } = sketchRoom();
+  for (const template of SKETCH_CATALOG) {
+    const piece = build(dropped(template));
+    assert.equal(piece.state.piecePreset, template.preset, template.id);
+    if (!template.preset) { assert.match(piece.name, /^Wardrobe /, template.id); continue; }
+    const preset = piecePreset(template.preset)!;
+    assert.equal(piece.name, `${preset.name} ${piece.id}`, template.id);
+    assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, preset.size, template.id);
+  }
+});
+
+test('a chest widened to 90 cm on the sheet builds a chest 90 cm wide: the asked size wins over the stamped one', () => {
+  const resized = resizeFrame(dropped(chest), { w: 90 });
+  assert.ok(!('message' in resized));
+  const drawn = recognize(drawingFromSketch(resized.sketch)).sketch!;
+  assert.equal(drawn.preset, 'chest');
+  const piece = sketchRoom().build(drawn);
+  assert.equal(piece.state.piecePreset, 'chest');
+  assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, { w: 90, h: 90, d: 45 });
+  assert.equal(fittingsOf(piece.state).length, 4);
+});
+
+test('a piece added from a preset with no asked size still starts at the preset\'s size', () => {
+  const { commands } = sketchRoom(), piece = commands.addCabinet(false, 'regular', undefined, presetChoice('sideboard'))!;
+  assert.deepEqual({ w: piece.state.w, h: piece.state.h, d: piece.state.d }, piecePreset('sideboard')!.size);
+});
+
+test('redraw keeps the piece it redraws: a wardrobe with the chest template dropped on its sheet stays a wardrobe', () => {
+  const { commands, sketches } = sketchRoom(), wardrobe = commands.addCabinet()!;
+  const name = wardrobe.name, kind = furnitureKind(wardrobe.state);
+  const sketch = dropped(chest);
+  assert.equal(sketch.preset, 'chest');
+  assert.deepEqual(sketches.redraw(sketch), []);
+  assert.equal(wardrobe.state.piecePreset, undefined);
+  assert.equal(wardrobe.name, name);
+  assert.equal(furnitureKind(wardrobe.state), kind);
+  assert.equal(wardrobe.state.w, 80, 'redrawn to the sketch\'s size');
+});
+

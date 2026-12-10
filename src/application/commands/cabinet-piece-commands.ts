@@ -74,8 +74,10 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         if (copy && isKitchen(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
         const state = copy ? structuredClone(original.state) : initialDesign(size.preset);
-        // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room.
-        const asked: CreationSize = !copy && state.piecePreset ? { ...size, w: state.w, h: state.h, d: state.d } : size;
+        // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room. An axis asked for wins
+        // (a sketch of a storage template is drawn at its own size, B75); the stamped size fills the rest.
+        const asked: CreationSize = !copy && state.piecePreset
+            ? { ...size, w: size.w ?? state.w, h: size.h ?? state.h, d: size.d ?? state.d } : size;
         // A size asked for (a design spec): set before the shape and the place are worked out.
         if (!copy) for (const k of ['w', 'h', 'd'] as const) if (asked[k] !== undefined) state[k] = asked[k]!;
         if (!copy && template && template !== 'regular') {

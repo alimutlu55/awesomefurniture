@@ -1,10 +1,9 @@
-import { createSketchCommands } from '../../application/commands/sketch-commands';
+import { createSketchCommands, newSketchPiece } from '../../application/commands/sketch-commands';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { EditorCabinet } from '../../application/projects/editor-scene';
-import { stampNewPiece } from '../../domain/catalog/stamp';
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { createInitialDesign } from '../../domain/wardrobe/default-design';
+import { presetChoice } from '../../domain/furniture/piece-presets';
 import { layoutSketch, sketchBays, type Sketch } from '../../domain/sketch/sketch';
 import { emptyDrawing, type SketchDrawing } from '../../domain/sketch/sketch-panels';
 import { drawingFromSketch } from '../../domain/sketch/sketch-recognize';
@@ -21,8 +20,9 @@ export interface SketchWiringPorts {
   readonly lifetime: SketchSheetPorts['lifetime'];
   /** The selected piece. */
   active(): EditorCabinet;
-  /** A new, empty piece of this outer size placed in view as Add furniture places one (its undo step); null when there is no room. */
-  addPiece(size: { w: number; h: number; d: number }): EditorCabinet | null;
+  /** A new, empty piece of this outer size, of the storage preset when one is given, placed in view as Add furniture
+   * places one (its undo step); null when there is no room. */
+  addPiece(size: { w: number; h: number; d: number; preset?: string }): EditorCabinet | null;
   /** One undo step in the editor. */
   checkpoint(): void;
   /** The scene changed: rebuild it, the panels and the undo buttons, and frame the piece as a piece just added is framed. */
@@ -58,7 +58,8 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     else {
       problems = commands.check(sketch).problems;
       if (!problems.length) {
-        const piece = addPiece({ w: sketch.w, h: sketch.h, d: sketch.d });
+        // A storage template's piece is made from its preset (B75); a redraw keeps the piece's own.
+        const piece = addPiece({ w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) });
         if (!piece) return [{ path: 'frame', message: 'It does not fit in the room at that size. Make it smaller or move the furniture.' }];
         problems = commands.apply(piece, sketch).problems;
         draft = null;
@@ -67,7 +68,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     }
     if (problems.length) return problems;
     refresh();
-    const base = mode === 'redraw' ? active().state : stampNewPiece(createInitialDesign()).design;
+    const base = mode === 'redraw' ? active().state : newSketchPiece(sketch.preset);
     const stock = wardrobePanelThickness(base);
     const leaves = sketchToDesign(sketch, offer.offersFitting, base, materials).leaves.length;
     track('sketch_built', { mode, bays: sketchBays(sketch, stock).length, spaces: layoutSketch(sketch, stock, stock, plinthOf(base)).cells.length, leaves, duration_ms: Math.round(performance.now() - opened) });
@@ -80,7 +81,7 @@ export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint
     mode = 'new';
     built = false;
     opened = performance.now();
-    const base = stampNewPiece(createInitialDesign()).design;
+    const base = newSketchPiece();
     sheet.open(draft ?? emptyDrawing(START_DEPTH, wardrobePanelThickness(base), plinthOf(base)), 'Build in 3D');
     track('sketch_opened', { mode });
   }

@@ -2,6 +2,8 @@ import type { FurnitureOffer } from '../furniture/furniture-offer';
 import { furnitureKind } from '../furniture/furniture';
 import type { SketchTemplate } from './sketch-catalog';
 import { sketchToDesign } from './sketch-design';
+import { piecePreset } from '../furniture/piece-presets';
+import { presetDesign } from '../wardrobe/default-design';
 
 /** What Sketch's "Start from" asks of a business's offer. */
 export type SketchOffer = Pick<FurnitureOffer, 'offersKind' | 'offersPreset' | 'offersFitting' | 'offersSketchTemplate'>;
@@ -15,7 +17,9 @@ function pieceOf(template: SketchTemplate, offer: SketchOffer): Piece {
   built.set(offer, pieces);
   const known = pieces.get(template);
   if (known) return known;
-  const { design } = sketchToDesign(template.sketch, offer.offersFitting);
+  // A storage template is a piece of its preset: its kind is the preset's, its fittings checked as the preset's (B75).
+  const preset = template.preset === undefined ? undefined : piecePreset(template.preset);
+  const { design } = sketchToDesign(template.sketch, offer.offersFitting, preset && presetDesign(preset));
   const piece = { kind: furnitureKind(design), fittings: [...new Set(design.secs.slice(0, design.n).flat().map(item => item.k))] };
   pieces.set(template, piece);
   return piece;
