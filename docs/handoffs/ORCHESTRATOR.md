@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -448,6 +448,15 @@ the owner in one line.
   (local Postgres, not in CI). The owner's list index is `(owner_id, business_id, …)` (the handoff had it business-first;
   corrected in review). B38 inherits: send `business_id` on insert, filter the library by it, and tell "another studio"
   apart from "missing" for the message.
-- **Next, in the Order of work:** B23 (in progress), then B65, B64, B67, B68, B69, B63, B71, B70,
+- **B23 merged** (2026-12-10, `d3832dba`): a business offers the platform's fittings, kitchen unit types, kitchen and
+  storage presets and ready-made sketches (`sketch-templates`, the seventeenth collection). `furnitureOffer` gains
+  `fittings`, `offersFitting`, `fittingLimit`, `kitchenPresets`, `offersKitchenPreset`, `offersSketchTemplate`; one rule,
+  `fittingOffered(limit, kind)` (`wardrobe/fitting-offer.ts`), behind the offer, Auto design (`plannerTakes`,
+  `PlannerConfig.fittings`) and the add command; it refuses kinds the registry does not know. Add item, the type menu,
+  the Cabinets panel, `addKitchenUnit`, Sketch (built and read with the offer, so a Hanging space takes an offered
+  rail), the spec and the agent API read it; every port and parameter is required (no "absent: everything offered").
+  `buildFromSpec`'s `offer` is required. The marketing site builds its offer from `platformCatalog()` (`app/main.ts`,
+  `scripts/marketing-site.ts`; recorded for B66). B63 inherits own presets and unit types; B67 the spec's own items.
+- **Next, in the Order of work:** B65, then B64, B67, B68, B69, B63, B71, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

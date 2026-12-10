@@ -309,7 +309,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
-| B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | In progress (worker `session_01AfDXVib2y4bYkhuNbivvzE`) |
+| B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
@@ -2412,6 +2412,11 @@ for B55 (recorded by the orchestrator, 2026-12-10).
   ports and `MountEditorBindingsPorts.offer` all require it. One rule, `fittingOffered(limit, kind)`
   (`wardrobe/fitting-offer.ts`), serves `furnitureOffer.offersFitting`, `plannerTakes` and the add command.
 - The 35 `opens: "B23"` entries in `scripts/closed-lists.json` are `platform`.
+- Merged 2026-12-10 (`d3832dba`, review rounds 1–2): `fittingOffered` refuses a kind the fittings registry does not know,
+  also when the business offers every kind (`no-such-fitting` is never offered, nor taken by `plannerTakes({})`). A
+  Hanging space with no rail offered says "No hanging rail is offered here."; the height it needs is measured over the
+  offered rails. `src/app/main.ts` builds the marketing site's offer from `platformCatalog()`, as
+  `scripts/marketing-site.ts` does (B66 moves both to furnidraw's own profile).
 
 **Verify.** `furniture-offer.test.ts`, `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`,
 `sketch-fittings.test.ts`, `golden.test.ts`, `scripts/check-add-item-flow.cjs`.
@@ -2994,6 +2999,8 @@ platform-or-business branch in the code. Its construction values, libraries and 
   (`{ business: PUBLIC_BUSINESS, profile: { schemaVersion } }`).
 - `domain/business/business-host.ts:8,63`: a fixed `PLATFORM_HOSTS` list; `furnidraw` is a reserved id, not a
   directory entry.
+- The marketing site builds its offer from `platformCatalog()`: `app/main.ts` (the wardrobe designer's Sketch, from B23)
+  and `scripts/marketing-site.ts:17` (the home page's figure); both read furnidraw's profile instead.
 - `kind === 'platform'` decides the marketing site, `/api/*` and CSP reporting: `app/worker.ts:130`,
   `scripts/business-directory.ts:333`, `infrastructure/business/file-business-directory.ts:53`.
 - `feature-registry.ts:31,256` `platformOnly` (price estimates), enforced in `features-section.ts:123–132`; the public
