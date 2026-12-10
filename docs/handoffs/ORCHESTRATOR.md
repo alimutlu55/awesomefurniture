@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-09)
 
-- **Done:** B01–B09, B11, B12, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -202,5 +202,12 @@ the owner in one line.
   carcass (the parameter does not apply). The groove's 6 mm depth is module-private in `back-construction.ts` for B26.
 - **B13 split** (2026-12-09): B13 is front thickness and hinge choice (handoff written); **B49** is reveals, inner
   fronts and handle height, after B13. B49 starts with four bugs found while tracing (see its plan section).
-- **Next, in the Overview order:** B13, then B14, B15, B16 and B49 (any order), then B17.
+- **B13 merged** (2026-12-10, `bbe36b0`): one `frontThickness` for every piece with fronts (readers in
+  `wardrobe/front-values.ts`: `frontThicknessOf`, `doorStandoff`; `DOOR` is gone), a `'front'` board-stock role
+  (`make/front-stock.ts`), and a thick-door hinge rule. `HINGE_RULES` runs corner, glass, zero, wide, thick, standard: the
+  thick-door hinge replaces only the standard one, from the piece's thick-door hinge's minimum (26 mm on the platform).
+  `pieceHardwareLimits` joins a leaf's thinner hinge to the thick-door hinge, so the range stays 1.6–2.8 cm. The kitchen
+  command reads materials through `SceneCommandOptions.catalog` (`CatalogPort`), not `activeCatalog()`. B49's planned
+  constants are named for B49.
+- **Next, in the Overview order:** B49, B14, B15 and B16 (any order), then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
