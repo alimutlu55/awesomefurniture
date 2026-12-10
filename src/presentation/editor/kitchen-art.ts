@@ -44,8 +44,8 @@ export function kitchenPresetArt(preset: Preset, className = 'product-art kitche
   for (const [kind, share] of preset.parts) {
     const h = inside * share / total * S, def = fitting(kind);
     y -= h;
-    // An oven shows its own glass; every other front matches the unit.
-    const appliance = kind === 'oven' || kind === 'microwave' || kind === 'hood';
+    // An appliance that shows its own front (an oven's glass) is dark; every other front matches the unit.
+    const appliance = def?.ownFront === true;
     out.push(`<rect x="${x + 1.5}" y="${y + .6}" width="${w - 3}" height="${h - 1.2}" rx=".8" fill="${appliance ? '#3a3e44' : '#fbf8f3'}" stroke="#8d7d65" stroke-width=".7"/>`);
     // A pull: across drawers and flaps, up a door (or on the door half of a blind-corner pull-out).
     if (kind === 'corner') {
