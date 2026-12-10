@@ -8,6 +8,8 @@ import { zoneColor, zoneText, ICONP } from '../../src/presentation/editor/editor
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
+import { HEIGHT_SET_KINDS, fitting } from '../../src/domain/wardrobe/fittings';
+import { addedHeight, editorOn, narrowed, pieceFor } from './fitting-heights-probe';
 
 /**
  * Adding a fitting kind or a general purpose means adding one entry to fittings.ts or purposes.ts.
@@ -111,4 +113,58 @@ test('saved projects · every fitting kind with every purpose it offers survives
   const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene as never))))!;
   const saved = back.wardrobes[0]!.state.secs[0]!.map(it => [it.k, it.purpose]);
   assert.deepEqual(saved, items.map(it => [it.k, it.purpose]));
+});
+
+test('fitting heights · every kind with height settings reads the piece\'s saved heights in the rules, Add item, resize and the move and fit checks', () => {
+  for (const kind of HEIGHT_SET_KINDS) {
+    const def = fitting(kind)!, limits = narrowed(kind), lo = limits.min / 10, hi = limits.max / 10;
+    const plain = editorOn(pieceFor(kind)).rules, state = pieceFor(kind, limits), { rules, commands } = editorOn(state);
+    assert.equal(plain.effectiveMin(kind), kind === 'long' ? plain.effectiveMin(kind) : def.min, `${kind}: public lowest`);
+    assert.equal(plain.effectiveMax(kind), def.max, `${kind}: public highest`);
+    // The long hang keeps the planner's long-garment minimum on top (B17 moves it onto the piece).
+    assert.equal(rules.effectiveMin(kind), Math.max(lo, plain.effectiveMin(kind)), `${kind}: lowest`);
+    assert.equal(rules.effectiveMax(kind), hi, `${kind}: highest`);
+    const mn = rules.effectiveMin(kind);
+    // Add item on a shelf puts in a shelf board (a divider), not a fitting with a height.
+    if (!def.kitchen && addedHeight(pieceFor(kind), kind) !== undefined) {
+      const usual = Math.min(Math.max(def.height, mn), hi);
+      assert.equal(addedHeight(pieceFor(kind, limits), kind), usual, `${kind}: Add item`);
+    }
+    // One item at its lowest height in the first space: the drag, the height field and the checks.
+    state.secs[0] = [{ k: kind, h: mn, purpose: def.purpose }];
+    Object.assign(state, { sel: 0, item: 0 });
+    const free = rules.itemFreeAbove(0, 0), g = rules.itemGeom(0, 0)!;
+    const drag = (delta: number) => rules.itemEdgeSize(g, 'top', delta, rules.resizeObstacles(0), 0, rules.itemMinW(state.secs[0]![0]!), mn, rules.effectiveMax(kind)).h;
+    assert.equal(drag(1000), Math.min(hi, mn + free), `${kind}: top-edge drag up`);
+    assert.equal(drag(-1000), mn, `${kind}: top-edge drag down`);
+    commands.setItemH(1000);
+    assert.equal(state.secs[0]![0]!.h, Math.min(hi, mn + free), `${kind}: height field up`);
+    commands.setItemH(0);
+    assert.equal(state.secs[0]![0]!.h, mn, `${kind}: height field down`);
+    assert.ok(rules.planItemMove({ i: 0, j: 0 }, 0, 0).valid, `${kind}: the move check keeps its lowest height`);
+    state.secs[0]![0]!.h = mn - .5;
+    assert.equal(rules.planItemMove({ i: 0, j: 0 }, 0, 0).valid, false, `${kind}: the move check refuses below it`);
+    state.secs[0]![0]!.h = mn;
+  }
+});
+
+test('fitting heights · the fit check under a sloped top reads the piece\'s lowest height', async () => {
+  const { createInitialDesign } = await import('../../src/domain/wardrobe/default-design');
+  for (const kind of HEIGHT_SET_KINDS) {
+    const limits = narrowed(kind), sloped = (heights?: object) => ({ ...createInitialDesign(), w: 100, h: 260, n: 1, wt: [1, 1, 1, 1, 1, 1],
+      secs: [[], [], [], [], [], []], shape: { template: 'sloped', top: [{ x: 0, y: 260 }, { x: 100, y: 230 }] },
+      ...(heights ? { construction: { fittingHeightsMm: { [kind]: heights } } } : {}), sel: 0, item: -1, divider: -1, space: null });
+    const it = { k: kind, h: 20 }, plain = createWardrobeGeometry(() => sloped() as never), bw = plain.widths()[0]!;
+    const top = plain.ceilingTop(0, 0, bw), clear = plain.itemFit(0, { x0: 0, x1: bw, relY0: 0, relY1: top }, it)!.core.y1;
+    const rules = createWardrobeGeometry(() => sloped(limits) as never), mn = rules.effectiveMin(kind);
+    const space = (h: number) => ({ x0: 0, x1: bw, relY0: clear - h, relY1: top });
+    assert.ok(rules.itemFit(0, space(mn), it), `${kind}: fits at its lowest height`);
+    assert.equal(rules.itemFit(0, space(mn - .5), it), null, `${kind}: refused below it`);
+  }
+});
+
+test('fitting heights · Add item keeps a new fitting inside the piece\'s heights (B50 bug)', () => {
+  assert.equal(addedHeight(pieceFor('drawer'), 'drawer'), 22);
+  assert.equal(addedHeight(pieceFor('drawer', { min: 150, max: 200 }), 'drawer'), 20);
+  assert.equal(addedHeight(pieceFor('drawer', { min: 240, max: 280 }), 'drawer'), 24);
 });

@@ -12,7 +12,7 @@ readonly renderState: Pick<ReturnType<typeof import('../viewport/render-state.js
 readonly selectionState: Pick<ReturnType<typeof import('./selection-state.js').createSelectionState>, 'deep' | 'focusOn' | 'pillOn' | 'room' | 'viewMode' | 'pendingStudioAction' | 'leaf'>;
 readonly shellState: Pick<ReturnType<typeof import('./shell-state.js').createShellState>, 'G'>;
 readonly geometry: Readonly<Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
-    'interiorFloor' | 'computeLayout' | 'effectiveMin' | 'ih' | 'itemEdgeSize' | 'itemGeom' | 'itemMinW' | 'planFreeMove' | 'planItemMove'
+    'interiorFloor' | 'computeLayout' | 'effectiveMax' | 'effectiveMin' | 'ih' | 'itemEdgeSize' | 'itemGeom' | 'itemMinW' | 'planFreeMove' | 'planItemMove'
     | 'resizeObstacles' | 'verticalNeighbor' | 'widthEdgeFor' | 'widths' | 'ceilingTop' | 'dividerRect' | 'clampDivider'>>;
 readonly cabinetGeometry: Readonly<Pick<ReturnType<typeof import('../../domain/geometry/cabinet-geometry.js').createCabinetGeometry>, 'cabinetTranslation'>>;
 readonly resources: Pick<ReturnType<typeof import('../viewport/viewport-resources.js').createViewportResources>, 'cv' | 'scene'>;

@@ -11,14 +11,16 @@ import { fitRefusal, type FitShortfall } from './fit-refusal';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'changed' | 'report' | 'closeInspector' | 'requestUndo' | 'milestone' | 'checkpoint'>;
-    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove'>;
+    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove'>;
     callbacks: Pick<ReturnType<typeof import('./divider-commands').createDividerCommands>, 'addShelfBoard'>;
     run(fn: () => void): void;
 };
 export function createItemCommands({ getDesign, effects, rules, callbacks, run }: Ports) {
+    /** A kind's usual height inside the piece's lowest and highest for it. */
+    const usualHeight = (k: ItemKind) => Math.min(Math.max(MODS[k].h, rules.effectiveMin(k)), rules.effectiveMax(k));
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (domain/kitchen/kitchen-fit.ts). */
     const addHeight = (k: ItemKind, free: number) => getDesign().product === 'kitchen'
-        ? kitchenFitHeight(k, getDesign().unit ?? 'base', free) : Math.min(Math.max(MODS[k].h, rules.effectiveMin(k)), free);
+        ? kitchenFitHeight(k, getDesign().unit ?? 'base', free) : Math.min(usualHeight(k), free);
     function applyItemEdgeSize(a: ItemResizeSession, target: ItemResizeTarget) {
         const sec = sectionAfterEdgeResize(a, target);
         if (!sec)
@@ -163,7 +165,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
      * cut to the angle, keeping the tallest working core that fits. */
     function addUnderSlope(k: ItemKind, drawerState?: import('../projects/editor-scene').EditorState) {
         const i = getDesign().sel, m = MODS[k], mn = rules.effectiveMin(k), y = rules.used(i), bw = rules.widths()[i]!;
-        for (let h = Math.max(m.h, mn); h >= mn - .01; h = Math.round((h - .5) * 10) / 10) {
+        for (let h = usualHeight(k); h >= mn - .01; h = Math.round((h - .5) * 10) / 10) {
             if (!rules.itemFit(i, { x0: 0, x1: bw, relY0: y, relY1: y + h }, rules.newItem(k, h))) continue;
             run(() => {
                 if (drawerState && drawerState !== getDesign()) Object.assign(getDesign(), { materials: drawerState.materials, construction: drawerState.construction });
@@ -250,7 +252,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
         if (!it || !Number.isFinite(h)) {
             return;
         }
-        const m = MODS[it.k], mn = rules.effectiveMin(it.k), mx = Math.min(m.mx, it.h + rules.itemFreeAbove(getDesign().sel, getDesign().item));
+        const mn = rules.effectiveMin(it.k), mx = Math.min(rules.effectiveMax(it.k), it.h + rules.itemFreeAbove(getDesign().sel, getDesign().item));
         if (mx < mn) {
             effects.report('Not enough room for the required clearance');
             return;
@@ -294,7 +296,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
         if (edit.kind) {
             const drawerStock = resolveDrawerStockForFitting(getDesign(), edit.kind);
             if (drawerStock.ok === false) { if (drawerStock.message) effects.report(drawerStock.message); return false; }
-            const m = MODS[edit.kind], f = it.h + rules.itemFreeAbove(i, j), mn = rules.effectiveMin(edit.kind), nh = Math.min(Math.max(m.h, mn), f);
+            const m = MODS[edit.kind], f = it.h + rules.itemFreeAbove(i, j), mn = rules.effectiveMin(edit.kind), nh = Math.min(usualHeight(edit.kind), f);
             if (nh < mn || !rules.itemFeasible(edit.kind, rules.itemGeom(i, j)!.w)) {
                 if (nh < mn && rules.itemFeasible(edit.kind, rules.widths()[i]!) && rules.splitFor(edit.kind)) return false;
                 effects.report(m.n + ' does not fit the space or clearance, around the current items');
@@ -339,7 +341,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
             if (edit.finish !== undefined) { it.f = edit.finish || null; if (edit.finish) effects.milestone('paint'); }
             if (edit.decor !== undefined) { if (edit.decor) { it.decor = edit.decor; effects.milestone('paint'); } else delete it.decor; }
             if (edit.stretch) {
-                it.h = Math.min(MODS[it.k].mx, it.h + rules.itemFreeAbove(i, j));
+                it.h = Math.min(rules.effectiveMax(it.k), it.h + rules.itemFreeAbove(i, j));
             }
             if (edit.purpose !== undefined) {
                 it.purpose = edit.purpose;

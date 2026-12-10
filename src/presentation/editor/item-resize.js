@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { MODS } from '../../domain/wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { INTERIOR_SNAP_CM, resolveAlignment, snapArmed, snapToleranceCm } from '../../domain/geometry/alignment';
 /** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
@@ -19,7 +18,7 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         cameraState.tgtY = cameraState.tgt.y;
         cameraState.vsT = cameraState.vs;
         cameraState.vzT = cameraState.vz;
-        interactionState.itemEdgeGesture = { edge, handle, pointer: e.pointerId, lastX: e.clientX, lastY: e.clientY, pressX: e.clientX, pressY: e.clientY, delta: 0, moved: false, g, section: model.activeCabinet().state.sel, index: model.activeCabinet().state.item, wardrobe: model.scene.activeWardrobe, layout: geometry.resizeObstacles(model.activeCabinet().state.sel), original: JSON.parse(JSON.stringify(model.activeCabinet().state.secs[model.activeCabinet().state.sel])), snapshot: model.snapshot(), minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: MODS[it.k].mx };
+        interactionState.itemEdgeGesture = { edge, handle, pointer: e.pointerId, lastX: e.clientX, lastY: e.clientY, pressX: e.clientX, pressY: e.clientY, delta: 0, moved: false, g, section: model.activeCabinet().state.sel, index: model.activeCabinet().state.item, wardrobe: model.scene.activeWardrobe, layout: geometry.resizeObstacles(model.activeCabinet().state.sel), original: JSON.parse(JSON.stringify(model.activeCabinet().state.secs[model.activeCabinet().state.sel])), snapshot: model.snapshot(), minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
         interactionState.itemEdgeGesture.snap = buildSnapContext(interactionState.itemEdgeGesture);
         interactionState.itemEdgeGesture.guide = null;
         // A few screen pixels on the fitting's face, so an edge catches what its guide shows and holds through the release.
@@ -185,7 +184,7 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         const delta = edge === 'top' ? value - g.h : edge === 'bottom' ? g.h - value : edge === 'left' ? g.w - value : value - g.w;
         const before = model.snapshot(), section = model.activeCabinet().state.sel, index = model.activeCabinet().state.item;
         const a = { edge, g, section, index, delta, layout: geometry.resizeObstacles(section), original: model.activeCabinet().state.secs[section],
-            minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: MODS[it.k].mx };
+            minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
         const target = snapItemEdge({ ...a, snap: buildSnapContext(a), lock: null })?.target
             ?? geometry.itemEdgeSize(g, edge, delta, a.layout, index, a.minW, a.minH, a.maxH);
         if (vertical ? Math.abs(target.h - g.h) < .001 : Math.abs(target.w - g.w) < .001) {

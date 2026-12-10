@@ -377,7 +377,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             return;
         }
         movementUI();
-        const m = MODS[it.k], mx = Math.min(m.mx, it.h + geometry.itemFreeAbove(model.activeCabinet().state.sel, model.activeCabinet().state.item));
+        const m = MODS[it.k], mx = Math.min(geometry.effectiveMax(it.k), it.h + geometry.itemFreeAbove(model.activeCabinet().state.sel, model.activeCabinet().state.item));
         $('#iback').textContent = '← Add another item';
         $('#ititle').textContent = p.dataset.contextSection === 'resize' ? 'Size' : itemName(it);
         $('#ipurpose').innerHTML = compatiblePurposes(it.k).map(value => '<option value="' + value + '">' + PURPOSE[value] + '</option>').join('');

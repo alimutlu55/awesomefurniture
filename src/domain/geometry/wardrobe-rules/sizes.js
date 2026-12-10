@@ -3,6 +3,7 @@ import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../wardrobe/carcass';
 import { hasTrait } from '../../wardrobe/fittings';
+import { fittingMaxHeightOf, fittingMinHeightOf } from '../../wardrobe/fitting-size-values';
 import { fittingDepthNeed, frontRailNeeds, itemWidthIn, railFacesFront, railFacing } from '../../wardrobe/interior-values';
 import { MIN_WARDROBE_WIDTH } from '../../wardrobe/cabinet-limits';
 /** Fitting size rules: minimum widths and heights, feasibility, new items, bay counts.
@@ -16,9 +17,13 @@ export function createSizesRules(ctx, deps) {
     const stock = () => wardrobePanelThickness(getDesign());
     const maxN = () => Math.max(1, Math.min(6, Math.floor((getDesign().w - stock()) / (25 + stock()))));
     const itemMinW = it => it.front ? frontRailNeeds().width : MODS[it.k].w;
+    /** A kind's lowest and highest height on this piece (fitting-size-values.ts); a long hang also needs the planner's
+     * long-garment drop. */
     function effectiveMin(k) {
-        return k === 'long' ? Math.max(MODS[k].mn, WardrobePlanner.longMin(getDesign().profile.longDrop)) : MODS[k].mn;
+        const mn = fittingMinHeightOf(getDesign(), k);
+        return k === 'long' ? Math.max(mn, WardrobePlanner.longMin(getDesign().profile.longDrop)) : mn;
     }
+    const effectiveMax = k => fittingMaxHeightOf(getDesign(), k);
     function itemFeasible(k, w) {
         const m = MODS[k], front = railFacesFront(getDesign(), k), needs = frontRailNeeds();
         // An appliance or mechanism made in set widths (an oven, a corner pull-out) fits only bays up to its widest.
@@ -74,5 +79,5 @@ export function createSizesRules(ctx, deps) {
         const w = itemWidthIn(it, bw), front = railFacing(getDesign(), it.k, w), m = MODS[it.k], needs = frontRailNeeds();
         return getDesign().d >= fittingDepthNeed(getDesign(), it.k, m.d, front) && w >= (front ? needs.width : m.w) - .01 && !(it.k === 'lift' && !getDesign().profile.allowLift);
     };
-    return { itemMinW, effectiveMin, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
+    return { itemMinW, effectiveMin, effectiveMax, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
 }
