@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, familyDefault, methodRegistry } from '../../src/domain/construction/method-registry';
-import { METHODS } from '../../src/domain/construction/methods';
 
 const family = defineMethodFamily({ key: 'test-base', label: 'Test base', appliesTo: module => module.autoDesign, default: 'flat' });
 const flat = defineMethod({ family: 'test-base', key: 'flat', label: 'Flat', model3d: 'test-flat' });
@@ -46,9 +45,4 @@ test('method registry · a family default is one key or one per kind', () => {
   assert.equal(familyDefault(perKind, 'wardrobe'), 'raised');
   assert.equal(familyDefault(perKind, 'kitchen'), undefined);
   assert.equal(familyDefault(perKind, 'toString'), undefined);
-});
-
-test('method registry · the platform registers no family yet', () => {
-  assert.deepEqual(METHODS.families, []);
-  assert.deepEqual(METHODS.methods, []);
 });

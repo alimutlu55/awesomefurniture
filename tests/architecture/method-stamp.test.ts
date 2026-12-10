@@ -7,8 +7,6 @@ import { defineParameter, parameterRegistry } from '../../src/domain/constructio
 import { PARAMETERS } from '../../src/domain/construction/parameters';
 import { pieceConstructionFor } from '../../src/domain/construction/piece-construction';
 import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -76,12 +74,4 @@ test('method stamp · a platform default is never stamped, nor a parameter of a 
   assert.equal((design as Raised).raiseHeightMm, undefined);
   assert.deepEqual(resolveCatalog({ schemaVersion: 1, parameters: { raiseHeight: { defaults: { kitchen: 60 } } } }, { business: 'flat', registries }),
     { ok: false, problems: [{ path: 'parameters.raiseHeight.defaults.kitchen', message: 'this parameter does not apply to this kind' }] });
-});
-
-test('method stamp · the public app stamps no method', () => {
-  const port = catalogPort(platformCatalog());
-  for (const fresh of [createInitialDesign(), createKitchenDesign('base')]) {
-    const { design } = stampNewPiece(fresh, port.stamp);
-    assert.equal(design.construction?.methods, undefined);
-  }
 });

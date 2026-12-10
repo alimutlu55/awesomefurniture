@@ -22,7 +22,7 @@ The profile follows the registries and field descriptors in code. The admin will
 
 A version 1 profile needs only `{ "schemaVersion": 1 }`. Each section may be omitted to inherit the platform choices.
 The directory supplies the business identity and the namespace for its own items, so a profile can be copied to
-another business. Methods and features gain sections when their registries arrive in B26 and B45.
+another business. Features (B45) and construction methods (B26) have their own sections, `features` and `methods`.
 
 | Section | Source and choices |
 |---|---|

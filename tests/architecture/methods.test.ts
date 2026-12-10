@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
 import { gateByMethods } from '../../src/domain/construction/method-parameters';
-import { certifyFamily } from '../../src/domain/construction/method-certify';
+import { certifyFamily, certifyMethod } from '../../src/domain/construction/method-certify';
+import { makePiece } from '../../src/domain/make/make-parts';
 import { METHODS } from '../../src/domain/construction/methods';
 import { pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
 import { defineParameter, parameterRegistry } from '../../src/domain/construction/parameter-registry';
@@ -22,6 +23,9 @@ import { METHOD_MODELS, renderPieceMethods, type MethodModel } from '../../src/p
 import { cabinetLegMesh } from '../../src/presentation/viewport/hardware-models';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createProject } from '../../src/domain/project/project';
+import { sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
+import type { EditorState } from '../../src/application/projects/editor-scene';
 import { goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily, type WalkProfile } from './method-walk';
 
@@ -112,6 +116,16 @@ test('a test-only family · certifyFamily returns no finding for either method o
   assert.deepEqual(findings, { flat: [], raised: [] });
 });
 
+test('a test-only family · certifyMethod fails closed on a piece that sets out no boards', () => {
+  const everywhere = methodRegistry([defineMethodFamily({ key: 'test-any', label: 'Test any', appliesTo: () => true, default: 'plain' })],
+    [defineMethod({ family: 'test-any', key: 'plain', label: 'Plain', model3d: 'test-plain' })]);
+  const sink = createKitchenDesign('sink-top');
+  assert.equal(makePiece({ pieces: [{ id: 1, name: 'Sink', x: 0, y: 0, z: 0, angle: 0, design: sink }] }, 1), null, 'a sink sets out no boards');
+  assert.deepEqual(certifyMethod(everywhere, 'test-any', 'plain', [sink]).map(defect => [defect.kind, defect.what]),
+    [['count', 'The piece sets out no boards']]);
+  assert.deepEqual(certifyFamily(everywhere, 'test-any', [createInitialDesign()]), { plain: [] });
+});
+
 test('the public app · no family: nothing stamped, saved, drawn or gated', () => {
   assert.deepEqual(METHODS.families, []);
   assert.deepEqual(Object.keys(METHOD_MODELS), []);
@@ -127,7 +141,10 @@ test('the public app · no family: nothing stamped, saved, drawn or gated', () =
     renderPieceMethods(withMethod(design, 'test-base', 'raised'), group);
     assert.equal(group.children.length, 0, 'nothing drawn');
   }
-  const project = { schemaVersion: 1, id: 'one', name: 'Bedroom', units: 'cm', wardrobes: [] } as const;
-  const json = serializeProject(project, platformKnownItems());
-  assert.equal(serializeProject(deserializeProject(json, platformKnownItems()), platformKnownItems()), json, 'saved as before');
+  const scene = startingScene(), known = platformKnownItems();
+  [createInitialDesign(), createKitchenDesign('base')].forEach((state, i) =>
+    scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
+  const json = serializeProject(sceneToProject(createProject('one', 'Bedroom'), scene), known);
+  assert.equal(json.includes('"methods"'), false, 'saved with no methods key');
+  assert.equal(serializeProject(deserializeProject(json, known), known), json, 'read and saved again, byte for byte');
 });

@@ -108,7 +108,8 @@ The walk takes every method through eight numbered steps and fails with `<family
 6. its hardware keys exist in `HARDWARE`;
 7. its `model3d` key is in the models;
 8. `certifyMethod` passes: every design of a kind the family applies to, built with the method (`makePiece`), proves
-   with no defect (`verifyPiece`).
+   with no defect (`verifyPiece`). A design that sets out no boards with the method is a finding (`count`, "The piece
+   sets out no boards"), never a pass, so pass designs that have boards (not a sink or hob).
 
 `certifyFamily` is the function B59's sweep calls per family; B28 passes its designs (the buildability set).
 

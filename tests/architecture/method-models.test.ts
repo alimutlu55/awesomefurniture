@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
 import { withMethod } from '../../src/domain/construction/piece-methods';
-import { METHOD_MODELS, renderPieceMethods, type MethodModel } from '../../src/presentation/viewport/method-models';
+import { renderPieceMethods, type MethodModel } from '../../src/presentation/viewport/method-models';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 
@@ -29,13 +29,11 @@ test('method models · each of the piece\'s methods is drawn through its model k
   assert.deepEqual(group.children.map(child => child.name), ['flat', 'raised']);
 });
 
-test('method models · nothing is drawn for a piece with no method, nor by the platform', () => {
+test('method models · nothing is drawn for a piece with no method, nor for a key with no builder', () => {
   drawn.length = 0;
   const group = new THREE.Group();
   renderPieceMethods(createKitchenDesign('base'), group, models, registry);
-  renderPieceMethods(withMethod(createInitialDesign(), 'test-base', 'raised'), group);
   renderPieceMethods(createInitialDesign(), group, {}, registry);
   assert.deepEqual(drawn, []);
   assert.equal(group.children.length, 0);
-  assert.deepEqual(Object.keys(METHOD_MODELS), []);
 });
