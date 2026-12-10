@@ -283,7 +283,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B64 | The business directory test runs in worker containers | 1 | — | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | In progress (worker `session_01AfDXVjb4ytqn4GLmeysVL9`) |
+| B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | — |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | — |
@@ -1031,6 +1031,16 @@ and drawer `assign` calls at :33, :63, :68), `construction/front-reveal-choices.
 **Verify.** `parameters.test.ts`, the profile codec tests, the joinery and kitchen-studio fixture tests, the new limit
 tests, `npm run typecheck`, `npm run typecheck:editor`, `npm run check:boundaries`, `npm run check:architecture`.
 
+**As built** (`663f93cf`, PR #80, two review rounds): `construction/parameter-limit.ts` (`ParameterLimit`, `allows`,
+`limitValues`, `limitEnds`, `limitText`); `ParameterChoice.values` with its checks (a `values` that is not a list is
+refused at its path, never thrown on); `ResolvedParameter.limit` / `limitFor` replace `range` / `rangeFor`, a list keeping
+the values inside the piece's range with `limitedBy` naming the hardware; `catalog/parameter-limits-port.ts`
+(`ParameterLimits { studio, limitFor, refusal }`, `NOTHING_ALLOWED`) on `CatalogPort.limits`. Beyond the handoff: when
+the business's own limit leaves a buildable piece no value, the refusal is the studio's (`not-offered`: "<studio>:
+<label> is <limit> here, and this piece cannot be built with any of it (<hardware>)."), and one `hardwareNames` helper
+names an entry holding both ends once. `editor-runtime.ts` holds a `limitSaid` flag so the make field's generic toast is
+dropped when the command already reported; B76 removes it. D4 check `listedStocksAreOffered` with `BOARD_STOCK_ZONES`.
+
 ### B70 No silent fallback to the platform's configuration
 
 **Size** L · **Depends on** B23, B67, B68 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). The owner does not want a second path: a caller that forgets to pass
@@ -1092,6 +1102,8 @@ corner strip, front and worktop thickness) and the wardrobe's carcass and shelf 
   `door-hang-seg` buttons); no new control.
 - A saved value outside the current limit (D3) is shown, marked chosen, and the field still lets the client move to an
   allowed value.
+- Remove `editor-runtime.ts`'s `limitSaid` flag (B69): once the panel thickness field offers only allowed values, the
+  command's refusal is the one message.
 - Out of scope: B42's admin forms.
 
 **Acceptance criteria.**

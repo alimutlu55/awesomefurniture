@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -509,6 +509,13 @@ the owner in one line.
   reveal picker, a D4 check for listed stocks); handoff written. **B76** is the editor's number fields (range or list
   buttons; pairs with B72); **B77** is choosing a material within the limit (alone: B72's stock selection). The plan's
   claim that catalog checks try a range's ends was wrong: the profile checks do (corrected).
-- **Next, in the Order of work:** B69, then B76, B77, B72, B73, B74, B75, B70,
+- **B69 merged** (2026-12-10, `663f93cf`): a business's limit is a range or a list (`ParameterLimit`), resolved once
+  (`limitFor`) and asked through `CatalogPort.limits` (`ParameterLimits.refusal`) by the kitchen, make and front
+  commands, the stamp, the spec and the agent guide. A limit that leaves a buildable piece nothing is the studio's
+  refusal. B76 reads `limits.limitFor` in the fields and removes `editor-runtime`'s `limitSaid` flag.
+- **CI** (2026-12-10, `ce1d7688`, owner's request): one run per commit (a same-repo pull request's run is `skipped`),
+  `npm test` in four shards beside the static checks and build; read the final `check` job. Workers no longer run the
+  whole suite locally.
+- **Next, in the Order of work:** B76 (may pair with B72), then B77, B72, B73, B74, B75, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
