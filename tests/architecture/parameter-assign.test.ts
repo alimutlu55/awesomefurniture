@@ -7,9 +7,13 @@ import { shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
 import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
+import { STARTING_SIZE_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
 
-const entries = PARAMETERS.filter(entry => entry.levels.includes('business'));
-const generatedHeights = new Set<string>([...FITTING_HEIGHT_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));
+// A value read at creation (B51: a preset's own size, where a wall unit hangs) has no assign: its creator reads it.
+const entries = PARAMETERS.filter(entry => entry.levels.includes('business') && !entry.readAtCreation);
+const generatedHeights = new Set<string>([...FITTING_HEIGHT_PARAMETERS, ...STARTING_SIZE_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));
+// A starting size (B51) is the piece's own size on its axis, never saved: the piece shows it, not `param`.
+const startingAxis = new Map<string, 'w' | 'h' | 'd'>(STARTING_SIZE_PARAMETERS.map(entry => [entry.key, entry.key.endsWith('Width') ? 'w' : entry.key.endsWith('Height') ? 'h' : 'd']));
 
 test('the business level requires an assignment', () => {
   for (const entry of entries) {
@@ -32,11 +36,14 @@ test('business parameters round-trip across each applicable new piece without mu
         const updated = entry.assign!(design, value, { onReject: r => { reason = r; } });
         // A fitting height (B50) that would leave an item of its kind in the new piece outside it is refused, not ranged
         // (the base unit's 74.4 cm cupboard under a 122.5 cm lowest height), and so is a size limit (B15) that would leave
-        // the piece's own size outside it (a 200 cm wardrobe under a 600 cm narrowest width).
+        // the piece's own size outside it (a 200 cm wardrobe under a 600 cm narrowest width), and so is a starting size
+        // (B51) the piece cannot take (a wardrobe 60 cm high, below the 180 its resize allows).
         if (!updated && reason === 'does-not-fit' && generatedHeights.has(entry.key)) continue;
         assert.ok(updated, label);
         assert.notStrictEqual(updated, design, label);
-        assert.equal(param(updated, entry.key), value, label);
+        const axis = startingAxis.get(entry.key);
+        if (axis) assert.equal(Math.round(updated[axis] * 10), value, label);
+        else assert.equal(param(updated, entry.key), value, label);
         assert.deepEqual(design, before, label);
         for (const other of PARAMETERS) {
           if (other.key === entry.key) continue;

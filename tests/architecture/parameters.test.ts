@@ -19,6 +19,7 @@ import { wardrobeShelfThickness } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
 import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
+import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
 import { CODEC_CASES, editorState, parameterDesigns } from '../fixtures/parameter-designs';
 
 /**
@@ -33,15 +34,17 @@ const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <
 const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'),
   { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 
-test('parameters · the registry holds the twenty-eight settings, the generated fitting heights and size limits, once each, in a stable order', () => {
+test('parameters · the registry holds the twenty-eight settings, the generated fitting heights, starting values and size limits, once each, in a stable order', () => {
   const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key), sizes = SIZE_LIMIT_PARAMETERS.map(p => p.key);
+  const starting = STARTING_PARAMETERS.map(p => p.key);
   assert.equal(heights.length, 40);
   assert.equal(sizes.length, 24);
+  assert.equal(starting.length, 23);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'frontThickness', 'worktopThickness', 'ventilationWidth', 'ventilationHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
-    'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap', ...heights, ...sizes]);
+    'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap', ...heights, ...starting, ...sizes]);
   assert.equal(parameter('plinthHeight').key, 'plinthHeight');
   assert.throws(() => parameter('nothing' as never), /Unknown parameter/);
   assert.throws(() => parameterRegistry([PARAMETERS[0], PARAMETERS[0]] as const), /share a key/);
@@ -49,8 +52,10 @@ test('parameters · the registry holds the twenty-eight settings, the generated 
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap', ...heights, ...sizes];
+  // B51's starting values are a business's only: a piece never sets them.
   for (const p of PARAMETERS) {
-    const levels = [...(business.includes(p.key) ? ['business'] : []), 'piece', ...(p.key === 'shelfThickness' ? ['part'] : [])];
+    const levels = (starting as readonly string[]).includes(p.key) ? ['business']
+      : [...(business.includes(p.key) ? ['business'] : []), 'piece', ...(p.key === 'shelfThickness' ? ['part'] : [])];
     assert.deepEqual(p.levels, levels, p.key);
   }
 });

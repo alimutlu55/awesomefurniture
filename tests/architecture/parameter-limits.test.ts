@@ -5,6 +5,7 @@ import { parameterRegistry } from '../../src/domain/construction/parameter-regis
 import { PARAMETERS, param, parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
 import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
+import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
 import { CONFIRMAT_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { wardrobe } from './rule-fixtures';
@@ -15,7 +16,7 @@ const pieces = [
   ...Object.entries(parameterDesigns()).filter(([name]) => name.startsWith('unit:') || name.includes('-preset:')),
 ] as const;
 
-const generated = new Set<string>([...FITTING_HEIGHT_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));
+const generated = new Set<string>([...FITTING_HEIGHT_PARAMETERS, ...STARTING_PARAMETERS, ...SIZE_LIMIT_PARAMETERS].map(entry => entry.key));
 
 test('the public range table narrows the old ranges and includes every new piece value', () => {
   const legacy = JSON.parse(readFileSync('tests/fixtures/parameter-baseline.json', 'utf8'));

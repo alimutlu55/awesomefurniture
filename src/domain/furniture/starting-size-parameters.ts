@@ -1,0 +1,106 @@
+import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
+import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
+import { kitchenUnit, type KITCHEN_UNITS } from '../kitchen/kitchen-units';
+import { createInitialDesign } from '../wardrobe/default-design';
+import { furnitureModule } from './furniture';
+import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
+
+/**
+ * What size a new piece starts at, as business values (B51), generated from the size kinds and the kitchen presets:
+ * - `<kind>DefaultWidth|Height|Depth`: each size kind's starting size, stamped on a new piece (catalog/stamp.ts) through
+ *   `FurnitureModule.startAt`, which re-shares a kitchen unit's contents over its new height and refuses a width its
+ *   contents are not made in. Registered after everything that changes a unit's height or boards and before the size
+ *   limits (construction/parameters.ts), so the limits are stamped against the starting size.
+ * - `<preset>PresetWidth|Height`: a kitchen preset's own size, on each axis the preset declares one;
+ * - `<kind>Elevation`: how high a hanging unit hangs.
+ *   These two are read at creation (`readAtCreation`) by the kitchen command through catalog/starting-values.ts.
+ * Whole mm, business level only, no editor field, never saved on a piece.
+ */
+
+const AXIS_KEY = { w: 'Width', h: 'Height', d: 'Depth' } as const;
+const AXIS_LABEL = { w: 'width', h: 'height', d: 'depth' } as const;
+type PresetAxis = 'w' | 'h';
+
+/** `cargo-tall` → `cargoTall`. */
+type CamelCase<S extends string> = S extends `${infer Head}-${infer Tail}` ? `${Head}${Capitalize<CamelCase<Tail>>}` : S;
+const camelCase = <S extends string>(key: S) => key.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()) as CamelCase<S>;
+
+type StartingSizeKey<Kind extends SizeKindKey = SizeKindKey, Axis extends SizeAxis = SizeAxis> = `${Kind}Default${typeof AXIS_KEY[Axis]}`;
+/** A kitchen preset that declares its own size, on a unit that is a size kind. */
+type SizedPreset = Extract<typeof KITCHEN_PRESETS[number], { readonly size: object }>;
+type PresetSizeKey = SizedPreset extends infer P
+  ? P extends { readonly key: infer Key extends string; readonly size: infer Size }
+    ? `${CamelCase<Key>}Preset${typeof AXIS_KEY[keyof Size & PresetAxis]}` : never
+  : never;
+/** A cabinet unit that hangs (its `elevation` above 0). */
+type HangingUnit = Exclude<typeof KITCHEN_UNITS[number], { readonly elevation: 0 } | { readonly fixture: string } | { readonly installation: string }>;
+type ElevationKey = `${HangingUnit['key']}UnitElevation`;
+
+const startingSizeKey = <Kind extends SizeKindKey, Axis extends SizeAxis>(kind: Kind, axis: Axis) =>
+  `${kind}Default${AXIS_KEY[axis]}` as StartingSizeKey<Kind, Axis>;
+const presetSizeKey = (preset: SizedPreset, axis: PresetAxis) => `${camelCase(preset.key)}Preset${AXIS_KEY[axis]}` as PresetSizeKey;
+const elevationKey = (kind: SizeKind) => `${kind.key}Elevation` as ElevationKey;
+
+const platformOf = (kind: SizeKind, axis: SizeAxis) => ({ min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, step: 1 });
+const appliesToKind = (kind: SizeKind) => (design: ParameterDesign) => sizeKindOf(design)?.key === kind.key;
+/** The size a new piece of the kind has today, in cm: a new wardrobe's, else its unit's. */
+const registryStart = (kind: SizeKind, axis: SizeAxis) => kind.unit ? kitchenUnit(kind.unit)[axis] : createInitialDesign()[axis];
+const kindOfUnit = (unit: string) => SIZE_KINDS.find(kind => kind.unit === unit);
+
+function startingSizeParameter<const Kind extends SizeKindKey, const Axis extends SizeAxis>(kind: SizeKind<Kind>, axis: Axis) {
+  const key = startingSizeKey(kind.key, axis), appliesTo = appliesToKind(kind), fallback = Math.round(registryStart(kind, axis) * 10);
+  const assign = (design: ParameterDesign, mm: number, context?: ParameterAssignContext): ParameterDesign | null => {
+    if (!appliesTo(design)) return null;
+    const started = furnitureModule(design).startAt(design, { [axis]: mm / 10 });
+    if (!started) context?.onReject?.('does-not-fit', `${key} ${mm} mm: a new ${kind.name} cannot start ${mm / 10} cm ${AXIS_LABEL[axis]} with what it holds`);
+    return started;
+  };
+  return defineParameter({
+    key, unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: 'boards', field: false,
+    label: `${kind.name}: default ${AXIS_LABEL[axis]}`,
+    saved: () => undefined, fallback: () => fallback, assign, appliesTo,
+  });
+}
+
+function presetSizeParameter(preset: SizedPreset, kind: SizeKind, axis: PresetAxis) {
+  const own = (preset.size as { readonly w?: number; readonly h?: number })[axis]!;
+  return defineParameter({
+    key: presetSizeKey(preset, axis), unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: 'boards', field: false,
+    readAtCreation: true, label: `${preset.name}: ${AXIS_LABEL[axis]}`,
+    saved: () => undefined, fallback: () => Math.round(own * 10), appliesTo: appliesToKind(kind),
+  });
+}
+
+/** From just above a 100 cm base unit with its worktop to the top of a normal room (decided by the orchestrator). */
+const ELEVATION_PLATFORM = { min: 1000, max: 2000, step: 1 } as const;
+function elevationParameter(kind: SizeKind) {
+  const elevation = Math.round(kitchenUnit(kind.unit).elevation * 10);
+  return defineParameter({
+    key: elevationKey(kind), unit: 'mm', platform: ELEVATION_PLATFORM, levels: ['business'], group: 'boards', field: false,
+    readAtCreation: true, label: `${kind.name}: height above the floor`,
+    saved: () => undefined, fallback: () => elevation, appliesTo: appliesToKind(kind),
+  });
+}
+
+/** The key of a size kind's starting size on one axis. */
+export const startingSizeKeyOf = startingSizeKey;
+/** The key of a kitchen preset's own size on one axis, or none when the preset declares none there or its unit is not a
+ * size kind. */
+export function presetSizeKeyOf(preset: { readonly key: string; readonly unit: string; readonly size?: object }, axis: PresetAxis): PresetSizeKey | undefined {
+  return preset.size && axis in preset.size && kindOfUnit(preset.unit) ? presetSizeKey(preset as SizedPreset, axis) : undefined;
+}
+/** The key of how high a size kind hangs, or none when its unit stands on the floor. */
+export const elevationKeyOf = (kind: SizeKind): ElevationKey | undefined => kind.unit && kitchenUnit(kind.unit).elevation > 0 ? elevationKey(kind) : undefined;
+
+/** Each size kind's starting width, height and depth, in SIZE_KINDS order. */
+export const STARTING_SIZE_PARAMETERS = SIZE_KINDS.flatMap(kind => SIZE_AXES.map(axis => startingSizeParameter(kind, axis)));
+/** Each kitchen preset's own width and height, on the axes it declares, in KITCHEN_PRESETS order. */
+export const PRESET_SIZE_PARAMETERS = (KITCHEN_PRESETS as readonly (typeof KITCHEN_PRESETS[number])[]).flatMap(preset => {
+  const kind = kindOfUnit(preset.unit);
+  if (!kind || !('size' in preset)) return [];
+  return (['w', 'h'] as const).filter(axis => axis in preset.size).map(axis => presetSizeParameter(preset, kind, axis));
+});
+/** How high each hanging size kind hangs. */
+export const ELEVATION_PARAMETERS = SIZE_KINDS.filter(kind => elevationKeyOf(kind)).map(elevationParameter);
+/** Every parameter for what size a new piece starts at, in registration order. */
+export const STARTING_PARAMETERS = [...STARTING_SIZE_PARAMETERS, ...PRESET_SIZE_PARAMETERS, ...ELEVATION_PARAMETERS];

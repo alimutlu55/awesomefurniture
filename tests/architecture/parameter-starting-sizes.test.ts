@@ -3,8 +3,16 @@ import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { defineParameter, type ParameterDefinition } from '../../src/domain/construction/parameter-registry';
-import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
+import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
+import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
+import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
+import {
+  ELEVATION_PARAMETERS, PRESET_SIZE_PARAMETERS, STARTING_PARAMETERS, STARTING_SIZE_PARAMETERS,
+} from '../../src/domain/furniture/starting-size-parameters';
+import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
+import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
@@ -14,6 +22,75 @@ const readAtCreation: ParameterDefinition<'probeAtCreation'> = {
   key: 'probeAtCreation', unit: 'mm', platform: { min: 100, max: 200, step: 1 }, levels: ['business'], group: 'boards',
   label: 'Probe', field: false, readAtCreation: true, saved: () => undefined, fallback: () => 150, appliesTo: () => true,
 };
+
+const AXES = [['w', 'Width', 'width'], ['h', 'Height', 'height'], ['d', 'Depth', 'depth']] as const;
+const shape = (p: typeof STARTING_PARAMETERS[number]) => ({
+  key: p.key, label: p.label, min: p.platform.min, max: p.platform.max, fallback: p.fallback(createInitialDesign()),
+  read: p.readAtCreation ?? false,
+});
+
+test('starting sizes · twenty-three parameters: twelve starting sizes, ten preset sizes, one wall unit height', () => {
+  assert.equal(STARTING_PARAMETERS.length, 23);
+  const wardrobe = createInitialDesign();
+  // Starting sizes: from each size kind, its platform, today's new wardrobe or the unit's registry size.
+  assert.deepEqual(STARTING_SIZE_PARAMETERS.map(shape), SIZE_KINDS.flatMap(kind => AXES.map(([axis, word, label]) => ({
+    key: `${kind.key}Default${word}`, label: `${kind.name}: default ${label}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10,
+    fallback: (kind.unit ? kitchenUnit(kind.unit)[axis] : wardrobe[axis]) * 10, read: false,
+  }))));
+  assert.deepEqual(STARTING_SIZE_PARAMETERS.map(p => p.key), ['wardrobeDefaultWidth', 'wardrobeDefaultHeight', 'wardrobeDefaultDepth',
+    'baseUnitDefaultWidth', 'baseUnitDefaultHeight', 'baseUnitDefaultDepth', 'upperUnitDefaultWidth', 'upperUnitDefaultHeight',
+    'upperUnitDefaultDepth', 'tallUnitDefaultWidth', 'tallUnitDefaultHeight', 'tallUnitDefaultDepth']);
+  assert.deepEqual(STARTING_SIZE_PARAMETERS.map(p => p.fallback(wardrobe)),
+    [2000, 2300, 600, 600, 860, 580, 600, 700, 350, 600, 2150, 580]);
+  // Preset sizes: each axis a preset declares, on its unit's platform, its own size as the fallback.
+  const sized = KITCHEN_PRESETS.flatMap(preset => 'size' in preset ? (['w', 'h'] as const).filter(axis => axis in preset.size).map(axis => {
+    const kind = SIZE_KINDS.find(kind => kind.unit === preset.unit)!, own = (preset.size as { w?: number; h?: number })[axis]!;
+    const key = preset.key.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) + 'Preset' + (axis === 'w' ? 'Width' : 'Height');
+    return { key, label: `${preset.name}: ${axis === 'w' ? 'width' : 'height'}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10,
+      fallback: own * 10, read: true };
+  }) : []);
+  assert.deepEqual(PRESET_SIZE_PARAMETERS.map(shape), sized);
+  assert.deepEqual(PRESET_SIZE_PARAMETERS.map(p => `${p.key} ${p.fallback(wardrobe)}`), ['liftPresetWidth 800', 'liftPresetHeight 400',
+    'microwavePresetWidth 600', 'microwavePresetHeight 480', 'hoodPresetWidth 600', 'hoodPresetHeight 400', 'cargoPresetWidth 300',
+    'cornerPresetWidth 1000', 'cargoTallPresetWidth 400', 'fridgeTallPresetHeight 1900']);
+  // The wall unit's height: 1000–2000 mm, today's 142 cm.
+  assert.deepEqual(ELEVATION_PARAMETERS.map(shape),
+    [{ key: 'upperUnitElevation', label: 'Wall cabinet: height above the floor', min: 1000, max: 2000, fallback: 1420, read: true }]);
+  for (const p of STARTING_PARAMETERS) {
+    assert.equal(p.unit, 'mm', p.key);
+    assert.equal(p.platform.step, 1, p.key);
+    assert.deepEqual(p.levels, ['business'], p.key);
+    assert.equal(p.group, 'boards', p.key);
+    assert.equal(p.field, false, p.key);
+    assert.equal(p.saved(wardrobe), undefined, p.key);
+    assert.equal(typeof p.assign, p.readAtCreation ? 'undefined' : 'function', p.key);
+  }
+  // Registered after the fitting heights and before the size limits, which stay last.
+  assert.equal(PARAMETERS.length, 115);
+  const keys = PARAMETERS.map(p => p.key), first = keys.indexOf(STARTING_PARAMETERS[0]!.key);
+  assert.equal(keys[first - 1], FITTING_HEIGHT_PARAMETERS.at(-1)!.key);
+  assert.deepEqual(keys.slice(first, first + 23), STARTING_PARAMETERS.map(p => p.key));
+  assert.deepEqual(keys.slice(-24), SIZE_LIMIT_PARAMETERS.map(p => p.key));
+  // Keys are literal types.
+  assert.equal(parameter('liftPresetWidth').label, 'Lift-up wall cabinet: width');
+  assert.equal(parameter('cargoTallPresetWidth').label, 'Tall cargo: width');
+  assert.equal(parameter('upperUnitElevation').fallback(wardrobe), 1420);
+  // @ts-expect-error a sink declares no size of its own
+  assert.throws(() => parameter('sinkTopPresetWidth'), /Unknown parameter/);
+  // @ts-expect-error a base unit stands on the floor
+  assert.throws(() => parameter('baseUnitElevation'), /Unknown parameter/);
+});
+
+test('starting sizes · each applies to its own size kind only', () => {
+  const pieces = [createInitialDesign(), ...FURNITURE.flatMap(module => module.newDesigns()),
+    { ...createInitialDesign(), piecePreset: 'chest' } as EditorDesign];
+  for (const p of STARTING_PARAMETERS) {
+    const kind = SIZE_KINDS.find(kind => p.key.startsWith(kind.key))
+      ?? SIZE_KINDS.find(kind => kind.unit === KITCHEN_PRESETS.find(preset => p.key.startsWith(preset.key.replace(/-(\w)/g, (_, c: string) => c.toUpperCase()) + 'Preset'))?.unit);
+    assert.ok(kind, p.key);
+    for (const piece of pieces) assert.equal(p.appliesTo(piece), sizeKindOf(piece)?.key === kind.key, `${p.key} on ${piece.unit ?? piece.piecePreset ?? 'wardrobe'}`);
+  }
+});
 
 test('starting sizes · a value read at creation is the business level only, never assigned, with no field', () => {
   const entry = defineParameter(readAtCreation);

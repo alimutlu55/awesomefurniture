@@ -10,6 +10,7 @@ import { defineParameter } from '../../src/domain/construction/parameter-registr
 import { parameter } from '../../src/domain/construction/parameters';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
 import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
+import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { APP_LANGUAGES } from '../../src/domain/language/app-languages';
 import {
@@ -24,7 +25,8 @@ test('business defaults belong to workshop standards that apply to a new piece',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
-    ...FITTING_HEIGHT_PARAMETERS.map(parameter => parameter.key), ...SIZE_LIMIT_PARAMETERS.map(parameter => parameter.key),
+    ...FITTING_HEIGHT_PARAMETERS.map(parameter => parameter.key), ...STARTING_PARAMETERS.map(parameter => parameter.key),
+    ...SIZE_LIMIT_PARAMETERS.map(parameter => parameter.key),
   ]);
   // Every piece a new one of each kind can start as (B15: each kitchen unit, so a wall unit's limit takes defaults.kitchen).
   const newPieces = FURNITURE.flatMap(module => module.newDesigns());
