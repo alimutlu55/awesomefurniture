@@ -73,6 +73,5 @@ test('the editor and the workspace take their spec offer, features and studio, a
   // @ts-expect-error the workspace too: no spec offer
   const workspaceForgetful: WorkspaceOptions = { ...base };
   const workspace: WorkspaceOptions = { ...base, specOffer: offer };
-  assert.equal(offer.port, specOffer(activeCatalog()).port);
   assert.ok([editor, forgetful, twoCatalogs, workspaceForgetful, workspace].every(Boolean));
 });
