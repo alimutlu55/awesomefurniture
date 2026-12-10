@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -468,6 +468,11 @@ the owner in one line.
   `scripts/vite-dev-server.mjs` (`startDevServer`: the real config, no watching, no HMR; `request` sends to the server's
   address with the URL's host), used by the test and by `check-businesses.cjs`, which now starts its own server. Workers
   no longer have a known red test: a failure there is real.
-- **Next, in the Order of work:** B65, then B67, B68, B69, B63, B71, B70,
+- **B65 merged** (2026-12-10, `b88e1cc`): `main`'s three door and drawer motion fixes are in the branch (one merge of
+  `origin/main` at `ab2a933a`): only the selected front moves (`picking.frontBlocks`), Open/Close labels only
+  (`front-motion-state.ts`, `toolbar.sync`), a hinge that barely moves keeps Open. The `open-doors` toolbar action and
+  `bindDoorsOpenToggle` are gone. The keyboard help lives in `presentation/editor/keyboard-help.js`; `mount-editor-bindings.js`
+  is 394 lines. `origin/main` is now an ancestor of the branch.
+- **Next, in the Order of work:** B67, B68, B69, B63, B71, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

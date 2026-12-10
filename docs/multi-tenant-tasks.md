@@ -282,7 +282,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B64 | The business directory test runs in worker containers | 1 | — | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B65 | Bring `main` into `feature/business-studios` | 1 | — | M | In progress (worker `session_01AfDXVmeC4Zfe617cxX2m8d`) |
+| B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | — |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
@@ -955,6 +955,13 @@ move only the selected front" (`accordion-gestures.ts`), `9c5c8aa` "Doors and dr
 through the piece), `contextual-toolbar.js`, `mount-editor-bindings.js` and `tests/item-resize.test.cjs`. Merged,
 `mount-editor-bindings.js` is 403 lines (limit 400): decided by the orchestrator, the keyboard help moves to
 `editor/keyboard-help.js` in its own commit after the merge (rule 9).
+
+**As built** (`b88e1cc`): one merge of `origin/main` at `ab2a933a` (`9e94f35e`); the content set is the three motion
+commits (`5a24a30e`, `9c5c8aad`, `ab2a933a`, 35 files). Four conflicts resolved as the handoff named: the business
+board thickness (`wardrobePanelThickness`), the features gate (`allowed`, `allowAutoDesign`), `room?.surface` and the
+offer kept, `main`'s `frontBlocks`, `closeFronts`, `frontMotion` and `toolbar.sync` added; `open-doors` and
+`bindDoorsOpenToggle` are gone. The keyboard help moved to `presentation/editor/keyboard-help.js`
+(`renderKeyboardHelp({ $, document })`), so `mount-editor-bindings.js` is 394 lines. Baseline hashes unchanged.
 
 ### B69 Setting limits are a range or a list, and they bind clients' edits
 
