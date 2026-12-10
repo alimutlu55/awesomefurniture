@@ -137,6 +137,8 @@ function buildWardrobeSchema(known: KnownItems) {
       drawerThicknessMm: construction('drawerThickness'),
       backThicknessMm: construction('backThickness'), backLipMm: construction('backGrooveLip'),
       partitionSetbackMm: construction('partitionSetback'), fittingSetbackMm: construction('fittingSetback'),
+      innerFrontGapMm: construction('innerFrontGap'), innerFrontRevealMm: construction('innerFrontReveal'),
+      innerFrontSideGapMm: construction('innerFrontSideGap'), handleHeightMm: construction('handleHeight'),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional() }).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'),

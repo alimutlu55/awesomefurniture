@@ -55,11 +55,20 @@ export const BACK_CONSTRUCTION_MM = {
   partitionSetbackMm: { min: 0, max: 30, step: 1 },
   fittingSetbackMm: { min: 0, max: 50, step: 1 },
 } as const;
-type BackConstructionField = keyof typeof BACK_CONSTRUCTION_MM;
-const BACK_CONSTRUCTION_FIELDS = Object.keys(BACK_CONSTRUCTION_MM) as BackConstructionField[];
-const validBackField = (field: BackConstructionField, mm: unknown): mm is number => {
-  const { min, max } = BACK_CONSTRUCTION_MM[field];
-  return typeof mm === 'number' && Number.isInteger(mm) && mm >= min && mm <= max;
+/** What the saved format accepts for a drawer's own front behind the doors and the door handle's height, in whole
+ * millimetres: the platform ranges of the parameters that set them (front-parameters.ts). */
+export const FRONT_CONSTRUCTION_MM = {
+  innerFrontGapMm: { min: 1, max: 10, step: 1 },
+  innerFrontRevealMm: { min: 2, max: 6, step: 1 },
+  innerFrontSideGapMm: { min: 1, max: 5, step: 1 },
+  handleHeightMm: { min: 800, max: 1200, step: 10 },
+} as const;
+const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM } as const;
+type MmConstructionField = keyof typeof MM_RANGES;
+const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
+const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {
+  const { min, max, step } = MM_RANGES[field];
+  return typeof mm === 'number' && Number.isInteger(mm) && mm >= min && mm <= max && (mm - min) % step === 0;
 };
 
 /** Canonicalize stock-backed roles into registry order without duplicates. */
@@ -91,7 +100,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
     ...(panel !== undefined ? { panelThicknessMm: panel } : {}),
     ...(drawer !== undefined ? { drawerThicknessMm: drawer } : {}),
     ...(stockBacked ? { stockBacked } : {}),
-    ...Object.fromEntries(BACK_CONSTRUCTION_FIELDS.flatMap(field => validBackField(field, saved[field]) ? [[field, saved[field]]] : [])),
+    ...Object.fromEntries(MM_FIELDS.flatMap(field => validMmField(field, saved[field]) ? [[field, saved[field]]] : [])),
   };
 }
 

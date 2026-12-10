@@ -20,6 +20,7 @@ test('business defaults belong to workshop standards that apply to a new piece',
   assert.deepEqual(parameters.map(parameter => parameter.key), [
     'plinthHeight', 'plinthSetback', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness', 'drawerThickness',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
+    'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
   ]);
   const newPieces = FURNITURE.map(module => module.newDesign());
   for (const parameter of parameters) {

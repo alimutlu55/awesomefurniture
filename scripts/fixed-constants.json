@@ -138,6 +138,12 @@
     "BACK_CONSTRUCTION_MM": {
       "reason": "platform-proven-limit",
       "note": "The saved format's range for the back and setback parameters (their platform ranges)."
+    },
+    "FRONT_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "innerFrontGap"
+      },
+      "note": "The saved format's range for the inner front and handle height parameters (their platform ranges: innerFrontGap, innerFrontReveal, innerFrontSideGap, handleHeight)."
     }
   },
   "src/domain/make/make-fixing.ts": {
@@ -272,8 +278,10 @@
   },
   "src/domain/wardrobe/front-values.ts": {
     "FRONT_REVEAL_MM": {
-      "reason": "platform-proven-limit",
-      "note": "The saved format's range for the reveal round each front (frontReveal's platform range)."
+      "reason": {
+        "parameter": "frontReveal"
+      },
+      "note": "The frontReveal parameter's platform range: the saved format's reveal round each front."
     },
     "FRONT_THICKNESS_CM": {
       "reason": {

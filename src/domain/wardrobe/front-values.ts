@@ -84,22 +84,30 @@ export const frontRevealMmOf = (d: RevealDesign): number => savedFrontRevealMm(d
 export const frontRevealOf = (d: RevealDesign): number => frontRevealMmOf(d) / 10;
 
 /** Where a drawer's own front inside the carcass sits: `gap` its face behind the front edge, `reveal` between stacked
- * fronts, `side` each side. Centimetres. */
+ * fronts, `side` each side. */
 export interface InnerFrontFit { readonly gap: number; readonly reveal: number; readonly side: number }
-/** The piece's inner front fit: saved on its construction, else 3 mm, the hinge entry's reveal (3 mm) and 2 mm. Cm. */
-export function innerFrontFit(d: PanelStockDesign): InnerFrontFit {
+/** The piece's inner front fit in whole mm: saved on its construction, else 3 mm, the hinge entry's reveal (3 mm) and
+ * 2 mm. */
+export function innerFrontFitMm(d: PanelStockDesign): InnerFrontFit {
   const c = constructionOf(d);
   return {
-    gap: (c.innerFrontGapMm ?? INNER_FRONT_GAP_MM) / 10,
-    reveal: (c.innerFrontRevealMm ?? HINGE_REVEAL_MM) / 10,
-    side: (c.innerFrontSideGapMm ?? INNER_FRONT_SIDE_GAP_MM) / 10,
+    gap: c.innerFrontGapMm ?? INNER_FRONT_GAP_MM,
+    reveal: c.innerFrontRevealMm ?? HINGE_REVEAL_MM,
+    side: c.innerFrontSideGapMm ?? INNER_FRONT_SIDE_GAP_MM,
   };
 }
+/** The piece's inner front fit. Centimetres. */
+export function innerFrontFit(d: PanelStockDesign): InnerFrontFit {
+  const mm = innerFrontFitMm(d);
+  return { gap: mm.gap / 10, reveal: mm.reveal / 10, side: mm.side / 10 };
+}
 
-/** The door handle's height from the floor: saved on the piece's construction, else HANDLE_HEIGHT_MM. A kitchen unit
- * always takes HANDLE_HEIGHT_MM. Centimetres. */
-export const handleHeightOf = (d: PanelStockDesign): number =>
-  (isKitchen(d) ? HANDLE_HEIGHT_MM : constructionOf(d).handleHeightMm ?? HANDLE_HEIGHT_MM) / 10;
+/** The door handle's height from the floor in whole mm: saved on the piece's construction, else HANDLE_HEIGHT_MM. A
+ * kitchen unit always takes HANDLE_HEIGHT_MM. */
+export const handleHeightMmOf = (d: PanelStockDesign): number =>
+  isKitchen(d) ? HANDLE_HEIGHT_MM : constructionOf(d).handleHeightMm ?? HANDLE_HEIGHT_MM;
+/** The door handle's height from the floor. Centimetres. */
+export const handleHeightOf = (d: PanelStockDesign): number => handleHeightMmOf(d) / 10;
 
 /** The part an inner front is cut for: its own board thickness and its own finish, if any. */
 export interface InnerFrontItem { readonly thicknessMm?: number | undefined; readonly f?: LegacyFinish | null | undefined }
