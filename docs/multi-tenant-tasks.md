@@ -2830,10 +2830,10 @@ it fits or give their niche sizes.
 - Not here: cut-outs for sinks and hobs in the worktop (a known gap of the platform, `CLAUDE.md`).
 
 **Acceptance criteria.**
-- [ ] `minimal` offers no appliance and `kitchen-studio` a subset; a saved design with an appliance no longer offered
+- [x] `minimal` offers no appliance and `kitchen-studio` a subset; a saved design with an appliance no longer offered
       still opens.
-- [ ] A test-only appliance (a fitting with the `appliance` trait) joins the collection with no other code.
-- [ ] Every kitchen preset and golden design is unchanged.
+- [x] A test-only appliance (a fitting with the `appliance` trait) joins the collection with no other code.
+- [x] Every kitchen preset and golden design is unchanged.
 
 **Verify.** `fittings.test.ts`, `kitchen-registries.test.ts`.
 

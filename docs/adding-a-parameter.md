@@ -118,7 +118,7 @@ would add panels to every new unit. The legacy `endPanelThickness` controls both
 Ventilation width and height depend on the unit they fit into. `fridgeSplit` depends on the fitted fridge. B54 gives
 the business level to separate values that never add anything: `endPanelDefaultThickness` (how thick a panel is when it
 is added with no thickness of its own) and `ventGrilleWidth` / `ventGrilleHeight` (the size a grille takes when a person
-switches it on). B47 gives fridge dimensions to appliance models.
+switches it on). B57 gives fridge dimensions to appliance models.
 
 ## What follows from the entry
 

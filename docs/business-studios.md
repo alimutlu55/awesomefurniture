@@ -354,7 +354,7 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   generic `atMost` on a parameter: the profile refuses a lowest default or range minimum above its highest's. The wardrobe
   rules' `effectiveMin` and `effectiveMax`, Add item, the top-edge drag, the height field, kitchen fit, Sketch, the
   kitchen cover and the carcass refit read the piece's heights; the move and fit checks read only the lowest. Widths and
-  depths stay entry data, appliances and free space keep their entry heights (B47 for appliances), and Auto design plans
+  depths stay entry data, appliances and free space keep their entry heights (B57 for appliances), and Auto design plans
   on the entries' heights until B55. The joinery sample studio stamps wardrobe drawers at 18–25 cm and cutlery drawers at
   12–18 cm.
 - **Unit size limits (B15).** The narrowest and widest width, height and depth of each **size kind** are parameters
@@ -604,6 +604,16 @@ own kitchen unit types are B73.
 - **Known limits.** Auto design narrows by dropping plans: a need that no offered fitting holds still drives the search,
   so a business offering few fittings can get no plan (a 300 cm wardrobe with only rails, shelves and drawers); recorded
   for B55.
+- **Appliances (B47).** There is no `appliances` collection: a business's appliances are its offered fittings with the
+  `appliance` trait (sink, hob, oven, fridge, microwave, dishwasher, hood today), so one oven has one answer. A business
+  offers a subset with `fittings.retired` (`kitchen-studio` retires the microwave and dishwasher) or `fittings.allow`;
+  the presets that hold a retired one drop out (`kitchenPresetOffered`). A worktop fixture is offered only with its
+  appliance: a kitchen unit whose `fixture` is a fitting with the `appliance` trait (`unitAppliance`,
+  `kitchen/kitchen-design.ts`: `sink-top` and `hob-top`; the wall shelf is not one) is offered only when that fitting is,
+  passed to the leaf as `KitchenPresetChoices.appliance`, so the Sink or Hob card, its refusal and an own unit type based
+  on it follow. Add item's intent line names the worktop fittings the unit allows and the business offers ("a sink or
+  hob"; none, no clause). A saved design holding an appliance no longer offered opens, edits and duplicates with it.
+  Appliance models (makes, niche sizes, a fridge's dimensions) are B57.
 
 ## Own storage presets
 
