@@ -233,5 +233,8 @@ the owner in one line.
   doors Add item now hangs front-facing rails from 55 to about 65 cm deep (the check failed the side-facing ones). The
   planner still uses 6 cm and outer depth 55 (B17). Known gap: the B12 back and setback parameters do not re-face rails
   (recorded for B42). `isCabinetPiece` / `isKitchenCarcass` in `make/board-values.ts` are the shared predicates.
+- **B50 handoff written** (2026-12-10): 40 height parameters generated from the 20 fittings with a menu that are not
+  appliances, one `fittingHeightsMm` record on `Construction`, a generic `atMost` pair check, and the Add item / Sketch
+  clamp to the maximum. The B14 note's import cycle was type-only (corrected in the plan).
 - **Next, in the Overview order:** B50, B15 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

@@ -1260,11 +1260,10 @@ own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
 - Leaf readers: `wardrobe/interior-values.ts` (`railDropOf`, `minHangingDepthOf`, `railRadius` from the rail's model,
   `frontRailNeeds` from the rail entry's new `rules.frontFacingMm`, `railFacesFront`, `fittingDepthNeed`) and
   `kitchen/kitchen-shelves.ts` (`kitchenShelfFit`, `kitchenShelfSpan`). `railFacesFront` and `railFacing` live in the leaf.
-  This makes an import cycle (`interior-values` → `door-layout` → `front-styles` → … → `business-profile` → `parameters`
-  → `interior-parameters` → `interior-values`, and `interior-parameters` → `wardrobe-geometry.js` → … the same way), as
-  every parameter module already has on the base (`front-parameters` → `parameter-registry` → `piece-hardware` →
-  `front-styles` → … → `parameters`). It is safe: each of these modules loads first in a fresh process, and `PARAMETERS`
-  has its 28 entries. `active-catalog.ts` stays out of the Worker graph.
+  The chain `interior-values` → `door-layout` → `front-styles` → … → `parameters` is in the type graph only
+  (`front-styles.ts` imports `KnownItems` with `import type`, erased under `verbatimModuleSyntax`): nothing cycles
+  through `parameters.ts` at runtime (corrected by the orchestrator, 2026-12-10, from the B50 trace). Each of these
+  modules loads first in a fresh process with its 28 `PARAMETERS`. `active-catalog.ts` stays out of the Worker graph.
 - Gone: `RAIL_DROP`, `MIN_HANGING_DEPTH`, `RAIL_RADIUS` (carcass.ts), `CARGO_TIERS`, `TALL_CARGO_HEIGHT`, `KITCHEN_SHELF`;
   every `planned: "B14"` entry; `constant-uses.mjs` counts the planner's `RAIL_DROP` for B17. The 3D rail is 1.25 cm (was
   1.2, the entry's side clearance). The rules types moved to `hardware/hardware-rules.ts` (hardware-types.ts was at its
@@ -1287,34 +1286,48 @@ own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
 
 ### B50 Fitting size limits from the fitting entries
 
-**Size** M · **Depends on** B14
+**Size** M · **Depends on** B14 · **Handoff** [B50-fitting-size-limits.md](handoffs/B50-fitting-size-limits.md)
 
-**Do.** Each fitting kind's height limits (`min`, `max` in `wardrobe/fittings.ts`: 28 kinds, 12 wardrobe and 16
-kitchen) become parameters generated from the fitting entries, so a new fitting brings its parameters with it.
-- **Generated parameters.** Generate two per kind (`<kind>MinHeight`, `<kind>MaxHeight`; platform = the entry's
-  `[min, max]`, fallback the same, a `range` keeping min ≤ max). Save them as one record on `Construction` (for example
-  `fittingHeightsMm: { [kind]: { min, max } }`), not 56 flat fields.
-  - The keys stay literal types: a `<const K>` helper with `` `${key}MinHeight` `` keys type-checks into `ParameterKey`.
-  - The business profile and stamping already iterate `PARAMETERS`.
-  - The project codec's construction object is hand-listed and needs a generated sub-schema.
-  - `parameters.test.ts` lists keys verbatim and must generate them.
-- **Readers.** A leaf `fitting-size-values.ts` imports no registry (`parameters.ts` → `board-parameters` →
-  `panel-thickness` → `wardrobe-geometry.js` → `sizes.js` already; `board-values.ts` imports `fittings.ts`).
+**Do.** The heights a workshop chooses for each fitting kind (`min`, `max` in `wardrobe/fittings.ts`) become parameters
+generated from the fitting entries, so a new fitting brings its parameters with it.
+- **Which kinds** (decided by the orchestrator, 2026-12-10): every fitting with an Add item `menu` and without the
+  `appliance` trait, asked from the registry: 20 of the 28 kinds, 40 parameters. `void` is free space, not a workshop
+  choice; appliance heights come from the appliance model (B47). Both keep reading their entry.
+- **Generated parameters.** Two per kind (`<kind>MinHeight`, `<kind>MaxHeight`; whole mm, platform = the entry's
+  `[min, max]` × 10, step 5; fallback the entry's), registered last, min before max. Saved as one record on
+  `Construction` (`fittingHeightsMm: { [kind]: { min, max } }`, FITTINGS order). `appliesTo` is per product
+  (`isCabinetPiece` / `isKitchenCarcass`), never per kitchen unit, because a business default must apply to the
+  product's new piece. `assign` refuses a value that leaves an item of that kind in the piece outside the limits
+  (`does-not-fit`).
+  - The keys stay literal types (`defineParameter<const Key>` inside `flatMap` type-checks).
+  - The project codec gets a generated sub-schema with min ≤ max.
+  - `parameters.test.ts` and `business-profile.test.ts` generate the new keys. The B07 range table leaves them out
+    (about 500 rows of entry data); a new test checks them.
+- **Pair check** (decided by the orchestrator, 2026-12-10): a generic `atMost` field on `ParameterDefinition`; the
+  business profile refuses a min default or choice above its max.
+- **Readers.** A leaf `wardrobe/fitting-size-values.ts` imports only `fittings.ts` and `make-construction.ts`: nothing
+  on the path of `sizes.js` or `kitchen-fit.ts` may import `parameters.ts` (that would be the first runtime cycle
+  through the registry).
   - The rules gain `effectiveMax(k)`, and `effectiveMin` reads the leaf.
-  - The five raw `MODS[k].mx` readers take the design or rules: `item-resize.js:188`,
-    `mount-editor-bindings.js:174`, `inspector-presenter.js:380`, `item-commands.ts:253,342` and
-    `kitchen-fit-commands.ts:46,60`.
-  - So do the pure `kitchen/kitchen-fit.ts` functions.
-- **Scope.** Widths and depths stay as entry data (2–3 more per kind) unless a business case needs them; the planner's
-  `plannerLimits` is B17's. A renamed fitting key keeps `formerKeys` on its generated parameters (D10).
+  - The raw highest-height readers take the rules or the design: `item-resize.js:22,188`,
+    `mount-editor-bindings.js:174`, `inspector-presenter.js:380`, `item-commands.ts:253,342`,
+    `kitchen-fit-commands.ts:46` (`:60` is a width), the pure `kitchen/kitchen-fit.ts` functions, `createKitchenCover`
+    and `fitKitchenCarcassThickness`.
+  - **Bug:** Add item (`item-commands.ts:21,165,297`) and Sketch (`sketch-fittings.ts:108`) do not clamp a new
+    fitting's height to its maximum (drawer 15–20 gives 22). They clamp to `[effectiveMin, effectiveMax]`.
+  - The move and fit checks keep reading only the lowest height: a move never changes a height.
+- **Scope.** Widths and depths stay entry data. The planner (`plannerLimits`, `MODS` in `planner/`) is B17's. A renamed
+  fitting key keeps `formerKeys` on its generated parameters (D10): `FittingDef` gains `formerKeys`.
 
 **Acceptance criteria.**
-- [ ] `fittings.test.ts` checks every fitting's size parameters reach Add item, resize and the move and fit checks
-      (`movement.js`, `fit.js`); `clearances.js` reads no size limit today.
-- [ ] A business's narrower drawer heights are offered in Add item and resize, and kept by the move and fit checks.
-- [ ] Public app unchanged: golden, buildability, saved-file hash.
+- [ ] `fittings.test.ts` checks every height-set kind's saved limits reach Add item, resize and the move and fit checks
+      (`movement.js`, `fit.js`, the lowest height); `clearances.js` reads no size limit today.
+- [ ] A business's narrower drawer heights (joinery 18–25) are offered in Add item and resize, and kept by the move and
+      fit checks; Add item and Sketch never exceed the maximum.
+- [ ] Public app unchanged: golden, buildability, saved-file hash, the B07 table.
 
-**Verify.** `fittings.test.ts`, `technical-drawings.test.ts`, `tests/item-resize.test.cjs`, `tests/resize-target.test.cjs`.
+**Verify.** `fittings.test.ts`, `parameter-fitting-heights.test.ts`, `technical-drawings.test.ts`,
+`node --import tsx --test tests/item-resize.test.cjs tests/resize-target.test.cjs`.
 
 ### B15 Unit sizes, kitchen construction and size limits
 
@@ -1375,6 +1388,11 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
       minimum the editor reads through `WardrobePlanner.longMin` (`sizes.js:19`), so a piece with another
       `railDrop` is planned on 6 cm, and its rails face front by outer depth under 55 cm whatever the piece's
       `minHangingDepth` or doors (the editor's `railFacesFront` measures the clear depth, behind sliding tracks too). The two planners also disagree on the long-hang minimum (168 vs 175 cm).
+      Until then, Auto design also plans on each fitting's platform heights (B50 does not touch `plannerLimits` or the
+      `MODS` readers in `planner/`): it can propose a 15 cm drawer in a piece whose drawers are 18–25, and its
+      validate (`wardrobe-planner.js:137`) checks the platform maximum. The editor's long-hang minimum
+      (`max(long min, WardrobePlanner.longMin(longDrop))`, 168 cm at the default drop) can exceed a business's long
+      maximum, which leaves long hangs impossible to add; B17 moves that minimum onto the piece.
 - [ ] Ratchet zero for `PANEL`, `PLINTH`, `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`, and the planner's `RAIL_DROP`; no `planned:B17` entry is left.
       `PANEL` and `PLINTH` leave `wardrobe/catalog.js`.
 
