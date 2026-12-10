@@ -22,10 +22,12 @@ function signatureOf(source: CatalogSource): string {
     isProfileRecord(value) ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
 }
 
-export function installCatalog(source: CatalogSource): void {
+/** Installs the catalog and returns it: the same object `activeCatalog()` returns from now on (on the same source again,
+ * the one already installed), so a worker that installs keeps it and passes it on. */
+export function installCatalog(source: CatalogSource): Catalog {
   const signature = signatureOf(source);
   if (installed) {
-    if (signature === installed.signature) return;
+    if (signature === installed.signature) return installed.catalog;
     throw new Error(`A different catalog is already installed for ${installed.source.business}`);
   }
   const { business, profile, agreement, assets } = source;
@@ -36,6 +38,7 @@ export function installCatalog(source: CatalogSource): void {
   }
   installed = { source: structuredClone(source), catalog: resolved.catalog, signature };
   useInstalledItems(knownItems(resolved.catalog));
+  return resolved.catalog;
 }
 
 export function activeCatalog(): Catalog {
