@@ -1,23 +1,31 @@
-import { startingChanges, type FurnitureModule } from '../furniture/furniture-module';
+import { startingChanges, type FurnitureDesign, type FurnitureModule } from '../furniture/furniture-module';
 import { fittingProduct, MENU_KINDS } from './fittings';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from './cabinet-limits';
 import { resizeHeightMinimum } from './cabinet-size-limits';
 import { MAX_OUTER_HEIGHT } from './shape/wardrobe-shape';
-import { createInitialDesign } from './default-design';
-import { allowsPresetFitting, piecePreset } from '../furniture/piece-presets';
+import { createInitialDesign, createPresetDesign } from './default-design';
+import { allowsPresetFitting, PIECE_PRESET_IDS, piecePreset } from '../furniture/piece-presets';
 import { narrowSizes } from '../furniture/size-limit-values';
+import { lowestHeightOf, sizeKindOf } from '../furniture/size-kinds';
+
+/** A wardrobe's lowest height; a storage piece's is its kind's (a TV unit may go back down to 50 cm, B53). */
+function lowestHeight(design: FurnitureDesign): number {
+  const storage = design.piecePreset ? sizeKindOf(design) : undefined;
+  return storage ? lowestHeightOf(storage, design) : resizeHeightMinimum(design);
+}
 
 /** Wardrobes: one carcass divided into bays of rails, drawers and shelves, planned by Auto design. */
 export const WARDROBE_MODULE: FurnitureModule = {
   key: 'wardrobe', category: 'wardrobe', label: 'Wardrobe', noun: 'wardrobe', mark: 'W', addLabel: 'New wardrobe', autoDesign: true, wholeDoors: true, shaped: true, sketch: true,
-  sizes: design => narrowSizes(design, { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [resizeHeightMinimum(design), MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] }),
+  sizes: design => narrowSizes(design, { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [lowestHeight(design), MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] }),
   allows: (kind, design) => fittingProduct(kind) === 'wardrobe' && allowsPresetFitting(piecePreset(design.piecePreset), kind),
   fittingKinds: design => {
     const preset = piecePreset(design.piecePreset);
     return preset ? MENU_KINDS.filter(kind => allowsPresetFitting(preset, kind)) : MENU_KINDS;
   },
   newDesign: createInitialDesign,
-  newDesigns: () => [createInitialDesign()],
+  // A new wardrobe, then a new piece of each storage preset: each size kind's new piece (B53).
+  newDesigns: () => [createInitialDesign(), ...PIECE_PRESET_IDS.map(createPresetDesign)],
   duplicate: design => structuredClone(design),
   // A new wardrobe is empty: its starting size is only its size.
   startAt: (design, size) => {

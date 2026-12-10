@@ -38,8 +38,10 @@ test('parameters · the registry holds the thirty-two settings, the generated fi
   const heights = FITTING_HEIGHT_PARAMETERS.map(p => p.key), sizes = SIZE_LIMIT_PARAMETERS.map(p => p.key);
   const starting = STARTING_PARAMETERS.map(p => p.key);
   assert.equal(heights.length, 40);
-  assert.equal(sizes.length, 24);
-  assert.equal(starting.length, 23);
+  assert.equal(sizes.length, 48);
+  assert.equal(starting.length, 35);
+  // B53's storage kinds bring nine each: 155 in all.
+  assert.equal(PARAMETERS.length, 155);
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'endPanelDefaultThickness', 'frontThickness', 'worktopThickness', 'worktopOverhang', 'ventilationWidth', 'ventilationHeight',
     'ventGrilleWidth', 'ventGrilleHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',

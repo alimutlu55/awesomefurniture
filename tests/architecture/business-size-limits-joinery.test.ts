@@ -65,7 +65,7 @@ test('joinery · a new chest keeps today\'s limits', () => {
   const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'));
   assert.ok(chest);
   assert.equal(chest.state.piecePreset, 'chest');
-  // Made a chest before the stamp (B53), it is raised by joinery's 12 cm plinth like any new piece.
-  assert.equal(chest.state.h, 94);
+  // A chest starts at its own size kind's starting size (B53), which joinery's plinth does not raise.
+  assert.equal(chest.state.h, 90);
   assert.deepEqual(sizes(chest.state), { w: [20, 600], h: [60, 300], d: [15, 90] });
 });

@@ -12,7 +12,8 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { activeCatalog } from './active-catalog';
 import { COLLECTIONS } from './collections';
 import type { Catalog } from './resolve-catalog';
-import { presetStartingValues, startingElevation, type OwnStartingValues } from './starting-values';
+import { presetStartingValues, startingElevation, storageStartingValues, type OwnStartingValues } from './starting-values';
+import type { PiecePresetId } from '../furniture/piece-presets';
 import type { KitchenPreset } from '../kitchen/kitchen-design';
 
 interface SkippedDefault {
@@ -45,6 +46,12 @@ export function stampNewPiece(design: EditorDesign, catalog = activeCatalog(), o
  * stamp's `own`, so its own size wins over its unit's, and how high it hangs (cm). */
 export function kitchenUnitStart(preset: KitchenPreset, catalog = activeCatalog()) {
   return { own: presetStartingValues(preset, catalog.parameters), elevation: startingElevation(preset.unit, catalog.parameters) };
+}
+
+/** What a new storage piece of `preset` starts with under the catalog (B53): its starting size for the stamp's `own`, so
+ * it starts at its own size (the business's, else the preset's) whatever plinth the stamp gives it. */
+export function storagePieceStart(preset: PiecePresetId, catalog = activeCatalog()): OwnStartingValues {
+  return storageStartingValues(preset, catalog.parameters);
 }
 
 function applyDefaults(initial: EditorDesign, catalog: Catalog, own: OwnStartingValues, rejectedCarcass?: SkippedDefault): StampedPiece {

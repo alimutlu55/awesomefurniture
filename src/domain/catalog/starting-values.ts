@@ -4,11 +4,13 @@ import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
 import { elevationKeyOf, presetSizeKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
 import { createKitchenDesign, presetSize, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
+import type { PiecePresetId } from '../furniture/piece-presets';
+import { createPresetDesign } from '../wardrobe/default-design';
 import type { ResolvedParameters } from './parameters-section';
 
 /**
- * What a new kitchen unit starts at under a business (B51), for its creator (the kitchen command) and the catalog
- * checks. A preset's own size wins over its unit's starting size: the creator hands it to the stamp as the piece's own
+ * What a new kitchen unit (B51) or storage piece (B53) starts at under a business, for its creator (the kitchen command,
+ * `createEditorState`) and the catalog checks. A preset's own size wins over its unit's starting size: the creator hands it to the stamp as the piece's own
  * value for that starting-size parameter (`stampNewPiece`'s `own`). Reads the business's resolved parameters it is given,
  * never the registries' numbers retyped, and not the active catalog: the catalog checks read it while a catalog resolves
  * (the kitchen command asks `kitchenUnitStart` in stamp.ts, which reads the active catalog).
@@ -32,6 +34,19 @@ export function presetStartingValues(preset: KitchenPreset, parameters: Resolved
     const key = presetSizeKeyOf(preset, axis);
     if (!key || own[axis] === undefined) return [];
     return [[startingSizeKeyOf(kind.key, axis), parameters.get(key).defaultFor(furniture) ?? Math.round(own[axis] * 10)]];
+  }));
+}
+
+/** What a new storage piece of `preset` starts at (B53), for the stamp's `own`: on each axis its size kind's business
+ * starting size, else the preset's own size (mm). A storage piece's size is exact, as a kitchen preset's is: the stamp's
+ * plinth raises a piece, and its starting size, stamped after the plinth, brings it back to the size it starts at. */
+export function storageStartingValues(preset: PiecePresetId, parameters: ResolvedParameters): OwnStartingValues {
+  const kind = SIZE_KINDS.find(kind => kind.preset === preset);
+  if (!kind) return {};
+  const design = createPresetDesign(preset), furniture = furnitureModule(design).key;
+  return Object.fromEntries(SIZE_AXES.map(axis => {
+    const key = startingSizeKeyOf(kind.key, axis);
+    return [key, parameters.get(key).defaultFor(furniture) ?? Math.round(design[axis] * 10)];
   }));
 }
 

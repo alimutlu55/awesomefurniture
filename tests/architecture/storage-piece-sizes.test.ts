@@ -4,7 +4,16 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
 import { projectToScene, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { sceneToProject } from '../../src/application/projects/editor-mapper';
+import { PARAMETERS, param, type ParameterKey } from '../../src/domain/construction/parameters';
+import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESETS, presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
+import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
+import { constructionOf } from '../../src/domain/make/make-construction';
+import { createProject } from '../../src/domain/project/project';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 
 /** B53 in the public app: storage pieces (`PIECE_PRESETS`) made through the one creation path. */
 
@@ -54,5 +63,81 @@ for (const preset of PIECE_PRESETS) test(`storage pieces · a new ${preset.name}
     assert.ok(piece, creator);
     assert.deepEqual(piece, BEFORE_B53[preset.id], creator);
     assert.equal(piece.state.construction?.sizeLimitsMm, undefined, creator);
+  }
+});
+
+const sizes = (design: EditorDesign) => {
+  const { w, h, d } = furnitureModule(design).sizes(design);
+  return { w, h, d };
+};
+const scene = (piece: EditorCabinet) => ({ activeWardrobe: piece.id, nextWardrobeId: piece.id + 1, wardrobes: [piece] });
+
+test('storage pieces · a size kind each, generated from PIECE_PRESETS after the kitchen units', () => {
+  assert.deepEqual(SIZE_KINDS.slice(-4).map(kind => kind.key), ['chestPiece', 'sideboardPiece', 'tvUnitPiece', 'shoeCabinetPiece']);
+  assert.deepEqual(SIZE_KINDS.slice(-4).map(kind => kind.preset), PIECE_PRESETS.map(preset => preset.id));
+  assert.equal(sizeKindOf({ piecePreset: 'chest' })?.key, 'chestPiece');
+  assert.equal(sizeKindOf({ product: 'wardrobe', piecePreset: 'tv-unit' })?.key, 'tvUnitPiece');
+  assert.equal(sizeKindOf({ piecePreset: 'no-such-piece' }), undefined);
+  assert.equal(PARAMETERS.length, 155);
+});
+
+test('storage pieces · fallbacks: the preset\'s size, and the wardrobe\'s range from as low as the piece is made', () => {
+  const chest = createEditorState('chest'), tv = createEditorState('tv-unit');
+  assert.equal(param(chest, 'chestPieceDefaultWidth'), 800);
+  assert.equal(param(tv, 'tvUnitPieceDefaultHeight'), 500);
+  assert.equal(param(tv, 'tvUnitPieceMinHeight'), 500);
+  assert.equal(param(chest, 'chestPieceMinHeight'), 600);
+  assert.equal(param(chest, 'chestPieceMaxWidth'), 6000);
+});
+
+test('storage pieces · the kinds keep to themselves', () => {
+  const wardrobe = createEditorState(), chest = createEditorState('chest'), sideboard = createEditorState('sideboard');
+  const applies = (key: ParameterKey, design: EditorDesign) => PARAMETERS.find(entry => entry.key === key)!.appliesTo(design);
+  assert.equal(applies('wardrobeDefaultWidth', chest), false);
+  assert.equal(applies('wardrobeMaxWidth', chest), false);
+  assert.equal(applies('chestPieceDefaultWidth', chest), true);
+  assert.equal(applies('chestPieceDefaultWidth', wardrobe), false);
+  assert.equal(applies('chestPieceDefaultWidth', sideboard), false);
+  assert.equal(applies('chestPieceMaxWidth', sideboard), false);
+});
+
+test('storage pieces · a TV unit may be resized back down to 50 cm, the others keep 60 and a tall one 180', () => {
+  const heightAfter = (id: PiecePresetId, ...heights: number[]) => {
+    const room = startingScene(), commands = createSceneCommands(() => room);
+    const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(id))!;
+    return heights.map(h => { commands.setCabinetSize('h', h); return piece.state.h; });
+  };
+  assert.deepEqual(heightAfter('tv-unit', 55, 45), [55, 50], 'TV unit: 55, then held to its lowest');
+  assert.deepEqual(heightAfter('chest', 55), [60]);
+  assert.deepEqual(heightAfter('sideboard', 55), [60]);
+  const room = startingScene(), commands = createSceneCommands(() => room);
+  const shoes = commands.addCabinet(false, 'regular', undefined, presetChoice('shoe-cabinet'))!;
+  commands.setCabinetSize('h', 200);
+  assert.equal(shoes.state.h, 200);
+  assert.deepEqual(sizes(shoes.state).h, [180, 300]);
+});
+
+test('storage pieces · a wardrobe is unchanged', () => {
+  const wardrobe = createEditorState();
+  assert.equal(wardrobe.h, 230);
+  assert.equal(sizeKindOf(wardrobe)?.key, 'wardrobe');
+  assert.deepEqual(sizes(wardrobe), { w: [20, 600], h: [180, 300], d: [15, 90] });
+});
+
+test('storage pieces · a chest\'s own record survives save and load; a project from before B53 loads with the storage range', () => {
+  const chest = fromAddSheet('chest')!;
+  chest.state.construction = constructionOf({ construction: { sizeLimitsMm: { kind: 'chestPiece', w: { max: 1200 } } } });
+  const text = serializeProject(sceneToProject(createProject('p', 'Chest'), scene(chest)));
+  const loaded = projectToScene(deserializeProject(text))!.wardrobes[0]!.state;
+  assert.deepEqual(loaded.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
+  assert.deepEqual(sizes(loaded), { w: [20, 120], h: [60, 300], d: [15, 90] });
+  assert.equal(serializeProject(deserializeProject(text)), text);
+  // Saved before B53: a chest stamped with a wardrobe's record, or with none. Both take the platform's storage range.
+  for (const construction of [{ sizeLimitsMm: { kind: 'wardrobe', w: { min: 1000, max: 3000 } } }, undefined]) {
+    const old = fromAddSheet('chest')!;
+    if (construction) old.state.construction = constructionOf({ construction });
+    const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Old'), scene(old)))))!.wardrobes[0]!.state;
+    assert.deepEqual(back.construction?.sizeLimitsMm, construction?.sizeLimitsMm);
+    assert.deepEqual(sizes(back), { w: [20, 600], h: [60, 300], d: [15, 90] });
   }
 });

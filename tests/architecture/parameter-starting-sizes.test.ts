@@ -8,6 +8,7 @@ import { presetStartingSize, presetStartingValues, startingElevation } from '../
 import { defineParameter, type ParameterDefinition } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
 import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
+import { piecePreset } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
 import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
 import {
@@ -33,19 +34,23 @@ const shape = (p: typeof STARTING_PARAMETERS[number]) => ({
   read: p.readAtCreation ?? false,
 });
 
-test('starting sizes · twenty-three parameters: twelve starting sizes, ten preset sizes, one wall unit height', () => {
-  assert.equal(STARTING_PARAMETERS.length, 23);
+test('starting sizes · thirty-five parameters: twenty-four starting sizes, ten preset sizes, one wall unit height', () => {
+  assert.equal(STARTING_PARAMETERS.length, 35);
   const wardrobe = createInitialDesign();
-  // Starting sizes: from each size kind, its platform, today's new wardrobe or the unit's registry size.
+  // Starting sizes: from each size kind, its platform, today's new wardrobe, the unit's registry size or the storage
+  // preset's size (B53).
   assert.deepEqual(STARTING_SIZE_PARAMETERS.map(shape), SIZE_KINDS.flatMap(kind => AXES.map(([axis, word, label]) => ({
     key: `${kind.key}Default${word}`, label: `${kind.name}: default ${label}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10,
-    fallback: (kind.unit ? kitchenUnit(kind.unit)[axis] : wardrobe[axis]) * 10, read: false,
+    fallback: (kind.preset ? piecePreset(kind.preset)!.size[axis] : kind.unit ? kitchenUnit(kind.unit)[axis] : wardrobe[axis]) * 10, read: false,
   }))));
   assert.deepEqual(STARTING_SIZE_PARAMETERS.map(p => p.key), ['wardrobeDefaultWidth', 'wardrobeDefaultHeight', 'wardrobeDefaultDepth',
     'baseUnitDefaultWidth', 'baseUnitDefaultHeight', 'baseUnitDefaultDepth', 'upperUnitDefaultWidth', 'upperUnitDefaultHeight',
-    'upperUnitDefaultDepth', 'tallUnitDefaultWidth', 'tallUnitDefaultHeight', 'tallUnitDefaultDepth']);
+    'upperUnitDefaultDepth', 'tallUnitDefaultWidth', 'tallUnitDefaultHeight', 'tallUnitDefaultDepth',
+    'chestPieceDefaultWidth', 'chestPieceDefaultHeight', 'chestPieceDefaultDepth', 'sideboardPieceDefaultWidth',
+    'sideboardPieceDefaultHeight', 'sideboardPieceDefaultDepth', 'tvUnitPieceDefaultWidth', 'tvUnitPieceDefaultHeight',
+    'tvUnitPieceDefaultDepth', 'shoeCabinetPieceDefaultWidth', 'shoeCabinetPieceDefaultHeight', 'shoeCabinetPieceDefaultDepth']);
   assert.deepEqual(STARTING_SIZE_PARAMETERS.map(p => p.fallback(wardrobe)),
-    [2000, 2300, 600, 600, 860, 580, 600, 700, 350, 600, 2150, 580]);
+    [2000, 2300, 600, 600, 860, 580, 600, 700, 350, 600, 2150, 580, 800, 900, 450, 1800, 750, 450, 2000, 500, 400, 800, 1200, 350]);
   // Preset sizes: each axis a preset declares, on its unit's platform, its own size as the fallback.
   const sized = KITCHEN_PRESETS.flatMap(preset => 'size' in preset ? (['w', 'h'] as const).filter(axis => axis in preset.size).map(axis => {
     const kind = SIZE_KINDS.find(kind => kind.unit === preset.unit)!, own = (preset.size as { w?: number; h?: number })[axis]!;
@@ -70,11 +75,11 @@ test('starting sizes · twenty-three parameters: twelve starting sizes, ten pres
     assert.equal(typeof p.assign, p.readAtCreation ? 'undefined' : 'function', p.key);
   }
   // Registered after the fitting heights and before the size limits, which stay last.
-  assert.equal(PARAMETERS.length, 119);
+  assert.equal(PARAMETERS.length, 155);
   const keys = PARAMETERS.map(p => p.key), first = keys.indexOf(STARTING_PARAMETERS[0]!.key);
   assert.equal(keys[first - 1], FITTING_HEIGHT_PARAMETERS.at(-1)!.key);
-  assert.deepEqual(keys.slice(first, first + 23), STARTING_PARAMETERS.map(p => p.key));
-  assert.deepEqual(keys.slice(-24), SIZE_LIMIT_PARAMETERS.map(p => p.key));
+  assert.deepEqual(keys.slice(first, first + 35), STARTING_PARAMETERS.map(p => p.key));
+  assert.deepEqual(keys.slice(-48), SIZE_LIMIT_PARAMETERS.map(p => p.key));
   // Keys are literal types.
   assert.equal(parameter('liftPresetWidth').label, 'Lift-up wall cabinet: width');
   assert.equal(parameter('cargoTallPresetWidth').label, 'Tall cargo: width');

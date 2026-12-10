@@ -1,4 +1,4 @@
-import { stampNewPiece } from '../../domain/catalog/stamp';
+import { stampNewPiece, storagePieceStart } from '../../domain/catalog/stamp';
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import { installationKind } from '../../domain/kitchen/kitchen-units';
 import { isStockBacked } from '../../domain/make/board-values';
@@ -10,12 +10,12 @@ import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 
 const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: false };
 
-/** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself. */
+/** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself at its own starting size. */
 export function createEditorState(preset?: PiecePresetId): EditorState {
   const design = preset === undefined ? createInitialDesign()
     : createPresetDesign(preset);
   const fresh = { ...design, materials: defaultMaterials() };
-  return { ...stampNewPiece(fresh).design, ...initialSelection };
+  return { ...stampNewPiece(fresh, undefined, preset === undefined ? {} : storagePieceStart(preset)).design, ...initialSelection };
 }
 
 /** Reset design defaults inside the original cabinet envelope. A storage piece is stamped as itself. */

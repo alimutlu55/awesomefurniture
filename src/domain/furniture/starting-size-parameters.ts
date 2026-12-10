@@ -3,6 +3,7 @@ import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit, type KITCHEN_UNITS } from '../kitchen/kitchen-units';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { furnitureModule } from './furniture';
+import { piecePreset } from './piece-presets';
 import { camelCase, SIZE_AXES, SIZE_KINDS, sizeKindOf, type CamelCase, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
 
 /**
@@ -39,8 +40,9 @@ const elevationKey = (kind: SizeKind) => `${kind.key}Elevation` as ElevationKey;
 
 const platformOf = (kind: SizeKind, axis: SizeAxis) => ({ min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, step: 1 });
 const appliesToKind = (kind: SizeKind) => (design: ParameterDesign) => sizeKindOf(design)?.key === kind.key;
-/** The size a new piece of the kind has today, in cm: a new wardrobe's, else its unit's. */
-const registryStart = (kind: SizeKind, axis: SizeAxis) => kind.unit ? kitchenUnit(kind.unit)[axis] : createInitialDesign()[axis];
+/** The size a new piece of the kind has today, in cm: a storage piece's preset's, a kitchen unit's, else a new wardrobe's. */
+const registryStart = (kind: SizeKind, axis: SizeAxis) =>
+  kind.preset ? piecePreset(kind.preset)!.size[axis] : kind.unit ? kitchenUnit(kind.unit)[axis] : createInitialDesign()[axis];
 const kindOfUnit = (unit: string) => SIZE_KINDS.find(kind => kind.unit === unit);
 
 function startingSizeParameter<const Kind extends SizeKindKey, const Axis extends SizeAxis>(kind: SizeKind<Kind>, axis: Axis) {

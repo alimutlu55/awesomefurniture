@@ -36,16 +36,23 @@ const cabinetUnits = (KITCHEN_UNITS as readonly KitchenUnitDef[]).filter(unit =>
 const AXES = [['w', 'Width', 'narrowest width', 'widest width'], ['h', 'Height', 'lowest height', 'tallest height'],
   ['d', 'Depth', 'shallowest depth', 'deepest depth']] as const;
 
-test('size limits · twenty-four parameters, six per size kind, in kind, axis, side order', () => {
-  assert.deepEqual(SIZE_KINDS.map(kind => kind.key), ['wardrobe', ...cabinetUnits.map(unit => `${unit.key}Unit`)]);
-  assert.deepEqual(SIZE_KINDS.map(kind => kind.key), ['wardrobe', 'baseUnit', 'upperUnit', 'tallUnit']);
-  assert.deepEqual(SIZE_KINDS.map(kind => kind.name), ['Wardrobe', 'Base cabinet', 'Wall cabinet', 'Tall cabinet']);
+test('size limits · forty-eight parameters, six per size kind, in kind, axis, side order', () => {
+  const camel = (id: string) => id.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+  assert.deepEqual(SIZE_KINDS.map(kind => kind.key),
+    ['wardrobe', ...cabinetUnits.map(unit => `${unit.key}Unit`), ...PIECE_PRESETS.map(preset => `${camel(preset.id)}Piece`)]);
+  assert.deepEqual(SIZE_KINDS.map(kind => kind.key),
+    ['wardrobe', 'baseUnit', 'upperUnit', 'tallUnit', 'chestPiece', 'sideboardPiece', 'tvUnitPiece', 'shoeCabinetPiece']);
+  assert.deepEqual(SIZE_KINDS.map(kind => kind.name),
+    ['Wardrobe', 'Base cabinet', 'Wall cabinet', 'Tall cabinet', 'Chest of drawers', 'Sideboard', 'TV unit', 'Shoe cabinet']);
   // Platforms come from the registries: the wardrobe's constants (60: the lowest a resize allows) and each unit's sizes.
   assert.deepEqual(SIZE_KINDS[0]!.platform,
     { w: [MIN_WARDROBE_WIDTH, MAX_WARDROBE_WIDTH], h: [60, MAX_OUTER_HEIGHT], d: [MIN_CABINET_DEPTH, MAX_CABINET_DEPTH] });
   for (const unit of cabinetUnits) assert.deepEqual(SIZE_KINDS.find(kind => kind.unit === unit.key)!.platform, unit.sizes, unit.key);
+  // A storage piece's is the wardrobe's, from as low as it is made when that is under 60 (B53).
+  for (const preset of PIECE_PRESETS) assert.deepEqual(SIZE_KINDS.find(kind => kind.preset === preset.id)!.platform,
+    { ...SIZE_KINDS[0]!.platform, h: [Math.min(60, preset.size.h), MAX_OUTER_HEIGHT] }, preset.id);
 
-  assert.equal(SIZE_LIMIT_PARAMETERS.length, 24);
+  assert.equal(SIZE_LIMIT_PARAMETERS.length, 48);
   const expected = SIZE_KINDS.flatMap(kind => AXES.flatMap(([axis, word, low, high]) => [
     { key: `${kind.key}Min${word}`, label: `${kind.name}: ${low}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, atMost: `${kind.key}Max${word}` },
     { key: `${kind.key}Max${word}`, label: `${kind.name}: ${high}`, min: kind.platform[axis][0] * 10, max: kind.platform[axis][1] * 10, atMost: undefined },
@@ -61,7 +68,7 @@ test('size limits · twenty-four parameters, six per size kind, in kind, axis, s
   assert.equal(parameter('wardrobeMaxWidth').label, 'Wardrobe: widest width');
   assert.equal(parameter('baseUnitMinWidth').label, 'Base cabinet: narrowest width');
   // Registered last, after B50's fitting heights.
-  assert.deepEqual(PARAMETERS.slice(-24).map(p => p.key), SIZE_LIMIT_PARAMETERS.map(p => p.key));
+  assert.deepEqual(PARAMETERS.slice(-48).map(p => p.key), SIZE_LIMIT_PARAMETERS.map(p => p.key));
   // Keys are literal types: a size kind's key type-checks, a fixture's does not.
   const keys = sizeLimitKeys('baseUnit');
   const literal: 'baseUnitMinWidth' = keys.w.min;
@@ -78,15 +85,16 @@ test('size limits · a new cabinet unit in the registry brings six more', () => 
   assert.deepEqual(generated.map(p => [p.platform.min, p.platform.max]), [[600, 2400], [600, 2400], [700, 1000], [700, 1000], [600, 1200], [600, 1200]]);
 });
 
-test('size limits · each applies to its own kind only: no storage piece, filler, end panel, sink, hob or shelf', () => {
+test('size limits · each applies to its own kind only: a storage piece its own, no filler, end panel, sink, hob or shelf', () => {
   const wardrobe = createInitialDesign();
   const owners = (design: EditorDesign) => [...new Set(SIZE_LIMIT_PARAMETERS.filter(p => p.appliesTo(design)).map(p => p.key.replace(/(Min|Max).*$/, '')))];
   assert.deepEqual(owners(wardrobe), ['wardrobe']);
   for (const preset of PIECE_PRESETS) {
     const piece = { ...wardrobe, ...preset.size, piecePreset: preset.id } as EditorDesign;
-    assert.equal(sizeKindOf(piece), undefined, preset.id);
-    assert.deepEqual(owners(piece), [], preset.id);
+    assert.equal(sizeKindOf(piece)?.preset, preset.id, preset.id);
+    assert.deepEqual(owners(piece), [sizeKindOf(piece)!.key], preset.id);
   }
+  assert.equal(sizeKindOf({ ...wardrobe, piecePreset: 'no-such-piece' } as never), undefined, 'an unknown preset');
   for (const unit of KITCHEN_UNIT_KEYS) {
     const design = createKitchenDesign(unit);
     const kind = cabinetUnits.some(entry => entry.key === unit) ? [`${unit}Unit`] : [];
@@ -160,7 +168,8 @@ test('size limits · the leaf narrows, never widens, and ignores a record of ano
 test('size limits · a default for any new piece of the kind: a wall unit\'s limit takes defaults.kitchen', () => {
   const kitchen = FURNITURE.find(module => module.key === 'kitchen')!;
   assert.deepEqual(kitchen.newDesigns().map(design => design.unit), KITCHEN_UNIT_KEYS);
-  assert.deepEqual(FURNITURE.find(module => module.key === 'wardrobe')!.newDesigns().map(design => design.w), [createInitialDesign().w]);
+  assert.deepEqual(FURNITURE.find(module => module.key === 'wardrobe')!.newDesigns().map(design => [design.w, design.piecePreset]),
+    [[createInitialDesign().w, undefined], ...PIECE_PRESETS.map(preset => [preset.size.w, preset.id])]);
   assert.deepEqual(checkParameterChoice(parameter('upperUnitMaxWidth'), { defaults: { kitchen: 1200 } }), []);
   assert.deepEqual(checkParameterChoice(parameter('wardrobeMaxWidth'), { defaults: { kitchen: 3000 } }),
     [{ path: 'defaults.kitchen', message: 'this parameter does not apply to this kind' }]);

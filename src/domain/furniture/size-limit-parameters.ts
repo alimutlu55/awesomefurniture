@@ -1,7 +1,6 @@
 import { defineParameter, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
 import { constructionOf, type Construction, type SizeLimitsMm } from '../make/make-construction';
-import { resizeHeightMinimum } from '../wardrobe/cabinet-size-limits';
-import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
+import { lowestHeightOf, SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
 import { savedSizeLimitMm } from './size-limit-values';
 
 /**
@@ -27,10 +26,10 @@ type SizeLimitKey<Kind extends SizeKindKey, Side extends SizeSide, Axis extends 
 const keyOf = <Kind extends SizeKindKey, Side extends SizeSide, Axis extends SizeAxis>(kind: Kind, side: Side, axis: Axis) =>
   `${kind}${SIDE_KEY[side]}${AXIS_KEY[axis]}` as SizeLimitKey<Kind, Side, Axis>;
 
-/** The piece's limit on one side in mm when it saves none: the platform's end (a wardrobe's lowest height is the one its
- * resize allows, 180 cm, or 60 once it is short or shaped). */
+/** The piece's limit on one side in mm when it saves none: the platform's end (a wardrobe's or storage piece's lowest
+ * height is the one its resize allows: 180 cm, or 60 once it is short or shaped, or a storage piece's own lower start). */
 function fallbackMm(kind: SizeKind, axis: SizeAxis, side: SizeSide, design: ParameterDesign): number {
-  if (kind.key === 'wardrobe' && axis === 'h' && side === 'min') return resizeHeightMinimum(design) * 10;
+  if ((kind.key === 'wardrobe' || kind.preset) && axis === 'h' && side === 'min') return lowestHeightOf(kind, design) * 10;
   return kind.platform[axis][side === 'min' ? 0 : 1] * 10;
 }
 const limitMm = (kind: SizeKind, axis: SizeAxis, side: SizeSide, design: ParameterDesign) =>
