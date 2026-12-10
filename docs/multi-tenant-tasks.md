@@ -322,7 +322,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B73 | Own kitchen unit types | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B74 | Own presets carry a layout | 3 | B63 | M | In progress (worker `session_01AfDXVjTekVqQe8XxYDSTB8`) |
+| B74 | Own presets carry a layout | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B75 | Own presets in Sketch | 3 | B63, B74 | S | Handoff ready |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
@@ -2806,7 +2806,7 @@ kitchen-studio gains Base 45 (B45).
   otherwise), and stamped (D3). Retirement compares it as data (B71).
 
 **Acceptance criteria.**
-- [ ] `joinery`'s Oak chest with a layout of four drawers opens with them, passes the live check, and a layout that does
+- [x] `joinery`'s Oak chest with a layout of four drawers opens with them, passes the live check, and a layout that does
       not fit is refused by path.
 
 **Verify.** The sketch rule tests, the profile codec tests, a joinery fixture test, golden.
@@ -2816,6 +2816,16 @@ kitchen-studio gains Base 45 (B45).
 (the profile codec maps it to `z.unknown()`; a test holds it to the spec's `sketchNodeSchema`); the own preset gains
 `layout`, `frontStyle` and `handle`; the fit is checked by path at profile time; the layout is applied once in
 `createEditorState`, after the stamp.
+
+**As built** (PR #85, `3440e47e`, two review rounds): `sketchNodeShapeProblems` (`domain/sketch/sketch-shape.ts`) is
+the `sketch` field kind's check, held to the spec's `sketchNodeSchema` by `sketch-shape.test.ts`. One rule builds and
+checks a layout, `presetLayoutDesign` (`domain/furniture/preset-layout.ts`): it builds the sketch
+`{ w, h, d of the base, root: layout }` through `sketchToDesign`. The item check runs it at the base preset's size; the
+catalog check `ownStoragePresetsOpenWithOffered` runs it on a new piece as the business stamps it (starting size, boards,
+plinth; `applyDefaults` moved to `catalog/stamp-defaults.ts`, taking `StampCatalog`) with the offered fittings
+(`fittingLimitOf`, shared with `furnitureOffer`), and refuses a front style or handle the business does not offer.
+`createEditorState` applies layout, front style (`withFrontStyle`) and handle (`withHandle`) through `withPresetLayout`;
+reset lays the layout out again at the size kept, or is refused with the reason.
 
 ### B75 Own presets in Sketch
 

@@ -131,9 +131,10 @@ chest's. The WeakMap cache stays as it is.
   - `sketch`: at `startOf(id)`, with a root that is the preset's `layout` (B74) if it has one, else its base preset's
     `STORAGE_LAYOUTS` entry drawn at that size.
   An own preset with neither gets no template.
-- Build the own layout's sketch with the same function B74 uses to check and apply it (find it in B74's code; if B74
-  built it inline in two places, make it one function in `domain/sketch/` and use it in all three). Never build a
-  layout's sketch a second way.
+- Build the own layout's sketch the way B74 does. B74 builds it inline in `presetLayoutDesign`
+  (`domain/furniture/preset-layout.ts`) as `{ version: SKETCH_VERSION, w: base.w, h: base.h, d: base.d, root: layout }`.
+  Move that into one exported function in `preset-layout.ts` (for example `presetLayoutSketch(layout, size)`), as a move
+  commit of its own, and use it in both places. Never build a layout's sketch a second way.
 - `offeredSketchTemplates`: a template whose preset is an own preset is offered when `offersPreset(id)` holds and its
   kind and fittings are offered. `offersSketchTemplate` narrows only the platform's templates. The reason: the
   `sketch-templates` collection lists platform ids only, and a business that offers its own preset means it to be
