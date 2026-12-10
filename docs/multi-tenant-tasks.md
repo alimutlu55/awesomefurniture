@@ -314,7 +314,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
-| B63 | Own storage presets | 3 | B23 | M | — |
+| B63 | Own storage presets | 3 | B23 | M | In progress (worker `session_01AfDXVjf3bvs74GSgixYJMp`) |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | In progress (worker `session_01AfDXVjrDK12MJufRKUoBjE`) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
