@@ -50,12 +50,17 @@ export function parameterLimits(catalog: { readonly parameters: ResolvedParamete
     studio,
     limitFor,
     refusal(key: string, design: ParameterDesign, value: number): LimitRefusal | undefined {
-      const { parameter } = catalog.parameters.get(key), { unit, label } = parameter;
+      const { parameter, limit: chosen } = catalog.parameters.get(key), { unit, label } = parameter;
       // First the piece: a value it cannot be built with keeps today's message, whatever the business allows.
       const piece = rangeForParameter(parameter, design);
       if (piece.min > piece.max) return nothingBuildable(piece.limitedBy);
       const limit = limitFor(key, design), ends = limitEnds(limit);
-      if (ends.min > ends.max) return nothingBuildable(limit.limitedBy);
+      if (ends.min > ends.max) {
+        // The piece takes other values: it is the business's own limit that leaves none of them.
+        const names = [limit.limitedBy?.min, limit.limitedBy?.max].filter(Boolean).join(' and ');
+        return { reason: 'not-offered', message: `${studio}: ${label} is ${limitText(chosen, unit)} here, and this piece cannot be built with any of it`
+          + (names ? ` (${names})` : '') + '.' };
+      }
       if (!(value >= piece.min - TOLERANCE && value <= piece.max + TOLERANCE)) {
         const limitedBy = value < piece.min ? piece.limitedBy?.min : piece.limitedBy?.max;
         return {

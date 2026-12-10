@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ZodError } from 'zod';
 import { checkParameterChoice } from '../../src/domain/catalog/business-profile';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { allows, limitText, limitValues, type ParameterLimit } from '../../src/domain/construction/parameter-limit';
 import { parameter } from '../../src/domain/construction/parameters';
+import { parameterDesigns } from '../fixtures/parameter-designs';
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 /** B69: a business's limit on a setting is a range or a list; the profile check refuses a bad list at its path. */
@@ -90,4 +92,22 @@ test('a listed board stock must be one an offered material comes in for its zone
     ['parameters.frontThickness.values[1]: 25 mm is not a stock any offered material comes in for fronts']);
   // A range is not checked: its stock is chosen when it is read.
   assert.deepEqual(problemsOf({ carcassThickness: { min: 18, max: 25 } }), []);
+});
+
+test('a list that is not a list is refused at its path, with defaults, and nothing throws', () => {
+  const problems = problemsOf({ frontReveal: { values: 5, defaults: { wardrobe: 2 } } });
+  assert.ok(problems.some(problem => problem.startsWith('parameters.frontReveal.values: ')), problems.join('; '));
+});
+
+test('a limit that leaves a buildable piece no value is the studio\'s refusal, naming the hardware', () => {
+  const result = resolveCatalog({ schemaVersion: 1, studio: { name: 'Thick Fronts' },
+    parameters: { frontThickness: { min: 2.4, max: 2.6, defaults: { wardrobe: 2.4, kitchen: 2.4 } } } } as never, { business: 'thick' });
+  assert.ok(result.ok, result.ok ? '' : result.problems.map(p => `${p.path}: ${p.message}`).join('; '));
+  // The fridge preset's appliance kit holds fronts up to 2.2 cm: none of 2.4–2.6, though the piece takes 1.6–2.2.
+  const fridge = parameterDesigns()['kitchen-preset:fridge']!;
+  const limits = catalogPort(result.catalog).limits;
+  assert.deepEqual(limits.refusal('frontThickness', fridge, 2), {
+    reason: 'not-offered',
+    message: 'Thick Fronts: Front thickness is 2.4–2.6 cm here, and this piece cannot be built with any of it (applianceKit).',
+  });
 });
