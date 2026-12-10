@@ -8,13 +8,13 @@
   "src/domain/hardware/fit-time.ts": {
     "BOARD_MINUTES": {
       "reason": {
-        "planned": "B26"
+        "planned": "B58"
       },
       "note": "Generic board handling labour estimate should follow the assembly method."
     },
     "FIT_MINUTES": {
       "reason": {
-        "planned": "B26"
+        "planned": "B58"
       },
       "note": "Generic fitting labour estimates should follow the selected method and hardware."
     }
@@ -65,13 +65,13 @@
   "src/domain/make/bore-clearance.ts": {
     "MIN_BETWEEN_ENDS": {
       "reason": {
-        "planned": "B26"
+        "planned": "B58"
       },
       "note": "Minimum board remaining between opposing bore ends belongs with the joint rule."
     },
     "MIN_WALL": {
       "reason": {
-        "planned": "B26"
+        "planned": "B58"
       },
       "note": "Minimum board remaining around a bore belongs with the joint and its drilling rule."
     }
@@ -147,19 +147,19 @@
   "src/domain/make/make-fixings.ts": {
     "FLANGE": {
       "reason": {
-        "planned": "B26"
+        "planned": "B58"
       },
       "note": "Fastener flange allowance belongs with the joint or fixing rule."
     },
     "MIN_COVER": {
       "reason": {
-        "planned": "B26"
+        "planned": "B58"
       },
       "note": "Minimum board cover belongs to the fixing rule."
     },
     "MIN_THREAD": {
       "reason": {
-        "planned": "B26"
+        "planned": "B58"
       },
       "note": "Minimum thread engagement belongs to the fixing rule."
     }

@@ -38,6 +38,17 @@ a business's own kitchen clearance standard in the drawings (today NKBA or a 900
 translations of a business's own item names (they show as the business enters them, in every language; the
 platform's own names stay translated). Each can be planned separately when a business asks for it.
 
+## First customer (the current milestone)
+
+Decided by the owner on 2026-12-10 (relayed from the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`,
+applied by the orchestrator). The work now aims to win the current customer: a personalised studio with its
+construction details, materials and accessories, where its clients design kitchens, laundry rooms and dressings.
+**Everything is still built generically.** The customer appears only as data: its profile, its assets and B00's
+`real-*.json` fixture, never in code. The milestone's tasks and their order are in "Order of work" under the Overview.
+A task marked **Conditional (after the call)** starts only when the owner says so after B00's call with the customer;
+a task marked **Deferred** waits for a later milestone. Splits keep the original id for the part in the milestone; each
+part left for later takes the next free id.
+
 ---
 
 ## How everything becomes configurable
@@ -53,7 +64,7 @@ installed catalog, saved in the business profile, edited by a generated admin fo
 | A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check... | **Feature registry** | Turns each one on for its clients, its own staff, or both, within what its agreement includes | B45, B38 |
 | Who the studio is: name, logo, accent colour, default length unit and language | **Profile `studio` section** | Fills it in | B03, B35 |
 
-The **admin** (B42) draws its forms and its spreadsheet import from these registries, and **certification** (B32) runs
+The **admin** (B42) draws its forms and its spreadsheet import from these registries, and **certification** (B59) runs
 their combinations, so a parameter, collection or method added later appears in both with no admin or certification
 code.
 
@@ -159,7 +170,7 @@ drawings, `credit-catalog.ts:42`); nothing switches a feature per business. So:
   furniture kinds it applies to (still asked from the module, as today), whether it costs the platform money per use,
   and its default for a new business;
 - a feature is on for a piece only when all three layers allow it: the **platform** (it exists and applies to this
-  kind), the business's **agreement** (set by the operator, never by the business; B39) and the business's **choice**;
+  kind), the business's **agreement** (set by the operator, never by the business; B62) and the business's **choice**;
 - the choice is per **audience**: the business's clients, its own signed-in staff, or both. A workshop can design with
   Make and drawings in-house while its clients only design;
 - every surface asks the registry and nothing else: toolbar actions, menus, panels (not mounted when off), keyboard
@@ -179,7 +190,7 @@ business paying, an allowance) are not planned; when one is, it is another featu
 (decided 2026-12-08). A design is only ever opened under the business it was made with: B38 stores `business_id` on
 each design, lists only that business's designs on its host, keeps browser drafts per business and opens a shared link
 on its own host only. So no task handles one business's design under another's catalog, and a design file records no
-catalog. The database enforces it (B37, `business_isolation.sql`).
+catalog. The database enforces it (B37 for designs; B60 and `business_isolation.sql` for a business's own rows).
 
 ---
 
@@ -229,6 +240,14 @@ catalog. The database enforces it (B37, `business_isolation.sql`).
     frameworks, or extends one of them in one general place the next tasks reuse. No one-off path for one library. Before
     a task starts, the reviewer checks that what it depends on is really in the code and that its plan text is still true
     (`docs/handoffs/ORCHESTRATOR.md`).
+15. **Definition of done** (decided by the owner for the First customer milestone, 2026-12-10). A task is done only when:
+    - it is registry-first, with no branch on a business or a kind;
+    - every entry it adds is admin-ready: label, unit, help, group, own-item fields and slots where they apply;
+    - a test-only entry goes through every consumer;
+    - its tests run on the `joinery`, `kitchen-studio` and `minimal` fixtures, and the customer appears only as data
+      (profile, assets, a `real-*.json` fixture from B00);
+    - B06's guards and the ratchets are green, and the public app is unchanged;
+    - any split follows a framework seam (a registry, a family, a port), not a file boundary.
 
 **Defaults.** A business's studio lives at `<business>.<BUSINESS_BASE_DOMAIN>` (a Worker variable). Its clients are
 guests by default, as on FurniDraw today. One sign-in system for everyone; a business's staff are its members.
@@ -236,7 +255,7 @@ guests by default, as on FurniDraw today. One sign-in system for everyone; a bus
 **Fixtures** in `tests/fixtures/businesses/`, used by automated tests throughout. The sample profiles exercise each
 framework with values other than the public app’s. B00 adds real workshop examples when it resumes. The table is the
 target: **each value is added by the task that registers what it sets** (B45 adds the feature switches, B08 the 19 mm
-stock, B26 the dowels, and so on). What each fixture holds today is in its README.
+stock, B58 the dowels, and so on). What each fixture holds today is in its README.
 
 | Fixture | What it exercises |
 |---|---|
@@ -251,7 +270,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 
 | ID | Task | Part | Depends on | Size | Status |
 |---|---|---|---|---|---|
-| B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | Deferred. Handoff ready for later. |
+| B00 | Real construction sheets from businesses | 0 Discovery | — | S (human-led) | First customer: the owner's call and intake with the customer. Human-led; no worker runs it. |
 | B01 | Parameter registry and piece construction | 1 Frameworks | — | M | Done (in `feature/business-studios`, 2026-12-07) |
 | B02 | Collection registry | 1 | B01 | M | Done (in `feature/business-studios`, 2026-12-07) |
 | B03 | Business profile generated from the registries | 1 | B01, B02 | M | Done (in `feature/business-studios`, 2026-12-07) |
@@ -275,40 +294,49 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B54 | Kitchen end panel thickness and vent grille | 2 | B52 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B53 | Storage piece sizes and limits | 2 | B51 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B16 | Stock sheet | 2 | B06 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B17 | Auto design reads the piece's carcass: board thickness and base | 2 | B09, B11 | M | — |
-| B55 | Auto design reads the piece's interior | 2 | B17, B12, B14, B50 | M | — |
+| B17 | Auto design reads the piece's carcass: board thickness and base | 2 | B09, B11 | M | In progress (worker `session_01AfDXVjtTzSpBk9mMyfjTfo`) |
+| B55 | Auto design reads the piece's interior | 2 | B17, B12, B14, B50 | M | Conditional (after the call) |
+| B56 | Registry finish-off: parameter groups, unique labels, values in the studio's unit | 2 | B16 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
-| B22 | Supplier libraries | 3 | B19, B21 | M | — |
-| B23 | Interior fittings, unit types and presets | 3 | B18 | L | — |
-| B24 | Furniture kinds and categories | 3 | B23 | S | — |
-| B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | — |
-| B47 | Appliances and their models | 3 | B23 | M | — |
-| B26 | Method registry kit and joint methods: domain | 4 Construction methods | B06 | L | — |
-| B27 | Joint methods: editor and 3D | 4 | B26 | M | — |
-| B28 | Base methods: plinth, legs | 4 | B11, B27, B48 | M | — |
-| B29 | Edge banding | 4 | B19, B27 | M | — |
-| B30 | Drawer systems | 4 | B21, B27 | L | — |
-| B31 | Carcass layout and drilling line | 4 | B27 | M | — |
-| B32 | Certification, and the live check reads the piece | 4 | B17, B55, B19–B24, B28–B31, B48 | M | — |
-| B33 | Laundry rooms and dressings | 5 Kitchen, laundry, dressing | B32, B47 | L | — |
+| B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
+| B23 | Interior fittings, unit types and presets | 3 | B18, B24 | L | — |
+| B24 | Furniture kinds and categories | 3 | B18 | S | — |
+| B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
+| B47 | Appliances collection | 3 | B23 | M | — |
+| B57 | Appliance models | 3 | B47 | M | Deferred |
+| B26 | Method registry kit | 4 Construction methods | B06 | M | — |
+| B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
+| B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
+| B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | M | — |
+| B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
+| B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
+| B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
+| B32 | The live check reads the piece | 4 | B26, B28, B48 | M | — |
+| B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B29–B31, B48, B58 | M | Deferred |
+| B33 | Laundry rooms and dressings | 5 Kitchen, laundry, dressing | B23, B24, B47 | L | — |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
-| B37 | Database: businesses, addresses, members, profiles | 6 | B32 | M | — |
-| B38 | Directory from the database; designs and features belong to their business | 6 | B35, B37, B45 | L | — |
+| B37 | Database: businesses and each design's business | 6 | B35 | M | — |
+| B38 | Designs and features belong to their business | 6 | B35, B37, B45 | L | — |
+| B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
+| B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
 | B46 | ~~The server enforces features per business~~ | 6 | — | — | Merged into B38 |
-| B39 | Operator and business admin: businesses, sign-in, members | 7 Self-service | B38 | L | — |
+| B39 | Staff sign-in | 7 Self-service | B38, B60 | M | Conditional (after the call) |
+| B62 | Operator page and business admin shell | 7 | B39, B61 | L | Deferred |
 | B40 | ~~Business admin: sign-in and members~~ | 7 | — | — | Merged into B39 |
-| B41 | Drafts: preview, certify, publish, roll back | 7 | B39 | M | — |
-| B42 | Admin generated from the registries | 7 | B41, B25 | L | — |
-| B43 | Pictures and textures | 7 | B41 | M | — |
-| B44 | Acceptance: two businesses side by side | 8 | all | M | — |
+| B41 | Drafts: preview, certify, publish, roll back | 7 | B59, B62 | M | Deferred |
+| B42 | Admin generated from the registries | 7 | B41, B25 | L | Deferred |
+| B43 | Pictures and textures | 7 | B41 | M | Deferred |
+| B44 | Acceptance: two businesses side by side | 8 | all | M | Deferred |
 
 **Milestones.**
+- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B47, B33, B20, B48, B26,
+  B28, B32, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -319,15 +347,14 @@ Parts 2, 3 and 4 can run in parallel after M1, as their dependencies allow. Task
 takes the next free number and is listed in the part where it belongs; a task merged into another keeps its row, struck
 through, pointing at the task that now holds it.
 
-**Order of work** (one task at a time; each line starts only when its *Depends on* is done):
-1. **B45** establishes the feature registry.
-2. **Pilot code:** B18 → B19 → B21 → B35. Workshop validation in B00 is deferred.
-3. **Dimensions:** Start B08 → B09 using sample studios. Then B11, B12, B13, B14, B15, B16 in any order (B49 after
-   B13, B50 after B14, B51 after B15, B53 after B51, B52 any time, B54 after B52), followed by B17, then B55.
-4. **Lists:** B20, B23 → B24, B47, B22, B25.
-5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
-6. **Rooms:** B33.
-7. **Self-service:** B37 → B38 → B39 → B41 → B42, B43 → B44.
+**Order of work** (decided by the owner for the First customer milestone, 2026-12-10). One task at a time; each starts only when its *Depends on* is done. The
+loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b).
+1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
+   B56 → B24 → B23 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B37 → B38. Then the pilot with the customer.
+2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
+3. **Deferred:** B22, B57, B59, B60, B61, B62, B41, B42, B43, B44.
+
+Done before this order: B45; the pilot code B18 → B19 → B21 → B35; the dimensions B08–B16 and B49–B54.
 
 ---
 
@@ -339,8 +366,9 @@ through, pointing at the task that now holds it.
 
 **Handoff** [B00 real construction sheets](handoffs/B00-real-construction-sheets.md).
 
-B00 is deferred until the owner resumes workshop validation. B08 proceeds with automated tests using
-sample studios. Real workshop examples can be added to the fixtures when B00 resumes.
+B00 is the first task of the First customer milestone (decided by the owner for the First customer milestone, 2026-12-10): the owner's call and intake with the
+customer. It is human-led; no worker runs it. The agent part (the `real-*.json` fixture and the gap list) follows the
+intake. Its answers decide whether the Conditional tasks start.
 
 **Goal.** Test every framework against what real businesses build, not against guesses.
 
@@ -659,7 +687,7 @@ The list scan covers registry-derived enums, literal unions, literal format disc
 The provisional migration assignments are `HANDLE_HEIGHT_MM` to B13 (full-height front hardware; it is in fact the
 door handle's height from the floor, and moved to B49 when B13 was split),
 `DEFAULT_BOX` to B55 (planner input; B17 was split, 2026-12-10), `FIT_MINUTES` and
-`BOARD_MINUTES` to B26 (labour estimates), and `STAND_UP_CLEARANCE` to B31 (carcass assembly).
+`BOARD_MINUTES` to B58 (labour estimates), and `STAND_UP_CLEARANCE` to B31 (carcass assembly).
 Each fixed constant and platform list has an individual explanation in the classification files.
 
 **Do.** Extend `scripts/check-architecture.mjs` and `scripts/check-boundaries.mjs`, and add
@@ -987,7 +1015,7 @@ The run-wide edit stays a command writing every unit of the run (D1).
 - `backThickness` (today `BACK_PANEL`): the backing material's stock (D4), through a new `'back'` board-stock role and
   `resolveBoardStock` in the `'backing'` zone. It declares `boards: ['back']`.
 - `backGrooveLip` (today `BACK_REAR_LIP`): it applies to every carcass piece and takes effect when the back is grooved.
-  B26 moves it into the grooved method, keeping the key.
+  B58 moves it into the grooved method, keeping the key.
 - `partitionSetback` (today `PARTITION_SETBACK`): the base board, and partitions where no hinged or glass door bears on
   them.
 - `fittingSetback` (today `FITTING_SETBACK`): wardrobes and storage pieces. Kitchen shelves stay on `KITCHEN_SHELF`
@@ -1034,8 +1062,8 @@ apply to such a piece); otherwise 6 mm.
   still reads 1.9 cm for a 19 mm file) and `pieceConstruction` has no `backThickness`. `baseDepthOf` is the base's
   envelope from the back's thickness, as `cabinetBoards` cuts it; Make's `backBoards` runs it to z 0 under a grooved back.
 - Deviations from the handoff:
-  - `BACK_JOINERY` (the groove's 6 mm engagement) is module-private in `back-construction.ts`, not `planned:B26`: the
-    configurability guard refuses a new planned constant. B26 takes it from there.
+  - `BACK_JOINERY` (the groove's 6 mm engagement) is module-private in `back-construction.ts`, not `planned:B58`: the
+    configurability guard refuses a new planned constant. B58 takes it from there.
   - A legacy whole-piece piece that chooses a backing finish of another thickness keeps today's behaviour, not refused
     (its back follows the carcass until it is made stock-backed), so the public app does not change.
   - The 3D badge minimums (`minFittingDepth`) read the rendered piece rather than the defaults.
@@ -1796,6 +1824,8 @@ more than one PR's worth, and the carcass half also fixes B11's raised-plinth ov
 
 ### B55 Auto design reads the piece's interior
 
+**Conditional (after the call)** (decided by the owner for the First customer milestone, 2026-12-10).
+
 **Size** M · **Depends on** B17, B12, B14, B50 · **Run** `npm run check`
 
 **Do.** Both planners take the piece's interior values from the planner configuration, as B17 does for the carcass:
@@ -1840,6 +1870,38 @@ more than one PR's worth, and the carcass half also fixes B11's raised-plinth ov
 
 ---
 
+### B56 Registry finish-off: parameter groups, unique labels, values in the studio's unit
+
+**Size** M · **Depends on** B16 (decided by the owner for the First customer milestone, 2026-12-10)
+
+**Goal.** Every parameter is ready for a business to fill in and for the admin (B42): it sits in a real group, has a
+label no other parameter uses, and shows in the studio's length unit.
+
+**Do.**
+- **Groups.** Today `ParameterDefinition.group` is `'kitchen' | 'boards'` (`construction/parameter-types.ts:45`): of 159
+  parameters, 144 are `boards` and 15 `kitchen`. Make the groups a registry (key, label, order, help) that follows what
+  a woodwork company sets: carcass, backs, base, fronts, interior, fitting sizes, unit sizes and starting sizes, kitchen
+  worktop and panels, stock sheet (the worker settles the names from the entries). Each parameter names one group; the
+  generated ones (B50, B15, B51, B53) take theirs from their generator. Readers of `.group`
+  (`kitchen-construction-fields.ts` and the others) ask the registry, never a list.
+- **Unique labels.** No two parameters share a label. Today `carcassThickness` and `shelfThickness` are both "Panel
+  thickness". A registry test fails on a repeated label and names both keys.
+- **Admin-ready entries.** A test walks every parameter: label, unit, help and group are present. Add the missing help.
+  A test-only parameter reaches every consumer (stamp, profile codec, editor field where it has one) with no other code.
+- **Values in the studio's length unit.** The profile's `studio.lengthUnit` (`LENGTH_UNITS`: mm, cm, in) sets how a
+  parameter's value is shown and typed. One presentation helper converts a value for display and back, rounded to the
+  parameter's step; the domain keeps cm and mm. The editor's construction fields use it. The admin itself is B42.
+
+**Acceptance criteria.**
+- [ ] Every parameter has a group from the group registry; no group is empty; the two catch-all groups are gone.
+- [ ] No two parameters share a label; the test fails on the base, naming `carcassThickness` and `shelfThickness`.
+- [ ] Every parameter has a label, unit, help and group; a test-only parameter reaches every consumer.
+- [ ] Under a studio in inches, `carcassThickness` at 19 mm shows in inches and reads back as 19 mm; a cm studio shows
+      1.9 cm.
+- [ ] Public app unchanged: golden, baseline hashes, buildability.
+
+**Verify.** `parameters.test.ts`, the profile and codec tests, `npm run typecheck:editor`.
+
 ## Part 3: Every list a collection
 
 ### B18 Saved designs that know their catalog
@@ -1854,7 +1916,7 @@ more than one PR's worth, and the carcass half also fixes B11's raised-plinth ov
   hinges, front styles, overlays, piece presets, kitchen units) is validated through one `collectionId` helper against
   the **known** items of the lookup it is given (`knownItems(catalog)`, passed in from `src/app`; infrastructure never
   calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
-  fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B49; `joints`, `back` B26; `template`,
+  fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B49; `joints`, `back` B58; `template`,
   `shape` B24; `basketStyle` B48).
 - Businesses are isolated (D13): a design only ever opens under the business it was made with (B38 stores `business_id`,
   lists and shares per host), so the design file records no catalog and nothing handles another business's design.
@@ -1931,6 +1993,13 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
 `business-materials.test.ts`.
 
 ### B20 Finishes, front styles, glass and material families
+
+**Added for the First customer milestone** (decided by the owner for the First customer milestone, 2026-12-10): **one own material with several stock thicknesses.**
+Today an own material item is one stock (`thicknessMm`, one number, `materials/material-collections.ts:33`); the
+stocks of one board are the items sharing its maker, code and surface (`stocksOf`, `materials/material-stocks.ts`).
+A business enters its oak once with every thickness it stocks (for example 8, 19 and 38 mm); the collection expands it
+into one stock per thickness with stable derived ids, so `stocksOf` and B08's choice work unchanged. This lives here
+only, not in a separate task. Sheet sizes per material stay later (D4).
 
 **Size** M · **Depends on** B18
 
@@ -2050,7 +2119,7 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
 
 ### B23 Interior fittings, unit types and presets
 
-**Size** L · **Depends on** B18
+**Size** L · **Depends on** B18, B24 (B24 comes first (decided by the owner for the First customer milestone, 2026-12-10))
 
 **Do.**
 - The business allows interior fittings (`FITTINGS`), kitchen unit types (`KITCHEN_UNITS`), kitchen presets
@@ -2058,12 +2127,14 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
   links show only those.
 - `piecePreset`, `PIECE_PRESET_IDS` (made lazy), and the kitchen unit and preset lookups resolve known items through `activeCatalog()`.
 - **Own presets as data**: a furniture kind, sizes inside the parameter ranges, fittings by bay or section, fronts and
-  defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B32).
+  defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B59).
   An own storage preset needs a size kind (B53 generates the kinds from the platform's `PIECE_PRESETS`): the kind of the
   platform preset it is based on, or one generated from it. The Add sheet's storage cards should then show the size a
   piece starts at under the business, and the Sketch catalogue's storage templates should take it (both read the
   registry sizes after B53).
 - Own unit types: a platform unit type with the business's name, code and default sizes and fittings.
+- **Own presets in categories** (moved from B24 (decided by the owner for the First customer milestone, 2026-12-10)): an own preset names one of the offered categories
+  (B24), and the Add sheet shows it there.
 - **The Sketch catalogue** (`SKETCH_CATALOG`, `sketch/sketch-catalog.ts`: ready-made sketches such as "Two-door wardrobe ·
   100 cm") is a collection too, and hides any sketch whose kind or fittings the business does not offer. A business's
   own presets can open in Sketch where their kind allows it.
@@ -2077,10 +2148,11 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
 
 ### B24 Furniture kinds and categories
 
-**Size** S · **Depends on** B23
+**Size** S · **Depends on** B18 (it comes before B23 (decided by the owner for the First customer milestone, 2026-12-10); placing own presets in categories moved
+to B23)
 
 **Do.** Furniture kinds (`FURNITURE`) and categories (`FURNITURE_CATEGORIES`, `ROOMS`) as collections: the business
-offers kinds and categories, renames categories and places its own presets in them. The Add sheet
+offers kinds and categories and renames categories. The Add sheet
 (`furniture-catalog.ts`) hides empty categories. `furnitureModule` and the furniture taxonomy look up known items through
 `activeCatalog()`. Only the Add sheet and the starter links read the **offered** kinds: `contextual-actions.js` keeps a
 toolbar for every **known** kind, so a saved design of a kind no longer offered still edits, and tools are switched by
@@ -2116,9 +2188,9 @@ not item by item.
 
 **Verify.** New `collection-sheet.test.ts`.
 
-### B47 Appliances and their models
+### B47 Appliances collection
 
-**Size** M · **Depends on** B23
+**Size** M · **Depends on** B23. Split (decided by the owner for the First customer milestone, 2026-12-10): the appliance models are **B57** (Deferred).
 
 **Goal.** A kitchen is planned around the appliances a business sells. Today the seven kitchen appliances (sink, hob,
 oven, fridge, microwave, dishwasher, hood) are fittings with the `appliance` trait and one size range each
@@ -2127,6 +2199,22 @@ it fits or give their niche sizes.
 
 **Do.**
 - An `appliances` collection over the fittings that have the `appliance` trait (asked with `hasTrait`, never listed).
+- The business allows appliances; without a model (B57) every appliance behaves as today.
+- Not here: cut-outs for sinks and hobs in the worktop (a known gap of the platform, `CLAUDE.md`).
+
+**Acceptance criteria.**
+- [ ] `minimal` offers no appliance and `kitchen-studio` a subset; a saved design with an appliance no longer offered
+      still opens.
+- [ ] A test-only appliance (a fitting with the `appliance` trait) joins the collection with no other code.
+- [ ] Every kitchen preset and golden design is unchanged.
+
+**Verify.** `fittings.test.ts`, `kitchen-registries.test.ts`.
+
+### B57 Appliance models
+
+**Size** M · **Depends on** B47 · **Deferred** (decided by the owner for the First customer milestone, 2026-12-10)
+
+**Do.**
 - **Appliance models**: a collection per appliance of models with name, code, supplier, picture and the sizes the housing
   needs (width, height, depth, and the niche where it differs), each inside its appliance's platform range (the fitting's
   `min`, `max`, `minWidth`, `maxWidth`, `minDepth`). Platform models: none; without a model an appliance behaves as
@@ -2135,11 +2223,12 @@ it fits or give their niche sizes.
   `kitchen-design.ts`); a model that does not fit the unit is refused with the size named. The model is saved on the
   fitting by id and shows by name in the Cabinets panel, the drawings (`plan-symbols.ts`, `appliance-details.ts`) and
   Make's lists.
-- The business allows appliances and models and picks a default model per appliance (a slot per appliance).
-- Not here: cut-outs for sinks and hobs in the worktop (a known gap of the platform, `CLAUDE.md`).
+- The business picks a default model per appliance (a slot per appliance). B33's washing machine and dryer get models
+  here too.
 
 **Acceptance criteria.**
 - [ ] `joinery`'s own oven model, 59.5 × 59.5 cm, sets its housing; a model outside the oven's range is refused.
+- [ ] `joinery`'s own washer model sets its housing's size (moved from B33).
 - [ ] Without a model every kitchen preset and golden design is unchanged.
 - [ ] The model's name appears in the Cabinets panel, the drawings and Make.
 
@@ -2150,19 +2239,38 @@ it fits or give their niche sizes.
 
 ## Part 4: Construction methods
 
-### B26 Method registry kit and joint methods: domain
+### B26 Method registry kit
 
-**Size** L · **Depends on** B06 · **Run** `npm run check`
+**Size** M · **Depends on** B06 · **Run** `npm run check`. Split (decided by the owner for the First customer milestone, 2026-12-10): the joint and back
+families are **B58** (Conditional).
 
 **Goal.** Every way of building is an entry in a method family, chosen per piece, so a business's way of building is a
-choice, or one new entry for all businesses, never a branch. Today `'confirmat' | 'cam' | 'dowel'` is branched in about
-ten files.
+choice, or one new entry for all businesses, never a branch. This task builds the kit; B28 (base) is its first real
+family in the milestone, B58 moves the joints and backs onto it.
 
 **Do.**
 - `src/domain/construction/method-registry.ts`: `defineMethodFamily({ key, default, appliesTo })` and
-  `defineMethod({ family, key, parameters, hardware, limits, label, picture, ... })`. A method brings its own parameters
-  (B01), hardware types (B21) and limits (B07). `pieceConstruction` carries the piece's methods. A consumer-walk test
-  helper and a certification hook come with the kit.
+  `defineMethod({ family, key, parameters, hardware, limits, label, picture, model3d, ... })`. A method brings its own
+  parameters (B01), hardware types (B21) and limits (B07). `pieceConstruction` carries the piece's methods.
+- **The 3D model key.** A method entry names its 3D model; the viewport draws a method through that key in one generic
+  path, so B28 and B27 add entries, never a branch on a method.
+- A consumer-walk test helper and a certification hook (the function B59's sweep calls per family) come with the kit.
+- Add the `methods` profile section in `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04). Derive the
+  offered methods and default for each family from the method registry. Stamp new pieces with the defaults (D3).
+- The registry is in `REGISTRY_FILES`. `docs/adding-a-construction-method.md`.
+
+**Acceptance criteria.**
+- [ ] A test-only family with two methods, each with a 3D model key, is offered by a profile, stamped, saved, walked
+      through every consumer and certified by the kit alone.
+- [ ] Buildability, assembly-plan, golden and Make tests pass without re-recording; the public app is unchanged.
+
+**Verify.** `npm run check`; new `methods.test.ts`.
+
+### B58 Joint and back methods: domain
+
+**Size** L · **Depends on** B26 · **Conditional (after the call)** (decided by the owner for the First customer milestone, 2026-12-10)
+
+**Do.** (Moved from B26.) Today `'confirmat' | 'cam' | 'dowel'` is branched in about ten files.
 - `joint` family: one entry per joint method with its hardware, hole pattern per joint, fixing and verify rules, bore
   spacing, assembly steps and their wording keys, 3D model key, and whether it needs drilling or grooving by machine.
   Move the per-method branches out of `make-joints.ts`, `make-fixing.ts`, `make-verify.ts`, `bore-clearance.ts`,
@@ -2171,26 +2279,23 @@ ten files.
   and the groove's depth (`BACK_JOINERY.engagement`, module-private in `make/back-construction.ts` since B12) as its parameters.
 - `hardware/piece-hardware.ts` (B07) branches on the joint key (the connector, the other connector Make may switch
   to for access, the bolt with cams). Those become the joint methods' declared hardware.
-- The constants planned for this task (`planned:B26` in `fixed-constants.json`): the labour estimates
+- The constants planned for this task (`planned:B58` in `fixed-constants.json`): the labour estimates
   (`BOARD_MINUTES`, `FIT_MINUTES`, `fit-time.ts`), bore clearances (`MIN_BETWEEN_ENDS`, `MIN_WALL`,
   `bore-clearance.ts`; B07's fixed-panel screw reads `MIN_WALL`) and fixing rules (`FLANGE`, `MIN_COVER`,
   `MIN_THREAD`, `make-fixings.ts`) become parameters of the methods or are classified as fixed with a reason.
 - `JOINT_SYSTEMS` and `BACK_FIXINGS` stop being literal unions; the registry is in `REGISTRY_FILES`. `BUILDER_PROFILES`
   keep naming methods by key (D9).
-- Add the `methods` profile section in `PROFILE_SECTIONS` and its schema in `PROFILE_SECTION_SCHEMAS` (B04).
-  Derive the offered methods and default for each family from the method registry.
-- `docs/adding-a-construction-method.md`.
 
 **Acceptance criteria.**
-- [ ] No comparison with a method's key remains in `src/domain` or `src/application`; no `planned:B26` entry is left.
+- [ ] No comparison with a joint or back method's key remains in `src/domain` or `src/application`; no `planned:B58`
+      entry is left.
 - [ ] Buildability, assembly-plan, golden and Make tests pass without re-recording.
-- [ ] A test-only family with two methods is walked and certified by the kit alone.
 
-**Verify.** `npm run check`; new `methods.test.ts`.
+**Verify.** `npm run check`; `methods.test.ts`.
 
 ### B27 Joint methods: editor and 3D
 
-**Size** M · **Depends on** B26
+**Size** M · **Depends on** B58 · **Conditional (after the call)**
 
 **Do.** Move the remaining branches in `viewport/hardware.ts`, `viewport/hardware-models.ts`, `make/make-play-3d.ts`
 and `make/assembly-plan-text.ts` to the entries. Make's joint and back choices offer the business's allowed methods;
@@ -2205,7 +2310,10 @@ new pieces are stamped with its defaults (D3). Add the method rows to `CLAUDE.md
 
 ### B28 Base methods: plinth, legs
 
-**Size** M · **Depends on** B11, B27, B48
+**Size** M · **Depends on** B11, B26, B48 (not B27 (decided by the owner for the First customer milestone, 2026-12-10))
+
+**Condition.** Legs and the plinth are drawn through the method entry's 3D model key (B26) with no new branch in the
+viewport, so B27 does not redo this work.
 
 **Do.** A `base` family: `plinth` (today) and `legs` with a clip-on plinth, using the leg hardware and its variants
 (B48), each with its parameters (plinth height and setback; leg height and adjustment range). Make sets out legs and
@@ -2273,14 +2381,34 @@ read by every hardware hole pattern, and the stand-up clearance (`STAND_UP_CLEAR
 
 **Verify.** `make.test.ts`, `buildability.test.ts`.
 
-### B32 Certification, and the live check reads the piece
+### B32 The live check reads the piece
 
-**Size** M · **Depends on** B17, B55, B19–B24, B28–B31, B48
+**Size** M · **Depends on** B26, B28, B48. Split (decided by the owner for the First customer milestone, 2026-12-10): the certification sweep is **B59**
+(Deferred).
+
+**Why these dependencies.** The live check (D6) is the engine's evaluation, the assembly gate and the drawing release.
+It must cover the methods and hardware the milestone adds: the method kit (B26), legs (B28) and the other hardware
+(B48). It does not need B17 or B55: they change what Auto design proposes, and a proposal is checked by the same live
+check once it is in the piece. (decided by the orchestrator, 2026-12-10)
 
 **Do.**
 - **Live check (D6).** Confirm by test that the engine's evaluation, the assembly gate and the drawing release read each
   piece's resolved construction, methods and own hardware: a piece that cannot be built under a business's settings is
-  blocked in the editor exactly as on the public app.
+  blocked in the editor exactly as on the public app. Cover the `joinery`, `kitchen-studio` and `minimal` fixtures,
+  legs (B28) and B48's hardware.
+
+**Acceptance criteria.**
+- [ ] Under each fixture, a piece its settings cannot build is blocked by the evaluation, the gate and the release,
+      naming the cause; the same piece built within the settings passes.
+- [ ] A kitchen run and a wardrobe on `joinery`'s legs pass the live check.
+
+**Verify.** `buildability.test.ts`, `engine.test.ts`, the new test.
+
+### B59 Certification sweep and coverage
+
+**Size** M · **Depends on** B32, B17, B55, B19–B24, B29–B31, B48, B58 · **Deferred** (decided by the owner for the First customer milestone, 2026-12-10)
+
+**Do.**
 - `src/domain/catalog/certify.ts`: `certifyCatalog(catalog)` builds, **from the registries**, every offered furniture
   kind, unit type and preset (own and supplier included):
   - at the business's defaults, in **every** allowed method of every family;
@@ -2292,7 +2420,9 @@ read by every hardware hole pattern, and the stand-up clearance (`STAND_UP_CLEAR
   `buildability.test.ts` into library code; do not copy them.
 - `scripts/business-profile.mjs`: `validate <file>`, `certify <file>`, `diff <a> <b>`.
 - `tests/architecture/business-certification.test.ts` certifies every fixture, and every profile in
-  `tests/fixtures/businesses/published/` once B37 exports them, so a platform change that breaks a business fails CI.
+  `tests/fixtures/businesses/published/` once the export script below writes them, so a platform change that breaks a business fails CI.
+
+- The script that exports published profiles into `tests/fixtures/businesses/published/` (moved from B37).
 
 **Acceptance criteria.**
 - [ ] The fixtures certify; a profile with a combination that cannot be built fails, naming piece, methods and values.
@@ -2308,7 +2438,9 @@ read by every hardware hole pattern, and the stand-up clearance (`STAND_UP_CLEAR
 
 ### B33 Laundry rooms and dressings
 
-**Size** L · **Depends on** B32, B47 (B34 is merged into this task)
+**Size** L · **Depends on** B23, B24, B47 (B34 is merged into this task). Not on B32 (decided by the owner for the First customer milestone, 2026-12-10): its
+platform laundry and dressing presets pass `buildability.test.ts`, which walks every preset. A business's own presets
+stay uncertified until B59.
 
 **Goal.** Clients can design a laundry room and a walk-in dressing. Today the platform has a pull-out laundry basket but
 no washing machine or dryer, and dressings are today's wardrobes with the walk-in room template.
@@ -2318,7 +2450,7 @@ no washing machine or dryer, and dressings are today's wardrobes with the walk-i
   with width, height and depth as fields, the `appliance` trait, and the housings they go in: under the
   worktop in a base unit, and a stacked tower in a tall unit (dryer on the washer, with a shelf or pull-out between).
   Follow how the dishwasher and fridge housing are built (`kitchen-design.ts`, `kitchen-fit.ts`). Appliance models and
-  housings that follow a model come from B47, unchanged.
+  housings that follow a model come later, from B57.
 - Their 3D models (`kitchen-fitting-renderer.ts`), drawing symbols (`plan-symbols.ts`, `appliance-details.ts`), Make
   (the housing, no boards for the appliance), the cards in the Cabinets panel.
 - Laundry presets as data (B23): washer under the worktop, washer and dryer side by side, stacked tower, tall cleaning
@@ -2329,8 +2461,9 @@ no washing machine or dryer, and dressings are today's wardrobes with the walk-i
 
 **Acceptance criteria.**
 - [ ] A laundry room with a stacked tower and a washer under a worktop can be designed from the Add sheet.
-- [ ] `joinery`'s own washer model sets its housing's size; it draws with appliance symbols and Make sets out housings.
-- [ ] Every laundry preset certifies; existing kitchen presets are unchanged.
+- [ ] The washer and dryer draw with appliance symbols and Make sets out their housings. (An own washer model is B57.)
+- [ ] Every platform laundry and dressing preset passes `buildability.test.ts`; existing kitchen presets are unchanged.
+      A business's own presets are not certified until B59.
 - [ ] Under `minimal`, a client starts a walk-in dressing room, adds wardrobes, and sees only its materials, handles,
       sizes and construction. Public app unchanged.
 
@@ -2411,53 +2544,63 @@ and the pilot smoke test are still pending.
 
 **Merged into B35.**
 
-### B37 Database: businesses, addresses, members, profiles
+### B37 Database: businesses and each design's business
 
-**Size** M · **Depends on** B32
+**Size** M · **Depends on** B35. Split (decided by the owner for the First customer milestone, 2026-12-10): addresses, members, stored profiles and the audit
+are **B60** (Deferred). No publish step here.
 
 **Do.** One migration:
-- `businesses` (id, name, status, published profile, `agreement`: the feature keys the operator allows, B45's
-  `CatalogSource.agreement`; null means every feature), with the row `furnidraw`;
+- `businesses` (id, status), with the row `furnidraw`; businesses and their profiles still come from B35's file
+  directory;
+- `business_id` on `design_sessions`, default `furnidraw`; a trigger refuses an unknown or suspended business; a design's
+  business and owner cannot change after it is created;
+- isolation: a design is read and changed only under its own business; replace the open read in `session_read` with
+  `open_shared_session(id, business)`, so a share link opens only on its business's own address.
+
+Update `database.types.ts`.
+
+**Acceptance criteria.**
+- [ ] The migration applies on a fresh database and on a copy of development; existing designs get `furnidraw`.
+- [ ] SQL tests: a design of one business is not returned for another, shared or not; a design cannot move between
+      businesses; `session_access.sql` and `account_merge.sql` pass, and `account_merge` keeps each design's business.
+
+**Human steps.** Apply to development, run the SQL tests there, then apply to production.
+
+### B60 Database: addresses, members, stored profiles, audit
+
+**Size** M · **Depends on** B37, B59 · **Deferred** (decided by the owner for the First customer milestone, 2026-12-10)
+
+**Do.** (Moved from B37.) One migration adding to `businesses` its name, published profile and `agreement` (the feature
+keys the operator allows, B45's `CatalogSource.agreement`; null means every feature), and:
 - `business_addresses` (host, business, verified);
 - `business_members` (business, user, role: `owner`, `admin`);
 - `business_profiles` (immutable versions: document, schema version, status `draft`/`certified`/`published`/`retired`,
   certification result and coverage, checksum, author);
-- `business_audit`;
-- `business_id` on `design_sessions`, default `furnidraw`.
+- `business_audit`.
 
 Row-level security: members read and change only their business's rows, by role. Profiles change only through
-`security definer` functions that check the role and write the audit. Publishing needs `certified`. A design's business
-and owner cannot change after it is created. Update `database.types.ts`. Add a script that exports published profiles
-into `tests/fixtures/businesses/published/` for B32.
+`security definer` functions that check the role and write the audit. Publishing needs `certified` (B59).
 
 `supabase/tests/business_isolation.sql`: a member of one business cannot read or change another's profiles, members,
 addresses or audit; a non-member reads nothing.
 
-**Acceptance criteria.**
-- [ ] The migration applies on a fresh database and on a copy of development; existing designs get `furnidraw`.
-- [ ] `business_isolation.sql`, `session_access.sql` and `account_merge.sql` pass on development; `account_merge`
-      keeps each design's business.
-
 **Human steps.** Apply to development, run the SQL tests there, then apply to production.
 
-### B38 Directory from the database; designs and features belong to their business
+### B38 Designs and features belong to their business
 
-**Size** L · **Depends on** B35, B37, B45 (B46 is merged into this task)
+**Size** L · **Depends on** B35, B37, B45 (B46 is merged into this task). Split (decided by the owner for the First customer milestone, 2026-12-10): the
+database directory is **B61** (Deferred); B35's file directory stays the directory.
 
 **Do.**
-- The Supabase adapter of `BusinessDirectory`, with a 60-second cache; the file adapter stays for development and tests.
 - Saving writes `business_id` from the installed catalog (`infrastructure/supabase/project-repository.ts`); a trigger
   refuses unknown or suspended businesses.
 - The design library on a business's host lists only that business's designs; browser drafts are kept per business
   (`infrastructure/persistence/browser-drafts.ts`).
 - Shared links: a design shared on one business's host opens on that host only; elsewhere it says it belongs to another
   studio. Replace the open read in `session_read` with `open_shared_session(id, business)`.
-- The directory returns the business's `agreement` with its profile; it reaches `installCatalog` as
-  `CatalogSource.agreement` (B45).
-- **Lift B35's pilot limits.** On a business's host: cloud saving (with `business_id`), analytics (tagged with the
-  business), and `/api/*` behind the server's feature checks below. The file adapter keeps B35's pilot agreement check. The
-  database adapter allows operators to agree `credits`, `account` and `sharing` once their routes enforce business
-  isolation. Resolve and cache the published profile and its page branding by business and revision.
+- **Lift B35's pilot limits.** On a business's host: cloud saving (with `business_id`), sharing on the business's own
+  address, analytics (tagged with the business), and `/api/*` behind the server's feature checks below. The file
+  directory may now agree `sharing` (and `account` where saving needs it); `credits` stays out until B61.
 - **The server enforces features (was B46).** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
   feature is off for that business and the caller's audience: `/api/design-images`, and the credit endpoints
   `/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
@@ -2471,8 +2614,8 @@ addresses or audit; a non-member reads nothing.
   that was already allowed at checkout.
 
 **Acceptance criteria.**
-- [ ] A newly published profile is served within 60 seconds with no deploy.
-- [ ] SQL tests: a shared design of one business is not returned for another; a design cannot move between businesses.
+- [ ] A design saved on a business's host carries its `business_id`; its library lists only that business's designs; its
+      share link opens only on that host.
 - [ ] Sharing on the public app works as before.
 - [ ] A request for an AI image, a checkout or a spend on a business without that feature is refused with 403,
       whatever the page sends.
@@ -2482,6 +2625,19 @@ addresses or audit; a non-member reads nothing.
 **Verify.** `supabase/tests/session_access.sql` (extended), `automatic-session.test.ts`, `design-link.test.ts`,
 `scripts/check-design-workspace.cjs`, `cloudflare-production.test.ts`, new `feature-endpoints.test.ts`.
 
+### B61 Directory from the database
+
+**Size** M · **Depends on** B38, B60 · **Deferred** (decided by the owner for the First customer milestone, 2026-12-10)
+
+**Do.** (Moved from B38.)
+- The Supabase adapter of `BusinessDirectory`, with a 60-second cache; the file adapter stays for development and tests.
+- The directory returns the business's `agreement` with its profile; it reaches `installCatalog` as
+  `CatalogSource.agreement` (B45). Operators may agree `credits`, `account` and `sharing` once their routes enforce
+  business isolation. Resolve and cache the published profile and its page branding by business and revision.
+
+**Acceptance criteria.**
+- [ ] A newly published profile is served within 60 seconds with no deploy.
+
 ### B46 The server enforces features per business
 
 **Merged into B38.**
@@ -2490,11 +2646,26 @@ addresses or audit; a non-member reads nothing.
 
 ## Part 7: Businesses manage it themselves
 
-### B39 Operator and business admin: businesses, sign-in, members
+### B39 Staff sign-in
 
-**Size** L · **Depends on** B38 (B40 is merged into this task)
+**Size** M · **Depends on** B38, B60 · **Conditional (after the call)** (decided by the owner for the First customer milestone, 2026-12-10). Staff are a
+business's members, and members are B60's table: starting this task pulls B60's `business_members` forward. Split: the
+operator page and the business admin shell are **B62** (Deferred).
 
 **Do.**
+- **Staff.** Signed-in members of a business are its staff: B45's `sessionAudience(session)` returns `'staff'` for
+  them on that business's host, so features switched on for staff only appear for them (and the server checks the same
+  in B38's endpoints).
+
+**Acceptance criteria.**
+- [ ] Under `joinery`, a signed-in member sees Make and drawings; a client on the same address does not.
+- [ ] Members of one business are not staff on another's address.
+
+### B62 Operator page and business admin shell
+
+**Size** L · **Depends on** B39, B61 · **Deferred** (decided by the owner for the First customer milestone, 2026-12-10) (B40 is merged into this task)
+
+**Do.** (Moved from B39.)
 - **Operator.** An operator page (`admin.html`, a Vite entry, on FurniDraw's own host, for operators only): create a business
   (id, name, address), invite its first owner by email, set the features its agreement includes (D12), suspend and resume
   it, see its profile versions and certification, and import supplier libraries (B22, B25). Every action goes through checked database functions and the
@@ -2502,30 +2673,25 @@ addresses or audit; a non-member reads nothing.
 - **Business admin.** `admin.html` on a business's host: sign in, then a shell whose sections are generated in B42. Owners invite and
   remove admins; the last owner cannot be removed. Reuse the editor's components and tokens so the admin carries the
   business's look.
-- **Staff.** Signed-in members of a business are its staff: B45's `sessionAudience(session)` returns `'staff'` for
-  them on that business's host, so features switched on for staff only appear for them (and the server checks the same
-  in B38's endpoints).
-
 **Acceptance criteria.**
 - [ ] An operator creates `acme`, and `acme.<BUSINESS_BASE_DOMAIN>` opens a studio named Acme with platform defaults
       within a minute, with no deploy.
 - [ ] A non-operator is refused by every function (SQL test).
 - [ ] An owner invites an admin who then signs in and sees the shell.
 - [ ] Members of one business cannot see or change another (SQL and function tests).
-- [ ] Under `joinery`, a signed-in member sees Make and drawings; a client on the same address does not.
 
 ### B40 Business admin: sign-in and members
 
-**Merged into B39.**
+**Merged into B39, now in B62.**
 
 ### B41 Drafts: preview, certify, publish, roll back
 
-**Size** M · **Depends on** B39
+**Size** M · **Depends on** B59, B62 · **Deferred**
 
 **Do.** The mechanics every admin form uses: a change saves a **draft** version, validated with the codec, errors shown
 next to their fields; **Preview** opens the studio with the draft for members only (checked by the Worker); **Certify**
 runs `certifyCatalog` on the server and stores the findings and coverage; **Publish** needs a passing certification and
-shows the difference from the published version (`diff` from B32); **Roll back** republishes an earlier certified
+shows the difference from the published version (`diff` from B59); **Roll back** republishes an earlier certified
 version. Retirement rules from B18 apply on publish. Changing defaults never changes existing designs (D3).
 
 **Acceptance criteria.**

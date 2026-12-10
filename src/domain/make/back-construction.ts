@@ -6,7 +6,7 @@ import { ceilingPieces, ceilingPolyline, resolveShape } from '../wardrobe/shape/
 import { thinAxis } from './make-measures';
 
 /** Nominal joinery, cm: 6 mm engagement into the boards around the back. A captured groove's rear lip is the piece's
- * own (backLipOf, back-values.ts). The engagement is the groove's depth; B26 makes it the grooved method's parameter. */
+ * own (backLipOf, back-values.ts). The engagement is the groove's depth; B58 makes it the grooved method's parameter. */
 const BACK_JOINERY = { engagement: .6 } as const;
 
 /** Stock envelopes. Their intentional overlap with the back is removed by backMachining. */

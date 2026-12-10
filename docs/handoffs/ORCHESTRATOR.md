@@ -346,5 +346,17 @@ the owner in one line.
   **B55** is the planners' interior (rail drop, depth rules, long-hang minimum, fitting heights, `LIFT_TRAVEL`,
   `FLOOR_CLEAR`, `FOLD_T`, `DEFAULT_BOX`), after B17. B32 now depends on B55 too. The `constant-uses` labels and
   `DEFAULT_BOX`'s planned entry name B55.
-- **Next, in the Overview order:** B17, then B55.
+- **Re-planned for the first customer** (decided by the owner, 2026-12-10, relayed from the owner's product session
+  `session_01AfDXVjEYxEywR31LZUGH9F`): a "First customer" milestone, a definition of done (rule 15), and a new order of
+  work. New tasks: **B56** registry finish-off (parameter groups, unique labels, values in the studio's unit); splits
+  keep the original id for the part in the milestone, and the later part takes a new id: **B57** appliance models (from
+  B47), **B58** joint and back methods (from B26, which is now the method kit with the 3D model key), **B59** the
+  certification sweep (from B32, which is now the live check, on B26, B28, B48), **B60** addresses, members, stored
+  profiles and audit (from B37, now a minimal `businesses` table and each design's business), **B61** the database
+  directory (from B38), **B62** the operator page and admin shell (from B39, now staff sign-in). B24 comes before B23;
+  B33 no longer waits for B32; B28 rests on B26 and draws through the 3D model key. Conditional (after the call): B55,
+  B58, B27, B29, B30, B31, B25, B39. Deferred: B22, B57, B59–B62, B41–B44. B00 is the milestone's first task, led by the
+  owner. The planned constants and closed lists of the joint and back methods now name B58. LOOP.md 2b picks from the
+  plan's "Order of work".
+- **Next, in the Order of work:** B17 (in progress), then B56, B24, B23, B47, B33, B20, B48, B26, B28, B32, B37, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
