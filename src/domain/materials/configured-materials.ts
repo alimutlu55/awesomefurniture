@@ -1,5 +1,6 @@
 import { WORKTOP } from '../kitchen/kitchen-units';
-import { decorCatalog, findDecor, getDecor, type BoardDecorSKU, type TargetZone } from './decor-catalog';
+import { decorCatalog, findDecor, getDecor, knownDecors, type BoardDecorSKU, type TargetZone } from './decor-catalog';
+import { withBacking } from '../make/backing-stock';
 
 import { DEFAULT_HANDLE, HANDLE_FINISHES, findHandleKind, handleSizeFits, type HandleFinish, type HandleSize } from '../wardrobe/handles';
 // Handle finishes, kinds and sizes are the handle registry's (domain/wardrobe/handles.ts).
@@ -69,11 +70,13 @@ export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: s
   const zone = boardZones.find(z => z === group && (design.product === 'kitchen' || !kitchenOnlyZone(z)));
   const decor = zone ? (resolved && resolved.id === id ? resolved : findDecor(id)) : undefined;
   if (!zone || !decor || !decor.allowedZones.includes(zone)) return null;
-  const materials = { ...resolveMaterials({ materials: design.materials, fin: design.fin ?? 'Oak' }) };
+  const current = resolveMaterials({ materials: design.materials, fin: design.fin ?? 'Oak' });
+  // The backing saves its drawer bottom stock with it (B72), from the installed known items: this edit has no offer.
+  const materials = zone === 'backing' ? withBacking(current, decor, knownDecors()) : { ...current };
   const linked = (zone === 'carcass' || zone === 'fronts') && materials.linkedDecors;
   const compatible = decor.allowedZones.includes('carcass') && decor.allowedZones.includes('fronts');
   if (linked && compatible) materials.carcassDecorId = materials.frontDecorId = id;
-  else { materials[materialZoneFields[zone]] = id; if (linked) materials.linkedDecors = false; }
+  else if (zone !== 'backing') { materials[materialZoneFields[zone]] = id; if (linked) materials.linkedDecors = false; }
   const next = { ...design, materials };
   if (zone === 'fronts') {
     const glass = decor.category === 'glass_mirror';

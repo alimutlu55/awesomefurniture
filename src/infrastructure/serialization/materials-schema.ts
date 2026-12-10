@@ -19,6 +19,7 @@ export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMater
     internalAccessoryFinish: collectionId<AccessoryFinish>(known, 'accessory-finishes'),
     worktopDecorId: decorId('worktop').optional(), linkedDecors: z.boolean().optional(),
     backingDecorId: decorId('backing').optional(), drawerDecorId: decorId('drawers').optional(),
+    drawerBottomDecorId: decorId('backing').optional(),
     shelfDecorId: decorId('carcass').optional(), backsplashDecorId: decorId('backsplash').optional(),
     frontProfile: z.enum(['slab', 'micro_shaker']).optional(), integratedLed: z.boolean().optional(),
     handleKind: collectionId(known, 'handles').optional(),
@@ -30,6 +31,12 @@ export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMater
       const shelf = known.get('materials', m.shelfDecorId)?.item;
       return !!carcass && !!shelf && sameBoardStock(carcass, shelf);
     }, 'Shelf stock must belong to the carcass material family')
+    .refine(m => {
+      if (!m.drawerBottomDecorId) return true;
+      const backing = m.backingDecorId ? known.get('materials', m.backingDecorId)?.item : undefined;
+      const bottom = known.get('materials', m.drawerBottomDecorId)?.item;
+      return !!backing && !!bottom && sameBoardStock(backing, bottom);
+    }, 'Drawer bottom stock must belong to the backing material family')
     .refine(
       m => m.handleKind === undefined
         ? m.handleSize === undefined

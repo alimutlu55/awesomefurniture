@@ -38,7 +38,7 @@ export const BACK_THICKNESS = defineParameter({
         context.onReject?.(stock.reason, stock.message);
         return null;
       }
-      return withBackStock(structuredClone(design), stock.value);
+      return withBackStock(structuredClone(design), stock.value, context.materials);
     }
     const now = constructionOf(design), backing = design.materials?.backingDecorId;
     const matches = !!backing && findDecor(backing)?.thicknessMm === backThicknessMm;

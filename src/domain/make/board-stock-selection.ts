@@ -13,6 +13,7 @@ import { BOARD_MM, DEFAULT_BOARD_MM } from './board-stock';
 import { BACK_CONSTRUCTION_MM, constructionOf, type Construction, withStockBackedRole } from './make-construction';
 import { wardrobeBackThickness } from '../wardrobe/back-values';
 import { keepFrontStock } from './front-stock';
+import { withBacking } from './backing-stock';
 
 export type BoardStockResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -50,22 +51,22 @@ export function resolveBoardStock(
 export const backThicknessRange = (design: EditorDesign) =>
   rangeForParameter({ boards: ['back'], platform: BACK_CONSTRUCTION_MM.backThicknessMm, unit: 'mm' }, design);
 
-/** A piece's back cut from `sku`: the backing material and the back's thickness saved together, as one stock-backed
- * choice. The caller has checked the range. */
-export function withBackStock<D extends EditorDesign>(design: D, sku: BoardDecorSKU): D {
+/** A piece's back cut from `sku`: the backing material (with its drawer bottom stock among `items`, `withBacking`) and the
+ * back's thickness saved together, as one stock-backed choice. The caller has checked the range. */
+export function withBackStock<D extends EditorDesign>(design: D, sku: BoardDecorSKU, items: readonly BoardDecorSKU[]): D {
   const now = constructionOf(design);
   const construction: Construction = constructionOf({
     construction: { ...now, backThicknessMm: sku.thicknessMm, stockBacked: withStockBackedRole(now.stockBacked, 'back') },
   });
-  return { ...design, materials: { ...resolveMaterials(design), backingDecorId: sku.id }, construction };
+  return { ...design, materials: withBacking(resolveMaterials(design), sku, items), construction };
 }
 
 /** Choosing a backing finish keeps the back's thickness true: a backing of another thickness sets the back to it when its
  * range allows, else it is refused with the limit. An old whole-piece stock keeps its back, which follows the carcass. */
-function chooseBacking<D extends EditorDesign>(design: D, chosen: BoardDecorSKU): BoardStockResult<D> {
+function chooseBacking<D extends EditorDesign>(design: D, chosen: BoardDecorSKU, offered: readonly BoardDecorSKU[]): BoardStockResult<D> {
   const same = !hasCarcass(design) || hasLegacyWholePieceStock(design)
     || chosen.thicknessMm === Math.round(wardrobeBackThickness(design) * 10);
-  if (same) return { ok: true, value: { ...design, materials: { ...resolveMaterials(design), backingDecorId: chosen.id } } };
+  if (same) return { ok: true, value: { ...design, materials: withBacking(resolveMaterials(design), chosen, offered) } };
   const { min, max, limitedBy } = backThicknessRange(design);
   if (chosen.thicknessMm < min || chosen.thicknessMm > max) {
     const by = chosen.thicknessMm > max ? limitedBy?.max : limitedBy?.min;
@@ -74,7 +75,7 @@ function chooseBacking<D extends EditorDesign>(design: D, chosen: BoardDecorSKU)
       message: `backThickness ${chosen.thicknessMm} mm is outside ${min}–${max} mm${by ? ` (${by})` : ''}`,
     };
   }
-  return { ok: true, value: withBackStock(design, chosen) };
+  return { ok: true, value: withBackStock(design, chosen, offered) };
 }
 
 export interface InheritedDrawerResolution {
@@ -347,7 +348,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
     return { ok: true, value: { ...design, materials, ...(nextConstruction ? { construction: nextConstruction } : {}) } };
   }
 
-  if (zone === 'backing') return chooseBacking({ ...design, materials }, chosen);
+  if (zone === 'backing') return chooseBacking({ ...design, materials }, chosen, offered);
 
   // Other zones (fronts, worktop, backsplash).
   const next: D = { ...design, materials };
