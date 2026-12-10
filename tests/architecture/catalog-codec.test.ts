@@ -262,10 +262,10 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
     assert.ok(rejectedWardrobePaths.includes(expected), `public rejects ${expected}, got ${rejectedWardrobePaths.join(', ')}`);
   }
 
-  // Kitchen project with own unit key.
+  // Kitchen project with an own unit key in `unit`: `unit` holds a platform unit (B73), so nothing builds it.
   const ownKitchen = structuredClone(base);
   Object.assign(ownKitchen.wardrobes[0]!, { product: 'kitchen', unit: 'b:joinery:larder' });
-  assert.equal(parseProject(ownKitchen, joinery).wardrobes[0]!.unit, 'b:joinery:larder');
+  assert.ok(zodIssuePaths(() => parseProject(ownKitchen, joinery)).includes('wardrobes.0.unit'));
   assert.ok(zodIssuePaths(() => parseProject(ownKitchen, pub)).includes('wardrobes.0.unit'));
 
   // Design spec with own handle kind, handle finish, front style, front overlay and hinge kind.

@@ -32,7 +32,7 @@ import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
-import { installationKind, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
+import { installationKind, KITCHEN_UNIT_KEYS, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { cargoTierRange } from '../../domain/kitchen/cargo-pullout';
 import { SHAPE_TEMPLATE_IDS, maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
@@ -137,6 +137,9 @@ const preferences = z.strictObject({
   growth: nonnegative.max(MAX_GROWTH_PERCENT), jackets: count.max(possession('short')!.need.max), coats: count.max(possession('long')!.need.max),
   accessible: z.boolean(), budget: nonnegative,
 });
+/** No unit, or a platform one: an unknown or own id is refused by path, never read (`kitchenUnit` throws for it). */
+const isPlatformUnit = (unit: string | undefined) => unit === undefined || (KITCHEN_UNIT_KEYS as readonly string[]).includes(unit);
+
 function buildWardrobeSchema(known: KnownItems) {
   return z.strictObject({
     editorLayout: editorLayout.optional(),
@@ -178,10 +181,14 @@ function buildWardrobeSchema(known: KnownItems) {
     // Furniture other than a wardrobe (domain/furniture). Absent in every older project.
     product: z.enum(['kitchen']).optional(),
     piecePreset: collectionId(known, 'piece-presets').optional(),
-    unit: collectionId<KitchenUnitKey>(known, 'kitchen-units').optional(),
+    // A platform unit, always: what builds, fits and checks the piece. A business's own unit type is saved beside it (B73).
+    unit: collectionId<KitchenUnitKey>(known, 'kitchen-units')
+      .refine(isPlatformUnit, { error: 'A kitchen cabinet\'s unit is a platform unit.' }).optional(),
     preferences,
   }).superRefine((cabinet, context) => {
   const fail = (message: string) => context.addIssue({code:'custom', message});
+  // Its unit is already refused by path; no rule below can read a piece of a unit nothing builds.
+  if (!isPlatformUnit(cabinet.unit)) return;
   const close = (a: number, b: number) => Math.abs(a-b)<.001;
   const { width: w, height: h, depth: d } = cabinet.dimensions;
   if (!withinPieceEnvelope({ w, h, d }, cabinet.position)) fail(`A piece must be ${PIECE_ENVELOPE.w.join('–')} cm wide, `

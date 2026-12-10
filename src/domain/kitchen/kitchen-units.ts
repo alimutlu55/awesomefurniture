@@ -64,8 +64,15 @@ export const isWorktopFixture = (design: { product?: string | undefined; unit?: 
 export const hasSheetParts = (design: { product?: string | undefined; unit?: string | undefined }) => !isWorktopFixture(design);
 export type KitchenUnitKey = typeof KITCHEN_UNITS[number]['key'];
 export const KITCHEN_UNIT_KEYS = KITCHEN_UNITS.map(u => u.key) as readonly KitchenUnitKey[];
-export const kitchenUnit = (key: string | undefined): KitchenUnitDef =>
-  (KITCHEN_UNITS as readonly KitchenUnitDef[]).find(u => u.key === key) ?? KITCHEN_UNITS[0];
+/** A platform unit by key. No key is the first unit (a design that names none); a key nothing defines throws, never
+ * a silent base unit: a business's own unit type is saved beside `unit` as `unitType` (B73), and the codec refuses an
+ * unknown `unit` at load. */
+export function kitchenUnit(key: string | undefined): KitchenUnitDef {
+  if (key === undefined) return KITCHEN_UNITS[0];
+  const found = (KITCHEN_UNITS as readonly KitchenUnitDef[]).find(u => u.key === key);
+  if (!found) throw new Error(`Unknown kitchen unit: ${key}`);
+  return found;
+}
 
 /** Worktop thickness and its overhang at the front. The plinth's setback is a parameter (plinthSetbackOf). */
 export const WORKTOP = { thickness: 4, overhang: 2 } as const;
