@@ -30,12 +30,12 @@ test('withBacking · the first 6 mm stock among the items the writer chooses fro
     'only the items given: a stock the writer does not offer is never saved');
 });
 
-test('withBacking · no 6 mm stock in the family: no saved bottom, and a stale one is dropped', () => {
+test('withBacking · no 6 mm stock in the family: the bottom is the backing itself, replacing a stale one', () => {
   const eight = stock(BACKING_6, 'f416-backing-8', 8);
   const before = { ...defaultMaterials(), drawerBottomDecorId: 'egger-h1318-st10-backing-6' };
   const m = withBacking(before, eight, [eight]);
   assert.equal(m.backingDecorId, eight.id);
-  assert.equal('drawerBottomDecorId' in m, false);
+  assert.equal(m.drawerBottomDecorId, eight.id, 'what the read-time pick falls back to');
 });
 
 test('withBacking · leaves every other material as it was', () => {

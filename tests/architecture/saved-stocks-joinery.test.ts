@@ -33,6 +33,9 @@ const own = joinery.collections.materials.own as { id: string }[];
 const oakBacking = own.find(m => m.id === 'oak-backing')!;
 const backing6 = { ...oakBacking, id: 'oak-backing-6', name: 'Atelier Oak backing 6mm', thicknessMm: 6 };
 const backing6New = { ...oakBacking, id: 'oak-backing-6-new', name: 'Atelier Oak backing 6mm, new batch', thicknessMm: 6 };
+// A second backing family, made in 8 mm only until a later profile adds a 6 mm stock of it.
+const walnutBacking = { ...oakBacking, id: 'walnut-backing', name: 'Atelier Walnut backing', code: 'ADB-WAL' };
+const walnutBacking6 = { ...walnutBacking, id: 'walnut-backing-6', name: 'Atelier Walnut backing 6mm', thicknessMm: 6 };
 const oak = own.find(m => m.id === 'oak')!;
 const oak25 = { ...oak, id: 'oak-25', name: 'Atelier Oiled Oak 25mm', thicknessMm: 25, zones: ['carcass'] };
 const oak25New = { ...oak25, id: 'oak-25-new', name: 'Atelier Oiled Oak 25mm, new batch' };
@@ -45,9 +48,9 @@ const profileWith = (materials: object): BusinessProfile => deserializeBusinessP
     allow: [...joinery.collections.materials.allow, 'egger-f416-*', 'egger-h3157-*'], ...materials,
   } },
 }));
-const FIRST = profileWith({ own: [...own, backing6, oak25] });
-const ADDED = profileWith({ own: [...own, backing6New, backing6, oak25New, oak25] });
-const RETIRED = profileWith({ own: [...own, backing6, oak25],
+const FIRST = profileWith({ own: [...own, backing6, oak25, walnutBacking] });
+const ADDED = profileWith({ own: [...own, backing6New, backing6, oak25New, oak25, walnutBacking6, walnutBacking] });
+const RETIRED = profileWith({ own: [...own, backing6, oak25, walnutBacking],
   retired: [...joinery.collections.materials.retired, 'b:joinery:oak-backing-6', 'b:joinery:oak-25'] });
 const ASSETS = 'https://assets.example/joinery/';
 installCatalog({ business: 'joinery', profile: FIRST, assets: ASSETS });
@@ -98,6 +101,17 @@ test('saved stocks · the backing chosen in the Finish panel saves its 6 mm bott
   install(ADDED);
   assert.equal(legacyDrawerBottomStock(BACKING_8), BACKING_6_NEW);
   keepsBottom(state, BACKING_6);
+});
+
+test('saved stocks · a backing with no 6 mm stock saves itself as the bottom, which a 6 mm stock added later never moves', () => {
+  install(FIRST);
+  const WALNUT = 'b:joinery:walnut-backing';
+  const state = { ...createEditorState(), ...drawers } as EditorState;
+  assert.equal(commands(state).setDecor('backing', WALNUT), true);
+  assert.deepEqual(new Set(bottoms(state)), new Set([WALNUT]), 'cut from the 8 mm backing, as the read-time pick did');
+  install(ADDED);
+  assert.equal(legacyDrawerBottomStock(WALNUT), 'b:joinery:walnut-backing-6', 'today’s read-time pick would move');
+  keepsBottom(state, WALNUT);
 });
 
 test('saved stocks · a designer palette saves its backing’s bottom', () => {

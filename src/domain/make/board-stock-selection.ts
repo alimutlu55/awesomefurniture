@@ -265,9 +265,9 @@ function resolvePartStocks(
 /** B72: a part given its own thickness before its role was stock-backed saves the carcass family's stock at that thickness
  * among `offered`, as `setPanelThickness` does; a saved stock is kept. Refused when the family has none at that thickness. */
 export function withPartStocks<D extends EditorDesign>(design: D, offered: readonly BoardDecorSKU[]): BoardStockResult<D> {
-  const parts = resolvePartStocks(design, unsavedStock, resolveMaterials(design).carcassDecorId, 0, offered);
+  const parts = resolvePartStocks(design, unsavedStock, resolveMaterials(design).carcassDecorId, carcassThicknessMm(design), offered);
   if (parts.ok === false) return parts;
-  return { ok: true, value: updatePartDecors(design, 0, parts.value, unsavedStock) };
+  return { ok: true, value: updatePartDecors(design, carcassThicknessMm(design), parts.value, unsavedStock) };
 }
 
 /**
