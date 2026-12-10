@@ -525,6 +525,6 @@ the owner in one line.
   before it applies, so `limitSaid` is gone.
 - **B77 merged** (2026-12-10, `becffd7b`, PR #83): choosing a material, a palette or a new drawer keeps to the business's
   limit on every stock thickness it changes (`stockLimitRefusal`); glass keeps its own thickness.
-- **Next, in the Order of work:** B73 (handoff written), then B74, B75, B70,
+- **Next, in the Order of work:** B73 (in progress), then B74, B75, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

@@ -321,8 +321,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B73 | Own kitchen unit types | 3 | B63 | M | Handoff ready |
-| B74 | Own presets carry a layout | 3 | B63 | M | — |
+| B73 | Own kitchen unit types | 3 | B63 | M | In progress (worker `session_01AfDXVkEV1KtDtyZRGzZGJj`) |
+| B74 | Own presets carry a layout | 3 | B63 | M | Handoff ready |
 | B75 | Own presets in Sketch | 3 | B63 | S | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
@@ -2800,6 +2800,12 @@ own unit gets one Cabinets card as a plain preset of it, sized through the stamp
       not fit is refused by path.
 
 **Verify.** The sketch rule tests, the profile codec tests, a joinery fixture test, golden.
+
+**Handoff:** [docs/handoffs/B74-own-preset-layouts.md](handoffs/B74-own-preset-layouts.md) (written by the orchestrator at
+`fd0445ea`). Decided by the orchestrator, 2026-12-10: a `sketch` field kind checked by a pure `sketchNodeShapeProblems`
+(the profile codec maps it to `z.unknown()`; a test holds it to the spec's `sketchNodeSchema`); the own preset gains
+`layout`, `frontStyle` and `handle`; the fit is checked by path at profile time; the layout is applied once in
+`createEditorState`, after the stamp.
 
 ### B75 Own presets in Sketch
 
