@@ -316,7 +316,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
-| B47 | Appliances collection | 3 | B23 | M | Handoff ready |
+| B47 | Appliances collection | 3 | B23 | M | In progress (worker `session_01AfDXVifDzfVhaJCeJfm3AG`) |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
 | B63 | Own storage presets | 3 | B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -326,7 +326,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B73 | Own kitchen unit types | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B74 | Own presets carry a layout | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B75 | Own presets in Sketch | 3 | B63, B74 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B26 | Method registry kit | 4 Construction methods | B06 | M | — |
+| B26 | Method registry kit | 4 Construction methods | B06 | M | In progress (worker `session_01AfDXVmhcCCEk6YtB4g5weT`) |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
 | B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | M | — |
@@ -3177,6 +3177,15 @@ palette never carries the bottom). Platform output unchanged (51 designs walked)
 **Size** M · **Depends on** B06 · **Run** `npm run check`. Split (decided by the owner for the First customer milestone, 2026-12-10): the joint and back
 families are **B58** (Conditional).
 
+**Handoff:** [docs/handoffs/B26-method-registry-kit.md](handoffs/B26-method-registry-kit.md) (written by the
+orchestrator at `99c4c01c`, after tracing the feature, parameter and hardware registries, the profile sections, the
+stamp, `Construction` and the viewport). Decided by the orchestrator, 2026-12-10: `defineMethodFamily` /
+`defineMethod` / `methodRegistry` with an empty platform list; a piece's methods saved as `construction.methods`, read
+by `pieceMethods`; a `methods` profile section (`allow`, `defaults` per kind) stamped only where the business set a
+default; a method's parameters apply only while it is the piece's; `METHOD_MODELS` and one `renderPieceMethods` path;
+`walkMethodFamily` (test helper) and `certifyFamily` (the hook B59 calls). Hardware and limits are declared and checked;
+B28 wires them into consumers.
+
 **Goal.** Every way of building is an entry in a method family, chosen per piece, so a business's way of building is a
 choice, or one new entry for all businesses, never a branch. This task builds the kit; B28 (base) is its first real
 family in the milestone, B58 moves the joints and backs onto it.
@@ -3184,7 +3193,8 @@ family in the milestone, B58 moves the joints and backs onto it.
 **Do.**
 - `src/domain/construction/method-registry.ts`: `defineMethodFamily({ key, default, appliesTo })` and
   `defineMethod({ family, key, parameters, hardware, limits, label, picture, model3d, ... })`. A method brings its own
-  parameters (B01), hardware types (B21) and limits (B07). `pieceConstruction` carries the piece's methods.
+  parameters (B01), hardware types (B21) and limits (B07). `pieceMethods`, beside `pieceConstruction` (which keeps
+  only parameter numbers), gives the piece's methods (decided by the orchestrator, 2026-12-10).
 - **The 3D model key.** A method entry names its 3D model; the viewport draws a method through that key in one generic
   path, so B28 and B27 add entries, never a branch on a method.
 - A consumer-walk test helper and a certification hook (the function B59's sweep calls per family) come with the kit.
