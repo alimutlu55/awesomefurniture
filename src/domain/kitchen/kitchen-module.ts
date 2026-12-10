@@ -1,7 +1,9 @@
-import type { FurnitureModule } from '../furniture/furniture-module';
+import { startingChanges, type FurnitureModule } from '../furniture/furniture-module';
 import { fitting, KITCHEN_MENU_KINDS } from '../wardrobe/fittings';
 import { kitchenUnit, KITCHEN_UNITS } from './kitchen-units';
-import { createKitchenDesign, duplicateKitchenDesign, isCoverUnit } from './kitchen-design';
+import { createKitchenDesign, duplicateKitchenDesign, isCoverUnit, reshareKitchenContents } from './kitchen-design';
+import { widestKitchenWidth } from './kitchen-fit';
+import { sectionWidths } from '../wardrobe/shape/wardrobe-shape';
 import { narrowSizes } from '../furniture/size-limit-values';
 
 /** Kitchen cabinets: modular base, wall and tall units that share a worktop and plinth along a run.
@@ -18,6 +20,14 @@ export const KITCHEN_MODULE: FurnitureModule = {
   newDesign: () => createKitchenDesign(KITCHEN_UNITS[0].key),
   newDesigns: () => KITCHEN_UNITS.map(unit => createKitchenDesign(unit.key)),
   duplicate: duplicateKitchenDesign,
+  // No wider than its appliance or mechanism is made in; a new height re-shares its contents over the new inside.
+  startAt: (design, size) => {
+    const changes = startingChanges(KITCHEN_MODULE, design, size);
+    if (!changes) return null;
+    if (changes.w !== undefined && changes.w > widestKitchenWidth(design, sectionWidths(design)) + 1e-9) return null;
+    const resized = changes.h === undefined ? structuredClone(design) : reshareKitchenContents(design, changes.h);
+    return { ...resized, ...changes };
+  },
   reset: design => {
     const unit = design.unit ?? 'base', empty = createKitchenDesign(unit, unit);
     // The fixed panels make a cover unit fit its gap and define its usable width range.

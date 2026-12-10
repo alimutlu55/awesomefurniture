@@ -1,11 +1,12 @@
-import { kitchenUnit } from '../kitchen/kitchen-units';
 import { besidePanel, isKitchenUnit, runOf, stackedPose, type Pose } from '../kitchen/kitchen-runs';
 import type { CabinetData } from './cabinet-piece';
 import type { Room } from './piece-model';
 
+/** A kitchen unit beside the run of `anchor`, or stacked over or under it, at the height the unit was given (a new unit
+ * its starting height, a duplicate its original's). */
 export function placeNearKitchenRun<T extends CabinetData>(room: Room, cabinet: T, anchor: CabinetData, fits: (candidate: T) => boolean): T | null {
   const cabinets = room.cabinets ?? [];
-  const y = kitchenUnit(cabinet.state.unit).elevation, spots: Pose[] = [];
+  const y = cabinet.y ?? 0, spots: Pose[] = [];
   const besideRun = (unit: CabinetData) => {
     const run = runOf(cabinets, unit);
     return [besidePanel(run[run.length - 1]!, cabinet, 1, y), besidePanel(run[0]!, cabinet, -1, y)];

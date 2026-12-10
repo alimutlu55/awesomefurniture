@@ -1,4 +1,4 @@
-import type { FurnitureModule } from '../furniture/furniture-module';
+import { startingChanges, type FurnitureModule } from '../furniture/furniture-module';
 import { fittingProduct, MENU_KINDS } from './fittings';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from './cabinet-limits';
 import { resizeHeightMinimum } from './cabinet-size-limits';
@@ -19,4 +19,9 @@ export const WARDROBE_MODULE: FurnitureModule = {
   newDesign: createInitialDesign,
   newDesigns: () => [createInitialDesign()],
   duplicate: design => structuredClone(design),
+  // A new wardrobe is empty: its starting size is only its size.
+  startAt: (design, size) => {
+    const changes = startingChanges(WARDROBE_MODULE, design, size);
+    return changes && { ...structuredClone(design), ...changes };
+  },
 };
