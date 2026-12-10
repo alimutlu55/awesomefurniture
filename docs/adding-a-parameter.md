@@ -17,14 +17,17 @@ another company's workshop, it is a parameter. (Maths, physics, unit conversions
 | `src/domain/kitchen/kitchen-parameters.ts`, `src/domain/make/board-parameters.ts`, `back-parameters.ts`, `front-parameters.ts` | The entries, next to what they describe. |
 | `src/domain/construction/parameters.ts` | Gathers the entries into `PARAMETERS`; exports `parameter(key)`, `param`, `parameterRange`, `applies`. |
 | `src/domain/construction/piece-construction.ts` | `pieceConstruction(design)`: every applicable value of one piece in a frozen object. |
-| `src/domain/construction/field-descriptors.ts` | The number field descriptor (unit, min, max, step, label, help) made from an entry. |
+| `src/domain/construction/parameter-groups.ts` | `PARAMETER_GROUPS`: the sections of a business's form (key, label, order, help); `ParameterGroupKey`. |
+| `src/domain/construction/field-descriptors.ts` | The number field descriptor (unit, min, max, step, label, help, measure) made from an entry. |
+| `src/presentation/editor/parameter-display.ts` | `parameterDisplay`, `toShown`, `fromShown`: a value in the studio's length unit and back. |
 | `src/infrastructure/serialization/parameter-schema.ts` | The saved-file rule for an entry, used by `project-codec.ts`. |
 
 ## Declaring one
 
 ```ts
 export const WORKTOP_THICKNESS = defineParameter({
-  key: 'worktopThickness', unit: 'cm', levels: ['business', 'piece'], group: 'kitchen', label: 'Worktop thickness', belowMin: 'raise',
+  key: 'worktopThickness', unit: 'cm', levels: ['business', 'piece'], group: 'worktop', label: 'Worktop thickness', belowMin: 'raise',
+  help: 'How thick the worktop over the base units is.',
   platform: { min: 1, max: 15, step: .1 },
   saved: d => d.worktopThickness,
   assign: (design, worktopThickness) => ({ ...design, worktopThickness }),
@@ -49,7 +52,11 @@ in the hardware entries. See [Limits from the hardware](business-studios.md#limi
 | `boards` | Declare the hardware mounting roles this setting sizes. The hardware registry supplies any thickness cap. |
 | `range` | Narrows the platform range for one piece (a grille no wider than the unit; the heights a unit is made in). Optional. |
 | `appliesTo` | Whether the setting exists for this piece. Ask the unit, the module or a trait, not a list of kinds. |
-| `group`, `label` | Where its field goes and the label it shows, word for word. |
+| `group` | The section of a business's form it sits in: a key of `PARAMETER_GROUPS` (`construction/parameter-groups.ts`). A new section is one `defineParameterGroup` there; a group with no parameter fails its test. |
+| `label` | The label its field shows, word for word. No two parameters share one (`parameter-labels.test.ts` names both keys). |
+| `help` | Required: one plain sentence a workshop owner understands, saying what the value sets and where it shows on the piece. A generator writes it from a template. |
+| `stock` | The board-stock role whose material stock the value is (`BOARD_STOCK_ROLES`: carcass, shelf, drawer, back, front). |
+| `measure` | How the value is shown: `'stock'` (whole millimetres in every length unit, D4) or `'length'` (the studio's unit). Leave it out: it is `'stock'` for a stock role saved in whole mm, else `'length'` (so `frontThickness`, saved in cm, is a length). |
 | `field: false` | A saved setting with no editor field (`endPanelThickness`). |
 | `atMost` | The key of a parameter this one may not exceed (a fitting's lowest height under its highest). The business profile refuses a default or a range minimum above the partner's, naming both keys (`checkParameterPairs`). Pair the ranges too, with `range` reading the partner on the piece. |
 | `belowMin`, `zeroMeansUnset` | What the saved format does with an older value under the minimum: `'raise'` opens it at the minimum (a saved 0 stays 0 when `zeroMeansUnset`), `'reject'` (default) refuses the file. |
@@ -67,6 +74,7 @@ union of literals (`HeightSetKind`, derived from `FITTINGS`), so `param(d, 'draw
   the codec a sub-schema generated over the same list, each value checked by its parameter's `parameterSchema`.
 - Register them last, lowest before highest: stamping takes `PARAMETERS` in order, so a valid pair always stamps.
 - Generate `formerKeys` from the entry's own `formerKeys`, so a renamed fitting's settings follow it.
+- Set the group and a help template once, in the generator (``help: `The lowest a ${name} may be made on this business's pieces.` ``, with `nameInSentence`).
 - Export the generated list. `parameters.test.ts` and `business-profile.test.ts` generate the keys from it, and the B07
   range table (`parameter-limits.json`) leaves them out: they are the entries' data, checked in their own test.
 
@@ -114,7 +122,9 @@ switches it on). B47 gives fridge dimensions to appliance models.
 
 ## What follows from the entry
 
-- **The editor field**: `numberField(parameter)` gives the descriptor; the kitchen Size panel loops over the `kitchen` group, so a new kitchen entry with a field appears there, in order, with its range and visibility.
+- **The editor field**: `numberField(parameter)` gives the descriptor; the kitchen Size panel loops over the length parameters with a field (`p.field && p.measure === 'length'`), so a new one appears there, in order, with its range and visibility. The board stock rows (`wardrobe-shelf-thickness.ts`) take their fixed unit from the descriptor's `measure`.
+- **How it is shown**: `parameterDisplay(field, unit)`, `toShown` and `fromShown` (`presentation/editor/parameter-display.ts`) show the value in the studio's length unit and read a typed one back, rounded to the platform step; a `stock` value stays whole mm. The domain and the profile keep the parameter's own unit.
+- **The business's form**: its group (`PARAMETER_GROUPS`, in `order`), label and help; parameters keep registry order inside a group.
 - **The business profile** accepts entries with the `business` level automatically. The codec uses `numberField(parameter)` and declines out-of-range values.
 - **The saved file**: `parameterSchema(parameter)` gives the codec's rule for the value.
 - **The piece's construction**: `pieceConstruction(design)` includes it where `appliesTo` is true.
@@ -134,5 +144,6 @@ For a split, a new unit or a change in meaning, add a version step to `PROFILE_M
 ## Tests that walk it
 
 - `tests/architecture/parameters.test.ts`: every entry is sound (unique key, label, unit, a step that divides the range, a fallback inside the platform range on every kitchen unit and storage preset where it applies); the registry equals the readers as they were before it (`tests/fixtures/parameter-baseline.json`, `parameter-saved.json`: recorded before the registry; B05 updated the one synthetic shelf expectation affected by the new shelf rule); `pieceConstruction`; the codec; and a test-only parameter that needs no other code.
+- `tests/architecture/parameter-admin-ready.test.ts` walks every entry (label, unit, help, group, measure) and takes a test-only parameter through the registry, `numberField`, the group registry, the profile codec, the parameters section, the stamp, the saved-file schema and the display helper with no other code. `parameter-groups.test.ts`, `parameter-labels.test.ts`, `parameter-measure.test.ts` and `parameter-display.test.ts` check the groups, the unique labels, which values are stock and the units.
 - `tests/architecture/parameter-assign.test.ts` walks the business entries through their piece edits and checks round trips, input preservation and refusal.
 - The designs it is compared on are in `tests/fixtures/parameter-designs.ts`. Add new designs at the end.

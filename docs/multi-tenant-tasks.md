@@ -1903,15 +1903,34 @@ label no other parameter uses, and shows in the studio's length unit.
   parameter's step; the domain keeps cm and mm. The editor's construction fields use it. The admin itself is B42.
 
 **Acceptance criteria.**
-- [ ] Every parameter has a group from the group registry; no group is empty; the two catch-all groups are gone.
-- [ ] No two parameters share a label; the test fails on the base, naming `carcassThickness` and `shelfThickness`.
-- [ ] Every parameter has a label, unit, help and group; a test-only parameter reaches every consumer.
-- [ ] Under a studio in inches, `plinthHeight` 10 cm shows as 3.94 in and reads back as 10 cm; a board stock thickness
+- [x] Every parameter has a group from the group registry; no group is empty; the two catch-all groups are gone.
+- [x] No two parameters share a label; the test fails on the base, naming `carcassThickness` and `shelfThickness`.
+- [x] Every parameter has a label, unit, help and group; a test-only parameter reaches every consumer.
+- [x] Under a studio in inches, `plinthHeight` 10 cm shows as 3.94 in and reads back as 10 cm; a board stock thickness
       (`carcassThickness` 19 mm) stays in whole millimetres in every unit, as the editor's board rows do today
       (corrected by the orchestrator while writing the handoff, 2026-12-10).
-- [ ] Public app unchanged: golden, baseline hashes, buildability.
+- [x] Public app unchanged: golden, baseline hashes, buildability.
 
 **Verify.** `parameters.test.ts`, the profile and codec tests, `npm run typecheck:editor`.
+
+**As built.**
+- `measure` (`construction/parameter-types.ts`): `'length' | 'stock'`, defaulted by `defineParameter` from a new `stock`
+  field (the board-stock role whose material stock the value is, `BOARD_STOCK_ROLES`): `'stock'` for a stock role saved
+  in whole mm, else `'length'`. Stock: `carcassThickness`, `shelfThickness`, `drawerThickness`, `backThickness` and
+  `endPanelDefaultThickness` (an end panel is cut from the carcass board; its fallback is the carcass's stock).
+  `frontThickness` names the `front` role but is saved in cm, so it stays a length. `numberField` carries `measure`; the
+  kitchen Size panel takes `p.field && p.measure === 'length'` (the same nine fields); the board rows take
+  `data-fixed-unit` from the descriptor.
+- Groups (`construction/parameter-groups.ts`, `PARAMETER_GROUPS`, `ParameterGroupKey`): carcass 3, backs 4, base 2,
+  fronts 6, interior 5, kitchenUnits 10, worktop 2, stockSheet 4, fittingHeights 40, startingSizes 35, sizeLimits 48
+  (159). The handoff's counts for the last two (23, 60) were from an older registry; the membership is as proposed.
+- Labels: `shelfThickness` is "Shelf and divider thickness"; `parameter-labels.test.ts` names both keys of a repeat.
+- Help: required on every entry (`defineParameter` refuses an empty label or help); the generators write it from a
+  template, with `nameInSentence`. The stamp applies `catalog.parameters.list` (new on `ResolvedParameters`, registry
+  order) instead of the platform's `PARAMETERS`, so a test registry's own parameter is stamped with no other code.
+- `presentation/editor/parameter-display.ts`: `parameterDisplay`, `toShown`, `fromShown`. A step finer than `stepIn`'s
+  floor that the unit still types (the 0.1 mm saw kerf shown in mm) keeps its own size.
+- Tests: `parameter-measure`, `parameter-groups`, `parameter-labels`, `parameter-admin-ready`, `parameter-display`.
 
 ## Part 3: Every list a collection
 

@@ -30,6 +30,15 @@ another business. Methods and features gain sections when their registries arriv
 | `parameters` | Parameters with the `business` level in `PARAMETERS`. A workshop standard can have one range and a default per kind whose new piece uses it. Values use the parameter's registered unit and must fit its platform range and step. |
 | `collections` | Entries in `COLLECTIONS`. Each uses `CollectionChoice` for selections, own item values, defaults by slot and kind, and retired IDs. |
 
+**The parameters a business fills in (B56).** Each parameter sits in one group of `PARAMETER_GROUPS`
+(`construction/parameter-groups.ts`: carcass boards, backs and setbacks, plinth, fronts, interior, kitchen units, worktop,
+stock sheet, fitting heights, starting sizes, size limits; a form shows them by `order`), has a label no other parameter
+uses and one sentence of help. Its `measure` says how its value is shown: a board stock thickness (`carcassThickness`,
+`shelfThickness`, `drawerThickness`, `backThickness`, `endPanelDefaultThickness`) stays in whole millimetres in every
+length unit (D4); every other value is a length in the studio's `lengthUnit`. `presentation/editor/parameter-display.ts`
+converts a value for display and back, rounded to the parameter's step; the profile keeps each value in the parameter's
+registered unit, so groups, labels, help and measure are never saved.
+
 `business-profile-codec.ts` limits JSON to 2 MB in UTF-8. It migrates the input to the current version and keys,
 then checks the shape and field values. Problems carry their field paths. B35 uses the studio settings when opening
 the editor. B42 uses the field descriptors to build the admin form.
@@ -122,7 +131,7 @@ while keeping the existing envelope and shape.
 
 1. The collection slots apply explicit business defaults for the piece's kind. Materials are set before thickness
    parameters so a parameter can depend on the material.
-2. Parameters apply in registry order when they apply to the piece. Defaults outside the piece's range or refused by
+2. Parameters apply in registry order (`catalog.parameters.list`, the registry the catalog was resolved with) when they apply to the piece. Defaults outside the piece's range or refused by
    its assignment leave the piece's value in place. The result lists their keys, values and reasons in `skipped`.
 
 Duplicates, pulled arrays and narrowed copies retain the source's choices. Corner covers, fillers and end panels also
