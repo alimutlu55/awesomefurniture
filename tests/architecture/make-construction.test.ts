@@ -167,7 +167,6 @@ test('holes are marked on their board lying flat, inside it', () => {
 
 // Saving: the choice is one undo step, written only when it differs from the defaults, and kept by a project round trip.
 import { createMakeCommands } from '../../src/application/commands/make-commands';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
@@ -180,7 +179,7 @@ import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 test('the joint system and back fixing are one undo step each, saved with the project', () => {
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] } }], activeWardrobe: 1, nextWardrobeId: 2 };
   let checkpoints = 0;
-  const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: defaultCatalogPort().limits, report: () => {} });
+  const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: platform.limits, report: () => {} });
   assert.equal(commands.setConstruction(1, { joints: 'confirmat' }), false, 'the default is no change');
   assert.equal(commands.setConstruction(1, { joints: 'cam' }), true);
   assert.equal(commands.setConstruction(1, { back: 'grooved' }), true);
@@ -203,7 +202,7 @@ test('custom shelves save and reset in one step, retaining support joints and th
   const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const checkpoints: typeof state[] = [];
-  const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints.push(structuredClone(state)); }, limits: defaultCatalogPort().limits, report: () => {} });
+  const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints.push(structuredClone(state)); }, limits: platform.limits, report: () => {} });
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 15 }), false);
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), true);
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), false);
@@ -232,7 +231,7 @@ test('thicker shelves cannot take away a drawer box that fit before', () => {
   const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   let checkpoints = 0;
-  const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: defaultCatalogPort().limits, report: () => {} });
+  const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { checkpoints++; }, limits: platform.limits, report: () => {} });
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 40 }), false);
   assert.equal(checkpoints, 0);
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), true);
@@ -249,7 +248,7 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
   const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 7, nextWardrobeId: 8 };
   const snapshots: typeof state[] = [];
-  const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { snapshots.push(structuredClone(state)); }, limits: defaultCatalogPort().limits, report: () => {} });
+  const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => { snapshots.push(structuredClone(state)); }, limits: platform.limits, report: () => {} });
   const built = () => make(state).boards.map(b => [b.name, Math.round(b.cut.thickness * 10)]);
   assert.equal(commands.setPanelThickness(7, { kind: 'wardrobe' }, 25), true);
   assert.equal(state.construction?.back, 'grooved', 'a 25 mm back needs a groove instead of panel pins');
@@ -352,7 +351,7 @@ test('the editor saves and restores 18 mm shelves under thicker carcass stock', 
   for (const stock of [19, 25]) {
     const state = createEditorState(platform);
     const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-    const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: defaultCatalogPort().limits, report: () => {} });
+    const commands = createMakeCommands(() => scene, { materials: platformPort.offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: platform.limits, report: () => {} });
     assert.equal(commands.setPanelThickness(1, { kind: 'wardrobe' }, stock), true);
     assert.equal(commands.setConstruction(1, { shelfThicknessMm: 18 }), true);
     const saved = deserializeProject(serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene), platformKnownItems()), platformKnownItems());

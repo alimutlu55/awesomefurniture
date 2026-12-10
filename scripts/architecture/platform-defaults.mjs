@@ -3,7 +3,7 @@
 // Reports each parameter default, destructuring default and right side of `??`, `??=`, `||` or `||=` that refers to
 // the platform's catalog, items, ports or studio, called or named (`||` falls back just as `??` does). The caller holds the business's: pass it in.
 //
-// A function that defines a platform name (the memoized activeCatalog, defaultCatalogPort, platformKnownItems...) or one
+// A function that defines a platform name (the memoized activeCatalog, platformCatalog, platformKnownItems) or one
 // of the id lookups that read the installed items and fall back to the platform's when nothing is installed (B19:
 // knownDecors, findDecor) is the framework, not a forgetful caller: a fallback in its own body is not reported, in the
 // file PLATFORM_DEFINITIONS ties it to only.
@@ -18,7 +18,7 @@ import { lineAt, walk } from './source.mjs';
 export const PLATFORM_DEFAULT_FOLDERS = ['src/'];
 
 export const PLATFORM_NAMES = new Set([
-  'activeCatalog', 'platformCatalog', 'platformKnownItems', 'defaultCatalogPort', 'defaultFeaturesPort',
+  'activeCatalog', 'platformCatalog', 'platformKnownItems',
   'PLATFORM_STUDIO', 'decorCatalog', 'kitchenPreset',
 ]);
 
@@ -27,9 +27,7 @@ export const PLATFORM_NAMES = new Set([
 export const PLATFORM_DEFINITIONS = Object.freeze({
   activeCatalog: 'src/domain/catalog/active-catalog.ts',
   platformCatalog: 'src/domain/catalog/platform-catalog.ts',
-  defaultCatalogPort: 'src/domain/catalog/catalog-port.ts',
   platformKnownItems: 'src/domain/catalog/known-items.ts',
-  defaultFeaturesPort: 'src/domain/features/feature-on.ts',
   knownDecors: 'src/domain/materials/decor-catalog.ts',
   findDecor: 'src/domain/materials/decor-catalog.ts',
 });

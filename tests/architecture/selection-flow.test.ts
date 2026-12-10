@@ -8,7 +8,6 @@ import {scoreLayout} from '../../src/domain/planner/layout-score';
 import {createProject} from '../../src/domain/project/project';
 import {sceneToProject,projectToScene} from '../../src/application/projects/editor-mapper';
 import {serializeProject,deserializeProject} from '../../src/infrastructure/serialization/project-codec';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -18,7 +17,7 @@ test('selection preview applies existing items and divider cuts and persists wit
  const state=createEditorState(platform),geometry=createWardrobeGeometry(()=>state),before=structuredClone(state);
  const p=createPlannerService().generate(geometry.plannerConfig())[0]!;
  assert.ok(p&&p.breakdown);assert.deepEqual(state,before);
- createDesignCommands(()=>state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(p);
+ createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
  assert.deepEqual(state.dividers,p.dividers);assert.deepEqual(state.secs.slice(0,state.n),p.sections.map(s=>s.items));
  for(let i=0;i<state.n;i++)assert.equal(geometry.sectionLayoutValid(i),true);
  const rating=scoreLayout(geometry.currentLayout().sections,geometry.plannerConfig(),state.dividers);
@@ -34,7 +33,7 @@ test('bay autofill selects around existing fixed items and boards without replac
  const divider={i:0,orientation:'horizontal' as const,x0:0,x1:60,y:120};
  state.secs[0]=[pinned];state.dividers=[divider];
  state.profile.needs={short:0,long:0,pants:0,folded:12,shoes:2,small:6};
- createDesignCommands(()=>state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).autofill(0);
+ createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).autofill(0);
  assert.deepEqual(state.secs[0]!.find(it=>it.id==='pinned'),pinned);
  assert.ok(state.dividers.some(d=>JSON.stringify(d)===JSON.stringify(divider)));
  const geometry=createWardrobeGeometry(()=>state);assert.equal(geometry.sectionLayoutValid(0),true);

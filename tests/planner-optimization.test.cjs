@@ -2,7 +2,6 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {designAll,selectSpecialists}=require('../src/domain/planner/selection-planner.ts');
 const {modulesFor}=require('../src/domain/planner/selection-modules.ts');
-const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
@@ -53,7 +52,7 @@ test('shoe-heavy inventory fits completely without filler and still applies vali
  const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
  const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
  const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,...cfg};
- createDesignCommands(()=>state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(p);
+ createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
  const geometry=createWardrobeGeometry(()=>state);
  for(let i=0;i<state.n;i++)assert.ok(geometry.sectionLayoutValid(i));
 });

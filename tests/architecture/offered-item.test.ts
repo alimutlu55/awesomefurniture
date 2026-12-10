@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { knownItems } from '../../src/domain/catalog/known-items';
 import { offeredItem } from '../../src/domain/catalog/offered-item';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B68: one rule, "offered", behind every command that sets an item id. */
 const minimal = (() => {
@@ -17,7 +19,7 @@ const minimal = (() => {
 })();
 
 test('on the platform every known id of every collection is offered', () => {
-  const port = defaultCatalogPort();
+  const port = platformPort;
   for (const collection of COLLECTIONS) {
     for (const entry of port.known(collection.key as never)) {
       const result = offeredItem(port, collection.key as never, entry.id);

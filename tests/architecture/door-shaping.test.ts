@@ -15,7 +15,6 @@ import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { alone } from './rule-fixtures';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
@@ -43,7 +42,7 @@ test('a piece saved with doors keeps one door per space: nothing it had changes'
 test('a door joins the one above, below and beside it, over fixed shelves and the partition, one undo step each', () => {
   const s = grid();
   let steps = 0;
-  const c = createDesignCommands(() => s, { checkpoint: () => { steps++; } }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const c = createDesignCommands(() => s, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.deepEqual(joinableSides(s, widths(s), '0.0.0'), ['up', 'right'], 'the bottom-left door: nothing below or to its left');
   assert.equal(c.joinDoor('0.0.0', 'up'), '0.0.0');
   assert.equal(steps, 1);
@@ -65,7 +64,7 @@ test('a door joins the one above, below and beside it, over fixed shelves and th
 });
 
 test('a door keeps its look when joined; separated, each space gets its own door in that look', () => {
-  const s = grid(), c = createDesignCommands(() => s, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const s = grid(), c = createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits });
   c.flipLeafHinge('0.1.0');
   s.fronts = { ...s.fronts, leaves: { ...s.fronts!.leaves, '0.1': { ...s.fronts!.leaves!['0.1'], hingeKind: 'wide' } } };
   assert.equal(c.joinDoor('0.1.0', 'down'), '0.0.0');
@@ -78,7 +77,7 @@ test('a door keeps its look when joined; separated, each space gets its own door
 });
 
 test('a door is taken off and put back; with none left the piece has no doors, and one put on adds only that one', () => {
-  const s = grid(), c = createDesignCommands(() => s, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const s = grid(), c = createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits });
   assert.ok(c.setOpeningLeaves('0.2.0', 0), 'No door, from the Doors menu');
   assert.deepEqual(doors(s).length, 7);
   for (const d of cabinetDoors(s, widths(s)).filter(d => d.of > 0)) c.takeDoorOff(leafKey(d.bay, d.row, 0));
@@ -91,7 +90,7 @@ test('a door is taken off and put back; with none left the piece has no doors, a
 });
 
 test('a piece without doors gets one door where it is put, and the rest stay open', () => {
-  const s = grid('none'), c = createDesignCommands(() => s, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const s = grid('none'), c = createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits });
   assert.deepEqual(doors(s), []);
   assert.equal(c.putDoorOn('0.0'), '0.0.0');
   assert.equal(c.putDoorOn('0.1'), '0.1.0');
@@ -104,7 +103,7 @@ test('a piece without doors gets one door where it is put, and the rest stay ope
 });
 
 test('a piece put on doors from the panel gets them on every space again', () => {
-  const s = grid('none'), c = createDesignCommands(() => s, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const s = grid('none'), c = createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits });
   c.putDoorOn('0.0');
   c.takeDoorOff('0.0.0');
   assert.equal(s.doors, 'none');
@@ -114,13 +113,13 @@ test('a piece put on doors from the panel gets them on every space again', () =>
 
 test('joins too big to hang are refused with the reason', () => {
   const s: EditorState = { ...createEditorState(platform), w: 260, h: 230, d: 60, n: 2, doors: 'hinged' };
-  const reported: string[] = [], c = createDesignCommands(() => s, { report: (m: string) => reported.push(m) } as never, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const reported: string[] = [], c = createDesignCommands(() => s, { report: (m: string) => reported.push(m) } as never, { fittings: undefined, items: platform, limits: platform.limits });
   assert.equal(c.joinDoor('0.0.0', 'right'), null);
   assert.match(reported.join(' '), /leaves of at most 60 cm/);
 });
 
 test('joined doors are buildable as set out, in every joint system', () => {
-  const s = grid(), c = createDesignCommands(() => s, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const s = grid(), c = createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits });
   for (const row of [0, 1, 2]) { c.joinDoor(leafKey(0, row, 0), 'up'); }
   c.joinDoor('1.1.0', 'up');
   for (const joints of JOINT_SYSTEMS) {

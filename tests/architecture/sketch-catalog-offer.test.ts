@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { storageStartingSize } from '../../src/domain/catalog/starting-values';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
@@ -14,6 +14,8 @@ import { stampNewPiece, storagePieceSize, storagePieceStart } from '../../src/do
 import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { catalogMarkup } from '../../src/presentation/sketch/sketch-catalog-bar';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B23: the Sketch catalogue is a collection; a business shows the templates it can build, its storage pieces at the size
  * they start at under it (B53). */
@@ -31,11 +33,11 @@ test('ready-made sketches are the seventeenth collection, the catalogue\'s own t
   assert.equal(COLLECTIONS.length, 17);
   assert.equal(COLLECTIONS.at(-1), SKETCH_TEMPLATES_COLLECTION);
   assert.equal(SKETCH_TEMPLATES_COLLECTION.items(), SKETCH_CATALOG);
-  assert.deepEqual(defaultCatalogPort().offered('sketch-templates').map(entry => [entry.id, entry.label]), SKETCH_CATALOG.map(t => [t.id, t.name]));
+  assert.deepEqual(platformPort.offered('sketch-templates').map(entry => [entry.id, entry.label]), SKETCH_CATALOG.map(t => [t.id, t.name]));
 });
 
 test('the platform shows every template at today\'s sizes', () => {
-  const platform = offeredSketchTemplates(furnitureOffer(defaultCatalogPort()), SKETCH_CATALOG);
+  const platform = offeredSketchTemplates(furnitureOffer(platformPort), SKETCH_CATALOG);
   assert.deepEqual(platform, SKETCH_CATALOG);
   for (const preset of PIECE_PRESETS) {
     const t = SKETCH_CATALOG.find(t => t.preset === preset.id)!;

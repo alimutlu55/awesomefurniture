@@ -3,7 +3,7 @@ import { PLATFORM_OFFER } from './platform-offer';
 import { fittingOffered } from '../../src/domain/wardrobe/fitting-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { FURNITURE, furnitureKind } from '../../src/domain/furniture/furniture';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
@@ -56,7 +56,7 @@ const cards = [
 ];
 
 test('the platform offers today\'s lists: every kind, category, room and shape, with today\'s names', () => {
-  const offer = furnitureOffer(defaultCatalogPort());
+  const offer = furnitureOffer(platformPort);
   assert.deepEqual(offer.kinds.map(entry => entry.item), FURNITURE);
   assert.deepEqual(offer.categories.map(entry => entry.item), FURNITURE_CATEGORIES);
   assert.deepEqual(labels(offer.categories), FURNITURE_CATEGORIES.map(c => c.label));
@@ -181,7 +181,7 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
 }
 
 test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; minimal no kitchen card and only Regular', () => {
-  const platform = addSheet(furnitureOffer(defaultCatalogPort()));
+  const platform = addSheet(furnitureOffer(platformPort));
   assert.ok(platform.wardrobe && platform.kitchen);
   assert.deepEqual(platform.shapes, SHAPE_TEMPLATES.map(t => t.id));
   assert.deepEqual(platform.padShapes, SHAPE_TEMPLATES.map(t => t.id));
@@ -201,11 +201,11 @@ test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; mi
 // ----- Starter links, the first piece of a session, and saved designs. ----------------------------------------------------
 
 // The offer is required (B63): absent here, the platform's.
-const starter = (query: string, offer = furnitureOffer(defaultCatalogPort())) => starterDesignFromUrl(new URL('https://example.test/editor/?' + query), offer);
+const starter = (query: string, offer = furnitureOffer(platformPort)) => starterDesignFromUrl(new URL('https://example.test/editor/?' + query), offer);
 const WARDROBE_LINK = 'starter=wardrobe&width=240&shape=regular';
 
 test('starter links: a kind, shape or preset\'s kind the business does not offer is refused; without an offer, as today', () => {
-  const platform = furnitureOffer(defaultCatalogPort()), kitchenStudio = fixture('kitchen-studio');
+  const platform = furnitureOffer(platformPort), kitchenStudio = fixture('kitchen-studio');
   const minimal = offerOf({ collections: { 'furniture-kinds': { allow: ['wardrobe'] }, 'wardrobe-shapes': { allow: ['regular'] } } });
   const preset = PIECE_PRESETS[0]!.id;
   for (const query of [WARDROBE_LINK, 'starter=wardrobe&width=240&shape=alcove', 'starter=kitchen', `starter=piece&preset=${preset}`, 'starter=other']) {
@@ -222,7 +222,7 @@ test('starter links: a kind, shape or preset\'s kind the business does not offer
 
 test('the first piece of an empty session: today\'s wardrobe on the platform, a base unit where kitchens come first', () => {
   const today = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort) }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const platform = furnitureOffer(defaultCatalogPort()).firstKind;
+  const platform = furnitureOffer(platformPort).firstKind;
   assert.deepEqual(createEditorModel(platformPort, undefined, undefined, platform).scene, createEditorModel(platformPort, today).scene, 'deep-equal to today\'s scene');
   assert.deepEqual(createEditorModel(platformPort).scene, createEditorModel(platformPort, today).scene, 'the default is unchanged');
 
@@ -284,7 +284,7 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
 /** B23: what goes in a piece. */
 
 test('the platform offers every fitting, kitchen preset and storage piece, and no fitting limit', () => {
-  const offer = furnitureOffer(defaultCatalogPort());
+  const offer = furnitureOffer(platformPort);
   assert.deepEqual(offer.fittings.map(entry => entry.item), FITTINGS);
   for (const f of FITTINGS) assert.ok(offer.offersFitting(f.key), f.key);
   assert.equal(offer.fittingLimit, undefined, 'the planner is told nothing new on the platform');
@@ -337,7 +337,7 @@ test('a kitchen starts from the starting preset, a plain unit of the first unit 
 });
 
 test('Auto design on the platform: the planner configuration has no fittings key, the same with or without the offer', () => {
-  const offer = furnitureOffer(defaultCatalogPort());
+  const offer = furnitureOffer(platformPort);
   const states = [createEditorState(platformPort), Object.assign(createEditorState(platformPort), { w: 100 }), { ...createEditorState(platformPort), ...createPresetDesign('chest') }];
   for (const state of states) {
     const before = createWardrobeGeometry(() => state as never).plannerConfig();

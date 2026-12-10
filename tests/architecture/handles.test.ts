@@ -13,7 +13,6 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { designerPalettes } from '../../src/domain/materials/designer-palettes';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -61,7 +60,7 @@ test('handles · every design saved before handle kinds keeps a 128 mm bar in it
 test('handles · choosing one is one undo step, saves, and the 128 mm bar is never written', () => {
   const state = createEditorState(platform);
   let steps = 0;
-  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.ok(commands.setHandle('knob'));
   assert.equal(steps, 1);
   assert.deepEqual([state.materials!.handleKind, state.materials!.handleSize], ['knob', undefined]);

@@ -19,7 +19,6 @@ import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -43,7 +42,7 @@ for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts 
   const geometry = createWardrobeGeometry(() => piece.state);
   const suggestions = createAddSuggestions(() => piece.state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
   assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings].sort());
-  const designCommands = createDesignCommands(() => piece.state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const designCommands = createDesignCommands(() => piece.state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
   designCommands.addMod('short');
   assert.ok(piece.state.secs.every(items => items.length === 0), 'hanging rail is rejected');
   const ideas = generateDesignedLayouts(geometry.plannerConfig());

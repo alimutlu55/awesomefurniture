@@ -7,7 +7,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
-import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { checkParameterChoice } from '../../src/domain/catalog/business-profile';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { parameter, parameterRange } from '../../src/domain/construction/parameters';
@@ -22,6 +22,8 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B13 with the joinery sample studio installed (one catalog per process): front stock, finish choice, own thick hinge. */
@@ -146,7 +148,7 @@ test('fronts · the kitchen field reads the materials its catalog port offers, n
   assert.equal(state().materials?.frontDecorId, 'b:joinery:oak-19');
 
   const messages: string[] = [];
-  const platform = createSceneCommands(() => model.scene, { report: m => messages.push(m), catalog: defaultCatalogPort() });
+  const platform = createSceneCommands(() => model.scene, { report: m => messages.push(m), catalog: platformPort });
   assert.equal(platform.setKitchenConstruction('frontThickness', 2.2), false, 'the platform offers no 22 mm of this oak');
   assert.match(messages.at(-1) ?? '', /oak-19 is not offered for fronts/);
   assert.equal(state().materials?.frontDecorId, 'b:joinery:oak-19', 'unchanged');

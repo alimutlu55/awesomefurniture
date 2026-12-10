@@ -9,7 +9,7 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { creditFeature } from '../../src/domain/credits/credit-catalog';
-import { featureOn, featuresOn, featuresPort, defaultFeaturesPort } from '../../src/domain/features/feature-on';
+import { featureOn, featuresOn, featuresPort } from '../../src/domain/features/feature-on';
 import {
   CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureRegistry,
 } from '../../src/domain/features/feature-registry';
@@ -17,7 +17,7 @@ import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
 import { nextStep } from '../../src/domain/project/next-step';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/domain/project/starter-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import {
@@ -29,6 +29,8 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+const platformPort = catalogPort(platformCatalog());
+const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 const publicSurfaces = JSON.parse(readFileSync('tests/fixtures/public-surfaces.json', 'utf8'));
 
@@ -59,8 +61,8 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   }, publicSurfaces.menus);
 
   const tools: string[] = [];
-  const api = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, defaultFeaturesPort);
-  assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}, defaultFeaturesPort()), true);
+  const api = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
+  assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}, platformFeatures), true);
   assert.deepEqual(tools, publicSurfaces.agentTools);
 
   const starterSpecs = [
@@ -70,7 +72,7 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   ];
   assert.deepEqual(starterSpecs.map(spec => {
     const href = starterDesignHref('en', spec);
-    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test'), furnitureOffer(defaultCatalogPort())) };
+    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test'), furnitureOffer(platformPort)) };
   }), publicSurfaces.starterLinks);
 });
 
@@ -344,7 +346,7 @@ test('platformOnly features (price-estimates) are on only for the public app and
   }
 
   const spec = { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60 }] } as const;
-  const publicApi = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, defaultFeaturesPort);
+  const publicApi = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
   const publicReport = publicApi.inspect(spec);
   assert.ok(publicReport && 'prices' in publicReport);
   assert.ok(publicReport.prices.length > 0);

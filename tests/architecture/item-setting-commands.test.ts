@@ -5,7 +5,7 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { catalogPort, defaultCatalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { designerPalettes } from '../../src/domain/materials/designer-palettes';
@@ -128,7 +128,7 @@ for (const row of TABLE) {
     assert.ok(!row.refused(w), `${row.name}: a known id that is not offered was taken`);
     assert.equal(look(w), before, `${row.name}: the design changed on a refusal`);
     assert.ok(w.said.slice(heard).some(m => / is not offered here\.$/.test(m)), `${row.name}: no "… is not offered here." was said (${w.said.slice(heard).join(' | ')})`);
-    const t = world(row.takenOn === 'platform' ? defaultCatalogPort() : row.on ?? minimal);
+    const t = world(row.takenOn === 'platform' ? platformPort : row.on ?? minimal);
     row.setup?.(t);
     const was = look(t);
     assert.ok(row.taken(t), `${row.name}: an offered id was refused (${t.said.join(' | ')})`);
@@ -138,7 +138,7 @@ for (const row of TABLE) {
 
 const SETS_AN_ITEM = /^(set|paint).*(Decor|Style|Overlay|Handles?|Finish|Palette)$|^applyDesignerPalette$|^paint(Piece|SomePieces|EveryPiece)$/;
 test('every design and scene command whose name says it sets an item is in the table', () => {
-  const w = world(defaultCatalogPort()), named = new Set(TABLE.map(row => row.name));
+  const w = world(platformPort), named = new Set(TABLE.map(row => row.name));
   // The guard names what the table holds: each row's command (before any "(…)") matches it, or the guard misses its kin.
   for (const row of TABLE) if (!row.name.startsWith('editItem')) assert.match(row.name.replace(/ \(.*\)$/, ''), SETS_AN_ITEM, row.name);
   const missing = [...Object.keys(w.design), ...Object.keys(w.sceneCommands)].filter(name => SETS_AN_ITEM.test(name) && !named.has(name));

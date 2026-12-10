@@ -6,7 +6,6 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { param, parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { pieceConstruction } from '../../src/domain/construction/piece-construction';
 import { frontRevealChoices } from '../../src/domain/construction/front-reveal-choices';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { hasFronts } from '../../src/domain/make/board-values';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { constructionOf, isDefaultConstruction } from '../../src/domain/make/make-construction';
@@ -116,8 +115,8 @@ test('front fit · both ends of every inner front range and of the handle height
 });
 
 test('front fit · the reveal choices are the range\'s steps; the reveal reaches an old whole-piece stock, the thickness does not', () => {
-  assert.deepEqual(frontRevealChoices(createEditorState(platformPort), defaultCatalogPort().limits), [2, 3, 4]);
-  assert.deepEqual(frontRevealChoices(kitchen(), defaultCatalogPort().limits), [2, 3, 4]);
+  assert.deepEqual(frontRevealChoices(createEditorState(platformPort), platformPort.limits), [2, 3, 4]);
+  assert.deepEqual(frontRevealChoices(kitchen(), platformPort.limits), [2, 3, 4]);
   const legacy = createEditorState(platformPort);
   legacy.construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 24 };
   assert.equal(hasFronts(legacy, { legacy: true }), true);

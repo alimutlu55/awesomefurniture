@@ -6,7 +6,6 @@ import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { fitting, type FittingDef, type HeightSetKind } from '../../src/domain/wardrobe/fittings';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
@@ -48,7 +47,7 @@ export function editorOn(state: EditorState) {
   const effects = { changed: () => {}, report: (m: string) => { reports.push(m); }, milestone: () => {}, closeInspector: () => {},
     requestUndo: () => {}, checkpoint: () => {} };
   const commands = createItemCommands({ materials: () => platform.offered('materials').map(entry => entry.item), getDesign: () => state, run: fn => fn(), effects: effects as never, rules: rules as never,
-    callbacks: { addShelfBoard: () => {} } as never, limits: defaultCatalogPort().limits });
+    callbacks: { addShelfBoard: () => {} } as never, limits: platform.limits });
   return { rules, commands, reports };
 }
 

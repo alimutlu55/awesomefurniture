@@ -7,7 +7,6 @@ import { createEngineService } from '../../src/application/engine/engine-service
 import { applyFix } from '../../src/application/engine/engine-fixes';
 import { diffScenes } from '../../src/domain/engine/scene-diff';
 import type { EngineFinding } from '../../src/domain/engine/rules/engine-rules';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platform = catalogPort(platformCatalog());
@@ -38,7 +37,7 @@ test('engine service · inspects when the design changes, not when only the sele
 
 test('engine fixes · splitting the bay keeps its layout on both sides and clears the span the check blocked on', () => {
   const s = scene(), service = createEngineService({ currency: () => 'eur' });
-  const active = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!.state, commands = createDesignCommands(active, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const active = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!.state, commands = createDesignCommands(active, {}, { fittings: undefined, items: platform, limits: platform.limits });
   service.refresh(s);
   const blocking = (): EngineFinding[] => service.current()!.evaluation.findings.filter(f => f.severity === 'blocking');
   const span = blocking().find(f => f.id.includes('shelf-span'))!, fix = span.fixes.find(f => f.action.kind === 'split-bay')!;
@@ -73,13 +72,13 @@ test('scene diff · says what changed in a carpenter\'s words', () => {
 test('bay split · a narrow fitting stays on its side; a split that cannot fit is refused with the reason', () => {
   const s = scene(), state = s.wardrobes[0]!.state, reports: string[] = [];
   state.secs[0] = [{ k: 'drawer', h: 20, w: 50, x: 0 }, { k: 'shelf', h: 35 }];
-  const commands = createDesignCommands(() => state, { report: m => reports.push(m) }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => state, { report: m => reports.push(m) }, { fittings: undefined, items: platform, limits: platform.limits });
   assert.ok(commands.splitBay());
   assert.deepEqual(state.secs.slice(0, 2).map(b => b.map(it => it.k)), [['drawer', 'shelf'], ['shelf']]);
   const narrow = scene().wardrobes[0]!.state;
   Object.assign(narrow, { w: 80, secs: [[{ k: 'short', h: 106 }], [], [], [], [], []] });
   const refused: string[] = [];
-  assert.equal(createDesignCommands(() => narrow, { report: m => refused.push(m) }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).splitBay(), false);
+  assert.equal(createDesignCommands(() => narrow, { report: m => refused.push(m) }, { fittings: undefined, items: platform, limits: platform.limits }).splitBay(), false);
   assert.match(refused[0]!, /Short hang needs 45 cm/);
   assert.equal(narrow.n, 1);
 });

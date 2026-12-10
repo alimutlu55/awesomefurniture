@@ -15,7 +15,9 @@ import type { PaymentProvider, PaymentUpdate } from '../../src/application/credi
 import { withDesignAnalytics } from '../../src/presentation/editor/piece-analytics';
 import { sceneSummary } from '../../src/application/analytics/scene-summary';
 import { creditPack } from '../../src/domain/credits/credit-catalog';
-import { defaultFeaturesPort } from '../../src/domain/features/feature-on';
+import { featuresPort } from '../../src/domain/features/feature-on';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 /** Product analytics (docs/analytics.md): what is measured, that nothing personal is stored, and the pipeline end to end. */
 
@@ -172,7 +174,7 @@ test('the entry is read from the address and the referrer, and only a path on th
 
 test('agent calls are counted once per kind and outcome, so a checking loop is one event', () => {
   const events: unknown[] = [];
-  const api = createAgentApi(() => null, { href: 'https://furnidraw.test/editor/' }, (event, properties) => events.push({ event, properties }), defaultFeaturesPort);
+  const api = createAgentApi(() => null, { href: 'https://furnidraw.test/editor/' }, (event, properties) => events.push({ event, properties }), () => platformFeatures);
   api.help(); api.help(); api.check({}); api.check({});
   assert.deepEqual(events, [{ event: 'agent_api_invoked', properties: { method: 'help', ok: true } },
     { event: 'agent_api_invoked', properties: { method: 'check', ok: false } }]);

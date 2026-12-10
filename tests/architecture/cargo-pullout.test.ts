@@ -14,7 +14,6 @@ import { createProject } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createItemCommands } from '../../src/application/commands/item-commands';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -231,7 +230,7 @@ test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMoun
     effects,
     rules: rules as any,
     callbacks: { addShelfBoard: () => {} } as any,
-    limits: defaultCatalogPort().limits,
+    limits: platform.limits,
   });
 
   // Edit tiers to 3

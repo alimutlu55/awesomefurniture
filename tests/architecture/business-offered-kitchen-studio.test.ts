@@ -6,7 +6,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
-import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { createProject } from '../../src/domain/project/project';
@@ -15,6 +15,7 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B23 with kitchen-studio installed: it offers four kitchen presets, so the Cabinets panel draws four cards and
  * addKitchenUnit refuses the others, while a saved kitchen holding one still opens and edits (own file: it installs a
@@ -40,7 +41,7 @@ test('kitchen-studio · the Cabinets panel: four preset cards and its own unit t
     '# Base cabinets', 'Base cabinet', 'Drawer unit', 'Base 45', '# Wall cabinets', 'Wall cabinet', '# Tall cabinets', 'Tall cabinet',
   ]);
   // On the platform every preset has its card.
-  assert.equal(panel(furnitureOffer(defaultCatalogPort())).filter(line => !line.startsWith('# ')).length, KITCHEN_PRESETS.length);
+  assert.equal(panel(furnitureOffer(platformPort)).filter(line => !line.startsWith('# ')).length, KITCHEN_PRESETS.length);
 });
 
 test('kitchen-studio · addKitchenUnit refuses the oven tower with a message and adds nothing', () => {

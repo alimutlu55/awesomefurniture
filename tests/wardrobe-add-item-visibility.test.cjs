@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
 const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
 const { createDesignCommands } = require('../src/application/commands/design-commands.ts');
-const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
@@ -57,7 +56,7 @@ for (const width of [375, 1280]) {
 
     test(`${width}px: Add item targets only the selected wardrobe and section`, t => {
         const f = fixture(t, width, 2);
-        const commands = createDesignCommands(f.state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+        const commands = createDesignCommands(f.state, {}, { fittings: undefined, items: platform, limits: platform.limits });
         commands.changeSections(1); f.state().sel = 1;
         const [button] = f.build();
         assert.equal(f.buttons().length, 1);
@@ -89,7 +88,7 @@ for (const width of [375, 1280]) {
     test(`${width}px: item editing, divider editing and item movement suppress Add item`, t => {
         const f = fixture(t, width);
         f.selectionState.deep = f.selectionState.pillOn = true;
-        const commands = createDesignCommands(f.state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+        const commands = createDesignCommands(f.state, {}, { fittings: undefined, items: platform, limits: platform.limits });
         commands.addMod('drawer'); f.state().secs[0][0].h = 22; f.state().item = 0;
         assert.equal(f.build().length, 0);
         f.state().item = -1;
@@ -165,7 +164,7 @@ for (const width of [375, 1280]) {
         f.model.scene.studio = null; f.state().shape = undefined;
         const before = f.model.snapshot();
         assert.equal(f.build().length, 1);
-        const commands = createDesignCommands(f.state, { checkpoint: () => f.history.checkpoint(f.model.snapshot()) }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+        const commands = createDesignCommands(f.state, { checkpoint: () => f.history.checkpoint(f.model.snapshot()) }, { fittings: undefined, items: platform, limits: platform.limits });
         commands.addMod('drawer'); f.build();
         assert.equal(f.state().secs[0].length, 1);
         assert.equal(f.geometry.sectionLayoutValid(0), true);

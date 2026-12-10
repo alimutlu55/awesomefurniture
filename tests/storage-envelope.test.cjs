@@ -2,7 +2,6 @@ const {test}=require('node:test');const assert=require('node:assert/strict');
 const {completeStorageEnvelope,hasUnassignedCompartment}=require('../src/domain/planner/storage-envelope.ts');
 const {createSpaceModel,mergeAdjacentSpaces}=require('../src/domain/planner/selection-spaces.ts');
 const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
-const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
@@ -58,7 +57,7 @@ test('adjustable storage survives application, save, and reopen',()=>{
  const {platformKnownItems}=require('../src/domain/catalog/known-items.ts');
  const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,reach:cfg.reach,growth:cfg.growth,upper:cfg.upper,needs:cfg.needs};
  const p=completeStorageEnvelope(input,[],cfg);
- createDesignCommands(()=>state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal({...p,title:'Purposeful storage',summary:'Clothing and adjustable storage'});
+ createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal({...p,title:'Purposeful storage',summary:'Clothing and adjustable storage'});
  const scene={wardrobes:[{id:1,name:'Test',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
  const reopened=projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('test','Test'),scene), platformKnownItems()), platformKnownItems()));
  assert.deepEqual(reopened.wardrobes[0].state.secs,state.secs);

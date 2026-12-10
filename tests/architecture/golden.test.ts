@@ -9,7 +9,6 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -81,7 +80,7 @@ for (const [name, c] of Object.entries(CASES)) {
   });
 
   test(`golden · applied design: layout, cost, stats, Add item suggestions · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(() => state), commands = createDesignCommands(() => state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+    const state = design(c), geometry = createWardrobeGeometry(() => state), commands = createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits });
     const best = generateDesignedLayouts(geometry.plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     const sections = Array.from({ length: state.n }, (_, i) => i);

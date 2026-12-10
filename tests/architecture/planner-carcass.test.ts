@@ -19,7 +19,6 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { alone, GOLDEN, goldenBlank } from './rule-fixtures';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -51,7 +50,7 @@ function firstProposal(make: () => Blank): { design: Blank; count: number } | un
   const proposals = generateDesignedLayouts(config(make()));
   if (!proposals.length) return undefined;
   const design = make();
-  createDesignCommands(() => design, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(proposals[0] as never);
+  createDesignCommands(() => design, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(proposals[0] as never);
   return { design, count: proposals.length };
 }
 

@@ -12,7 +12,6 @@ const { createInteractionState } = require('../src/presentation/editor/interacti
 const { createSelectionState } = require('../src/presentation/editor/selection-state.js');
 const bindings = require('../src/presentation/editor/bindings/canvas.js');
 const { MODS } = require('../src/domain/wardrobe/catalog.js');
-const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
@@ -55,7 +54,7 @@ function fixture(width = 375) {
     const rendering = { holdOverlay() {}, clearPreview() {}, wallGuide() {}, assist() {}, build() {}, refreshDividerVisual() {} };
     const geometry = createWardrobeGeometry(state), checkpoints = [];
     const interactions = createEditorGestures({ dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState,
-        geometry, cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes), commands: createDesignCommands(state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }),
+        geometry, cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes), commands: createDesignCommands(state, {}, { fittings: undefined, items: platform, limits: platform.limits }),
         sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
     const ports = { dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, interactions,
         resources: { cv }, lifetime, touch: { release() {}, stopFollowing() {}, followEdge() {}, pinch() {}, turn() {} }, shell: { toast() {} } };

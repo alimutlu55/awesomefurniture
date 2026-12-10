@@ -15,7 +15,6 @@ import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { resolveFronts, type DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
-import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
@@ -35,7 +34,7 @@ function fixtures(): EditorState[] {
     const state = createEditorState(platformPort), start = createFromTemplate(t.id, { w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
     const best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
-    if (best) createDesignCommands(() => state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(best as never);
+    if (best) createDesignCommands(() => state, {}, { fittings: undefined, items: platformPort, limits: platformPort.limits }).applyProposal(best as never);
     return state;
   });
   const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(p.unit as never, p.key)) as EditorState);

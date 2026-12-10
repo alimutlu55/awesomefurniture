@@ -5,17 +5,19 @@ import { z } from 'zod';
 import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
-import { defaultFeaturesPort } from '../../src/domain/features/feature-on';
+import { featuresPort } from '../../src/domain/features/feature-on';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { designSpecSchemaFor } from '../../src/infrastructure/serialization/design-spec-codec';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
 /** B70 with joinery installed: the agent API's schema and its WebMCP tools name the business's items (its own hinge),
  * the platform's do not (own file: it installs a catalog for the whole process). */
 const OWN_HINGE = 'b:joinery:blum-110';
-const api = createAgentApi(() => null, { href: 'https://joinery.test/editor.html' }, () => {}, defaultFeaturesPort);
+const api = createAgentApi(() => null, { href: 'https://joinery.test/editor.html' }, () => {}, () => platformFeatures);
 const toolSchemas = () => {
   const tools: { name: string; inputSchema: object }[] = [];
-  registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string; inputSchema: object }) => tools.push(tool) } }, {}, defaultFeaturesPort());
+  registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string; inputSchema: object }) => tools.push(tool) } }, {}, platformFeatures);
   return new Map(tools.map(tool => [tool.name, JSON.stringify(tool.inputSchema)]));
 };
 

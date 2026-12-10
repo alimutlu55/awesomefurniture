@@ -5,7 +5,6 @@ const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry
 const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
 const {createItemResize}=require('../src/presentation/editor/item-resize.js');
 const {createSceneHistory}=require('../src/application/history/scene-history.ts');
-const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
@@ -15,7 +14,7 @@ function fixture(){
   secs:[[{k:'cupboard',h:38}]],dividers:[]};
  const model={activeCabinet:()=>({state}),snapshot:()=>JSON.stringify(state),restore:s=>{state=JSON.parse(s);}};
  const geometry=createWardrobeGeometry(()=>state);
- const commands=createDesignCommands(()=>state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+ const commands=createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits });
  const history=createSceneHistory(model.snapshot,model.restore);
  const resize=createItemResize({model,geometry,commands,history,shellState:{G:{}},inspector:{itemUI(){},histUI(){}}});
  return {model,geometry,commands,history,resize,item:()=>state.secs[0][0]};

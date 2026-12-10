@@ -102,12 +102,12 @@ test('infrastructure and the app take no platform default', () => {
   for (const [text, name] of [
     ['function parse(value: unknown, known = platformKnownItems()) {}', 'platformKnownItems'],
     ['function link({ known = knownItems(activeCatalog()) }: Options) {}', 'activeCatalog'],
-    ['const ports = given ?? defaultFeaturesPort();', 'defaultFeaturesPort'],
+    ["const ports = given ?? featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
     ['const studio = given ?? PLATFORM_STUDIO;', 'PLATFORM_STUDIO'],
-    ['const ports = given || defaultFeaturesPort();', 'defaultFeaturesPort'],
+    ["const ports = given || featuresPort(platformCatalog(), 'clients');", 'platformCatalog'],
     ['let catalog; catalog ||= activeCatalog();', 'activeCatalog'],
     ['function offer(materials = decorCatalog) {}', 'decorCatalog'],
-    ['class Repo { constructor(private readonly catalog = defaultCatalogPort()) {} }', 'defaultCatalogPort'],
+    ['class Repo { constructor(private readonly catalog = catalogPort(platformCatalog())) {} }', 'platformCatalog'],
     ['const run = (catalog = platformCatalog) => catalog;', 'platformCatalog'],
     ['function from(hash: string, known = knownItems(activeCatalog())) {}', 'activeCatalog'],
   ] as const) {
@@ -128,7 +128,7 @@ test('the domain and the application take no platform default (B78)', () => {
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [file, text, name] of [
     [stamp, 'export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()) {}', 'activeCatalog'],
-    [scene, 'function createSceneCommands(getScene: () => Scene, { catalog = defaultCatalogPort() } = {}) {}', 'defaultCatalogPort'],
+    [scene, 'function createSceneCommands(getScene: () => Scene, { catalog = catalogPort(platformCatalog()) } = {}) {}', 'platformCatalog'],
     ['src/domain/sketch/sketch-design.ts', 'function sketchToDesign(sketch: Sketch, materials = decorCatalog) {}', 'decorCatalog'],
     ['src/application/commands/kitchen-commands.ts', 'function createKitchenCommands({ presetOf = kitchenPreset }: Options) {}', 'kitchenPreset'],
     ['src/domain/kitchen/kitchen-design.ts', 'const preset = given ?? kitchenPreset;', 'kitchenPreset'],
@@ -139,7 +139,6 @@ test('the domain and the application take no platform default (B78)', () => {
   }
   // The catalog's singletons and the B19 lookups are definitions, and a value that names the platform is not a default.
   assert.deepEqual(issues('src/domain/catalog/active-catalog.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }'), []);
-  assert.deepEqual(issues('src/domain/catalog/catalog-port.ts', 'export function defaultCatalogPort() { return (port ??= catalogPort(platformCatalog())); }'), []);
   assert.deepEqual(issues('src/domain/materials/decor-catalog.ts', 'export const findDecor = (id: string) => installedItems()?.get("materials", id)?.item ?? decorCatalog.find(d => d.id === id);'), []);
   assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors() { return installedItems()?.all("materials") ?? decorCatalog; }').length, 1);
   // The same definitions anywhere else are checked like any function.
@@ -152,8 +151,8 @@ test('the domain and the application take no platform default (B78)', () => {
 test('the presentation takes no platform default (B79)', () => {
   const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
   for (const [file, text, name] of [
-    ['src/presentation/editor/mount-editor.ts', 'export function mountEditor({ root, features = defaultFeaturesPort() }: Options) {}', 'defaultFeaturesPort'],
-    ['src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog = defaultCatalogPort()) {}', 'defaultCatalogPort'],
+    ['src/presentation/editor/mount-editor.ts', "export function mountEditor({ root, features = featuresPort(platformCatalog(), 'clients') }: Options) {}", 'platformCatalog'],
+    ['src/presentation/editor/decor-picker.ts', 'function bindDecorPicker(dom: Dom, catalog = catalogPort(platformCatalog())) {}', 'platformCatalog'],
     ['src/presentation/editor/material-panel.ts', 'const materials = ports.materials ?? decorCatalog;', 'decorCatalog'],
     ['src/presentation/editor/editor-runtime.ts', 'function startEditor(features: FeaturesPort, studio = PLATFORM_STUDIO) {}', 'PLATFORM_STUDIO'],
     ['src/presentation/editor/add-menu-presenter.js', 'function createAddMenuPresenter({ offer = furnitureOffer(catalogPort(platformCatalog())) }) {}', 'platformCatalog'],

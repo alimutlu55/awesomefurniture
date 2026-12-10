@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ZodError } from 'zod';
-import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -16,6 +16,8 @@ import { glassDecor } from '../../src/domain/sketch/sketch-design';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 const DERIVED_SUFFIX = /-(worktop-38|backing-6|backsplash-12|compact-12)$/;
 const ALL_ZONES: readonly TargetZone[] = ['carcass', 'fronts', 'worktop', 'backing', 'drawers', 'backsplash'];
@@ -106,7 +108,7 @@ test('every derived platform id resolves with expected stock, zones, edge bandin
 });
 
 test('public app lists and palettes are unchanged through CatalogPort', () => {
-  const offered = defaultCatalogPort().offered('materials').map(entry => entry.item);
+  const offered = platformPort.offered('materials').map(entry => entry.item);
   assert.deepEqual(offered, decorCatalog);
   for (const zone of ALL_ZONES) {
     for (const filter of materialFilters) {

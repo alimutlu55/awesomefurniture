@@ -1,4 +1,3 @@
-import { platformCatalog } from '../catalog/platform-catalog';
 import type { ResolvedFeatures } from './features-section';
 import {
   FEATURES, featureRegistry, type Feature, type FeatureKey, type FeaturePiece,
@@ -79,11 +78,4 @@ export function featuresPort(
     shortcut: (key: string) => allowedOwner(lookups.featureForShortcut(key)),
     toolLabel: (toolName: string) => lookups.featureForAgentTool(toolName)?.label ?? toolName,
   });
-}
-
-let cachedDefault: FeaturesPort | undefined;
-/** Public platform features for clients, used when a standalone mount omits `features`. */
-export function defaultFeaturesPort(): FeaturesPort {
-  cachedDefault ??= featuresPort(platformCatalog(), 'clients');
-  return cachedDefault;
 }

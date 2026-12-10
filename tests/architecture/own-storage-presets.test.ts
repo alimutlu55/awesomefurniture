@@ -9,10 +9,12 @@ import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-i
 import { useInstalledItems } from '../../src/domain/catalog/installed-items';
 import { presetStorageStartingSize, presetStorageStartingValues, storageStartingSize } from '../../src/domain/catalog/starting-values';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
-import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B63: a business's own storage preset is a platform preset (`basedOn`) under its own id, name, description, category
  * and starting size. Resolved through the `piece-presets` collection's `ownItem`; every bad value refused by path. */
@@ -130,7 +132,7 @@ test('own storage presets · the offer lists them after the platform\'s, under t
   assert.ok(offer.tiles.some(tile => tile.id === 'chests'));
   const link = new URL('https://example.test/editor/?starter=piece&preset=b:joinery:oak-chest');
   assert.deepEqual(starterDesignFromUrl(link, offer), { kind: 'piece', preset: 'b:joinery:oak-chest' });
-  assert.equal(starterDesignFromUrl(link, furnitureOffer(defaultCatalogPort())), null, 'refused on the platform');
+  assert.equal(starterDesignFromUrl(link, furnitureOffer(platformPort)), null, 'refused on the platform');
   // Retired: still known, no longer offered.
   const retired = resolveWith([OAK], { retired: ['b:joinery:oak-chest'] });
   assert.ok(retired.ok);
@@ -139,7 +141,7 @@ test('own storage presets · the offer lists them after the platform\'s, under t
 });
 
 test('own storage presets · one filed under a category the business does not offer is refused', () => {
-  const categories = defaultCatalogPort().offered('furniture-categories').map(entry => entry.id).filter(id => id !== 'shoe-cabinets');
+  const categories = platformPort.offered('furniture-categories').map(entry => entry.id).filter(id => id !== 'shoe-cabinets');
   const narrowed = { 'furniture-categories': { allow: categories, labels: { 'shoe-cabinets': 'Meubles à chaussures' } } };
   assert.ok(resolveWith([OAK], {}, narrowed).ok, 'a platform preset filed there is no problem');
   assert.deepEqual(problemsOf(() => resolveWith([{ ...OAK, category: 'shoe-cabinets' }], {}, narrowed)), [

@@ -3,7 +3,6 @@ import type { CollectionItem, CollectionKey, ResolvedCollections } from './colle
 import type { StudioSettings } from './business-profile';
 import { parameterLimits, type ParameterLimits } from './parameter-limits-port';
 import type { ResolvedParameters } from './parameters-section';
-import { platformCatalog } from './platform-catalog';
 import type { StampCatalog } from './stamp-defaults';
 
 /**
@@ -42,10 +41,4 @@ export function catalogPort(catalog: CatalogForPort): CatalogPort {
       return collections.get(collection).known;
     },
   }) as CatalogPort;
-}
-
-let platformPort: CatalogPort | undefined;
-
-export function defaultCatalogPort(): CatalogPort {
-  return (platformPort ??= catalogPort(platformCatalog()));
 }
