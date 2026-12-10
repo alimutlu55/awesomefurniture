@@ -320,7 +320,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | Handoff ready |
+| B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | In progress (worker `session_01AfDXVjicAaPKzwJ2yAURGf`) |
 | B73 | Own kitchen unit types | 3 | B63 | M | — |
 | B74 | Own presets carry a layout | 3 | B63 | M | — |
 | B75 | Own presets in Sketch | 3 | B63 | S | — |
