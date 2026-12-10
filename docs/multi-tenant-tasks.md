@@ -316,7 +316,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
-| B47 | Appliances collection | 3 | B23 | M | In progress (worker `session_01AfDXVifDzfVhaJCeJfm3AG`) |
+| B47 | Appliances collection | 3 | B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
 | B63 | Own storage presets | 3 | B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -2836,6 +2836,15 @@ it fits or give their niche sizes.
 - [x] Every kitchen preset and golden design is unchanged.
 
 **Verify.** `fittings.test.ts`, `kitchen-registries.test.ts`.
+
+**As built** (PR #90, `3987e3d4`, two review rounds): no `appliances` collection; a business's appliances are its offered
+fittings with the `appliance` trait. `unitAppliance(unit)` (`kitchen/kitchen-design.ts`) names the appliance a worktop
+fixture stands for (`sink-top`, `hob-top`); `kitchenPresetOffered` asks it through `KitchenPresetChoices.appliance`, so
+the Sink and Hob cards, their refusal and own types based on them follow the fitting. `furnitureOffer.offersFitting`
+reads the offered `fittings` entries (a fitting held only by a test's registry is offered too); `fittingOffered` over a
+limit stays for Auto design, the add command and the catalog checks. Add item's intent line names the offered worktop
+fittings by their zone labels ("a sink or hob"; none, no clause). `kitchen-studio` retires the microwave and
+dishwasher. Tests: `business-offered-appliances.test.ts`, `business-offered-kitchen-studio.test.ts`.
 
 ### B57 Appliance models
 
