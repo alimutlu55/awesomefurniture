@@ -279,6 +279,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
+| B64 | The business directory test runs in worker containers | 1 | — | S | — |
+| B65 | Bring `main` into `feature/business-studios` | 1 | — | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
@@ -322,8 +324,9 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
+| B66 | The public app is a configured studio | 6 | B35, B45 | M | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | — |
-| B38 | Designs and features belong to their business | 6 | B35, B37, B45 | L | — |
+| B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
 | B46 | ~~The server enforces features per business~~ | 6 | — | — | Merged into B38 |
@@ -336,8 +339,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B44 | Acceptance: two businesses side by side | 8 | all | M | Deferred |
 
 **Milestones.**
-- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B63, B47, B33, B20, B48, B26,
-  B28, B32, B37, B38, then the pilot with the customer. See "First customer" at the top.
+- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B63, B47, B33, B20, B48, B26,
+  B28, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -351,7 +354,7 @@ through, pointing at the task that now holds it.
 **Order of work** (decided by the owner for the First customer milestone, 2026-12-10). One task at a time; each starts only when its *Depends on* is done. The
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b).
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B63 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B37 → B38. Then the pilot with the customer.
+   B56 → B24 → B23 → B65 → B64 → B63 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 → B37 → B38. Then the pilot with the customer.
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
 3. **Deferred:** B22, B57, B59, B60, B61, B62, B41, B42, B43, B44.
 
@@ -859,6 +862,55 @@ switchable everywhere with no other change (D12).
   switches across `minimal.json`, `joinery.json`, and `kitchen-studio.json`.
 
 **Verify.** New test, `scripts/check-add-item-flow.cjs`, `npm run typecheck:editor`, `npm run check:architecture`.
+
+### B64 The business directory test runs in worker containers
+
+**Size** S · **Depends on** — (added by the orchestrator, 2026-12-10, at the owner's request relayed from the owner's
+product session `session_01AfDXVjEYxEywR31LZUGH9F`; scheduled after B23 and B65 (the owner put B65 first, 2026-12-10))
+
+**Goal.** `tests/architecture/business-directory-build.test.ts` › "Vite dev middleware chain enforces business routing
+(D13)" fails with `TypeError: fetch failed` in every cloud worker container (B51, B52, B24 and the orchestrator saw it on
+their own bases), while CI passes it. Workers write the one red test off, so a real failure there would be missed. The B24
+worker also hit Vite's file watcher crawling `/proc` (ENOSPC) in `check-businesses.cjs`.
+
+**Do.**
+- Find why the test's local fetch fails in the container (the proxy environment applied to a loopback request, the
+  address the dev server listens on, or both) and make the test independent of it: it talks to the dev server it
+  started, on the address that server reports, without going through a proxy.
+- The Vite dev checks (this test and `scripts/check-businesses.cjs`) do not watch the file system (`server.watch`
+  off for them), in the config they build, not in a scratch copy.
+- The test still proves the routing it proves today. Do not skip it, loosen its assertions or catch the error.
+
+**Acceptance criteria.**
+- [ ] `node --import tsx --test tests/architecture/business-directory-build.test.ts` passes in a cloud worker container
+      and in CI, with the same assertions as before.
+- [ ] `node scripts/check-businesses.cjs` runs in a container without ENOSPC.
+
+**Verify.** `business-directory-build.test.ts`, `scripts/check-businesses.cjs`, CI `check`.
+
+### B65 Bring `main` into `feature/business-studios`
+
+**Size** M · **Depends on** — (added by the orchestrator, 2026-12-10, at the owner's request relayed from the owner's
+product session; started by the owner in the orchestrator's session, 2026-12-10: "Start B65, and run it before B64".
+It runs right after B23, which was already in progress)
+
+**Goal.** The public app's newest fixes on `main` are not in the branch, and the branch is merged to `main` in one go,
+so each day apart makes that merge harder. Missing at 2026-12-10 (checked by subject): `5a24a30` "Doors and drawers:
+move only the selected front" (`accordion-gestures.ts`), `9c5c8aa` "Doors and drawers: keep only Open and Close labels"
+(`front-motion-state.ts`), `ab2a933` "Doors: keep Open when a hinge barely moves" (`front-animation.ts`).
+`git rev-list` counts 78 commits on `main` not in the branch, most of them pre-rebase copies from the 2026-12-09 move
+(`a120897`).
+
+**Do.**
+- Establish the real set by content (`git cherry`, or patch ids), not by the count, and list it in the PR.
+- One merge of `origin/main` into the task branch, nothing else in it (rule 9). Conflicts resolved so both behaviours
+  hold: the business values read through the parameters and the fixes' behaviour.
+- Golden, buildability and baseline hashes green (a hash refreshed only where a merged fix changed the file, with the
+  commit named); the door and drawer motion checks those commits name.
+
+**Acceptance criteria.**
+- [ ] Every commit of the content set is in the branch; nothing else changes.
+- [ ] `npm run check` passes in CI; the motion checks of the three commits pass.
 
 ---
 
@@ -2731,6 +2783,59 @@ and the pilot smoke test are still pending.
 
 **Merged into B35.**
 
+### B66 The public app is a configured studio
+
+**Size** M · **Depends on** B35, B45 (added by the orchestrator, 2026-12-10, at the owner's request relayed from the
+owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`: "my purpose is not to create two way of doing things in
+the app! I want everything configurable! so public app settings will be a configuration as well"). Before B37; B38
+builds on it.
+
+**Goal.** The public app (furnidraw.com) is one configured studio among the others, read by the same path, with no
+platform-or-business branch in the code. Its construction values, libraries and features already go through
+`resolveCatalog` from an empty profile, but its identity, hosts and server are still special cases (verified at
+`379bafde`):
+- `domain/catalog/platform-catalog.ts`: `PLATFORM_STUDIO` and `StudioIdentity.isPlatform`; `studioOf` returns
+  `PLATFORM_STUDIO` when the catalog has no studio. Read by `mount-editor.ts:98` (the menu title), `editor-runtime.ts:87`,
+  `mount-editor-bindings.js`, `app/editor.ts:58,60` (document title, console line).
+- `app/editor.ts:56`: with no business source, it installs a profile written in code
+  (`{ business: PUBLIC_BUSINESS, profile: { schemaVersion } }`).
+- `domain/business/business-host.ts:8,63`: a fixed `PLATFORM_HOSTS` list; `furnidraw` is a reserved id, not a
+  directory entry.
+- `kind === 'platform'` decides the marketing site, `/api/*` and CSP reporting: `app/worker.ts:130`,
+  `scripts/business-directory.ts:333`, `infrastructure/business/file-business-directory.ts:53`.
+- `feature-registry.ts:31,256` `platformOnly` (price estimates), enforced in `features-section.ts:123–132`; the public
+  app has no agreement, and no agreement means every feature.
+
+**Do.**
+- `furnidraw` is an entry in `businesses/directory.json` like any business: its profile with a `studio` section (name
+  FurniDraw, logo, support email), its addresses (furnidraw.com, www) and an explicit agreement. Local development
+  hosts (localhost, 127.0.0.1, `[::1]`) map to it as the directory's development mapping, stated once.
+- `PLATFORM_STUDIO` and `isPlatform` go: every reader (menu title, document title, console line, manifest, PDF
+  producer, `appStudio()`) takes the studio from the installed profile, so FurniDraw's name shows by the path a
+  business's does. Where the public app today shows no name (the menu title, the document title), the studio section
+  says so as data, or the shown result is the same.
+- `app/editor.ts` installs furnidraw's profile from the directory, as for any business; no profile is written in code.
+- Hosts come from the directory's addresses, not `PLATFORM_HOSTS`.
+- What a host serves (the marketing site, `/api/*`, CSP reporting) is read from its entry (its agreement or features),
+  not from `kind === 'platform'`.
+- `platformOnly` becomes "a feature only the operator grants" (in the agreement), granted to furnidraw. A business
+  still has no price estimates (D9) unless the operator grants them.
+- furnidraw's construction values stay the platform's: its profile sets no parameter defaults, so D3 holds and new
+  public designs save nothing new. The registries (what can be built, proven ranges, items, methods, features) stay
+  code; every choice among them is configuration, the public app's included.
+- A guard: an architecture rule that fails on a platform-or-business branch (an `isPlatform`-style flag,
+  `kind === 'platform'`, a fixed public host list). Where the code shows a special case must stay (for example the
+  marketing site keyed to its host), it is a classified exception with a reason, never a silent branch.
+
+**Acceptance criteria.**
+- [ ] No `isPlatform`, `PLATFORM_STUDIO`, `PLATFORM_HOSTS` or `kind === 'platform'` left; the new guard fails on each.
+- [ ] furnidraw.com is unchanged: `public-surfaces.json`, goldens, baseline hashes, `cloudflare-production.test.ts`, the
+      SEO and editor-entry checks; a new public design saves the same file as before.
+- [ ] A business cannot get price estimates without the operator's grant; furnidraw has them through its agreement.
+
+**Verify.** `business-host.test.ts`, `business-directory-build.test.ts`, `business-worker.test.ts`,
+`cloudflare-production.test.ts`, the feature tests, `npm run check`.
+
 ### B37 Database: businesses and each design's business
 
 **Size** M · **Depends on** B35. Split (decided by the owner for the First customer milestone, 2026-12-10): addresses, members, stored profiles and the audit
@@ -2775,7 +2880,8 @@ addresses or audit; a non-member reads nothing.
 
 ### B38 Designs and features belong to their business
 
-**Size** L · **Depends on** B35, B37, B45 (B46 is merged into this task). Split (decided by the owner for the First customer milestone, 2026-12-10): the
+**Size** L · **Depends on** B35, B37, B45, B66 (B46 is merged into this task; B66 so the server's feature checks are built
+on the general path, not on `kind === 'platform'`). Split (decided by the owner for the First customer milestone, 2026-12-10): the
 database directory is **B61** (Deferred); B35's file directory stays the directory.
 
 **Do.**
