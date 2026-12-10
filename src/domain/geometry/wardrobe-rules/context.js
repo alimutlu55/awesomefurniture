@@ -2,5 +2,7 @@
  * @typedef {object} GeometryContext
  * @property {() => import('../../wardrobe/editor-design').EditorDesign & { sel: number; item: number; divider: number; space: {i:number;x:number;y:number}|null }} getDesign
  * @property {() => number} getBudget
+ * @property {readonly import('../../wardrobe/fittings').FittingKind[] | undefined} [fittings] The kinds Auto design may
+ * place (B23); absent, every kind.
  */
 export {};

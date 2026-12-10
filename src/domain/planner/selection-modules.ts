@@ -10,7 +10,8 @@ import { storageHeightLimits } from './storage-fitting-limits';
 import type { OpenSpace } from './selection-spaces';
 import { shelfPossession } from '../wardrobe/possessions';
 import { hasTrait, plannerMin } from '../wardrobe/fittings';
-import { allowsPresetFitting, piecePreset } from '../furniture/piece-presets';
+import { piecePreset } from '../furniture/piece-presets';
+import { plannerTakes } from './planner-fittings';
 export interface ModuleCandidate {items:EditorItem[];capacity:Demand;seasonalBoxes:number;height:number;value:number;clearance:number;reason:string}
 export function clearanceFit(it:EditorItem,cfg:PlannerConfig):number {
  const c=selectionContext(cfg),h=it.h*10;
@@ -48,7 +49,7 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
  const unmet=Object.fromEntries(CATEGORIES.map(k=>[k,unmetDemand[k]??0])) as Demand;
  const c=selectionContext(cfg),out:ModuleCandidate[]=[],size=storageBoxSize(cfg);
  const add=(specs:EditorItem[],reason:string)=>{
-  if(!specs.every(it=>allowsPresetFitting(preset,it.k)))return;
+  if(!specs.every(it=>plannerTakes(cfg,it.k)))return;
   const height=specs.reduce((n,it)=>n+it.h*10,0);if(height>space.h+.1)return;
   let y=space.y;
   const items=specs.map(it=>{const next={...it,x:space.x/10,y:y/10,w:space.w/10};y+=it.h*10;return next;});

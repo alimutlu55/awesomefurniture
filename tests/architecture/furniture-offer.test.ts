@@ -24,6 +24,7 @@ import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { knownItems } from '../../src/domain/catalog/known-items';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
+import { plannerTakes } from '../../src/domain/planner/planner-fittings';
 import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 
@@ -324,4 +325,24 @@ test('a kitchen starts from the starting preset, a plain unit of the first unit 
   assert.ok(scene);
   assert.equal(scene.wardrobes.length, 1);
   assert.equal(scene.wardrobes[0]!.state.unit, STARTING_KITCHEN_PRESET.unit);
+});
+
+test('Auto design on the platform: the planner configuration has no fittings key, the same with or without the offer', () => {
+  const offer = furnitureOffer(defaultCatalogPort());
+  const states = [createEditorState(), Object.assign(createEditorState(), { w: 100 }), { ...createEditorState(), ...createPresetDesign('chest') }];
+  for (const state of states) {
+    const before = createWardrobeGeometry(() => state as never).plannerConfig();
+    const after = createWardrobeGeometry(() => state as never, undefined, { fittings: offer.fittingLimit }).plannerConfig();
+    assert.ok(!('fittings' in after));
+    assert.deepEqual(after, before);
+  }
+});
+
+test('plannerTakes: the storage preset\'s fittings and the offered ones; free space always', () => {
+  assert.ok(plannerTakes({}, 'pants') && plannerTakes({}, 'void'));
+  assert.ok(!plannerTakes({ piecePreset: 'chest' }, 'short'), 'a chest takes no rail');
+  assert.ok(plannerTakes({ piecePreset: 'chest' }, 'drawer'));
+  assert.ok(!plannerTakes({ fittings: ['shelf'] }, 'pants') && plannerTakes({ fittings: ['shelf'] }, 'shelf'));
+  assert.ok(plannerTakes({ fittings: ['shelf'] }, 'void'));
+  assert.ok(!plannerTakes({ piecePreset: 'chest', fittings: ['shelf', 'short'] }, 'short'), 'both rules hold');
 });

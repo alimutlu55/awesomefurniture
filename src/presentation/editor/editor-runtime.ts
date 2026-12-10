@@ -96,7 +96,9 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const resources = createViewportResources($('#c'));
         lifetime.cleanup(() => resources.dispose());
         const { sceneHistory, history, reportedEdit } = createReportingHistory(model, onDesignEdit);
-        const geometry = createWardrobeGeometry(() => model.activeCabinet().state, () => settings.budget);
+        // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
+        const fittings = { fittings: offer.fittingLimit };
+        const geometry = createWardrobeGeometry(() => model.activeCabinet().state, () => settings.budget, fittings);
         const cabinetGeometry = createCabinetGeometry(() => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
         const plannerService = createPlannerService();
         // Each explicit controller port is connected exactly once before events can run.
@@ -144,7 +146,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 }
             }, requestUndo: () => inspector.undo(),
             resizeCabinet: (axis, value) => { const done = sceneCommands.setCabinetSize(axis, value, true); if (done) { rendering.build(); inspector.update(true); } return !!done; }
-        });
+        }, fittings);
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
                 const next = projectToScene(project) ?? createEditorModel(undefined, undefined, offer.firstKind).scene;

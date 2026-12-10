@@ -36,6 +36,8 @@ export type PlannerConfig = Record<string, unknown> & {
   piecePreset?: import('../furniture/piece-presets').PiecePresetId | undefined;
   /** The piece's board thickness and interior floor; the platform's when absent (planner-carcass.ts). */
   carcass?: import('./planner-carcass').PlannerCarcass | undefined;
+  /** The fitting kinds Auto design may place (a business's offer, B23); absent, every kind (planner-fittings.ts). */
+  fittings?: readonly import('../wardrobe/fittings').FittingKind[] | undefined;
 };
 export const WardrobePlanner: {
   generate(config: PlannerConfig): PlannerProposal[];

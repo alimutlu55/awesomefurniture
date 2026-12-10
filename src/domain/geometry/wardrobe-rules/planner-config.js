@@ -9,7 +9,7 @@ import { plannerCarcass } from '../../planner/planner-carcass';
  * @param {import('./context.js').GeometryContext} ctx
  * @param {CeilingRules & LayoutRules} deps Rules from the modules created before this one. */
 export function createPlannerConfigRules(ctx, deps) {
-    const { getDesign, getBudget } = ctx;
+    const { getDesign, getBudget, fittings } = ctx;
     const { shapeInfo, widths } = deps;
 
     function planCfg() {
@@ -22,7 +22,9 @@ export function createPlannerConfigRules(ctx, deps) {
         const design = getDesign(), preset = piecePreset(design.piecePreset);
         const cfg = { w: design.w, h: design.h, d: design.d, budget: getBudget(), finFactor: Number(FIN[design.fin][1]), doors: design.doors, ...design.profile,
             carcass: plannerCarcass(design),
-            ...(preset ? { piecePreset: preset.id, needs: presetNeeds(preset, design.profile.needs), upper: 'none' } : {}) };
+            ...(preset ? { piecePreset: preset.id, needs: presetNeeds(preset, design.profile.needs), upper: 'none' } : {}),
+            // Only when a business narrows its fittings: the platform's configuration keeps its keys (cache keys, wizard.js).
+            ...(fittings ? { fittings } : {}) };
         if (isRegularShape(getDesign().shape)) return cfg;
         // A shaped wardrobe: the planner keeps every bay under the top. Steps anchored to bay
         // boundaries move with them, so those bays keep their widths.

@@ -17,11 +17,17 @@ import { MODS } from '../../domain/wardrobe/catalog.js';
 import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
+import type { FittingKind } from '../../domain/wardrobe/fittings';
 import { AUTO_ALIGN_CM } from '../../domain/geometry/alignment';
+/** What a business offers that the commands read (B23). Absent: everything is offered. */
+export interface DesignCommandOptions {
+    /** The fitting kinds Auto design may place, and a fitting may be added as (`FurnitureOffer.fittingLimit`). */
+    readonly fittings?: readonly FittingKind[] | undefined;
+}
 /** Compatibility facade: compose independent command families around one workflow. */
-export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects = {}) {
+export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects = {}, options: DesignCommandOptions = {}) {
     const { effects, run } = createCommandWorkflow(getDesign, supplied);
-    const rules = createWardrobeGeometry(getDesign, effects.getBudget);
+    const rules = createWardrobeGeometry(getDesign, effects.getBudget, { fittings: options.fittings });
     const dividers = createDividerCommands({ getDesign, effects, rules, run });
     const dividerAlign = createDividerAlign({ getDesign, rules, moveDividerTo: dividers.moveDividerTo });
     const setDividerClearance: typeof dividers.setDividerClearance = (index, side, value) => {
