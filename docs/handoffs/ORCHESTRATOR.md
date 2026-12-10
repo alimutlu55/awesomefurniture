@@ -188,9 +188,9 @@ Earlier mistakes to avoid:
 If a task is too big for one PR, split it, add the new task to the plan (Overview row, dependencies, section), and tell
 the owner in one line.
 
-## Where things stand (2026-12-09)
+## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -251,5 +251,16 @@ the owner in one line.
   kitchen cabinet unit), one `Construction.sizeLimitsMm` record naming its kind, `narrowSizes` in both modules, the spec
   and Sketch; `FurnitureModule.newDesigns()` so a wall-unit parameter can take `defaults.kitchen`; the first
   catalog-wide check (offered kitchen presets must fit the limits). Storage pieces keep today's limits until B51.
-- **Next, in the Overview order:** B15, B51, B52 and B16, then B17.
+- **B15 merged** (2026-12-10, `7dd6286`): 24 generated parameters `<kind>Min|Max<Width|Height|Depth>` from
+  `SIZE_KINDS` (`furniture/size-kinds.ts`: the wardrobe and each kitchen cabinet unit, keyed `baseUnit`, `upperUnit`,
+  `tallUnit`; none for fillers, end panels, sinks, hobs, shelves or storage pieces), registered last
+  (`furniture/size-limit-parameters.ts`), saved whole mm in one `Construction.sizeLimitsMm { kind, w?, h?, d? }` record,
+  read through the leaf `furniture/size-limit-values.ts` (`savedSizeLimitMm`, `narrowSizes`) by both modules' `sizes`,
+  `buildFromSpec` and `sketchProblems`. A record of another kind is ignored. `FurnitureModule.newDesigns()` lets a wall
+  or tall unit parameter take `defaults.kitchen`. The first catalog-wide check (`catalog/catalog-checks.ts`,
+  `CATALOG_CHECKS`, run by `resolveCatalog`) refuses an offered kitchen preset outside its kind's limits. The 60 cm
+  fitted-height floor is `MIN_FITTED_HEIGHT` (`wardrobe/cabinet-size-limits.ts`). `placeCreatedCabinet` places a new
+  storage piece as its preset, so a wardrobe minimum cannot refuse a chest. B51 inherits: storage pieces keep today's
+  limits, and its default sizes must lie inside these limits (extend `CATALOG_CHECKS`).
+- **Next, in the Overview order:** B51, B52 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
