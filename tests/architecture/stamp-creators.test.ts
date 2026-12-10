@@ -16,7 +16,7 @@ const sites: Record<string, Creation> = {
   'application/commands/kitchen-commands.ts:const design = endPanelDesign(anchor.state, side, width);': 'copy',
   'application/commands/kitchen-commands.ts:: stampNewPiece(createKitchenDesign(preset.unit, preset.key), undefined, start.own).design.w;': 'stamps',
   'application/commands/kitchen-commands.ts:const raw = createKitchenDesign(preset.unit, preset.key);': 'stamps',
-  'application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(neighbour.state), ...selection };': 'copy',
+  'application/commands/kitchen-commands.ts:const state = { ...createKitchenFiller(neighbour.state), ...typed, ...selection };': 'copy',
   'application/commands/kitchen-commands.ts:? createKitchenFiller(end.state, coverW)': 'copy',
   'application/commands/kitchen-commands.ts:: createKitchenCover(end.state, coverW);': 'copy',
   'application/commands/kitchen-commands.ts:const id = getScene().nextWardrobeId, state = copyOf(original);': 'copy',
