@@ -73,15 +73,19 @@ export function createKitchenFiller(from: EditorDesign, width?: number): EditorD
   };
 }
 
-/** Items that share `height` in proportion to their parts, rounded so they fill it exactly. */
-function shareHeight(parts: readonly (readonly [string, number])[], height: number): EditorItem[] {
+/** A fitting's lowest and highest height: the registry's for a new unit, or a piece's own (`fittingHeightsOf`). */
+type HeightClamp = (kind: string) => { readonly min: number; readonly max: number };
+const registryHeights: HeightClamp = kind => fitting(kind)!;
+
+/** Items that share `height` in proportion to their parts, rounded so they fill it exactly, each held to `clamp`. */
+function shareHeight(parts: readonly (readonly [string, number])[], height: number, clamp: HeightClamp = registryHeights): EditorItem[] {
   const total = parts.reduce((s, [, share]) => s + share, 0);
   let used = 0;
   return parts.map(([k, share], i) => {
     const h = i === parts.length - 1 ? Math.round((height - used) * 100) / 100 : Math.round(height * share / total * 100) / 100;
     used += h;
-    const def = fitting(k)!;
-    return { k: k as ItemKind, h: Math.max(def.min, Math.min(def.max, h)), purpose: def.purpose };
+    const { min, max } = clamp(k);
+    return { k: k as ItemKind, h: Math.max(min, Math.min(max, h)), purpose: fitting(k)!.purpose };
   });
 }
 
@@ -93,6 +97,16 @@ export function createKitchenDesign(unitKey: KitchenUnitKey, presetKey?: string)
   const own = preset && preset.unit === unitKey ? preset : undefined, size = presetSize(own), h = size.h ?? unit.h;
   secs[0] = shareHeight(own ? own.parts : unit.storage, kitchenInside(h, unitKey));
   return { ...design, w: size.w ?? unit.w, h, d: unit.d, n: 1, secs, fin: 'White', materials: defaultMaterials('White'), doors: 'none', product: 'kitchen', unit: unitKey };
+}
+
+/** A kitchen unit at height `h`, its first bay's items shared over the new inside height in the proportions they have
+ * now, each held to the piece's own fitting heights; the last takes the rest. A plain unit has nothing to share. */
+export function reshareKitchenContents(design: EditorDesign, h: number): EditorDesign {
+  const items = design.secs[0] ?? [], unitKey = (design.unit ?? 'base') as KitchenUnitKey;
+  const inside = kitchenInside(h, unitKey, design.plinthHeight, wardrobePanelThickness(design));
+  const shared = shareHeight(items.map(it => [it.k, it.h] as const), inside, kind => fittingHeightsOf(design, kind));
+  const first = items.map((it, i) => ({ ...structuredClone(it), h: shared[i]!.h }));
+  return { ...structuredClone(design), h, secs: [first, ...structuredClone(design.secs.slice(1))] };
 }
 
 /** A duplicate retains the cabinet's appliances, fittings, fronts, materials and construction. */

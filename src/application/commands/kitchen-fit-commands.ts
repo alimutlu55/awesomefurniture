@@ -1,8 +1,7 @@
 import type { EditorState } from '../projects/editor-scene';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
-import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
-import { smallestFront, takesWholeFront, wholeFrontProblem } from '../../domain/kitchen/kitchen-fit';
+import { smallestFront, takesWholeFront, wholeFrontProblem, widestKitchenWidth } from '../../domain/kitchen/kitchen-fit';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
 
 type Rules = Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>,
@@ -50,18 +49,8 @@ export function createKitchenFitCommands({ getDesign, rules, report }: { getDesi
     });
   }
 
-  /** The widest the kitchen unit can be while every fitting across a whole bay stays within the width it is
-   * made in (an oven housing stays an oven housing). Infinity when nothing limits it. */
-  function widestWidth() {
-    if (!kitchen()) return Infinity;
-    const d = getDesign(), ws = rules.widths().slice(0, d.n), inner = ws.reduce((s, w) => s + w, 0);
-    let most = Infinity;
-    ws.forEach((w, i) => {
-      const limit = Math.min(...(d.secs[i] ?? []).filter(it => !it.w || it.w >= w - .01).map(it => fitting(it.k)?.maxWidth ?? Infinity));
-      if (Number.isFinite(limit) && w > 0) most = Math.min(most, limit * inner / w);
-    });
-    return Number.isFinite(most) ? Math.floor((most + (d.n + 1) * wardrobePanelThickness(d)) * 10) / 10 : Infinity;
-  }
+  /** The widest the kitchen unit can be for what it holds (domain/kitchen/kitchen-fit.ts). Infinity when nothing limits it. */
+  const widestWidth = () => kitchen() ? widestKitchenWidth(getDesign(), rules.widths()) : Infinity;
 
   /** `requested` width, or the widest the unit can be for what it holds (never narrower than it is now). */
   function limitWidth(requested: number) {
