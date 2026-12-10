@@ -537,6 +537,6 @@ the owner in one line.
 - **B78 merged** (2026-12-10, `55250e71`, PR #88): the stamp, `createEditorState`, the scene, kitchen, sketch, design and
   Make commands take the business's catalog (`CatalogPort.stamp`); `SpecOffer.port` feeds the spec build; the rule covers
   the domain and the application. Tests pass `catalogPort(platformCatalog())` by name, or the installed catalog's port.
-- **Next, in the Order of work:** B79 (handoff to write), then
+- **Next, in the Order of work:** B79 (handoff written), then
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

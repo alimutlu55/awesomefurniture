@@ -286,7 +286,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | Done (in `feature/business-studios`, 2026-12-10) |
-| B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | — |
+| B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | Handoff ready |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
@@ -1182,6 +1182,15 @@ marketing); B79 takes the rest.
 ### B79 No silent fallback, 3: the editor's ports, and the rule everywhere
 
 **Size** M · **Depends on** B78 (split from B70, decided by the orchestrator, 2026-12-10)
+
+**Handoff:** [docs/handoffs/B79-no-platform-default-editor.md](handoffs/B79-no-platform-default-editor.md) (written by
+the orchestrator at `f19522c9`, after running the rule over `src/presentation/` and listing every caller of
+`defaultCatalogPort()` and `defaultFeaturesPort()`). Decided by the orchestrator, 2026-12-10: `mountEditor` and
+`createDesignWorkspace` take a required `specOffer` (its `port` is the catalog), `features` and `studio`, and the
+`EditorCatalog` union goes; every presentation default becomes required and both default ports are deleted;
+`installCatalog` returns the catalog and the spec worker builds with it, so no file in `src/presentation` calls
+`activeCatalog()`; the rule's folders become `src/`, and a new `activeCatalogIssues` in the boundary check replaces
+`infrastructureCatalogIssues`; tests and scripts name the platform's ports, with one script helper allowed outside `src/`.
 
 **Goal.** The presentation's defaults go: `mount-editor.ts`, `editor-runtime.ts`, `mount-editor-bindings.js`,
 `decor-picker.ts`, `handles-panel.ts`, `add-menu-presenter.js`, `shape-inspector.ts`, `material-panel.ts`,
