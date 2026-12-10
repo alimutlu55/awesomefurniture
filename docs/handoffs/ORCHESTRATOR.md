@@ -416,5 +416,10 @@ the owner in one line.
   after B65. **B65** brings `main` into `feature/business-studios` (three door and drawer motion fixes are missing);
   the owner started it in the orchestrator's session (2026-12-10: "Start B65, and run it before B64"). That is the
   owner's word for this one merge of `main` only; `develop` still comes in only when the owner asks.
-- **Next, in the Order of work:** B23 (in progress), then B65, B64, B63, B47, B33, B20, B48, B26, B28, B32, B37, B38.
+- **B66 added** (2026-12-10, at the owner's request relayed from the owner's product session): the public app is a
+  configured studio: `furnidraw` becomes a directory entry with its own profile, studio section, addresses and
+  agreement; `PLATFORM_STUDIO`, `isPlatform`, `PLATFORM_HOSTS`, `kind === 'platform'` and `platformOnly` give way to
+  the general path, with a guard against new platform-or-business branches. Before B37; B38 depends on it.
+- **Next, in the Order of work:** B23 (in progress), then B65, B64, B63, B47, B33, B20, B48, B26, B28, B32, B66, B37,
+  B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
