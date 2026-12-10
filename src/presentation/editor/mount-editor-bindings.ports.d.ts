@@ -34,5 +34,7 @@ readonly sketch?: Readonly<Pick<ReturnType<typeof import('../sketch/sketch-wirin
 readonly kitchenArray?: ReturnType<typeof import('./kitchen-array-gesture').createKitchenArrayGesture>;
 readonly features?: import('../../domain/features/feature-on').FeaturesPort;
 readonly catalog?: import('../../domain/catalog/catalog-port').CatalogPort;
+/** What the business offers: the toolbar's new opens Add furniture for a kind it no longer offers. Absent: every kind. */
+readonly offer?: import('../../domain/furniture/furniture-offer').FurnitureOffer;
 readonly studio?: import('../../domain/catalog/platform-catalog').StudioIdentity;
 }

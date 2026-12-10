@@ -22,6 +22,8 @@ readonly shapeInspector: Readonly<Pick<ReturnType<typeof import('./shape-inspect
 readonly studioPanel?: Readonly<Pick<ReturnType<typeof import('./studio-panel').createStudioPanel>, 'render' | 'products'>> | null;
 readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('./kitchen-panel').createKitchenPanel>, 'render' | 'products'>>;
 readonly roomFields?: { render(): void } | null;
+/** What the business offers for a new piece: the Add sheet draws only that (furniture-offer.ts). */
+readonly offer: import('../../domain/furniture/furniture-offer').FurnitureOffer;
 readonly allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
 readonly allowSketch?: boolean;
 readonly allowStudio?: boolean;

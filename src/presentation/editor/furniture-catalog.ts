@@ -1,4 +1,5 @@
-import { ROOMS, categoryPath, furnitureCategory, leafCategories, type RoomKey } from '../../domain/furniture/furniture-taxonomy';
+import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
+import type { RoomKey } from '../../domain/furniture/furniture-taxonomy';
 import { esc } from './editor-format.js';
 
 export interface CatalogState { room: RoomKey | 'all'; category: string | null }
@@ -11,24 +12,26 @@ const DRAW_YOUR_OWN = '<button type="button" class="fc-tile fc-sketch" data-sket
 
 /**
  * Add furniture as furniture shops lay it out: first a tile per category, filtered by room, then the pieces of the one
- * picked with a way back. Everything comes from the taxonomy (furniture-taxonomy.ts) and the product cards already in the
- * sheet, each tagged with its category: a tile's picture is its first piece's, and a category with no pieces has no tile.
- * A new kind of furniture is a taxonomy entry and an item pointing at it; nothing here changes.
+ * picked with a way back. Everything comes from what the business offers (furniture-offer.ts: its categories, rooms and
+ * their names, read from the taxonomy) and the product cards already in the sheet, each tagged with its category: a
+ * tile's picture is its first piece's, and a category with no pieces has no tile. A new kind of furniture is a taxonomy
+ * entry and an item pointing at it; nothing here changes.
  */
-export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement, show: (category: string) => void, state: CatalogState, allowSketch = true) {
+export function renderFurnitureCatalog(host: HTMLElement, products: HTMLElement, show: (category: string) => void, state: CatalogState,
+  offer: FurnitureOffer, allowSketch = true) {
   const cards = (id: string) => Array.from(products.querySelectorAll<HTMLElement>(`[data-product-category="${id}"]`));
   function draw() {
-    const open = state.category ? furnitureCategory(state.category) : undefined;
+    const open = state.category ? offer.tiles.find(tile => tile.id === state.category) : undefined;
     host.dataset.view = open ? 'pieces' : 'categories';
     if (open) {
       host.innerHTML = '<button type="button" class="fc-back" data-fc-back>‹ All furniture</button>'
-        + `<b class="fc-title">${esc(open.label)}</b><small class="fc-path">${esc(categoryPath(open.id).join(' › '))}</small>`;
+        + `<b class="fc-title">${esc(open.label)}</b><small class="fc-path">${esc(offer.categoryPath(open.id).join(' › '))}</small>`;
       show(open.id);
       return;
     }
     show('');
-    const rooms: [string, string][] = [['all', 'All rooms'], ...ROOMS.map(r => [r.key, r.label] as [string, string])];
-    const tiles = leafCategories().filter(c => cards(c.id).length > 0 && (state.room === 'all' || c.rooms.includes(state.room)));
+    const rooms: [string, string][] = [['all', 'All rooms'], ...offer.rooms.map(r => [r.id, r.label] as [string, string])];
+    const tiles = offer.tilesIn(state.room).filter(c => cards(c.id).length > 0);
     host.innerHTML = '<div class="fc-rooms" role="group" aria-label="Room">'
       + rooms.map(([key, label]) => `<button type="button" data-fc-room="${key}" aria-pressed="${state.room === key}">${esc(label)}</button>`).join('')
       + '</div><div class="fc-tiles">' + (allowSketch ? DRAW_YOUR_OWN : '') + tiles.map(c => {

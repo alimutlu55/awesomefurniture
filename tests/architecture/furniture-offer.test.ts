@@ -10,6 +10,9 @@ import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { createAddMenuPresenter } from '../../src/presentation/editor/add-menu-presenter.js';
 
 /** What Add furniture, the starter links and the first piece of a session offer (B24, furniture-offer.ts). */
 
@@ -123,4 +126,44 @@ test('a category that is not offered is no tile, even when it holds an offered k
   const offer = offerOf({ collections: { 'furniture-categories': { retired: ['chests'] } } });
   assert.ok(!ids(offer.tiles).includes('chests'));
   assert.ok(offer.offersPreset(PIECE_PRESETS.find(p => p.category === 'chests')!.id), 'its preset\'s kind is still offered');
+});
+
+// ----- The Add sheet draws only what is offered (add-menu-presenter.js). -------------------------------------------------
+
+/** Renders the Add sheet's cards with a minimal stand-in for the DOM (as wall-add-menu.test.cjs does). */
+function addSheet(offer: ReturnType<typeof furnitureOffer>) {
+  const node = () => ({ innerHTML: '', textContent: '', dataset: {}, scrollLeft: 0, prepend() {}, querySelector: () => null,
+    querySelectorAll: () => [], ownerDocument: { createElement: () => ({ className: '', textContent: '' }) } });
+  const categories = node(), products = node(), shapes = node();
+  const browser = { querySelector: (selector: string) => selector === '.mobile-add-categories' ? categories : selector === '.mobile-add-products' ? products : null };
+  const elements: Record<string, unknown> = {
+    '#add-intent': node(), '#padd': node(), '#padd2': node(), '#more-count': node(), '#padd-shapes': shapes, '#launch-wizard': { click() {} },
+    '#pop2': { dataset: { addContext: 'kitchen' }, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },
+  };
+  const state = createEditorState();
+  createAddMenuPresenter({ $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
+    geometry: createWardrobeGeometry(() => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
+    offer }).renderAddChoices();
+  const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
+  return { wardrobe: products.innerHTML.includes('data-add-wardrobe'), kitchen: products.innerHTML.includes('data-kitchen-card'),
+    shapes: attrs(products.innerHTML, 'data-add-shape'), shapeNames: [...shapes.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]),
+    padShapes: attrs(shapes.innerHTML, 'data-add-shape'), presets: attrs(products.innerHTML, 'data-add-piece') };
+}
+
+test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; minimal no kitchen card and only Regular', () => {
+  const platform = addSheet(furnitureOffer(defaultCatalogPort()));
+  assert.ok(platform.wardrobe && platform.kitchen);
+  assert.deepEqual(platform.shapes, SHAPE_TEMPLATES.map(t => t.id));
+  assert.deepEqual(platform.padShapes, SHAPE_TEMPLATES.map(t => t.id));
+  assert.deepEqual(platform.presets, PIECE_PRESETS.map(p => p.id));
+
+  const kitchen = addSheet(fixture('kitchen-studio'));
+  assert.deepEqual([kitchen.wardrobe, kitchen.kitchen, kitchen.shapes, kitchen.padShapes, kitchen.presets], [false, true, [], [], []]);
+
+  const minimal = addSheet(offerOf({ collections: { 'furniture-kinds': { allow: ['wardrobe'] }, 'wardrobe-shapes': { allow: ['regular'] } } }));
+  assert.deepEqual([minimal.wardrobe, minimal.kitchen, minimal.shapes, minimal.padShapes], [true, false, ['regular'], ['regular']]);
+  assert.deepEqual(minimal.presets, PIECE_PRESETS.map(p => p.id), 'which presets are offered is B23\'s');
+
+  const named = addSheet(offerOf({ collections: { 'wardrobe-shapes': { labels: { sloped: 'Mansardé' } } } }));
+  assert.ok(named.shapeNames.includes('Mansardé') && !named.shapeNames.includes('Sloped'), 'shape cards use the business\'s names');
 });

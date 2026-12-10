@@ -36,7 +36,7 @@ export interface FurnitureOffer {
 
 const presetKind = (id: string): FurnitureKind | undefined => {
   const preset = piecePreset(id);
-  return preset && furnitureKind(createPresetDesign(preset.id));
+  return preset ? furnitureKind(createPresetDesign(preset.id)) : undefined;
 };
 
 export function furnitureOffer(port: Pick<CatalogPort, 'offered'>): FurnitureOffer {

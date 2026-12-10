@@ -77,6 +77,7 @@ import { watchKeepWorkOffer } from '../retention/keep-work-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
 import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
+import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { PLATFORM_STUDIO, type StudioIdentity } from '../../domain/catalog/platform-catalog';
 import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
@@ -87,7 +88,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
         designCheckOn = features.on('design-check'), autoDesignOn = features.on('auto-design'), sketchOn = features.on('sketch'), { $ } = dom;
     const lifetime = createEditorLifetime(); lifetime.cleanup(() => dom.dispose());
-    const model = createEditorModel(initialScene), settings = { budget: 900 }, elements = getEditorElements(dom);
+    const offer = furnitureOffer(catalog), model = createEditorModel(initialScene), settings = { budget: 900 }, elements = getEditorElements(dom);
     const cameraState = createCameraState({ reducedMotion: dom.matchMedia('(prefers-reduced-motion: reduce)') }), interactionState = createInteractionState(), renderState = createRenderState(), selectionState = createSelectionState();
     elements.app.classList.add('props-hidden');
     const plannerState = createPlannerState(), shellState = createShellState();
@@ -227,7 +228,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),
-            allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn }));
+            offer, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn }));
         plannerPort.connect(createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track, allowAutoDesign: piece => features.on('auto-design', piece) }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
@@ -255,7 +256,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState,
             plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
-            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, catalog, studio });
+            ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, catalog, offer, studio });
         bindKitchenConstruction({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });

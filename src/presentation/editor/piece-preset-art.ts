@@ -21,6 +21,7 @@ export function piecePresetArt(preset: PiecePreset): string {
     + `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${fw.toFixed(1)}" height="${fh.toFixed(1)}" fill="#d9bd91" stroke="#9c7b52" stroke-width="1.6"/>${fronts}</svg>`;
 }
 
-/** One Add-sheet card per preset, tagged with its category (furniture-taxonomy.ts). */
-export const piecePresetButtons = () => PIECE_PRESETS.map(p => `<button type="button" class="shape-product" data-add-piece="${p.id}" data-product-category="${p.category}" hidden`
+/** One Add-sheet card per preset, tagged with its category (furniture-taxonomy.ts); only presets `offered` says yes to. */
+export const piecePresetButtons = (offered: (id: string) => boolean = () => true) => PIECE_PRESETS.filter(p => offered(p.id))
+  .map(p => `<button type="button" class="shape-product" data-add-piece="${p.id}" data-product-category="${p.category}" hidden`
   + ` title="${esc(p.name + ' · ' + p.description)}">${piecePresetArt(p)}<span>${esc(p.name)}</span></button>`).join('');

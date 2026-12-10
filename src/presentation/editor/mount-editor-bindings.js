@@ -35,7 +35,7 @@ import { defaultCatalogPort } from '../../domain/catalog/catalog-port';
 import { PLATFORM_STUDIO } from '../../domain/catalog/platform-catalog';
 import { defaultFeaturesPort } from '../../domain/features/feature-on';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
-export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features = defaultFeaturesPort(), catalog = defaultCatalogPort(), studio = PLATFORM_STUDIO }) {
+export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features = defaultFeaturesPort(), catalog = defaultCatalogPort(), offer, studio = PLATFORM_STUDIO }) {
     const { $, document } = dom;
     bindTactileCanvas({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState,
         renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings });
@@ -372,7 +372,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 leftTitle.textContent = 'Size'; resize.open(); return;
             }
             if (key.startsWith('t-')) { inspector.itemAction(key); return; }
-            if (key === 'new') { shellBindings.openSceneAdd({ dom, inspector, shell }, furnitureKind(state)); return; }
+            if (key === 'new') { const kind = furnitureKind(state); shellBindings.openSceneAdd({ dom, inspector, shell }, !offer || offer.offersKind(kind) ? kind : 'furniture'); return; }
             if (key === 'add-item') { inspector.showPop(null, '#pop2'); return; }
             if (key === 'duplicate') {
                 if (state.divider >= 0) commands.duplicateDivider();
