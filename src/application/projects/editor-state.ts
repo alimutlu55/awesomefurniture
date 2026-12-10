@@ -3,7 +3,7 @@ import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import { installationKind } from '../../domain/kitchen/kitchen-units';
 import { isStockBacked } from '../../domain/make/board-values';
 import { createInitialDesign, createPresetDesign } from '../../domain/wardrobe/default-design';
-import type { EditorState } from './editor-scene';
+import type { EditorCabinet, EditorState } from './editor-scene';
 import { defaultMaterials } from '../../domain/materials/configured-materials';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { PiecePresetId } from '../../domain/furniture/piece-presets';
@@ -17,6 +17,9 @@ export function createEditorState(preset?: PiecePresetId): EditorState {
   const fresh = { ...design, materials: defaultMaterials() };
   return { ...stampNewPiece(fresh, undefined, preset === undefined ? {} : storagePieceStart(preset)).design, ...initialSelection };
 }
+
+/** What the editor shows when every wardrobe is removed: a detached, empty design that no command saves. */
+export const emptyCabinet = (): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() });
 
 /** Reset design defaults inside the original cabinet envelope. A storage piece is stamped as itself. */
 export function resetCabinetState(current: EditorState, initialDesign: (preset?: PiecePresetId) => EditorState): EditorState {
