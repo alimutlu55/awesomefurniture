@@ -1157,7 +1157,9 @@ material, and the carcass becomes 30 mm.
 **Handoff:** [docs/handoffs/B77-material-limits.md](handoffs/B77-material-limits.md) (written by the orchestrator at
 `d9735929`). One check in the application compares the piece before and after the choice and asks `limits.refusal`
 for each changed stock thickness, in place of swapping `rangeForParameter` inside the stock selection (decided by the
-orchestrator, 2026-12-10).
+orchestrator, 2026-12-10). Differs from the handoff (worker, in the PR): only a `not-offered` refusal counts, because the
+platform's own piece check would refuse a 6 mm glass front over drawers (the runner's 1.6–2.5 cm) that the public app
+takes today; adding a drawer asks the check too, since `ensureDrawerStock` can move the boxes to an 18 mm sibling.
 
 ---
 

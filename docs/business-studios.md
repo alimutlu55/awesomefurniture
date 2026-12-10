@@ -113,11 +113,20 @@ Bois: Plinth height is 10–16 cm here."). Who asks it:
 - the reveal: `setFrontReveal` and the door-style picker (`frontRevealChoices`, `gapChoices`), through the required
   `DesignCommandOptions.limits`; the picker still shows a saved reveal the business no longer allows;
 - the stamp (`limitFor` and `allows`), the spec (`SpecOffer.limits`: a `fronts.reveal` the business does not allow is
-  refused at `wardrobes[i].fronts.reveal`) and the agent guide (it lists the business's reveals).
+  refused at `wardrobes[i].fronts.reveal`) and the agent guide (it lists the business's reveals);
+- choosing a material (B77): a stock-backed board takes its thickness from the material (D4), so the Finish panel
+  (`setDecor`, `setOwnDecor`, the scene's `setCabinetFinish`, all through `resolveCabinetBoardDecor`), a designer
+  palette (`applyDesignerPalette`, asked once on its whole result) and adding a drawer (`resolveDrawerStockForFitting`,
+  whose drawer sibling can be 18 mm) ask `stockLimitRefusal` (`application/commands/stock-limits.ts`). It compares the
+  piece before and after the choice and asks `refusal` for each parameter with a material `stock` role whose value
+  changed. Only the business's refusal counts ("Bench and Board: Front thickness is 1.8–2.2 cm here."): a thickness the
+  piece cannot be built with stays the stock selection's to refuse, with its own messages, so the public app takes every
+  material it took before. A refinish that keeps every thickness is never refused, so a piece saved outside the limit
+  still takes a new finish.
 
 A saved value outside the limit opens and stays (D3); only an edit must land inside. A listed thickness of a stock-backed
 parameter must be a stock an offered material comes in for its zone (`listedStocksAreOffered` in `catalog-checks.ts`,
-D4); a range is not checked. Known gap: choosing a material still reads the platform's thickness range (B77).
+D4); a range is not checked.
 
 The editor's fields offer the limit, so a client never picks a value the command refuses (B76). One pure helper,
 `fieldChoices(limit, saved)` (`construction/field-choices.ts`), says what a field offers: a range keeps today's number
