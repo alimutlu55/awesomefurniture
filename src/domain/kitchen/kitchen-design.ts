@@ -41,6 +41,12 @@ export const KITCHEN_PRESETS = [
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];
 export type KitchenPreset = typeof KITCHEN_PRESETS[number];
 export const kitchenPreset = (key: string | undefined) => KITCHEN_PRESETS.find(p => p.key === key);
+/** The appliance a unit stands for (B47): a worktop fixture whose `fixture` is a fitting with the `appliance` trait (a sink
+ * or hob on the worktop), else undefined. A unit of it is offered only with that fitting (`kitchenPresetOffered`). */
+export const unitAppliance = (unit: string): string | undefined => {
+  const fixture = kitchenUnit(unit).fixture;
+  return fixture && hasTrait(fixture, 'appliance') ? fixture : undefined;
+};
 /** The preset a kitchen starts from (a starter link, a session that starts with a kitchen): the first plain preset of the
  * kitchen module's starting unit, the first unit type. A business that offers kitchens must offer it (catalog-checks.ts). */
 export const STARTING_KITCHEN_PRESET: KitchenPreset = KITCHEN_PRESETS.find(p => p.unit === KITCHEN_UNITS[0].key && p.parts.length === 0)!;

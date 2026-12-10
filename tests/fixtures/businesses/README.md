@@ -17,6 +17,8 @@ registers something the plan expects a fixture to exercise, add its values to th
   wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries (the Cabinets panel shows Base
   cabinet, Drawer unit, Wall cabinet and Tall cabinet; an oven tower is refused, B23; Sketch shows nothing ready-made),
   adds an own kitchen unit type (Base 45, code B45, a base unit 45 cm wide: a card in the Cabinets panel, B73),
+  retires the microwave and dishwasher fittings (its appliances are the other five; Add item, a fitting's type menu and
+  the add command leave them out, its four presets hold neither, and a saved kitchen holding them opens with them, B47),
   changes the plinth height, keeps base units
   30–90 cm wide (`baseUnitMinWidth` 300 and `baseUnitMaxWidth` 900 mm defaults, B15; every offered preset fits),
   offers a small choice of materials and handles, and switches `credits` (disabling `ai-images` and `drawings`),

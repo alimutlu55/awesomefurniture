@@ -20,7 +20,8 @@ export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' |
   const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, H = sp.h, unit = kitchenUnit(design.unit);
   const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
   const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));
-  const list = furnitureModule(design).fittingKinds(design).filter(offersFitting).map((k, o) => {
+  const kinds = furnitureModule(design).fittingKinds(design).filter(offersFitting);
+  const list = kinds.map((k, o) => {
     const def = fitting(k)!, mn = rules.effectiveMin(k);
     // A dishwasher or corner pull-out in a base unit is its whole front; an oven or cargo is made in set widths.
     const whole = wholeFrontProblem(k, unit.key as KitchenUnitKey, H, inside);
@@ -34,6 +35,13 @@ export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' |
   });
   const divider = (w - wardrobePanelThickness(design)) / 2 >= 25;
   list.push({ k: 'divider', o: list.length, fit: divider, s: w >= 80 ? 35 : 10, why: 'Splits this space side by side', hint: divider ? '' : 'Space too narrow', warn: false });
-  const intent = '<b>Inside the ' + unitTypeOf(design).name.toLowerCase() + '.</b> Drawers, doors and shelves' + (unit.worktop ? ', or a sink or hob under the worktop.' : '.');
+  const intent = '<b>Inside the ' + unitTypeOf(design).name.toLowerCase() + '.</b> Drawers, doors and shelves' + worktopClause(kinds) + '.';
   return { list, intent };
+}
+
+/** The intent line's worktop clause (B47): the fittings with the `worktop` trait that the unit allows and the business offers,
+ * by their short registry names (the zone label, else the name) in lower case ("a sink or hob"); none, no clause. */
+function worktopClause(kinds: readonly FittingKind[]): string {
+  const names = kinds.filter(k => hasTrait(k, 'worktop')).map(k => fitting(k)!).map(def => (def.zone.label ?? def.name).toLowerCase());
+  return names.length ? ', or a ' + names.join(' or ') + ' under the worktop' : '';
 }

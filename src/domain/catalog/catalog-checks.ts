@@ -5,7 +5,7 @@ import { basePresetOf, type PiecePreset } from '../furniture/piece-presets';
 import { presetLayoutProblems } from '../furniture/preset-layout';
 import { sizeLimitKeys } from '../furniture/size-limit-parameters';
 import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
-import { createKitchenDesign, STARTING_KITCHEN_PRESET, type KitchenPreset } from '../kitchen/kitchen-design';
+import { createKitchenDesign, STARTING_KITCHEN_PRESET, unitAppliance, type KitchenPreset } from '../kitchen/kitchen-design';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import type { KitchenUnitType } from '../kitchen/kitchen-unit-types';
@@ -250,7 +250,7 @@ function kitchenCanStart(kinds: readonly FurnitureModule[], collections: Resolve
   if (!kinds.includes(module)) return [];
   /** Offered in a registered collection; one the registries do not hold (a test's own) narrows nothing. */
   const offers = (key: string) => (id: string) => !registered(key) || collections.get(key).isOffered(id);
-  const choices = { presets: offers('kitchen-presets'), units: offers('kitchen-units'), fittings: (kind: string) => kind === 'void' || offers('fittings')(kind) };
+  const choices = { presets: offers('kitchen-presets'), units: offers('kitchen-units'), fittings: (kind: string) => kind === 'void' || offers('fittings')(kind), appliance: unitAppliance };
   return kitchenPresetOffered(preset, choices) ? [] : [{
     path: 'collections.kitchen-presets',
     message: `offers kitchen ${module.noun}s but not the ${preset.name} preset: a kitchen starts from it; offer it, its unit and its fittings`,
