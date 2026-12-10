@@ -62,6 +62,18 @@ Do step 1 for each open task PR, oldest first, then step 2 if fewer than two tas
 `ScheduleWakeup` with the shortest delay those steps name and the same `/loop` prompt.
 After every 30 minutes of waiting with no change, say nothing new: use `noop: true`.
 
+**Be woken by events, not by the clock** (decided by the owner, 2026-12-10: "be adaptive but do frequent checks";
+"make sure workers trigger you back when they finished"). A worker cannot message the orchestrator (its session has no
+`send_message`), so the orchestrator watches GitHub for it:
+- the PR subscription (`subscribe_pr_activity`) wakes it on CI results and comments (`Round <N> fixed`, `Merged base`);
+- after starting a worker, a background command (Bash `run_in_background`, an `until` loop polling every 20–30 s) that
+  ends when the task's PR exists;
+- after sending a round, one that ends when the PR head moves or a `Round <N> fixed` comment appears;
+- for CI, one that ends when the first `check` run on the head SHA completes (see 1b).
+
+The waits named below are then only fallbacks: use 60–120 s when CI or a push is close, longer only while a worker is
+coding, and never wait when nothing is pending.
+
 ### 1. A task PR is open
 
 Do this for each open task PR, oldest first. Subscribe to it with `subscribe_pr_activity` (it wakes you on new commits, CI
@@ -75,6 +87,9 @@ results and comments).
 
 **b. CI is still running** on the head SHA:
 `gh api repos/alimutlu55/awesomefurniture/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.status,.conclusion] | @tsv'`.
+`ci.yml` runs on `push` and on `pull_request`, so each SHA gets two `check` runs of the same `npm run check` on the same
+tree (the PR head already contains the base). The first one to finish decides: wait only for it (decided by the owner,
+2026-12-10). A failure in either one is a must fix. Review while CI runs; post the round when the first `check` is done.
 Wait 600 s. If no check run has started 60 minutes after the push, review anyway and count "CI did not run" as a must fix
 only if it is still missing when the review is done.
 
@@ -156,7 +171,7 @@ changes the public app least. Write the decision and its reason into the plan se
 
 All of these must hold:
 1. Your last review of this exact head SHA found nothing left.
-2. The `check` run succeeded on this exact SHA.
+2. A `check` run succeeded on this exact SHA, and none failed (the first to finish is enough; see 1b).
 3. The head of `origin/feature/business-studios` is an ancestor of it.
 
 Then:
