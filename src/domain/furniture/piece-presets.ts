@@ -3,6 +3,7 @@ import { POSSESSION_KEYS } from '../wardrobe/possessions';
 import type { EditorProfile } from '../wardrobe/editor-design';
 import type { FittingKind } from '../wardrobe/fittings';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
+import { installedItems } from '../catalog/installed-items';
 
 /**
  * Empty storage furniture. Each preset supplies the carcass size, fittings offered in Add, and the demand
@@ -23,6 +24,11 @@ export interface PiecePreset {
   readonly doors: 'none' | 'hinged';
   /** How its card is drawn: rows of drawers, or a pair of doors. */
   readonly look: 'drawers' | 'doors';
+  /** A business's own preset only (B63): the platform preset it is, under the business's name, place and size. It
+   * keeps that preset's holds, fittings, doors and look, and is sized through its size kind (size-kinds.ts). */
+  readonly basedOn?: PiecePresetId;
+  /** A business's own preset only: the axes of `size` the business set (cm); the others are its base's. */
+  readonly ownSize?: Partial<Readonly<Record<'w' | 'h' | 'd', number>>>;
 }
 
 export const PIECE_PRESETS = [
@@ -51,9 +57,16 @@ export const PIECE_PRESETS = [
 export type PiecePresetId = typeof PIECE_PRESETS[number]['id'];
 export const PIECE_PRESET_IDS = PIECE_PRESETS.map(p => p.id);
 
+/** A platform preset (the registry), else a business's own one from the installed catalog's known items, retired ones
+ * included, so a saved design of an own preset keeps opening after the business retires it (D3). None on the server,
+ * which installs no catalog. */
 export function piecePreset(id: string | undefined): PiecePreset | undefined {
-  return PIECE_PRESETS.find(p => p.id === id);
+  if (id === undefined) return undefined;
+  return PIECE_PRESETS.find(p => p.id === id) ?? installedItems()?.get('piece-presets', id)?.item;
 }
+
+/** The platform preset a preset is, or is based on: whose size kind sizes it. */
+export const basePresetOf = (preset: PiecePreset): PiecePresetId => preset.basedOn ?? preset.id as PiecePresetId;
 
 /** The needs a preset is planned for, every possession named (those it does not hold are zero). */
 export function presetNeeds(preset: PiecePreset, needs = preset.holds): Record<PossessionKey, number> {

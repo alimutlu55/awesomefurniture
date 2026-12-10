@@ -1,12 +1,57 @@
 import { defineCollection } from '../catalog/collection-registry';
 import { FURNITURE } from './furniture';
-import { PIECE_PRESETS } from './piece-presets';
-import { FURNITURE_CATEGORIES, ROOMS } from './furniture-taxonomy';
+import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
+import { PIECE_PRESETS, type PiecePreset } from './piece-presets';
+import { FURNITURE_CATEGORIES, ROOMS, type FurnitureCategoryId } from './furniture-taxonomy';
+import { SIZE_AXES, STORAGE_PLATFORM, storageKindOf, type SizeAxis } from './size-kinds';
 
-export const PIECE_PRESETS_COLLECTION = defineCollection({
+const SIZE_FIELDS = { w: ['widthCm', 'Width'], h: ['heightCm', 'Height'], d: ['depthCm', 'Depth'] } as const satisfies Record<SizeAxis, readonly [string, string]>;
+
+/** A business's own storage preset (B63): a platform preset under its own name, place and starting size. */
+const OWN_PRESET_FIELDS: readonly FieldDescriptor[] = [
+  { kind: 'text', key: 'name', label: 'Name', maxLength: 40 },
+  { kind: 'text', key: 'description', label: 'Description', maxLength: 80, optional: true, help: 'Absent: the description of the piece it is based on.' },
+  // A fixed list of the platform's presets, not a collection reference: a piece-preset field cannot point at its own
+  // collection (a resolution cycle), and an own preset is never a base. Read from the registry, never copied.
+  { kind: 'choice', key: 'basedOn', label: 'Based on', help: 'The platform piece it is: its fittings, what it holds, its fronts and look.',
+    from: { options: PIECE_PRESETS.map(preset => ({ value: preset.id, label: preset.name })) } },
+  { kind: 'choice', key: 'category', label: 'Category', from: { collection: 'furniture-categories' } },
+  ...SIZE_AXES.map((axis): FieldDescriptor => ({
+    kind: 'number', key: SIZE_FIELDS[axis][0], label: SIZE_FIELDS[axis][1], unit: 'cm', step: 1, optional: true,
+    min: STORAGE_PLATFORM[axis][0], max: STORAGE_PLATFORM[axis][1], help: 'The size a new one starts at. Absent: the starting size of the piece it is based on.',
+  })),
+];
+
+const basePreset = (id: unknown) => PIECE_PRESETS.find(preset => preset.id === id)!;
+
+function buildOwnPreset(values: Readonly<Record<string, unknown>>, id: string): PiecePreset {
+  const base = basePreset(values['basedOn']);
+  const ownSize = Object.fromEntries(SIZE_AXES.flatMap(axis => {
+    const cm = values[SIZE_FIELDS[axis][0]];
+    return typeof cm === 'number' ? [[axis, cm]] : [];
+  })) as Partial<Record<SizeAxis, number>>;
+  return {
+    ...base, id, name: values['name'] as string, description: (values['description'] as string | undefined) ?? base.description,
+    category: values['category'] as FurnitureCategoryId, basedOn: base.id, size: { ...base.size, ...ownSize }, ownSize,
+  };
+}
+
+/** An own size inside its base's kind's platform range (a TV unit may be 50 cm high, a chest no lower than 60). */
+function checkOwnPreset(preset: PiecePreset): FieldProblem[] {
+  const kind = preset.basedOn && storageKindOf(preset.basedOn);
+  if (!kind) return [];
+  return SIZE_AXES.flatMap(axis => {
+    const cm = preset.ownSize?.[axis], [min, max] = kind.platform[axis];
+    return cm === undefined || (cm >= min && cm <= max) ? []
+      : [{ path: SIZE_FIELDS[axis][0], message: `must be between ${min} and ${max} for a ${kind.name}` }];
+  });
+}
+
+export const PIECE_PRESETS_COLLECTION = defineCollection<PiecePreset, 'piece-presets'>({
   key: 'piece-presets', label: 'Storage pieces',
   items: () => PIECE_PRESETS,
   idOf: preset => preset.id, labelOf: preset => preset.name,
+  ownItem: { fields: OWN_PRESET_FIELDS, build: buildOwnPreset, check: checkOwnPreset },
 });
 
 export const FURNITURE_KINDS_COLLECTION = defineCollection({

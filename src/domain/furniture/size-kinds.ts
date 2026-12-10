@@ -63,6 +63,18 @@ export const SIZE_KINDS: readonly SizeKind[] = [
 
 export const sizeKind = (key: string): SizeKind | undefined => SIZE_KINDS.find(kind => kind.key === key);
 
+/** The size kind of a platform storage preset (B53); an own preset is sized through its base's (`basePresetOf`, B63). */
+export const storageKindOf = (preset: PiecePresetId): SizeKind | undefined => SIZE_KINDS.find(kind => kind.preset === preset);
+
+/** What any storage piece can be on the platform (cm): the widest of the storage kinds' ranges, for the fields of a
+ * business's own preset; its base's kind then holds it to that kind's own range (furniture-collections.ts). */
+export const STORAGE_PLATFORM: SizeRanges = (() => {
+  const ranges = SIZE_KINDS.filter(kind => kind.preset).map(kind => kind.platform);
+  const widest = (axis: SizeAxis): readonly [number, number] =>
+    [Math.min(...ranges.map(range => range[axis][0])), Math.max(...ranges.map(range => range[axis][1]))];
+  return { w: widest('w'), h: widest('h'), d: widest('d') };
+})();
+
 /** The narrowest design these readers depend on. */
 export interface SizeKindDesign {
   readonly product?: string | undefined;
