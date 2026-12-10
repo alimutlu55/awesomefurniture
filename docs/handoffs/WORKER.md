@@ -18,7 +18,7 @@ The owner authorizes you, for this task only, to:
 How to work:
 1. Read CLAUDE.md, then docs/handoffs/<handoff> in full, then its background reading in its order. The handoff is your specification. Where the code disagrees with it, follow the code, and write the difference in the PR body.
 2. Run npm ci if node_modules is missing. Do the handoff's base check. Work in the commits it lists, in that order. A move or rename is its own commit. Commit messages end with the attribution lines your session gives you.
-3. Run the tests and checks the handoff names. Report plainly what you did not run or could not verify.
+3. Run the tests and checks the handoff names, never the whole suite (`npm test`, `npm run check`): CI runs it on every push, so a full local run only doubles the wait. Report plainly what you did not run or could not verify.
 4. Do not edit the Overview table in docs/multi-tenant-tasks.md, docs/handoffs/ORCHESTRATOR.md, LOOP.md or WORKER.md: the orchestrator owns them. Change other docs only where the handoff says.
 5. First merge origin/feature/business-studios into your branch (the orchestrator pushes a "Start <ID>" commit after you begin; never rebase). Push, then open the PR. Its body has: a line "Task: <ID>"; a line "Worker session: <your session id>" (call get_session with no session_id to read it); what each commit does; every acceptance criterion with its evidence (numbers, test names, command output); differences from the handoff with reasons; what was not verified. End with the footer.
 6. Do not subscribe to PR activity and do not ask whether to watch the PR: the orchestrator watches it. End your turn once the PR is open.

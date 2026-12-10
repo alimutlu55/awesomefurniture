@@ -87,7 +87,8 @@ framework (section 1 of "Every task must fit the framework"). Then check, in the
 - **Tests.** One catalog can be installed per process, so a test that installs a fixture lives in its own file
   (`business-*-joinery.test.ts`).
 - **CI.** Run `gh api repos/alimutlu55/awesomefurniture/commits/<sha>/check-runs --jq '.check_runs[] | [.name,.status,.conclusion] | @tsv'`.
-  Wait for `check` to succeed (a backgrounded loop is fine; never poll with sleep in the foreground for long).
+  Wait for `check` to succeed; ignore `skipped` rows, which are the pull request's copy of the push run (a backgrounded
+  loop is fine; never poll with sleep in the foreground for long).
 
 Reach script (save it in your scratchpad and run `node reach.cjs src/app/worker.ts <target files…>`):
 ```js
