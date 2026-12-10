@@ -316,7 +316,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B57 | Appliance models | 3 | B47 | M | Deferred |
 | B63 | Own storage presets | 3 | B23 | M | In progress (worker `session_01AfDXVjf3bvs74GSgixYJMp`) |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | In progress (worker `session_01AfDXVjrDK12MJufRKUoBjE`) |
+| B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | — |
 | B73 | Own kitchen unit types | 3 | B63 | M | — |
@@ -2761,6 +2761,23 @@ covers the popover.
 required and passed by every creator; the per-door popovers read `LeafActionPorts.catalog`; a walk test with a name
 guard so a new item-setting command must join it; `buildFromSpec` refuses a known item that is not offered through
 `offer.known` (the codec keeps accepting it).
+
+**As built** (`fb640404`): `offeredItem(items, collection, id)` and `offeredItems(items, ids)`
+(`domain/catalog/offered-item.ts`); `ItemOffer = Pick<CatalogPort, 'offered'> & (Pick<CatalogPort, 'known'> |
+Pick<KnownItems, 'get'>)`, so a refusal names the item ("<label> is not offered here."). `NOTHING_OFFERED` for the one
+caller whose commands set no id (`placeCreatedCabinet`'s ceilings). `materialItemIds(materials, design)`
+(`domain/catalog/material-items.ts`) lists every id a whole materials state writes (decors, handle kind and finish,
+accessory finish, the front style its `frontProfile` means where the design has none), used by `applyDesignerPalette`,
+`setFinish` and the paint commands' palette check; `paletteMaterials(palette, design)`. `DesignCommandOptions.items` is
+required; `resolveCabinetBoardDecor` takes the items. The paint-all commands check once and say why. The per-door Style,
+Handle and Material popovers and a drawer's Material read `LeafActionPorts.catalog` and keep a saved item shown and
+chosen (D3); their cards moved to `leaf-popover-cards.ts`. `item-setting-commands.test.ts` walks the commands, and its
+name guard `/^(set|paint).*(Decor|Style|Overlay|Handles?|Finish|Palette)$|^applyDesignerPalette$|^paint(Piece|SomePieces|EveryPiece)$/`
+fails on a new one that is not in the table. `buildFromSpec` refuses a known but not offered item at its path
+(`wardrobes[0].fronts.style`, bracketed as B67's). An id no catalog knows is now refused with a message where some
+commands took it silently. Not covered: `matchAllToActive` copies the active piece's look through each piece's commands,
+which refuse silently; drawer stock choice (`resolveDrawerStockForFitting`) still reads `activeCatalog()` (B70); the
+handles panel, door-style picker and sliding-doors panel still list platform finishes, overlays and styles (B20).
 
 ### B71 An own item's values are fixed under its id
 
