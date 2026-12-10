@@ -14,6 +14,7 @@ import { installationCollisionSolids } from '../../domain/kitchen/installation-c
 import { automaticEndPanels, rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { sidePanelThickness } from '../../domain/kitchen/panel-values';
 import { sharedEndPanels } from '../../domain/kitchen/shared-panels';
+import { grilleSwitchedOn } from '../../domain/kitchen/ventilation';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { parameter, parameterRange } from '../../domain/construction/parameters';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
@@ -64,7 +65,10 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
         state.rightPanelThickness = sidePanelThickness(state, 1);
         delete state.endPanelThickness;
       }
+      // Switching a grille on: the other size takes the unit's saved grille size, fitted to the unit.
+      const grille = grilleSwitchedOn(cabinet.state, key, requested);
       if (!assign) state[key] = requested;
+      if (grille !== undefined) state[key === 'ventilationWidth' ? 'ventilationHeight' : 'ventilationWidth'] = grille;
       if (key === 'leftPanelThickness' && state.endPanelSides) state.endPanelSides = state.endPanelSides.filter(s => s !== -1);
       if (key === 'rightPanelThickness' && state.endPanelSides) state.endPanelSides = state.endPanelSides.filter(s => s !== 1);
       if (state.endPanelSides && !state.endPanelSides.length) delete state.endPanelSides;

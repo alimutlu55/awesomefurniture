@@ -1,5 +1,6 @@
 import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
 import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../wardrobe/fittings';
+import { VENT_GRILLE_ENTRY } from '../hardware/kitchen-hardware';
 
 /**
  * How a piece is put together, chosen per piece in Make and saved with the design. Outside size stays fixed;
@@ -58,6 +59,10 @@ export interface Construction {
   readonly worktopOverhangMm?: number | undefined;
   /** How thick a kitchen unit's end panel is when it is added with no thickness of its own, in whole millimetres. */
   readonly endPanelThicknessMm?: number | undefined;
+  /** The width a kitchen unit's vent grille takes when it is switched on, in whole millimetres. */
+  readonly ventGrilleWidthMm?: number | undefined;
+  /** The height a kitchen unit's vent grille takes when it is switched on, in whole millimetres. */
+  readonly ventGrilleHeightMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
@@ -108,12 +113,18 @@ export const INTERIOR_CONSTRUCTION_MM = {
 /** What the saved format accepts for a kitchen unit's own values, in whole millimetres: the platform ranges of the
  * parameters that set them (kitchen-parameters.ts). The worktop overhang: 0 is a flush worktop, 60 mm a deep stone edge
  * (a breakfast bar is a separate top, not an overhang). An end panel's default thickness: the Size field's 10 cm
- * without 0, because a default of "no panel" means nothing. */
+ * without 0, because a default of "no panel" means nothing. A vent grille's height: the grille entry gives none, so it is
+ * the vent height field's 30 cm, from a 1 cm slot. */
 export const KITCHEN_CONSTRUCTION_MM = {
   worktopOverhangMm: { min: 0, max: 60, step: 1 },
   endPanelThicknessMm: { min: 1, max: 100, step: 1 },
+  ventGrilleHeightMm: { min: 10, max: 300, step: 1 },
 } as const;
-const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM } as const;
+/** A vent grille's width when it is switched on, in whole millimetres: the grille entry's sizes (D5), read from the entry. */
+const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
+export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
+const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
+  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {

@@ -48,7 +48,7 @@ function sideOccupiedWithin(box: PanelPose, others: readonly PanelPose[], side: 
 /** A pane is as thick as its width: it keeps none of the values that size a unit's panels or grille. */
 function withoutPaneValues(construction: PanelState['construction']) {
   if (!construction) return construction;
-  const { endPanelThicknessMm: _panel, ...rest } = construction;
+  const { endPanelThicknessMm: _panel, ventGrilleWidthMm: _width, ventGrilleHeightMm: _height, ...rest } = construction;
   return Object.keys(rest).length ? rest : undefined;
 }
 

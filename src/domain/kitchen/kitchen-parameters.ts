@@ -14,7 +14,7 @@ import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { worktopThickness } from '../materials/configured-materials';
 import { installationKind, isFixture, kitchenUnit, WORKTOP } from './kitchen-units';
 import { saveField, savedField } from '../make/construction-fields';
-import { KITCHEN_CONSTRUCTION_MM } from '../make/make-construction';
+import { KITCHEN_CONSTRUCTION_MM, VENT_GRILLE_WIDTH_MM } from '../make/make-construction';
 
 /**
  * The kitchen construction settings as parameters, in centimetres, saved on the unit's own state. Each says what the
@@ -209,6 +209,29 @@ export const VENTILATION_HEIGHT = defineParameter({
   appliesTo: d => cabinet(d) && hasFridge(d),
 });
 
+/** The size a vent grille takes when a person switches it on (B54), in whole mm: saved on every kitchen carcass, so a unit
+ * given a fridge later has it too. No editor field, and nothing applies the fallbacks: a grille is switched on by typing one
+ * size, and only then does the other take the unit's saved value, fitted to the unit (ventilation.ts `grilleSwitchedOn`).
+ * The width's range is the grille entry's sizes (D5); the entry gives no height. */
+export const VENT_GRILLE_WIDTH = defineParameter({
+  key: 'ventGrilleWidth', unit: 'mm', platform: VENT_GRILLE_WIDTH_MM, levels: ['business', 'piece'],
+  group: 'kitchen', label: 'Vent grille width when switched on', field: false,
+  saved: savedField('ventGrilleWidthMm', isKitchenCarcass),
+  fallback: () => VENT_GRILLE_WIDTH_MM.max,
+  assign: saveField('ventGrilleWidthMm', isKitchenCarcass),
+  appliesTo: isKitchenCarcass,
+});
+
+export const VENT_GRILLE_HEIGHT = defineParameter({
+  key: 'ventGrilleHeight', unit: 'mm', platform: KITCHEN_CONSTRUCTION_MM.ventGrilleHeightMm, levels: ['business', 'piece'],
+  group: 'kitchen', label: 'Vent grille height when switched on', field: false,
+  saved: savedField('ventGrilleHeightMm', isKitchenCarcass),
+  /** A 10 cm slot: a common plinth grille's height. */
+  fallback: () => 100,
+  assign: saveField('ventGrilleHeightMm', isKitchenCarcass),
+  appliesTo: isKitchenCarcass,
+});
+
 export const FRIDGE_SPLIT = defineParameter({
   key: 'fridgeSplit', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Lower fridge door height', belowMin: 'raise',
   /** The lower fridge door: 0 is one door; never taller than the unit. */
@@ -221,7 +244,9 @@ export const FRIDGE_SPLIT = defineParameter({
 
 /** In the order the Size panel lists them. */
 export const KITCHEN_PARAMETERS = [PLINTH_HEIGHT, PLINTH_SETBACK, CORNER_STRIP, LEFT_PANEL_THICKNESS, RIGHT_PANEL_THICKNESS, END_PANEL_THICKNESS,
-  END_PANEL_DEFAULT_THICKNESS, FRONT_THICKNESS, WORKTOP_THICKNESS, WORKTOP_OVERHANG, VENTILATION_WIDTH, VENTILATION_HEIGHT, FRIDGE_SPLIT] as const;
-/** The settings the Size panel changes on the unit's own state, in cm (setKitchenConstruction). The worktop overhang and
- * the end panels' default thickness have no field: they are set by a business, in mm. */
-export type KitchenConstructionKey = Exclude<typeof KITCHEN_PARAMETERS[number]['key'], typeof WORKTOP_OVERHANG.key | typeof END_PANEL_DEFAULT_THICKNESS.key>;
+  END_PANEL_DEFAULT_THICKNESS, FRONT_THICKNESS, WORKTOP_THICKNESS, WORKTOP_OVERHANG, VENTILATION_WIDTH, VENTILATION_HEIGHT,
+  VENT_GRILLE_WIDTH, VENT_GRILLE_HEIGHT, FRIDGE_SPLIT] as const;
+/** The settings the Size panel changes on the unit's own state, in cm (setKitchenConstruction). The worktop overhang, the
+ * end panels' default thickness and the vent grille's size have no field: they are set by a business, in mm. */
+export type KitchenConstructionKey = Exclude<typeof KITCHEN_PARAMETERS[number]['key'],
+  typeof WORKTOP_OVERHANG.key | typeof END_PANEL_DEFAULT_THICKNESS.key | typeof VENT_GRILLE_WIDTH.key | typeof VENT_GRILLE_HEIGHT.key>;

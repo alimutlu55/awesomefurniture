@@ -129,7 +129,7 @@
       "reason": {
         "parameter": "worktopOverhang"
       },
-      "note": "The saved format's ranges for a kitchen unit's own mm values: the worktop overhang and the end panels' default thickness (the worktopOverhang and endPanelDefaultThickness parameters' platform ranges)."
+      "note": "The saved format's ranges for a kitchen unit's own mm values: the worktop overhang, the end panels' default thickness and the vent grille's height when switched on (the worktopOverhang, endPanelDefaultThickness and ventGrilleHeight parameters' platform ranges). The grille's width range, VENT_GRILLE_WIDTH_MM, is read from the grille entry's sizes, so it is no literal."
     }
   },
   "src/domain/make/make-fixing.ts": {
