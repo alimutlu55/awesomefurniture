@@ -42,6 +42,6 @@ export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' |
 /** The intent line's worktop clause (B47): the fittings with the `worktop` trait that the unit allows and the business offers,
  * by their short registry names (the zone label, else the name) in lower case ("a sink or hob"); none, no clause. */
 function worktopClause(kinds: readonly FittingKind[]): string {
-  const names = kinds.filter(k => hasTrait(k, 'worktop')).map(k => (fitting(k)!.zone.label ?? fitting(k)!.name).toLowerCase());
+  const names = kinds.filter(k => hasTrait(k, 'worktop')).map(k => fitting(k)!).map(def => (def.zone.label ?? def.name).toLowerCase());
   return names.length ? ', or a ' + names.join(' or ') + ' under the worktop' : '';
 }
