@@ -10,8 +10,8 @@ import { nearestValue } from '../geometry/alignment';
  * and picking; labels are awarded afterwards from what each plan actually measures, so names never add ranking bonuses. */
 export const WardrobePlanner = (() => {
   'use strict';
-  // Board thickness and interior floor are the piece's (normalize: c.panel, c.base from the configuration's carcass,
-  // planner-carcass.ts); c.base is where the first fitting starts.
+  // Board thicknesses and interior floor are the piece's (normalize: c.panel for the carcass, c.shelf for a shelf board,
+  // c.base from the configuration's carcass, planner-carcass.ts); c.base is where the first fitting starts.
   const LIFT_TRAVEL = 65, RAIL_DROP = 6, FLOOR_CLEAR = 2, FOLD_T = 3;
   // [min, max, minWidth, minDepth, default height, price] per fitting kind, from the fittings registry.
   const LIMITS = plannerLimits();
@@ -83,7 +83,7 @@ export const WardrobePlanner = (() => {
   }
   function stackY(section) { return layoutSection(section && section.items, num(section && section.width, 0)) }
   const occasional = it => ['seasonal', 'linen', 'luggage'].includes(it.purpose) || it.k === 'seasonal';
-  function normalize(input) { const raw = input && typeof input === 'object' ? input : {}; const c = { ...raw, needs: {} }; for (const k of KEYS) c.needs[k] = Math.max(0, cnt(raw.needs?.[k], DEFAULTS[k])); Object.assign(c, { w: num(raw.w, 200), h: num(raw.h, 230), d: num(raw.d, 60), reach: clamp(num(raw.reach, 185), raw.accessible === true ? 100 : 140, 210), accessible: raw.accessible === true, density: DENSITIES[raw.density] ? raw.density : 'comfort', growth: clamp(num(raw.growth, 15), 0, 30), jackets: Math.max(0, num(raw.jackets, 0)), coats: Math.max(0, num(raw.coats, 0)), longDrop: clamp(num(raw.longDrop, 160), 130, 185), upper: ['none', 'auto', 'more', 'fill'].includes(raw.upper) ? raw.upper : 'auto', drawers: ['none', 'auto', 'more'].includes(raw.drawers) ? raw.drawers : 'auto', allowLift: raw.allowLift === true, budget: Math.max(0, num(raw.budget, 0)), finFactor: Math.max(.1, num(raw.finFactor, 1)), doors: raw.doors || 'none', seasonalRule: raw.seasonalAboveReach !== false }); const carcass = carcassOf(raw); c.panel = carcass.panel; c.base = carcass.floor; c.boxSize = storageBoxSize(c); c.seasonalTarget = { none: 0, auto: 2, more: 6, fill: 60 }[c.upper]; c.fill = c.upper === 'fill'; c.target = {}; for (const k of KEYS) c.target[k] = Math.ceil(c.needs[k] * (1 + c.growth / 100) - 1e-9); applyDensity(c); NORM.set(c, DEN); return c }
+  function normalize(input) { const raw = input && typeof input === 'object' ? input : {}; const c = { ...raw, needs: {} }; for (const k of KEYS) c.needs[k] = Math.max(0, cnt(raw.needs?.[k], DEFAULTS[k])); Object.assign(c, { w: num(raw.w, 200), h: num(raw.h, 230), d: num(raw.d, 60), reach: clamp(num(raw.reach, 185), raw.accessible === true ? 100 : 140, 210), accessible: raw.accessible === true, density: DENSITIES[raw.density] ? raw.density : 'comfort', growth: clamp(num(raw.growth, 15), 0, 30), jackets: Math.max(0, num(raw.jackets, 0)), coats: Math.max(0, num(raw.coats, 0)), longDrop: clamp(num(raw.longDrop, 160), 130, 185), upper: ['none', 'auto', 'more', 'fill'].includes(raw.upper) ? raw.upper : 'auto', drawers: ['none', 'auto', 'more'].includes(raw.drawers) ? raw.drawers : 'auto', allowLift: raw.allowLift === true, budget: Math.max(0, num(raw.budget, 0)), finFactor: Math.max(.1, num(raw.finFactor, 1)), doors: raw.doors || 'none', seasonalRule: raw.seasonalAboveReach !== false }); const carcass = carcassOf(raw); c.panel = carcass.panel; c.shelf = carcass.shelf; c.base = carcass.floor; c.boxSize = storageBoxSize(c); c.seasonalTarget = { none: 0, auto: 2, more: 6, fill: 60 }[c.upper]; c.fill = c.upper === 'fill'; c.target = {}; for (const k of KEYS) c.target[k] = Math.ceil(c.needs[k] * (1 + c.growth / 100) - 1e-9); applyDensity(c); NORM.set(c, DEN); return c }
   const height = c => round(interiorHeightOf(c));
   // Shared by fitting, validation, capacities, and the UI. The slider is a
   // maximum comfortable access height. A lift also needs a reachable handle.
@@ -95,7 +95,7 @@ export const WardrobePlanner = (() => {
     return { height: round(access), railHeight: hasTrait(it.k, 'fixedRail') ? round(rail) : null, type: high ? 'occasional' : 'daily', withinReach: high || access <= lim + .03, aboveReach: access > lim + .03, limit: dr ? lim : 0, label: (high ? 'Occasional · top ' : hasTrait(it.k, 'fixedRail') ? 'Rail ' : 'Contents top ') + round(access) + ' cm' }
   }
   function bound(it, c) { if (it.k === 'lift') return c.reach + LIFT_TRAVEL + 6 - c.base; if (hasTrait(it.k, 'fixedRail')) return occasional(it) ? Infinity : c.reach + 6 - c.base; if (hasTrait(it.k, 'drawerBox')) return Math.min(c.reach, drawerMax(c)) - c.base; if (['pants'].includes(it.k) || !(occasional(it) || it.purpose === 'reserve' || it.k === 'void')) return c.reach - c.base; return Infinity }
-  const seasonalHeight = c => Math.max(25, Math.ceil(c.boxSize.height + c.panel + 2));
+  const seasonalHeight = c => Math.max(25, Math.ceil(c.boxSize.height + c.shelf + 2));
   function minH(it, c) { return it.k === 'long' ? longMin(c.longDrop) : it.k === 'seasonal' ? seasonalHeight(c) : LIMITS[it.k][0] }
   // A fitting already placed counts down to the editor's own least height (a short hang put in by hand from 90 cm).
   function placedMinH(it, c) { return it.k === 'long' || it.k === 'seasonal' ? minH(it, c) : Math.min(minH(it, c), fitting(it.k)?.min ?? Infinity) }
@@ -119,7 +119,7 @@ export const WardrobePlanner = (() => {
         else if (it.k === 'long') cap.long += GEO.hangCount(w, it.front, c.d, 'long');
         else if (it.k === 'pants') cap.pants += GEO.pantsCount(w);
         else if (['drawer', 'sdrawer'].includes(it.k) && it.purpose === 'small') cap.small += GEO.smallCount(w, c.d, it.h);
-        else if (hasTrait(it.k, 'foldedStacks') && ['pants', 'folded'].includes(it.purpose)) { const drawer = it.k === 'drawer', inner = Math.max(0, it.h - (drawer ? 5 : c.panel + 3)), each = it.purpose === 'pants' ? Math.min(6, Math.floor(inner / 4)) : Math.min(DEN.stack, Math.floor(inner / FOLD_T)), n = GEO.foldStacks(w, drawer) * each; cap[it.purpose] += n; if (drawer && it.purpose === 'folded') cap.drawerFolded += n }
+        else if (hasTrait(it.k, 'foldedStacks') && ['pants', 'folded'].includes(it.purpose)) { const drawer = it.k === 'drawer', inner = Math.max(0, it.h - (drawer ? 5 : c.shelf + 3)), each = it.purpose === 'pants' ? Math.min(6, Math.floor(inner / 4)) : Math.min(DEN.stack, Math.floor(inner / FOLD_T)), n = GEO.foldStacks(w, drawer) * each; cap[it.purpose] += n; if (drawer && it.purpose === 'folded') cap.drawerFolded += n }
         for (const held of SHELF_POSSESSIONS) if (it.k === 'shelf' && it.purpose === held.key && it.h >= held.holder.height - .03) cap[held.key] += unitsOnShelf(held.holder, w);
         if (it.k === 'shoe') cap.shoes += GEO.shoePairs(w); if (it.k === 'lift') lifts++; for (const k of KEYS) { const g = cap[k] - s0[k]; if (g > 0) { const hang = it.k === 'short' || it.k === 'long', pull = hasTrait(it.k, 'pullout'), a = hang ? access.railHeight : it.k === 'lift' ? access.height : pull ? y + it.h : y + it.h / 2, f = FREQ[k] * g / Math.max(1, c.target[k]); ew += f; en += f * comfort(a, k, it, c) } }
       }
