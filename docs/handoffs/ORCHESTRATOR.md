@@ -543,6 +543,6 @@ the owner in one line.
 - **B47 merged** (2026-12-10, `3987e3d4`, PR #90): no appliances collection; a business's appliances are its offered
   fittings with the `appliance` trait; a worktop Sink or Hob is offered only with its fitting; `kitchen-studio` retires
   the microwave and dishwasher.
-- **Next, in the Order of work:** B26 (in progress), then B33 (handoff to write, the parallel pair of B28),
-  B20, B48, B28, B32, B66, B38.
+- **Next, in the Order of work:** B26 (in progress), then B33 (handoff written; B33 split into B33, B80 and B81 by the orchestrator,
+  2026-12-10; B33 is the parallel pair of B28), B80, B81, B20, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

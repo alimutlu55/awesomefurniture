@@ -263,7 +263,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 |---|---|
 | `joinery.json` | Kitchens, laundry rooms and dressings. 19 mm carcass stock, 8 mm grooved backs, 22 mm fronts, 2 mm reveals, 120 mm legs, own unit heights; own oak and lacquer with textures; own hinge and handle with datasheet geometry (own runner: B30); a supplier library's handles; own washing machine model; own laundry preset; own category names; dowels, legs with a clip-on plinth, 1 mm edge banding on visible edges, side-mount drawer runners, top between the sides |
 | `kitchen-studio.json` | Kitchens only. 18 mm stock, 100 mm plinth, narrowed base unit widths; a narrow selection of platform materials and accessories; cam joints only |
-| `minimal.json` | Dressings only (wardrobes stand in until B33 adds the Dressing category). One material, one handle, one value or method wherever a choice exists, to catch anything that assumes more |
+| `minimal.json` | Dressings only (wardrobes stand in until B81 adds the Dressing category). One material, one handle, one value or method wherever a choice exists, to catch anything that assumes more |
 | `real-*.json` | From B00: the construction sheets of real businesses, replacing placeholders where they cover the same ground |
 
 ---
@@ -335,8 +335,10 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
 | B32 | The live check reads the piece | 4 | B26, B28, B48 | M | — |
 | B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
-| B33 | Laundry rooms and dressings | 5 Kitchen, laundry, dressing | B23, B24, B47 | L | — |
-| B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
+| B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Handoff ready |
+| B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
+| B80 | Laundry presets and the Laundry category | 5 | B33 | M | — |
+| B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | — |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B66 | The public app is a configured studio | 6 | B35, B45, B70, B78, B79 | L | — |
@@ -355,7 +357,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 
 **Milestones.**
 - **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B78, B79, B63,
-  B71, B47, B33, B20, B48, B26, B28, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
+  B71, B47, B33, B80, B81, B20, B48, B26, B28, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -370,7 +372,7 @@ through, pointing at the task that now holds it.
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B20 → B48 → B26 → B28 → B32 → B66 →
    B37 → B38. Then the pilot with the customer. (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -589,7 +591,7 @@ into a registry before B26 and B45 add theirs.
   Value rules come from `checkField` and the domain section checks. The codec caps JSON at 2 MB in UTF-8 (D11).
   B04 calls `resolveCollection` to match allow entries, check whether a default is offered and look up retired IDs.
 - The placeholder fixtures in `tests/fixtures/businesses/` with a README; values for things registered later are added
-  by the task that registers them. `minimal` uses wardrobes until dressings are registered in B33.
+  by the task that registers them. `minimal` uses wardrobes until dressings are registered in B81.
 
 **Acceptance criteria.**
 - [ ] The fixtures parse, resolve and round-trip byte for byte.
@@ -3389,43 +3391,79 @@ check once it is in the piece. (decided by the orchestrator, 2026-12-10)
 
 ## Part 5: Kitchens, laundry rooms and dressings
 
-### B33 Laundry rooms and dressings
+### B33 Washing machine and tumble dryer
 
-**Size** L · **Depends on** B23, B24, B47 (B34 is merged into this task). Not on B32 (decided by the owner for the First customer milestone, 2026-12-10): its
+**Size** M · **Depends on** B23, B24, B47 (B34 is merged into this task). Not on B32 (decided by the owner for the First customer milestone, 2026-12-10): its
 platform laundry and dressing presets pass `buildability.test.ts`, which walks every preset. A business's own presets
-stay uncertified until B59.
+stay uncertified until B59. **Split** (decided by the orchestrator, 2026-12-10, from a trace of the code at `60cc6acb`):
+this task is the two appliances; the laundry presets and the Laundry category are **B80**, the dressings **B81**.
 
-**Goal.** Clients can design a laundry room and a walk-in dressing. Today the platform has a pull-out laundry basket but
-no washing machine or dryer, and dressings are today's wardrobes with the walk-in room template.
+**Handoff:** [docs/handoffs/B33-washer-and-dryer.md](handoffs/B33-washer-and-dryer.md) (written by the orchestrator at
+`60cc6acb`). Decided by the orchestrator, 2026-12-10: two `FITTINGS` entries, `washer` and `dryer`, purpose `laundry`,
+`ownFront`, in base (whole front) and tall units; their 3D and card art are the only per-kind code; the base unit's
+74 cm housing is a known limit until B57; `kitchen-studio` keeps offering them.
+
+**Goal.** Clients can fit a washing machine and a tumble dryer. Today the platform has a pull-out laundry basket but no
+washing machine or dryer.
 
 **Do.**
-- A washing machine and a tumble dryer join B47's appliances: platform entries
-  with width, height and depth as fields, the `appliance` trait, and the housings they go in: under the
-  worktop in a base unit, and a stacked tower in a tall unit (dryer on the washer, with a shelf or pull-out between).
-  Follow how the dishwasher and fridge housing are built (`kitchen-design.ts`, `kitchen-fit.ts`). Appliance models and
-  housings that follow a model come later, from B57.
-- Their 3D models (`kitchen-fitting-renderer.ts`), drawing symbols (`plan-symbols.ts`, `appliance-details.ts`), Make
-  (the housing, no boards for the appliance), the cards in the Cabinets panel.
-- Laundry presets as data (B23): washer under the worktop, washer and dryer side by side, stacked tower, tall cleaning
-  cupboard, sink unit, wall cupboards, with a pull-out laundry basket where it fits. A "Laundry" category (B24).
-- **Dressings (was B34).** A "Dressing" category (B24) with dressing presets as data (B23), and the walk-in room template
-  (`domain/studio/studio-templates.ts`) as a starting room, its sizes as parameters. `minimal.json` becomes dressings
-  only.
+- A washing machine and a tumble dryer join the appliances (B47: fittings with the `appliance` trait): `FITTINGS`
+  entries with width, height and depth as fields, following the dishwasher and fridge (`kitchen: { units, whole }`), in
+  a base unit as its whole front and in a tall unit, where they stack (dryer on the washer, with a pull-out between,
+  as `oven-tower` stacks its parts). Appliance models and housings that follow a model come later, from B57.
+- Their 3D models (`kitchen-fitting-renderer.ts`), card art (`kitchen-art.ts`), drawing symbols and allocation
+  (`plan-symbols.ts`, `appliance-setout.ts`), Make (the housing, no boards for the appliance).
 
 **Acceptance criteria.**
-- [ ] A laundry room with a stacked tower and a washer under a worktop can be designed from the Add sheet.
-- [ ] The washer and dryer draw with appliance symbols and Make sets out their housings. (An own washer model is B57.)
-- [ ] Every platform laundry and dressing preset passes `buildability.test.ts`; existing kitchen presets are unchanged.
-      A business's own presets are not certified until B59.
+- [ ] A washer under the worktop and a washer with a dryer stacked in a tall unit can be designed with Add item.
+- [ ] The washer and dryer draw with appliance symbols and Make sets out their housings with no appliance boards.
+- [ ] `buildability.test.ts` passes; existing kitchen presets and goldens are unchanged.
+
+**Verify.** `buildability.test.ts`, `fittings.test.ts`, `appliance-drawings.test.ts`, `kitchen-fit.test.ts`, new
+`laundry.test.ts`.
+
+### B80 Laundry presets and the Laundry category
+
+**Size** M · **Depends on** B33 (split from B33 by the orchestrator, 2026-12-10)
+
+**Do.**
+- Laundry presets as data (B23): washer under the worktop, stacked tower, tall cleaning cupboard, sink unit, wall
+  cupboards, with a pull-out laundry basket where it fits ("side by side" is two units: a preset fills one bay).
+- A "Laundry" category and room (B24): kitchen presets gain a `category`, read by the Cabinets panel's sections
+  (`kitchen-panel.ts`), the Add sheet's tiles (`furniture-offer.ts`) and `furniture-taxonomy.test.ts`.
+- The laundry basket in a kitchen unit without taking it out of wardrobes (the six wardrobe goldens hold baskets).
+- Each new preset gets its `parameter-baseline.json` and `parameter-limits.json` entries (appended).
+
+**Acceptance criteria.**
+- [ ] A laundry room with a stacked tower and a washer under a worktop can be designed from the Add sheet's Laundry tile.
+- [ ] Every platform laundry preset passes `buildability.test.ts`; existing kitchen presets and goldens are unchanged.
+
+**Verify.** `buildability.test.ts`, `furniture-taxonomy.test.ts`, `kitchen-registries.test.ts`, `laundry.test.ts`.
+
+### B81 Dressings: the category, presets and the walk-in start
+
+**Size** M · **Depends on** B23, B24, B74 (was B34; split from B33 by the orchestrator, 2026-12-10)
+
+**Do.**
+- A "Dressing" category (B24) with dressing presets as data (B23), each with a `layout` (B74) so it starts furnished
+  where Auto design is off.
+- The walk-in room template (`domain/studio/studio-templates.ts`) as a starting room a business can choose: today
+  `startingScene()` (`editor-mapper.ts`) and the fresh-session checks (`experience.ts`, `guest-work.ts`) assume the
+  bedroom room. Whether the room's sizes become parameters (parameters apply to pieces only today) is decided in its
+  handoff.
+- `minimal.json` becomes dressings only.
+
+**Acceptance criteria.**
 - [ ] Under `minimal`, a client starts a walk-in dressing room, adds wardrobes, and sees only its materials, handles,
       sizes and construction. Public app unchanged.
+- [ ] Every platform dressing preset passes `buildability.test.ts`.
 
-**Verify.** `buildability.test.ts`, `fittings.test.ts`, `appliance-drawings.test.ts`, `kitchen-fit.test.ts`,
-`furniture-taxonomy.test.ts`, new `laundry.test.ts`, a Playwright run of the walk-in start.
+**Verify.** `buildability.test.ts`, `piece-presets.test.ts`, `furniture-taxonomy.test.ts`, a Playwright run of the
+walk-in start.
 
 ### B34 Dressings
 
-**Merged into B33.**
+**Merged into B33**, then split out again as **B81** (decided by the orchestrator, 2026-12-10).
 
 ---
 
