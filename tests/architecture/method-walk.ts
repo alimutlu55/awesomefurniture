@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import type { Parameter } from '../../src/domain/construction/parameter-registry';
+import { PARAMETERS } from '../../src/domain/construction/parameters';
+import type { MethodRegistry } from '../../src/domain/construction/method-registry';
+import { pieceMethods, withMethod } from '../../src/domain/construction/piece-methods';
+import { certifyMethod } from '../../src/domain/construction/method-certify';
+import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { knownItems } from '../../src/domain/catalog/known-items';
+import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import { createProject } from '../../src/domain/project/project';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
+import type { EditorState } from '../../src/application/projects/editor-scene';
+import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+
+/** A business profile the walk adds its `methods` choice to (a fixture in tests/fixtures/businesses/), with its assets. */
+export interface WalkProfile {
+  readonly name: string;
+  readonly profile: { readonly schemaVersion: number } & Readonly<Record<string, unknown>>;
+  readonly assets?: string;
+}
+
+export interface MethodWalkOptions {
+  /** The parameter registry the family's own parameters are in, gated by `registry` (`gateByMethods`). */
+  readonly parameters?: readonly Parameter[];
+  /** The designs certification builds each method into; by default a new piece of each kind the family applies to. */
+  readonly designs?: readonly EditorDesign[];
+  /** The profiles that offer each method in turn; by default a profile with nothing else in it. */
+  readonly profiles?: readonly WalkProfile[];
+}
+
+/**
+ * Takes every method of `family` through every place that uses it, in numbered steps; a missing one fails with the
+ * method and the step named (`<family>/<method>: <step>`), as the hardware and fitting walks do. A family is added
+ * with nothing but entries when this passes (docs/adding-a-construction-method.md).
+ */
+export function walkMethodFamily(
+  registry: MethodRegistry, family: string, models: Readonly<Record<string, unknown>>, options: MethodWalkOptions = {},
+) {
+  const parameters = options.parameters ?? PARAMETERS, registries = { methods: registry, parameters };
+  const kinds = FURNITURE.filter(module => registry.family(family).appliesTo(module));
+  assert.ok(kinds.length, `${family}: the family applies to at least one kind of furniture`);
+  const designs = options.designs ?? kinds.map(module => module.newDesign());
+  const profiles = options.profiles ?? [{ name: 'plain', profile: { schemaVersion: 1 } }];
+
+  for (const method of registry.methodsOf(family)) {
+    const at = `${family}/${method.key}`;
+    const choice = { [family]: { allow: [method.key], defaults: Object.fromEntries(kinds.map(module => [module.key, method.key])) } };
+    for (const { name, profile, assets } of profiles) {
+      const where = `${at} (${name})`;
+      // 1. A profile offers it.
+      const parsed = businessProfileSchema(registries).safeParse({ ...profile, methods: choice });
+      assert.ok(parsed.success, `${where}: 1. a profile offers it (${JSON.stringify(parsed.error?.issues)})`);
+      const result = resolveCatalog(parsed.data as never, { business: name, registries, assets });
+      assert.ok(result.ok, `${where}: 1. a profile offers it (${JSON.stringify(!result.ok && result.problems)})`);
+      const port = catalogPort(result.catalog), known = knownItems(result.catalog);
+      assert.deepEqual(port.offeredMethods(family).map(entry => entry.key), [method.key], `${where}: 1. a profile offers it`);
+
+      // 2. The stamp writes it.
+      const stamped = kinds.map(module => {
+        const { design } = stampNewPiece(module.newDesign(), port.stamp);
+        assert.equal(design.construction?.methods?.[family], method.key, `${where}: 2. the stamp writes it (${module.key})`);
+        return design;
+      });
+
+      // 3. The codec saves and reads it.
+      const scene = startingScene();
+      stamped.forEach((state, i) => scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
+      const read = deserializeProject(serializeProject(sceneToProject(createProject('walk', 'Walk'), scene), known, registry), known, registry);
+      for (const wardrobe of read.wardrobes) {
+        assert.equal(wardrobe.construction?.methods?.[family], method.key, `${where}: 3. the codec saves and reads it`);
+      }
+
+      // 4. pieceMethods reads it.
+      for (const { state } of projectToScene(read)!.wardrobes) {
+        assert.equal(pieceMethods(state, registry)[family], method.key, `${where}: 4. pieceMethods reads it`);
+      }
+    }
+
+    // 5. Its parameters exist and apply only with it.
+    const pieces = kinds.map(module => withMethod(module.newDesign(), family, method.key));
+    for (const key of method.parameters) {
+      const parameter = parameters.find(entry => entry.key === key);
+      assert.ok(parameter, `${at}: 5. its parameter ${key} exists in the parameter registry`);
+      assert.ok(pieces.some(piece => parameter.appliesTo(piece)), `${at}: 5. its parameter ${key} applies with it`);
+      for (const other of registry.methodsOf(family)) {
+        if (other.key === method.key || other.parameters.includes(key)) continue;
+        assert.ok(!pieces.some(piece => parameter.appliesTo(withMethod(piece, family, other.key))),
+          `${at}: 5. its parameter ${key} does not apply with ${other.key}`);
+      }
+    }
+
+    // 6. Its hardware keys exist in HARDWARE.
+    for (const key of method.hardware) {
+      assert.ok(HARDWARE.some(entry => entry.key === key), `${at}: 6. its hardware ${key} is in HARDWARE`);
+    }
+
+    // 7. Its model3d key is in the models.
+    assert.ok(Object.hasOwn(models, method.model3d), `${at}: 7. its 3D model key ${method.model3d} has a builder`);
+
+    // 8. certifyMethod passes.
+    const findings = certifyMethod(registry, family, method.key, designs).map(defect => `${defect.kind}: ${defect.what}`);
+    assert.deepEqual(findings, [], `${at}: 8. certifyMethod passes`);
+  }
+}
