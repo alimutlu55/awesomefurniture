@@ -54,6 +54,8 @@ export interface Construction {
   readonly kitchenShelfFrontInsetMm?: number | undefined;
   /** The gap each side of a kitchen shelf, in whole millimetres. */
   readonly kitchenShelfSideGapMm?: number | undefined;
+  /** How far a kitchen unit's worktop stands out past the carcass front, in whole millimetres. */
+  readonly worktopOverhangMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
@@ -101,7 +103,13 @@ export const INTERIOR_CONSTRUCTION_MM = {
   kitchenShelfFrontInsetMm: { min: 0, max: 80, step: 1 },
   kitchenShelfSideGapMm: { min: 0, max: 10, step: 1 },
 } as const;
-const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM } as const;
+/** What the saved format accepts for a kitchen unit's worktop overhang, in whole millimetres: the platform range of the
+ * parameter that sets it (kitchen-parameters.ts). 0 is a flush worktop; 60 mm a deep stone edge (a breakfast bar is a
+ * separate top, not an overhang). */
+export const KITCHEN_CONSTRUCTION_MM = {
+  worktopOverhangMm: { min: 0, max: 60, step: 1 },
+} as const;
+const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {

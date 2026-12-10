@@ -21,7 +21,7 @@ import { APP_LANGUAGES as presentationLanguages } from '../../src/presentation/i
 test('business defaults belong to workshop standards that apply to a new piece', () => {
   const parameters = businessParameters();
   assert.deepEqual(parameters.map(parameter => parameter.key), [
-    'plinthHeight', 'plinthSetback', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness', 'drawerThickness',
+    'plinthHeight', 'plinthSetback', 'cornerStrip', 'frontThickness', 'worktopThickness', 'worktopOverhang', 'carcassThickness', 'shelfThickness', 'drawerThickness',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',

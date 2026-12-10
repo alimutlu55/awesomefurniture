@@ -135,9 +135,6 @@
       "BOARD_MINUTES",
       "FIT_MINUTES"
     ],
-    "src/domain/kitchen/kitchen-units.ts": [
-      "WORKTOP"
-    ],
     "src/domain/make/bore-clearance.ts": [
       "MIN_BETWEEN_ENDS",
       "MIN_WALL"

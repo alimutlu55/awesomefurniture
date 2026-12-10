@@ -1,3 +1,4 @@
+import { WORKTOP } from '../kitchen/kitchen-units';
 import { decorCatalog, findDecor, getDecor, type BoardDecorSKU, type TargetZone } from './decor-catalog';
 
 import { DEFAULT_HANDLE, HANDLE_FINISHES, findHandleKind, handleSizeFits, type HandleFinish, type HandleSize } from '../wardrobe/handles';
@@ -114,4 +115,4 @@ export const accessoryDescription = (finish: AccessoryFinish) => finish.replaceA
 
 /** Unselected legacy worktops keep their original 40mm geometry. */
 export const worktopThickness = (design: { materials?: ConfiguredMaterialsState | undefined; worktopThickness?: number | undefined }) =>
-  design.worktopThickness ?? (design.materials?.worktopDecorId ? getDecor(design.materials.worktopDecorId).thicknessMm / 10 : 4);
+  design.worktopThickness ?? (design.materials?.worktopDecorId ? getDecor(design.materials.worktopDecorId).thicknessMm / 10 : WORKTOP.thickness);

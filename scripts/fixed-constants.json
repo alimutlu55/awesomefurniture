@@ -46,9 +46,9 @@
   "src/domain/kitchen/kitchen-units.ts": {
     "WORKTOP": {
       "reason": {
-        "planned": "B52"
+        "parameter": "worktopOverhang"
       },
-      "note": "Worktop geometry includes a fixed overhang for a kitchen run."
+      "note": "The worktop's overhang is the fallback of the worktopOverhang parameter (B52, read through worktopOverhangOf); its thickness is worktopThickness's fallback (configured-materials.ts) and the Add cards' picture."
     }
   },
   "src/domain/make/board-stock.ts": {
@@ -124,6 +124,12 @@
         "parameter": "railDrop"
       },
       "note": "The saved format's range for the interior parameters (their platform ranges: railDrop, minHangingDepth, kitchenShelfBackGap, kitchenShelfFrontInset, kitchenShelfSideGap)."
+    },
+    "KITCHEN_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "worktopOverhang"
+      },
+      "note": "The saved format's range for the worktop overhang (the worktopOverhang parameter's platform range)."
     }
   },
   "src/domain/make/make-fixing.ts": {

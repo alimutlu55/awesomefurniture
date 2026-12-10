@@ -44,6 +44,7 @@
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"Thick-door hinge, 95°"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -96,10 +97,12 @@
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.4,"max":5,"limitedBy":{"min":"screw"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}}
   },
   "unit:end-panel": {
-    "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}}
+    "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}}
   },
   "unit:sink-top": {},
   "unit:hob-top": {},
@@ -109,10 +112,12 @@
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.4,"max":5,"limitedBy":{"min":"screw"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}}
   },
   "kitchen-preset:end-panel": {
-    "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}}
+    "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}}
   },
   "kitchen-preset:base": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
@@ -123,6 +128,7 @@
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":0.4,"max":5}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -143,6 +149,7 @@
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.5,"limitedBy":{"min":"runner","max":"runner"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"runner"}}},
@@ -163,6 +170,7 @@
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.5,"limitedBy":{"min":"runner","max":"runner"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"runner"}}},
@@ -185,6 +193,7 @@
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.2,"limitedBy":{"min":"applianceKit","max":"applianceKit"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},
@@ -205,6 +214,7 @@
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.2,"limitedBy":{"min":"applianceKit","max":"applianceKit"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "ventilationWidth": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "ventilationHeight": {"before":{"min":0,"max":8},"after":{"min":0,"max":8}},
     "fridgeSplit": {"before":{"min":0,"max":86},"after":{"min":0,"max":86}},
@@ -297,6 +307,7 @@
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.5,"limitedBy":{"min":"runner","max":"runner"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"runner"}}},
@@ -317,6 +328,7 @@
     "endPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.6,"max":2.8,"limitedBy":{"min":"hinge","max":"hinge"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
     "carcassThickness": {"before":{"min":18,"max":28},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "shelfThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"confirmat"}}},
     "drawerThickness": {"before":{"min":18,"max":40},"after":{"min":18,"max":25,"limitedBy":{"max":"screw"}}},

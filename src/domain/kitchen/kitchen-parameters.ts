@@ -11,7 +11,9 @@ import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { cornerStripWidth } from './corner-widths';
 import { endPanelThickness, sidePanelThickness } from './end-panels';
 import { worktopThickness } from '../materials/configured-materials';
-import { isFixture, kitchenUnit } from './kitchen-units';
+import { isFixture, kitchenUnit, WORKTOP } from './kitchen-units';
+import { saveField, savedField } from '../make/construction-fields';
+import { KITCHEN_CONSTRUCTION_MM } from '../make/make-construction';
 
 /**
  * The kitchen construction settings as parameters, in centimetres, saved on the unit's own state. Each says what the
@@ -24,6 +26,8 @@ const round = (v: number) => Math.round(v * 10) / 10;
 const round2 = (v: number) => Math.round(v * 100) / 100;
 /** The unit is a cabinet: a sink or hob stands on its own and has none of these settings. */
 const cabinet = (d: ParameterDesign) => d.product === 'kitchen' && !isFixture(d);
+/** A cabinet whose unit carries the worktop: its thickness and its overhang. */
+const hasWorktop = (d: ParameterDesign) => cabinet(d) && kitchenUnit(d.unit).worktop;
 const hasFridge = (d: ParameterDesign) => d.secs.flat().some(i => i.k === 'fridge');
 
 /** The heights a piece with a plinth is made in, plinth included: a kitchen unit's own sizes; a wardrobe or storage
@@ -148,7 +152,18 @@ export const WORKTOP_THICKNESS = defineParameter({
   assign: (design, worktopThickness) => ({ ...design, worktopThickness }),
   saved: d => d.worktopThickness,
   fallback: d => worktopThickness({ ...d, worktopThickness: undefined }),
-  appliesTo: d => cabinet(d) && kitchenUnit(d.unit).worktop,
+  appliesTo: hasWorktop,
+});
+
+/** How far the worktop stands out past the carcass front (B52), saved on the unit in whole mm (worktop-values.ts reads
+ * it). No editor field: a business sets it (B42's admin) and new units are stamped with it. */
+export const WORKTOP_OVERHANG = defineParameter({
+  key: 'worktopOverhang', unit: 'mm', platform: KITCHEN_CONSTRUCTION_MM.worktopOverhangMm, levels: ['business', 'piece'],
+  group: 'kitchen', label: 'Worktop overhang', field: false,
+  saved: savedField('worktopOverhangMm', hasWorktop),
+  fallback: () => WORKTOP.overhang * 10,
+  assign: saveField('worktopOverhangMm', hasWorktop),
+  appliesTo: hasWorktop,
 });
 
 export const VENTILATION_WIDTH = defineParameter({
@@ -183,5 +198,7 @@ export const FRIDGE_SPLIT = defineParameter({
 
 /** In the order the Size panel lists them. */
 export const KITCHEN_PARAMETERS = [PLINTH_HEIGHT, PLINTH_SETBACK, CORNER_STRIP, LEFT_PANEL_THICKNESS, RIGHT_PANEL_THICKNESS, END_PANEL_THICKNESS,
-  FRONT_THICKNESS, WORKTOP_THICKNESS, VENTILATION_WIDTH, VENTILATION_HEIGHT, FRIDGE_SPLIT] as const;
-export type KitchenConstructionKey = typeof KITCHEN_PARAMETERS[number]['key'];
+  FRONT_THICKNESS, WORKTOP_THICKNESS, WORKTOP_OVERHANG, VENTILATION_WIDTH, VENTILATION_HEIGHT, FRIDGE_SPLIT] as const;
+/** The settings the Size panel changes on the unit's own state, in cm (setKitchenConstruction). The worktop overhang has no
+ * field: it is saved under `construction` in mm and set by a business. */
+export type KitchenConstructionKey = Exclude<typeof KITCHEN_PARAMETERS[number]['key'], typeof WORKTOP_OVERHANG.key>;
