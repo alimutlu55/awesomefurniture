@@ -1,3 +1,4 @@
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -113,7 +114,7 @@ test('D1 names the units\' reveal and is drawn once for each; D2 and D3 name it 
 test('the reveal\'s range: fronts that ask for another are refused, as before', () => {
   assert.deepEqual(frontsProblems({ reveal: 5 }, undefined, platformKnownItems()), ['A reveal of 5 mm is not offered: use 2, 3, 4 mm.']);
   assert.deepEqual(frontsProblems({ reveal: 4 }, undefined, platformKnownItems()), []);
-  const state = createEditorState(), commands = createFrontCommands({ getDesign: () => state, widths: () => [state.w - 3.6], run: (fn: () => void) => fn() });
+  const state = createEditorState(), commands = createFrontCommands({ getDesign: () => state, widths: () => [state.w - 3.6], run: (fn: () => void) => fn(), items: defaultCatalogPort() });
   assert.equal(commands.setFrontReveal(5), false);
   assert.ok(commands.setFrontReveal(3));
   assert.equal(state.fronts?.reveal, 3);

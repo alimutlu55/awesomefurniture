@@ -42,3 +42,17 @@ test('a known style minimal does not offer is still accepted by the codec; an un
   assert.ok(result.problems.length > 0);
   for (const { message } of result.problems) assert.equal(message, 'Unknown front style "nope": use shaker.');
 });
+
+test('B68 · the build refuses a known style, handle, finish and leaf decor minimal does not offer, at their paths', () => {
+  const problems = (wardrobe: Record<string, unknown>) => {
+    const { result } = checkSpec({ specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', ...wardrobe }] });
+    return result.ok ? [] : result.problems;
+  };
+  assert.deepEqual(problems({ fronts: { style: 'slab' } }), [{ path: 'wardrobes[0].fronts.style', message: 'Slab is not offered here: use shaker.' }]);
+  assert.deepEqual(problems({ handle: { kind: 'bar', finish: 'brushed_brass' } }).map(p => p.path), ['wardrobes[0].handle.kind', 'wardrobes[0].handle.finish']);
+  assert.match(problems({ handle: { kind: 'bar' } })[0]!.message, /: use knob\.$/);
+  assert.deepEqual(problems({ fronts: { leaves: { '0.0.0': { decor: 'egger-u708-st9' } } } }).map(p => p.path), ['wardrobes[0].fronts.leaves.0.0.0.decor']);
+  assert.deepEqual(problems({ fronts: { style: 'shaker' }, handle: { kind: 'knob', finish: 'matte_black', size: undefined } }), []);
+  // A size alone keeps the studio's knob rather than asking for the platform's bar.
+  assert.deepEqual(problems({ handle: { finish: 'matte_black' } }), []);
+});

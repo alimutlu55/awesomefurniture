@@ -51,6 +51,12 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
   - **Undo**, and **Done** (or Escape, or a tap off the piece) to finish.
 - A chosen door's **Doors** menu: 1 or 2 leaves; **Separate doors** (on a door over several spaces: one per space again,
   in the door's look); **Take door off**; **Draw doors**.
+- A chosen door's **Style**, **Handle** and **Material** (and a drawer's **Material**) open in the side panel
+  (`editor/leaf-popovers.ts`, opened by `front-actions.ts`). They list what the business offers, through the editor's
+  `CatalogPort` (`LeafActionPorts.catalog`): its front styles, handles (an own handle with its picture), handle finishes
+  (Push to open only when offered) and materials. The door's own style, handle, finish or material stays shown and
+  chosen when it is no longer offered (a saved design, D3); the commands behind them refuse an id that is not offered
+  (`offeredItem`, see [business studios](business-studios.md)).
 
 ## Thickness and hinges
 
@@ -97,7 +103,8 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
 `tests/architecture/door-shaping.test.ts` (joins, separate, take off, put on, saving, limits, buildability in every joint
 system), `door-plans.test.ts` (layouts offered and hung, tall pieces, drags over doors, buildability), `front-commands.test.ts`, `contextual-actions.test.cjs`; in the browser `scripts/check-door-shaping.cjs`
 (1440×900 mouse, 375×812 touch). Thickness and hinge choice: `parameter-fronts.test.ts` and, with a business's catalog,
-`parameter-fronts-catalog.test.ts`; `hinge-choice.test.ts`, `door-geometry.test.ts`. Reveals, inner fronts and the
+`parameter-fronts-catalog.test.ts`; the per-door popovers and commands under a business's catalog:
+`business-leaf-popovers-minimal.test.ts`, `item-setting-commands.test.ts`; `hinge-choice.test.ts`, `door-geometry.test.ts`. Reveals, inner fronts and the
 handle height: `front-reveals.test.ts`, `parameter-fronts-fit.test.ts`, `inner-fronts.test.ts`, `handle-positions.test.ts`,
 and the joinery rows in `stamp-joinery.test.ts`.
 

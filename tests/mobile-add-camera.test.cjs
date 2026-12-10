@@ -7,6 +7,7 @@ const {createEditorState}=require('../src/application/projects/editor-state.ts')
 const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
 const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
 const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
+const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 
 function fixture(width=375,context) {
  let height=690,releases=0;
@@ -35,7 +36,7 @@ function fixture(width=375,context) {
 }
 
 for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and closing the catalogue retains the camera pose`,()=>{
- const f=fixture(),commands=createDesignCommands(()=>f.state),before=f.camera.camNow();
+ const f=fixture(),commands=createDesignCommands(()=>f.state, {}, { items: defaultCatalogPort() }),before=f.camera.camNow();
  commands.addMod(kind);
  assert.ok(f.state.secs.flat().length||f.state.dividers.length,'The fitting was placed');
  f.close();

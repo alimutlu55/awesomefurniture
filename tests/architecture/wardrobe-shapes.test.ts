@@ -17,6 +17,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { projectToScene, sceneDesignKey, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 const BASE = PLINTH + PANEL;
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
@@ -186,7 +187,7 @@ test('shelf boards are cut to the angle while a whole board remains', () => {
 test('adding fittings under a slope fills the space and cuts them to the angle', () => {
   const state = design(sloped, { n: 1 });
   const messages: string[] = [];
-  const commands = createDesignCommands(() => state, { report: m => messages.push(m) });
+  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort() });
   const geometry = createWardrobeGeometry(() => state);
   state.space = { i: 0, x: 150, y: 50 };
   commands.addMod('long');
@@ -256,7 +257,7 @@ test('auto design on a shaped wardrobe keeps every fitting under the top', async
   const { selectStorageLayouts } = await import('../../src/domain/planner/selection-planner');
   const start = createFromTemplate('under-stairs', { w: 200, h: 230, maxN: 6 });
   const state = design(start.shape, { n: start.n, wt: start.wt });
-  const commands = createDesignCommands(() => state);
+  const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort() });
   const geometry = createWardrobeGeometry(() => state);
   const proposal = selectStorageLayouts({ ...geometry.plannerConfig(), engaged: true })[0]!;
   commands.applyProposal(proposal);

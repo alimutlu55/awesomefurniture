@@ -42,6 +42,7 @@ import { createFittingRenderer } from '../../src/presentation/viewport/fitting-r
 import { renderCabinetFrame, renderUpright } from '../../src/presentation/viewport/frame-geometry';
 import { spanSlab } from '../../src/presentation/viewport/furniture-parts';
 import { alone } from './rule-fixtures';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 const near = (a: number, b: number, eps = 1e-4, label = '') =>
   assert.ok(Math.abs(a - b) <= eps, `${label}: expected ${b}, got ${a}`);
@@ -320,7 +321,7 @@ test('19 mm commands & interactions: section split/merge, accordion shelves, div
 
   // Divider commands at 19 mm + canonical reload without editorDivider has 0 mm drift
   const divState = { ...createEditorState(), ...make19mmWardrobe({ w: 100, n: 1 }) };
-  const cmds = createDesignCommands(() => divState);
+  const cmds = createDesignCommands(() => divState, {}, { items: defaultCatalogPort() });
   cmds.addShelfBoard();
   assert.equal(divState.dividers.length, 1);
   const beforeRect = dividerBoardRect(divState, divState.dividers[0]!);

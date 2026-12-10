@@ -9,6 +9,7 @@ import { doorFacts, doorFactsHtml } from './door-facts';
 import { drawerMaterialPopover, leafHandlePopover, leafMaterialPopover, leafStylePopover } from './leaf-popovers';
 import { doorFrontKey, type FrontMotionState } from '../viewport/front-motion-state';
 import { drawingInputOf } from '../../application/engine/scene-input';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 type Model = Pick<ReturnType<typeof createEditorModel>, 'scene' | 'activeCabinet'>;
 type SelectionState = ReturnType<typeof createSelectionState>;
@@ -23,6 +24,8 @@ export interface LeafActionPorts {
     readonly frontMotion: FrontMotionState;
     /** Draws the piece again once the chosen leaf has changed after a command (the command drew it before). */
     readonly redraw?: () => void;
+    /** What the business offers: the leaf and drawer popovers list it (B68). */
+    readonly catalog: CatalogPort;
 }
 
 /** The chosen leaf's key in the active wardrobe, or null. */
@@ -69,9 +72,9 @@ export function leafAction(key: string, ports: LeafActionPorts): boolean {
             host.innerHTML = '';
             const doc = host.ownerDocument;
             const design = ports.model.activeCabinet().state;
-            const panel = key === 'leaf-style' ? leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, ports.commands.setLeafDecor)
-                : key === 'leaf-handle' ? leafHandlePopover(doc, design, key0, ports.commands.setLeafHandle)
-                : leafMaterialPopover(doc, design, key0, ports.commands.setLeafDecor);
+            const panel = key === 'leaf-style' ? leafStylePopover(doc, design, key0, ports.commands.setLeafStyle, ports.commands.setLeafDecor, ports.catalog)
+                : key === 'leaf-handle' ? leafHandlePopover(doc, design, key0, ports.commands.setLeafHandle, ports.catalog)
+                : leafMaterialPopover(doc, design, key0, ports.commands.setLeafDecor, ports.catalog);
             host.appendChild(panel);
         }
         ports.openControls(key);
@@ -103,7 +106,7 @@ export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
         const item = state.item >= 0 ? state.secs[state.sel]?.[state.item] : undefined;
         if (!item) return false;
         const bay = state.sel, idx = state.item;
-        mountLeftPanel(ports, key, doc => drawerMaterialPopover(doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor })));
+        mountLeftPanel(ports, key, doc => drawerMaterialPopover(doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor }), ports.catalog));
         return true;
     }
     return leafAction(key, ports) || openAction(key, ports);

@@ -19,10 +19,13 @@ import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { newWallClash } from '../../domain/studio/wall-solids';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
-import { frontsProblems, savedFronts } from '../../domain/wardrobe/front-styles';
+import { frontsProblems, offeredIds, savedFronts, type DesignFronts } from '../../domain/wardrobe/front-styles';
+import { offeredItem } from '../../domain/catalog/offered-item';
+import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { knownItems, type CatalogForKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import { catalogPort, type CatalogForPort } from '../../domain/catalog/catalog-port';
-import type { HandleFinish } from '../../domain/wardrobe/handles';
+import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
+import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
@@ -150,13 +153,21 @@ export function buildFromSpec(
     } else if (w.autoDesign ?? !!w.for) {
       const geometry = createWardrobeGeometry(() => cabinet.state, undefined, fittings), best = generateDesignedLayouts(geometry.plannerConfig())[0];
       if (!best) return problems.push({ path: path + '.for', message: 'Auto design found no layout for this wardrobe. Make it larger or ask for less.' });
-      createDesignCommands(() => cabinet.state, {}, fittings).applyProposal(best as never);
+      createDesignCommands(() => cabinet.state, {}, { ...fittings, items: offer.known }).applyProposal(best as never);
     }
-    // Doors and handles with the editor's own commands, then the fronts' settings.
-    const design = createDesignCommands(() => cabinet.state);
+    // Doors and handles with the editor's own commands, then the fronts' settings. A handle, finish, style, overlay,
+    // hinge or decor the business knows but does not offer is refused at its path (B68), as the commands refuse it.
+    const design = createDesignCommands(() => cabinet.state, {}, { items: offer.known });
+    const unoffered = [
+      ...(w.handle?.kind ? [{ at: '.handle.kind', collection: 'handles' as const, id: w.handle.kind }] : []),
+      ...(w.handle?.finish ? [{ at: '.handle.finish', collection: 'handle-finishes' as const, id: w.handle.finish }] : []),
+      ...(w.fronts && !frontsProblems(w.fronts, cabinet.state.n, offer.known).length ? frontItems(w.fronts) : []),
+    ].map(({ at, collection, id, keep }) => notOffered(offer.known, path + at, collection, id, keep)).filter(p => p !== undefined);
+    if (unoffered.length) return problems.push(...unoffered);
     // A drawn layout's doors follow its spaces; "glass" still glazes them.
     if (w.doors && (!w.layout || (w.doors === 'glass' && cabinet.state.doors !== 'none'))) cabinet.state.doors = w.doors;
-    if (w.handle?.kind || w.handle?.size !== undefined) design.setHandle(w.handle.kind ?? 'bar', w.handle.size);
+    // A size alone keeps the handle the wardrobe has (the studio's, or the platform's bar).
+    if (w.handle?.kind || w.handle?.size !== undefined) design.setHandle(w.handle.kind ?? resolveHandle(resolveMaterials(cabinet.state)).kind.key, w.handle.size);
     if (w.handle?.finish) design.setHandleFinish(w.handle.finish as HandleFinish);
     if (w.fronts) {
       const wrong = frontsProblems(w.fronts, cabinet.state.n, offer.known);
@@ -169,6 +180,40 @@ export function buildFromSpec(
 
   const project = sceneToProject(createProject(id, spec.name?.trim() || 'Design'), scene);
   return { ok: true, project, report: describeScene(scene) };
+}
+
+/** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */
+interface SpecItem { readonly at: string; readonly collection: CollectionKey; readonly id: string; readonly keep?: ((item: never) => boolean) | undefined }
+
+/** The item ids a spec's fronts set: their style, overlay and hinges, and each leaf's style, decor, hinge and handle. */
+function frontItems(fronts: DesignFronts): SpecItem[] {
+  const items: SpecItem[] = [];
+  if (fronts.style !== undefined) items.push({ at: '.fronts.style', collection: 'front-styles', id: fronts.style });
+  if (fronts.overlay !== undefined) items.push({ at: '.fronts.overlay', collection: 'front-overlays', id: fronts.overlay });
+  for (const [role, id] of Object.entries(fronts.hinges ?? {})) {
+    if (id !== undefined) items.push({ at: `.fronts.hinges.${role}`, collection: 'hinges', id, keep: ((h: { role: string }) => h.role === role) as never });
+  }
+  for (const [key, leaf] of Object.entries(fronts.leaves ?? {})) {
+    const at = `.fronts.leaves.${key}`;
+    if (leaf.style !== undefined) items.push({ at: at + '.style', collection: 'front-styles', id: leaf.style });
+    if (leaf.decor !== undefined) items.push({ at: at + '.decor', collection: 'materials', id: leaf.decor });
+    if (leaf.hingeKind !== undefined) items.push({ at: at + '.hingeKind', collection: 'hinges', id: leaf.hingeKind });
+    if (leaf.handle?.kind !== undefined) items.push({ at: at + '.handle.kind', collection: 'handles', id: leaf.handle.kind });
+    if (leaf.handle?.finish !== undefined) items.push({ at: at + '.handle.finish', collection: 'handle-finishes', id: leaf.handle.finish });
+  }
+  for (const [leaf, id] of Object.entries(fronts.sliding?.decors ?? {})) items.push({ at: `.fronts.sliding.decors.${leaf}`, collection: 'materials', id });
+  for (const [leaf, split] of Object.entries(fronts.sliding?.panels ?? {})) {
+    split.decors?.forEach((id, panel) => { if (id) items.push({ at: `.fronts.sliding.panels.${leaf}.decors.${panel}`, collection: 'materials', id }); });
+  }
+  return items;
+}
+
+/** A known item the business does not offer, as a spec problem naming what it offers (offeredItem); else undefined. */
+function notOffered(known: KnownItems, path: string, collection: CollectionKey, id: string, keep?: (item: never) => boolean): SpecProblem | undefined {
+  const offer = offeredItem(known, collection, id);
+  if (offer.ok === true) return undefined;
+  const use = offeredIds(known, collection, keep as never);
+  return { path, message: offer.message.replace(/\.$/, use ? `: use ${use}.` : '.') };
 }
 
 /** The room from its spec: a built-in one or a rectangle, its wall height and thickness, then its openings. */

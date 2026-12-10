@@ -1,11 +1,14 @@
 import { createSceneMeasurements, type SceneMeasurement } from './scene-measurements';
 import type { createEditorModel } from '../projects/editor-model';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 /** One transaction for every non-cabinet badge, independent of presentation. */
-export function createMeasurementPreview({ model, checkpoint }: {
+export function createMeasurementPreview({ model, checkpoint, catalog }: {
     model: Pick<ReturnType<typeof createEditorModel>, 'scene' | 'snapshot' | 'restore'>; checkpoint(before: string): void;
+    /** The studio's catalog: the commands the measurements run keep to it (B68). */
+    catalog: CatalogPort;
 }) {
-    const measurements = createSceneMeasurements(() => model.scene);
+    const measurements = createSceneMeasurements(() => model.scene, catalog);
     let session: { ref: SceneMeasurement; before: string; start: number } | null = null;
     return {
         active: () => session !== null, read: measurements.read,

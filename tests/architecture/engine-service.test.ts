@@ -7,6 +7,7 @@ import { createEngineService } from '../../src/application/engine/engine-service
 import { applyFix } from '../../src/application/engine/engine-fixes';
 import { diffScenes } from '../../src/domain/engine/scene-diff';
 import type { EngineFinding } from '../../src/domain/engine/rules/engine-rules';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /** A scene with one 124 cm wardrobe of one bay: two shelves of bedding over a hanging rail, wider than a shelf may span. */
 function scene(): EditorScene {
@@ -34,7 +35,7 @@ test('engine service · inspects when the design changes, not when only the sele
 
 test('engine fixes · splitting the bay keeps its layout on both sides and clears the span the check blocked on', () => {
   const s = scene(), service = createEngineService({ currency: () => 'eur' });
-  const active = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!.state, commands = createDesignCommands(active);
+  const active = () => s.wardrobes.find(w => w.id === s.activeWardrobe)!.state, commands = createDesignCommands(active, {}, { items: defaultCatalogPort() });
   service.refresh(s);
   const blocking = (): EngineFinding[] => service.current()!.evaluation.findings.filter(f => f.severity === 'blocking');
   const span = blocking().find(f => f.id.includes('shelf-span'))!, fix = span.fixes.find(f => f.action.kind === 'split-bay')!;
@@ -69,13 +70,13 @@ test('scene diff · says what changed in a carpenter\'s words', () => {
 test('bay split · a narrow fitting stays on its side; a split that cannot fit is refused with the reason', () => {
   const s = scene(), state = s.wardrobes[0]!.state, reports: string[] = [];
   state.secs[0] = [{ k: 'drawer', h: 20, w: 50, x: 0 }, { k: 'shelf', h: 35 }];
-  const commands = createDesignCommands(() => state, { report: m => reports.push(m) });
+  const commands = createDesignCommands(() => state, { report: m => reports.push(m) }, { items: defaultCatalogPort() });
   assert.ok(commands.splitBay());
   assert.deepEqual(state.secs.slice(0, 2).map(b => b.map(it => it.k)), [['drawer', 'shelf'], ['shelf']]);
   const narrow = scene().wardrobes[0]!.state;
   Object.assign(narrow, { w: 80, secs: [[{ k: 'short', h: 106 }], [], [], [], [], []] });
   const refused: string[] = [];
-  assert.equal(createDesignCommands(() => narrow, { report: m => refused.push(m) }).splitBay(), false);
+  assert.equal(createDesignCommands(() => narrow, { report: m => refused.push(m) }, { items: defaultCatalogPort() }).splitBay(), false);
   assert.match(refused[0]!, /Short hang needs 45 cm/);
   assert.equal(narrow.n, 1);
 });

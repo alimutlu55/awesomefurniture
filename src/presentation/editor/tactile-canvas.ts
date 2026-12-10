@@ -6,8 +6,11 @@ import { bindAccordionGestures } from './accordion-gestures';
 import { bindPartFraming } from './part-framing';
 import { createTactileFeedback } from './tactile-feedback';
 import type { MountEditorBindingsPorts } from './mount-editor-bindings.ports';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
-export function bindTactileCanvas(ports: MountEditorBindingsPorts) {
+type TactilePorts = MountEditorBindingsPorts & { readonly catalog: CatalogPort };
+
+export function bindTactileCanvas(ports: TactilePorts) {
     const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint });
     bindAccordionGestures({ ...ports, edits });
     bindMeasurementEditing(ports, edits);
@@ -18,9 +21,9 @@ export function bindTactileCanvas(ports: MountEditorBindingsPorts) {
  * arrow keys on it. Cabinet sizes go through the same reversible preview as the Size sliders, everything else
  * (a fitting's size and gaps, a shelf's gaps, room parts) through the scene measurement adapter. Either way a
  * whole gesture or typed value is one undo step, and what the furniture cannot take is not taken. */
-function bindMeasurementEditing(ports: MountEditorBindingsPorts, edits: ReturnType<typeof createTactileEdits>) {
+function bindMeasurementEditing(ports: TactilePorts, edits: ReturnType<typeof createTactileEdits>) {
     const { dom, model, history, inspector, interactionState, lifetime } = ports;
-    const app = dom.$('#app'), preview = createMeasurementPreview({ model, checkpoint: history.checkpoint });
+    const app = dom.$('#app'), preview = createMeasurementPreview({ model, checkpoint: history.checkpoint, catalog: ports.catalog });
     const limit = (el: HTMLElement, name: string) => {
         const value = el.getAttribute(name);
         return value === null || !Number.isFinite(Number(value)) ? undefined : Number(value);

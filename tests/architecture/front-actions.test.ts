@@ -1,3 +1,4 @@
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { leafAction, leafToolState, openAction } from '../../src/presentation/editor/front-actions';
@@ -39,13 +40,13 @@ test('a selected drawer requests only its own motion and uses the achieved posit
 test('per-leaf contextual actions: Open/Close, Style, Handle and Material act only on the selected door leaf', () => {
   const d0 = { k: 'drawer' as const, h: 22 };
   const state = { ...createEditorState(), w: 120, h: 240, d: 60, n: 1, doors: 'hinged' as const, open: false, secs: [[d0], [], [], [], [], []] as never };
-  const commands = createFrontCommands({ getDesign: () => state, widths: () => [116.4], run: fn => fn() });
+  const commands = createFrontCommands({ getDesign: () => state, widths: () => [116.4], run: fn => fn(), items: defaultCatalogPort() });
   const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } } as never;
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0);
   frontMotion.bind(new Map([[door, { geometry: 'door' }], [drawer, { geometry: 'drawer' }]]));
   const tool = leafToolState({ selectionState, model, widths: () => [116.4], frontMotion });
-  const click = () => leafAction('leaf-open', { selectionState, model, commands, openControls: () => {}, $: () => null, frontMotion });
+  const click = () => leafAction('leaf-open', { selectionState, model, commands, openControls: () => {}, $: () => null, frontMotion, catalog: defaultCatalogPort() });
 
   assert.equal(tool.label('leaf-open'), 'Open');
   assert.ok(click());
@@ -65,9 +66,9 @@ test('per-leaf contextual actions: Open/Close, Style, Handle and Material act on
   // Per-leaf style, handle, and material write only to that leaf key.
   assert.ok(commands.setLeafStyle('0.0.0', 'shaker'));
   assert.ok(commands.setLeafHandle('0.0.0', { kind: 'knob', finish: 'matte_black' }));
-  assert.ok(commands.setLeafDecor('0.0.0', 'glass_clear'));
+  assert.ok(commands.setLeafDecor('0.0.0', 'agc-glass-planibel-grey-float'));
   assert.equal(state.fronts?.leaves?.['0.0.0']?.style, 'shaker');
   assert.equal(state.fronts?.leaves?.['0.0.0']?.handle?.kind, 'knob');
-  assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, 'glass_clear');
+  assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, 'agc-glass-planibel-grey-float');
   assert.equal(state.fronts?.leaves?.['0.0.1'], undefined, 'other leaf is untouched');
 });

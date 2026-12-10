@@ -150,7 +150,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 }
             }, requestUndo: () => inspector.undo(),
             resizeCabinet: (axis, value) => { const done = sceneCommands.setCabinetSize(axis, value, true); if (done) { rendering.build(); inspector.update(true); } return !!done; }
-        }, fittings);
+        }, { ...fittings, items: catalog });
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
                 const next = projectToScene(project) ?? createEditorModel(undefined, undefined, offer.firstKind).scene;

@@ -11,6 +11,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { personaBelongings, SPACES, spaceSpec } from '../../src/presentation/experience/spaces';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /** Designs the engineering rule tests share: one wardrobe on its own, the six golden wardrobes as Auto design applies
  * them (golden.test.ts), and every welcome space as the welcome builds it for an everyday person. */
@@ -45,7 +46,7 @@ export function goldenBlank(c: GoldenCase) {
 export function goldenWardrobes(): [string, EditorDesign][] {
   return Object.entries(GOLDEN).map(([name, c]) => {
     const state = goldenBlank(c);
-    const commands = createDesignCommands(() => state), best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
+    const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort() }), best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     return [name, state];
   });

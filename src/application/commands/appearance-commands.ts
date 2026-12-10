@@ -1,4 +1,6 @@
-import { activeCatalog } from '../../domain/catalog/active-catalog';
+import { offeredItem, offeredItems, type ItemOffer } from '../../domain/catalog/offered-item';
+import { materialItemIds, paletteMaterials } from '../../domain/catalog/material-items';
+import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
 import { hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
 import {
@@ -16,8 +18,24 @@ type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed'> & { report?: (message: string) => void };
     run(fn: () => void): void;
+    /** What the business offers: a decor, palette decor, handle, handle finish or accessory finish it does not offer is
+     * refused (B68). */
+    items: ItemOffer;
 };
-export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
+export function createAppearanceCommands({ getDesign, effects, run, items }: Ports) {
+    /** False, with the reason said, when the business does not offer `id` (offeredItem). */
+    const offers = (collection: CollectionKey, id: string) => {
+        const offer = offeredItem(items, collection, id);
+        if (offer.ok === false) effects.report?.(offer.message);
+        return offer.ok;
+    };
+    /** False, with the reason said, when the business does not offer an item a whole materials state would write
+     * (its decors, handle, finishes and the front style it means: `materialItemIds`). */
+    const offersAll = (materials: Parameters<typeof materialItemIds>[0]) => {
+        const offer = offeredItems(items, materialItemIds(materials, getDesign()));
+        if (offer.ok === false) effects.report?.(offer.message);
+        return offer.ok;
+    };
     function setWardrobeReach(value: number) {
         if (!Number.isFinite(value) || getDesign().profile.accessible) {
             return false;
@@ -39,15 +57,18 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         getDesign().profile = boundedProfile(profile, getDesign().profile);
         effects.changed();
     }
+    /** A legacy finish (Oak, White...) as its decors, handle and fittings' finishes: refused when the business does not
+     * offer one of them. */
     function setFinish(finish: EditorState['fin']) {
-        run(() => { getDesign().fin = finish; getDesign().materials = defaultMaterials(finish); });
+        const materials = defaultMaterials(finish);
+        if (!offersAll(materials)) return false;
+        run(() => { getDesign().fin = finish; getDesign().materials = materials; });
+        return true;
     }
-    const materialsCollection = () => activeCatalog().collections.get('materials');
-    const isRetiredDecor = (id: string) => materialsCollection().isRetired(id);
-    const offeredMaterials = () => materialsCollection().offered.map(entry => entry.item);
+    const offeredMaterials = () => items.offered('materials').map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        const result = resolveCabinetBoardDecor(getDesign(), zone, id);
+        const result = resolveCabinetBoardDecor(getDesign(), zone, id, items);
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         run(() => { Object.assign(getDesign(), result.state); });
         return true;
@@ -57,7 +78,7 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
         const design = getDesign();
-        const result = resolveCabinetBoardDecor(design, zone, id, { own: true });
+        const result = resolveCabinetBoardDecor(design, zone, id, items, { own: true });
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         const next = result.state;
         if (JSON.stringify(next.materials) === JSON.stringify(design.materials)
@@ -70,7 +91,8 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         const palette = designerPalettes.find(p => p.id === id);
         if (!palette) return false;
         const design = getDesign();
-        const combined = { ...palette.materials, ...(design.product === 'kitchen' ? palette.kitchen : {}) };
+        const combined = paletteMaterials(palette, design);
+        if (!offersAll(combined)) return false;
         const zoneEntries: readonly [TargetZone, string | undefined][] = [
             ['carcass', combined.carcassDecorId],
             ['drawers', combined.drawerDecorId ?? (hasStockBackedRole(design, 'drawer') ? combined.carcassDecorId : undefined)],
@@ -82,17 +104,6 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
             ] : []),
         ];
         const offered = offeredMaterials();
-        for (const [, decorId] of zoneEntries) {
-            if (!decorId) continue;
-            if (isRetiredDecor(decorId)) {
-                effects.report?.(`Material ${decorId} is retired`);
-                return false;
-            }
-            if (!offered.some(item => item.id === decorId)) {
-                effects.report?.(`Material ${decorId} is not offered`);
-                return false;
-            }
-        }
         if (isStockBacked(design)) {
             let candidate: EditorState = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
             for (const [zone, decorId] of zoneEntries) {
@@ -144,20 +155,25 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
         });
     }
     function setHandleFinish(finish: HandleFinish) {
+        if (!offers('handle-finishes', finish)) return false;
         const next = withHandleFinish(getDesign(), finish);
         if (next) run(() => { getDesign().materials = next.materials; });
+        return !!next;
     }
     /** The handle's kind and size: a size the kind does not come in becomes 128 mm where it comes in that, else its first;
      * the 128 mm bar every design starts with is not written down. One undo step. */
     function setHandle(kind: string, size?: HandleSize) {
+        if (!offers('handles', kind)) return false;
         const next = withHandle(getDesign(), kind, size);
         if (!next) return false;
         run(() => { getDesign().materials = next.materials; });
         return true;
     }
     function setAccessoryFinish(finish: AccessoryFinish) {
+        if (!offers('accessory-finishes', finish)) return false;
         const next = withAccessoryFinish(getDesign(), finish);
         if (next) run(() => { getDesign().materials = next.materials; });
+        return !!next;
     }
     /** The Doors buttons: none, or hinged or glass doors (sliding doors are sliding-commands.ts's). Doors put on a piece that had none go on every space (as
      * joined); shaped one by one after (door-shaping.ts). */

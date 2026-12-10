@@ -10,6 +10,7 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { createProject } from '../../src/domain/project/project';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /** A chosen door leaf's tools (P1-05b): which side it hangs on and how many leaves its opening has, each one undo step,
  * saved with the design. */
@@ -22,7 +23,7 @@ const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('
 test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
   const state = hinged();
   let steps = 0;
-  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } });
+  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { items: defaultCatalogPort() });
   const [[key, side]] = leaves(state) as [[string, string]];
   assert.equal(leaves(state).length, 1, 'a 50 cm wardrobe has one leaf');
   assert.ok(commands.flipLeafHinge(key));
@@ -40,7 +41,7 @@ test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
 test('an opening splits into two leaves and back into one; the gone leaf\'s settings go with it', () => {
   const state = hinged();
   let steps = 0;
-  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } });
+  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { items: defaultCatalogPort() });
   assert.ok(commands.setOpeningLeaves('0.0.0', 2));
   assert.equal(steps, 1);
   assert.deepEqual(leaves(state).map(([k]) => k), ['0.0.0', '0.0.1']);
@@ -59,7 +60,7 @@ test('an opening splits into two leaves and back into one; the gone leaf\'s sett
 
 test('no doors, no leaf to change', () => {
   const state = { ...hinged(), doors: 'none' } as EditorState;
-  const commands = createDesignCommands(() => state);
+  const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort() });
   assert.equal(commands.flipLeafHinge('0.0.0'), false);
   assert.equal(commands.setOpeningLeaves('0.0.0', 2), false);
   assert.equal(state.fronts, undefined);
@@ -68,7 +69,7 @@ test('no doors, no leaf to change', () => {
 test('the cabinet\'s door style, gap and overlay: one undo step each, an overlay the style cannot hang falls back to its own', () => {
   const state = { ...createEditorState(), doors: 'hinged' } as EditorState;
   let steps = 0;
-  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } });
+  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { items: defaultCatalogPort() });
   assert.ok(commands.setFrontOverlay('half'));
   assert.equal(resolveFronts(state).overlay, 'half');
   assert.ok(commands.setFrontStyle('shaker'));

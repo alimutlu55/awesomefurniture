@@ -22,6 +22,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 const near = (a: number, b: number, label: string) =>
   assert.ok(Math.abs(a - b) < 1e-6, `${label}: expected ${b}, got ${a}`);
@@ -375,7 +376,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
     ...createEditorState(),
     ...parameter('carcassThickness').assign!(createInitialDesign(), 25)!,
   };
-  const legacyCommands = createDesignCommands(() => legacy25);
+  const legacyCommands = createDesignCommands(() => legacy25, {}, { items: defaultCatalogPort() });
   assert.equal(legacyCommands.setOwnDecor('carcass', 'egger-w1100-st9'), true);
   assert.equal(legacy25.materials?.carcassDecorId, 'egger-w1100-st9');
   assert.equal(legacy25.construction?.panelThicknessMm, 25);
@@ -387,7 +388,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   };
   const before = structuredClone(stockBacked19);
   const reports: string[] = [];
-  const commands = createDesignCommands(() => stockBacked19, { report: msg => reports.push(msg) });
+  const commands = createDesignCommands(() => stockBacked19, { report: msg => reports.push(msg) }, { items: defaultCatalogPort() });
   assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.setDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.applyDesignerPalette('warm-japandi'), false);
@@ -406,7 +407,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
       frontProfile: 'micro_shaker', integratedLed: true, linkedDecors: true,
     },
   };
-  const paletteCommands = createDesignCommands(() => stockBacked18);
+  const paletteCommands = createDesignCommands(() => stockBacked18, {}, { items: defaultCatalogPort() });
   assert.equal(paletteCommands.applyDesignerPalette('warm-japandi'), true);
   assert.equal(stockBacked18.materials?.carcassDecorId, 'egger-f416-st10');
   assert.equal(stockBacked18.materials?.frontDecorId, 'egger-h3157-st12');

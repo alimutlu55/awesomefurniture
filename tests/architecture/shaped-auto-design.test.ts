@@ -7,6 +7,7 @@ import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templa
 import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /** Auto design for a shaped wardrobe plans under its top, so the idea a person picks is exactly
  * what they get: same fittings, nothing cut or moved, and the capacity the idea promised. */
@@ -15,7 +16,7 @@ function shaped(template: ShapeTemplateId) {
   const state = createEditorState(), start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6 });
   Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   const geometry = createWardrobeGeometry(() => state), messages: string[] = [];
-  return { state, geometry, messages, commands: createDesignCommands(() => state, { report: m => messages.push(m) }) };
+  return { state, geometry, messages, commands: createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort() }) };
 }
 const contents = (secs: readonly (readonly { k: string; h: number; purpose?: string | undefined }[])[]) =>
   secs.map(s => s.map(it => `${it.k}/${it.purpose}/${it.h}`));

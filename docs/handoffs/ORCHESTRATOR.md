@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -493,6 +493,11 @@ the owner in one line.
 - **B63 split** (2026-12-10): **B63** is own storage presets (handoff written, runs beside B68); **B73** own kitchen
   unit types, **B74** a layout on an own preset (a nested-value field kind), **B75** own presets in Sketch (after fixing
   Sketch's storage templates, which make a plain wardrobe). Each after B63, alone.
-- **Next, in the Order of work:** B68 and B63 (in progress), then B69, B72, B73, B74, B75, B70,
+- **B68 merged** (2026-12-10, `fb640404`): one rule, `offeredItem` (`domain/catalog/offered-item.ts`), behind every
+  command that sets an item id (required `DesignCommandOptions.items`), the paint commands, palettes and legacy finishes
+  (`materialItemIds`), and the spec build; the per-door popovers list what is offered. B20 reuses `offeredItem` for the
+  handles panel, door-style picker and sliding-doors panel. A new item-setting command must join
+  `item-setting-commands.test.ts` (its name guard fails otherwise).
+- **Next, in the Order of work:** B63 (in progress), then B69, B72, B73, B74, B75, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

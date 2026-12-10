@@ -1,4 +1,5 @@
 import { activeCatalog } from '../../domain/catalog/active-catalog';
+import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
 import { parameterRange } from '../../domain/construction/parameters';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { applyBoardMaterial, ensureDrawerStock } from '../../domain/make/board-stock-selection';
@@ -16,42 +17,38 @@ export type BoardDecorCommandResult =
 
 /**
  * Shared application-layer validation for board finish edits (`appearance-commands.ts` and `cabinet-piece-commands.ts`):
- * refuses retired and unoffered SKUs on all pieces, routes stock-backed pieces (and drawer/carcass stock-sensitive edits)
+ * refuses a SKU the business does not offer (`offeredItem`: retired ones included) on all pieces, routes stock-backed pieces (and drawer/carcass stock-sensitive edits)
  * through `applyBoardMaterial`, and preserves legacy finish behavior for offered non-stock-backed edits.
  */
 export function resolveCabinetBoardDecor(
   design: EditorState,
   group: string,
   id: string,
+  items: ItemOffer,
   options: { readonly own?: boolean } = {},
 ): BoardDecorCommandResult {
   const zone = BOARD_ZONES.find(z => z === group);
   if (!zone) return { ok: false };
-  const materialsCollection = activeCatalog().collections.get('materials');
-  if (materialsCollection.isRetired(id)) {
-    return { ok: false, message: `Material ${id} is retired` };
-  }
-  const offered = materialsCollection.offered.map(entry => entry.item);
-  const offeredItem = offered.find(item => item.id === id);
-  if (!offeredItem) {
-    return { ok: false, message: `Material ${id} is not offered` };
-  }
+  const offer = offeredItem(items, 'materials', id);
+  if (offer.ok === false) return { ok: false, message: offer.message };
+  const chosen = offer.entry.item;
+  const offered = items.offered('materials').map(entry => entry.item);
   const needsDrawerValidation = zone === 'drawers' && hasCarcass(design);
   if (needsDrawerValidation) {
     const { min, max } = parameterRange(design, 'drawerThickness');
-    if (offeredItem.thicknessMm < min || offeredItem.thicknessMm > max) {
-      return { ok: false, message: `drawerThickness ${offeredItem.thicknessMm} mm is outside ${min}–${max} mm` };
+    if (chosen.thicknessMm < min || chosen.thicknessMm > max) {
+      return { ok: false, message: `drawerThickness ${chosen.thicknessMm} mm is outside ${min}–${max} mm` };
     }
   }
   const needsStockFlow = isStockBacked(design)
-    || (zone === 'backing' && hasCarcass(design) && offeredItem.thicknessMm !== Math.round(wardrobeBackThickness(design) * 10))
-    || (needsDrawerValidation && offeredItem.thicknessMm !== DEFAULT_BOARD_MM)
+    || (zone === 'backing' && hasCarcass(design) && chosen.thicknessMm !== Math.round(wardrobeBackThickness(design) * 10))
+    || (needsDrawerValidation && chosen.thicknessMm !== DEFAULT_BOARD_MM)
     || (zone === 'carcass' && hasCarcass(design) && hasDrawers(design)
-      && !resolveMaterials(design).drawerDecorId && !offeredItem.allowedZones.includes('drawers'));
+      && !resolveMaterials(design).drawerDecorId && !chosen.allowedZones.includes('drawers'));
   if (!needsStockFlow) {
     const next = options.own
-      ? withOwnBoardFinish(design, zone, id, offeredItem)
-      : withBoardFinish(design, zone, id, offeredItem);
+      ? withOwnBoardFinish(design, zone, id, chosen)
+      : withBoardFinish(design, zone, id, chosen);
     return next ? { ok: true, state: next } : { ok: false };
   }
   const base = options.own

@@ -25,6 +25,7 @@ import { paginateDrawingSheets } from '../../src/presentation/drawings/table-mar
 import { loadDecorSwatches } from '../../src/presentation/ai/decor-swatch-references';
 import { boardUVs } from '../../src/presentation/viewport/board-geometry';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) =>
   new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), ...options });
@@ -55,7 +56,7 @@ test('catalog contains verified distinct brands/structures with explicit stock a
 
 test('commands update linked or contrasting IDs atomically, refresh immediately and preserve selections in validated persistence', () => {
   const model = createEditorModel(); let changed = 0, checkpoints = 0;
-  const commands = createDesignCommands(() => model.activeCabinet().state, { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } });
+  const commands = createDesignCommands(() => model.activeCabinet().state, { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } }, { items: defaultCatalogPort() });
   commands.setDecor('carcass', 'egger-h3170-st12');
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-h3170-st12');
   commands.setLinkedDecors(false);

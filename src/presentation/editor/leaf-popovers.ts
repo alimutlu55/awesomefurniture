@@ -1,14 +1,16 @@
-import { FRONT_STYLES, frontStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
-import { HANDLES, HANDLE_FINISH_DEFS, PUSH_TO_OPEN, handleOnEdge, resolveLeafHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
+import { frontStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
+import { PUSH_TO_OPEN, handleOnEdge, resolveLeafHandle, type HandleDef, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { leafKey as makeLeafKey } from '../../domain/wardrobe/front-styles';
 import { resolveMaterials, type HandleFinish } from '../../domain/materials/configured-materials';
-import { getDecor, knownDecors } from '../../domain/materials/decor-catalog';
+import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
+import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, currentRow, decorCardHtml, esc, isMirrorSku, offeredDecors, scopeBar, withCurrent } from './leaf-popover-cards';
 
-const FIRST_COLOUR = HANDLE_FINISH_DEFS.find(f => f.key !== PUSH_TO_OPEN)!.key;
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
   bar: [40, 6], knob: [12, 12, true], edge: [54, 4], recessed: [30, 10], profile: [60, 3], full: [6, 52],
 };
@@ -27,18 +29,7 @@ const TYPE_ART = {
   mirror: '<rect x="11" y="3" width="24" height="38" fill="#dfe4e8" stroke="#77736c"/><path d="M15 9l14 14M17 22l12 12" stroke="#ffffff" stroke-width="1.5"/>',
 } as const;
 
-const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
-  neutral: 'White & grey', oak: 'Light wood', dark: 'Dark wood', color: 'Colours',
-  stone: 'Stone & concrete', textile: 'Textile & linen', veneer: 'Real wood veneer',
-  gloss: 'High gloss', metal: 'Metal',
-};
-const SOLID_ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal'];
-const ROW_PREVIEW = 6;
-
 type LeafDoorType = 'solid' | 'glass' | 'mirror';
-
-const isMirrorSku = (sku: { readonly construction?: string | undefined; readonly glassStyle?: string | undefined; readonly name: string; readonly id: string }) =>
-  sku.construction === 'mirror' || !!sku.glassStyle?.endsWith('mirror') || /mirror/i.test(sku.name + sku.id);
 
 function leafDoorType(design: EditorDesign, leafKey: string): LeafDoorType {
   const decorId = design.fronts?.leaves?.[leafKey]?.decor ?? resolveMaterials(design).frontDecorId;
@@ -47,19 +38,6 @@ function leafDoorType(design: EditorDesign, leafKey: string): LeafDoorType {
   return isMirrorSku(decor) ? 'mirror' : 'glass';
 }
 
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-
-const scopeBar = (own: boolean, noun = 'this door') =>
-  `<div class="lp-bar"><span>${own ? `Custom for ${noun}` : 'Using cabinet default'}</span>`
-  + `${own ? '<button type="button" class="lp-reset" data-leaf-reset>Use default</button>' : ''}</div>`;
-
-const decorCardHtml = (sku: ReturnType<typeof browseMaterials>[number], currentId: string, dataAttr: string) => {
-  const on = currentId === sku.id;
-  const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
-  return `<button type="button" class="mp-card${on ? ' on' : ''}" ${dataAttr}="${esc(sku.id)}" aria-pressed="${on}">`
-    + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
-};
-
 /** Native `#left` drawer panel for one door leaf's Type (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). */
 export function leafStylePopover(
   doc: Pick<Document, 'createElement'>,
@@ -67,12 +45,14 @@ export function leafStylePopover(
   leafKey: string,
   setLeafStyle: (key: string, style: FrontStyle | null) => boolean,
   setLeafDecor: (key: string, decorId: string | null) => boolean,
+  catalog: CatalogPort,
 ): HTMLElement {
   const wrap = doc.createElement('div');
   wrap.className = 'leaf-panel';
   wrap.dataset.leafStyle = leafKey;
 
-  const allGlazing = browseMaterials(knownDecors(), 'fronts', '', 'glass');
+  const allGlazing = browseMaterials(offeredDecors(catalog), 'fronts', '', 'glass');
+  const offeredStyles = catalog.offered('front-styles').map(entry => entry.item);
   const glassSkus = allGlazing.filter(s => !isMirrorSku(s));
   const mirrorSkus = allGlazing.filter(s => isMirrorSku(s));
   const defaultGlassId = glassSkus[0]?.id;
@@ -102,15 +82,16 @@ export function leafStylePopover(
 
     const styleSection = isSolid
       ? '<div class="door-hang"><span>Door style</span></div>'
-        + `<div class="door-grid door-styles" role="group" aria-label="Door style">${FRONT_STYLES.map(s => {
+        + `<div class="door-grid door-styles" role="group" aria-label="Door style">${(offeredStyles.some(s => s.key === activeStyle) ? offeredStyles : [styleDef, ...offeredStyles]).map(s => {
           const on = activeStyle === s.key;
           return `<button type="button" class="${on ? 'on' : ''}" data-style-key="${s.key}" aria-pressed="${on}">`
-            + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${STYLE_ART[s.key]}</svg></span><span>${esc(s.name)}</span></button>`;
+            + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${(STYLE_ART as Readonly<Record<string, string>>)[s.key] ?? STYLE_ART.slab}</svg></span><span>${esc(s.name)}</span></button>`;
         }).join('')}</div>`
         + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>This style is not made in the current decor. Choose another in Material; until then this door renders as a slab.</p>`
       : '';
 
-    const typeSkus = activeType === 'glass' ? glassSkus : activeType === 'mirror' ? mirrorSkus : [];
+    const typeSkus = activeType === 'glass' ? withCurrent(glassSkus, decorId, s => s.category === 'glass_mirror' && !isMirrorSku(s))
+      : activeType === 'mirror' ? withCurrent(mirrorSkus, decorId, isMirrorSku) : [];
     const finishTitle = activeType === 'mirror' ? 'Mirror finish' : 'Glass finish';
     const finishStrip = typeSkus.length > 0
       ? `<div class="door-hang"><span>${finishTitle}</span></div><div class="mp-cards">${typeSkus.map(sku => {
@@ -161,31 +142,45 @@ export function leafHandlePopover(
   design: EditorDesign,
   leafKey: string,
   setLeafHandle: (key: string, handle: LeafHandleOverride | null) => boolean,
+  catalog: CatalogPort,
 ): HTMLElement {
   const wrap = doc.createElement('div');
   wrap.className = 'leaf-panel hp handles-picker';
   wrap.dataset.leafHandle = leafKey;
+  const offeredHandles: readonly HandleDef[] = catalog.offered('handles').map(entry => entry.item);
+  const finishes = catalog.offered('handle-finishes').map(entry => entry.item);
+  const colours = finishes.filter(f => f.key !== PUSH_TO_OPEN);
+  const pushOffered = finishes.some(f => f.key === PUSH_TO_OPEN);
+  /** A finish by its key, offered or not (a saved door keeps its own, D3). */
+  const knownFinish = (key: string) => catalog.known('handle-finishes').find(entry => entry.id === key)?.item
+    ?? { key, name: key, colour: '#242426' };
+  const colourOf = (key: string) => knownFinish(key).colour;
 
   const render = () => {
     const own = design.fronts?.leaves?.[leafKey]?.handle;
     const h = resolveLeafHandle(resolveMaterials(design), own);
     const doorType = leafDoorType(design, leafKey);
-    const allowedHandles = doorType === 'solid' ? HANDLES : HANDLES.filter(k => k.key !== 'recessed');
-    const colour = h.none ? '#77736c' : HANDLE_FINISH_DEFS.find(f => f.key === h.finish)?.colour ?? '#242426';
+    // The handle on this door stays shown and chosen when the business no longer offers it (D3).
+    const shown = !h.none && !offeredHandles.some(k => k.key === h.kind.key) ? [h.kind, ...offeredHandles] : offeredHandles;
+    const allowedHandles = doorType === 'solid' ? shown : shown.filter(k => k.role !== 'recessed');
+    const colour = h.none ? '#77736c' : colourOf(h.finish);
     const cards = allowedHandles.map(k => {
-      const [w, ht, round] = HANDLE_ART[k.key as HandleKind] ?? [40, 6];
+      const [w, ht, round] = HANDLE_ART[k.role] ?? [40, 6];
       const on = !h.none && h.kind.key === k.key;
-      return `<button type="button" class="mp-card mp-handle${on ? ' on' : ''}" data-leaf-handle-kind="${k.key}" aria-pressed="${on}">`
-        + `<i class="mp-hpic" aria-hidden="true"><span style="background:${colour};width:${w}px;height:${ht}px;border-radius:${round ? '50%' : '3px'}"></span></i>`
-        + `<b>${esc(k.name)}</b></button>`;
+      const pic = k.picture
+        ? `<i class="mp-hpic" aria-hidden="true"><img src="${esc(k.picture)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"></i>`
+        : `<i class="mp-hpic" aria-hidden="true"><span style="background:${colour};width:${w}px;height:${ht}px;border-radius:${round ? '50%' : '3px'}"></span></i>`;
+      return `<button type="button" class="mp-card mp-handle${on ? ' on' : ''}" data-leaf-handle-kind="${esc(k.key)}" aria-pressed="${on}">`
+        + `${pic}<b>${esc(k.name)}</b></button>`;
     }).join('')
-      + `<button type="button" class="mp-card mp-handle${h.none ? ' on' : ''}" data-leaf-handle-none aria-pressed="${h.none}">`
-      + '<i class="mp-hpic" aria-hidden="true"><em>push</em></i><b>Push to open</b></button>';
+      + (pushOffered || h.none ? `<button type="button" class="mp-card mp-handle${h.none ? ' on' : ''}" data-leaf-handle-none aria-pressed="${h.none}">`
+      + '<i class="mp-hpic" aria-hidden="true"><em>push</em></i><b>Push to open</b></button>' : '');
 
+    const dotFinishes = !h.none && !colours.some(f => f.key === h.finish) ? [knownFinish(h.finish), ...colours] : colours;
     const dots = h.none ? '' : `<section class="mp-row" data-row="colour"><h4>Colour</h4><div class="hp-dots">${
-      HANDLE_FINISH_DEFS.filter(f => f.key !== PUSH_TO_OPEN).map(f => {
+      dotFinishes.map(f => {
         const on = h.finish === f.key;
-        return `<button type="button" class="hp-dot${on ? ' on' : ''}" data-leaf-handle-finish="${f.key}" aria-pressed="${on}">`
+        return `<button type="button" class="hp-dot${on ? ' on' : ''}" data-leaf-handle-finish="${esc(f.key)}" aria-pressed="${on}">`
           + `<i style="background:${f.colour}" aria-hidden="true"></i><span>${esc(f.name)}</span></button>`;
       }).join('')}</div></section>`;
 
@@ -210,10 +205,10 @@ export function leafHandlePopover(
     for (const b of wrap.querySelectorAll<HTMLButtonElement>('[data-leaf-handle-kind]')) {
       b.onclick = () => {
         const kind = b.dataset.leafHandleKind as HandleKind;
-        const def = HANDLES.find(x => x.key === kind)!;
+        const def = shown.find(x => x.key === kind)!;
         setLeafHandle(leafKey, {
           kind,
-          ...(h.none ? { finish: FIRST_COLOUR } : {}),
+          ...(h.none && colours[0] ? { finish: colours[0].key } : {}),
           ...(def.sizes.length ? { size: def.sizes[0] as HandleSize } : { size: undefined }),
         });
         render();
@@ -244,10 +239,12 @@ export function leafMaterialPopover(
   design: EditorDesign,
   leafKey: string,
   setLeafDecor: (key: string, decorId: string | null) => boolean,
+  catalog: CatalogPort,
 ): HTMLElement {
   const wrap = doc.createElement('div');
   wrap.className = 'leaf-panel mp';
   wrap.dataset.leafMaterial = leafKey;
+  const decors = offeredDecors(catalog);
   const expanded = new Set<MaterialFilter>();
   let query = '';
 
@@ -263,24 +260,25 @@ export function leafMaterialPopover(
     wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setLeafDecor(leafKey, null); render(); });
     const search = wrap.querySelector<HTMLInputElement>('.lp-search');
     const body = wrap.querySelector<HTMLElement>('[data-leaf-body]')!;
-    const cardHtml = (sku: ReturnType<typeof browseMaterials>[number]) => decorCardHtml(sku, currentId, 'data-leaf-decor-id');
+    const cardHtml = (sku: BoardDecorSKU) => decorCardHtml(sku, currentId, 'data-leaf-decor-id');
 
     const renderBody = () => {
       if (!isSolid) {
-        const skus = browseMaterials(knownDecors(), 'fronts', '', 'glass').filter(s => doorType === 'mirror' ? isMirrorSku(s) : !isMirrorSku(s));
+        const ofType = (s: BoardDecorSKU) => s.category === 'glass_mirror' && (doorType === 'mirror' ? isMirrorSku(s) : !isMirrorSku(s));
+        const skus = withCurrent(browseMaterials(decors, 'fronts', '', 'glass').filter(ofType), currentId, ofType);
         const heading = doorType === 'mirror' ? 'Mirror finishes' : 'Glass finishes';
         const other = doorType === 'mirror' ? 'solid or glass' : 'solid or mirror';
         body.innerHTML = `<section class="mp-row"><div class="mp-rowhead"><h4>${heading}</h4></div>`
           + `<div class="mp-cards">${skus.map(cardHtml).join('')}</div></section>`
           + `<p class="door-style-note">Showing ${doorType} finishes for this door. Change door type in Style for ${other}.</p>`;
       } else if (query.trim()) {
-        const hits = browseMaterials(knownDecors(), 'fronts', query.trim(), 'all').filter(s => s.category !== 'glass_mirror');
+        const hits = browseMaterials(decors, 'fronts', query.trim(), 'all').filter(s => s.category !== 'glass_mirror');
         body.innerHTML = hits.length
           ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
           : '<p class="door-style-note">No solid finishes match your search.</p>';
       } else {
-        body.innerHTML = SOLID_ROW_ORDER.map(filter => {
-          const all = browseMaterials(knownDecors(), 'fronts', '', filter);
+        body.innerHTML = currentRow(decors, 'fronts', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
+          const all = browseMaterials(decors, 'fronts', '', filter);
           if (!all.length) return '';
           const open = expanded.has(filter);
           const shown = open ? all : all.slice(0, ROW_PREVIEW);
@@ -317,7 +315,9 @@ export function drawerMaterialPopover(
   bay: number,
   index: number,
   setItemDecor: (bay: number, index: number, decorId: string | null) => boolean,
+  catalog: CatalogPort,
 ): HTMLElement {
+  const decors = offeredDecors(catalog);
   const wrap = doc.createElement('div');
   wrap.className = 'leaf-panel mp';
   wrap.dataset.drawerMaterial = `${bay}.${index}`;
@@ -336,17 +336,17 @@ export function drawerMaterialPopover(
     wrap.querySelector<HTMLButtonElement>('[data-leaf-reset]')?.addEventListener('click', () => { setItemDecor(bay, index, null); render(); });
     const search = wrap.querySelector<HTMLInputElement>('.lp-search')!;
     const body = wrap.querySelector<HTMLElement>('[data-drawer-body]')!;
-    const cardHtml = (sku: ReturnType<typeof browseMaterials>[number]) => decorCardHtml(sku, currentId, 'data-drawer-decor-id');
+    const cardHtml = (sku: BoardDecorSKU) => decorCardHtml(sku, currentId, 'data-drawer-decor-id');
 
     const renderBody = () => {
       if (query.trim()) {
-        const hits = browseMaterials(knownDecors(), 'drawers', query.trim(), 'all');
+        const hits = browseMaterials(decors, 'drawers', query.trim(), 'all');
         body.innerHTML = hits.length
           ? `<div class="mp-cards">${hits.map(cardHtml).join('')}</div>`
           : '<p class="door-style-note">No drawer finishes match your search.</p>';
       } else {
-        body.innerHTML = SOLID_ROW_ORDER.map(filter => {
-          const all = browseMaterials(knownDecors(), 'drawers', '', filter);
+        body.innerHTML = currentRow(decors, 'drawers', currentId, cardHtml) + SOLID_ROW_ORDER.map(filter => {
+          const all = browseMaterials(decors, 'drawers', '', filter);
           if (!all.length) return '';
           const open = expanded.has(filter);
           const shown = open ? all : all.slice(0, ROW_PREVIEW);

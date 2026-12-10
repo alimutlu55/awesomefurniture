@@ -27,6 +27,7 @@ import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
 import type { Board } from '../../src/domain/drawings/cabinet-boards';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /**
  * Buildability, proved on real pieces. `verifyPiece` is the same check the engine runs on every design in the editor;
@@ -46,7 +47,7 @@ function proposals(w: number, h: number, d: number, template: 'regular' | 'slope
     if (template !== 'regular') { const start = createFromTemplate(template, { w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
     return s;
   };
-  return generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(() => s).applyProposal(p as never); return s; });
+  return generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(() => s, {}, { items: defaultCatalogPort() }).applyProposal(p as never); return s; });
 }
 
 for (const [name, design] of constructionCases) test(`buildable as set out: ${name}`, () => {

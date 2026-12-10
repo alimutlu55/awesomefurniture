@@ -11,6 +11,7 @@ import { cabinetBoards, type Board } from '../../src/domain/drawings/cabinet-boa
 import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 // No board passes through another: every board of a piece, as it is cut and drawn, only touches its neighbours. Boards
 // are their true shape (a sloped top or a side cut to it by its outline), extruded through their depth.
@@ -78,7 +79,7 @@ test('Auto design never puts one board through another, as designed or resized a
     proposals.forEach((p, k) => {
       for (const [axis, by] of [['w', 0], ['h', -30], ['w', 40]] as const) {
         const s = make();
-        createDesignCommands(() => s).applyProposal(p as never);
+        createDesignCommands(() => s, {}, { items: defaultCatalogPort() }).applyProposal(p as never);
         if (by) createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 }) as never).setCabinetSize(axis, (s[axis] ?? 0) + by);
         assertClear(s, `${w} × ${h}, needs ${n}, upper ${upper}, proposal ${k} (${p.title})${by ? `, then ${axis} ${by > 0 ? '+' : ''}${by}` : ''}`);
         designs++;
@@ -93,7 +94,7 @@ test('a sloped or stepped wardrobe, as Auto design fills it, has no board throug
     const make = () => wardrobe(w, 240, shaped(template));
     generateDesignedLayouts(createWardrobeGeometry(() => make()).plannerConfig()).forEach((p, k) => {
       const s = make();
-      createDesignCommands(() => s).applyProposal(p as never);
+      createDesignCommands(() => s, {}, { items: defaultCatalogPort() }).applyProposal(p as never);
       assertClear(s, `${template} ${w}, proposal ${k}`);
     });
   }

@@ -20,13 +20,19 @@ import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingOffered } from '../../domain/wardrobe/fitting-offer';
 import { AUTO_ALIGN_CM } from '../../domain/geometry/alignment';
-/** What a business offers that the commands read (B23). Absent: everything is offered. */
+import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
+/** What a business offers that the commands read (B23, B68). */
 export interface DesignCommandOptions {
-    /** The fitting kinds Auto design may place, and a fitting may be added as (`FurnitureOffer.fittingLimit`). */
+    /** The fitting kinds Auto design may place, and a fitting may be added as (`FurnitureOffer.fittingLimit`). Absent:
+     * every fitting. */
     readonly fittings?: readonly FittingKind[] | undefined;
+    /** The items of the catalog the commands work for: every command that sets an item id (a decor, front style,
+     * overlay, handle, handle or accessory finish) keeps to `offeredItem` over them. Required: never "absent: all". */
+    readonly items: ItemOffer;
 }
 /** Compatibility facade: compose independent command families around one workflow. */
-export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects = {}, options: DesignCommandOptions = {}) {
+export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects, options: DesignCommandOptions) {
+    const { items: offered } = options;
     const { effects, run } = createCommandWorkflow(getDesign, supplied);
     const rules = createWardrobeGeometry(getDesign, effects.getBudget, { fittings: options.fittings });
     const dividers = createDividerCommands({ getDesign, effects, rules, run });
@@ -40,12 +46,12 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         return !!(moved || aligned?.moved);
     };
     const sizing = createSizingCommands({ getDesign, effects, rules });
-    const sliding = createSlidingCommands({ getDesign, run, effects });
+    const sliding = createSlidingCommands({ getDesign, run, effects, items: offered });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
     const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard: dividers.addShelfBoard } });
     const layouts = createLayoutCommands({ getDesign, effects, rules });
-    const appearance = createAppearanceCommands({ getDesign, effects, run });
-    const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message) });
+    const appearance = createAppearanceCommands({ getDesign, effects, run, items: offered });
+    const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered });
     const baySplit = createBaySplitCommands({ getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);
@@ -97,7 +103,15 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         sizing.refitAfterSize();
         for (let i = 0; i < getDesign().n; i++) kitchenFit.closeGaps(i, grownBy);
     };
-    const editItem: typeof items.editItem = (i, j, edit) => edit.kind && refused(edit.kind, getDesign().secs[i]?.[j]?.k) ? false : items.editItem(i, j, edit);
+    /** A fitting's own decor keeps to what the business offers (B68); clearing it never is refused. */
+    const decorRefused = (decor: string | null | undefined) => {
+        if (!decor) return false;
+        const offer = offeredItem(offered, 'materials', decor);
+        if (offer.ok === false) effects.report(offer.message);
+        return !offer.ok;
+    };
+    const editItem: typeof items.editItem = (i, j, edit) => edit.kind && refused(edit.kind, getDesign().secs[i]?.[j]?.k) || decorRefused(edit.decor)
+        ? false : items.editItem(i, j, edit);
     /** A possession's shelf is a shelf. */
     const addPossessionShelf: typeof items.addPossessionShelf = key => { if (!notOffered('shelf')) items.addPossessionShelf(key); };
     /** Only furniture that Auto design plans can have a bay filled for it. */
