@@ -6,7 +6,7 @@ import type { FittingDef, FittingKind } from '../wardrobe/fittings';
 import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { ownUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
-import { fittingOffered } from '../wardrobe/fitting-offer';
+import { fittingLimitOf, fittingOffered } from '../wardrobe/fitting-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
 import type { PiecePreset } from './piece-presets';
@@ -72,8 +72,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const storageIds = idsOf(storagePresets);
   const offersPreset = (id: string) => storageIds.has(id);
   const fittings = port.offered('fittings');
-  const fittingLimit = fittings.length < port.known('fittings').length
-    ? Object.freeze(fittings.map(entry => entry.item.key as FittingKind)) : undefined;
+  const fittingLimit = fittingLimitOf(fittings, port.known('fittings'));
   const offersFitting = (kind: string) => fittingOffered(fittingLimit, kind);
   const presetIds = idsOf(port.offered('kitchen-presets')), unitIds = idsOf(port.offered('kitchen-units'));
   const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting };

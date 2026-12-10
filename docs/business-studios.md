@@ -623,15 +623,16 @@ B63. A business adds storage pieces of its own to `piece-presets` (`PIECE_PRESET
   item's `check` builds the layout on the piece the preset makes (its base's design at the own starting size, through
   `sketchToDesign`) and refuses each `sketchProblems` entry and each shelf or drawer fill its base does not take at
   `layout.<step>` (`layout.a.b`; the frame at `layout`) (`furniture/preset-layout.ts`). The catalog check
-  `ownStoragePresetsOpenWithOffered` holds an offered own preset to what the business offers: its layout's fittings, its
-  front style and its handle, at `collections.piece-presets.own[<i>].<field>`. A layout is applied once, when a piece is
+  `ownStoragePresetsOpenWithOffered` holds an offered own preset to what the business offers: its layout on a new one as
+  the business makes it (stamped as `createEditorState` stamps it, through `applyDefaults` in `catalog/stamp-defaults.ts`:
+  the business's starting size, boards and plinth) with the fittings it offers (`fittingOffered`), its front style and its
+  handle, at `collections.piece-presets.own[<i>].<field>`. A layout is applied once, when a piece is
   created (`createEditorState`, after the stamp, at the stamped size, with the offer's fittings; then `withFrontStyle` and
   `withHandle`), so Add furniture, starter links and reset all open with it; reset lays it out at the size the piece
   keeps, and is refused with the reason where it does not fit there. A saved piece keeps its own sections (D3), whatever
   the business later does with the preset; a changed layout under the same id is refused by `checkRetirement` (B71),
-  which compares it as data. Not checked at profile time: the business's starting size on an axis the preset leaves to
-  its base kind and the business's board thicknesses (the check builds at the base's size and the platform's boards); a
-  new piece that the layout does not fit throws rather than opening empty.
+  which compares it as data. A new piece that the layout does not fit throws rather than opening empty; the catalog
+  check builds the same piece, so a profile it accepts does not reach that.
 
 ## Own kitchen unit types
 

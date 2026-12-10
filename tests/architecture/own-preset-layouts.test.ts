@@ -126,3 +126,24 @@ test('own preset layouts · B71: a changed layout under the same id is refused; 
   const reordered = { b: { glass: 'glass', front: 'pair', count: 1, fill: 'shelves' }, a: { front: 'open', count: 2, fill: 'drawers' }, at: 40, axis: 'h' };
   assert.deepEqual(checkRetirement(v1, resolve(joinery({ layout: reordered }))), []);
 });
+
+test('own preset layouts · a layout that fits the chest but not a new one at the business\'s starting height is refused', () => {
+  // The Oak chest leaves its height to the chest's: joinery starts chests 70 cm high, where a board at 60 cm leaves no
+  // room above it. The preset's own check builds at the chest's 90 cm; the catalog's builds the piece as it is made.
+  const layout = { axis: 'h', at: 60, a: { fill: 'drawers', count: 3, front: 'open' }, b: { fill: 'empty', front: 'open' } };
+  assert.deepEqual(at(joinery({ layout })), [], 'fits at 90 cm');
+  const found = problems(joinery({ layout }, p => {
+    (p as unknown as { parameters: Record<string, unknown> }).parameters['chestPieceDefaultHeight'] = { defaults: { wardrobe: 700 } };
+  }));
+  assert.deepEqual(found, [{ path: `${OWN}.layout.b`, message: 'Two boards overlap here: move one of them.' }]);
+});
+
+test('own preset layouts · the catalog\'s refusal names the own item it is in', () => {
+  const allow = FITTINGS.map(f => f.key).filter(k => k !== 'drawer');
+  const found = problems(joinery({ layout: { fill: 'shelves', count: 2, front: 'open' } }, p => {
+    p.collections['fittings'] = { allow } as never;
+    p.collections['piece-presets']!.own!.push({ id: 'oak-drawers', name: 'Oak drawers', basedOn: 'chest', category: 'chests', layout: drawers });
+  }));
+  assert.deepEqual(found.filter(p => p.path.startsWith('collections.piece-presets')),
+    [{ path: 'collections.piece-presets.own[1].layout', message: 'Drawer is not offered here' }], JSON.stringify(found));
+});

@@ -12,3 +12,9 @@ export type OffersFitting = (kind: string) => boolean;
 export function fittingOffered(limit: readonly FittingKind[] | undefined, kind: string): boolean {
   return kind === 'void' || (limit ? (limit as readonly string[]).includes(kind) : fitting(kind) !== undefined);
 }
+
+/** The kinds a business narrows its fittings to, from its offered and known `fittings` entries: undefined when it offers
+ * every known kind. `furnitureOffer.fittingLimit` and the catalog checks read it, so both ask `fittingOffered` alike. */
+export function fittingLimitOf(offered: readonly { readonly item: { readonly key: string } }[], known: readonly unknown[]): readonly FittingKind[] | undefined {
+  return offered.length < known.length ? Object.freeze(offered.map(entry => entry.item.key as FittingKind)) : undefined;
+}

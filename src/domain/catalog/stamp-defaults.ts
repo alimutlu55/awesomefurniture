@@ -39,7 +39,10 @@ export interface StampedPiece {
   readonly skipped: readonly SkippedDefault[];
 }
 
-export function applyDefaults(initial: EditorDesign, catalog: Catalog, own: OwnStartingValues, rejectedCarcass?: SkippedDefault): StampedPiece {
+/** What the stamp reads of a catalog: its parameters and collections, nothing else. */
+export type StampCatalog = Pick<Catalog, 'parameters' | 'collections'>;
+
+export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own: OwnStartingValues, rejectedCarcass?: SkippedDefault): StampedPiece {
   let design = initial;
   const skipped: SkippedDefault[] = rejectedCarcass ? [rejectedCarcass] : [];
   const kind = furnitureModule(initial).key;

@@ -12,7 +12,12 @@ import type { KitchenUnitType } from '../kitchen/kitchen-unit-types';
 import type { ProfileRegistries } from './profile-sections';
 import type { ResolvedCollections } from './collections-section';
 import type { ResolvedParameter, ResolvedParameters } from './parameters-section';
-import { presetStartingSize, presetStorageStartingSize } from './starting-values';
+import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from './starting-values';
+import { applyDefaults, type StampCatalog } from './stamp-defaults';
+import type { CollectionEntry } from './collection-registry';
+import { defaultMaterials } from '../materials/configured-materials';
+import { presetDesign } from '../wardrobe/default-design';
+import { fittingLimitOf, fittingOffered } from '../wardrobe/fitting-offer';
 import { toMillimetres } from '../construction/parameter-units';
 import { BOARD_STOCK_ZONES } from '../make/make-construction';
 import type { BoardDecorSKU } from '../materials/decor-types';
@@ -174,14 +179,28 @@ export const ownStoragePresetsAreFiled: CatalogCheck = ({ collections }, registr
 };
 
 /** Every offered own storage preset (B74) opens with what the business offers: the fittings of its layout, its front
- * style and its handle. A new one is made with them, and a piece is never made with what the business does not offer.
- * A retired preset is not checked: no new one is made. Reported at the own item's field (`layout.<step>` for a space). */
-export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ collections }, registries) => {
+ * style and its handle. Its layout is checked on a new one as the business makes it: stamped as `createEditorState`
+ * stamps it (its starting size, board thicknesses, plinth), with the fittings the business offers, so a layout the
+ * checks let through always applies. A retired preset is not checked: no new one is made. Reported at the own item's
+ * field (`layout.<step>` for a space). */
+export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, collections }, registries) => {
   const registered = (key: string) => registries.collections.some(collection => collection.key === key);
   if (!collections || !registered('piece-presets')) return [];
   const presets = collections.get('piece-presets');
   const fittings = registered('fittings') ? collections.get('fittings') : undefined;
-  const offersFitting = (kind: string) => kind === 'void' || (fittings?.isOffered(kind) ?? true);
+  const limit = fittings && fittingLimitOf(fittings.offered as readonly CollectionEntry<{ key: string }>[], fittings.known);
+  const offersFitting = (kind: string) => fittingOffered(limit, kind);
+  const known = parameters && knownParameters(parameters, registries);
+  // A new one as createEditorState makes it: the preset's design with the default materials, stamped at its start. It is
+  // stamped as its base preset (the same size kind and fittings): nothing is installed yet, so the stamp could not find
+  // the own preset's size kind by its id (sizeKindOf reads the installed items), and its own starting size is given here.
+  const newPiece = (preset: PiecePreset) => {
+    const design = presetDesign(preset);
+    if (!known) return design;
+    const stamped = applyDefaults({ ...design, piecePreset: basePresetOf(preset), materials: defaultMaterials() },
+      { parameters: known, collections } as StampCatalog, presetStorageStartingValues(preset, known)).design;
+    return { ...stamped, piecePreset: preset.id };
+  };
   const fields = [['frontStyle', 'front-styles'], ['handle', 'handles']] as const;
   return presets.known.filter(entry => entry.layer === 'own').flatMap((entry, index) => {
     const preset = entry.item as PiecePreset, at = `collections.piece-presets.own[${index}]`;
@@ -191,7 +210,8 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ collections }, 
       return id === undefined || !registered(key) || collections.get(key).isOffered(id) ? []
         : [{ path: `${at}.${field}`, message: `"${id}" is not offered by ${key}: offer it or choose another` }];
     });
-    return [...presetLayoutProblems(preset, offersFitting).map(p => ({ path: `${at}.${p.path}`, message: p.message })), ...fronts];
+    const layout = preset.layout ? presetLayoutProblems(preset, offersFitting, newPiece(preset)) : [];
+    return [...layout.map(p => ({ path: `${at}.${p.path}`, message: p.message })), ...fronts];
   });
 };
 

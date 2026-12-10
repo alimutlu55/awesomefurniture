@@ -40,10 +40,11 @@ export function presetLayoutDesign(preset: PiecePreset, layout: SketchNode, base
   return { design, problems: untaken.map(k => ({ path: 'layout', message: refusal(k) })) };
 }
 
-/** What is wrong with an own preset's layout on the piece it would make: its base preset's design at the own starting
- * size. None without a layout. */
-export function presetLayoutProblems(preset: PiecePreset, offersFitting: OffersFitting = everyFitting): FieldProblem[] {
-  return preset.layout ? presetLayoutDesign(preset, preset.layout, presetDesign(preset), offersFitting).problems : [];
+/** What is wrong with an own preset's layout on `base`, a new piece of it: by default its base preset's design at the own
+ * starting size (what the preset alone shows); the catalog checks give the piece as the business stamps it. None without
+ * a layout. */
+export function presetLayoutProblems(preset: PiecePreset, offersFitting: OffersFitting = everyFitting, base: EditorDesign = presetDesign(preset)): FieldProblem[] {
+  return preset.layout ? presetLayoutDesign(preset, preset.layout, base, offersFitting).problems : [];
 }
 
 /** The spaces whose shelves or drawers are not taken, each at its place (a rail is `sketchProblems`'s own: it is measured
