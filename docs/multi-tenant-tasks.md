@@ -284,7 +284,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B64 | The business directory test runs in worker containers | 1 | — | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | In progress (worker `session_01AfDXVmYwJabo1mp2eGrKna`) |
+| B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | Handoff ready |
 | B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -1109,6 +1109,16 @@ orchestrator at `3efd16db`). Decided by the orchestrator, 2026-12-10: `known` is
 argument (`handOver(…, known, fetcher = fetch)`, `designLink(scene, href, known, name)`); tests and scripts pass
 `platformKnownItems()` by name; the agent API's `schema` and WebMCP tools use `designSpecJsonSchema(known)`; the server
 Worker's fronts and materials schemas stay the platform's until B38.
+
+**As built** (PR #87, `f7743bc1`, two review rounds): `known` is required in the project and spec codecs, the browser
+drafts, the records, the Memory, IndexedDB and Supabase repositories (`known` before their defaulted arguments),
+`loadPublicSession`, `handOver(client, project, storage, known, fetcher = fetch)`, `designLink(scene, href, known, name)`
+and `designFromLink(hash, known)`; tests and scripts pass `platformKnownItems()`. `designSpecJsonSchema(known)`: the agent
+API's `schema()` and the WebMCP tools publish the installed business's items (`business-agent-schema-joinery.test.ts`);
+the `designSpecSchema` constant is gone. The rule `scripts/architecture/platform-defaults.mjs` (rule 9 of
+`check-architecture.mjs`) reports a parameter, destructuring, `??`, `??=`, `||` or `||=` default naming the platform's
+catalog, items, ports or studio, in `PLATFORM_DEFAULT_FOLDERS` (`src/infrastructure/`, `src/app/`). The server's image
+contract names its platform front-decor test as a module constant until B38.
 
 ### B78 No silent fallback, 2: the commands and the stamp take the catalog
 
