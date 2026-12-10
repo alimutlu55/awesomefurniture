@@ -299,9 +299,10 @@ test('reapplying carcass thickness preserves independent shelf stock and per-par
     ...createInitialDesign(), w: 80, n: 1,
     secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
   }, catalog).design;
-  stamped.secs[0]![1]!.thicknessMm = 25;
+  // A per-part override set before (no saved stock): the studio makes its oak in 27 mm (B72 saves that stock below).
+  stamped.secs[0]![1]!.thicknessMm = 27;
 
-  // Reapplying 19 mm keeps 18 mm shelf SKU/thickness and the 25 mm per-part override.
+  // Reapplying 19 mm keeps 18 mm shelf SKU/thickness and the 27 mm per-part override.
   const reapplied = parameter('carcassThickness').assign!(stamped, 19, { materials: offered });
   assert.ok(reapplied);
   assert.equal(reapplied.construction?.panelThicknessMm, 19);
@@ -309,7 +310,14 @@ test('reapplying carcass thickness preserves independent shelf stock and per-par
   assert.deepEqual(reapplied.construction?.stockBacked, ['carcass', 'shelf']);
   assert.equal(reapplied.materials?.carcassDecorId, 'b:studio:oak-19');
   assert.equal(reapplied.materials?.shelfDecorId, 'b:studio:oak-18');
-  assert.equal(reapplied.secs[0]![1]!.thicknessMm, 25);
+  assert.equal(reapplied.secs[0]![1]!.thicknessMm, 27);
+  assert.equal(reapplied.secs[0]![1]!.decorId, 'b:studio:oak-27', 'the override saves its stock (B72)');
+  // An override the family is not made in (25 mm) refuses the assign, as a missing carcass stock does (B72).
+  const no25 = structuredClone(stamped);
+  no25.secs[0]![1]!.thicknessMm = 25;
+  let partReason: string | undefined;
+  assert.equal(parameter('carcassThickness').assign!(no25, 19, { materials: offered, onReject: r => { partReason = r; } }), null);
+  assert.equal(partReason, 'missing-stock');
 
   // If the 18 mm shelf stock is no longer offered, reapplying carcass thickness is rejected atomically.
   const no18Offered = offered.filter(item => item.id !== 'b:studio:oak-18');

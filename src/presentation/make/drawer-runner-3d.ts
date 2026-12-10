@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Fitting } from '../../domain/make/make-joints';
 import { RUNNER_ENTRY } from '../../domain/hardware/hardware-registry';
-import { BOTTOM_GROOVE, BOTTOM_THICKNESS } from '../../domain/make/drawer-box';
+import { BOTTOM_GROOVE } from '../../domain/make/drawer-box';
+import { BOTTOM_THICKNESS } from '../../domain/make/drawer-bottom';
 
 /** Where the box takes the drawer rail, as drawer-box.ts drills it: the rear hook's hole this far up the back, the front
  * pin's hole through the bottom this far inside the box side and behind the front's inner face. Centimetres. */

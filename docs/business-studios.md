@@ -249,6 +249,7 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   preserved (alongside per-part overrides) when carcass thickness is reapplied. Carcass stock swaps keep `frontDecorId` and
   `backingDecorId` unchanged (unlinking `linkedDecors` when carcass and front SKUs differ); changing a material on a piece
   with saved thicknesses validates every affected board role together (`applyBoardMaterial`).
+  A design also saves its drawers' 6 mm bottom stock with the backing (`materials.drawerBottomDecorId`, written only by `withBacking`) and a part's stock when its role becomes stock-backed (B72); designs saved before keep the read-time pick (`legacyDrawerBottomStock`, `legacyPartStock`).
 - **Board thickness across every layer (B09).** All non-planner readers across core domain geometry, shapes, doors,
   kitchen modules, engine structure checks, technical drawings (D1–D5, cutting list, appliance setout, elevations),
   Studio ceiling fit, Sketch (including `SketchDrawing.boardThickness` and zero-drift horizontal-divider datum helpers

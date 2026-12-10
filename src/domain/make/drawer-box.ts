@@ -6,6 +6,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { stockAt } from '../materials/material-stocks';
 import { backFaceOf } from '../wardrobe/carcass';
 import { drawerBoxWallStock } from './board-values';
+import { BOTTOM_THICKNESS } from './drawer-bottom';
 import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
@@ -29,8 +30,6 @@ import { thinAxis, type Vec3 } from './make-measures';
 
 /** The bottom's groove: its lower edge this far above the lower edge of the box boards, this deep into each. */
 export const BOTTOM_GROOVE = { fromEdge: 1.2, depth: .8 } as const;
-/** The bottom: a 6 mm board captured in the groove. */
-export const BOTTOM_THICKNESS = .6;
 /** The bottom is cut this much short of each groove's floor, so it slides in and is centred with an equal gap each end. */
 export const BOTTOM_PLAY = .1;
 /** The groove is cut this wide for the 6 mm bottom, so it slides in without forcing (a 6.5 mm cutter). */
@@ -111,8 +110,9 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
     const alike = drawers.filter(o => o.key === d.key), lift = Math.max(...alike.map(o => o.lift));
     const tall = Math.min(25, d.f.y1 - d.f.y0 - topDrop, ...alike.map(o => o.room - lift - bottomGap));
     const { f, x0, x1, applied, face, zb, sideFront, stock: T, decor } = d, ys = f.y0 + lift;
-    // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one.
-    const bottomDecor = m.backingDecorId ? stockAt(m.backingDecorId, Math.round(BOTTOM_THICKNESS * 10), 'backing')?.id ?? m.backingDecorId : decor;
+    // The bottom stays 6 mm (B30): cut from the backing board's own 6 mm stock where it is made in one, saved with the
+    // backing (`withBacking`, B72); a design saved before has it picked as it is read.
+    const bottomDecor = m.drawerBottomDecorId ?? (m.backingDecorId ? legacyDrawerBottomStock(m.backingDecorId) : decor);
     // The groove for the bottom must be in the front: an inner front reaching too little below it gets a box front.
     if (x1 - x0 < 4 * T || sideFront - zb < 10 || tall < MIN_TALL) continue;
     const g = BOTTOM_GROOVE, yb = ys + g.fromEdge, into = g.depth - BOTTOM_PLAY;
@@ -123,6 +123,13 @@ export function drawerBoxes(piece: PlacedPiece, boards: readonly Board[]): Mount
       part('Box bottom', 'drawer-bottom', x0 + T - into, x1 - T + into, yb, yb + BOTTOM_THICKNESS, zb + T - into, sideFront + into, 0, '—', bottomDecor));
   }
   return out;
+}
+
+/** Designs saved before B72: their drawer bottom's stock is not saved, so it is picked as the design is read, the backing
+ * family's first 6 mm stock among every known item (retired ones included, in catalog order), else the backing itself.
+ * A stock a business adds or retires can move it; a design saved since keeps `drawerBottomDecorId`. */
+export function legacyDrawerBottomStock(backing: string): string {
+  return stockAt(backing, Math.round(BOTTOM_THICKNESS * 10), 'backing')?.id ?? backing;
 }
 
 const overlaps = (a: Board, b: Board, axes: readonly (0 | 1 | 2)[]) => axes.every(k => {

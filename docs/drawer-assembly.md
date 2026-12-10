@@ -11,7 +11,7 @@ construction lives in `src/domain/make/drawer-box.ts`; the runners and locks in 
 | Front | A wardrobe drawer's own front (its inner front) is the box front. A kitchen drawer, whose front is applied over the carcass, gets a box front of its own behind it. |
 | Sides | Two 18 mm sides between the front and the back. A side has the bottom's groove at its lower edge and its cams on its inner face, so there is a left and a right side. |
 | Back | 18 mm, as wide as the box, against the ends of the sides. |
-| Bottom | 6 mm, captured in a groove 12 mm up from the lower edge, 6.5 mm wide (`GROOVE_WIDTH`) and 8 mm deep in the front, both sides and the back, cut 1 mm short of each groove's floor (`BOTTOM_PLAY`) so it slides in and is centred with an equal gap each end. Never nailed. |
+| Bottom | 6 mm, captured in a groove 12 mm up from the lower edge, 6.5 mm wide (`GROOVE_WIDTH`) and 8 mm deep in the front, both sides and the back, cut 1 mm short of each groove's floor (`BOTTOM_PLAY`) so it slides in and is centred with an equal gap each end. Never nailed. Cut from the backing board's 6 mm stock (the backing itself where its family has none), saved with the backing when it is chosen (`materials.drawerBottomDecorId`, `withBacking` in `make/backing-stock.ts`), so a stock a business adds or retires later never moves it; a design saved before has it picked as it is read (`legacyDrawerBottomStock`). Without a backing, from the drawer box's board. |
 
 The box stands 12.5 mm clear of each upright (the runner's room) and 15 mm above the board under it (the runner's foot),
 and is as deep as its runner, from the front's face to the back's rear face.

@@ -2,10 +2,11 @@ import { offeredItem, offeredItems, type ItemOffer } from '../../domain/catalog/
 import { materialItemIds, paletteMaterials } from '../../domain/catalog/material-items';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
+import { withBacking } from '../../domain/make/backing-stock';
 import { hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
 import {
   assertDecorZone, defaultMaterials, resolveMaterials, withHandleFinish, withAccessoryFinish, withHandle,
-  type HandleFinish, type AccessoryFinish,
+  type ConfiguredMaterialsState, type HandleFinish, type AccessoryFinish,
 } from '../../domain/materials/configured-materials';
 import { getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { designerPalettes } from '../../domain/materials/designer-palettes';
@@ -104,6 +105,9 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
             ] : []),
         ];
         const offered = offeredMaterials();
+        /** The palette's backing, with its drawer bottom stock among the offered materials (B72). */
+        const backed = (materials: ConfiguredMaterialsState, backingId: string | undefined) => backingId
+            ? withBacking(materials, offered.find(item => item.id === backingId) ?? getDecor(backingId), offered) : materials;
         if (isStockBacked(design)) {
             let candidate: EditorState = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
             for (const [zone, decorId] of zoneEntries) {
@@ -113,18 +117,17 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
                 candidate = result.value;
             }
             const resolved = candidate.materials!;
-            const nextMaterials = {
+            const nextMaterials = backed({
                 ...combined,
                 carcassDecorId: resolved.carcassDecorId,
                 frontDecorId: resolved.frontDecorId,
                 ...(resolved.shelfDecorId ? { shelfDecorId: resolved.shelfDecorId } : {}),
                 ...(combined.drawerDecorId || hasStockBackedRole(design, 'drawer')
                     ? { drawerDecorId: resolved.drawerDecorId } : {}),
-                ...(combined.backingDecorId ? { backingDecorId: resolved.backingDecorId } : {}),
                 ...(combined.worktopDecorId ? { worktopDecorId: resolved.worktopDecorId } : {}),
                 ...(combined.backsplashDecorId ? { backsplashDecorId: resolved.backsplashDecorId } : {}),
                 linkedDecors: !!combined.linkedDecors && resolved.carcassDecorId === resolved.frontDecorId,
-            };
+            }, combined.backingDecorId ? resolved.backingDecorId : undefined);
             run(() => {
                 const target = getDesign();
                 target.materials = nextMaterials;
@@ -140,7 +143,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
         }
         run(() => {
             const target = getDesign();
-            target.materials = combined;
+            target.materials = backed(combined, combined.backingDecorId);
             // A palette dresses the doors a piece has; it never hangs doors where the person put none.
             if (target.product !== 'kitchen' && target.doors !== 'none') target.doors = getDecor(target.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
             target.open = false;
