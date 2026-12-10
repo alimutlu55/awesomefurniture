@@ -9,6 +9,9 @@ import { checkCollections, renameCollections, resolveCollections } from './colle
 import { checkParameters, resolveParameters, type ParameterChoices } from './parameters-section';
 import { checkFeatures, resolveFeatures, type FeatureChoices } from '../features/features-section';
 import { FEATURES, type Feature } from '../features/feature-registry';
+import { METHODS } from '../construction/methods';
+import type { MethodRegistry } from '../construction/method-registry';
+import { checkMethods, resolveMethods, type MethodChoices } from '../construction/methods-section';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import { isProfileRecord, objectProblem, unexpectedKeys } from './profile-shape';
 import { resolveAssetRef } from './resolve-asset';
@@ -18,12 +21,13 @@ export interface ProfileRegistries {
   readonly collections?: readonly AnyCollection[];
   readonly kinds?: readonly FurnitureModule[];
   readonly features?: readonly Feature[];
+  readonly methods?: MethodRegistry;
 }
 
 export function profileRegistries({
-  parameters = PARAMETERS, collections = COLLECTIONS, kinds = FURNITURE, features = FEATURES,
+  parameters = PARAMETERS, collections = COLLECTIONS, kinds = FURNITURE, features = FEATURES, methods = METHODS,
 }: ProfileRegistries = {}): Required<ProfileRegistries> {
-  return { parameters, collections, kinds, features };
+  return { parameters, collections, kinds, features, methods };
 }
 
 export interface ProfileSectionContext {
@@ -116,8 +120,14 @@ const featuresSection = defineProfileSection({
   resolve: resolveFeatures,
 });
 
+const methodsSection = defineProfileSection({
+  key: 'methods', label: 'Construction methods',
+  check: (choice: MethodChoices, context) => checkMethods(choice, context),
+  resolve: resolveMethods,
+});
+
 export const { PROFILE_SECTIONS, profileSection } = profileSectionRegistry([
-  studioSection, parametersSection, collectionsSection, featuresSection,
+  studioSection, parametersSection, collectionsSection, featuresSection, methodsSection,
 ]);
 export type ProfileSectionKey = typeof PROFILE_SECTIONS[number]['key'];
 

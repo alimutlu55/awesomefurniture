@@ -4,6 +4,8 @@ import type { StudioSettings } from './business-profile';
 import { parameterLimits, type ParameterLimits } from './parameter-limits-port';
 import type { ResolvedParameters } from './parameters-section';
 import type { StampCatalog } from './stamp-defaults';
+import type { Method } from '../construction/method-registry';
+import type { ResolvedMethods } from '../construction/methods-section';
 
 /**
  * Read-only view of a resolved catalog's offered items, built in `src/app` from `activeCatalog()` and passed into
@@ -19,12 +21,17 @@ export interface CatalogPort {
   readonly limits: ParameterLimits;
   /** What the stamp reads of the catalog (its parameters and collections): a new piece is stamped with it (B78). */
   readonly stamp: StampCatalog;
+  /** The methods the business offers in a method family, in registry order (B26). */
+  offeredMethods(family: string): readonly Method[];
+  /** The method a new piece of `kind` gets in `family` under this business, if the family applies to the kind. */
+  defaultMethod(family: string, kind: string): string | undefined;
 }
 
 export interface CatalogForPort {
   readonly collections: ResolvedCollections<CollectionKey>;
   readonly parameters: ResolvedParameters;
   readonly studio?: StudioSettings | undefined;
+  readonly methods: ResolvedMethods;
 }
 
 export function catalogPort(catalog: CatalogForPort): CatalogPort {
@@ -34,6 +41,8 @@ export function catalogPort(catalog: CatalogForPort): CatalogPort {
   return Object.freeze({
     limits: parameterLimits(catalog),
     stamp,
+    offeredMethods: (family: string) => catalog.methods.offered(family),
+    defaultMethod: (family: string, kind: string) => catalog.methods.defaultFor(family, kind),
     offered(collection: string) {
       return collections.get(collection).offered;
     },

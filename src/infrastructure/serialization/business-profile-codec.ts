@@ -72,6 +72,13 @@ function featureChoiceSchema() {
   });
 }
 
+function methodChoiceSchema() {
+  return z.strictObject({
+    allow: z.array(z.string()).optional(),
+    defaults: z.record(z.string(), z.string()).optional(),
+  });
+}
+
 type CheckChoice = (choice: unknown) => readonly FieldProblem[];
 
 type SectionSchema = z.ZodType | { readonly checkedEntries: z.ZodType };
@@ -101,6 +108,8 @@ export const PROFILE_SECTION_SCHEMAS = {
         .superRefine((choice, context) => checkEntry(collection.key, choice, check, context))),
   }),
   features: ({ features }) => optionalObject(features, feature => feature.key, () => featureChoiceSchema()),
+  // Family and method keys are the registry's, checked by checkMethods: never an enum here.
+  methods: ({ methods }) => optionalObject(methods.families, family => family.key, () => methodChoiceSchema()),
 } satisfies SectionSchemas<ProfileSectionKey>;
 
 type ProfileSchema<Profile> = z.ZodType<Profile> & Pick<z.ZodObject, 'shape'>;
