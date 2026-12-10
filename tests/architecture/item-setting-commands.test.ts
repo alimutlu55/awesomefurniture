@@ -1,0 +1,140 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createEditorModel } from '../../src/application/projects/editor-model';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { catalogPort, defaultCatalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
+import { designerPalettes } from '../../src/domain/materials/designer-palettes';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+
+/**
+ * B68: every command that sets an item id keeps to `offeredItem`. Each one in the table is called with an id the
+ * business knows but does not offer (it returns false, says "… is not offered here." and leaves the design as it was),
+ * then with one it offers (taken). A guard fails when a command whose name says it sets an item is not in the table.
+ */
+const profileOf = (name: string): BusinessProfile =>
+  deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${name}.json`, import.meta.url), 'utf8'));
+const portOf = (business: string, profile: BusinessProfile): CatalogPort => {
+  const resolved = resolveCatalog(profile, { business, assets: `/businesses/${business}/` });
+  if (resolved.ok === false) throw new Error(resolved.problems.map(p => `${p.path}: ${p.message}`).join(', '));
+  return catalogPort(resolved.catalog);
+};
+/** Minimal, which narrows styles, handles, handle finishes and materials, narrowed further to two overlays and one
+ * accessory finish so that every collection a command sets has an item that is known and not offered. */
+const minimal = (() => {
+  const profile = structuredClone(profileOf('minimal')) as BusinessProfile & { collections: Record<string, unknown> };
+  profile.collections['front-overlays'] = { allow: ['full', 'inset'] };
+  profile.collections['accessory-finishes'] = { allow: ['anodized_champagne', 'brushed_steel'] };
+  return portOf('minimal', profile);
+})();
+
+interface World {
+  readonly state: EditorState;
+  readonly scene: EditorScene;
+  readonly design: ReturnType<typeof createDesignCommands>;
+  readonly sceneCommands: ReturnType<typeof createSceneCommands>;
+  readonly said: string[];
+}
+/** A hinged 2-bay wardrobe with a drawer in its first bay, its design and scene commands over `items`. */
+function world(items: CatalogPort): World {
+  const model = createEditorModel(), said: string[] = [];
+  const state = model.activeCabinet().state;
+  Object.assign(state, { doors: 'hinged', n: 2 });
+  state.secs[0] = [{ k: 'drawer', h: 22 }] as never;
+  const report = (message: string) => { said.push(message); };
+  return {
+    state, scene: model.scene, said,
+    design: createDesignCommands(() => model.activeCabinet().state, { report }, { items }),
+    sceneCommands: createSceneCommands(() => model.scene, { report, catalog: items }),
+  };
+}
+
+type Call = (w: World) => unknown;
+interface Row {
+  /** The command's name as the design or scene commands give it. */
+  readonly name: string;
+  readonly setup?: Call;
+  /** Called with an id the business knows and does not offer. */
+  readonly refused: Call;
+  /** Called with an id it offers. */
+  readonly taken: Call;
+  /** Where `taken` is tried: minimal, or the platform where minimal offers nothing the command could take. */
+  readonly takenOn?: 'platform';
+}
+const sliding = (w: World) => { assert.ok(w.design.setSlidingDoors({}), 'sliding doors go on'); };
+const panels = (w: World) => {
+  assert.ok(w.design.setSlidingDoors({ build: 'aluminium' } as never), 'an aluminium frame goes on');
+  assert.ok(w.design.setSlidingPanels(0, 'two'), 'its first leaf is split');
+};
+const cabinet = (w: World) => w.scene.wardrobes[0]!;
+
+/** Every command that sets an item id. A new one joins this table, and with it the check. */
+const TABLE: readonly Row[] = [
+  { name: 'setFrontStyle', refused: w => w.design.setFrontStyle('slab'), taken: w => w.design.setFrontStyle('shaker') },
+  { name: 'setFrontOverlay', setup: w => w.design.setFrontStyle('shaker'), refused: w => w.design.setFrontOverlay('half'), taken: w => w.design.setFrontOverlay('inset') },
+  { name: 'setLeafStyle', refused: w => w.design.setLeafStyle('0.0.0', 'slab'), taken: w => w.design.setLeafStyle('0.0.0', 'shaker') },
+  { name: 'setLeafHandle', refused: w => w.design.setLeafHandle('0.0.0', { kind: 'bar' }), taken: w => w.design.setLeafHandle('0.0.0', { kind: 'knob' }) },
+  { name: 'setLeafHandle (finish)', refused: w => w.design.setLeafHandle('0.0.0', { finish: 'brushed_brass' }), taken: w => w.design.setLeafHandle('0.0.0', { finish: 'matte_black' }) },
+  { name: 'setLeafDecor', refused: w => w.design.setLeafDecor('0.0.0', 'egger-h3170-st12'), taken: w => w.design.setLeafDecor('0.0.0', 'kronospan-k7166-bs') },
+  { name: 'setDecor', refused: w => w.design.setDecor('fronts', 'egger-h3170-st12'), taken: w => w.design.setDecor('fronts', 'kronospan-k7166-bs') },
+  { name: 'setOwnDecor', refused: w => w.design.setOwnDecor('fronts', 'egger-h3170-st12'), taken: w => w.design.setOwnDecor('fronts', 'kronospan-k7166-bs') },
+  { name: 'applyDesignerPalette', refused: w => w.design.applyDesignerPalette(designerPalettes[0]!.id), taken: w => w.design.applyDesignerPalette(designerPalettes[0]!.id), takenOn: 'platform' },
+  { name: 'setFinish', refused: w => w.design.setFinish('White'), taken: w => w.design.setFinish('White'), takenOn: 'platform' },
+  { name: 'setHandle', refused: w => w.design.setHandle('bar'), taken: w => w.design.setHandle('knob') },
+  { name: 'setHandleFinish', refused: w => w.design.setHandleFinish('brushed_brass'), taken: w => w.design.setHandleFinish('matte_black') },
+  { name: 'setAccessoryFinish', refused: w => w.design.setAccessoryFinish('matte_black'), taken: w => w.design.setAccessoryFinish('brushed_steel') },
+  { name: 'setSlidingLeafDecor', setup: sliding, refused: w => w.design.setSlidingLeafDecor(0, 'egger-h3170-st12'), taken: w => w.design.setSlidingLeafDecor(0, 'kronospan-k7166-bs') },
+  { name: 'setSlidingPanelDecor', setup: panels, refused: w => w.design.setSlidingPanelDecor(0, 0, 'egger-h3170-st12'), taken: w => w.design.setSlidingPanelDecor(0, 0, 'kronospan-k7166-bs') },
+  { name: 'editItem (decor)', refused: w => w.design.editItem(0, 0, { decor: 'egger-h3170-st12' }), taken: w => w.design.editItem(0, 0, { decor: 'kronospan-k7166-bs' }) },
+  { name: 'setCabinetFinish', refused: w => w.sceneCommands.setCabinetFinish(cabinet(w), 'fronts', 'egger-h3170-st12'), taken: w => w.sceneCommands.setCabinetFinish(cabinet(w), 'fronts', 'kronospan-k7166-bs') },
+  { name: 'setAllHandleFinish', refused: w => w.sceneCommands.setAllHandleFinish('brushed_brass'), taken: w => w.sceneCommands.setAllHandleFinish('matte_black') },
+  { name: 'setAllHandles', refused: w => w.sceneCommands.setAllHandles('bar'), taken: w => w.sceneCommands.setAllHandles('knob') },
+  { name: 'paintAllDecor', refused: w => w.sceneCommands.paintAllDecor('fronts', 'egger-h3170-st12'), taken: w => w.sceneCommands.paintAllDecor('fronts', 'kronospan-k7166-bs') },
+  { name: 'paintEveryPiece', refused: w => w.sceneCommands.paintEveryPiece({ kind: 'handleFinish', finish: 'brushed_brass' }), taken: w => w.sceneCommands.paintEveryPiece({ kind: 'handleFinish', finish: 'matte_black' }) },
+  { name: 'setAllAccessoryFinish', refused: w => w.sceneCommands.setAllAccessoryFinish('matte_black'), taken: w => w.sceneCommands.setAllAccessoryFinish('brushed_steel') },
+];
+
+const look = (w: World) => JSON.stringify(w.scene);
+
+for (const row of TABLE) {
+  test(`${row.name} refuses an id minimal knows and does not offer, and takes one it offers`, () => {
+    const w = world(minimal);
+    row.setup?.(w);
+    const before = look(w), heard = w.said.length;
+    assert.ok(!row.refused(w), `${row.name}: a known id that is not offered was taken`);
+    assert.equal(look(w), before, `${row.name}: the design changed on a refusal`);
+    assert.ok(w.said.slice(heard).some(m => / is not offered here\.$/.test(m)), `${row.name}: no "… is not offered here." was said (${w.said.slice(heard).join(' | ')})`);
+    const t = world(row.takenOn === 'platform' ? defaultCatalogPort() : minimal);
+    row.setup?.(t);
+    const was = look(t);
+    assert.ok(row.taken(t), `${row.name}: an offered id was refused (${t.said.join(' | ')})`);
+    assert.notEqual(look(t), was, `${row.name}: an offered id changed nothing`);
+  });
+}
+
+const SETS_AN_ITEM = /^set.*(Decor|Style|Overlay|Handle|Finish)$|^applyDesignerPalette$/;
+test('every design and scene command whose name says it sets an item is in the table', () => {
+  const w = world(defaultCatalogPort()), named = new Set(TABLE.map(row => row.name));
+  const missing = [...Object.keys(w.design), ...Object.keys(w.sceneCommands)].filter(name => SETS_AN_ITEM.test(name) && !named.has(name));
+  assert.deepEqual(missing, [], `item-setting commands missing from the walk: ${missing.join(', ')}`);
+});
+
+test('clearing a choice (null) is never refused', () => {
+  const w = world(minimal);
+  assert.ok(w.design.setLeafDecor('0.0.0', null));
+  assert.ok(w.design.setLeafStyle('0.0.0', null));
+  assert.ok(w.design.setLeafHandle('0.0.0', null));
+});
+
+test('joinery: a retired material is refused the same way; its own and offered ones are taken', () => {
+  const w = world(portOf('joinery', profileOf('joinery'))), before = look(w);
+  assert.equal(w.design.setLeafDecor('0.0.0', 'kronospan-5981-bs'), false);
+  assert.equal(look(w), before);
+  assert.match(w.said.at(-1) ?? '', / is not offered here\.$/);
+  assert.ok(w.design.setLeafDecor('0.0.0', 'egger-h3170-st12'));
+  assert.ok(w.design.setLeafHandle('0.0.0', { kind: 'b:joinery:oak-bar' as never }));
+});
