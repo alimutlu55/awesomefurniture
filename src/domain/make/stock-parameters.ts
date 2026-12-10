@@ -11,20 +11,20 @@ import { PLATFORM_SHEET, type StockSheetSize } from './stock-sheet';
  * sets them (B42's admin) and new pieces are stamped with them. A piece that saves none reads the platform sheet.
  */
 const STOCK_FIELDS = [
-  ['stockLength', 'stockLengthMm', 'length', 'Stock sheet length'],
-  ['stockWidth', 'stockWidthMm', 'width', 'Stock sheet width'],
-  ['sawKerf', 'sawKerfMm', 'kerf', 'Saw kerf'],
-  ['stockTrim', 'stockTrimMm', 'trim', 'Sheet trim (each edge)'],
-] as const satisfies readonly (readonly [string, keyof typeof STOCK_CONSTRUCTION_MM, keyof StockSheetSize, string])[];
+  ['stockLength', 'stockLengthMm', 'length', 'Stock sheet length', 'The length of the sheet the boards are cut from, along its grain.'],
+  ['stockWidth', 'stockWidthMm', 'width', 'Stock sheet width', 'The width of the sheet the boards are cut from.'],
+  ['sawKerf', 'sawKerfMm', 'kerf', 'Saw kerf', 'The width the saw blade takes out between two parts.'],
+  ['stockTrim', 'stockTrimMm', 'trim', 'Sheet trim (each edge)', 'How much is trimmed off each edge of the sheet before the parts are cut.'],
+] as const satisfies readonly (readonly [string, keyof typeof STOCK_CONSTRUCTION_MM, keyof StockSheetSize, string, string])[];
 
 const stockParameter = <const Key extends typeof STOCK_FIELDS[number][0]>(
-  key: Key, field: keyof typeof STOCK_CONSTRUCTION_MM, axis: keyof StockSheetSize, label: string,
+  key: Key, field: keyof typeof STOCK_CONSTRUCTION_MM, axis: keyof StockSheetSize, label: string, help: string,
 ) => defineParameter({
-  key, unit: 'mm', platform: STOCK_CONSTRUCTION_MM[field], levels: ['business', 'piece'], group: 'stockSheet', label, field: false,
+  key, unit: 'mm', platform: STOCK_CONSTRUCTION_MM[field], levels: ['business', 'piece'], group: 'stockSheet', label, help, field: false,
   saved: savedField(field, hasSheetParts),
   fallback: () => PLATFORM_SHEET[axis],
   assign: saveField(field, hasSheetParts),
   appliesTo: hasSheetParts,
 });
 
-export const STOCK_PARAMETERS = STOCK_FIELDS.map(([key, field, axis, label]) => stockParameter(key, field, axis, label));
+export const STOCK_PARAMETERS = STOCK_FIELDS.map(([key, field, axis, label, help]) => stockParameter(key, field, axis, label, help));

@@ -1,5 +1,5 @@
 import type { ParameterAssignRejectReason } from '../construction/parameter-types';
-import { PARAMETERS, type ParameterKey } from '../construction/parameters';
+import type { ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
 import { CARCASS_THICKNESS } from '../make/board-parameters';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
@@ -149,10 +149,11 @@ function applyDefaults(initial: EditorDesign, catalog: Catalog, own: OwnStarting
 
   let carcassParamApplied = false;
   let drawerParamApplied = false;
-  for (const entry of PARAMETERS) {
-    const { key, assign } = entry;
+  // The catalog's own registry, in registry order: the platform's PARAMETERS, or a test's registry with its own entries.
+  for (const setting of catalog.parameters.list) {
+    const { key, parameter: entry } = setting, { assign } = entry;
     if (rejectedCarcass && key === 'carcassThickness') continue;
-    const setting = catalog.parameters.get(key), value = Object.hasOwn(own, key) ? own[key] : setting.defaultFor(kind);
+    const value = Object.hasOwn(own, key) ? own[key] : setting.defaultFor(kind);
     if (value === undefined || !assign || !entry.appliesTo(design)) continue;
     const { min, max } = setting.rangeFor(design);
     if (value < min || value > max) {

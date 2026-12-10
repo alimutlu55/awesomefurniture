@@ -39,6 +39,7 @@ const plinthHeights = (d: ParameterDesign): readonly [number, number] => d.produ
 
 export const PLINTH_HEIGHT = defineParameter({
   key: 'plinthHeight', unit: 'cm', levels: ['business', 'piece'], group: 'base', label: 'Plinth height', belowMin: 'raise',
+  help: 'How tall the plinth under a floor-standing piece is, from the floor to the underside of the carcass.',
   /** 0 is no plinth (legs or a wall unit); kitchen plinths are 10–15 cm, adjustable legs reach 30 cm. */
   platform: { min: 0, max: 30, step: CM },
   saved: savedPlinthHeight,
@@ -66,6 +67,7 @@ export const PLINTH_HEIGHT = defineParameter({
 
 export const PLINTH_SETBACK = defineParameter({
   key: 'plinthSetback', unit: 'cm', levels: ['business', 'piece'], group: 'base', label: 'Plinth setback', belowMin: 'raise', field: false,
+  help: 'How far the plinth\'s front board stands back from the front of the unit.',
   /** 0 is a plinth flush with the fronts; 15 cm is a deep toe-kick. Never past half the unit's depth. */
   platform: { min: 0, max: 15, step: CM },
   saved: savedPlinthSetback,
@@ -77,6 +79,7 @@ export const PLINTH_SETBACK = defineParameter({
 
 export const CORNER_STRIP = defineParameter({
   key: 'cornerStrip', unit: 'cm', levels: ['business', 'piece'], group: 'kitchenUnits', label: 'Corner allowance', belowMin: 'raise', zeroMeansUnset: true,
+  help: 'The extra width left at a kitchen corner so the doors and drawers of both runs open past each other.',
   /** The corner allowance: at least a millimetre of strip, at most a 30 cm blind corner. A saved 0 is "not set". */
   platform: { min: .1, max: 30, step: CM },
   assign: (design, cornerStrip) => ({ ...design, cornerStrip }),
@@ -90,6 +93,7 @@ const END_PANEL = { min: 0, max: 10, step: CM } as const;
 
 export const LEFT_PANEL_THICKNESS = defineParameter({
   key: 'leftPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Left panel', belowMin: 'raise', platform: END_PANEL,
+  help: 'How thick the end panel on the unit\'s left side is; 0 means no panel.',
   saved: d => d.leftPanelThickness,
   fallback: d => sidePanelThickness({ ...d, leftPanelThickness: undefined }, -1),
   appliesTo: isKitchenCarcass,
@@ -97,6 +101,7 @@ export const LEFT_PANEL_THICKNESS = defineParameter({
 
 export const RIGHT_PANEL_THICKNESS = defineParameter({
   key: 'rightPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Right panel', belowMin: 'raise', platform: END_PANEL,
+  help: 'How thick the end panel on the unit\'s right side is; 0 means no panel.',
   saved: d => d.rightPanelThickness,
   fallback: d => sidePanelThickness({ ...d, rightPanelThickness: undefined }, 1),
   appliesTo: isKitchenCarcass,
@@ -105,6 +110,7 @@ export const RIGHT_PANEL_THICKNESS = defineParameter({
 /** The older "both sides" panel: still saved, loaded and accepted by the command, but the Size panel has no field for it. */
 export const END_PANEL_THICKNESS = defineParameter({
   key: 'endPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'End panels', belowMin: 'raise', platform: END_PANEL, field: false,
+  help: 'The older setting for the end panels on both sides of a unit at once; 0 means none.',
   saved: d => d.endPanelThickness,
   fallback: d => endPanelThickness({ ...d, endPanelThickness: undefined }),
   appliesTo: isKitchenCarcass,
@@ -125,6 +131,7 @@ const savedEndPanelMm = savedField('endPanelThicknessMm', isKitchenCarcass);
  * default of "no panel" means nothing. */
 export const END_PANEL_DEFAULT_THICKNESS = defineParameter({
   key: 'endPanelDefaultThickness', unit: 'mm', platform: KITCHEN_CONSTRUCTION_MM.endPanelThicknessMm, levels: ['business', 'piece'],
+  help: 'How thick an end panel is when it is added to a kitchen unit without a thickness of its own.',
   group: 'kitchenUnits', label: 'End panel thickness', field: false,
   /** An end panel is cut from the carcass board: it falls back to the carcass's stock. */
   stock: 'carcass',
@@ -143,7 +150,7 @@ const hasThickFronts = (d: ParameterDesign) => hasFronts(d, { legacy: false });
  * stock-backed. The hinges narrow it (`boards`): a door at least as thick as the thick-door hinge takes hangs on it. */
 export const FRONT_THICKNESS = defineParameter({
   key: 'frontThickness', unit: 'cm', levels: ['business', 'piece'], group: 'fronts', label: 'Front thickness', belowMin: 'raise',
-  help: 'Doors, drawer fronts and flaps. Glass keeps its own thickness.',
+  help: 'How thick doors, drawer fronts and flaps are; glass keeps its own thickness.',
   /** The thinnest front is 4 mm glass; 5 cm is a framed or solid-wood door. */
   platform: FRONT_THICKNESS_CM,
   boards: ['front', 'door'], stock: 'front',
@@ -172,6 +179,7 @@ export const FRONT_THICKNESS = defineParameter({
 
 export const WORKTOP_THICKNESS = defineParameter({
   key: 'worktopThickness', unit: 'cm', levels: ['business', 'piece'], group: 'worktop', label: 'Worktop thickness', belowMin: 'raise',
+  help: 'How thick the worktop over the base units is.',
   /** The thinnest worktop is 10 mm compact laminate; 15 cm is a mitred stone apron. */
   platform: { min: 1, max: 15, step: CM },
   assign: (design, worktopThickness) => ({ ...design, worktopThickness }),
@@ -184,6 +192,7 @@ export const WORKTOP_THICKNESS = defineParameter({
  * it). No editor field: a business sets it (B42's admin) and new units are stamped with it. */
 export const WORKTOP_OVERHANG = defineParameter({
   key: 'worktopOverhang', unit: 'mm', platform: KITCHEN_CONSTRUCTION_MM.worktopOverhangMm, levels: ['business', 'piece'],
+  help: 'How far the worktop stands out past the front of the carcass.',
   group: 'worktop', label: 'Worktop overhang', field: false,
   saved: savedField('worktopOverhangMm', hasWorktop),
   fallback: () => WORKTOP.overhang * 10,
@@ -193,6 +202,7 @@ export const WORKTOP_OVERHANG = defineParameter({
 
 export const VENTILATION_WIDTH = defineParameter({
   key: 'ventilationWidth', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Vent grille width', belowMin: 'raise',
+  help: 'How wide the vent grille in a fridge unit\'s plinth is; 0 means none.',
   /** A grille no wider than the unit. */
   platform: { min: 0, max: 150, step: CM },
   saved: d => d.ventilationWidth,
@@ -203,6 +213,7 @@ export const VENTILATION_WIDTH = defineParameter({
 
 export const VENTILATION_HEIGHT = defineParameter({
   key: 'ventilationHeight', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Vent grille height', belowMin: 'raise',
+  help: 'How tall the vent grille in a fridge unit\'s plinth is; 0 means none.',
   /** A grille no taller than the plinth it sits in. */
   platform: { min: 0, max: 30, step: CM },
   saved: d => d.ventilationHeight,
@@ -217,6 +228,7 @@ export const VENTILATION_HEIGHT = defineParameter({
  * The width's range is the grille entry's sizes (D5); the entry gives no height. */
 export const VENT_GRILLE_WIDTH = defineParameter({
   key: 'ventGrilleWidth', unit: 'mm', platform: VENT_GRILLE_WIDTH_MM, levels: ['business', 'piece'],
+  help: 'How wide a kitchen unit\'s vent grille is when someone switches it on.',
   group: 'kitchenUnits', label: 'Vent grille width when switched on', field: false,
   saved: savedField('ventGrilleWidthMm', isKitchenCarcass),
   fallback: () => VENT_GRILLE_WIDTH_MM.max,
@@ -226,6 +238,7 @@ export const VENT_GRILLE_WIDTH = defineParameter({
 
 export const VENT_GRILLE_HEIGHT = defineParameter({
   key: 'ventGrilleHeight', unit: 'mm', platform: KITCHEN_CONSTRUCTION_MM.ventGrilleHeightMm, levels: ['business', 'piece'],
+  help: 'How tall a kitchen unit\'s vent grille is when someone switches it on.',
   group: 'kitchenUnits', label: 'Vent grille height when switched on', field: false,
   saved: savedField('ventGrilleHeightMm', isKitchenCarcass),
   /** A 10 cm slot: a common plinth grille's height. */
@@ -236,6 +249,7 @@ export const VENT_GRILLE_HEIGHT = defineParameter({
 
 export const FRIDGE_SPLIT = defineParameter({
   key: 'fridgeSplit', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'Lower fridge door height', belowMin: 'raise',
+  help: 'How tall the lower door of a two-door fridge unit is; 0 means one door.',
   /** The lower fridge door: 0 is one door; never taller than the unit. */
   platform: { min: 0, max: 270, step: CM },
   saved: d => d.fridgeSplit,

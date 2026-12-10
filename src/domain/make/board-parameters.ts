@@ -64,6 +64,7 @@ function fitKitchenCarcassThickness(before: ParameterDesign, candidate: Paramete
 
 export const CARCASS_THICKNESS = defineParameter({
   key: 'carcassThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'carcass', label: 'Panel thickness',
+  help: 'How thick the board stock for the sides, top, base and partitions is.',
   boards: ['side', 'partition', 'top', 'base'], stock: 'carcass',
   saved: savedCarcassThicknessMm,
   fallback: carcassFallbackMm,
@@ -143,6 +144,7 @@ export const CARCASS_THICKNESS = defineParameter({
 /** A shelf or divider can set its own thickness (`thicknessMm`): a local override of this value, checked against the same range. */
 export const SHELF_THICKNESS = defineParameter({
   key: 'shelfThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece', 'part'], group: 'carcass', label: 'Shelf and divider thickness',
+  help: 'How thick the shelves and dividers inside the piece are, unless one is set on its own.',
   boards: ['shelf'], stock: 'shelf',
   saved: savedShelfThicknessMm,
   fallback: shelfFallbackMm,
@@ -183,6 +185,7 @@ export const SHELF_THICKNESS = defineParameter({
 
 export const DRAWER_THICKNESS = defineParameter({
   key: 'drawerThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece'], group: 'carcass', label: 'Drawer box thickness',
+  help: 'How thick the boards of the drawer boxes are.',
   boards: ['drawer-box'], stock: 'drawer',
   saved: savedDrawerThicknessMm,
   fallback: drawerFallbackMm,

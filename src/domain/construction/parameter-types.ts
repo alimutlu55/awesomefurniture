@@ -59,7 +59,8 @@ export interface ParameterDefinition<Key extends string = string> {
   /** How the value is shown. Default: `stock` for a stock thickness saved in whole millimetres, else `length` (a stock
    * thickness saved in centimetres, the kitchen front, is a length field today). */
   readonly measure?: ParameterMeasure;
-  readonly help?: string;
+  /** One plain sentence a workshop owner understands: what the value sets and where it shows on the piece. */
+  readonly help: string;
   /** The saved format raises an older value below the platform minimum to it ('raise'), or refuses the file ('reject', the default). */
   readonly belowMin?: 'reject' | 'raise';
   /** A saved 0 means "not set" and stays 0 when the format raises values below the minimum. */

@@ -1,4 +1,4 @@
-import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
+import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
 import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit, type KITCHEN_UNITS } from '../kitchen/kitchen-units';
 import { createInitialDesign } from '../wardrobe/default-design';
@@ -59,6 +59,7 @@ function startingSizeParameter<const Kind extends SizeKindKey, const Axis extend
   return defineParameter({
     key, unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: GROUP, field: false,
     label: `${kind.name}: default ${AXIS_LABEL[axis]}`,
+    help: `The ${AXIS_LABEL[axis]} a new ${nameInSentence(kind.name)} starts at.`,
     saved: () => undefined, fallback: () => fallback, assign, appliesTo,
   });
 }
@@ -68,6 +69,7 @@ function presetSizeParameter(preset: SizedPreset, kind: SizeKind, axis: PresetAx
   return defineParameter({
     key: presetSizeKey(preset, axis), unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: GROUP, field: false,
     readAtCreation: true, label: `${preset.name}: ${AXIS_LABEL[axis]}`,
+    help: `The ${AXIS_LABEL[axis]} of a ${nameInSentence(preset.name)} when it is added.`,
     saved: () => undefined, fallback: () => Math.round(own * 10), appliesTo: appliesToKind(kind),
   });
 }
@@ -79,6 +81,7 @@ function elevationParameter(kind: SizeKind) {
   return defineParameter({
     key: elevationKey(kind), unit: 'mm', platform: ELEVATION_PLATFORM, levels: ['business'], group: GROUP, field: false,
     readAtCreation: true, label: `${kind.name}: height above the floor`,
+    help: `How high above the floor a new ${nameInSentence(kind.name)} hangs, to its underside.`,
     saved: () => undefined, fallback: () => elevation, appliesTo: appliesToKind(kind),
   });
 }

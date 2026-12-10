@@ -19,6 +19,8 @@ export type {
 
 export function defineParameter<const Key extends string>(definition: ParameterDefinition<Key>): Parameter<Key> {
   const { min, max, step } = definition.platform;
+  if (!definition.label.trim()) throw new Error(`Parameter ${definition.key}: it needs a label`);
+  if (!definition.help.trim()) throw new Error(`Parameter ${definition.key}: it needs help, one plain sentence`);
   if (!(min < max) || !(step > 0)) throw new Error(`Parameter ${definition.key}: its platform range must run from a lower to a higher value`);
   if (definition.readAtCreation) checkReadAtCreation(definition);
   else if (definition.levels.includes('business') && !definition.assign) {
@@ -48,6 +50,9 @@ function checkReadAtCreation(definition: ParameterDefinition) {
   if (assign) throw new Error(`Parameter ${key}: a value read at creation is never assigned`);
   if (field !== false) throw new Error(`Parameter ${key}: a value read at creation has no editor field (field: false)`);
 }
+
+/** A registry name inside a sentence of help: "Base cabinet" → "base cabinet"; "TV unit" keeps its capitals. */
+export const nameInSentence = (name: string) => /^[A-Z][a-z]/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name;
 
 /** Lookups over a list of entries. `parameters.ts` binds the platform's list; a test binds its own. */
 export function parameterRegistry<const List extends readonly Parameter[]>(

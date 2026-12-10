@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
+import { defineParameter, parameterRegistry } from '../../src/domain/construction/parameter-registry';
+import { parameterGroup } from '../../src/domain/construction/parameter-groups';
+import { numberField } from '../../src/domain/construction/field-descriptors';
+import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
+import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
+import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
+import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+
+/** Every parameter is ready for a business to fill in and for the admin (B56, B42). */
+test('admin-ready · every parameter has a label, a unit, help, a known group and a measure', () => {
+  for (const p of PARAMETERS) {
+    assert.ok(p.label.trim(), `${p.key}: a label`);
+    assert.ok(p.unit === 'cm' || p.unit === 'mm', `${p.key}: a unit`);
+    assert.ok(parameterGroup(p.group), `${p.key}: a known group`);
+    assert.ok(p.measure === 'length' || p.measure === 'stock', `${p.key}: a measure`);
+    // One plain sentence: a capital, a full stop, no second sentence, no markup.
+    assert.match(p.help, /^[A-Z0-9][^<>]*\.$/, `${p.key}: help is one sentence ("${p.help}")`);
+    assert.ok(!/\.\s/.test(p.help), `${p.key}: help is one sentence ("${p.help}")`);
+    assert.notEqual(p.help.replace(/\.$/, ''), p.label, `${p.key}: help says more than the label`);
+  }
+});
+
+test('admin-ready · generated parameters take their help from their generator', () => {
+  assert.equal(parameter('drawerMinHeight').help, 'The lowest a drawer may be made on this business\'s pieces.');
+  assert.equal(parameter('baseUnitMaxWidth').help, 'The widest a base cabinet may be made on this business\'s pieces.');
+  assert.equal(parameter('tvUnitPieceMinDepth').help, 'The shallowest a TV unit may be made on this business\'s pieces.');
+  assert.equal(parameter('wardrobeDefaultHeight').help, 'The height a new wardrobe starts at.');
+  assert.equal(parameter('upperUnitElevation').help, 'How high above the floor a new wall cabinet hangs, to its underside.');
+});
+
+test('admin-ready · an entry without a label or help is refused when it is declared', () => {
+  const plain = { ...parameter('railDrop') };
+  assert.throws(() => defineParameter({ ...plain, label: ' ' }), /needs a label/);
+  assert.throws(() => defineParameter({ ...plain, help: '' }), /needs help/);
+});
+
+/** A test-only parameter, declared once, reaches every consumer with no other code. */
+type WithGap = EditorDesign & { wallGapMm?: number };
+const wallGap = defineParameter({
+  key: 'wallGap', unit: 'mm', platform: { min: 2, max: 10, step: 1 }, levels: ['business', 'piece'], group: 'backs',
+  label: 'Gap to the wall', help: 'How far the piece stands from the wall behind it.',
+  saved: d => (d as WithGap).wallGapMm,
+  fallback: () => 4,
+  assign: (d, wallGapMm) => ({ ...d, wallGapMm }) as WithGap,
+  appliesTo: d => d.product !== 'kitchen',
+});
+const registry = parameterRegistry([...PARAMETERS, wallGap] as const);
+
+test('a test-only parameter · the registry, its field and its group', () => {
+  assert.equal(registry.parameter('wallGap'), wallGap);
+  assert.equal(registry.param(createInitialDesign(), 'wallGap'), 4);
+  assert.equal(registry.applies(createKitchenDesign('base'), 'wallGap'), false);
+  assert.deepEqual(numberField(wallGap), {
+    kind: 'number', key: 'wallGap', label: 'Gap to the wall', unit: 'mm', min: 2, max: 10, step: 1,
+    help: 'How far the piece stands from the wall behind it.', measure: 'length',
+  });
+  assert.equal(parameterGroup(wallGap.group)?.label, 'Backs and setbacks');
+});
+
+test('a test-only parameter · the profile codec, the parameters section, the stamp and the saved file', () => {
+  const profile = { schemaVersion: 1, parameters: { wallGap: { min: 3, defaults: { wardrobe: 6 } } } } as const;
+  const schema = businessProfileSchema({ parameters: registry.PARAMETERS });
+  assert.deepEqual(schema.parse(profile), profile);
+  assert.throws(() => schema.parse({ ...profile, parameters: { wallGap: { defaults: { wardrobe: 11 } } } }));
+
+  const result = resolveCatalog(profile, { business: 'gaps', registries: { parameters: registry.PARAMETERS } });
+  assert.equal(result.ok, true, JSON.stringify(!result.ok && result.problems));
+  if (!result.ok) return;
+  assert.deepEqual(result.catalog.parameters.get('wallGap').range, { min: 3, max: 10 });
+  assert.equal(result.catalog.parameters.list.at(-1)?.key, 'wallGap', 'the catalog lists it, in registry order');
+  const stamped = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog);
+  assert.deepEqual(stamped.skipped, []);
+  assert.equal((stamped.design as WithGap).wallGapMm, 6, 'a new wardrobe is stamped with the business default');
+
+  const saved = parameterSchema(wallGap);
+  assert.equal(saved.parse(6), 6);
+  assert.throws(() => saved.parse(11));
+});

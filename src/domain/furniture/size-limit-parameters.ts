@@ -1,4 +1,4 @@
-import { defineParameter, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
+import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
 import { constructionOf, type Construction, type SizeLimitsMm } from '../make/make-construction';
 import { lowestHeightOf, SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind, type SizeKindKey, type SizeSide } from './size-kinds';
 import { savedSizeLimitMm } from './size-limit-values';
@@ -69,6 +69,7 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
   return defineParameter({
     key, unit: 'mm', platform, levels: ['business', 'piece'], group: 'sizeLimits', field: false,
     label: `${kind.name}: ${SIDE_LABEL[axis][side]}`,
+    help: `The ${SIDE_LABEL[axis][side].split(' ')[0]} a ${nameInSentence(kind.name)} may be made on this business's pieces.`,
     ...(side === 'min' ? { atMost: keyOf(kind.key, 'max', axis) } : {}),
     saved: design => appliesTo(design) ? savedSizeLimitMm(design, axis, side) : undefined,
     fallback: design => fallbackMm(kind, axis, side, design),

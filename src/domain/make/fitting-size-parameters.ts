@@ -1,4 +1,4 @@
-import { defineParameter, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
+import { defineParameter, nameInSentence, type ParameterAssignContext, type ParameterDesign, type ParameterRange } from '../construction/parameter-registry';
 import { fitting, fittingHeightPlatformMm, fittingProduct, HEIGHT_SET_KINDS, type FittingDef, type HeightSetKind } from '../wardrobe/fittings';
 import { fittingHeightFallbackMm, savedFittingHeightMm, type HeightSide } from '../wardrobe/fitting-size-values';
 import { isCabinetPiece, isKitchenCarcass } from './board-values';
@@ -14,6 +14,7 @@ import { constructionOf, type Construction } from './make-construction';
 
 const SIDE_KEY = { min: 'MinHeight', max: 'MaxHeight' } as const;
 const SIDE_LABEL = { min: 'lowest height', max: 'highest height' } as const;
+const SIDE_HELP = { min: 'The lowest', max: 'The highest' } as const;
 const other = (side: HeightSide): HeightSide => side === 'min' ? 'max' : 'min';
 
 /** The piece's value on one side in mm: saved, else the entry's. */
@@ -59,6 +60,7 @@ function heightParameter<const Kind extends HeightSetKind, const Side extends He
   return defineParameter({
     key, unit: 'mm', platform, levels: ['business', 'piece'], group: 'fittingHeights', field: false,
     label: `${def.name}: ${SIDE_LABEL[side]}`,
+    help: `${SIDE_HELP[side]} a ${nameInSentence(def.name)} may be made on this business's pieces.`,
     ...(side === 'min' ? { atMost: `${kind}${SIDE_KEY.max}` } : {}),
     ...(def.formerKeys?.length ? { formerKeys: def.formerKeys.map(former => `${former}${SIDE_KEY[side]}`) } : {}),
     saved: design => appliesTo(design) ? savedFittingHeightMm(design, kind, side) : undefined,

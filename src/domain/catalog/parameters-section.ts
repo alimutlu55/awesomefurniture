@@ -17,6 +17,8 @@ export interface ResolvedParameter<Key extends string = string> {
 
 export interface ResolvedParameters<Keys extends string = string> {
   get<const Key extends Keys>(key: Key): ResolvedParameter<Key>;
+  /** Every parameter of the registry the catalog was resolved with, in registry order (the order the stamp applies them). */
+  readonly list: readonly ResolvedParameter<Keys>[];
 }
 
 /** A parameter that may not exceed another (`atMost`, a lowest height under its highest): its defaults for the same kind
@@ -99,6 +101,7 @@ export function resolveParameters(choices: ParameterChoices | undefined, { regis
     return [key, value] as const;
   }));
   return Object.freeze({
+    list: Object.freeze([...resolved.values()]),
     get<Key extends string>(key: Key): ResolvedParameter<Key> {
       const value = resolved.get(key);
       if (!value) throw new Error(`Unknown parameter ${key}`);

@@ -26,6 +26,7 @@ const shelfFallback = (key: keyof KitchenShelfFit) => () => kitchenShelfFitMm({}
 /** How far a hanging rail's centre sits below the top of its space, so hanger hooks clear the board above. */
 export const RAIL_DROP_PARAMETER = defineParameter({
   key: 'railDrop', unit: 'mm', platform: INTERIOR_CONSTRUCTION_MM.railDropMm, levels: ['business', 'piece'],
+  help: 'How far a hanging rail sits below the board above it, so hanger hooks clear the board.',
   group: 'interior', label: 'Rail drop', field: false,
   saved: savedField('railDropMm', isCabinetPiece),
   fallback: railDropFallbackMm,
@@ -36,6 +37,7 @@ export const RAIL_DROP_PARAMETER = defineParameter({
 /** The clear fitting depth a side-facing hanging rail needs; a shallower piece hangs its fixed rails facing the front. */
 export const MIN_HANGING_DEPTH_PARAMETER = defineParameter({
   key: 'minHangingDepth', unit: 'mm', platform: INTERIOR_CONSTRUCTION_MM.minHangingDepthMm, levels: ['business', 'piece'],
+  help: 'The clear depth a hanging rail needs to run side to side; a shallower piece hangs it facing the front.',
   group: 'interior', label: 'Hanging depth', field: false,
   saved: savedField('minHangingDepthMm', isCabinetPiece),
   fallback: minHangingDepthFallbackMm,
@@ -49,6 +51,7 @@ export const MIN_HANGING_DEPTH_PARAMETER = defineParameter({
 /** How far a kitchen shelf stands in front of the back's face. */
 export const KITCHEN_SHELF_BACK_GAP_PARAMETER = defineParameter({
   key: 'kitchenShelfBackGap', unit: 'mm', platform: INTERIOR_CONSTRUCTION_MM.kitchenShelfBackGapMm, levels: ['business', 'piece'],
+  help: 'How far a kitchen shelf stands in front of the back.',
   group: 'interior', label: 'Shelf gap at the back', field: false,
   saved: savedField('kitchenShelfBackGapMm', isKitchenCarcass),
   fallback: shelfFallback('backGap'),
@@ -59,6 +62,7 @@ export const KITCHEN_SHELF_BACK_GAP_PARAMETER = defineParameter({
 /** How far a kitchen shelf stops behind the carcass's front edge. */
 export const KITCHEN_SHELF_FRONT_INSET_PARAMETER = defineParameter({
   key: 'kitchenShelfFrontInset', unit: 'mm', platform: INTERIOR_CONSTRUCTION_MM.kitchenShelfFrontInsetMm, levels: ['business', 'piece'],
+  help: 'How far a kitchen shelf stops behind the front edge of the carcass.',
   group: 'interior', label: 'Shelf inset at the front', field: false,
   saved: savedField('kitchenShelfFrontInsetMm', isKitchenCarcass),
   fallback: shelfFallback('frontInset'),
@@ -69,6 +73,7 @@ export const KITCHEN_SHELF_FRONT_INSET_PARAMETER = defineParameter({
 /** The gap each side of a kitchen shelf. */
 export const KITCHEN_SHELF_SIDE_GAP_PARAMETER = defineParameter({
   key: 'kitchenShelfSideGap', unit: 'mm', platform: INTERIOR_CONSTRUCTION_MM.kitchenShelfSideGapMm, levels: ['business', 'piece'],
+  help: 'The gap at each side of a kitchen shelf.',
   group: 'interior', label: 'Shelf gap at each side', field: false,
   saved: savedField('kitchenShelfSideGapMm', isKitchenCarcass),
   fallback: shelfFallback('sideGap'),

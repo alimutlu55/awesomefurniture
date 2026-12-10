@@ -25,7 +25,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 const readAtCreation: ParameterDefinition<'probeAtCreation'> = {
   key: 'probeAtCreation', unit: 'mm', platform: { min: 100, max: 200, step: 1 }, levels: ['business'], group: 'startingSizes',
-  label: 'Probe', field: false, readAtCreation: true, saved: () => undefined, fallback: () => 150, appliesTo: () => true,
+  label: 'Probe', help: 'A value read at creation, for this test.', field: false, readAtCreation: true, saved: () => undefined, fallback: () => 150, appliesTo: () => true,
 };
 
 const AXES = [['w', 'Width', 'width'], ['h', 'Height', 'height'], ['d', 'Depth', 'depth']] as const;

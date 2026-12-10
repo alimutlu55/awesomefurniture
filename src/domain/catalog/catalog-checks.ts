@@ -29,7 +29,7 @@ const AXIS_WORDS = { w: ['wide', 'widths'], h: ['high', 'heights'], d: ['deep', 
 function knownParameters(parameters: ResolvedParameters, registries: Required<ProfileRegistries>): ResolvedParameters {
   const known = new Set(registries.parameters.map(parameter => parameter.key));
   const unset = (key: string) => ({ defaultFor: () => undefined }) as unknown as ResolvedParameter<typeof key>;
-  return { get: key => known.has(key) ? parameters.get(key) : unset(key) } as ResolvedParameters;
+  return { get: key => known.has(key) ? parameters.get(key) : unset(key), list: parameters.list.filter(p => known.has(p.key)) } as ResolvedParameters;
 }
 
 /** A size kind's business limits on one axis for a kind of furniture (mm, each side when set) and the words that name them. */

@@ -26,6 +26,7 @@ const innerFallback = (key: keyof InnerFrontFit) => (design: ParameterDesign) =>
 /** The gap round each front: between neighbouring leaves and drawer fronts, and a kitchen's between units. */
 export const FRONT_REVEAL_PARAMETER = defineParameter({
   key: 'frontReveal', unit: 'mm', platform: FRONT_REVEAL_MM, levels: ['business', 'piece'],
+  help: 'The gap round each front: between neighbouring doors and drawer fronts, and between kitchen units.',
   group: 'fronts', label: 'Front reveal', field: false,
   saved: design => hasRevealFronts(design) ? savedFrontRevealMm(design) : undefined,
   fallback: frontRevealFallbackMm,
@@ -36,6 +37,7 @@ export const FRONT_REVEAL_PARAMETER = defineParameter({
 /** How far a drawer's own front inside the carcass stands behind the front edge. */
 export const INNER_FRONT_GAP_PARAMETER = defineParameter({
   key: 'innerFrontGap', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.innerFrontGapMm, levels: ['business', 'piece'],
+  help: 'How far an inner drawer\'s own front, behind the doors, stands back from the front edge.',
   group: 'fronts', label: 'Inner front gap', field: false,
   saved: savedField('innerFrontGapMm', cabinetPiece),
   fallback: innerFallback('gap'),
@@ -46,6 +48,7 @@ export const INNER_FRONT_GAP_PARAMETER = defineParameter({
 /** The reveal between stacked inner drawer fronts (half of it to the boards over and under the stack). */
 export const INNER_FRONT_REVEAL_PARAMETER = defineParameter({
   key: 'innerFrontReveal', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.innerFrontRevealMm, levels: ['business', 'piece'],
+  help: 'The gap between stacked inner drawer fronts behind the doors.',
   group: 'fronts', label: 'Inner front reveal', field: false,
   saved: savedField('innerFrontRevealMm', cabinetPiece),
   fallback: innerFallback('reveal'),
@@ -56,6 +59,7 @@ export const INNER_FRONT_REVEAL_PARAMETER = defineParameter({
 /** The gap each side of an inner drawer front. */
 export const INNER_FRONT_SIDE_GAP_PARAMETER = defineParameter({
   key: 'innerFrontSideGap', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.innerFrontSideGapMm, levels: ['business', 'piece'],
+  help: 'The gap at each side of an inner drawer front behind the doors.',
   group: 'fronts', label: 'Inner front side gap', field: false,
   saved: savedField('innerFrontSideGapMm', cabinetPiece),
   fallback: innerFallback('side'),
@@ -66,6 +70,7 @@ export const INNER_FRONT_SIDE_GAP_PARAMETER = defineParameter({
 /** The door handle's height from the floor, where a door spans it. Kitchen units place their handles by unit. */
 export const HANDLE_HEIGHT_PARAMETER = defineParameter({
   key: 'handleHeight', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.handleHeightMm, levels: ['business', 'piece'],
+  help: 'How high a door\'s handle sits above the floor, where the door reaches that high.',
   group: 'fronts', label: 'Handle height', field: false,
   saved: savedField('handleHeightMm', cabinetPiece),
   fallback: () => HANDLE_HEIGHT_MM,
