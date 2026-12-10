@@ -321,7 +321,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B73 | Own kitchen unit types | 3 | B63 | M | — |
+| B73 | Own kitchen unit types | 3 | B63 | M | Handoff ready |
 | B74 | Own presets carry a layout | 3 | B63 | M | — |
 | B75 | Own presets in Sketch | 3 | B63 | S | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
@@ -2766,6 +2766,11 @@ types (B73).
 - [ ] A saved design of an own unit opens after the unit is retired.
 
 **Verify.** `kitchen-registries.test.ts`, `fittings.test.ts`, the kitchen panel and size tests, golden.
+
+**Handoff:** [docs/handoffs/B73-own-kitchen-units.md](handoffs/B73-own-kitchen-units.md) (written by the orchestrator at
+`a5e23479`). Decided by the orchestrator, 2026-12-10: `unit` stays the platform key and an own unit is saved beside it
+as `unitType` (only names and codes read it), not the own id in `unit`; `kitchenUnit()` throws for an unknown key; each
+own unit gets one Cabinets card as a plain preset of it, sized through the stamp's `own`.
 
 ### B74 Own presets carry a layout
 
