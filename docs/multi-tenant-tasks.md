@@ -1704,8 +1704,9 @@ Handoff: [B16-stock-sheet.md](handoffs/B16-stock-sheet.md). Decided by the orche
   `business`/`piece`, `field: false`, saved as `Construction.stockLengthMm` / `stockWidthMm` / `sawKerfMm` / `stockTrimMm`
   (`STOCK_CONSTRUCTION_MM` in `MM_RANGES`, in the codec after `ventGrilleHeightMm`), fallback `PLATFORM_SHEET`'s value.
   They apply to every piece with sheet parts, `hasSheetParts` (not `isWorktopFixture`, a sink or hob; both in
-  `kitchen/kitchen-units.ts`). The design-level "sink or hob" checks written out by hand in `kitchen-construction.ts`,
-  `installation-layout.ts` and `kitchen-storage.ts` were left as they are.
+  `kitchen/kitchen-units.ts`). The design-level "sink or hob" filters in `kitchen-construction.ts` and
+  `installation-layout.ts` call `isWorktopFixture` (review round 1); `kitchen-storage.ts` tests each kind on its own and
+  the `PlacedPiece` checks are left as they are.
 - `STOCK` became `PLATFORM_SHEET: StockSheetSize` (a rename commit; `cutting-list.ts`'s labels `STOCK_LABEL`). The leaf
   reader `stockSheetOf(design)` (`make/stock-sheet.ts`, imports only `decor-catalog.ts`) gives each saved value, else the
   platform's. `fitsStock` and `cutLayout` take a sheet with no default; each laid `StockSheet` carries its `stock`.
@@ -1713,9 +1714,10 @@ Handoff: [B16-stock-sheet.md](handoffs/B16-stock-sheet.md). Decided by the orche
   passport (`sceneLayout`: groups of pieces with an equal sheet in model order, numbered once, joined by `joinLayouts`;
   the yield sums each sheet's area), the quote's sheet m², Make's Cutting tab (`cuttingTab(layout, stock, …)`), saved
   files and PDF (`pieceCutLayout(piece, band)`, added because `make-view.ts` sits at the 400-line limit).
-- One step rule, `onStep`, in a new leaf `construction/step-grid.ts` re-exported by `field-descriptors.ts` (that file
-  imports `parameter-limits.ts`, which reaches `make-construction.ts`, so importing it there would close a cycle);
-  `checkField`, `validMmField` and `parameterSchema`'s `'mm'` branch use it.
+- One step rule, `onStep`, in a new leaf `construction/step-grid.ts` (not `field-descriptors.ts`: that file imports
+  `parameter-limits.ts`, which reaches `make-construction.ts`, so importing it there would close a cycle);
+  `checkField`, `validMmField` and `parameterSchema`'s `'mm'` branch use it. With a whole minimum and step it is exact
+  (an integer multiple), so 800.0000005 mm is refused as before; only a fractional step keeps the 1e-6 tolerance.
 - Ratchet zero: `PLATFORM_SHEET` is classified `parameter: stockLength` (and `STOCK_CONSTRUCTION_MM`); its
   `constant-uses` task, baseline counts and `plannedConstants` line are gone (with the values, not the readers: the
   reader itself names the platform sheet). B07's table gains the four rows on the 32 pieces with boards.
