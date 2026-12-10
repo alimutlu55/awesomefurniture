@@ -1,6 +1,7 @@
 import { FIN } from '../../wardrobe/catalog.js';
 import { isRegularShape } from '../../wardrobe/shape/wardrobe-shape';
 import { piecePreset, presetNeeds } from '../../furniture/piece-presets';
+import { plannerCarcass } from '../../planner/planner-carcass';
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** The configuration Auto design receives for the current wardrobe.
@@ -20,6 +21,7 @@ export function createPlannerConfigRules(ctx, deps) {
         // Commands that preserve fittings (such as bay autofill) pass them explicitly.
         const design = getDesign(), preset = piecePreset(design.piecePreset);
         const cfg = { w: design.w, h: design.h, d: design.d, budget: getBudget(), finFactor: Number(FIN[design.fin][1]), doors: design.doors, ...design.profile,
+            carcass: plannerCarcass(design),
             ...(preset ? { piecePreset: preset.id, needs: presetNeeds(preset, design.profile.needs), upper: 'none' } : {}) };
         if (isRegularShape(getDesign().shape)) return cfg;
         // A shaped wardrobe: the planner keeps every bay under the top. Steps anchored to bay
