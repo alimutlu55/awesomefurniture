@@ -26,6 +26,8 @@ function reportProblems(context: z.RefinementCtx, problems: readonly FieldProble
 function fieldObject(fields: readonly FieldDescriptor[]) {
   return z.strictObject(Object.fromEntries(fields.map(field => {
     if (field.kind === 'number') return [field.key, field.optional ? z.number().optional() : z.number()];
+    // A layout's shape is checkField's (sketchNodeShapeProblems), reported through superRefine: no rule restated here.
+    if (field.kind === 'sketch') return [field.key, field.optional ? z.unknown().optional() : z.unknown()];
     if (field.kind === 'choice' && field.multiple) {
       return [field.key, field.optional ? z.array(z.string()).optional() : z.array(z.string())];
     }

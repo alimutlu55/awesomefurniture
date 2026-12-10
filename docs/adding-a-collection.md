@@ -24,7 +24,7 @@ collection, the codec checks the field's type and the resolver checks the refere
 | `src/domain/catalog/resolve-collection.ts` | `resolveCollection(collection, choice, { business })`: the operations on one collection. |
 | `src/domain/catalog/collections.ts` | Gathers the entries into `COLLECTIONS`; exports `collection(key)`. Registry modules never import it. |
 | `src/domain/materials/material-collections.ts`, `wardrobe/front-collections.ts`, `kitchen/kitchen-collections.ts`, `furniture/furniture-collections.ts`, `wardrobe/shape/shape-collections.ts`, `sketch/sketch-collections.ts` | The entries, next to what they describe. |
-| `src/domain/construction/field-descriptors.ts` | The field kinds (number, text, code, choice, colour, asset) and `checkField`, the only place their rules live. |
+| `src/domain/construction/field-descriptors.ts` | The field kinds (number, text, code, choice, colour, asset, sketch) and `checkField`, the only place their rules live. |
 
 ## Declaring one
 
@@ -110,8 +110,9 @@ ownItem: {
 
 Fields are descriptors: `text` (plain, no markup), `code` (`[A-Za-z0-9._-]`), `choice` (the ids of another collection,
 or a fixed list for platform geometry only: a list a business could extend is a collection; set `multiple: true` for a
-non-empty list of unique choices), `colour` (`#rrggbb`), `asset` (`asset:` and a relative path, never a URL), and
-`number` (in range and on its step from the minimum). `checkField(descriptor, value, lookup)` is the only place these
+non-empty list of unique choices), `colour` (`#rrggbb`), `asset` (`asset:` and a relative path, never a URL), `sketch` (a piece's layout as the design
+spec's `layout` writes it, a `SketchNode`; its shape is `sketchNodeShapeProblems`, held to the spec's schema by
+`sketch-shape.test.ts`), and `number` (in range and on its step from the minimum). `checkField(descriptor, value, lookup)` is the only place these
 rules live: the domain has no zod, and the business profile codec calls it. `build` receives a third argument
 `{ asset(ref) }` (`OwnItemBuildContext`) that resolves validated `asset:` references under `CatalogSource.assets`;
 calling `asset(ref)` when no `assets` prefix was provided records a problem at that field's path.

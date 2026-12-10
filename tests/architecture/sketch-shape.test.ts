@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { checkField } from '../../src/domain/construction/field-descriptors';
 import { sketchNodeShapeProblems } from '../../src/domain/sketch/sketch-shape';
 import { sketchNodeSchema } from '../../src/infrastructure/serialization/sketch-schema';
 
@@ -58,4 +59,13 @@ test('sketch node shape: problems name the place they are in', () => {
   assert.deepEqual(sketchNodeShapeProblems({ axis: 'h', at: 30, a: cell, b: { axis: 'v', at: 10, a: { fill: 'x', front: 'open' }, b: cell } }, 'layout')
     .map(p => p.path), ['layout.b.a.fill']);
   assert.deepEqual(sketchNodeShapeProblems({ ...cell, colour: 'red' }, 'layout').map(p => p.path), ['layout.colour']);
+});
+
+test('a sketch field is checked by the same rule, at its own path', () => {
+  const field = { kind: 'sketch', key: 'layout', label: 'Layout', optional: true } as const;
+  assert.deepEqual(checkField(field, cell, () => false), []);
+  assert.deepEqual(checkField(field, undefined, () => false), []);
+  assert.deepEqual(checkField({ ...field, optional: undefined }, undefined, () => false), [{ path: 'layout', message: 'is required' }]);
+  assert.deepEqual(checkField(field, { axis: 'v', at: 40, a: { ...cell, count: 41 } }, () => false, 'own[0].layout').map(p => p.path),
+    ['own[0].layout.a.count', 'own[0].layout.b']);
 });

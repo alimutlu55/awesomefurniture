@@ -1,6 +1,7 @@
 import { rangeForParameter, type LimitedParameterRange } from './parameter-limits';
 import type { Parameter, ParameterDesign, ParameterMeasure, ParameterUnit } from './parameter-registry';
 import { onStep } from './step-grid';
+import { sketchNodeShapeProblems } from '../sketch/sketch-shape';
 
 /** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
 export type FieldUnit = ParameterUnit | 'deg' | 'kg';
@@ -33,7 +34,7 @@ export const pieceNumberField = (parameter: Parameter, design: ParameterDesign):
   numberField(parameter, rangeForParameter(parameter, design));
 
 /**
- * The other kinds of field a business enters: text, a code, a choice, a colour, a picture. Each is checked by
+ * The other kinds of field a business enters: text, a code, a choice, a colour, a picture, a layout. Each is checked by
  * `checkField`, the only place these rules live. The domain imports no packages, so the profile codec (zod, in
  * infrastructure) calls `checkField` and never restates a rule. See docs/adding-a-collection.md.
  */
@@ -64,9 +65,12 @@ export interface ChoiceFieldDescriptor extends FieldBase {
 export interface ColourFieldDescriptor extends FieldBase { readonly kind: 'colour' }
 /** A picture or texture, as an `asset:` reference to a stored file (never a URL). */
 export interface AssetFieldDescriptor extends FieldBase { readonly kind: 'asset' }
+/** A piece's boards, fills and fronts as a sketch's tree (`SketchNode`), in the design spec's `layout` form (B74). Its
+ * shape is `sketchNodeShapeProblems`, the spec's own rule; whether it fits a piece is the item's own check. */
+export interface SketchFieldDescriptor extends FieldBase { readonly kind: 'sketch' }
 
 export type FieldDescriptor = NumberFieldDescriptor | TextFieldDescriptor | CodeFieldDescriptor | ChoiceFieldDescriptor
-  | ColourFieldDescriptor | AssetFieldDescriptor;
+  | ColourFieldDescriptor | AssetFieldDescriptor | SketchFieldDescriptor;
 
 /** Something wrong with a value, and where: a path such as `own[0].colour`. */
 export interface FieldProblem { readonly path: string; readonly message: string }
@@ -111,6 +115,8 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
       if (typeof value !== 'string' || !value.startsWith('asset:')) return problem('must be an asset: reference, never a URL');
       if (value.length > MAX_ASSET_LENGTH) return problem(`must be at most ${MAX_ASSET_LENGTH} characters`);
       return ASSET_PATTERN.test(value) && !value.includes('..') ? [] : problem('must be asset: and a relative path of a-z, 0-9, / _ . -');
+    case 'sketch':
+      return sketchNodeShapeProblems(value, path);
     case 'choice': {
       const from = descriptor.from;
       const checkOne = (item: unknown): string | undefined => {
