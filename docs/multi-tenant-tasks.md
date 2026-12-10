@@ -317,7 +317,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B63 | Own presets and own unit types | 3 | B23 | L | — |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | In progress (worker `session_01AfDXVjU2oxnjjukysZAK1t`) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | — |
-| B71 | An own item's values are fixed under its id | 3 | B19, B21 | M | — |
+| B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | In progress (worker `session_01AfDXVm7vQMrwZ8syPfvK7d`) |
+| B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
@@ -362,7 +363,7 @@ through, pointing at the task that now holds it.
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B63 → B71 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B63 → B71 → B72 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
    B37 → B38. Then the pilot with the customer. (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -378,7 +379,7 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
 - **B67** with B68, and with B71: the spec and front problems, against the per-door pickers and against stock SKUs.
 - **B68** with B63; **B63** with B71; **B69** with B71.
 - **B47** with B26; **B33** with B28; **B32** with B66.
-- **Alone:** B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
+- **Alone:** B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
   B48 (both add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
   B71 (the parameter forms every later parameter task uses).
 - Files nearly every task edits (`CLAUDE.md`, `docs/business-studios.md`, the business fixtures, `scripts/closed-lists.json`,
@@ -2689,25 +2690,49 @@ covers the popover.
 
 ### B71 An own item's values are fixed under its id
 
-**Size** M · **Depends on** B19, B21 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`)
+**Size** S · **Depends on** B19, B21 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). Split on 2026-12-10 (decided by the orchestrator): the saved stocks went to **B72**.
 
 **Goal.** A saved design does not change when a business edits its own items (D3). Today values a design does not
 save are read from the item at read time (`piece-construction.ts` → `front-values.ts`, `configured-materials.ts`,
 `make/board-values.ts`), so a business that changes an own item's numbers under the same id moves every design that
-uses it, and `checkRetirement` (`catalog/retirement.ts`) checks only that ids stay offered or retired. `stockAt`
-(`material-stocks.ts`, used by `drawer-box.ts`) and `drawings/cabinet-boards.ts` pick a sibling stock at read time from
-every known item, retired ones included.
+uses it, and `checkRetirement` (`catalog/retirement.ts`) checks only that ids stay offered or retired.
 
 **Do.**
-- `checkRetirement` (or its successor) refuses a changed item under an id that the previous version had: new values
-  take a new id.
-- Save the chosen stock SKU when it is assigned, as `shelfDecorId` already is, and read it back.
+- `checkRetirement` refuses an item whose values changed under an id the previous version had (offered or retired):
+  new values take a new id, the old one is retired. Labels (renames) and pictures may change.
 
 **Acceptance criteria.**
-- [ ] A profile version that changes an own material's thickness under the same id is refused with its path.
-- [ ] A drawer box and a board in the drawings keep their stock after another stock of the family is added or retired.
+- [ ] A profile version that changes an own material's thickness under the same id is refused with its path
+      (`collections.materials.own`) and id.
+- [ ] Keeping the old item retired and adding the new values under a new id passes; a rename through `labels` passes.
 
-**Verify.** `retirement` tests, the drawer and drawings tests, a joinery fixture test.
+**Verify.** `catalog-codec.test.ts` (the retirement tests).
+
+**Handoff:** [docs/handoffs/B71-own-item-values-fixed.md](handoffs/B71-own-item-values-fixed.md).
+
+### B72 Saved stocks for drawer bottoms and parts
+
+**Size** M · **Depends on** B71 (split from B71 by the orchestrator, 2026-12-10)
+
+**Goal.** A drawer box and a board in the drawings keep their stock when the business adds or retires another stock of
+the same board family. Today `stockAt` (`material-stocks.ts`, used by `drawer-box.ts:115` for the 6 mm drawer bottom)
+and `partStockDecorId` (`drawings/cabinet-boards.ts:127–134`, for a shelf or divider with its own thickness and no saved
+`decorId`) pick a sibling stock at read time from every known item (`stocksOf(knownDecors(), …)`), retired ones
+included, in catalog order.
+
+**Do.**
+- Save the chosen stock SKU when it is assigned, as `shelfDecorId` and a part's `decorId` (`make-commands.ts:39–49`)
+  already are: the drawer bottom's stock where the backing board is chosen (`withBackStock`, `chooseBacking` in
+  `board-stock-selection.ts`, the designer palettes, the backing slot's stamp), and a part's stock where a role becomes
+  stock-backed. Read the saved id back; the read-time pick stays only for designs saved before (named in the code).
+- Trace every writer of `materials.backingDecorId` and of a part's `thicknessMm` before the handoff (orchestrator).
+
+**Acceptance criteria.**
+- [ ] A drawer box and a board in the drawings keep their stock after another stock of the family is added (before the
+      old one in the profile's order) or retired.
+- [ ] Public designs and golden output unchanged.
+
+**Verify.** The drawer and drawings tests, a joinery fixture test.
 
 ---
 
