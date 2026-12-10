@@ -2,6 +2,7 @@ import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
 import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../wardrobe/fittings';
 import { VENT_GRILLE_ENTRY } from '../hardware/kitchen-hardware';
 import { onStep } from '../construction/step-grid';
+import type { TargetZone } from '../materials/decor-types';
 
 /**
  * How a piece is put together, chosen per piece in Make and saved with the design. Outside size stays fixed;
@@ -13,6 +14,11 @@ export const BACK_FIXINGS = ['nailed', 'grooved'] as const;
 export type BackFixing = typeof BACK_FIXINGS[number];
 export const BOARD_STOCK_ROLES = ['carcass', 'shelf', 'drawer', 'back', 'front'] as const;
 export type BoardStockRole = typeof BOARD_STOCK_ROLES[number];
+/** The material zone each stock role is cut from: the zone `resolveBoardStock` is asked for (a shelf is cut from the
+ * carcass's material, a drawer box from the drawers', a back from the backing). */
+export const BOARD_STOCK_ZONES = {
+  carcass: 'carcass', shelf: 'carcass', drawer: 'drawers', back: 'backing', front: 'fronts',
+} as const satisfies Record<BoardStockRole, TargetZone>;
 
 /** Whole millimetres inside the board stock range the saved format accepts (board-stock.ts declares it). */
 export const validShelfThickness = (mm: number) => validBoardMillimetres(mm);

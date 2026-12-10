@@ -11,6 +11,9 @@ import type { ProfileRegistries } from './profile-sections';
 import type { ResolvedCollections } from './collections-section';
 import type { ResolvedParameter, ResolvedParameters } from './parameters-section';
 import { presetStartingSize, presetStorageStartingSize } from './starting-values';
+import { toMillimetres } from '../construction/parameter-units';
+import { BOARD_STOCK_ZONES } from '../make/make-construction';
+import type { BoardDecorSKU } from '../materials/decor-types';
 
 /**
  * Checks across sections, run by `resolveCatalog` once every section has resolved: what one section offers must agree
@@ -187,4 +190,24 @@ function kitchenCanStart(kinds: readonly FurnitureModule[], collections: Resolve
 }
 
 /** Every catalog-wide check, in the order its problems are reported. */
-export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, ownStoragePresetsAreFiled, offeredFurnitureCanStart];
+/** D4 (B69): a listed value of a stock-backed thickness (a parameter with `stock`) is a stock some offered material comes
+ * in for that role's zone, or a client could pick a thickness no board is cut in. A range is not checked: its stock is
+ * chosen when it is read. */
+export const listedStocksAreOffered: CatalogCheck = ({ parameters, collections }, registries) => {
+  if (!parameters || !collections) return [];
+  // Asked only when a stock is listed: a test's own registries may hold no materials.
+  let offered: readonly Pick<BoardDecorSKU, 'thicknessMm' | 'allowedZones'>[] | undefined;
+  return registries.parameters.flatMap(({ key, stock, unit }) => {
+    const limit = stock ? parameters.get(key).limit : undefined;
+    if (!stock || limit?.kind !== 'list') return [];
+    offered ??= collections.get('materials').offered.map(entry => entry.item as Pick<BoardDecorSKU, 'thicknessMm' | 'allowedZones'>);
+    const zone = BOARD_STOCK_ZONES[stock];
+    return limit.values.flatMap((value, i) => {
+      const mm = toMillimetres(value, unit);
+      return offered!.some(item => item.thicknessMm === mm && item.allowedZones.includes(zone)) ? []
+        : [{ path: `parameters.${key}.values[${i}]`, message: `${mm} mm is not a stock any offered material comes in for ${zone}` }];
+    });
+  });
+};
+
+export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, ownStoragePresetsAreFiled, offeredFurnitureCanStart, listedStocksAreOffered];
