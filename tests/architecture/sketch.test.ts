@@ -18,6 +18,7 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { designSpecJsonSchema, parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Sketches: a piece drawn from the front becomes a design without guessing, builds, and reads back the same. */
 
@@ -129,15 +130,15 @@ test('a sketch that cannot be built says what to put right, space by space', () 
 });
 
 test('a design spec can carry the front as drawn: built by the same code, problems at their place in the spec', () => {
-  const spec = parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 110, height: 220, depth: 60, layout: WARDROBE.root, fronts: { style: 'shaker' } }] });
+  const spec = parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 110, height: 220, depth: 60, layout: WARDROBE.root, fronts: { style: 'shaker' } }] }, platformKnownItems());
   const built = buildFromSpec(spec, 'drawn', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const design = projectToScene(built.project)!.wardrobes[0]!.state;
   assert.deepEqual(designToSketch(design, PLATFORM_OFFER.offersFitting).ok && (designToSketch(design, PLATFORM_OFFER.offersFitting) as { sketch: Sketch }).sketch, WARDROBE, 'it reads back as the sketch it was given');
   assert.equal(design.fronts?.style, 'shaker', 'the fronts keep their style; the openings follow the drawing');
   const bad = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 150, height: 220, depth: 60,
-    layout: { axis: 'h', at: 40, a: { fill: 'drawers', count: 9, front: 'open' }, b: { fill: 'empty', front: 'open' } } }] }), 'bad', { offer: PLATFORM_OFFER });
+    layout: { axis: 'h', at: 40, a: { fill: 'drawers', count: 9, front: 'open' }, b: { fill: 'empty', front: 'open' } } }] }, platformKnownItems()), 'bad', { offer: PLATFORM_OFFER });
   assert.ok(!bad.ok && bad.problems.some(p => p.path === 'wardrobes[0].layout.a' && /drawers fit/.test(p.message)), JSON.stringify(!bad.ok && bad.problems));
-  assert.throws(() => parseDesignSpec({ specVersion: 1, wardrobes: [{ layout: { fill: 'boxes', front: 'open' } }] }));
-  assert.match(JSON.stringify(designSpecJsonSchema()), /A board across a space/);
+  assert.throws(() => parseDesignSpec({ specVersion: 1, wardrobes: [{ layout: { fill: 'boxes', front: 'open' } }] }, platformKnownItems()));
+  assert.match(JSON.stringify(designSpecJsonSchema(platformKnownItems())), /A board across a space/);
 });

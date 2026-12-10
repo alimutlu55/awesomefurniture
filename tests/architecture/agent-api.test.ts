@@ -9,6 +9,7 @@ import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
 import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { ProjectDocument } from '../../src/domain/project/project';
+import { defaultFeaturesPort } from '../../src/domain/features/feature-on';
 
 /** The welcome for AI agents: the guide, window.furnidraw, WebMCP tools and design links. */
 
@@ -29,7 +30,7 @@ test('the guide names every built-in room, ceiling shape and possession, and its
 });
 
 test('check builds without changing the editor; build shows it as one undo step and says so', () => {
-  const e = editor(), api = createAgentApi(() => e, { href: 'https://example.test/editor' });
+  const e = editor(), api = createAgentApi(() => e, { href: 'https://example.test/editor' }, () => {}, defaultFeaturesPort);
   assert.equal(api.check(api.example()).ok, true);
   assert.equal(e.loaded.length, 0, 'check leaves the editor alone');
   const built = api.build(api.example());
@@ -44,7 +45,7 @@ test('check builds without changing the editor; build shows it as one undo step 
 });
 
 test('a design link carries the spec and opens the same design', () => {
-  const api = createAgentApi(() => editor(), { href: 'https://example.test/editor?x=1#old' });
+  const api = createAgentApi(() => editor(), { href: 'https://example.test/editor?x=1#old' }, () => {}, defaultFeaturesPort);
   const href = api.link(EXAMPLE_SPEC);
   assert.equal(typeof href, 'string');
   const url = new URL(href as string);
@@ -55,12 +56,12 @@ test('a design link carries the spec and opens the same design', () => {
 
 test('where the browser offers WebMCP, the functions are tools; elsewhere nothing is assumed', async () => {
   const tools: { name: string; execute(input: unknown): Promise<any> }[] = [];
-  const api = createAgentApi(() => editor(), { href: 'https://example.test/' });
-  assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (t: never) => tools.push(t) } }, {}), true);
+  const api = createAgentApi(() => editor(), { href: 'https://example.test/' }, () => {}, defaultFeaturesPort);
+  assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (t: never) => tools.push(t) } }, {}, defaultFeaturesPort()), true);
   assert.deepEqual(tools.map(t => t.name), ['design_guide', 'check_design', 'build_design', 'describe_design', 'design_link', 'inspect_design']);
   const reply = await tools.find(t => t.name === 'check_design')!.execute(EXAMPLE_SPEC);
   assert.equal(JSON.parse(reply.content[0].text).ok, true);
-  assert.equal(registerWebMcpTools(api, {}, {}), false);
+  assert.equal(registerWebMcpTools(api, {}, {}, defaultFeaturesPort()), false);
 });
 
 test('assistants that only read pages find the link recipe and a working example in the page itself', () => {
@@ -75,7 +76,7 @@ test('assistants that only read pages find the link recipe and a working example
 });
 
 test('a design link takes the JSON as written, URL-encoded, or as base64url', () => {
-  const json = JSON.stringify(LINK_EXAMPLE), api = createAgentApi(() => editor(), { href: 'https://example.test/' });
+  const json = JSON.stringify(LINK_EXAMPLE), api = createAgentApi(() => editor(), { href: 'https://example.test/' }, () => {}, defaultFeaturesPort);
   assert.deepEqual(specFromLink('#spec=' + json), LINK_EXAMPLE, 'as written');
   assert.deepEqual(specFromLink('#spec=' + encodeURIComponent(json)), LINK_EXAMPLE, 'URL-encoded');
   const linkHref = api.link(LINK_EXAMPLE);
@@ -85,7 +86,7 @@ test('a design link takes the JSON as written, URL-encoded, or as base64url', ()
 });
 
 test('in a browser that cannot start the editor (no WebGL), the functions still work and build answers with a link', () => {
-  const api = createAgentApi(() => null, { href: 'https://example.test/' });
+  const api = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, defaultFeaturesPort);
   assert.equal(api.describe(), null, 'nothing built yet');
   const built = api.build(LINK_EXAMPLE);
   assert.ok(built.ok && built.shown === false && built.note);
@@ -95,7 +96,7 @@ test('in a browser that cannot start the editor (no WebGL), the functions still 
 });
 
 test('inspect · an agent gets the design check, passport and three prices of a spec before giving it to the person', () => {
-  const api = createAgentApi(() => null, { href: 'https://furnidraw.com/editor.html' });
+  const api = createAgentApi(() => null, { href: 'https://furnidraw.com/editor.html' }, () => {}, defaultFeaturesPort);
   const report = api.inspect(EXAMPLE_SPEC, 'pln');
   assert.ok(report && 'reportVersion' in report);
   assert.equal(report.reportVersion, 1);

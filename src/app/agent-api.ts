@@ -21,7 +21,7 @@ import { FURNITURE } from '../domain/furniture/furniture';
 import { HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import type { TrackEvent } from '../application/analytics/analytics-port';
-import { defaultFeaturesPort, type FeaturesPort } from '../domain/features/feature-on';
+import type { FeaturesPort } from '../domain/features/feature-on';
 
 /**
  * The editor's welcome for AI agents. A browser agent can read the guide (`help()`, also /llms.txt), call
@@ -179,12 +179,12 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 export function checkSpec(value: unknown, options: { readonly sketch?: boolean; readonly materials?: readonly BoardDecorSKU[] } = {}): { result: AgentResult; project?: ProjectDocument } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
-  const offer = specOffer(activeCatalog());
+  const catalog = activeCatalog(), offer = specOffer(catalog);
   let spec: DesignSpec;
   try { spec = parseDesignSpec(value, offer.known); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
-  const materials = options.materials ?? activeCatalog().collections.get('materials').offered.map(entry => entry.item);
+  const materials = options.materials ?? catalog.collections.get('materials').offered.map(entry => entry.item);
   const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), { ...options, materials, offer });
   return built.ok ? { result: { ok: true, report: built.report }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }
@@ -209,7 +209,7 @@ export function createAgentApi(
   current: () => MountedEditor | null,
   location: { href: string },
   track: TrackEvent = () => {},
-  getFeatures: () => FeaturesPort = defaultFeaturesPort,
+  getFeatures: () => FeaturesPort,
 ) {
   let last: SceneReport | null = null;
   // Each kind of call is counted once per page: agents call check() in loops while they adjust a spec.
@@ -222,10 +222,15 @@ export function createAgentApi(
     const features = getFeatures();
     return features.agentTool(toolName) ? null : unavailable(features, toolName);
   };
+  // The guide and the schema name the items of the installed catalog: a business's own on its host.
+  const guide = () => {
+    const catalog = activeCatalog();
+    return agentGuide({ priceEstimates: getFeatures().on('price-estimates'), known: knownItems(catalog), limits: parameterLimits(catalog) });
+  };
   const api = {
     version: 1,
-    help: () => refused('design_guide') ?? (once('help'), agentGuide({ priceEstimates: getFeatures().on('price-estimates'), known: knownItems(activeCatalog()), limits: parameterLimits(activeCatalog()) })),
-    schema: designSpecJsonSchema,
+    help: () => refused('design_guide') ?? (once('help'), guide()),
+    schema: () => designSpecJsonSchema(knownItems(activeCatalog())),
     example: () => structuredClone(EXAMPLE_SPEC),
     check: (spec: unknown) => {
       const blocked = refused('check_design');
@@ -284,12 +289,12 @@ export function registerWebMcpTools(
   api: ReturnType<typeof createAgentApi>,
   doc: unknown,
   nav: unknown,
-  features: FeaturesPort = defaultFeaturesPort(),
+  features: FeaturesPort,
 ) {
   const context = ((doc as { modelContext?: ToolContext }).modelContext ?? (nav as { modelContext?: ToolContext }).modelContext);
   if (!context?.registerTool) return false;
   const reply = (value: unknown) => Promise.resolve({ content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value) }] });
-  const spec = designSpecJsonSchema() as object, none = { type: 'object', properties: {} };
+  const spec = designSpecJsonSchema(knownItems(activeCatalog())) as object, none = { type: 'object', properties: {} };
   const tools = [
     { name: 'design_guide', description: 'How to design a room and wardrobes in FurniDraw: functions, conventions, allowed names, an example.', inputSchema: none, execute: () => reply(api.help()) },
     { name: 'check_design', description: 'Builds a design spec without changing the editor; returns the report or every problem with its path.', inputSchema: spec, execute: (input: unknown) => reply(api.check(input)) },

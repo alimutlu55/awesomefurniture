@@ -7,7 +7,7 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { buildFromSpec, specOffer } from '../../src/application/spec/build-from-spec';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createProject } from '../../src/domain/project/project';
 import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
@@ -81,7 +81,7 @@ test('list · the door-style picker offers 2 and 4 mm, and still shows a saved 3
 
 test('list · a spec\'s reveal keeps to 2 or 4 mm; the agent guide lists them', () => {
   const offer = specOffer(activeCatalog());
-  const spec = (reveal: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', fronts: { reveal } }] });
+  const spec = (reveal: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 120, doors: 'hinged', fronts: { reveal } }] }, platformKnownItems());
   const three = buildFromSpec(spec(3), 'three', { offer });
   assert.equal(three.ok, false);
   assert.deepEqual(three.ok ? [] : three.problems, [{ path: 'wardrobes[0].fronts.reveal', message: 'Listed Joinery: Front reveal is 2 or 4 mm here.' }]);

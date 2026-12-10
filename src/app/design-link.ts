@@ -1,7 +1,6 @@
 import { sceneToProject } from '../application/projects/editor-mapper';
 import type { EditorScene } from '../application/projects/editor-scene';
-import { activeCatalog } from '../domain/catalog/active-catalog';
-import { knownItems, type KnownItems } from '../domain/catalog/known-items';
+import type { KnownItems } from '../domain/catalog/known-items';
 import { createProject, type ProjectDocument } from '../domain/project/project';
 import { deserializeProject, serializeProject } from '../infrastructure/serialization/project-codec';
 
@@ -27,8 +26,8 @@ const fromBase64Url = (code: string) => Uint8Array.from(atob(code.replace(/-/g, 
 export async function designLink(
   scene: EditorScene,
   href: string,
+  known: KnownItems,
   name = 'Shared design',
-  known: KnownItems = knownItems(activeCatalog()),
 ): Promise<string> {
   const project = sceneToProject(createProject('shared', name), scene);
   const packed = await through(new TextEncoder().encode(serializeProject(project, known)), new CompressionStream('deflate-raw'));
@@ -43,7 +42,7 @@ export async function designLink(
 export const hasDesign = (hash: string) => new URLSearchParams(hash.replace(/^#/, '')).has(KEY);
 
 /** The design in a share link; throws when the link is damaged or cut short (some apps shorten long links). */
-export async function designFromLink(hash: string, known: KnownItems = knownItems(activeCatalog())): Promise<ProjectDocument> {
+export async function designFromLink(hash: string, known: KnownItems): Promise<ProjectDocument> {
   const code = new URLSearchParams(hash.replace(/^#/, '')).get(KEY);
   if (!code) throw new Error('This link carries no design.');
   const text = new TextDecoder().decode(await through(fromBase64Url(code.trim()), new DecompressionStream('deflate-raw')));

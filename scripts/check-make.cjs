@@ -11,6 +11,7 @@ const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-t
  import { platformCatalog } from './src/domain/catalog/platform-catalog.ts';
  import { projectToScene } from './src/application/projects/editor-mapper.ts';
  import { designLink } from './src/app/design-link.ts';
+ import { platformKnownItems } from './src/domain/catalog/known-items.ts';
  const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 154, height: 230, depth: 56, autoDesign: false }] }, 'drilling', { offer: specOffer(platformCatalog()) });
  const scene = projectToScene(built.project), w = scene.wardrobes[0];
  Object.assign(w.state, { n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'none', construction: { joints: 'dowel', back: 'grooved' },
@@ -18,7 +19,7 @@ const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-t
   // over the basket would stack with it, runners only, and leave no board there.)
   dividers: [{ i: 0, orientation: 'vertical', x: 59, y0: 0, y1: 55 }], secs: [
   [{ k: 'shoe', h: 14 }, { k: 'basket', h: 42 }, { k: 'shelf', h: 12 }], [{ k: 'folded', h: 30 }, { k: 'shelf', h: 40 }, { k: 'long', h: 13 }], [], [], [], []] });
- process.stdout.write(await designLink(scene, ${JSON.stringify(BASE+'/editor.html')}));`],{encoding:'utf8'});
+ process.stdout.write(await designLink(scene, ${JSON.stringify(BASE+'/editor.html')}, platformKnownItems()));`],{encoding:'utf8'});
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
  try { for(const [width,height] of [[375,812],[1280,800]]) {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import type { KnownItems } from '../../domain/catalog/known-items';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../domain/spec/design-spec';
 import { STUDIO_TEMPLATES } from '../../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../domain/studio/studio-ceiling';
@@ -94,14 +94,12 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
   return schema;
 }
 
-export const designSpecSchema = designSpecSchemaFor(platformKnownItems());
-
 /** Checks a spec; throws with every problem, each with its path. */
-export function parseDesignSpec(value: unknown, known: KnownItems = platformKnownItems()): DesignSpec {
+export function parseDesignSpec(value: unknown, known: KnownItems): DesignSpec {
   const result = designSpecSchemaFor(known).safeParse(value);
   if (!result.success) throw new Error(result.error.issues.map(i => `${i.path.join('.') || 'spec'}: ${i.message}`).join('\n'));
   return result.data;
 }
 
-/** The spec's JSON Schema, for agents' tool definitions and for a backend's validation. */
-export const designSpecJsonSchema = () => z.toJSONSchema(designSpecSchema);
+/** The spec's JSON Schema for the items a business knows, for agents' tool definitions and for a backend's validation. */
+export const designSpecJsonSchema = (known: KnownItems) => z.toJSONSchema(designSpecSchemaFor(known));

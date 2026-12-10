@@ -5,8 +5,13 @@ import { cleanPath } from '../domain/analytics/analytics-validation';
 import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import { catalogPort } from '../domain/catalog/catalog-port';
 import { platformCatalog } from '../domain/catalog/platform-catalog';
+import { activeCatalog } from '../domain/catalog/active-catalog';
+import { knownItems } from '../domain/catalog/known-items';
+import type { EditorScene } from '../application/projects/editor-scene';
 
-(window as unknown as { __furniShareLink?: typeof designLink }).__furniShareLink = designLink;
+// A share link for this page's catalog, for checks that build one in the page (scripts/check-make.cjs builds its own).
+const shareLink = (scene: EditorScene, href: string, name?: string) => designLink(scene, href, knownItems(activeCatalog()), name);
+(window as unknown as { __furniShareLink?: typeof shareLink }).__furniShareLink = shareLink;
 
 // The marketing site's own analytics, first-party as the editor's: a page seen, and what is done on the wardrobe
 // designer's Sketch (docs/analytics.md). The editor's visits carry the page they came from.

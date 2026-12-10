@@ -10,6 +10,7 @@ import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-p
 import { makePiece } from '../../src/domain/make/make-parts';
 import { hinge, TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** The hinge chosen for each leaf by where it is (P1-07): zero-protrusion over pull-outs, 155° beside a wall or another
  * piece, else 110°; a leaf's own setting wins. */
@@ -31,7 +32,7 @@ test('a bay with a basket hangs its door on zero-protrusion hinges', () => {
 });
 
 test('a door hinged against a wall opens on 155° hinges; one in open floor on 110°', () => {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 60, depth: 300 }, wardrobes: [{ against: 1, fill: true }] }), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 60, depth: 300 }, wardrobes: [{ against: 1, fill: true }] }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const scene = projectToScene(built.project)!, c = scene.wardrobes[0]!;
   c.state.doors = 'hinged';

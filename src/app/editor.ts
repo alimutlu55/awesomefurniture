@@ -1,4 +1,5 @@
-import { installCatalog } from '../domain/catalog/active-catalog';
+import { activeCatalog, installCatalog } from '../domain/catalog/active-catalog';
+import { knownItems } from '../domain/catalog/known-items';
 import { CURRENT_PROFILE_VERSION } from '../domain/catalog/business-profile';
 import { PUBLIC_BUSINESS } from '../domain/catalog/platform-catalog';
 import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
@@ -79,7 +80,7 @@ async function main(): Promise<void> {
  // shared (the whole design), #spec= one an assistant described.
  const openLink=async()=>{
   if(features.link('design') && hasDesign(location.hash)) {
-   await designFromLink(location.hash).then(project=>{editor?.replaceDesign(project);editor?.notify('This is the shared design. Undo goes back to yours.');
+   await designFromLink(location.hash, knownItems(activeCatalog())).then(project=>{editor?.replaceDesign(project);editor?.notify('This is the shared design. Undo goes back to yours.');
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'opened'});},
     ()=>{editor?.notify('This design link could not be opened: it is damaged or cut short. Ask for the link again.');
     analytics.track('shared_link_opened',{link_kind:'design_hash',status:'invalid'});});

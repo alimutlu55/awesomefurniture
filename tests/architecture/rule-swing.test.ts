@@ -10,6 +10,7 @@ import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { alone, wardrobe } from './rule-fixtures';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Door swing (P1-13): each leaf swings as far as its hinge opens, on the plan and in the check; a wall, a piece or a room
  * door in the way is a warning, with a filler or a fold-back hinge as the fix. */
@@ -17,7 +18,7 @@ import { alone, wardrobe } from './rule-fixtures';
 const swings = (input: DrawingInput) => validateForManufacture(input).findings.filter(f => f.id.startsWith('swing:'));
 /** One wardrobe against the back wall of a room `room` cm wide, `from` its left end, with hinged doors. */
 function inRoom(room: number, width: number, from?: number): DrawingInput {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: room, depth: 300 }, wardrobes: [{ against: 1, width, ...(from === undefined ? {} : { from }), doors: 'hinged' }] }), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: room, depth: 300 }, wardrobes: [{ against: 1, width, ...(from === undefined ? {} : { from }), doors: 'hinged' }] }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const scene = projectToScene(built.project)!;
   return { studio: scene.studio, pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state })) };

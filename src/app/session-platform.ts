@@ -4,6 +4,8 @@ import type { SessionDraft } from '../application/projects/session-autosave';
 import { ProjectConflictError } from '../application/ports/project-repository';
 import { sceneToProject } from '../application/projects/editor-mapper';
 import { designLink } from './design-link';
+import { activeCatalog } from '../domain/catalog/active-catalog';
+import { knownItems } from '../domain/catalog/known-items';
 import type { SessionPlatform } from './session-bootstrap';
 import { DesignUnavailableError } from '../application/projects/design-collection';
 
@@ -103,7 +105,7 @@ export function connectSessions(platform: SessionPlatform, editor: ReturnType<ty
       begin(true);
       if (!repository) {
         if (platform.client) throw new Error('The cloud session could not be created.');
-        return designLink(capture(), location.href);
+        return designLink(capture(), location.href, knownItems(activeCatalog()));
       }
       await flush();
       const saved = await repository.visibility(saver.document.id, saver.revision!, 'public');

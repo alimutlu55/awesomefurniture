@@ -6,11 +6,12 @@ import { parseDesignSpec } from '../../src/infrastructure/serialization/design-s
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { categoriesForSpace, createAddSuggestions, orderForSpace } from '../../src/presentation/editor/add-suggestions.js';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** The phone Add item sheet follows the selected space: products and category pills in the order that suits it. */
 
 function sheetFor(cuts: number[]) {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, height: 230 }] }), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, height: 230 }] }, platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const state: any = projectToScene(built.project)!.wardrobes[0]!.state;
   state.dividers = cuts.map(y => ({ i: 0, orientation: 'horizontal', y }));

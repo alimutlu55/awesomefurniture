@@ -9,7 +9,7 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { creditFeature } from '../../src/domain/credits/credit-catalog';
-import { featureOn, featuresOn, featuresPort } from '../../src/domain/features/feature-on';
+import { featureOn, featuresOn, featuresPort, defaultFeaturesPort } from '../../src/domain/features/feature-on';
 import {
   CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureRegistry,
 } from '../../src/domain/features/feature-registry';
@@ -59,8 +59,8 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   }, publicSurfaces.menus);
 
   const tools: string[] = [];
-  const api = createAgentApi(() => null, { href: 'https://example.test/' });
-  assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}), true);
+  const api = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, defaultFeaturesPort);
+  assert.equal(registerWebMcpTools(api, { modelContext: { registerTool: (tool: { name: string }) => tools.push(tool.name) } }, {}, defaultFeaturesPort()), true);
   assert.deepEqual(tools, publicSurfaces.agentTools);
 
   const starterSpecs = [
@@ -344,7 +344,7 @@ test('platformOnly features (price-estimates) are on only for the public app and
   }
 
   const spec = { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60 }] } as const;
-  const publicApi = createAgentApi(() => null, { href: 'https://example.test/' });
+  const publicApi = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, defaultFeaturesPort);
   const publicReport = publicApi.inspect(spec);
   assert.ok(publicReport && 'prices' in publicReport);
   assert.ok(publicReport.prices.length > 0);

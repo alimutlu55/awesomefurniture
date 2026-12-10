@@ -10,11 +10,12 @@ import { HANDLES, HANDLE_FINISH_DEFS, resolveHandle } from '../../src/domain/war
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
+import { defaultFeaturesPort } from '../../src/domain/features/feature-on';
 
 /** Fronts in the agent guide (P1-18): `window.furnidraw.check()` accepts and explains styles, leaves, hinges and
  * handles, and the guide (and /llms.txt) names them from the registries. */
 
-const api = createAgentApi(() => null, { href: 'https://furnidraw.test/editor.html' });
+const api = createAgentApi(() => null, { href: 'https://furnidraw.test/editor.html' }, () => {}, defaultFeaturesPort);
 const spec = (wardrobe: object) => ({ specVersion: 1, room: { width: 300, depth: 300 }, wardrobes: [{ against: 1, width: 200, ...wardrobe }] });
 
 test('check accepts doors, a style, leaves, hinges and handles, and builds them', () => {
@@ -22,7 +23,7 @@ test('check accepts doors, a style, leaves, hinges and handles, and builds them'
     handle: { kind: 'edge', size: 192, finish: 'matte_black' } };
   const result = api.check(spec(wardrobe));
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const built = buildFromSpec(parseDesignSpec(spec(wardrobe)), 'p', { offer: PLATFORM_OFFER });
+  const built = buildFromSpec(parseDesignSpec(spec(wardrobe), platformKnownItems()), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const state = projectToScene(built.project)!.wardrobes[0]!.state;
   assert.equal(state.doors, 'hinged');
