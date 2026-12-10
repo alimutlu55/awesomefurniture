@@ -325,7 +325,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B73 | Own kitchen unit types | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B74 | Own presets carry a layout | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B75 | Own presets in Sketch | 3 | B63, B74 | S | In progress (worker `session_01AfDXVixH9ugx8JcsN91mvT`) |
+| B75 | Own presets in Sketch | 3 | B63, B74 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
@@ -2936,6 +2936,14 @@ at `cf640408`). Decided by the orchestrator, 2026-12-10: `Sketch` and `SketchDra
 piece is added with it (an asked size wins over the preset's stamped size in `addCabinet`); an own preset's template is
 drawn with its B74 layout, else its base preset's layout, and is offered with the preset (`sketch-templates` narrows only
 the platform's templates).
+
+**As built** (PR #86, `d61e7769`, three review rounds): `Sketch` and `SketchDrawing` carry `preset`, set by a storage
+template's drop (`templateDrawing`, sketch-catalog.ts), kept by every edit, cleared by an empty frame or a wardrobe
+template. A new piece is built on `newSketchPiece(preset)` (sketch-commands.ts: `createEditorState(preset)`, else the
+plain stamped wardrobe) and added with the preset; in `addCabinet` an asked axis wins over the stamped size. The storage
+layouts are one table, `STORAGE_LAYOUTS`; `sketchCatalog(startOf, presets)` adds a template for each own preset, drawn
+with `presetLayoutSketch` (preset-layout.ts, the one way a layout is drawn out) or its base's layout, offered with the
+preset. A dropped template takes a new piece's boards through the sheet's `boardsOf` port.
 
 ### B67 The spec and the agent API take a business's own items
 
