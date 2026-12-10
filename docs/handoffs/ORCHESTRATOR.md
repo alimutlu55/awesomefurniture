@@ -540,6 +540,6 @@ the owner in one line.
 - **B79 merged** (2026-12-10, `109200fa`, PR #89): the editor's mount, runtime and panels take the business's spec offer,
   features and studio with no default; `defaultCatalogPort` and `defaultFeaturesPort` are gone; the rule covers every
   layer and only `src/app` and `src/domain/catalog` read the active catalog.
-- **Next, in the Order of work:** B47 (handoff to write), then
+- **Next, in the Order of work:** B47 (handoff written), then
   B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

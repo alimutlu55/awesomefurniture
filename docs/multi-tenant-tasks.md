@@ -316,7 +316,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
-| B47 | Appliances collection | 3 | B23 | M | — |
+| B47 | Appliances collection | 3 | B23 | M | Handoff ready |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
 | B63 | Own storage presets | 3 | B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -582,7 +582,7 @@ into a registry before B26 and B45 add theirs.
 - **The `business` level.** No parameter had it after B01. Six get it: `plinthHeight`, `frontThickness`,
   `worktopThickness`, `cornerStrip`, `carcassThickness`, `shelfThickness`. Not the end panels (0 means "no panel", so a
   default would panel every unit; B54 splits presence from thickness), not the vent grille (it follows the
-  unit's width; B54), not `fridgeSplit` (it follows the fridge; B47).
+  unit's width; B54), not `fridgeSplit` (it follows the fridge; B57).
 - `src/infrastructure/serialization/business-profile-codec.ts`: zod, strict, generated from the registries in the style
   of `project-codec.ts`. It checks **shape and field values**: unknown keys, types, platform range and step, plain
   text, `#rrggbb`, `asset:` references, an own item on a collection that takes none, slots and kinds that do not exist.
@@ -1777,7 +1777,7 @@ own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
 generated from the fitting entries, so a new fitting brings its parameters with it.
 - **Which kinds** (decided by the orchestrator, 2026-12-10): every fitting with an Add item `menu` and without the
   `appliance` trait, asked from the registry: 20 of the 28 kinds, 40 parameters. `void` is free space, not a workshop
-  choice; appliance heights come from the appliance model (B47). Both keep reading their entry.
+  choice; appliance heights come from the appliance model (B57). Both keep reading their entry.
 - **Generated parameters.** Two per kind (`<kind>MinHeight`, `<kind>MaxHeight`; whole mm, platform = the entry's
   `[min, max]` × 10, step 5; fallback the entry's), registered last, min before max. Saved as one record on
   `Construction` (`fittingHeightsMm: { [kind]: { min, max } }`, FITTINGS order). `appliesTo` is per product
@@ -2810,6 +2810,14 @@ not item by item.
 **Size** M · **Depends on** B23. Split (decided by the owner for the First customer milestone, 2026-12-10): the appliance models are **B57** (Deferred).
 **Re-plan before its handoff** (noted by the orchestrator, 2026-12-10): appliances are fittings, so B23's `fittings`
 collection already narrows them. B47 must not add a second allow list for the same items.
+
+**Handoff:** [docs/handoffs/B47-appliances-offered.md](handoffs/B47-appliances-offered.md) (written by the orchestrator
+at `bd209083`, after tracing every path that puts an appliance into a design). Decided by the orchestrator, 2026-12-10,
+re-planned: no `appliances` collection; a business's appliances are its offered fittings with the `appliance` trait
+(B23 already asks the offer in Add item, the add command, the type menu and the presets). B47 closes the gap of the
+worktop Sink and Hob (a unit whose `fixture` is an appliance is offered only with that fitting, derived in
+`kitchenPresetOffered`), names only offered worktop appliances in the Add item intent line, makes `kitchen-studio`
+retire the microwave and dishwasher, and adds the saved-design and test-only-appliance tests.
 
 **Goal.** A kitchen is planned around the appliances a business sells. Today the seven kitchen appliances (sink, hob,
 oven, fridge, microwave, dishwasher, hood) are fittings with the `appliance` trait and one size range each
