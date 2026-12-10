@@ -131,11 +131,15 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
                     ? { drawerDecorId: resolved.drawerDecorId } : {}),
                 ...(combined.worktopDecorId ? { worktopDecorId: resolved.worktopDecorId } : {}),
                 ...(combined.backsplashDecorId ? { backsplashDecorId: resolved.backsplashDecorId } : {}),
+                // Glass fronts are slab: the stock selection's profile when it set one (as setDecor keeps it).
+                ...(resolved.frontProfile !== resolveMaterials(design).frontProfile ? { frontProfile: resolved.frontProfile } : {}),
                 linkedDecors: !!combined.linkedDecors && resolved.carcassDecorId === resolved.frontDecorId,
             }, combined.backingDecorId ? resolved.backingDecorId : undefined);
+            // Stock-backed fronts are cut at their material's thickness (D4): the thickness the stock selection chose.
             return dress(design, {
                 materials: nextMaterials, secs: candidate.secs, dividers: candidate.dividers,
                 ...(candidate.construction ? { construction: candidate.construction } : {}),
+                ...(candidate.frontThickness !== design.frontThickness ? { frontThickness: candidate.frontThickness } : {}),
             });
         }
         return dress(design, { materials: backed(combined, combined.backingDecorId) });
@@ -143,7 +147,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items, limit
     /** A palette's result written whole, once the business allows every stock thickness it changes (B77): a refused
      * palette changes nothing and says one message. It dresses the doors a piece has; it never hangs doors where the
      * person put none. */
-    function dress(design: EditorState, changes: Pick<EditorState, 'materials'> & Partial<Pick<EditorState, 'secs' | 'dividers' | 'construction'>>) {
+    function dress(design: EditorState, changes: Pick<EditorState, 'materials'> & Partial<Pick<EditorState, 'secs' | 'dividers' | 'construction' | 'frontThickness'>>) {
         const doors = design.product !== 'kitchen' && design.doors !== 'none'
             ? { doors: getDecor(changes.materials!.frontDecorId).category === 'glass_mirror' ? 'glass' as const : 'hinged' as const } : {};
         const next = { ...changes, ...doors, open: false };
