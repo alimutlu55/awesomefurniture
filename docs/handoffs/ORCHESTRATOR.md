@@ -411,5 +411,10 @@ the owner in one line.
   own unit types (after B23, in the milestone; B59 depends on it). A baseline run showed that dropping plans is enough
   when a business leaves out a few kinds, but leaves no plan when it leaves out most (recorded for B55). B47 must be
   re-planned before its handoff: appliances are fittings, so B23 already narrows them.
-- **Next, in the Order of work:** B23 (handoff written), then B63, B47, B33, B20, B48, B26, B28, B32, B37, B38.
+- **B64 and B65 added** (2026-12-10, at the owner's request relayed from the owner's product session): **B64** makes
+  the business directory test's Vite routing check run in worker containers (no proxy on loopback, no file watcher),
+  next after B23. **B65** brings `main` into `feature/business-studios` (three door and drawer motion fixes are missing);
+  it is Conditional until the owner says so in this session or sets its row to `—`, because bringing another branch in
+  is the owner's call.
+- **Next, in the Order of work:** B23 (in progress), then B64, B63, B47, B33, B20, B48, B26, B28, B32, B37, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
