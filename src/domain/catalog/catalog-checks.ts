@@ -14,6 +14,7 @@ import type { ResolvedCollections } from './collections-section';
 import type { ResolvedParameter, ResolvedParameters } from './parameters-section';
 import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from './starting-values';
 import { applyDefaults, type StampCatalog } from './stamp-defaults';
+import type { ResolvedMethods } from '../construction/methods-section';
 import type { CollectionEntry } from './collection-registry';
 import { defaultMaterials } from '../materials/configured-materials';
 import { presetDesign } from '../wardrobe/default-design';
@@ -32,6 +33,7 @@ import type { BoardDecorSKU } from '../materials/decor-types';
 export interface CatalogSections {
   readonly parameters?: ResolvedParameters;
   readonly collections?: ResolvedCollections;
+  readonly methods?: ResolvedMethods;
 }
 export type CatalogCheck = (catalog: CatalogSections, registries: Required<ProfileRegistries>) => FieldProblem[];
 
@@ -183,7 +185,7 @@ export const ownStoragePresetsAreFiled: CatalogCheck = ({ collections }, registr
  * stamps it (its starting size, board thicknesses, plinth), with the fittings the business offers, so a layout the
  * checks let through always applies. A retired preset is not checked: no new one is made. Reported at the own item's
  * field (`layout.<step>` for a space). */
-export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, collections }, registries) => {
+export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, collections, methods }, registries) => {
   const registered = (key: string) => registries.collections.some(collection => collection.key === key);
   if (!collections || !registered('piece-presets')) return [];
   const presets = collections.get('piece-presets');
@@ -200,7 +202,7 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, col
     const design = presetDesign(preset);
     if (!known) return design;
     const stamped = applyDefaults({ ...design, piecePreset: basePresetOf(preset), materials: defaultMaterials() },
-      { parameters: known, collections } as StampCatalog, presetStorageStartingValues(preset, known)).design;
+      { parameters: known, collections, methods } as StampCatalog, presetStorageStartingValues(preset, known)).design;
     return { ...stamped, piecePreset: preset.id };
   };
   const fields = [['frontStyle', 'front-styles'], ['handle', 'handles']] as const;

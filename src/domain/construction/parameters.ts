@@ -1,4 +1,5 @@
 import { parameterRegistry } from './parameter-registry';
+import { gateByMethods } from './method-parameters';
 import { KITCHEN_PARAMETERS } from '../kitchen/kitchen-parameters';
 import { BOARD_PARAMETERS } from '../make/board-parameters';
 import { BACK_PARAMETERS } from '../make/back-parameters';
@@ -11,7 +12,8 @@ import { STARTING_PARAMETERS } from '../furniture/starting-size-parameters';
 
 /** Every construction parameter the platform knows, in a stable order. Declare a new one next to what it describes
  * and list it here (docs/adding-a-parameter.md). Never copy this list: ask `PARAMETERS`, `parameter(key)`. */
-export const { PARAMETERS, parameter, param, parameterRange, applies } = parameterRegistry([
+// A method's own parameters apply only while it is the piece's (B26); with no method declaring one, nothing is gated.
+export const { PARAMETERS, parameter, param, parameterRange, applies } = parameterRegistry(gateByMethods([
   ...KITCHEN_PARAMETERS, ...BOARD_PARAMETERS, ...BACK_PARAMETERS, ...FRONT_PARAMETERS, ...INTERIOR_PARAMETERS, ...STOCK_PARAMETERS,
   // Generated from the fitting entries (B50); last, so each kind's lowest height stamps before its highest.
   ...FITTING_HEIGHT_PARAMETERS,
@@ -19,5 +21,5 @@ export const { PARAMETERS, parameter, param, parameterRange, applies } = paramet
   ...STARTING_PARAMETERS,
   // Generated from the size kinds (B15): each axis's minimum stamps before its maximum.
   ...SIZE_LIMIT_PARAMETERS,
-] as const);
+] as const));
 export type ParameterKey = typeof PARAMETERS[number]['key'];

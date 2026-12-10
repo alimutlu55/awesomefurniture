@@ -13,6 +13,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { COLLECTIONS } from './collections';
 import type { Catalog } from './resolve-catalog';
 import type { OwnStartingValues } from './starting-values';
+import { stampMethods } from '../construction/methods-section';
 
 /**
  * The stamp itself (D3): a business's explicit defaults applied once to a new piece, under a catalog given in hand.
@@ -39,8 +40,8 @@ export interface StampedPiece {
   readonly skipped: readonly SkippedDefault[];
 }
 
-/** What the stamp reads of a catalog: its parameters and collections, nothing else. */
-export type StampCatalog = Pick<Catalog, 'parameters' | 'collections'>;
+/** What the stamp reads of a catalog: its parameters and collections, and its methods when it has them (B26). */
+export type StampCatalog = Pick<Catalog, 'parameters' | 'collections'> & Partial<Pick<Catalog, 'methods'>>;
 
 export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own: OwnStartingValues, rejectedCarcass?: SkippedDefault): StampedPiece {
   let design = initial;
@@ -132,6 +133,10 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
       }
     }
   }
+
+  // A family's method, where the business set the default for this kind: before the parameters, so a method's own
+  // parameters (which apply only with it) are stamped after it.
+  if (catalog.methods) design = stampMethods(design, catalog.methods, kind);
 
   let carcassParamApplied = false;
   let drawerParamApplied = false;

@@ -2,6 +2,9 @@ import { checkField, numberField, type FieldDescriptor, type FieldProblem } from
 import type { Parameter } from '../construction/parameter-registry';
 import { PARAMETERS } from '../construction/parameters';
 import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
+import type { MethodRegistry } from '../construction/method-registry';
+import { METHODS } from '../construction/methods';
+import { withEachMethod } from '../construction/piece-methods';
 import { LENGTH_UNITS, type LengthUnit } from '../geometry/length-units';
 import { APP_LANGUAGES, type AppLanguage } from '../language/app-languages';
 import type { AnyCollection } from './collection-registry';
@@ -65,7 +68,7 @@ export function businessParameters(list: readonly Parameter[] = PARAMETERS): rea
 }
 
 export function checkParameterChoice(
-  parameter: Parameter, choice: ParameterChoice, kinds: readonly FurnitureModule[] = FURNITURE,
+  parameter: Parameter, choice: ParameterChoice, kinds: readonly FurnitureModule[] = FURNITURE, methods: MethodRegistry = METHODS,
 ): FieldProblem[] {
   const { min, max, values, defaults } = choice;
   const field = numberField(parameter);
@@ -85,7 +88,10 @@ export function checkParameterChoice(
     const path = `defaults.${kind}`;
     const module = kinds.find(module => module.key === kind);
     if (!module) problems.push({ path, message: 'is not a kind of furniture' });
-    else if (!module.newDesigns().some(piece => parameter.appliesTo(piece))) problems.push({ path, message: 'this parameter does not apply to this kind' });
+    // A method's own parameter applies to a kind when a new piece of it applies with one of the kind's methods (B26).
+    else if (!module.newDesigns().flatMap(piece => withEachMethod(piece, methods)).some(piece => parameter.appliesTo(piece))) {
+      problems.push({ path, message: 'this parameter does not apply to this kind' });
+    }
 
     const fieldProblems = checkField(field, value, deferCollectionLookup, path);
     problems.push(...fieldProblems);

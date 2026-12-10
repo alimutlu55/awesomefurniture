@@ -34,6 +34,14 @@ export function withMethod<Design extends MethodDesign>(design: Design, family: 
   return { ...design, construction: { ...construction, methods: { ...construction.methods, [family]: method } } };
 }
 
+/** The piece as it is, then with each method of each family that applies to its kind: every way it could be built. */
+export function withEachMethod<Design extends MethodDesign>(design: Design, registry: MethodRegistry = METHODS): Design[] {
+  if (!registry.families.length) return [design];
+  const module = furnitureModule(design);
+  return [design, ...registry.families.filter(family => family.appliesTo(module))
+    .flatMap(family => registry.methodsOf(family.key).map(method => withMethod(design, family.key, method.key)))];
+}
+
 /** Every `HARDWARE` key the piece's methods declare, in family order, each once. B28 wires them into the hardware lists. */
 export function methodHardware(design: MethodDesign, registry: MethodRegistry = METHODS): readonly string[] {
   const keys = Object.entries(pieceMethods(design, registry)).flatMap(([family, key]) => registry.method(family, key).hardware);

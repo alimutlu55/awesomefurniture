@@ -66,7 +66,7 @@ function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], 
     const { defaults } = choice;
     if (defaults !== undefined && !isProfileRecord(defaults)) problems.push(objectProblem('defaults'));
     else {
-      problems.push(...checkParameterChoice(parameter, choice, registries.kinds));
+      problems.push(...checkParameterChoice(parameter, choice, registries.kinds, registries.methods));
       if (!problems.length && parameter.boards?.length) {
         for (const [kind, value] of Object.entries(defaults ?? {})) {
           if (typeof value !== 'number') continue;
