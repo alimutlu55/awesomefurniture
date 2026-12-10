@@ -196,7 +196,9 @@ catalog. The database enforces it (B37 for designs; B60 and `business_isolation.
 
 ## Rules for every task
 
-1. **One task at a time, in order.** A task starts when everything in its *Depends on* is merged. Each task is one pull
+1. **In order; two at a time where they do not touch the same code.** A task starts when everything in its *Depends on*
+   is merged. At most two tasks are in progress, and only a pair listed under "Parallel pairs" (below the Order of
+   work) runs together (decided by the owner, 2026-12-10: "run things in parallel if possible, if risks sequentially"). Each task is one pull
    request from a branch `claude/biz-<task id>-<short-name>` against **`feature/business-studios`**, which holds both
    the code and the plan. The agent never pushes to `develop`, `main` or `feature/business-studios`. The reviewer
    reviews the pull request, merges it into `feature/business-studios` by fast-forward to the reviewed commit (never a
@@ -356,15 +358,33 @@ Parts 2, 3 and 4 can run in parallel after M1, as their dependencies allow. Task
 takes the next free number and is listed in the part where it belongs; a task merged into another keeps its row, struck
 through, pointing at the task that now holds it.
 
-**Order of work** (decided by the owner for the First customer milestone, 2026-12-10). One task at a time; each starts only when its *Depends on* is done. The
-loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b).
+**Order of work** (decided by the owner for the First customer milestone, 2026-12-10). Each task starts only when its *Depends on* is done. The
+loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
+only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B70 → B63 → B71 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
-   B37 → B38. Then the pilot with the customer.
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B63 → B71 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
+   B37 → B38. Then the pilot with the customer. (B70 after B63 and B71, so it catches their callers and B71's codec
+   change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
 3. **Deferred:** B22, B57, B59, B60, B61, B62, B41, B42, B43, B44.
 
 Done before this order: B45; the pilot code B18 → B19 → B21 → B35; the dimensions B08–B16 and B49–B54.
+
+**Parallel pairs** (decided by the owner, 2026-12-10: "run things in parallel if possible, if risks sequentially"). Two tasks run at the same time only if their pair is listed here; every other task runs
+alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef1`), not only by *Depends on*:
+- **B37** with any task: a Supabase migration and `database.types.ts`, no editor code.
+- **B65** with B64: B65 is one merge of `main` and nothing else (rule 9); B64's test and Vite config are not on `main`.
+- **B64** with B67.
+- **B67** with B68, and with B71: the spec and front problems, against the per-door pickers and against stock SKUs.
+- **B68** with B63; **B63** with B71; **B69** with B71.
+- **B47** with B26; **B33** with B28; **B32** with B66.
+- **Alone:** B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
+  B48 (both add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
+  B71 (the parameter forms every later parameter task uses).
+- Files nearly every task edits (`CLAUDE.md`, `docs/business-studios.md`, the business fixtures, `scripts/closed-lists.json`,
+  `collections.ts`, `parameter-registry.ts`, `editor-runtime.ts`, `mount-editor-bindings.js`): each task only adds its own
+  lines there, and never reorders or reformats. When one of a pair merges, the other merges the new base into its branch
+  and is reviewed again on what the merge changed.
 
 ---
 

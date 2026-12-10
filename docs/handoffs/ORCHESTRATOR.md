@@ -431,6 +431,10 @@ the owner in one line.
   agent API is created after install, and `business-code.mjs` catches the other platform branches. B38 names the
   server's module-level schemas. B23's `buildFromSpec` offer is required (handoff corrected; the worker was told before
   its PR).
-- **Next, in the Order of work:** B23 (in progress), then B65, B64, B67, B68, B69, B70, B63, B71, B47, B33, B20, B48,
-  B26, B28, B32, B66, B37, B38.
+- **Two tasks at a time** (decided by the owner, 2026-12-10: "run things in parallel if possible, if risks sequentially"): the plan's rule 1 and "Parallel pairs" list which tasks may run
+  together (chosen by the files they touch); risky ones (B70, B38, B20 with B48) run alone. LOOP.md handles each open PR,
+  starts a second task only from a listed pair, and after a merge has the other worker merge the new base and is
+  reviewed again on what the merge changed. The owner's word replaces "one task at a time" in the loop's permissions.
+- **Next, in the Order of work:** B23 (in progress) with B37 beside it, then B65, B64, B67, B68, B69, B63, B71, B70,
+  B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
