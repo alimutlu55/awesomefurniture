@@ -46,7 +46,7 @@ test('per-leaf contextual actions: Open/Close, Style, Handle and Material act on
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0);
   frontMotion.bind(new Map([[door, { geometry: 'door' }], [drawer, { geometry: 'drawer' }]]));
   const tool = leafToolState({ selectionState, model, widths: () => [116.4], frontMotion });
-  const click = () => leafAction('leaf-open', { selectionState, model, commands, openControls: () => {}, $: () => null, frontMotion });
+  const click = () => leafAction('leaf-open', { selectionState, model, commands, openControls: () => {}, $: () => null, frontMotion, catalog: defaultCatalogPort() });
 
   assert.equal(tool.label('leaf-open'), 'Open');
   assert.ok(click());

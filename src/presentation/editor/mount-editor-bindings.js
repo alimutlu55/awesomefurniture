@@ -386,7 +386,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 else $('#remove-wardrobe').click();
             } else if (key === 'reset') $('#reset-all').click();
             else if (key === 'place-doors') doors.toggle();
-            else if (!doorToolAction(key, { selectionState, model, commands, openControls, $, frontMotion, redraw: () => rendering.build() })) openControls(key);
+            else if (!doorToolAction(key, { selectionState, model, commands, openControls, $, frontMotion, redraw: () => rendering.build(), catalog })) openControls(key);
         }
     });
     lifetime.cleanup(frontMotion.subscribe(toolbar.sync));
