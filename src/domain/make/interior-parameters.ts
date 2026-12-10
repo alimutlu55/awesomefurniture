@@ -1,6 +1,7 @@
 import { defineParameter, type ParameterDesign } from '../construction/parameter-registry';
 import { kitchenShelfFitMm, type KitchenShelfFit } from '../kitchen/kitchen-shelves';
-import { minHangingDepthFallbackMm, railDropFallbackMm } from '../wardrobe/interior-values';
+import { hasTrait } from '../wardrobe/fittings';
+import { minHangingDepthFallbackMm, railDropFallbackMm, railFacesFront } from '../wardrobe/interior-values';
 import { isCabinetPiece, isKitchenCarcass } from './board-values';
 import { INTERIOR_CONSTRUCTION_MM, type Construction, constructionOf } from './make-construction';
 
@@ -19,6 +20,15 @@ const saveField = (field: SavedField, applies: (d: ParameterDesign) => boolean) 
 };
 const savedField = (field: SavedField, applies: (d: ParameterDesign) => boolean) => (design: ParameterDesign) =>
   applies(design) ? constructionOf(design)[field] : undefined;
+/** The piece with each fixed rail facing as its hanging depth now asks (railFacesFront), as a resize re-faces them. */
+const withRailsFaced = (design: ParameterDesign): ParameterDesign => ({
+  ...design,
+  secs: design.secs.map(bay => bay.map(it => {
+    if (!hasTrait(it.k, 'fixedRail')) return it;
+    const { front: _, ...rail } = it;
+    return railFacesFront(design, it.k) ? { ...rail, front: true } : rail;
+  })),
+});
 /** A kitchen shelf's inset when the piece saves none. */
 const shelfFallback = (key: keyof KitchenShelfFit) => () => kitchenShelfFitMm({})[key];
 
@@ -38,7 +48,10 @@ export const MIN_HANGING_DEPTH_PARAMETER = defineParameter({
   group: 'boards', label: 'Hanging depth', field: false,
   saved: savedField('minHangingDepthMm', isCabinetPiece),
   fallback: minHangingDepthFallbackMm,
-  assign: saveField('minHangingDepthMm', isCabinetPiece),
+  assign: (design, mm) => {
+    const next = saveField('minHangingDepthMm', isCabinetPiece)(design, mm);
+    return next && withRailsFaced(next);
+  },
   appliesTo: isCabinetPiece,
 });
 

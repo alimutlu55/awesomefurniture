@@ -12,6 +12,12 @@ import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { minHangingDepthOf, railDropOf } from '../../src/domain/wardrobe/interior-values';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { assemblyGate } from '../../src/domain/engine/assembly-gate';
+import { inspect } from '../../src/domain/engine/inspect';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { railsBehindDoors } from './interior-probe';
+import { alone } from './rule-fixtures';
 
 /** B14: a hanging rail's drop, the depth a side-facing rail needs and a kitchen shelf's insets as parameters
  * (make/interior-parameters.ts), read through the piece (interior-values.ts, kitchen-shelves.ts). */
@@ -101,5 +107,32 @@ test('interior · the five values save and reopen; the codec refuses values off 
     const doc = JSON.parse(unitJson);
     doc.wardrobes[0].construction[field] = value;
     assert.throws(() => deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
+  }
+});
+
+/** verifyPiece and the assembly gate on a piece with `key` at `value`. */
+function builds(design: EditorDesign, key: Key, value: number) {
+  const next = assign(design, key, value);
+  assert.equal(param(next, key), value, `${key} ${value}`);
+  assert.deepEqual(verifyPiece(makePiece(alone(next), 1)!).map(f => f.what), [], `${key} ${value}: verifyPiece`);
+  assert.deepEqual(assemblyGate(inspect(alone(next), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
+}
+
+test('interior · both ends of the rail ranges build on a 100 cm wardrobe with a short and a long hang behind hinged doors', () => {
+  for (const key of RAIL_KEYS) {
+    const { min, max } = parameter(key).platform;
+    for (const value of [min, max]) builds(railsBehindDoors(createEditorState()), key, value);
+  }
+  // The default piece is 60 cm deep: 58 cm clear. A hanging depth past that turns its fixed rails to face front, as a
+  // resize does; back within it they hang side-facing again.
+  const deep = assign(railsBehindDoors(createEditorState()), 'minHangingDepth', 600);
+  assert.deepEqual(deep.secs.slice(0, 2).map(bay => bay.map(it => it.front)), [[true], [true]]);
+  assert.deepEqual(assign(deep, 'minHangingDepth', 530).secs.slice(0, 2).map(bay => bay.map(it => 'front' in it)), [[false], [false]]);
+});
+
+test('interior · both ends of the shelf insets build on the default base and tall units', () => {
+  for (const unit of ['base', 'tall']) for (const key of SHELF_KEYS) {
+    const { min, max } = parameter(key).platform;
+    for (const value of [min, max]) builds(kitchen(unit), key, value);
   }
 });
