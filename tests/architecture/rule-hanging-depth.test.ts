@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
 import { hangingDepth } from '../../src/domain/drawings/manufacturing-rules/hanging-depth';
-import { MIN_HANGING_DEPTH } from '../../src/domain/wardrobe/carcass';
+import { minHangingDepthOf } from '../../src/domain/wardrobe/interior-values';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
 
@@ -27,7 +27,7 @@ test('without doors it is a warning; front-facing, or 60 cm deep, it passes', ()
   assert.deepEqual(hanging(rail(45, { k: 'long', h: 160 }, 'none')).map(f => f.severity), ['warning']);
   assert.deepEqual(hanging(rail(45, { k: 'long', h: 160, front: true })), []);
   assert.deepEqual(hanging(rail(60, { k: 'long', h: 160 })), []);
-  assert.equal(MIN_HANGING_DEPTH, 53);
+  assert.equal(minHangingDepthOf({}), 53);
 });
 
 test('a pull-down rail cannot face front, so its fix is a deeper wardrobe', () => {

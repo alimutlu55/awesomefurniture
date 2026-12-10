@@ -1,5 +1,6 @@
 import { MODS } from '../../wardrobe/catalog.js';
 import { fittingDepthOf } from '../../wardrobe/door-layout';
+import { frontRailNeeds, railFacesFront } from '../../wardrobe/interior-values';
 import { interiorFloorOf } from '../../wardrobe/carcass';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./ceiling.js').createCeilingRules>} CeilingRules */
@@ -117,7 +118,7 @@ export function createSpacesRules(ctx, deps) {
         return selected || spaces.sort((a, b) => b.y1 - a.y1 || b.w * b.h - a.w * a.h)[0] || none;
     }
     function edgeGap(k) {
-        const i = getDesign().sel, bw = widths()[i], mn = effectiveMin(k), front = (k === 'short' || k === 'long') && getDesign().d < 55, minW = Math.max(25, front ? 55 : MODS[k].w), lay = computeLayout(i);
+        const i = getDesign().sel, bw = widths()[i], mn = effectiveMin(k), front = railFacesFront(getDesign(), k), minW = Math.max(25, front ? frontRailNeeds().width : MODS[k].w), lay = computeLayout(i);
         if (ih(i) < mn - .01 || !lay.some(p => p.w < bw - .05)) {
             return null;
         }

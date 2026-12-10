@@ -1,6 +1,7 @@
 import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
 import { interiorFloorOf } from '../../wardrobe/carcass';
+import { frontRailNeeds } from '../../wardrobe/interior-values';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
@@ -80,7 +81,7 @@ export function createMovementRules(ctx, deps) {
             }
             for (let j = 0; j < a.length; j++) {
                 const item = a[j], m = MODS[item.k], p = lay[j];
-                if (!m || !Number.isFinite(item.h) || item.h < effectiveMin(item.k) - .01 || p.w < itemMinW(item) - .01 || item.w > ws[i] + .01 || getDesign().d < (item.front ? 35 : m.d)) {
+                if (!m || !Number.isFinite(item.h) || item.h < effectiveMin(item.k) - .01 || p.w < itemMinW(item) - .01 || item.w > ws[i] + .01 || getDesign().d < (item.front ? frontRailNeeds().depth : m.d)) {
                     return fail('A module would lose its required width, depth, or clearance.');
                 }
                 if (!fitsCeiling(i, p, item)) {
@@ -106,7 +107,7 @@ export function createMovementRules(ctx, deps) {
         if (w > ws[to] + .01) {
             return fail('This item is wider than section ' + (to + 1) + '. Resize it before moving.');
         }
-        if (getDesign().d < (it.front ? 35 : m.d)) {
+        if (getDesign().d < (it.front ? frontRailNeeds().depth : m.d)) {
             return fail('This wardrobe is too shallow for this item.');
         }
         const aff = [...new Set([from.i, to])], old = {}, oldPos = new Map();

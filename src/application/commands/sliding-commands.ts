@@ -1,4 +1,5 @@
-import { depthForFitting, MIN_HANGING_DEPTH } from '../../domain/wardrobe/carcass';
+import { depthForFitting } from '../../domain/wardrobe/carcass';
+import { minHangingDepthOf } from '../../domain/wardrobe/interior-values';
 import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import type { SlidingFronts } from '../../domain/wardrobe/front-styles';
@@ -36,11 +37,11 @@ export function createSlidingCommands({ getDesign, run, effects }: Ports) {
     /** After the doors start sliding: says what their tracks take from the depth and, if hangers no longer fit, offers to
      * deepen the piece. */
     function sayDepth() {
-        const d = getDesign(), track = slidingDepth(d), left = fittingDepthOf(d).depth;
-        if (hangs(d) && left < MIN_HANGING_DEPTH - 1e-6) {
-            const deep = Math.ceil(depthForFitting(MIN_HANGING_DEPTH, d) + track);
+        const d = getDesign(), track = slidingDepth(d), left = fittingDepthOf(d).depth, need = minHangingDepthOf(d);
+        if (hangs(d) && left < need - 1e-6) {
+            const deep = Math.ceil(depthForFitting(need, d) + track);
             const resize = effects.resizeCabinet;
-            effects.report(`Sliding doors on. Their tracks take ${Math.round(track * 10)} mm of depth, so hangers have ${Math.round(left * 10)} mm of the ${Math.round(MIN_HANGING_DEPTH * 10)} they need.`,
+            effects.report(`Sliding doors on. Their tracks take ${Math.round(track * 10)} mm of depth, so hangers have ${Math.round(left * 10)} mm of the ${Math.round(need * 10)} they need.`,
                 resize ? { label: `Make it ${deep} cm deep`, fn: () => { resize('d', deep); } } : undefined);
         } else effects.report(`Sliding doors on. Their tracks take ${Math.round(track * 10)} mm at the front; fittings stand behind them.`);
         warnBlocked(new Set());

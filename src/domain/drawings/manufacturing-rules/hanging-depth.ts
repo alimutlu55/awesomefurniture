@@ -1,4 +1,5 @@
-import { depthForFitting, MIN_HANGING_DEPTH } from '../../wardrobe/carcass';
+import { depthForFitting } from '../../wardrobe/carcass';
+import { minHangingDepthOf } from '../../wardrobe/interior-values';
 import { fittingDepthOf, frontInside } from '../../wardrobe/door-layout';
 import { hasTrait } from '../../wardrobe/fittings';
 import { isKitchen } from '../../furniture/furniture';
@@ -7,20 +8,20 @@ import type { ManufacturingFinding } from '../manufacturing-validation';
 import type { Rule } from './index';
 
 /**
- * Hanging depth (D3): a side-facing hanging rail needs MIN_HANGING_DEPTH of clear fitting depth, or hangers catch the
- * doors. Behind doors that stops them closing (critical); an open wardrobe only shows the sleeves (a warning). A rail
+ * Hanging depth (D3): a side-facing hanging rail needs the piece's hanging depth (interior-values.ts minHangingDepthOf)
+ * of clear fitting depth, or hangers catch the doors. Behind doors that stops them closing (critical); an open wardrobe only shows the sleeves (a warning). A rail
  * that can face front clears it that way; one that cannot needs a deeper wardrobe.
  */
 export const hangingDepth: Rule = (_input, pieces) => {
   const out: ManufacturingFinding[] = [];
   for (const p of pieces) {
     if (p.fixture || isKitchen(p.design)) continue;
-    const measured = mm(fittingDepthOf(p.design).depth), limit = mm(MIN_HANGING_DEPTH);
+    const need = minHangingDepthOf(p.design), measured = mm(fittingDepthOf(p.design).depth), limit = mm(need);
     if (measured >= limit) continue;
     const doors = p.design.doors !== 'none';
     p.design.secs.slice(0, p.design.n).forEach((items, bay) => items.forEach((it, j) => {
       if (!hasTrait(it.k, 'hanging') || it.front) return;
-      const deep = Math.ceil(depthForFitting(MIN_HANGING_DEPTH, p.design) + frontInside(p.design)), fixed = hasTrait(it.k, 'fixedRail');
+      const deep = Math.ceil(depthForFitting(need, p.design) + frontInside(p.design)), fixed = hasTrait(it.k, 'fixedRail');
       const fix = fixed ? 'Use a front-facing rail' : 'Make it ' + deep + ' cm deep';
       out.push({ id: 'hanging-depth:' + p.mark + ':' + bay + ':' + j, severity: doors ? 'critical' : 'warning', area: 'assembly', marks: [p.mark],
         message: p.mark + ' section ' + (bay + 1) + ': hangers need ' + limit + ' mm, the fitting depth is ' + measured + ' mm',

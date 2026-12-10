@@ -7,7 +7,7 @@ import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import type { EditorDivider } from './editor-design';
 import type { InnerFrontFit } from './front-values';
 import { NAIL_ENTRY } from '../hardware/connectors-hardware';
-import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
+import { SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
 import { plinthOf } from './plinth-values';
 import {
   backFaceOf, type BackDesign, carcassRearFaceOf, fittingSetbackOf, partitionSetbackFor, partitionSetbackOf,
@@ -60,8 +60,6 @@ export function shelfSpanFor(thickness: number): number {
   const listed = Object.keys(SHELF_SPAN).map(Number).sort((a, b) => a - b), mm = thickness * 10 + 1e-6;
   return SHELF_SPAN[[...listed].reverse().find(t => t <= mm) ?? listed[0]!]!;
 }
-/** The clear fitting depth a side-facing hanging rail needs for clothes on hangers (decision D3). Centimetres. */
-export const MIN_HANGING_DEPTH = (RAIL_ENTRY.rules.minCarcassDepthMm ?? 530) / 10;
 /** Height of the top face of the base board of a design: where its clear interior starts. */
 export const interiorFloorOf = (design: PanelStockDesign & { unit?: string | undefined; plinthHeight?: number | undefined }) => plinthOf(design) + wardrobePanelThickness(design);
 /** Height of the base board's top face: where the clear interior starts. */
