@@ -6,14 +6,12 @@
   },
   "src/domain/furniture/furniture-module.ts": {
     "FurnitureKind": {
-      "collection": "furniture-kinds",
-      "opens": "B24"
+      "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
     }
   },
   "src/domain/furniture/furniture-taxonomy.ts": {
     "rooms": {
-      "collection": "rooms",
-      "opens": "B24"
+      "platform": "The platform's rooms. A business narrows and renames them through rooms (B24), and no task adds own rooms."
     }
   },
   "src/domain/furniture/piece-presets.ts": {
@@ -181,12 +179,10 @@
   },
   "src/domain/wardrobe/fittings.ts": {
     "fittingProduct": {
-      "collection": "furniture-kinds",
-      "opens": "B24"
+      "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
     },
     "menuOrder": {
-      "collection": "furniture-kinds",
-      "opens": "B24"
+      "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
     },
     "purposes": {
       "platform": "Storage purposes declared by a fitting; these labels also occur as fitting IDs."
@@ -303,8 +299,7 @@
       "platform": "Ceiling profile generators in the room geometry."
     },
     "shape@2": {
-      "collection": "wardrobe-shapes",
-      "opens": "B24"
+      "platform": "A wardrobe shape template is a generator (code). A business narrows and renames the shapes through wardrobe-shapes (B24), and saved ids keep every known shape."
     },
     "size": {
       "platform": "The full sentinel distinguishes a full-height handle from a millimetre length."
@@ -433,8 +428,7 @@
       "platform": "A section board can run vertically or horizontally."
     },
     "product": {
-      "collection": "furniture-kinds",
-      "opens": "B24"
+      "platform": "A furniture kind is a module (code). A business narrows the kinds through furniture-kinds (B24) but cannot add one, and saved ids keep every known kind."
     },
     "purposeEnum": {
       "platform": "Storage purpose codes describe possessions and planner intent."
@@ -455,8 +449,7 @@
       "platform": "A room door swings inward or outward."
     },
     "template": {
-      "collection": "wardrobe-shapes",
-      "opens": "B24"
+      "platform": "A wardrobe shape template is a generator (code). A business narrows and renames the shapes through wardrobe-shapes (B24), and saved ids keep every known shape."
     },
     "template@2": {
       "platform": "The built-in Studio room layout templates supply the room geometry."

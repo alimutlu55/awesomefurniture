@@ -443,8 +443,9 @@ that follows a ceiling, is the code's own and not an item).
   from (`offeredFurnitureCanStart`, `catalog-checks.ts`).
 - **Everything else works on known items.** `contextual-actions.js` toolbars, duplication, Reset, `furnitureModule` and
   the taxonomy lookups serve every known kind, so a saved design of a kind or shape no longer offered opens, edits,
-  duplicates and saves. Known equals the registries while there are no own kinds, categories or shapes. The project and
-  design-spec codecs keep `template` and `shape` as compiled enums for the same reason.
+  duplicates and saves. Known equals the registries: a kind is a module and a shape a generator, both code, so a
+  business narrows them but cannot add one. The project and design-spec codecs keep `product`, `template` and `shape`
+  compiled for that reason (classified `platform` in `scripts/closed-lists.json`).
 - **Known limits.** The design spec and the agent API still build any kind and shape (B23 makes the spec read the offer);
   the marketing pages' starter buttons are the platform's.
 

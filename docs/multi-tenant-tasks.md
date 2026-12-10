@@ -1949,8 +1949,8 @@ label no other parameter uses, and shows in the studio's length unit.
   the **known** items of the lookup it is given (`knownItems(catalog)`, passed in from `src/app`; infrastructure never
   calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
   fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B49; `joints`, `back` B58; `template`,
-  `shape` (B24 registered `wardrobe-shapes` and kept them compiled: shapes have no own items, so the known shapes are
-  always the registry; they move to `collectionId` with the task that adds own shapes); `basketStyle` B48).
+  `shape` (B24 registered `wardrobe-shapes` and kept them compiled: a shape template is a generator, code, so a business
+  narrows and renames shapes but never adds one, and saved ids keep every known shape); `basketStyle` B48).
 - Businesses are isolated (D13): a design only ever opens under the business it was made with (B38 stores `business_id`,
   lists and shares per host), so the design file records no catalog and nothing handles another business's design.
 - **Retire.** Retired items stay known and load, render and draw, but are not offered. A profile cannot drop an item an
@@ -2203,8 +2203,9 @@ customer milestone, 2026-12-10); placing own presets in categories moved to B23)
 - `contextual-actions.js` keeps a toolbar for every **known** kind, so a saved design of a kind or shape no longer
   offered still opens and edits; tools are switched by B45's features, not here. Known kinds, categories and shapes
   are the registries (no own items yet), so `furnitureModule` and the taxonomy lookups stay as they are (lookups read
-  `installed-items.ts` since B19 where own items exist). The codecs' `template` and `shape` stay compiled enums until a
-  task adds own shapes (`room` is the code's own shape) (decided by the orchestrator, 2026-12-10).
+  `installed-items.ts` since B19 where own items exist). The codecs' `template` and `shape` and the kind lists stay
+  compiled: a furniture kind is a module and a shape template a generator, both code, which a business narrows (and,
+  for shapes, renames) but cannot add (`room` is the code's own shape) (decided by the orchestrator, 2026-12-10).
 
 **Acceptance criteria.**
 - [ ] `kitchen-studio` offers kitchens only: one Add furniture tile, no wardrobe starter, an empty session starts with
@@ -2237,6 +2238,11 @@ customer milestone, 2026-12-10); placing own presets in categories moved to B23)
   own kinds or categories, so they stay as they are. The plan line about `activeCatalog()` lookups predates B19, which
   made lookups read `installed-items.ts`.
 - `joinery` names its categories and rooms in French; `minimal` offers the regular shape alone.
+- The seven `scripts/closed-lists.json` entries that said `opens: "B24"` are `platform` now (decided by the orchestrator,
+  2026-12-10): the kind lists (`FurnitureKind`, `fittingProduct`, `menuOrder`, the project codec's `product`) because a
+  kind is a module, the shape lists (the project codec's `template`, the design-spec codec's `shape`) because a shape
+  template is a generator, and `rooms` because no task adds own rooms. Each is narrowed through its collection; saved
+  ids keep every known item.
 - `offeredFurnitureCanStart` in `CATALOG_CHECKS` refuses a profile that offers no kind of furniture
   (`collections.furniture-kinds.allow`), or a shaped kind (wardrobes) without the shape its new piece starts from,
   regular (`collections.wardrobe-shapes`): the plain Wardrobe card, the first piece and the welcome all start regular
