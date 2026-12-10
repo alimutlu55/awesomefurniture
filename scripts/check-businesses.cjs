@@ -2,21 +2,25 @@
 // suspended (503) and unknown (404) hosts, branding on first paint, first-visit unit/language,
 // own material texture & handle picture, no Supabase/analytics requests, no Price tab or Make estimate card,
 // and browser draft persistence across reload.
-// Run with Vite dev server on port 4173 (`npx vite --port 4173`). SHOTS=<dir> saves screenshots.
+// Starts its own Vite dev server (scripts/vite-dev-server.mjs: no file watching) on BUSINESS_TEST_PORT, else 4173;
+// a busy port fails. SHOTS=<dir> saves screenshots.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const port = process.env.BUSINESS_TEST_PORT || '4173';
+const port = Number(process.env.BUSINESS_TEST_PORT || '4173');
 const shots = process.env.SHOTS;
 const T = { timeout: 60000 };
 
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
+  const { startDevServer } = await import('./vite-dev-server.mjs');
+  const dev = await startDevServer({ port });
+  let browser;
   try {
+    browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
     // 1. Suspended business: closed.localhost -> 503 with its name and no FurniDraw branding
     {
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -231,7 +235,8 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 
     console.log('Business studio Playwright checks passed (joinery, kitchen-studio, minimal, closed, unknown).');
   } finally {
-    await browser.close();
+    await browser?.close();
+    await dev.close();
   }
 })().catch(err => {
   console.error(err);
