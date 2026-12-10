@@ -532,6 +532,6 @@ the owner in one line.
   check builds the layout on a new piece as the business stamps it, so a layout that passes always applies.
 - **B75 merged** (2026-12-10, `d61e7769`, PR #86): a Sketch storage template builds its preset's piece (the chest
   template makes a chest); a business's own presets are Sketch templates, drawn with their layout or their base's.
-- **Next, in the Order of work:** B70 (handoff written; split into B70, B78, B79 by layer), then B78, B79,
+- **Next, in the Order of work:** B70 (in progress; split into B70, B78, B79 by layer), then B78, B79,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
