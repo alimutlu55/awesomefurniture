@@ -167,7 +167,7 @@ test('own unit types · unitType is refused by path on a wardrobe, under another
   Object.assign(wardrobe.wardrobes[0]!, { unitType: OWN_ID });
   assert.deepEqual(issuePaths(() => parseProject(wardrobe, known)), ['wardrobes.0.unitType: Only a kitchen cabinet has a unit type.']);
   assert.deepEqual(issuePaths(() => parseProject(projectOf(kitchenState('upper', { unitType: OWN_ID })), known)),
-    ['wardrobes.0.unitType: A Base 45 is based on base, not upper.']);
+    ['wardrobes.0.unitType: A Base 45 is based on a Base cabinet, not a Wall cabinet.']);
   assert.deepEqual(issuePaths(() => parseProject(projectOf(kitchenState('base', { unitType: 'base' })), known)),
     ['wardrobes.0.unitType: A platform unit is saved as unit alone; unitType names a business\'s own unit type.']);
   assert.deepEqual(issuePaths(() => parseProject(projectOf(kitchenState('base', { unitType: OWN_ID })), platformKnownItems())),

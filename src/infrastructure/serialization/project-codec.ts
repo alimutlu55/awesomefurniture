@@ -32,7 +32,7 @@ import { studioProblems } from '../../domain/studio/studio-validation';
 import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
-import { installationKind, KITCHEN_UNIT_KEYS, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
+import { installationKind, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { cargoTierRange } from '../../domain/kitchen/cargo-pullout';
 import { SHAPE_TEMPLATE_IDS, maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
@@ -201,7 +201,7 @@ function buildWardrobeSchema(known: KnownItems) {
     const at = (message: string) => context.addIssue({ code: 'custom', message, path: ['unitType'] });
     if (cabinet.product !== 'kitchen') at('Only a kitchen cabinet has a unit type.');
     else if (type && type.id === type.unit) at('A platform unit is saved as unit alone; unitType names a business\'s own unit type.');
-    else if (type && type.unit !== cabinet.unit) at(`A ${type.name} is based on ${type.unit}, not ${cabinet.unit}.`);
+    else if (type && type.unit !== cabinet.unit) at(`A ${type.name} is based on a ${kitchenUnit(type.unit).name}, not a ${kitchenUnit(cabinet.unit).name}.`);
   }
   if (cabinet.materials?.worktopDecorId && cabinet.product !== 'kitchen') fail('Only kitchen furniture has a worktop decor.');
   const carcassSku = cabinet.materials?.carcassDecorId
