@@ -48,7 +48,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const { offersFitting } = offer;
   /** The ready pieces the business shows, at its sizes: built when the catalogue first opens. */
   let shownTemplates: readonly SketchTemplate[] | undefined;
-  const templates = () => shownTemplates ??= offeredSketchTemplates(offer, sketchCatalog(startOf, offer.storagePresets.filter(preset => preset.basedOn)));
+  const templates = () => shownTemplates ??= offeredSketchTemplates(offer, sketchCatalog(startOf, offer.storagePresets));
 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let seen: Recognition = recognize(drawing), problems: readonly SketchProblem[] = [], picked: { panel?: string; cell?: string } = {};

@@ -28,7 +28,7 @@ const OAK = 'b:joinery:oak-chest';
 /** The templates the sheet shows, as the sheet asks for them. */
 const shown = () => {
   const offer = furnitureOffer(appCatalog());
-  return offeredSketchTemplates(offer, sketchCatalog(storagePieceSize, offer.storagePresets.filter(preset => preset.basedOn)));
+  return offeredSketchTemplates(offer, sketchCatalog(storagePieceSize, offer.storagePresets));
 };
 const fittingsOf = (state: EditorState) => state.secs.slice(0, state.n).flat().map(item => item.k);
 
@@ -72,7 +72,7 @@ test('joinery own presets in Sketch · a dropped Oak chest is drawn with a new O
 });
 
 test('joinery own presets in Sketch · sketch-templates narrows the platform\'s templates only; an own preset not offered has none', () => {
-  const offer = furnitureOffer(appCatalog()), own = offer.storagePresets.filter(preset => preset.basedOn);
+  const offer = furnitureOffer(appCatalog()), own = offer.storagePresets;
   const none = { ...offer, offersSketchTemplate: () => false };
   assert.deepEqual(offeredSketchTemplates(none, sketchCatalog(storagePieceSize, own)).map(t => t.id), [OAK]);
   const notOak = { ...offer, offersPreset: (id: string) => id !== OAK && offer.offersPreset(id) };

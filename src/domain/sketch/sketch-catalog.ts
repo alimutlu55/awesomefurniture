@@ -77,9 +77,10 @@ function ownTemplate(startOf: StartOf, preset: PiecePreset): SketchTemplate | un
   return sketch && { id: preset.id, group: 'storage', name: preset.name, preset: preset.id, sketch };
 }
 
-/** The ready pieces, each storage piece at `startOf(its preset)`, then a template for each of a business's `own` presets
- * (those `basedOn` a platform one), in their order. Ids and names never change: a business offers them by id. */
-export const sketchCatalog = (startOf: StartOf, own: readonly PiecePreset[] = []): readonly SketchTemplate[] => [
+/** The ready pieces, each storage piece at `startOf(its preset)`, then a template for each of a business's own presets
+ * among `presets` (the offered presets; only a business's own, those `basedOn` a platform one, become templates here),
+ * in their order. Ids and names never change: a business offers them by id. */
+export const sketchCatalog = (startOf: StartOf, presets: readonly PiecePreset[] = []): readonly SketchTemplate[] => [
   { id: 'wardrobe-2', group: 'wardrobes', name: 'Two-door wardrobe · 100 cm',
     sketch: piece(100, 230, 60, (_W, H) => topBox(H, 40, cell('rail', 'pair'), 'pair')) },
   { id: 'wardrobe-2-mirror', group: 'wardrobes', name: 'Mirrored two-door · 100 cm',
@@ -103,7 +104,7 @@ export const sketchCatalog = (startOf: StartOf, own: readonly PiecePreset[] = []
   { id: 'shelves', group: 'sections', name: 'Shelf tower · 60 cm',
     sketch: piece(60, 230, 60, () => cell('shelves', 'open', { count: 6 })) },
   ...(Object.keys(STORAGE_LAYOUTS) as PiecePresetId[]).map(id => storage(startOf, id)),
-  ...own.filter(preset => preset.basedOn).flatMap(preset => ownTemplate(startOf, preset) ?? []),
+  ...presets.filter(preset => preset.basedOn).flatMap(preset => ownTemplate(startOf, preset) ?? []),
 ];
 
 /** The platform's catalogue: storage pieces at their presets' own sizes. The collection's items, the marketing page's. */

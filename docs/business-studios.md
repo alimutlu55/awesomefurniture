@@ -634,8 +634,8 @@ B63. A business adds storage pieces of its own to `piece-presets` (`PIECE_PRESET
   which compares it as data. A new piece that the layout does not fit throws rather than opening empty; the catalog
   check builds the same piece, so a profile it accepts does not reach that.
 - **In Sketch (B75).** Each offered own preset is a storage template in Sketch's "Start from", after the platform's
-  templates and in the collection's order (`sketchCatalog(startOf, own)`, the sheet passing
-  `offer.storagePresets.filter(p => p.basedOn)`): its id and name, at the size it starts at, drawn with its layout
+  templates and in the collection's order (`sketchCatalog(startOf, presets)`, the sheet passing
+  `offer.storagePresets`; only those `basedOn` a platform one become templates there): its id and name, at the size it starts at, drawn with its layout
   (`presetLayoutSketch`, the one way a layout is drawn out, shared with `presetLayoutDesign`) or else its base preset's
   (`STORAGE_LAYOUTS`). It is offered when the preset is (`offersPreset`) and its kind and fittings are; the
   `sketch-templates` collection lists the platform's templates only and narrows only those. Built, it makes a piece of

@@ -25,7 +25,7 @@ installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(JSON.s
 const OWN = 'b:joinery:oak-sideboard';
 const shown = () => {
   const offer = furnitureOffer(appCatalog());
-  return offeredSketchTemplates(offer, sketchCatalog(storagePieceSize, offer.storagePresets.filter(preset => preset.basedOn)));
+  return offeredSketchTemplates(offer, sketchCatalog(storagePieceSize, offer.storagePresets));
 };
 
 test('own preset with no layout · its template is the sideboard\'s layout drawn at its own starting size', () => {
