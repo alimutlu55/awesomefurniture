@@ -3,7 +3,7 @@ import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, itemHingeSide, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
-import { cargoPulloutGeometry } from '../../domain/kitchen/cargo-pullout';
+import { cargoPulloutGeometry, isTallCargo } from '../../domain/kitchen/cargo-pullout';
 import { createFrontParts } from './furniture-parts';
 import type { BoxBuilder } from './frame-geometry';
 import { frontCoveredByReturn, type FaceWidth } from '../../domain/kitchen/corner-widths';
@@ -184,7 +184,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
           tiers: it.tiers,
           basketStyle: it.basketStyle,
           mount: it.cargoMount,
-          isTall: hh >= 100,
+          isTall: isTallCargo(hh),
         });
         for (const u of geo.frame.uprights) {
           box(u.x1 - u.x0, u.y1 - u.y0, u.z1 - u.z0, (u.x0 + u.x1) / 2, (u.y0 + u.y1) / 2, (u.z0 + u.z1) / 2 - d / 2, steel);

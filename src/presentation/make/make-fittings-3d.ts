@@ -5,7 +5,7 @@ import type { MakePiece } from '../../domain/make/make-parts';
 import { WAIT } from '../../domain/make/make-fixing';
 import { drawerRunnerMeshes } from './drawer-runner-3d';
 import { hardware } from '../../domain/hardware/hardware-registry';
-import { cargoPulloutGeometry, onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
+import { cargoPulloutGeometry, cargoTierCount, isTallCargo, onPulloutFrame } from '../../domain/kitchen/cargo-pullout';
 import { hardwareStagingLayout, stagingLayout } from '../../domain/make/make-staging';
 import {
   cabinetLegMesh, cargoFrontBracketMesh, makeFittingHandleMesh,
@@ -100,10 +100,10 @@ export function createMakeFittings(layer: number): FittingsLayer {
     if (f.kind === 'rail' && !f.size?.includes('cargo')) return tag(railTubeMesh(at, size, rod, metal));
     if (f.kind === 'leg') return tag(cabinetLegMesh(at, size, rod, metal));
     if (f.kind === 'support' && (f.size?.includes('cargo frame') || f.size?.includes('cargo pull-out'))) {
-      const parts = f.size.split(':'), tiers = Number(parts[1]) || 2, style = parts[2] === 'solid' ? 'solid' : 'wire';
+      const parts = f.size.split(':'), tiers = Number(parts[1]) || undefined, style = parts[2] === 'solid' ? 'solid' : 'wire';
       const b = piece.boards[f.boards[0]!] ?? piece.boards.find(q => onPulloutFrame(q));
       const w = b ? b.x1 - b.x0 : 30, h = b ? b.y1 - b.y0 : 74, d = piece.size.d;
-      const geo = f.cargo ?? cargoPulloutGeometry(f.at[0], b?.y0 ?? f.at[1] - h / 2, w, h, d, { tiers, basketStyle: style, isTall: h >= 100 });
+      const geo = f.cargo ?? cargoPulloutGeometry(f.at[0], b?.y0 ?? f.at[1] - h / 2, w, h, d, { tiers, basketStyle: style, isTall: isTallCargo(h) });
       const cFrame = frame(piece, [
         f.at[0],
         (geo.frame.uprights[0]!.y0 + geo.frame.uprights[0]!.y1) / 2,
@@ -127,8 +127,9 @@ export function createMakeFittings(layer: number): FittingsLayer {
       const parts = f.size.split(':'), style = parts[1] === 'solid' ? 'solid' : 'wire';
       const b = piece.boards[f.boards[0]!] ?? piece.boards.find(q => onPulloutFrame(q));
       const w = b ? b.x1 - b.x0 : 30, h = b ? b.y1 - b.y0 : 74, d = piece.size.d;
-      const tiers = Number(piece.fittings.find(q => q.kind === 'support' && q.size?.startsWith('cargo frame:'))?.size?.split(':')[1]) || (h >= 100 ? 4 : 2);
-      const geo = f.cargo ?? cargoPulloutGeometry(f.at[0], b?.y0 ?? f.at[1] - h / 2, w, h, d, { tiers, basketStyle: style, isTall: h >= 100 });
+      // The frame's basket count as Make set it out, else the count a frame this high is built with (cargoTierCount).
+      const tiers = cargoTierCount(h, Number(piece.fittings.find(q => q.kind === 'support' && q.size?.startsWith('cargo frame:'))?.size?.split(':')[1]) || undefined);
+      const geo = f.cargo ?? cargoPulloutGeometry(f.at[0], b?.y0 ?? f.at[1] - h / 2, w, h, d, { tiers, basketStyle: style, isTall: isTallCargo(h) });
       const bkt = geo.baskets.find(bk => Math.abs(bk.base.y0 - f.at[1]) < 2) ?? geo.baskets[0];
       if (!bkt) return null;
       const bw = bkt.base.x1 - bkt.base.x0, bd = bkt.base.z1 - bkt.base.z0, bz = (bkt.base.z0 + bkt.base.z1) / 2;

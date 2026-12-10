@@ -32,7 +32,7 @@ import { cleanStudio } from '../../domain/studio/studio-clean';
 import type { Studio } from '../../domain/studio/studio';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
 import { installationKind, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
-import { CARGO_TIERS } from '../../domain/kitchen/cargo-pullout';
+import { cargoTierRange } from '../../domain/kitchen/cargo-pullout';
 import { SHAPE_TEMPLATE_IDS, maxHeight, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { PAINT_ID } from '../../domain/studio/paints/paint-catalogue';
 
@@ -66,7 +66,7 @@ const editorItemFor = (known: KnownItems) => z.strictObject({
   h: pieceLength('h').nonnegative(), purpose: purposeEnum.optional(),
   w: pieceLength('w').positive().optional(), x: nonnegative.optional(), y: nonnegative.optional(), ax: z.enum(['l','c','r']).optional(),
   front: z.boolean().optional(), boxes: count.optional(), hinge: z.enum(['left', 'right']).optional(),
-  tiers: count.min(CARGO_TIERS.min).max(CARGO_TIERS.max).optional(), basketStyle: z.enum(['wire', 'solid']).optional(), cargoMount: z.enum(['left', 'right', 'bottom']).optional(),
+  tiers: count.min(cargoTierRange().min).max(cargoTierRange().max).optional(), basketStyle: z.enum(['wire', 'solid']).optional(), cargoMount: z.enum(['left', 'right', 'bottom']).optional(),
 });
 const area = z.strictObject({x0:nonnegative,x1:positive,y0:nonnegative,y1:positive});
 const editorDividerFor = (known: KnownItems) => z.strictObject({
@@ -101,7 +101,7 @@ const itemFor = (known: KnownItems) => z.strictObject({
   y: nonnegative,
   frontFacing: z.boolean(),
   boxes: count.nullable(),
-  tiers: count.min(CARGO_TIERS.min).max(CARGO_TIERS.max).nullable().optional(),
+  tiers: count.min(cargoTierRange().min).max(cargoTierRange().max).nullable().optional(),
   basketStyle: z.enum(['wire', 'solid']).nullable().optional(),
   cargoMount: z.enum(['left', 'right', 'bottom']).nullable().optional(),
 });

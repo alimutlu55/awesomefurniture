@@ -96,14 +96,22 @@ export interface CargoPullout {
   readonly brackets: readonly CargoBracket[];
 }
 
-/** Baskets a cargo frame can carry: fewer than 2 is a shelf, more than 6 leaves no room to lift a bottle out. */
-export const CARGO_TIERS = Object.freeze({ min: 2, max: 6 });
-/** Pull-outs this tall (cm) are larder (tall) frames, with 3 to 6 baskets; lower ones are base frames with 2 or 3. */
-export const TALL_CARGO_HEIGHT = 100;
+/** The cargo frame as its maker builds it: its baskets, the height a frame is tall from, its tier pitch and bracket
+ * heights (CARGO_MECHANISM_ENTRY.rules.cargo, millimetres; D5, D7). */
+function cargoFrame() {
+  const rules = CARGO_MECHANISM_ENTRY.rules.cargo;
+  if (!rules) throw new Error('The cargo mechanism entry declares no cargo frame rules.');
+  return rules;
+}
+/** The baskets any cargo frame carries: the saved format's range for a pull-out's tiers. */
+export const cargoTierRange = (): { readonly min: number; readonly max: number } => cargoFrame().tiers;
+/** Whether a pull-out this high (cm) is a larder (tall) frame rather than a base frame. */
+export const isTallCargo = (hh: number): boolean => hh >= cargoFrame().tallHeightMm / 10;
 
-/** The tier counts a cargo frame this high (cm) is made with. */
+/** The tier counts a cargo frame this high (cm) is made with: a base frame up to its most, a tall frame from its fewest. */
 export function cargoTierOptions(hh: number): readonly number[] {
-  const [lo, hi] = hh >= TALL_CARGO_HEIGHT ? [3, CARGO_TIERS.max] : [CARGO_TIERS.min, 3];
+  const frame = cargoFrame();
+  const [lo, hi] = isTallCargo(hh) ? [frame.tallMinTiers, frame.tiers.max] : [frame.tiers.min, frame.baseMaxTiers];
   return Array.from({ length: hi - lo + 1 }, (_, k) => lo + k);
 }
 
@@ -114,12 +122,14 @@ export function cargoTiersProblem(item: { k: string; h: number }, tiers: number)
   return cargoTierOptions(item.h).includes(tiers) ? null : 'A pull-out this high takes ' + cargoTierOptions(item.h).join(', ') + ' baskets.';
 }
 
-/** Standard tier count: base cargo has 2 tiers (or 3 for spice units); tall cargo has 4 to 6 tiers. A requested count
- * the frame is not made with (6 baskets in a base unit) is not built: the standard count is. */
+/** The baskets a frame this high (cm) is built with: the requested count when the frame is made with it, else the standard
+ * count: a base frame its fewest (a 3-basket spice unit is chosen), a tall frame one per tier pitch of its height, within
+ * its counts. A requested count the frame is not made with (6 baskets in a base unit) is not built: the standard count is. */
 export function cargoTierCount(hh: number, requested?: number): number {
   if (requested !== undefined && cargoTierOptions(hh).includes(requested)) return requested;
-  if (hh < TALL_CARGO_HEIGHT) return CARGO_TIERS.min;
-  return Math.max(3, Math.min(CARGO_TIERS.max, Math.round(hh / 38)));
+  const frame = cargoFrame();
+  if (!isTallCargo(hh)) return frame.tiers.min;
+  return Math.max(frame.tallMinTiers, Math.min(frame.tiers.max, Math.round(hh / (frame.tierPitchMm / 10))));
 }
 
 /** Basket width: 100mm (10.4cm Movix 150) for 150mm units, 150mm (15cm Movix 200) for 200mm units, or sw - 4cm for wider units. */
@@ -140,10 +150,10 @@ export function cargoRunnerLength(d: number): number {
   return Math.max(30, Math.min(45, Math.floor((d - 5) / 5) * 5));
 }
 
-/** Front fixing bracket count: 2 for base cargo; 3 or 4 for tall pantry cargo. */
+/** Front fixing bracket count: 2 for a base frame; a tall frame one more at each of the frame's bracket heights it
+ * reaches (3 or 4 on the platform's). */
 export function cargoBracketCount(hh: number): number {
-  if (hh >= 100) return hh >= 180 ? 4 : 3;
-  return 2;
+  return 2 + cargoFrame().bracketHeightsMm.filter(mm => hh >= mm / 10).length;
 }
 
 /** High-precision geometry of a kitchen cargo pull-out system following GTV Cargo Movix 150/200 manual. Centimetres. */
@@ -155,7 +165,7 @@ export function cargoPulloutGeometry(
   d: number,
   options: CargoPulloutOptions = {}
 ): CargoPullout {
-  const isTall = options.isTall ?? (hh >= TALL_CARGO_HEIGHT);
+  const isTall = options.isTall ?? isTallCargo(hh);
   const tiers = cargoTierCount(hh, options.tiers);
   const basketStyle = options.basketStyle ?? 'wire';
   const mount = options.mount ?? (sw <= 20 ? 'left' : 'bottom');

@@ -1,5 +1,5 @@
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
-import { cargoTierOptions, TALL_CARGO_HEIGHT } from '../../domain/kitchen/cargo-pullout';
+import { cargoTierCount, cargoTierOptions } from '../../domain/kitchen/cargo-pullout';
 
 /** Updates the cargo customization controls in the item settings popover. */
 export function updateCargoUI(popover: HTMLElement, item: EditorItem): void {
@@ -9,10 +9,10 @@ export function updateCargoUI(popover: HTMLElement, item: EditorItem): void {
   icargo.hidden = !isCargo;
   if (!isCargo) return;
 
-  const isTall = item.h >= TALL_CARGO_HEIGHT;
-  // Only the counts a frame this high is made with; a count saved before the pull-out was resized is not offered.
+  // Only the counts a frame this high is made with; a count saved before the pull-out was resized is not offered. The
+  // count marked is the one built (cargoTierCount): the saved count when the frame is made with it, else the standard.
   const tierOptions = cargoTierOptions(item.h);
-  const activeTiers = item.tiers !== undefined && tierOptions.includes(item.tiers) ? item.tiers : (isTall ? (item.h >= 190 ? 5 : 4) : 2);
+  const activeTiers = cargoTierCount(item.h, item.tiers);
   const tiersContainer = icargo.querySelector('#icargo-tiers-btns');
   if (tiersContainer) {
     tiersContainer.innerHTML = tierOptions.map(t =>

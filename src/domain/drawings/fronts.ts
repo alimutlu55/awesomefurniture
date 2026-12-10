@@ -11,7 +11,7 @@ import { fitting, hasTrait, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, fullHeightFridgeHousing,
   hingedLeaves, itemHingeSide, kitchenFrontRect, shelfHeights } from '../kitchen/kitchen-fronts';
-import { cargoPulloutGeometry, type CargoPullout } from '../kitchen/cargo-pullout';
+import { cargoPulloutGeometry, isTallCargo, type CargoPullout } from '../kitchen/cargo-pullout';
 import { isKitchen } from '../furniture/furniture';
 import { type FaceWidth } from '../kitchen/corner-widths';
 
@@ -133,7 +133,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
           tiers: it.tiers,
           basketStyle: it.basketStyle,
           mount: it.cargoMount,
-          isTall: it.h >= 100,
+          isTall: isTallCargo(it.h),
         });
         cargoPullouts.push({ ...mech, bayIndex: i, cx, y0: pos.y0, sw: pos.w, hh: it.h });
         fronts.push({ ...r, opens, label, name, own });
