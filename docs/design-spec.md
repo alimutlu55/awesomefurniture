@@ -44,6 +44,15 @@ reports back what it built. No clicking, no coordinates.
 - Allowed names come from the registries (`STUDIO_TEMPLATES`, `CEILING_SHAPES`, `SHAPE_TEMPLATES`,
   `POSSESSIONS`, `FRONT_STYLES`, `HINGES`, `HANDLES`). Add an entry there and the spec, its schema, the agent guide
   (`npm run agents:guide` rewrites `public/llms.txt`) and the tests follow.
+- Under a business studio the spec follows the business's catalog (B67). Its front items (styles, overlays, hinges,
+  handles, finishes, decors) are checked against the items the catalog **knows** (`KnownItems`: the platform's and the
+  business's own, retired included), both by the codec and when the design is built: `buildFromSpec` reads them from
+  its offer, `SpecOffer.known`, which `specOffer(catalog)` (`build-from-spec.ts`) makes with the offer from the same
+  catalog. Every "use …" text, the schema's descriptions and the agent guide name what the business **offers**
+  (`KnownItems.offered`, `offeredIds`); an unknown hinge for a role (`fronts.hinges`) names the offered hinges of that
+  role. The guide lists the offered front decors only when there are 40 or fewer. On the platform the offered lists
+  are the registries' in their order, so the schema and `public/llms.txt` are unchanged. A known item the business
+  does not offer is still accepted here; refusing it is B68's check.
 
 ## The report
 
