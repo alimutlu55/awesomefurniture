@@ -113,7 +113,8 @@ test('end panels and vent grille · saved values survive save and load; a projec
 });
 
 test('end panels · guards: three new parameters, one panel-side function', () => {
-  assert.equal(PARAMETERS.length, 159, 'B16 added the four stock-sheet values');
+  const keys = PARAMETERS.map(p => p.key);
+  for (const key of ['endPanelDefaultThickness', 'ventGrilleWidth', 'ventGrilleHeight'] as const) assert.equal(keys.filter(k => k === key).length, 1, key);
   for (const key of ['endPanelDefaultThickness', 'ventGrilleWidth', 'ventGrilleHeight'] as const) {
     assert.deepEqual(parameter(key).levels, ['business', 'piece'], key);
     assert.equal(parameter(key).field, false, key);

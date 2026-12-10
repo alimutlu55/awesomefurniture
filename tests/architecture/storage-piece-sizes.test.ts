@@ -79,7 +79,13 @@ test('storage pieces · a size kind each, generated from PIECE_PRESETS after the
   assert.equal(sizeKindOf({ piecePreset: 'chest' })?.key, 'chestPiece');
   assert.equal(sizeKindOf({ product: 'wardrobe', piecePreset: 'tv-unit' })?.key, 'tvUnitPiece');
   assert.equal(sizeKindOf({ piecePreset: 'no-such-piece' }), undefined);
-  assert.equal(PARAMETERS.length, 159, 'B16 added the four stock-sheet values');
+  // Each storage kind brings its own nine: a starting size and a lowest and highest value on each axis.
+  const keys = new Set(PARAMETERS.map(p => p.key as string));
+  for (const kind of SIZE_KINDS.slice(-4)) {
+    for (const name of ['DefaultWidth', 'DefaultHeight', 'DefaultDepth', 'MinWidth', 'MaxWidth', 'MinHeight', 'MaxHeight', 'MinDepth', 'MaxDepth']) {
+      assert.ok(keys.has(kind.key + name), kind.key + name);
+    }
+  }
 });
 
 test('storage pieces · fallbacks: the preset\'s size, and the wardrobe\'s range from as low as the piece is made', () => {
