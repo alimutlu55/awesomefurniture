@@ -11,6 +11,7 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { resizeShape, resolveShape, shapeProblems } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { createCeilingCommands } from './ceiling-commands';
 import { NOTHING_OFFERED } from '../../domain/catalog/offered-item';
+import { NOTHING_ALLOWED } from '../../domain/catalog/parameter-limits-port';
 
 /** `placementWall`: the wall a new piece goes against (the one in view); `placementAlong`: where on it to start looking, cm along it. */
 export interface CreationSize { w?: number; h?: number; d?: number; from?: number; placementWall?: string; placementAlong?: number;
@@ -34,8 +35,8 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
   if (!studio) return targetWall || collision.cabinetCollides(original) ? null : original;
   const obstacles = studioObstacles(studio);
   const wallsOnly = createCabinetGeometry(() => [], () => obstacles);
-  // follow(…, false) never refits, so no command here sets an item id.
-  const ceilings = createCeilingCommands(() => scene, () => {}, NOTHING_OFFERED);
+  // follow(…, false) never refits, so no command here sets an item id or a setting.
+  const ceilings = createCeilingCommands(() => scene, () => {}, { items: NOTHING_OFFERED, limits: NOTHING_ALLOWED });
   function prepare(pose: Pose, w: number, d: number): EditorCabinet | null {
     if (w < minW || w > maxW || d < minD || d > maxD) return null;
     const footprint = { ...original, x: pose.x, z: pose.z, angle: pose.angle, state: { ...original.state, w, d } };

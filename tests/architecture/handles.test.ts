@@ -57,7 +57,7 @@ test('handles · every design saved before handle kinds keeps a 128 mm bar in it
 test('handles · choosing one is one undo step, saves, and the 128 mm bar is never written', () => {
   const state = createEditorState();
   let steps = 0;
-  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { items: defaultCatalogPort() });
+  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.ok(commands.setHandle('knob'));
   assert.equal(steps, 1);
   assert.deepEqual([state.materials!.handleKind, state.materials!.handleSize], ['knob', undefined]);

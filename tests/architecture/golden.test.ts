@@ -78,7 +78,7 @@ for (const [name, c] of Object.entries(CASES)) {
   });
 
   test(`golden · applied design: layout, cost, stats, Add item suggestions · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(() => state), commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort() });
+    const state = design(c), geometry = createWardrobeGeometry(() => state), commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
     const best = generateDesignedLayouts(geometry.plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     const sections = Array.from({ length: state.n }, (_, i) => i);

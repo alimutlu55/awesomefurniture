@@ -40,7 +40,7 @@ test('a selected drawer requests only its own motion and uses the achieved posit
 test('per-leaf contextual actions: Open/Close, Style, Handle and Material act only on the selected door leaf', () => {
   const d0 = { k: 'drawer' as const, h: 22 };
   const state = { ...createEditorState(), w: 120, h: 240, d: 60, n: 1, doors: 'hinged' as const, open: false, secs: [[d0], [], [], [], [], []] as never };
-  const commands = createFrontCommands({ getDesign: () => state, widths: () => [116.4], run: fn => fn(), items: defaultCatalogPort() });
+  const commands = createFrontCommands({ getDesign: () => state, widths: () => [116.4], run: fn => fn(), items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } } as never;
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState(), door = doorFrontKey(1, '0.0.0'), drawer = frontMotion.itemKey(1, d0);

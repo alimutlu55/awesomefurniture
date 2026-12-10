@@ -1,7 +1,7 @@
 import { activeCatalog } from '../../domain/catalog/active-catalog';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { type Construction, constructionOf, isDefaultConstruction, validShelfThickness } from '../../domain/make/make-construction';
-import { parameterRange } from '../../domain/construction/parameters';
+import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { CARCASS_THICKNESS, DRAWER_THICKNESS, SHELF_THICKNESS } from '../../domain/make/board-parameters';
 import { resolveBoardStock } from '../../domain/make/board-stock-selection';
 import { hasStockBackedRole } from '../../domain/make/board-values';
@@ -11,8 +11,15 @@ import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import type { EditorScene, EditorState } from '../projects/editor-scene';
 import { fitPanelThickness, type ThicknessTarget } from '../../domain/make/panel-thickness';
 
+interface MakeCommandOptions {
+  checkpoint(): void;
+  /** What the business allows each board thickness to be on the piece (B69): a value it refuses is reported and not set. */
+  limits: ParameterLimits;
+  report(message: string): void;
+}
+
 /** Save a piece's construction in one undo step. Defaults need no saved override. */
-export function createMakeCommands(getScene: () => EditorScene, checkpoint: () => void) {
+export function createMakeCommands(getScene: () => EditorScene, { checkpoint, limits, report }: MakeCommandOptions) {
   const offeredMaterials = () => activeCatalog().collections.get('materials').offered.map(entry => entry.item);
   const save = (state: EditorState, candidate: EditorDesign | null) => {
     if (!candidate) return false;
@@ -23,18 +30,24 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
     else state.construction = next;
     return true;
   };
+  /** Whether the business's limit (or the piece) refuses `mm` for `key` on `design`; says why when it does. */
+  const refused = (key: 'carcassThickness' | 'shelfThickness' | 'drawerThickness', design: EditorDesign, mm: number) => {
+    const refusal = limits.refusal(key, design, mm);
+    if (refusal) report(refusal.message);
+    return !!refusal;
+  };
   return {
     setPanelThickness(id: number, target: ThicknessTarget, mm: number): boolean {
       const cabinet = getScene().wardrobes.find(c => c.id === id);
       if (!cabinet || isKitchen(cabinet.state) || !validShelfThickness(mm)) return false;
       const state = cabinet.state;
       if (target.kind === 'wardrobe') {
+        if (refused('carcassThickness', state, mm)) return false;
         const context = hasStockBackedRole(state, 'carcass') ? { materials: offeredMaterials() } : undefined;
         const candidate = CARCASS_THICKNESS.assign!(state, mm, context);
         return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
       }
-      const { min, max } = parameterRange(state, 'shelfThickness');
-      if (mm < min || mm > max) return false;
+      if (refused('shelfThickness', state, mm)) return false;
       let resolvedDecorId: string | undefined;
       if (hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')) {
         const stock = resolveBoardStock(offeredMaterials(), resolveMaterials(state).carcassDecorId, mm, 'carcass');
@@ -62,20 +75,19 @@ export function createMakeCommands(getScene: () => EditorScene, checkpoint: () =
       if (!resize && !drawerChange) return save(state, proposed);
       if (change.shelfThicknessMm !== undefined && next.panelThicknessMm === now.panelThicknessMm
         && next.drawerThicknessMm === now.drawerThicknessMm && next.joints === now.joints && next.back === now.back) {
+        if (refused('shelfThickness', state, change.shelfThicknessMm)) return false;
         const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')
           ? { materials: offeredMaterials() } : undefined;
         return save(state, SHELF_THICKNESS.assign!(state, change.shelfThicknessMm, context));
       }
       if (change.drawerThicknessMm !== undefined && !resize && next.panelThicknessMm === now.panelThicknessMm
         && next.joints === now.joints && next.back === now.back) {
+        if (refused('drawerThickness', state, change.drawerThicknessMm)) return false;
         const context = hasStockBackedRole(state, 'drawer') ? { materials: offeredMaterials() } : undefined;
         return save(state, DRAWER_THICKNESS.assign!(state, change.drawerThicknessMm, context));
       }
       // A compound construction edit refits all changes together, including removal of an override.
-      if (change.shelfThicknessMm !== undefined) {
-        const { min, max } = parameterRange(proposed, 'shelfThickness');
-        if (change.shelfThicknessMm < min || change.shelfThicknessMm > max) return false;
-      }
+      if (change.shelfThicknessMm !== undefined && refused('shelfThickness', proposed, change.shelfThicknessMm)) return false;
       return save(state, fitPanelThickness(state, proposed));
     },
   };

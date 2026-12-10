@@ -150,7 +150,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
                 }
             }, requestUndo: () => inspector.undo(),
             resizeCabinet: (axis, value) => { const done = sceneCommands.setCabinetSize(axis, value, true); if (done) { rendering.build(); inspector.update(true); } return !!done; }
-        }, { ...fittings, items: catalog });
+        }, { ...fittings, items: catalog, limits: catalog.limits });
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
                 const next = projectToScene(project) ?? createEditorModel(undefined, undefined, offer.firstKind).scene;
@@ -226,9 +226,13 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         cameraPort.connect(createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }));
         renderingPort.connect(createCabinetRenderer({ dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, resources, model, commands, settings, lifetime, shapeInspector, ...(room ? { studioEditor: room.editor } : {}), kitchenArray }));
         interactionsPort.connect(createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, ...(room ? { room: room.room } : {}) }));
-        const makeCommands = createMakeCommands(() => model.scene, historyActions.checkpoint);
-        const shelfStock = bindWardrobePanelThickness({ dom, model, lifetime, apply: makeCommands.setPanelThickness,
-            changed: () => inspector.update(true), report: message => shell.toast(message) });
+        // A thickness the business does not allow is said by the command (B69); the field's own words stand only otherwise.
+        let limitSaid: string | undefined;
+        const makeCommands = createMakeCommands(() => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits,
+            report: message => { limitSaid = message; shell.toast(message); } });
+        const shelfStock = bindWardrobePanelThickness({ dom, model, lifetime,
+            apply: (id, target, mm) => { limitSaid = undefined; return makeCommands.setPanelThickness(id, target, mm); },
+            changed: () => inspector.update(true), report: message => { if (limitSaid === undefined) shell.toast(message); limitSaid = undefined; } });
         inspectorPort.connect(createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
             renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history,
             shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); shelfStock.render(); } },

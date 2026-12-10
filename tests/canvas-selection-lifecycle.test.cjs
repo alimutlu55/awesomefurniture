@@ -51,7 +51,7 @@ function fixture(width = 375) {
     const rendering = { holdOverlay() {}, clearPreview() {}, wallGuide() {}, assist() {}, build() {}, refreshDividerVisual() {} };
     const geometry = createWardrobeGeometry(state), checkpoints = [];
     const interactions = createEditorGestures({ dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState,
-        geometry, cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes), commands: createDesignCommands(state, {}, { items: defaultCatalogPort() }),
+        geometry, cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes), commands: createDesignCommands(state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }),
         sceneCommands: createSceneCommands(() => model.scene), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
     const ports = { dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, interactions,
         resources: { cv }, lifetime, touch: { release() {}, stopFollowing() {}, followEdge() {}, pinch() {}, turn() {} }, shell: { toast() {} } };

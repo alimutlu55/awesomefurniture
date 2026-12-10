@@ -36,7 +36,7 @@ function planned(template?: 'sloped' | 'stepped'): EditorDesign {
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   }
   const best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
-  if (best) createDesignCommands(() => state, {}, { items: defaultCatalogPort() }).applyProposal(best as never);
+  if (best) createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(best as never);
   return state as unknown as EditorDesign;
 }
 const one = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 4, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });

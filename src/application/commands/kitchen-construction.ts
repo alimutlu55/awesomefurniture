@@ -16,7 +16,7 @@ import { sidePanelThickness } from '../../domain/kitchen/panel-values';
 import { sharedEndPanels } from '../../domain/kitchen/shared-panels';
 import { grilleSwitchedOn } from '../../domain/kitchen/ventilation';
 import { isWorktopFixture, kitchenUnit } from '../../domain/kitchen/kitchen-units';
-import { parameter, parameterRange } from '../../domain/construction/parameters';
+import { parameter } from '../../domain/construction/parameters';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { hasStockBackedRole } from '../../domain/make/board-values';
@@ -29,16 +29,11 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
       const scene = getScene(), cabinet = scene.wardrobes.find(p => p.id === scene.activeWardrobe);
       if (!cabinet || cabinet.state.product !== 'kitchen' || !Number.isFinite(value)) return false;
       const next = structuredClone(cabinet), requested = Math.round(value * 10) / 10;
-      const range = parameterRange(next.state, key);
-      if (requested < range.min - 1e-9 || requested > range.max + 1e-9) {
-        const limiting = requested < range.min ? range.limitedBy?.min : range.limitedBy?.max;
-        if (range.min > range.max) {
-          const entries = [range.limitedBy?.min, range.limitedBy?.max].filter(Boolean).join(' and ');
-          notify('No buildable value' + (entries ? ' with ' + entries : '') + '.');
-          return false;
-        }
-        notify('Choose ' + range.min + '–' + range.max + ' cm here: anything else cannot be built'
-          + (key === 'plinthHeight' ? ' while the unit stays a height it is made in.' : limiting ? ' with ' + limiting + '.' : '.'));
+      // The piece first (today's messages), then the business's range or list (B69).
+      const refusal = catalog.limits.refusal(key, next.state, requested);
+      if (refusal) {
+        notify(refusal.reason === 'cannot-be-built' && key === 'plinthHeight' && !refusal.limitedBy
+          ? refusal.message.replace(/\.$/, ' while the unit stays a height it is made in.') : refusal.message);
         return false;
       }
       if (key === 'plinthHeight' && Math.abs(requested - plinthOf(next.state)) < 1e-8) return false;

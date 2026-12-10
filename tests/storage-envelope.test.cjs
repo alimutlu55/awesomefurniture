@@ -54,7 +54,7 @@ test('adjustable storage survives application, save, and reopen',()=>{
  const {serializeProject,deserializeProject}=require('../src/infrastructure/serialization/project-codec.ts');
  const state=createEditorState();Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,reach:cfg.reach,growth:cfg.growth,upper:cfg.upper,needs:cfg.needs};
  const p=completeStorageEnvelope(input,[],cfg);
- createDesignCommands(()=>state, {}, { items: defaultCatalogPort() }).applyProposal({...p,title:'Purposeful storage',summary:'Clothing and adjustable storage'});
+ createDesignCommands(()=>state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal({...p,title:'Purposeful storage',summary:'Clothing and adjustable storage'});
  const scene={wardrobes:[{id:1,name:'Test',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
  const reopened=projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('test','Test'),scene))));
  assert.deepEqual(reopened.wardrobes[0].state.secs,state.secs);

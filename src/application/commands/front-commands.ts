@@ -8,6 +8,7 @@ import { frontStyle, leafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, w
 import type { EditorState } from '../projects/editor-scene';
 import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
+import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 
 type Ports = {
     getDesign(): EditorState;
@@ -18,13 +19,15 @@ type Ports = {
     report?(message: string): void;
     /** What the business offers: a style, overlay, handle, handle finish or decor it does not offer is refused (B68). */
     items: ItemOffer;
+    /** What the business allows each setting to be on the piece (B69): a reveal it does not allow is refused, with why. */
+    limits: ParameterLimits;
 };
 /**
  * One door leaf's own settings, chosen on the leaf: which side it hangs on, and how many leaves its opening is split
  * into. Leaves are named by their front-styles key (bay.row.leaf). Each change is one undo step, written in the design's
  * fronts (`fronts.leaves`) as a saved design reads them.
  */
-export function createFrontCommands({ getDesign, widths, run, report, items }: Ports) {
+export function createFrontCommands({ getDesign, widths, run, report, items, limits }: Ports) {
     /** False, with the reason said, when the business does not offer `id` (offeredItem). */
     const offers = (collection: CollectionKey, id: string) => {
         const offer = offeredItem(items, collection, id);
@@ -95,9 +98,15 @@ export function createFrontCommands({ getDesign, widths, run, report, items }: P
     function setFrontOverlay(overlay: FrontOverlay) {
         return offers('front-overlays', overlay) && editFronts(design => withFrontOverlay(design, overlay));
     }
-    /** The gap round each door, one of the reveals the frontReveal parameter offers this piece (mm). */
+    /** The gap round each door, one of the reveals the business's frontReveal limit allows this piece (mm). */
     function setFrontReveal(reveal: number) {
-        return frontRevealChoices(getDesign()).includes(reveal) && editFronts(design => withFrontSettings(design, { reveal }));
+        const design = getDesign();
+        if (!frontRevealChoices(design, limits).includes(reveal)) {
+            const refusal = limits.refusal('frontReveal', design, reveal);
+            if (refusal) report?.(refusal.message);
+            return false;
+        }
+        return editFronts(design => withFrontSettings(design, { reveal }));
     }
     /** Sets or clears (null) one door leaf's own style (Slab, Shaker, Profiled edge, Handle rail). */
     function setLeafStyle(key: string, style: FrontStyle | null) {

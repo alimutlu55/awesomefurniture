@@ -21,6 +21,7 @@ import type { FittingKind } from '../../domain/wardrobe/fittings';
 import { fittingOffered } from '../../domain/wardrobe/fitting-offer';
 import { AUTO_ALIGN_CM } from '../../domain/geometry/alignment';
 import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
+import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 /** What a business offers that the commands read (B23, B68). */
 export interface DesignCommandOptions {
     /** The fitting kinds Auto design may place, and a fitting may be added as (`FurnitureOffer.fittingLimit`). Absent:
@@ -29,10 +30,12 @@ export interface DesignCommandOptions {
     /** The items of the catalog the commands work for: every command that sets an item id (a decor, front style,
      * overlay, handle, handle or accessory finish) keeps to `offeredItem` over them. Required: never "absent: all". */
     readonly items: ItemOffer;
+    /** What the business allows each setting to be on the piece (B69): the reveal keeps to it. Required, as `items` is. */
+    readonly limits: ParameterLimits;
 }
 /** Compatibility facade: compose independent command families around one workflow. */
 export function createDesignCommands(getDesign: () => EditorState, supplied: CommandEffects, options: DesignCommandOptions) {
-    const { items: offered } = options;
+    const { items: offered, limits } = options;
     const { effects, run } = createCommandWorkflow(getDesign, supplied);
     const rules = createWardrobeGeometry(getDesign, effects.getBudget, { fittings: options.fittings });
     const dividers = createDividerCommands({ getDesign, effects, rules, run });
@@ -51,7 +54,7 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard: dividers.addShelfBoard } });
     const layouts = createLayoutCommands({ getDesign, effects, rules });
     const appearance = createAppearanceCommands({ getDesign, effects, run, items: offered });
-    const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered });
+    const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const baySplit = createBaySplitCommands({ getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ getDesign, rules, report: effects.report });
     const shaped = () => !isRegularShape(getDesign().shape);

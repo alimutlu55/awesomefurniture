@@ -29,7 +29,7 @@ function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
   const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
   const reports: string[] = [];
   const scenes = createSceneCommands(() => scene, { report: m => reports.push(m) });
-  const commands = { design: createDesignCommands(() => state, { report: m => reports.push(m) }, { items: defaultCatalogPort() }), setCabinetSize: scenes.setCabinetSize };
+  const commands = { design: createDesignCommands(() => state, { report: m => reports.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }), setCabinetSize: scenes.setCabinetSize };
   return { state, commands, reports, inside: () => kitchenInside(state.h, unitKey) };
 }
 const filled = (state: { secs: { h: number }[][] }) => Math.round(state.secs[0]!.reduce((s, it) => s + it.h, 0) * 100) / 100;

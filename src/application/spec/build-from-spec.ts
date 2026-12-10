@@ -24,6 +24,7 @@ import { offeredItem } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { knownItems, type CatalogForKnownItems, type KnownItems } from '../../domain/catalog/known-items';
 import { catalogPort, type CatalogForPort } from '../../domain/catalog/catalog-port';
+import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -40,7 +41,11 @@ import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 
 /** What a business offers that a spec is held to (B23), and the items it knows (B67): its own hinges, styles and decors
  * pass the fronts checks, and their texts name what it offers. Made by `specOffer`, from one catalog. */
-export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit'> & { readonly known: KnownItems };
+export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit'> & {
+  readonly known: KnownItems;
+  /** What the business allows each setting to be (B69): a spec's reveal keeps to it, as the editor's commands do. */
+  readonly limits: ParameterLimits;
+};
 
 const specOffers = new WeakMap<object, SpecOffer>();
 
@@ -48,7 +53,8 @@ const specOffers = new WeakMap<object, SpecOffer>();
 export function specOffer(catalog: CatalogForPort & CatalogForKnownItems): SpecOffer {
   const existing = specOffers.get(catalog);
   if (existing) return existing;
-  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(catalogPort(catalog)), known: knownItems(catalog) });
+  const port = catalogPort(catalog);
+  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(port), known: knownItems(catalog), limits: port.limits });
   specOffers.set(catalog, offer);
   return offer;
 }
@@ -153,11 +159,11 @@ export function buildFromSpec(
     } else if (w.autoDesign ?? !!w.for) {
       const geometry = createWardrobeGeometry(() => cabinet.state, undefined, fittings), best = generateDesignedLayouts(geometry.plannerConfig())[0];
       if (!best) return problems.push({ path: path + '.for', message: 'Auto design found no layout for this wardrobe. Make it larger or ask for less.' });
-      createDesignCommands(() => cabinet.state, {}, { ...fittings, items: offer.known }).applyProposal(best as never);
+      createDesignCommands(() => cabinet.state, {}, { ...fittings, items: offer.known, limits: offer.limits }).applyProposal(best as never);
     }
     // Doors and handles with the editor's own commands, then the fronts' settings. A handle, finish, style, overlay,
     // hinge or decor the business knows but does not offer is refused at its path (B68), as the commands refuse it.
-    const design = createDesignCommands(() => cabinet.state, {}, { items: offer.known });
+    const design = createDesignCommands(() => cabinet.state, {}, { items: offer.known, limits: offer.limits });
     const unoffered = [
       ...(w.handle?.kind ? [{ at: '.handle.kind', collection: 'handles' as const, id: w.handle.kind }] : []),
       ...(w.handle?.finish ? [{ at: '.handle.finish', collection: 'handle-finishes' as const, id: w.handle.finish }] : []),

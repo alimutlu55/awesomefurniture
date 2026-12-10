@@ -31,9 +31,17 @@ const TOLERANCE = 1e-9;
 
 /** "No buildable value with A and B." */
 const nothingBuildable = (limitedBy: { readonly min?: string; readonly max?: string } | undefined): LimitRefusal => {
-  const entries = [...new Set([limitedBy?.min, limitedBy?.max].filter(Boolean))].join(' and ');
+  const entries = [limitedBy?.min, limitedBy?.max].filter(Boolean).join(' and ');
   return { reason: 'nothing-buildable', message: 'No buildable value' + (entries ? ' with ' + entries : '') + '.' };
 };
+
+/** Allows nothing: for a caller whose commands set no setting (placing a piece fits its shape and nothing else), as
+ * `NOTHING_OFFERED` offers no item. */
+export const NOTHING_ALLOWED: ParameterLimits = Object.freeze({
+  studio: PLATFORM_STUDIO.name,
+  limitFor: (): ParameterLimit => ({ kind: 'list', values: [] }),
+  refusal: (): LimitRefusal => nothingBuildable(undefined),
+});
 
 export function parameterLimits(catalog: { readonly parameters: ResolvedParameters; readonly studio?: StudioSettings | undefined }): ParameterLimits {
   const studio = catalog.studio?.name ?? PLATFORM_STUDIO.name;

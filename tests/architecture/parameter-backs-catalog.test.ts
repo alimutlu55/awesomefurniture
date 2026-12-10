@@ -87,7 +87,7 @@ test('backs catalog · choosing an 8 mm backing on a 6 mm stock-backed piece mak
     materials: { ...stamped.materials!, backingDecorId: 'egger-h3170-st12-backing-6' },
     construction: { ...stamped.construction!, backThicknessMm: 6 } };
   let steps = 0, reported = '';
-  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; }, report: message => { reported = message; } }, { items: catalogPort(activeCatalog()) });
+  const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; }, report: message => { reported = message; } }, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   assert.equal(commands.setOwnDecor('backing', BACKING_8), true, reported);
   assert.equal(steps, 1, 'one undo step');
   assert.equal(state.materials?.backingDecorId, BACKING_8);

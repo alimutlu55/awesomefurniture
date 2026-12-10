@@ -19,7 +19,7 @@ test('cabinet collision rules use explicit scene inputs and stop tunnelling',asy
 test('application resize command rejects overlaps without touching the design',async()=>{
  const {createDesignCommands}=await import('../src/application/commands/design-commands.js');
  const design=state();design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
- const commands=createDesignCommands(()=>design, {}, { items: defaultCatalogPort() }),before=structuredClone(design);
+ const commands=createDesignCommands(()=>design, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }),before=structuredClone(design);
  const geometry=(await import('../src/domain/geometry/wardrobe-geometry.js')).createWardrobeGeometry(()=>design);
  const g=geometry.itemGeom(0,0);
  assert.equal(commands.applyItemEdgeSize({g,edge:'right',index:0,section:0,layout:geometry.computeLayout(0),original:design.secs[0]},{w:60,x:0}),false);
@@ -28,7 +28,7 @@ test('application resize command rejects overlaps without touching the design',a
 test('application commands add shelves and fittings in free spaces without a DOM',async()=>{
  const {createDesignCommands}=await import('../src/application/commands/design-commands.js');
  const design=state();design.n=1;design.secs=[[],[],[],[],[],[]];design.item=-1;
- const events=[],commands=createDesignCommands(()=>design,{report:m=>events.push(m)}, { items: defaultCatalogPort() });
+ const events=[],commands=createDesignCommands(()=>design,{report:m=>events.push(m)}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
  commands.addSpaceDivider();assert.equal(design.dividers.length,1);
  commands.addShelfBoard();assert.equal(design.dividers.length,2);
  assert.equal(design.dividers[1].orientation,'horizontal');
@@ -38,7 +38,7 @@ test('application commands add shelves and fittings in free spaces without a DOM
 });
 test('application commands clamp reachable height and keep accessibility rules',async()=>{
  const {createDesignCommands}=await import('../src/application/commands/design-commands.js');
- const design=state(),commands=createDesignCommands(()=>design, {}, { items: defaultCatalogPort() });
+ const design=state(),commands=createDesignCommands(()=>design, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
  assert.equal(commands.setWardrobeReach(999),true);assert.equal(design.profile.reach,210);
  design.profile.accessible=true;
  assert.equal(commands.setWardrobeReach(150),false);assert.equal(design.profile.reach,210);
@@ -68,7 +68,7 @@ test('scene commands duplicate independent cabinets and reject collision on resi
 test('item property commands refuse overlap and restore every layout property',async()=>{
  const {createDesignCommands}=await import('../src/application/commands/design-commands.js');
  const design=state();design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
- const commands=createDesignCommands(()=>design, {}, { items: defaultCatalogPort() }),before=structuredClone(design.secs);
+ const commands=createDesignCommands(()=>design, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }),before=structuredClone(design.secs);
  assert.equal(commands.editItem(0,0,{fullWidth:true}),false);assert.deepEqual(design.secs,before);
  assert.equal(commands.editItem(0,0,{finish:'Walnut'}),true);assert.equal(design.secs[0][0].f,'Walnut');
 });

@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { createMakeCommands } from '../../src/application/commands/make-commands';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { parameterRange } from '../../src/domain/construction/parameters';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
+import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+
+/** B69 with joinery installed (own file: it installs a catalog for the whole process): its ranges bind a client's edits,
+ * not only the stamp. Plinth 10–16 cm, fronts 1.8–2.6 cm, carcass 19–22 mm, reveal 2–4 mm. */
+const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+const catalog = catalogPort(activeCatalog());
+
+const room = () => {
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }, said: string[] = [];
+  return { scene, said, commands: createSceneCommands(() => scene, { report: message => { said.push(message); }, catalog }) };
+};
+
+test('joinery · the base unit\'s plinth keeps to 10–16 cm, named with the studio', () => {
+  const { commands, said } = room();
+  const base = commands.addKitchenUnit('base')!;
+  assert.equal(catalog.limits.studio, 'Atelier du Bois');
+  assert.equal(commands.setKitchenConstruction('plinthHeight', 20), false);
+  assert.equal(said.at(-1), 'Atelier du Bois: Plinth height is 10–16 cm here.');
+  assert.notEqual(plinthOf(base.state), 20);
+  assert.equal(commands.setKitchenConstruction('plinthHeight', 14), true);
+  assert.equal(plinthOf(base.state), 14);
+});
+
+test('joinery · front thickness keeps to 1.8–2.6 cm; beyond what the unit can be built with keeps today\'s words', () => {
+  const { commands, said, scene } = room();
+  commands.addKitchenUnit('base');
+  const unit = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!.state;
+  // The platform's range on a raw base unit is 1.6–2.8 cm: joinery's own is inside it.
+  assert.deepEqual([parameterRange(createKitchenDesign('base'), 'frontThickness').min, parameterRange(createKitchenDesign('base'), 'frontThickness').max], [1.6, 2.8]);
+  for (const value of [2.8, 1.6]) {
+    assert.equal(commands.setKitchenConstruction('frontThickness', value), false, String(value));
+    assert.equal(said.at(-1), 'Atelier du Bois: Front thickness is 1.8–2.6 cm here.', String(value));
+  }
+  // Joinery's stamped unit has stock-backed 22 mm oak fronts, which no front hardware limits: 0.4–5 cm, the platform's.
+  // Beyond that, the command keeps today's words.
+  assert.deepEqual(parameterRange(unit(), 'frontThickness'), { min: 0.4, max: 5 });
+  assert.equal(commands.setKitchenConstruction('frontThickness', 5.1), false);
+  assert.equal(said.at(-1), 'Choose 1.8–2.6 cm here: anything else cannot be built.');
+  // A raw base unit's hinge (joinery's own thick-door hinge) holds up to 2.8 cm: 2.9 cannot be built with them, whatever the business allows.
+  const raw = createKitchenDesign('base'), refusal = catalog.limits.refusal('frontThickness', raw, 2.9);
+  assert.equal(refusal?.reason, 'cannot-be-built');
+  assert.match(refusal!.message, /^Choose 1\.8–2\.6 cm here: anything else cannot be built with .+\.$/);
+  assert.equal(catalog.limits.refusal('frontThickness', raw, 2.8)?.reason, 'not-offered');
+});
+
+test('joinery · an 18 mm carcass is refused on a wardrobe (joinery makes 19–22 mm)', () => {
+  const { scene } = room();
+  const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet()!;
+  const said: string[] = [];
+  const make = createMakeCommands(() => scene, { checkpoint: () => {}, limits: catalog.limits, report: message => { said.push(message); } });
+  const before = wardrobePanelThickness(wardrobe.state);
+  assert.equal(make.setPanelThickness(wardrobe.id, { kind: 'wardrobe' }, 18), false);
+  assert.deepEqual(said, ['Atelier du Bois: Panel thickness is 19–22 mm here.']);
+  assert.equal(wardrobePanelThickness(wardrobe.state), before);
+});
+
+test('joinery · the reveal keeps to 2–4 mm: 5 is refused, 3 taken', () => {
+  const { scene } = room();
+  const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet()!;
+  wardrobe.state.doors = 'hinged';
+  const said: string[] = [];
+  const design = createDesignCommands(() => wardrobe.state, { report: message => { said.push(message); } }, { items: catalog, limits: catalog.limits });
+  assert.equal(design.setFrontReveal(5), false);
+  assert.match(said.at(-1)!, /^Choose 2–4 mm here: anything else cannot be built\.$/);
+  assert.equal(design.setFrontReveal(3), true);
+  assert.equal(resolveFronts(wardrobe.state).reveal, 3);
+});

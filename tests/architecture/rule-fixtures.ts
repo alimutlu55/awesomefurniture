@@ -46,7 +46,7 @@ export function goldenBlank(c: GoldenCase) {
 export function goldenWardrobes(): [string, EditorDesign][] {
   return Object.entries(GOLDEN).map(([name, c]) => {
     const state = goldenBlank(c);
-    const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort() }), best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
+    const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }), best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     return [name, state];
   });

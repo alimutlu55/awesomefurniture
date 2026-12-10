@@ -49,7 +49,7 @@ function twoBays() {
   state.secs = [[], [], [], [], [], []];
   const ws = createWardrobeGeometry(() => state).widths();
   state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 100 }, { i: 1, orientation: 'horizontal', x0: 0, x1: ws[1]!, y: 120 }] as typeof state.dividers;
-  return { state, commands: createDesignCommands(() => state, {}, { items: defaultCatalogPort() }), rules: createWardrobeGeometry(() => state), ws };
+  return { state, commands: createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }), rules: createWardrobeGeometry(() => state), ws };
 }
 
 test('dragged near the shelf next door, a shelf board lands exactly level with it and shows one guide across both', () => {

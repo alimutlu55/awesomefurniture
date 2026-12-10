@@ -58,7 +58,7 @@ function world(items: CatalogPort): World {
   const report = (message: string) => { said.push(message); };
   return {
     state, scene: model.scene, said,
-    design: createDesignCommands(() => model.activeCabinet().state, { report }, { items }),
+    design: createDesignCommands(() => model.activeCabinet().state, { report }, { items, limits: items.limits }),
     sceneCommands: createSceneCommands(() => model.scene, { report, catalog: items }),
   };
 }

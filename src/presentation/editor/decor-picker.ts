@@ -21,7 +21,8 @@ const decorPick = (zone: TargetZone, id: string): PickLoad => {
   return { change: { kind: 'decor', zone, id }, colour: sku.pbr.baseHex, image: sku.pbr.swatchUrl ?? sku.pbr.textureUrl, name: sku.name };
 };
 const panels = new WeakMap<HTMLElement, ReturnType<typeof createMaterialPanel>>();
-const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement }>();
+/** Each picker's Doors & handles panel, and what its catalog allows the doors' gap to be (B69). */
+const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createHandlesPanel>; root: HTMLElement; limits: CatalogPort['limits'] }>();
 
 /**
  * The Finish panel: the boards of the piece with their finishes and large real samples (material-panel.ts) first; the
@@ -76,7 +77,7 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPor
   handles.replaceChildren(doors.element);
   appendDoorStyle(doors.doors, commands);
   appendSlidingDoors(doors.doors, commands);
-  handlePanels.set(root, { panel: doors, root: handles });
+  handlePanels.set(root, { panel: doors, root: handles, limits: catalog.limits });
 }
 
 export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
@@ -96,5 +97,5 @@ export function syncDecorPicker(root: HTMLElement, design: EditorDesign) {
     summary.textContent = id ? decorBadge(getDecor(id)) : 'Same as the inside';
   }
   const doors = handlePanels.get(root);
-  if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design); syncSlidingDoors(doors.panel.doors, design); }
+  if (doors) { doors.panel.sync(design); syncDoorStyle(doors.root, design, doors.limits); syncSlidingDoors(doors.panel.doors, design); }
 }

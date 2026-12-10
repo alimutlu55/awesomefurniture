@@ -187,7 +187,7 @@ test('shelf boards are cut to the angle while a whole board remains', () => {
 test('adding fittings under a slope fills the space and cuts them to the angle', () => {
   const state = design(sloped, { n: 1 });
   const messages: string[] = [];
-  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort() });
+  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   const geometry = createWardrobeGeometry(() => state);
   state.space = { i: 0, x: 150, y: 50 };
   commands.addMod('long');
@@ -257,7 +257,7 @@ test('auto design on a shaped wardrobe keeps every fitting under the top', async
   const { selectStorageLayouts } = await import('../../src/domain/planner/selection-planner');
   const start = createFromTemplate('under-stairs', { w: 200, h: 230, maxN: 6 });
   const state = design(start.shape, { n: start.n, wt: start.wt });
-  const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort() });
+  const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   const geometry = createWardrobeGeometry(() => state);
   const proposal = selectStorageLayouts({ ...geometry.plannerConfig(), engaged: true })[0]!;
   commands.applyProposal(proposal);

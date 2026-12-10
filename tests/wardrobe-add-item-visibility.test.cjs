@@ -54,7 +54,7 @@ for (const width of [375, 1280]) {
 
     test(`${width}px: Add item targets only the selected wardrobe and section`, t => {
         const f = fixture(t, width, 2);
-        const commands = createDesignCommands(f.state, {}, { items: defaultCatalogPort() });
+        const commands = createDesignCommands(f.state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
         commands.changeSections(1); f.state().sel = 1;
         const [button] = f.build();
         assert.equal(f.buttons().length, 1);
@@ -86,7 +86,7 @@ for (const width of [375, 1280]) {
     test(`${width}px: item editing, divider editing and item movement suppress Add item`, t => {
         const f = fixture(t, width);
         f.selectionState.deep = f.selectionState.pillOn = true;
-        const commands = createDesignCommands(f.state, {}, { items: defaultCatalogPort() });
+        const commands = createDesignCommands(f.state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
         commands.addMod('drawer'); f.state().secs[0][0].h = 22; f.state().item = 0;
         assert.equal(f.build().length, 0);
         f.state().item = -1;
@@ -162,7 +162,7 @@ for (const width of [375, 1280]) {
         f.model.scene.studio = null; f.state().shape = undefined;
         const before = f.model.snapshot();
         assert.equal(f.build().length, 1);
-        const commands = createDesignCommands(f.state, { checkpoint: () => f.history.checkpoint(f.model.snapshot()) }, { items: defaultCatalogPort() });
+        const commands = createDesignCommands(f.state, { checkpoint: () => f.history.checkpoint(f.model.snapshot()) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
         commands.addMod('drawer'); f.build();
         assert.equal(f.state().secs[0].length, 1);
         assert.equal(f.geometry.sectionLayoutValid(0), true);

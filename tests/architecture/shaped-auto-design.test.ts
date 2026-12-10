@@ -16,7 +16,7 @@ function shaped(template: ShapeTemplateId) {
   const state = createEditorState(), start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6 });
   Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   const geometry = createWardrobeGeometry(() => state), messages: string[] = [];
-  return { state, geometry, messages, commands: createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort() }) };
+  return { state, geometry, messages, commands: createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }) };
 }
 const contents = (secs: readonly (readonly { k: string; h: number; purpose?: string | undefined }[])[]) =>
   secs.map(s => s.map(it => `${it.k}/${it.purpose}/${it.h}`));

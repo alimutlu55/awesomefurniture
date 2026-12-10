@@ -47,7 +47,7 @@ function proposals(w: number, h: number, d: number, template: 'regular' | 'slope
     if (template !== 'regular') { const start = createFromTemplate(template, { w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
     return s;
   };
-  return generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(() => s, {}, { items: defaultCatalogPort() }).applyProposal(p as never); return s; });
+  return generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 2).map(p => { const s = blank(); createDesignCommands(() => s, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(p as never); return s; });
 }
 
 for (const [name, design] of constructionCases) test(`buildable as set out: ${name}`, () => {

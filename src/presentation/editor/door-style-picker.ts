@@ -6,6 +6,7 @@ import { getDecor } from '../../domain/materials/decor-catalog';
 import { slides } from '../../domain/wardrobe/sliding-doors';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
+import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
 
@@ -48,15 +49,18 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands) {
   root.appendChild(section);
 }
 
-/** Shows the cabinet's style, gap and overlay as chosen; hidden when it has no hinged doors. */
-export function syncDoorStyle(root: HTMLElement, design: EditorDesign) {
+/** Shows the cabinet's style, gap and overlay as chosen; hidden when it has no hinged doors. `limits`: what the business
+ * allows the gap to be on this piece (B69). */
+export function syncDoorStyle(root: HTMLElement, design: EditorDesign, limits: Pick<ParameterLimits, 'limitFor'>) {
   const section = root.querySelector<HTMLElement>('[data-door-style]');
   if (!section) return;
   // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
   section.hidden = design.doors === 'none' || design.product === 'kitchen' || slides(design);
   const fronts = resolveFronts(design), style = frontStyle(fronts.style)!;
-  // The reveals the frontReveal parameter offers this piece (2, 3, 4 mm on the platform).
-  const reveals = frontRevealChoices(design);
+  // The reveals the business allows this piece (2, 3, 4 mm on the platform), and a saved one it no longer allows (D3),
+  // in order, so the piece's own gap still shows as chosen.
+  const allowed = frontRevealChoices(design, limits), saved = design.fronts?.reveal;
+  const reveals = saved === undefined || allowed.includes(saved) ? allowed : [...allowed, saved].sort((a, b) => a - b);
   const gap = section.querySelector<HTMLElement>('[data-front-reveal]')?.parentElement;
   if (gap && [...gap.querySelectorAll<HTMLElement>('[data-front-reveal]')].map(b => b.dataset.frontReveal).join() !== reveals.join()) {
     gap.innerHTML = revealChoices(reveals).map(v => `<button type="button" data-front-reveal="${v.value}" title="${v.title}">${v.text}</button>`).join('');
