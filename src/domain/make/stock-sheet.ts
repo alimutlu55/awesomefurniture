@@ -7,6 +7,29 @@ import { getDecor } from '../materials/decor-catalog';
 export interface StockSheetSize { readonly length: number; readonly width: number; readonly kerf: number; readonly trim: number }
 export const PLATFORM_SHEET: StockSheetSize = { length: 2800, width: 2070, kerf: 4, trim: 10 };
 
+/** What a piece's sheet is read from: its saved construction (stock-parameters.ts writes it). */
+export interface StockSheetDesign {
+  readonly construction?: {
+    readonly stockLengthMm?: number | undefined;
+    readonly stockWidthMm?: number | undefined;
+    readonly sawKerfMm?: number | undefined;
+    readonly stockTrimMm?: number | undefined;
+  } | undefined;
+}
+
+/** The sheet a piece's boards are cut from (B16): each of the four the piece saves, else the platform sheet's. A piece
+ * saving only a kerf keeps the platform's size. The only reader of the piece's sheet; a leaf (the server Worker reaches
+ * it through the boards and the stock-size rule), so it never reads the active catalog. */
+export function stockSheetOf(design: StockSheetDesign): StockSheetSize {
+  const saved = design.construction;
+  return {
+    length: saved?.stockLengthMm ?? PLATFORM_SHEET.length,
+    width: saved?.stockWidthMm ?? PLATFORM_SHEET.width,
+    kerf: saved?.sawKerfMm ?? PLATFORM_SHEET.kerf,
+    trim: saved?.stockTrimMm ?? PLATFORM_SHEET.trim,
+  };
+}
+
 /** A decor with a grain is cut along it: its parts may not turn on the sheet. An unknown decor is taken to have one. */
 export const hasGrain = (decorId: string) => { try { return getDecor(decorId).grainDirection !== 'none'; } catch { return true; } };
 

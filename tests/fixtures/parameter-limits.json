@@ -15,7 +15,11 @@
     "innerFrontSideGap": {"before":{"min":1,"max":5},"after":{"min":1,"max":5}},
     "handleHeight": {"before":{"min":800,"max":1200},"after":{"min":800,"max":1200}},
     "railDrop": {"before":{"min":40,"max":100},"after":{"min":40,"max":100}},
-    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}}
+    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "wardrobe-drawers": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -33,7 +37,11 @@
     "innerFrontSideGap": {"before":{"min":1,"max":5},"after":{"min":1,"max":5}},
     "handleHeight": {"before":{"min":800,"max":1200},"after":{"min":800,"max":1200}},
     "railDrop": {"before":{"min":40,"max":100},"after":{"min":40,"max":100}},
-    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}}
+    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "unit:base": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
@@ -57,7 +65,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "unit:upper": {
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
@@ -77,7 +89,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "unit:tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -99,7 +115,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "unit:filler": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -107,28 +127,49 @@
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.4,"max":5,"limitedBy":{"min":"screw"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
     "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
-    "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}}
+    "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "unit:end-panel": {
     "endPanelDefaultThickness": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
-    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}}
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "unit:sink-top": {},
   "unit:hob-top": {},
-  "unit:shelf": {},
+  "unit:shelf": {
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
+  },
   "kitchen-preset:filler": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
     "plinthSetback": {"before":{"min":0,"max":15},"after":{"min":0,"max":15}},
     "frontThickness": {"before":{"min":0.4,"max":5},"after":{"min":1.4,"max":5,"limitedBy":{"min":"screw"}}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
     "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
-    "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}}
+    "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:end-panel": {
     "endPanelDefaultThickness": {"before":{"min":1,"max":100},"after":{"min":1,"max":100}},
     "worktopThickness": {"before":{"min":1,"max":15},"after":{"min":1,"max":15}},
-    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}}
+    "worktopOverhang": {"before":{"min":0,"max":60},"after":{"min":0,"max":60}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:base": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
@@ -152,7 +193,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:drawers": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
@@ -176,7 +221,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:oven-under": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
@@ -200,7 +249,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:sink-top": {},
   "kitchen-preset:hob-top": {},
@@ -226,7 +279,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:fridge-under": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
@@ -253,7 +310,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:upper": {
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
@@ -273,9 +334,18 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
-  "kitchen-preset:shelf": {},
+  "kitchen-preset:shelf": {
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
+  },
   "kitchen-preset:lift": {
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
     "leftPanelThickness": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
@@ -294,7 +364,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:microwave": {
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
@@ -314,7 +388,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:hood": {
     "cornerStrip": {"before":{"min":0.1,"max":30},"after":{"min":0.1,"max":30}},
@@ -334,7 +412,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:cargo": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
@@ -358,7 +440,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:corner": {
     "plinthHeight": {"before":{"min":0,"max":22},"after":{"min":0,"max":22}},
@@ -382,7 +468,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -404,7 +494,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:cargo-tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -426,7 +520,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:fridge": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -451,7 +549,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:fridge-tall": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -476,7 +578,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:oven-tower": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -498,7 +604,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "kitchen-preset:larder": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -520,7 +630,11 @@
     "frontReveal": {"before":{"min":2,"max":4},"after":{"min":2,"max":4}},
     "kitchenShelfBackGap": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}},
     "kitchenShelfFrontInset": {"before":{"min":0,"max":80},"after":{"min":0,"max":80}},
-    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}}
+    "kitchenShelfSideGap": {"before":{"min":0,"max":10},"after":{"min":0,"max":10}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "piece-preset:chest": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -538,7 +652,11 @@
     "innerFrontSideGap": {"before":{"min":1,"max":5},"after":{"min":1,"max":5}},
     "handleHeight": {"before":{"min":800,"max":1200},"after":{"min":800,"max":1200}},
     "railDrop": {"before":{"min":40,"max":100},"after":{"min":40,"max":100}},
-    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}}
+    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "piece-preset:sideboard": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -556,7 +674,11 @@
     "innerFrontSideGap": {"before":{"min":1,"max":5},"after":{"min":1,"max":5}},
     "handleHeight": {"before":{"min":800,"max":1200},"after":{"min":800,"max":1200}},
     "railDrop": {"before":{"min":40,"max":100},"after":{"min":40,"max":100}},
-    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}}
+    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "piece-preset:tv-unit": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -574,7 +696,11 @@
     "innerFrontSideGap": {"before":{"min":1,"max":5},"after":{"min":1,"max":5}},
     "handleHeight": {"before":{"min":800,"max":1200},"after":{"min":800,"max":1200}},
     "railDrop": {"before":{"min":40,"max":100},"after":{"min":40,"max":100}},
-    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}}
+    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   },
   "piece-preset:shoe-cabinet": {
     "plinthHeight": {"before":{"min":0,"max":30},"after":{"min":0,"max":30}},
@@ -592,6 +718,10 @@
     "innerFrontSideGap": {"before":{"min":1,"max":5},"after":{"min":1,"max":5}},
     "handleHeight": {"before":{"min":800,"max":1200},"after":{"min":800,"max":1200}},
     "railDrop": {"before":{"min":40,"max":100},"after":{"min":40,"max":100}},
-    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}}
+    "minHangingDepth": {"before":{"min":450,"max":600},"after":{"min":450,"max":600}},
+    "stockLength": {"before":{"min":1000,"max":6000},"after":{"min":1000,"max":6000}},
+    "stockWidth": {"before":{"min":600,"max":2200},"after":{"min":600,"max":2200}},
+    "sawKerf": {"before":{"min":1,"max":10},"after":{"min":1,"max":10}},
+    "stockTrim": {"before":{"min":0,"max":50},"after":{"min":0,"max":50}}
   }
 }

@@ -54,6 +54,14 @@ export const KITCHEN_UNITS = [
 
 /** A sink or hob placed on its own on a worktop (a design of that unit). */
 export const isFixture = (design: { product?: string | undefined; unit?: string | undefined }) => design.product === 'kitchen' && !!kitchenUnit(design.unit).fixture;
+/** A sink or hob standing on a worktop (a design of that unit): a fixture with no boards of its own. */
+export const isWorktopFixture = (design: { product?: string | undefined; unit?: string | undefined }) => {
+  const fixture = design.product === 'kitchen' ? kitchenUnit(design.unit).fixture : undefined;
+  return fixture === 'sink' || fixture === 'hob';
+};
+/** A piece with boards cut from a stock sheet: anything but a sink or hob. Wardrobes, storage pieces, kitchen carcasses,
+ * fillers, end panels and wall shelves. */
+export const hasSheetParts = (design: { product?: string | undefined; unit?: string | undefined }) => !isWorktopFixture(design);
 export type KitchenUnitKey = typeof KITCHEN_UNITS[number]['key'];
 export const KITCHEN_UNIT_KEYS = KITCHEN_UNITS.map(u => u.key) as readonly KitchenUnitKey[];
 export const kitchenUnit = (key: string | undefined): KitchenUnitDef =>

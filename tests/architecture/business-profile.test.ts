@@ -25,6 +25,7 @@ test('business defaults belong to workshop standards that apply to a new piece',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
     'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
     'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap',
+    'stockLength', 'stockWidth', 'sawKerf', 'stockTrim',
     ...FITTING_HEIGHT_PARAMETERS.map(parameter => parameter.key), ...STARTING_PARAMETERS.map(parameter => parameter.key),
     ...SIZE_LIMIT_PARAMETERS.map(parameter => parameter.key),
   ]);

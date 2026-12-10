@@ -74,23 +74,8 @@
     "src/domain/planner/wardrobe-planner.js": 1
   },
   "constantUses": {
-    "src/domain/drawings/manufacturing-rules/stock-size.ts": {
-      "PLATFORM_SHEET": 2
-    },
-    "src/domain/engine/catalog/quote.ts": {
-      "PLATFORM_SHEET": 1
-    },
-    "src/domain/engine/passport.ts": {
-      "PLATFORM_SHEET": 1
-    },
-    "src/domain/make/make-cut-layout.ts": {
-      "PLATFORM_SHEET": 1
-    },
     "src/domain/make/make-hardware.ts": {
       "SYSTEM_LINE": 4
-    },
-    "src/domain/make/stock-sheet.ts": {
-      "PLATFORM_SHEET": 2
     },
     "src/domain/planner/bay-ceilings.ts": {
       "PANEL": 3,
@@ -119,12 +104,6 @@
     "src/domain/wardrobe/catalog.js": {
       "PANEL": 1,
       "PLINTH": 1
-    },
-    "src/presentation/make/make-export.ts": {
-      "PLATFORM_SHEET": 4
-    },
-    "src/presentation/make/make-panel-tabs.ts": {
-      "PLATFORM_SHEET": 2
     }
   },
   "plannedConstants": {
@@ -152,9 +131,6 @@
     ],
     "src/domain/make/stand-up.ts": [
       "STAND_UP_CLEARANCE"
-    ],
-    "src/domain/make/stock-sheet.ts": [
-      "PLATFORM_SHEET"
     ],
     "src/domain/planner/storage-boxes.ts": [
       "DEFAULT_BOX"

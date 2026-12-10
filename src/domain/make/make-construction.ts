@@ -64,6 +64,14 @@ export interface Construction {
   readonly ventGrilleWidthMm?: number | undefined;
   /** The height a kitchen unit's vent grille takes when it is switched on, in whole millimetres. */
   readonly ventGrilleHeightMm?: number | undefined;
+  /** The length of the stock sheet the piece's boards are cut from (its grain direction), in whole millimetres. */
+  readonly stockLengthMm?: number | undefined;
+  /** The width of the stock sheet the piece's boards are cut from, in whole millimetres. */
+  readonly stockWidthMm?: number | undefined;
+  /** The saw kerf between parts on the sheet, in millimetres on a 0.1 mm step (a 3.2 mm blade). */
+  readonly sawKerfMm?: number | undefined;
+  /** How much is trimmed off each edge of the sheet before parts are cut, in whole millimetres. */
+  readonly stockTrimMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
@@ -121,11 +129,21 @@ export const KITCHEN_CONSTRUCTION_MM = {
   endPanelThicknessMm: { min: 1, max: 100, step: 1 },
   ventGrilleHeightMm: { min: 10, max: 300, step: 1 },
 } as const;
+/** What the saved format accepts for the stock sheet a piece's boards are cut from, in millimetres: the platform ranges
+ * of the parameters that set them (stock-parameters.ts). The kerf takes a 0.1 mm step (a 3.2 mm panel saw blade); the
+ * others are whole millimetres. Every pair leaves a trimmed sheet of at least 500 × 500 mm, so no rule joins them. The
+ * length is the grain direction, not the longer side, so it may be shorter than the width. */
+export const STOCK_CONSTRUCTION_MM = {
+  stockLengthMm: { min: 1000, max: 6000, step: 1 },
+  stockWidthMm: { min: 600, max: 2200, step: 1 },
+  sawKerfMm: { min: 1, max: 10, step: 0.1 },
+  stockTrimMm: { min: 0, max: 50, step: 1 },
+} as const;
 /** A vent grille's width when it is switched on, in whole millimetres: the grille entry's sizes (D5), read from the entry. */
 const grilleSizesMm = VENT_GRILLE_ENTRY.sizesMm ?? [];
 export const VENT_GRILLE_WIDTH_MM = { min: Math.min(...grilleSizesMm), max: Math.max(...grilleSizesMm), step: 1 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM,
-  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM } as const;
+  ventGrilleWidthMm: VENT_GRILLE_WIDTH_MM, ...STOCK_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {

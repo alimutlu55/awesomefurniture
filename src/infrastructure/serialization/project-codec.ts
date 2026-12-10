@@ -158,6 +158,8 @@ function buildWardrobeSchema(known: KnownItems) {
       kitchenShelfSideGapMm: construction('kitchenShelfSideGap'), worktopOverhangMm: construction('worktopOverhang'),
       endPanelThicknessMm: construction('endPanelDefaultThickness'),
       ventGrilleWidthMm: construction('ventGrilleWidth'), ventGrilleHeightMm: construction('ventGrilleHeight'),
+      stockLengthMm: construction('stockLength'), stockWidthMm: construction('stockWidth'),
+      sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'),
       fittingHeightsMm: fittingHeightsMm.optional(),
       sizeLimitsMm: sizeLimitsMm.optional(),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional() }).optional(),

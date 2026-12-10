@@ -130,6 +130,12 @@
         "parameter": "worktopOverhang"
       },
       "note": "The saved format's ranges for a kitchen unit's own mm values: the worktop overhang, the end panels' default thickness and the vent grille's height when switched on (the worktopOverhang, endPanelDefaultThickness and ventGrilleHeight parameters' platform ranges). The grille's width range, VENT_GRILLE_WIDTH_MM, is read from the grille entry's sizes, so it is no literal."
+    },
+    "STOCK_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "stockLength"
+      },
+      "note": "The saved format's ranges for the stock sheet a piece's boards are cut from (the stockLength, stockWidth, sawKerf and stockTrim parameters' platform ranges)."
     }
   },
   "src/domain/make/make-fixing.ts": {
@@ -221,9 +227,9 @@
   "src/domain/make/stock-sheet.ts": {
     "PLATFORM_SHEET": {
       "reason": {
-        "planned": "B16"
+        "parameter": "stockLength"
       },
-      "note": "Sheet length, width, kerf and trim become stock parameters."
+      "note": "The platform's stock sheet: the fallback of the stockLength, stockWidth, sawKerf and stockTrim parameters, read through stockSheetOf when a piece saves none."
     }
   },
   "src/domain/planner/layout-dna.ts": {
