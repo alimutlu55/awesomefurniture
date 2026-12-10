@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { PARAMETERS, parameterRange } from '../../src/domain/construction/parameters';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 
 /** B69: with no business choice, a parameter's limit on a piece is the range the platform gives it today
  * (`parameterRange`), as a range with the platform's step. Every parameter, every new design of every kind. */
@@ -19,4 +21,23 @@ test('the platform limit on every new piece is today\'s parameterRange', () => {
     }
   }
   assert.ok(compared > PARAMETERS.length, `${compared} comparisons`);
+});
+
+test('on the platform the port refuses only what the piece cannot be built with, in today\'s words', () => {
+  const limits = catalogPort(platformCatalog()).limits;
+  assert.equal(limits.studio, 'FurniDraw');
+  const base = createKitchenDesign('base');
+  const range = parameterRange(base, 'frontThickness');
+  assert.equal(limits.refusal('frontThickness', base, range.min), undefined);
+  assert.equal(limits.refusal('frontThickness', base, range.max), undefined);
+  const above = limits.refusal('frontThickness', base, range.max + 0.1);
+  assert.equal(above?.reason, 'cannot-be-built');
+  assert.equal(above?.message, `Choose ${range.min}–${range.max} cm here: anything else cannot be built`
+    + (range.limitedBy?.max ? ` with ${range.limitedBy.max}.` : '.'));
+  // Every new piece of every kind: a value inside the piece's range is never refused on the platform.
+  for (const entry of PARAMETERS) for (const module of FURNITURE) for (const design of module.newDesigns()) {
+    const { min, max } = parameterRange(design, entry.key);
+    if (min > max) assert.equal(limits.refusal(entry.key, design, min)?.reason, 'nothing-buildable', entry.key);
+    else for (const value of [min, max]) assert.equal(limits.refusal(entry.key, design, value), undefined, `${entry.key} ${value}`);
+  }
 });

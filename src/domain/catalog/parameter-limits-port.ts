@@ -1,0 +1,63 @@
+import { rangeForParameter } from '../construction/parameter-limits';
+import { allows, limitEnds, limitText, type ParameterLimit } from '../construction/parameter-limit';
+import type { ParameterDesign } from '../construction/parameter-registry';
+import type { StudioSettings } from './business-profile';
+import type { ResolvedParameters } from './parameters-section';
+import { PLATFORM_STUDIO } from './platform-catalog';
+
+/** Why a value may not be set on a piece: the piece cannot be built with any value, or with this one (the hardware's
+ * limits, today's messages), or the business does not allow it (its range or list, named with the studio). */
+export type LimitRefusal = {
+  readonly reason: 'nothing-buildable' | 'cannot-be-built' | 'not-offered';
+  /** The hardware entry at the end the value lies beyond, when the hardware set it. */
+  readonly limitedBy?: string;
+  readonly message: string;
+};
+
+/**
+ * What a business allows a setting to be on a piece (B69): every command that sets a business-limited parameter asks
+ * `refusal` before it assigns, so a client's edit keeps to the business's range or list as the stamp of a new piece does.
+ * Built from one catalog by `parameterLimits`, and carried on its `CatalogPort` as `limits`.
+ */
+export interface ParameterLimits {
+  /** The studio's name, which a refusal by the business starts with ("Atelier du Bois: …"). */
+  readonly studio: string;
+  limitFor(key: string, design: ParameterDesign): ParameterLimit;
+  /** Why `value` may not be set on this piece, or undefined when it may. */
+  refusal(key: string, design: ParameterDesign, value: number): LimitRefusal | undefined;
+}
+
+const TOLERANCE = 1e-9;
+
+/** "No buildable value with A and B." */
+const nothingBuildable = (limitedBy: { readonly min?: string; readonly max?: string } | undefined): LimitRefusal => {
+  const entries = [...new Set([limitedBy?.min, limitedBy?.max].filter(Boolean))].join(' and ');
+  return { reason: 'nothing-buildable', message: 'No buildable value' + (entries ? ' with ' + entries : '') + '.' };
+};
+
+export function parameterLimits(catalog: { readonly parameters: ResolvedParameters; readonly studio?: StudioSettings | undefined }): ParameterLimits {
+  const studio = catalog.studio?.name ?? PLATFORM_STUDIO.name;
+  const limitFor = (key: string, design: ParameterDesign) => catalog.parameters.get(key).limitFor(design);
+  return Object.freeze({
+    studio,
+    limitFor,
+    refusal(key: string, design: ParameterDesign, value: number): LimitRefusal | undefined {
+      const { parameter } = catalog.parameters.get(key), { unit, label } = parameter;
+      // First the piece: a value it cannot be built with keeps today's message, whatever the business allows.
+      const piece = rangeForParameter(parameter, design);
+      if (piece.min > piece.max) return nothingBuildable(piece.limitedBy);
+      const limit = limitFor(key, design), ends = limitEnds(limit);
+      if (ends.min > ends.max) return nothingBuildable(limit.limitedBy);
+      if (!(value >= piece.min - TOLERANCE && value <= piece.max + TOLERANCE)) {
+        const limitedBy = value < piece.min ? piece.limitedBy?.min : piece.limitedBy?.max;
+        return {
+          reason: 'cannot-be-built', ...(limitedBy ? { limitedBy } : {}),
+          message: `Choose ${limitText(limit, unit)} here: anything else cannot be built` + (limitedBy ? ` with ${limitedBy}.` : '.'),
+        };
+      }
+      // Then the business: a value the piece could take but its range or list leaves out.
+      if (allows(limit, value)) return undefined;
+      return { reason: 'not-offered', message: `${studio}: ${label} is ${limitText(limit, unit)} here.` };
+    },
+  });
+}
