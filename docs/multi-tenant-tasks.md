@@ -1329,6 +1329,33 @@ generated from the fitting entries, so a new fitting brings its parameters with 
 **Verify.** `fittings.test.ts`, `parameter-fitting-heights.test.ts`, `technical-drawings.test.ts`,
 `node --import tsx --test tests/item-resize.test.cjs tests/resize-target.test.cjs`.
 
+**As built.**
+- `fittings.ts`: `FittingDef.formerKeys`, `hasHeightSettings`, `HEIGHT_SET_KINDS` (typed `HeightSetKind`, derived from
+  `FITTINGS` at the type level so the generated keys are literal: `'ovenMinHeight'` and `'drawerMidHeight'` are type
+  errors) and `fittingHeightPlatformMm`. `Construction.fittingHeightsMm`, kept by `validFittingHeightsMm` in
+  `constructionOf` (kinds with settings, whole mm on the step inside the entry, min ≤ max, FITTINGS order, nothing when
+  empty). The leaf `wardrobe/fitting-size-values.ts` (`fittingHeightsOf`, `fittingMinHeightOf`, `fittingMaxHeightOf`,
+  `savedFittingHeightMm`, `fittingHeightFallbackMm`).
+- `make/fitting-size-parameters.ts`: `FITTING_HEIGHT_PARAMETERS` (40), `fittingHeightParameters(def)`,
+  `fittingHeightKeys(kind)`; registered last. `appliesTo` by `fittingProduct` (`isKitchenCarcass` / `isCabinetPiece`).
+  `atMost` on `ParameterDefinition`; `checkParameterPairs` runs in `checkParameters` (resolveCatalog) and as a
+  section-level refine in the profile codec, whose entries are otherwise checked one at a time.
+- Readers: `effectiveMin` / `effectiveMax` (sizes.js), `item-resize.js`, `mount-editor-bindings.js`,
+  `inspector-presenter.js`, `setItemH` and stretch, `addHeight` / `addUnderSlope` / `editItem` (clamped to
+  `[effectiveMin, effectiveMax]`), `smallestFront(design)` and `kitchenFitHeight(design, kind, free)`, `closeGaps`
+  (`kitchen-fit-commands.ts`), Sketch's `addFitting`, `createKitchenCover`, `fitKitchenCarcassThickness`.
+- Bugs fixed, by test: drawers saved at 15–20 cm, Add item gives 20 (was 22) and Sketch gives 20 in a 60 × 40 and a
+  60 × 25 space (was 22 and 25); at 24–28 Add item gives 24 (`fittings.test.ts`, `sketch-fittings.test.ts`).
+- Joinery stamps `drawerMinHeight` 180 / `drawerMaxHeight` 250 (wardrobe) and `cutleryMinHeight` 120 /
+  `cutleryMaxHeight` 180 (kitchen) (`fitting-heights-joinery.test.ts`).
+- Runtime graph: `parameters.ts` reaches 138 modules (136 before), none on a cycle through it, `make-construction.ts`,
+  `fittings.ts`, `fitting-size-values.ts` or `fitting-size-parameters.ts`; `sizes.js`, `kitchen-fit.ts`, the leaf and
+  `fittings.ts` do not reach `parameters.ts`. Each of those and `fitting-size-parameters.ts` loads first in a fresh process
+  with 68 `PARAMETERS`. The Worker graph (556 modules) does not reach `active-catalog.ts`.
+- Found while building: Add item on a wardrobe shelf puts in a shelf board (a divider), so the shelf's heights are not
+  read there; `parameter-assign.test.ts` skips a generated height a new piece's own item does not fit (the base unit's
+  74.4 cm cupboard under a cupboard lowest height above it), which `assign` refuses with `does-not-fit` by design.
+
 ### B15 Unit sizes, kitchen construction and size limits
 
 **Size** M · **Depends on** B07

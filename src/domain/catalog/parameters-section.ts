@@ -21,7 +21,7 @@ export interface ResolvedParameters<Keys extends string = string> {
 
 /** A parameter that may not exceed another (`atMost`, a lowest height under its highest): its defaults for the same kind
  * of furniture and its range's minimum may not lie above the partner's. */
-function checkPairs(choices: ParameterChoices, parameters: readonly Parameter[]) {
+export function checkParameterPairs(choices: ParameterChoices, parameters: readonly Parameter[]) {
   return parameters.flatMap(({ key, atMost }) => {
     const choice = atMost && Object.hasOwn(choices, key) ? choices[key] : undefined;
     const partner = atMost && Object.hasOwn(choices, atMost) ? choices[atMost] : undefined;
@@ -44,7 +44,7 @@ function checkPairs(choices: ParameterChoices, parameters: readonly Parameter[])
 export function checkParameters(choices: ParameterChoices, { registries }: ProfileSectionContext) {
   if (!isProfileRecord(choices)) return [objectProblem()];
   const parameters = businessParameters(registries.parameters);
-  return [...checkEach(choices, parameters, registries), ...checkPairs(choices, parameters)];
+  return [...checkEach(choices, parameters, registries), ...checkParameterPairs(choices, parameters)];
 }
 
 function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], registries: ProfileSectionContext['registries']) {

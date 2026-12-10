@@ -9,7 +9,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { HEIGHT_SET_KINDS, fitting } from '../../src/domain/wardrobe/fittings';
-import { addedHeight, editorOn, narrowed, pieceFor } from './fitting-heights-probe';
+import { addedHeight, editorOn, editorPaths, narrowed, pieceFor } from './fitting-heights-probe';
 
 /**
  * Adding a fitting kind or a general purpose means adding one entry to fittings.ts or purposes.ts.
@@ -171,4 +171,19 @@ test('fitting heights · Add item keeps a new fitting inside the piece\'s height
   assert.equal(addedHeight(pieceFor('drawer'), 'drawer'), 22);
   assert.equal(addedHeight(pieceFor('drawer', { min: 150, max: 200 }), 'drawer'), 20);
   assert.equal(addedHeight(pieceFor('drawer', { min: 240, max: 280 }), 'drawer'), 24);
+});
+
+test('fitting heights · the public app offers each entry\'s heights, as before B50', async () => {
+  const { createKitchenDesign } = await import('../../src/domain/kitchen/kitchen-design');
+  const { smallestFront } = await import('../../src/domain/kitchen/kitchen-fit');
+  const wardrobe = createEditorState();
+  assert.equal(wardrobe.construction?.fittingHeightsMm, undefined);
+  assert.deepEqual(editorPaths(wardrobe, 'drawer'), {
+    add: 22, drag: [15, 30], field: [15, 30], move: { refused: 14, refusedValid: false, valid: 15, validValid: true },
+  });
+  const base = { ...createKitchenDesign('base'), sel: 0, item: -1, divider: -1, space: null } as never;
+  assert.deepEqual(editorPaths(base, 'cutlery'), {
+    add: 15, drag: [10, 22], field: [10, 22], move: { refused: 9, refusedValid: false, valid: 10, validValid: true },
+  });
+  assert.equal(smallestFront(base), 10);
 });

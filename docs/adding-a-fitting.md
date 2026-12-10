@@ -21,7 +21,13 @@ or possessions.
    - **`purpose`** it starts with, and **`purposes`** the inspector offers.
    - **`traits`**: which shared rules apply (pulls out, hangs, open shelf...). See `FITTING_TRAITS`.
    - **`planner`**: only where the planner's limits differ from the editor's.
-   - **`menu`**: Add item order, group and label; leave it out if users never add it directly.
+   - **`menu`**: Add item order, group and label; leave it out if users never add it directly. A kind with a menu and
+     without the `appliance` trait brings two height parameters with it, `<key>MinHeight` and `<key>MaxHeight`
+     (generated in `make/fitting-size-parameters.ts`, B50): a business can narrow its `min`–`max`, and the editor reads
+     a piece's heights through `wardrobe/fitting-size-values.ts`, never `MODS[k].mn` / `.mx`. Its saved key goes in
+     `parameters.test.ts` and `business-profile.test.ts` by itself, since both generate the list.
+   - **`formerKeys`**: when a kind is renamed, its old keys, so its height parameters keep answering to the old
+     `<old>MinHeight` / `<old>MaxHeight` in business profiles (D10).
    - **`zone`**: colour and label in layout diagrams, with a `ZONE_PRIORITY` level.
    - **`icon`**: a 24 px line icon path.
    - **`kitchen`**: only for a kitchen cabinet fitting: the units it fits in, its Add item score,

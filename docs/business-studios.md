@@ -248,6 +248,23 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   bracket heights are not parameters but the mechanism's own (`CARGO_MECHANISM_ENTRY.rules.cargo`, D5, D7), so a
   business's own frame brings its own. The joinery sample studio sets a 500 mm hanging depth (500–560). The planner keeps
   its own 6 cm rail drop and front-facing rule until B17.
+- **Fitting heights (B50).** Each fitting kind's lowest and highest height is a pair of parameters generated from the
+  fitting entries (`make/fitting-size-parameters.ts`, `FITTING_HEIGHT_PARAMETERS`): `<kind>MinHeight` and
+  `<kind>MaxHeight` for every kind with height settings (`hasHeightSettings`: an Add item `menu` and no `appliance` trait,
+  20 kinds today, so 40 parameters), registered last in `parameters.ts`, lowest before highest. Whole mm on a 5 mm step,
+  platform the entry's `min`–`max` × 10, unsaved the entry's; `business` and `piece` levels, no editor field. Saved as one
+  record, `Construction.fittingHeightsMm` (`{ drawer: { min: 180, max: 250 } }`, FITTINGS order, `min` before `max`,
+  min ≤ max), read through the leaf `src/domain/wardrobe/fitting-size-values.ts` (`fittingHeightsOf`, which imports no
+  registry: `sizes.js` and `kitchen-fit.ts` read it). A kitchen kind applies to kitchen units with a carcass, a wardrobe
+  kind to wardrobes and storage pieces, never per kitchen unit. The lowest height's range stops at the piece's highest
+  and the other way round; `assign` refuses a value an item of that kind in the piece would fall outside (a new base
+  unit's 74.4 cm cupboard under a 60 cm highest is skipped by stamping with `does-not-fit`). The pair check is the
+  generic `atMost` on a parameter: the profile refuses a lowest default or range minimum above its highest's. The wardrobe
+  rules' `effectiveMin` and `effectiveMax`, Add item, the top-edge drag, the height field, kitchen fit, Sketch, the
+  kitchen cover and the carcass refit read the piece's heights; the move and fit checks read only the lowest. Widths and
+  depths stay entry data, appliances and free space keep their entry heights (B47 for appliances), and Auto design plans
+  on the entries' heights until B17. The joinery sample studio stamps wardrobe drawers at 18–25 cm and cutlery drawers at
+  12–18 cm.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

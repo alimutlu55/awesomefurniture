@@ -51,9 +51,24 @@ in the hardware entries. See [Limits from the hardware](business-studios.md#limi
 | `appliesTo` | Whether the setting exists for this piece. Ask the unit, the module or a trait, not a list of kinds. |
 | `group`, `label` | Where its field goes and the label it shows, word for word. |
 | `field: false` | A saved setting with no editor field (`endPanelThickness`). |
+| `atMost` | The key of a parameter this one may not exceed (a fitting's lowest height under its highest). The business profile refuses a default or a range minimum above the partner's, naming both keys (`checkParameterPairs`). Pair the ranges too, with `range` reading the partner on the piece. |
 | `belowMin`, `zeroMeansUnset` | What the saved format does with an older value under the minimum: `'raise'` opens it at the minimum (a saved 0 stays 0 when `zeroMeansUnset`), `'reject'` (default) refuses the file. |
 
 `param(design, key)` reads `saved ?? fallback`. The catalog's business defaults reach that reader when creation stamps them into the piece.
+
+## Generated parameters
+
+Where every entry of a registry brings the same settings, generate them from the registry instead of writing one by one.
+B50's fitting heights are the model (`make/fitting-size-parameters.ts`): `HEIGHT_SET_KINDS.flatMap(...)` builds a
+`<kind>MinHeight` and a `<kind>MaxHeight` for every fitting with height settings, so a new fitting brings its two.
+`defineParameter<const Key>` keeps a template key such as `` `${kind}MinHeight` `` a literal type when the kind's type is a
+union of literals (`HeightSetKind`, derived from `FITTINGS`), so `param(d, 'drawerMidHeight')` is a type error.
+- Save them as one record on `Construction` (`fittingHeightsMm`), kept by `constructionOf` in registry order, and give
+  the codec a sub-schema generated over the same list, each value checked by its parameter's `parameterSchema`.
+- Register them last, lowest before highest: stamping takes `PARAMETERS` in order, so a valid pair always stamps.
+- Generate `formerKeys` from the entry's own `formerKeys`, so a renamed fitting's settings follow it.
+- Export the generated list. `parameters.test.ts` and `business-profile.test.ts` generate the keys from it, and the B07
+  range table (`parameter-limits.json`) leaves them out: they are the entries' data, checked in their own test.
 
 ## When to add the business level
 

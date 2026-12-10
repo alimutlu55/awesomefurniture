@@ -46,6 +46,26 @@
       "defaults": {
         "wardrobe": 500
       }
+    },
+    "drawerMinHeight": {
+      "defaults": {
+        "wardrobe": 180
+      }
+    },
+    "drawerMaxHeight": {
+      "defaults": {
+        "wardrobe": 250
+      }
+    },
+    "cutleryMinHeight": {
+      "defaults": {
+        "kitchen": 120
+      }
+    },
+    "cutleryMaxHeight": {
+      "defaults": {
+        "kitchen": 180
+      }
     }
   },
   "collections": {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { businessParameters, STUDIO_FIELDS, type BusinessProfile } from '../../domain/catalog/business-profile';
+import { checkParameterPairs } from '../../domain/catalog/parameters-section';
 import type { AnyCollection } from '../../domain/catalog/collection-registry';
 import {
   PROFILE_SECTIONS, profileRegistries,
@@ -84,8 +85,10 @@ function checkEntry(key: string, choice: unknown, check: CheckChoice, context: z
 export const PROFILE_SECTION_SCHEMAS = {
   studio: () => fieldObject(STUDIO_FIELDS),
   parameters: ({ parameters, kinds }, check) => ({
+    // Each entry alone, then the pairs one may not exceed (a lowest height under its highest).
     checkedEntries: optionalObject(businessParameters(parameters), parameter => parameter.key,
-      parameter => parameterChoiceSchema(kinds).superRefine((choice, context) => checkEntry(parameter.key, choice, check, context))),
+      parameter => parameterChoiceSchema(kinds).superRefine((choice, context) => checkEntry(parameter.key, choice, check, context)))
+      .superRefine((choices, context) => reportProblems(context, checkParameterPairs(choices, businessParameters(parameters)))),
   }),
   collections: ({ collections, kinds }, check) => ({
     checkedEntries: optionalObject(collections, collection => collection.key,

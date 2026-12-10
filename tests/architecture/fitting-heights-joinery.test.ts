@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { createEditorModel } from '../../src/application/projects/editor-model';
+import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { installCatalog } from '../../src/domain/catalog/active-catalog';
+import { param } from '../../src/domain/construction/parameters';
+import { smallestFront } from '../../src/domain/kitchen/kitchen-fit';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { editorPaths } from './fitting-heights-probe';
+
+/** B50 with joinery installed: its 18–25 cm wardrobe drawers and 12–18 cm cutlery drawers are stamped on new pieces and
+ * offered by Add item, the top-edge drag and the height field, and kept by the move check (own file: it installs a
+ * catalog for the whole process). */
+const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+
+test('joinery · a new wardrobe offers its 18–25 cm drawers', () => {
+  const state = createEditorModel().activeCabinet().state;
+  assert.deepEqual(state.construction?.fittingHeightsMm, { drawer: { min: 180, max: 250 } });
+  assert.deepEqual([param(state, 'drawerMinHeight'), param(state, 'drawerMaxHeight')], [180, 250]);
+  assert.deepEqual(editorPaths(state, 'drawer'), {
+    add: 22, drag: [18, 25], field: [18, 25], move: { refused: 17, refusedValid: false, valid: 18, validValid: true },
+  });
+});
+
+test('joinery · a new base unit, emptied, offers its 12–18 cm cutlery drawers', () => {
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  const base = createSceneCommands(() => scene).addKitchenUnit('base');
+  assert.ok(base);
+  assert.deepEqual(base.state.construction?.fittingHeightsMm, { cutlery: { min: 120, max: 180 } });
+  assert.deepEqual(editorPaths(base.state, 'cutlery'), {
+    add: 15, drag: [12, 18], field: [12, 18], move: { refused: 11, refusedValid: false, valid: 12, validValid: true },
+  });
+  // The base unit's other fittings, the hob among them, still close a 10 cm leftover.
+  assert.equal(smallestFront(base.state), 10);
+});
+
+test('joinery · drawer defaults with the lowest above the highest are refused, naming both keys', () => {
+  const joinery = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+  joinery.parameters.drawerMinHeight.defaults.wardrobe = 280;
+  joinery.parameters.drawerMaxHeight.defaults.wardrobe = 200;
+  assert.throws(() => deserializeBusinessProfile(JSON.stringify(joinery)),
+    (error: Error) => /drawerMinHeight/.test(error.message) && /drawerMaxHeight/.test(error.message) && /may not exceed/.test(error.message));
+});

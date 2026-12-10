@@ -56,3 +56,23 @@ export function addedHeight(state: EditorState, kind: HeightSetKind): number | u
   commands.addMod(kind);
   return state.secs[0]!.length > before ? state.secs[0]!.at(-1)!.h : undefined;
 }
+
+/** What the editor offers for `kind` in the piece's first space, emptied (B50's acceptance table): the height Add item
+ * gives it; the top-edge drag's and the height field's lowest and highest for one item standing there; and whether the
+ * move check refuses it 1 cm under its lowest height and keeps it at it. */
+export function editorPaths(piece: EditorState, kind: HeightSetKind) {
+  const state = structuredClone(piece);
+  state.secs[0] = [];
+  const add = addedHeight(state, kind);
+  const { rules, commands } = editorOn(state), mn = rules.effectiveMin(kind), mx = rules.effectiveMax(kind);
+  state.secs[0] = [{ k: kind, h: add ?? mn, purpose: fitting(kind)!.purpose }];
+  Object.assign(state, { sel: 0, item: 0 });
+  const g = rules.itemGeom(0, 0)!, it = state.secs[0]![0]!;
+  const drag = (delta: number) => rules.itemEdgeSize(g, 'top', delta, rules.resizeObstacles(0), 0, rules.itemMinW(it), mn, mx).h;
+  const field = (h: number) => { commands.setItemH(h); return it.h; };
+  const moveAt = (h: number) => { it.h = h; return rules.planItemMove({ i: 0, j: 0 }, 0, 0).valid; };
+  return {
+    add, drag: [drag(-1000), drag(1000)], field: [field(0), field(1000)],
+    move: { refused: Math.round((mn - 1) * 10) / 10, refusedValid: moveAt(mn - 1), valid: mn, validValid: moveAt(mn) },
+  };
+}
