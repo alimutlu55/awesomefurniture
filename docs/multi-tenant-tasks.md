@@ -332,7 +332,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B66 | The public app is a configured studio | 6 | B35, B45, B70 | L | — |
-| B37 | Database: businesses and each design's business | 6 | B35 | M | In progress (worker `session_01AfDXVnwzQMQYxawtSH8wx6`) |
+| B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
@@ -3063,6 +3063,22 @@ B37 and asks as the installed business (`furnidraw` on the public app); the foll
 helpers. Saving the business and the library per business stay B38. The SQL tests run on a local Postgres through a
 new `npm run check:supabase-sql` (a stub for Supabase's `auth`), not in CI. Runs beside B23 (Parallel pairs).
 
+**As built** (merged 2026-12-10, `85162f8`): `supabase/migrations/20261210120000_businesses.sql`. `public.businesses
+(id, status, created_at)` with `furnidraw`, no client grants; the id check equals `BUSINESS_ID_PATTERN` (now exported from
+`business-host.ts`, compared by `business-database.test.ts`). `design_sessions.business_id` (default `furnidraw`,
+foreign key, insert grant only). The owner's list index is `(owner_id, business_id, updated_at desc, id)`: it serves
+today's owner-only list and B38's owner-and-business list (corrected by the orchestrator in review: the handoff's
+business-first index left today's list without an index). `private.version_session()` refuses an unknown or suspended
+business on insert, any change of business (also in a transfer) and any change to a suspended business's design; it asks
+`public.business_status(id)` (`security definer`, `execute` for `authenticated` and `service_role` only), because a
+`security invoker` trigger cannot reach `private` as `authenticated`. `session_read` is owner-only;
+`public.open_shared_session(p_id, p_business)` is the only read of someone else's design (`loadPublicSession(client, id,
+business, known)`, called with `activeCatalog().business` by `session-bootstrap.ts`). The follow policies call
+`private.session_is_public` and `private.creator_has_public_session` (`execute` only; following is not limited to a
+business yet). `npm run check:supabase-sql` (`scripts/check-supabase-sql.cjs`) runs every migration and the four SQL
+tests on a throwaway local Postgres, with upgrade hooks (`supabase/tests/local/upgrade/<migration>.before|after.sql`).
+Not verified: the migration on the hosted projects (the human step).
+
 **Acceptance criteria.**
 - [ ] The migration applies on a fresh database and on a copy of development; existing designs get `furnidraw`.
 - [ ] SQL tests: a design of one business is not returned for another, shared or not; a design cannot move between
@@ -3099,8 +3115,9 @@ database directory is **B61** (Deferred); B35's file directory stays the directo
 **Do.**
 - Saving writes `business_id` from the installed catalog (`infrastructure/supabase/project-repository.ts`); B37's
   trigger already refuses unknown or suspended businesses and the column's grant is in place.
-- The design library on a business's host lists only that business's designs; browser drafts are kept per business
-  (`infrastructure/persistence/browser-drafts.ts`).
+- The design library on a business's host lists only that business's designs (filter `owner_id` and `business_id`,
+  served by B37's `design_sessions_owner_updated (owner_id, business_id, updated_at desc, id)`); browser drafts are kept
+  per business (`infrastructure/persistence/browser-drafts.ts`).
 - Shared links: a design shared on one business's host opens on that host only; elsewhere it says it belongs to another
   studio (B37 already reads it through `open_shared_session(id, business)`, which returns nothing for another
   business: B38 tells the two cases apart for the message).

@@ -160,6 +160,16 @@ own items, including retired ones.
   on each saved design, lists only that business's designs on its host, scopes browser drafts per business and opens
   shared links on their own host only. A design is therefore only ever parsed under the business catalog it was made
   with.
+- **What the database knows (B37).** `public.businesses` holds each business's id (the same pattern as
+  `BUSINESS_ID_PATTERN`, checked by `business-database.test.ts`) and status (`active` or `suspended`), with the row
+  `furnidraw`; clients never read it. Every row of `design_sessions` has a `business_id`, `furnidraw` unless the insert
+  names another, refused when unknown or suspended, and never changed afterwards, not even by `account_merge`; a
+  suspended business's designs cannot be changed. A table read is owner-only: someone else's shared design is read only
+  through `open_shared_session(id, business)`, which returns nothing for another business's design, the same as for a
+  private, removed or unknown one. The app asks as the installed catalog's business (`session-bootstrap.ts`), so the
+  public app's links open as before. Still to come in B38: saving with the installed business, the library and browser
+  drafts per business, and the "belongs to another studio" message. Following a design or a creator is not yet limited
+  to one business. See `supabase/migrations/20261210120000_businesses.sql` and `supabase/tests/business_sessions.sql`.
 - **Retirement.** Retired items remain in `known` (so saved designs keep loading, rendering and drawing) while being
   removed from `offered` (so pickers stop offering them). `checkRetirement(previous, next)` in
   `src/domain/catalog/retirement.ts` compares two resolved catalogs and reports any previously offered or retired item

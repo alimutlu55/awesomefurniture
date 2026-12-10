@@ -92,7 +92,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
       await restore();
     } else if (!draft) {
       try {
-        const shared = await loadPublicSession(client, requestedId, known);
+        const shared = await loadPublicSession(client, requestedId, activeCatalog().business, known);
         // The recipient sees the shared design but edits an independently owned session.
         draft = { document: {
           ...shared.document, id: crypto.randomUUID(), name: shared.document.name.slice(0, 113) + ' · Copy',

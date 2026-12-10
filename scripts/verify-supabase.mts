@@ -11,6 +11,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../src/infrastructure/supabase/database.types';
 import { SupabaseProjectRepository, loadPublicSession } from '../src/infrastructure/supabase/project-repository';
 import { createProject } from '../src/domain/project/project';
+import { PUBLIC_BUSINESS } from '../src/domain/catalog/platform-catalog';
 import { sceneToProject } from '../src/application/projects/editor-mapper';
 import { createEditorModel } from '../src/application/projects/editor-model';
 import { ProjectConflictError } from '../src/application/ports/project-repository';
@@ -64,9 +65,9 @@ try {
   assert.equal(changed.revision, 2);
   await assert.rejects(repository.save(first.document, 1), ProjectConflictError);
   assert.equal(await followerRepository.load(document.id), null);
-  await assert.rejects(loadPublicSession(visitor, document.id), /private/);
+  await assert.rejects(loadPublicSession(visitor, document.id, PUBLIC_BUSINESS), /private/);
   const publicRecord = await repository.visibility(document.id, 2, 'public');
-  assert.deepEqual((await loadPublicSession(visitor, document.id)).document, publicRecord.document);
+  assert.deepEqual((await loadPublicSession(visitor, document.id, PUBLIC_BUSINESS)).document, publicRecord.document);
   const write = await follower.from('design_sessions').update({ document: { ...JSON.parse(JSON.stringify(document)), name: 'Unauthorized' } })
     .eq('id', document.id).select('id');
   assert.equal(write.error, null); assert.deepEqual(write.data, []);
@@ -78,7 +79,7 @@ try {
   if (follow.error) throw follow.error;
   const follows = await follower.from('session_follows').select('session_id'); assert.equal(follows.data?.length, 1);
   const privateRecord = await repository.visibility(document.id, 3, 'private');
-  await assert.rejects(loadPublicSession(visitor, document.id), /private/);
+  await assert.rejects(loadPublicSession(visitor, document.id, PUBLIC_BUSINESS), /private/);
   await repository.delete(document.id, privateRecord.revision);
   assert.equal(await repository.load(document.id), null);
   console.log('PASS: automatic anonymous identity and restored browser session, complete design round-trip, multiple sessions, CAS, RLS, history, sharing, following, revocation and soft deletion.');
