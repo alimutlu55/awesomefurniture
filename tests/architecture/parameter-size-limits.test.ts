@@ -183,7 +183,8 @@ test('size limits · a default for any new piece of the kind: a wall unit\'s lim
 });
 
 test('size limits · stamping skips a limit the new piece does not fit, and always stamps a pair inside the range', () => {
-  // The profiles offer presets inside their limits (a corner unit, 100 cm, or a plain base unit), as the catalog asks.
+  // The profiles offer presets inside their limits (a corner unit, 100 cm, or a plain base unit), as the catalog asks, and
+  // the base preset a kitchen starts from (B23).
   const resolve = (parameters: Record<string, unknown>, allow: readonly string[]) => {
     const result = resolveCatalog({ schemaVersion: 1, parameters, collections: { 'kitchen-presets': { allow } } } as never, { business: 'probe' });
     assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
@@ -191,14 +192,14 @@ test('size limits · stamping skips a limit the new piece does not fit, and alwa
   };
   // B51: a minimum above where a new base unit starts is refused by the catalog, so the stamp never meets it there...
   const refused = resolveCatalog({ schemaVersion: 1, parameters: { baseUnitMinWidth: { defaults: { kitchen: 700 } } },
-    collections: { 'kitchen-presets': { allow: ['corner'] } } } as never, { business: 'probe' });
+    collections: { 'kitchen-presets': { allow: ['base', 'corner'] } } } as never, { business: 'probe' });
   assert.deepEqual(!refused.ok && refused.problems, [{
     path: 'parameters.baseUnitMinWidth.defaults.kitchen',
     message: 'a new Base cabinet starts 60 cm wide, outside Base cabinet widths 70–150 cm: set parameters.baseUnitDefaultWidth inside it or widen the limit',
   }]);
   // ...but it still skips a limit a piece does not fit: a 50 cm unit under a 60 cm minimum.
   const narrow = furnitureModule(createKitchenDesign('base')).startAt(createKitchenDesign('base'), { w: 50 })!;
-  const skippedMin = stampNewPiece(narrow, resolve({ baseUnitMinWidth: { defaults: { kitchen: 600 } } }, ['corner']));
+  const skippedMin = stampNewPiece(narrow, resolve({ baseUnitMinWidth: { defaults: { kitchen: 600 } } }, ['base', 'corner']));
   assert.deepEqual(skippedMin.skipped, [{ key: 'baseUnitMinWidth', value: 600, reason: 'does-not-fit' }]);
   assert.equal(skippedMin.design.construction?.sizeLimitsMm, undefined);
   for (const [min, max] of [[300, 900], [600, 600], [150, 1500], [500, 700]] as const) {

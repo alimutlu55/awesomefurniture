@@ -258,7 +258,7 @@ test('starting sizes · the catalog refuses a starting size outside the business
     message: '100 cm is outside Base cabinet widths 15–90 cm (parameters.baseUnitMaxWidth): a new one would not fit its own limits',
   }]);
   // Today's start outside a limit the business set.
-  assert.deepEqual(problems({ baseUnitMinWidth: { defaults: { kitchen: 700 } } }, ['corner']), [{
+  assert.deepEqual(problems({ baseUnitMinWidth: { defaults: { kitchen: 700 } } }, ['base', 'corner']), [{
     path: 'parameters.baseUnitMinWidth.defaults.kitchen',
     message: 'a new Base cabinet starts 60 cm wide, outside Base cabinet widths 70–150 cm: set parameters.baseUnitDefaultWidth inside it or widen the limit',
   }]);
@@ -268,11 +268,11 @@ test('starting sizes · the catalog refuses a starting size outside the business
   }]);
   assert.deepEqual(problems({ wardrobeMaxWidth: { defaults: { wardrobe: 1500 } }, wardrobeDefaultWidth: { defaults: { wardrobe: 1200 } } }), []);
   // A preset's business size outside the limit; inside it, the profile resolves.
-  assert.deepEqual(problems({ cornerPresetWidth: { defaults: { kitchen: 950 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['corner']), [{
+  assert.deepEqual(problems({ cornerPresetWidth: { defaults: { kitchen: 950 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['base', 'corner']), [{
     path: 'collections.kitchen-presets',
     message: 'offers Corner pull-out at 95 cm wide, outside Base cabinet widths 15–90 cm (parameters.baseUnitMaxWidth): leave it out or widen the limit',
   }]);
-  assert.deepEqual(problems({ cornerPresetWidth: { defaults: { kitchen: 900 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['corner']), []);
+  assert.deepEqual(problems({ cornerPresetWidth: { defaults: { kitchen: 900 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['base', 'corner']), []);
   // An appliance that keeps its width is reported as the preset; the unit's own start is not reported again.
   assert.deepEqual(problems({ baseUnitDefaultWidth: { defaults: { kitchen: 900 } }, baseUnitMinWidth: { defaults: { kitchen: 800 } } },
     ['base', 'dishwasher']).map(problem => problem.message), [
