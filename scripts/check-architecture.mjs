@@ -12,6 +12,8 @@
 //   6. The domain layer has no HTML or UI copy markup. Build markup in src/presentation.
 //   7. No business comparisons or own-ID literals outside the catalog. Install only at entry points.
 //   8. Uses of legacy construction constants stay at or below their per-file baselines.
+//   9. No platform default (a parameter, destructuring or `??` default that names the platform's catalog, items,
+//      ports or studio) in the folders platform-defaults.mjs lists. Pass it in.
 //   The same baseline tracks planned numeric exports and closed collection lists in configurability.test.ts.
 //
 // Older code that predates a rule is listed in scripts/architecture-baseline.json with its current
@@ -25,6 +27,7 @@ import { join } from 'node:path';
 import { businessCodeIssues, publicBusinessId } from './architecture/business-code.mjs';
 import { constantUseIssues, constantUseLines } from './architecture/constant-uses.mjs';
 import { featureSurfaceIssues } from './architecture/features.mjs';
+import { platformDefaultIssues } from './architecture/platform-defaults.mjs';
 import { parseSource, sourceFiles } from './architecture/source.mjs';
 
 const MAX_LINES = 400, MAX_LINE = 240;
@@ -82,6 +85,7 @@ for (const file of files) {
   const source = parseSource(file, text);
   sourcesByFile.set(file, source);
   errors.push(...businessCodeIssues(source, publicId));
+  errors.push(...platformDefaultIssues(source));
   const uses = constantUseLines(source);
   const limits = baseline.constantUses?.[file];
   errors.push(...constantUseIssues(file, uses, limits));

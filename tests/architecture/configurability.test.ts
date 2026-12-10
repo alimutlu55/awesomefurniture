@@ -4,6 +4,7 @@ import test from 'node:test';
 import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
 import { infrastructureCatalogIssues, moduleReferences, workerCatalogIssues } from '../../scripts/architecture/catalog-boundary.mjs';
 import { constantUseIssues, constantUseLines } from '../../scripts/architecture/constant-uses.mjs';
+import { PLATFORM_DEFAULT_FOLDERS, platformDefaultIssues } from '../../scripts/architecture/platform-defaults.mjs';
 import {
   closedLists, constantClassificationIssues, domainPath, isConstructionFile, listClassificationIssues, numericExports, serializationPath,
 } from '../../scripts/architecture/configurability';
@@ -83,6 +84,32 @@ test('the server Worker and infrastructure cannot read the active catalog', () =
   }
   assert.match(infrastructureCatalogIssues(parseSource(router, 'activeCatalog()')).join('\n'), /Pass the catalog as a parameter/);
   assert.deepEqual(infrastructureCatalogIssues(parseSource(stamp, 'activeCatalog()')), []);
+});
+
+test('infrastructure and the app take no platform default', () => {
+  const codec = 'src/infrastructure/serialization/project-codec.ts';
+  const link = 'src/app/design-link.ts';
+  const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
+  for (const [text, name] of [
+    ['function parse(value: unknown, known = platformKnownItems()) {}', 'platformKnownItems'],
+    ['function link({ known = knownItems(activeCatalog()) }: Options) {}', 'activeCatalog'],
+    ['const ports = given ?? defaultFeaturesPort();', 'defaultFeaturesPort'],
+    ['const studio = given ?? PLATFORM_STUDIO;', 'PLATFORM_STUDIO'],
+    ['function offer(materials = decorCatalog) {}', 'decorCatalog'],
+    ['class Repo { constructor(private readonly catalog = defaultCatalogPort()) {} }', 'defaultCatalogPort'],
+    ['const run = (catalog = platformCatalog) => catalog;', 'platformCatalog'],
+    ['function from(hash: string, known = knownItems(activeCatalog())) {}', 'activeCatalog'],
+  ] as const) {
+    for (const file of [codec, link]) {
+      const found = issues(file, text);
+      assert.equal(found.length, 1, text);
+      assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
+    }
+  }
+  assert.deepEqual(issues('src/domain/catalog/stamp.ts', 'function stamp(catalog = activeCatalog()) {}'), []);
+  assert.deepEqual(issues('src/app/main.ts', 'const offer = furnitureOffer(catalogPort(platformCatalog()));'), []);
+  assert.deepEqual(issues(link, 'function link(known: KnownItems, name = "Shared design") {}'), []);
+  assert.deepEqual(PLATFORM_DEFAULT_FOLDERS, ['src/infrastructure/', 'src/app/']);
 });
 
 test('the constant ratchet counts distinct identifier lines and excludes comments, strings and import/export declarations', () => {
