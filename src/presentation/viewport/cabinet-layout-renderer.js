@@ -6,6 +6,7 @@ import { sceneMeasurementBadge } from '../editor/scene-measurement-badge';
 import { createShapeHandleButtons } from './shape-handle-buttons';
 import { createCabinetMaterials } from './cabinet-materials';
 import { renderCabinetFrame, renderUpright, panelBuilder } from './frame-geometry';
+import { renderPieceMethods } from './method-models';
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
@@ -135,6 +136,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         const kitchenUnit = isKitchen(getRenderDesign()) ? kitchenUnitDef(getRenderDesign().unit) : null;
         // A wall unit has a solid bottom down to its lower edge.
         renderCabinetFrame(getRenderDesign(), box, prism, materials, kitchenUnit ? { sidesFrom: kitchenUnit.plinth ? plinthOf(getRenderDesign()) : 0, plinth: false, base: plinthOf(getRenderDesign()) } : {});
+        renderPieceMethods(getRenderDesign(), renderState.Gr);
         addCabinetVentilation(getRenderDesign(), box, mh);
         /** Section-local outline of a span under the top, in cabinet-centred coordinates. */
         const sectionOutline = (i, sx, x0, x1, y0 = 0) => [{ x: sx + x0, y: iy + y0 }, { x: sx + x1, y: iy + y0 }, ...geometry.ceilingOutline(i, x0, x1).reverse().map(p => ({ x: sx + p.x, y: iy + p.y }))];
