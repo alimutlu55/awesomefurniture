@@ -285,7 +285,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
-| B76 | The editor's fields show the business's limit | 1 | B69 | M | In progress (worker `session_01AfDXVnZuMyww26KwQM2Dpr`) |
+| B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Handoff ready |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
@@ -1119,6 +1119,16 @@ panel.
 `30f06d7a`). Decided by the orchestrator, 2026-12-10: one pure `fieldChoices(limit, saved)` in
 `domain/construction/field-choices.ts`; a range field does not widen to a saved value outside it (the number field shows
 it, the slider sits at its end); the wardrobe field asks `limits.refusal` before `apply`, which removes `limitSaid`.
+
+**As built** (`49f82da8`, PR #82, one review round): `domain/construction/field-choices.ts` `fieldChoices(limit, saved)`
+gives a field a `range` (its ends, title, disabled) or a `list` (the values plus a saved one outside it). The kitchen
+fields take `limits` through `BindKitchenConstructionPorts` and keep it in `mounted`; the wardrobe's panel and shelf
+fields take `limits` and ask `refusal` in `commit` before `apply` (a value the piece cannot be built with now reads B69's
+"Choose … here: anything else cannot be built …"; "Enter a whole number …" stays for a value that is not a whole
+millimetre). A list shows `door-hang-seg` buttons from one presentation helper, `editor/value-buttons.ts`
+`syncValueButtons` (made in review from two copies). `commitPanelThickness` is exported for its test; `limitSaid` is gone
+from `editor-runtime.ts`, and `parameterRange(` from `src/presentation`. `check-businesses.cjs` gained a joinery step for
+the fields.
 
 ### B77 Choosing a material keeps the business's thickness limit
 
