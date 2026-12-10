@@ -266,7 +266,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B11 | Plinth and base height | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B13 | Fronts: thickness and hinge choice | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | — |
+| B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | Handoff ready |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
@@ -1150,6 +1150,21 @@ takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry a
 - The kitchen 3D view draws handleless fronts at a 2 mm reveal (`furniture-parts.ts:47`) where the drawings cut 3.
 - A wardrobe's inner drawer front is cut from the front material on a stock-backed carcass (`cabinet-boards.ts:194-196`)
   but drawn at the carcass thickness in 3D (`fitting-renderer.ts:86`, `cabinet-layout-renderer.js:239`): one reader.
+
+*Decided by the orchestrator, 2026-12-10* (handoff `docs/handoffs/B49-reveals-inner-fronts-handle-height.md`):
+- `frontReveal` stays saved at `fronts.reveal` (the key exists, D10). The four new values go on `Construction` in whole
+  mm (`innerFrontGapMm`, `innerFrontRevealMm`, `innerFrontSideGapMm`, `handleHeightMm`), as `docs/adding-a-parameter.md`
+  and B12 do, not under `design.fronts`, so the fronts schema and `savedFronts` do not grow. All five have
+  `field: false`; the door-style picker stays the reveal's control and stays hidden for kitchens.
+- Platform ranges: reveal 2–4 mm; inner front gap 1–10, reveal 2–6, side gap 1–5 mm; handle height 800–1200 mm, step 10.
+  `handleHeight` applies to wardrobes and storage pieces only.
+- Inner fronts keep the front material's thickness (never glass) and do not follow `frontThickness`.
+- Also found while tracing: `withFrontSettings` writes a reveal of 2 on kitchens (stamping a front style hits it); a
+  third copy of the inner side gap (`fitting-renderer.ts:140`); a glass front material cuts inner drawer fronts at 6 mm.
+  B49 fixes these.
+- Out of scope, recorded: kitchen handles are placed by `handlePlacement` in Make but by `HANDLE_REACH` in the 3D view
+  (`kitchen-fitting-renderer.ts:43`), so a wall unit's handle is near the top in Make and near the bottom in 3D. A later
+  door or kitchen task aligns them.
 
 **Acceptance criteria.**
 - [ ] Ratchet zero for `INNER_FRONT_*`, `FRONT_REVEALS_MM`, `FRONT_GAP`, `KITCHEN_REVEAL_MM`, `HANDLE_HEIGHT_MM`; no

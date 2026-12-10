@@ -209,5 +209,8 @@ the owner in one line.
   `pieceHardwareLimits` joins a leaf's thinner hinge to the thick-door hinge, so the range stays 1.6–2.8 cm. The kitchen
   command reads materials through `SceneCommandOptions.catalog` (`CatalogPort`), not `activeCatalog()`. B49's planned
   constants are named for B49.
-- **Next, in the Overview order:** B49, B14, B15 and B16 (any order), then B17.
+- **B49 handoff written** (2026-12-10): the reveal stays at `fronts.reveal`; the inner front values and the handle
+  height go on `Construction` in mm (decided by the orchestrator, see the plan). Kitchen handles placed differently by
+  Make and the 3D view are recorded as out of scope.
+- **Next, in the Overview order:** B49, then B14, B15 and B16 (any order), then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
