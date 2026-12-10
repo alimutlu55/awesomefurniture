@@ -530,6 +530,6 @@ the owner in one line.
 - **B74 merged** (2026-12-10, `3440e47e`, PR #85): an own storage preset may carry a `layout` (a `SketchNode`, the new
   `sketch` field kind), a `frontStyle` and a `handle`; a new piece opens with them (`createEditorState`). The catalog
   check builds the layout on a new piece as the business stamps it, so a layout that passes always applies.
-- **Next, in the Order of work:** B75 (handoff written), then B70,
+- **Next, in the Order of work:** B75 (in progress), then B70 (handoff written; split into B70, B78, B79 by layer), B78, B79,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
