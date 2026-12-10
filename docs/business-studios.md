@@ -432,6 +432,24 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   `installCatalog` sets (enforced by `scripts/architecture/business-code.mjs`). Because the server Worker never calls
   `installCatalog` and may not reach `active-catalog.ts`, server-side material lookups see only the platform's items
   until B38 threads the request's lookup in.
+- **Setting an item id keeps to the offer (B68).** One rule, `offeredItem(items, collection, id)`
+  (`src/domain/catalog/offered-item.ts`): an id is taken only when the business offers it (an offered item is never
+  retired), else refused with "<label> is not offered here.". It takes `ItemOffer` (`Pick<CatalogPort, 'offered'>`), so a
+  `CatalogPort` and the codec's `KnownItems` both fit. Every command that sets an item id calls it before changing
+  anything and, on refusal, says the message and returns false; clearing a choice (null) is never refused, and reading a
+  saved id never comes here (D3). The commands get the items through `DesignCommandOptions.items` (required:
+  `createDesignCommands(getDesign, effects, { items })`), from the editor's catalog, the scene commands' `catalog` (and so
+  the cabinet piece, paint, ceiling commands and scene measurements) and the spec build's `offer.known`:
+  `setFrontStyle`, `setFrontOverlay`, `setLeafStyle`, `setLeafHandle` (kind and finish), `setLeafDecor`, `setDecor`,
+  `setOwnDecor`, `applyDesignerPalette`, `setFinish`, `setHandle`, `setHandleFinish`, `setAccessoryFinish`,
+  `setSlidingLeafDecor`, `setSlidingPanelDecor`, `editItem`'s decor, `setCabinetFinish` (`resolveCabinetBoardDecor`,
+  which takes the items) and the paint-all commands (which check once for all pieces).
+  `tests/architecture/item-setting-commands.test.ts` walks a table of them under minimal, and its guard fails, naming
+  it, when a design or scene command whose name matches `/^set.*(Decor|Style|Overlay|Handle|Finish)$/` or
+  `applyDesignerPalette` is not in the table: a new item-setting command joins the table, and with it the check.
+  `buildFromSpec` refuses a front style, overlay, hinge, handle, handle finish or leaf or sliding decor that is known but
+  not offered, at its path (`wardrobes[0].fronts.style`: "Slab is not offered here: use shaker."); the spec codec keeps
+  accepting a known id.
 
 ## Furniture kinds, categories, rooms and shapes
 
