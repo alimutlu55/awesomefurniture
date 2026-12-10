@@ -303,11 +303,12 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
-| B23 | Interior fittings, unit types and presets | 3 | B18, B24 | L | — |
+| B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | — |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
+| B63 | Own presets and own unit types | 3 | B23 | L | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
@@ -316,7 +317,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
 | B32 | The live check reads the piece | 4 | B26, B28, B48 | M | — |
-| B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B29–B31, B48, B58 | M | Deferred |
+| B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
 | B33 | Laundry rooms and dressings | 5 Kitchen, laundry, dressing | B23, B24, B47 | L | — |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
@@ -335,7 +336,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B44 | Acceptance: two businesses side by side | 8 | all | M | Deferred |
 
 **Milestones.**
-- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B47, B33, B20, B48, B26,
+- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B63, B47, B33, B20, B48, B26,
   B28, B32, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
@@ -350,7 +351,7 @@ through, pointing at the task that now holds it.
 **Order of work** (decided by the owner for the First customer milestone, 2026-12-10). One task at a time; each starts only when its *Depends on* is done. The
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b).
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B37 → B38. Then the pilot with the customer.
+   B56 → B24 → B23 → B63 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B37 → B38. Then the pilot with the customer.
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
 3. **Deferred:** B22, B57, B59, B60, B61, B62, B41, B42, B43, B44.
 
@@ -1655,9 +1656,9 @@ kitchen unit. Decided by the orchestrator (2026-12-10):
 - `WARDROBE_MODULE.newDesigns()` adds one design per preset, so the catalog checks of B15 and B51 and the profile checks
   cover the new kinds with no list of presets.
 - The size words leave the preset descriptions ("80 × 90 cm"): they copied `size` and would be wrong under a business.
-  The card showing the business size waits for B23 (the Add sheet reading the offered presets).
+  The card showing the business size waits for B63 (own presets; moved from B23, 2026-12-10).
 
-**Out of scope.** Which storage pieces are offered (B23); own storage presets' kinds (B23); the Sketch catalogue's
+**Out of scope.** Which storage pieces are offered (B23); own storage presets' kinds (B63); the Sketch catalogue's
 storage templates at the registry sizes (B23); Auto design is unchanged.
 
 **Acceptance criteria.**
@@ -1700,9 +1701,9 @@ storage templates at the registry sizes (B23); Auto design is unchanged.
   with the same single 3-module cycle; `size-kinds.ts` reaches 40 (38 before: `piece-presets.ts`, `possessions.ts`) and no
   furniture module or parameter. The Worker graph (231 modules) does not reach `active-catalog.ts`.
 - Out of scope, for B23: which storage pieces a business offers (the Add sheet lists every `PIECE_PRESETS` entry and
-  ignores the `piece-presets` collection); own storage presets have no kind of their own (B23 must give them one: the
-  kind of the platform preset they are based on, or one generated from them); the Add cards showing the business size
-  (needs the starting size in `CatalogPort`); the Sketch catalogue's storage templates at the registry sizes
+  ignores the `piece-presets` collection); own storage presets have no kind of their own (B63, split from B23, must give
+  them one: the kind of the platform preset they are based on, or one generated from them); the Add cards showing the
+  business size (B63; needs the starting size in `CatalogPort`); the Sketch catalogue's storage templates at the registry sizes
   (`sketch-catalog.ts`). Auto design plans whatever size the piece has.
 
 ### B16 Stock sheet
@@ -1847,6 +1848,10 @@ more than one PR's worth, and the carcass half also fixes B11's raised-plinth ov
   `validate`;
 - `LIFT_TRAVEL`, `FOLD_T` (and `SELECTION_RULES.foldThickness`) and `DEFAULT_BOX` (`storage-boxes.ts`), each made a
   parameter or classified as fixed with a reason.
+
+- From B23 (recorded by the orchestrator, 2026-12-10): Auto design keeps to the offered fittings by dropping plans
+  (`plannerTakes`), so a need that no offered fitting holds still drives the search and can leave no plan. Leave such
+  a need out (or serve it with an offered fitting) so a business offering rails, shelves and drawers gets plans.
 
 **Refresh the `wardrobe-planner.js` hash** in the same commit, with the reason.
 
@@ -2172,36 +2177,47 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
 
 **Verify.** `collections.test.ts`, new `supplier-libraries.test.ts`.
 
-### B23 Interior fittings, unit types and presets
+### B23 Offered fittings, unit types, presets and ready-made sketches
 
-**Size** L · **Depends on** B18, B24 (B24 comes first (decided by the owner for the First customer milestone, 2026-12-10))
+**Size** L · **Depends on** B18, B24 (B24 comes first (decided by the owner for the First customer milestone, 2026-12-10)) ·
+**Handoff** [B23-offered-fittings-presets.md](handoffs/B23-offered-fittings-presets.md). Split (decided by the
+orchestrator, 2026-12-10): own presets, own unit types, own presets in categories and in Sketch, and the storage cards'
+sizes are **B63**.
 
-**Do.**
-- The business allows interior fittings (`FITTINGS`), kitchen unit types (`KITCHEN_UNITS`), kitchen presets
-  (`KITCHEN_PRESETS`) and piece presets (`PIECE_PRESETS`); Add item, the Cabinets panel (`kitchen-panel.ts`) and starter
-  links show only those.
-- `piecePreset`, `PIECE_PRESET_IDS` (made lazy), and the kitchen unit and preset lookups resolve known items through `activeCatalog()`.
-- **Own presets as data**: a furniture kind, sizes inside the parameter ranges, fittings by bay or section, fronts and
-  defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B59).
-  An own storage preset needs a size kind (B53 generates the kinds from the platform's `PIECE_PRESETS`): the kind of the
-  platform preset it is based on, or one generated from it. The Add sheet's storage cards should then show the size a
-  piece starts at under the business, and the Sketch catalogue's storage templates should take it (both read the
-  registry sizes after B53).
-- Own unit types: a platform unit type with the business's name, code and default sizes and fittings.
-- **The design spec reads the offer** (from B24, decided by the orchestrator, 2026-12-10): `buildFromSpec` and the agent
-  API refuse a kind, shape or preset the business does not offer, through the spec's options (B24's `furnitureOffer`).
-- **Own presets in categories** (moved from B24 (decided by the owner for the First customer milestone, 2026-12-10)): an own preset names one of the offered categories
-  (B24), and the Add sheet shows it there.
-- **The Sketch catalogue** (`SKETCH_CATALOG`, `sketch/sketch-catalog.ts`: ready-made sketches such as "Two-door wardrobe ·
-  100 cm") is a collection too, and hides any sketch whose kind or fittings the business does not offer. A business's
-  own presets can open in Sketch where their kind allows it.
+**Do.** What a business offers from the platform's interior fittings (`fittings`), kitchen unit types
+(`kitchen-units`), kitchen presets (`kitchen-presets`), storage pieces (`piece-presets`) and ready-made sketches (a new
+`sketch-templates` collection) is read wherever one is **created**, through B24's one answer, `furnitureOffer`:
+- the offer grows: `fittings`, `offersFitting`, `fittingLimit` (the offered kinds when the business narrows them, else
+  undefined), `kitchenPresets` / `offersKitchenPreset` (allowed, its unit offered and every fitting in its parts
+  offered: derived, never an error), and `offersPreset` reads `piece-presets`;
+- Add item (wardrobe and kitchen), changing a fitting's type, the add command, the Cabinets panel (`kitchen-panel.ts`)
+  and `addKitchenUnit`, the starter links and the Add sheet's storage cards;
+- **Auto design keeps to the offered fittings**: `PlannerConfig.fittings`, one predicate with the storage preset's rule
+  (`plannerTakes`), given through the geometry's and the design commands' options (decided by the orchestrator,
+  2026-12-10: Auto design creates fittings, so it reads the offer);
+- a kitchen starts from one named preset (`STARTING_KITCHEN_PRESET`), and a profile offering kitchens must offer it
+  (`offeredFurnitureCanStart`);
+- **the Sketch catalogue** is a collection; a template shows when it, its kind, its storage preset and every fitting
+  of the piece it builds are offered; storage templates take the size a piece starts at under the business (B53);
+- **the design spec and the agent API read the offer** (from B24, decided by the orchestrator, 2026-12-10):
+  `buildFromSpec` refuses a kind, shape or drawn fitting the business does not offer, and its Auto design keeps to
+  the offered fittings;
+- the 35 closed lists that said `opens: "B23"` are the platform's (a fitting kind and a unit type are code; a business
+  narrows them).
 
 **Acceptance criteria.**
-- [ ] `joinery`'s own preset appears in Add furniture, opens as designed and passes the live check.
-- [ ] `minimal` offers only its fittings in Add item; a design using another fitting still opens.
-- [ ] `kitchen-studio`'s Sketch catalogue shows no wardrobe.
+- [ ] `minimal` offers only its eight wardrobe fittings in Add item and the type menu; a design using another fitting
+      still opens; its Auto design places none of the others and still plans 60–300 cm wardrobes and every storage
+      piece.
+- [ ] `kitchen-studio`'s Cabinets panel shows its four presets; its Sketch catalogue shows no wardrobe.
+- [ ] Under `joinery` the Sketch catalogue's chest is 100 cm wide; the platform is unchanged.
 
-**Verify.** `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`, `scripts/check-add-item-flow.cjs`.
+**Known limit.** Auto design narrows by dropping plans: it does not leave out a need no offered fitting holds, so a
+business that offers few fittings can get no plan (a 300 cm wardrobe with only rails, shelves and drawers). Recorded
+for B55 (recorded by the orchestrator, 2026-12-10).
+
+**Verify.** `furniture-offer.test.ts`, `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`,
+`sketch-fittings.test.ts`, `golden.test.ts`, `scripts/check-add-item-flow.cjs`.
 
 ### B24 Furniture kinds and categories
 
@@ -2307,6 +2323,8 @@ not item by item.
 ### B47 Appliances collection
 
 **Size** M · **Depends on** B23. Split (decided by the owner for the First customer milestone, 2026-12-10): the appliance models are **B57** (Deferred).
+**Re-plan before its handoff** (noted by the orchestrator, 2026-12-10): appliances are fittings, so B23's `fittings`
+collection already narrows them. B47 must not add a second allow list for the same items.
 
 **Goal.** A kitchen is planned around the appliances a business sells. Today the seven kitchen appliances (sink, hob,
 oven, fridge, microwave, dishwasher, hood) are fittings with the `appliance` trait and one size range each
@@ -2350,6 +2368,33 @@ it fits or give their niche sizes.
 
 **Verify.** `fittings.test.ts`, `kitchen-fit.test.ts`, `appliance-drawings.test.ts`, `kitchen-registries.test.ts`, new
 `appliance-models.test.ts`.
+
+### B63 Own presets and own unit types
+
+**Size** L · **Depends on** B23 (split from B23, decided by the orchestrator, 2026-12-10)
+
+**Do.**
+- **Own presets as data**: a furniture kind, sizes inside the parameter ranges, fittings by bay or section, fronts and
+  defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B59).
+  An own storage preset needs a size kind (B53 generates the kinds from the platform's `PIECE_PRESETS`): the kind of the
+  platform preset it is based on, or one generated from it.
+- `piecePreset`, `PIECE_PRESET_IDS` (made lazy), and the kitchen unit and preset lookups resolve known items through
+  `installed-items.ts` (B19), so a saved design of an own preset or unit opens on the server too.
+- **Own presets in categories** (moved from B24 to B23, then here): an own preset names one of the offered categories
+  (B24), and the Add sheet shows it there.
+- Own unit types: a platform unit type with the business's name, code and default sizes and fittings. B23 left the
+  kitchen fittings' `units` lists as platform: an own unit is read through the platform unit it is based on.
+- The Add sheet's storage cards show the size a piece starts at under the business (B53; it needs the starting size
+  through the offer or `CatalogPort`).
+- A business's own presets can open in Sketch where their kind allows it (B23's `sketchCatalog(startOf)`).
+
+**Acceptance criteria.**
+- [ ] `joinery`'s own preset appears in Add furniture under its category, opens as designed and passes the live check.
+- [ ] `joinery`'s own unit type appears in the Cabinets panel with its name and sizes, and takes the fittings of the
+      unit it is based on.
+- [ ] A saved design of an own preset opens after the preset is no longer offered.
+
+**Verify.** `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`, `furniture-offer.test.ts`.
 
 ---
 

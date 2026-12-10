@@ -403,5 +403,13 @@ the owner in one line.
 - **B20 plan** (2026-12-10, from the owner's product session): an own front style sets its geometry's numbers (Shaker
   stile, rail, recess; profiled edge; rail grip) within platform limits, and the material schedule, drawings and Make
   read the made style.
-- **Next, in the Order of work:** B23, then B47, B33, B20, B48, B26, B28, B32, B37, B38.
+- **B23 split** (2026-12-10): **B23** is what a business offers from the platform's fittings, kitchen unit types,
+  kitchen and storage presets and a new `sketch-templates` collection, read wherever one is created through
+  `furnitureOffer` (which grows `fittings`, `offersFitting`, `fittingLimit`, `kitchenPresets`): Add item, the type menu,
+  the add command, the Cabinets panel, `addKitchenUnit`, Sketch, the spec and the agent API, and **Auto design**
+  (`PlannerConfig.fittings`, one predicate with the storage preset's rule). Handoff written. **B63** is own presets and
+  own unit types (after B23, in the milestone; B59 depends on it). A baseline run showed that dropping plans is enough
+  when a business leaves out a few kinds, but leaves no plan when it leaves out most (recorded for B55). B47 must be
+  re-planned before its handoff: appliances are fittings, so B23 already narrows them.
+- **Next, in the Order of work:** B23 (handoff written), then B63, B47, B33, B20, B48, B26, B28, B32, B37, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
