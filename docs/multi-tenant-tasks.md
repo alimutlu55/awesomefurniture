@@ -326,7 +326,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B73 | Own kitchen unit types | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B74 | Own presets carry a layout | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B75 | Own presets in Sketch | 3 | B63, B74 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B26 | Method registry kit | 4 Construction methods | B06 | M | In progress (worker `session_01AfDXVmhcCCEk6YtB4g5weT`) |
+| B26 | Method registry kit | 4 Construction methods | B06 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
 | B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | M | — |
@@ -3219,6 +3219,18 @@ family in the milestone, B58 moves the joints and backs onto it.
 - [x] Buildability, assembly-plan, golden and Make tests pass without re-recording; the public app is unchanged.
 
 **Verify.** `npm run check`; new `methods.test.ts`.
+
+**As built** (PR #91, `a4b292016708c23e4847e32b4427b83a7d3fc7d4`, 3 review rounds): `defineMethodFamily`, `defineMethod` and `methodRegistry`
+(`construction/method-registry.ts`); the platform's `METHODS` (`methods.ts`) is empty, so the public app stamps, saves,
+draws and gates nothing and saved designs are byte for byte the same. A piece saves `construction.methods`
+(family → method); `pieceMethods(design)` reads it beside `pieceConstruction`, else the family's default for the kind.
+The codec drops a pair the registry does not know and keeps the piece (`methods-schema.ts`). The profile's `methods`
+section (`construction/methods-section.ts`: `allow`, `defaults` per kind) feeds `CatalogPort.offeredMethods` and
+`defaultMethod`; the stamp writes a method only where the business set the default, before the parameters. A method's
+own parameters apply only with it (`gateByMethods` in `parameters.ts`). `METHOD_MODELS` and `renderPieceMethods`
+(`viewport/method-models.ts`) draw by model key. `walkMethodFamily` (`tests/architecture/method-walk.ts`) and
+`certifyFamily` (`method-certify.ts`, a design Make cannot set out is a finding) prove a family. `methodHardware` and
+`methodLimits` are exposed; B28 wires them into the hardware lists and limit checks.
 
 ### B58 Joint and back methods: domain
 

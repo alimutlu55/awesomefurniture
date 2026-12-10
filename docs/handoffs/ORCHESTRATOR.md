@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -543,6 +543,9 @@ the owner in one line.
 - **B47 merged** (2026-12-10, `3987e3d4`, PR #90): no appliances collection; a business's appliances are its offered
   fittings with the `appliance` trait; a worktop Sink or Hob is offered only with its fitting; `kitchen-studio` retires
   the microwave and dishwasher.
-- **Next, in the Order of work:** B26 (in progress), then B33 (handoff written; B33 split into B33, B80 and B81 by the orchestrator,
-  2026-12-10; B33 is the parallel pair of B28), B80, B81, B20, B48, B28, B32, B66, B38.
+- **B26 merged** (2026-12-10, `a4b292016708c23e4847e32b4427b83a7d3fc7d4`, PR #91): the method registry kit; the platform registers no family yet, so the
+  public app is unchanged. B28 adds the first family (base: plinth, legs).
+- **Next, in the Order of work:** B33 (handoff written; B33 split into B33, B80 and B81 by the orchestrator, 2026-12-10;
+  its parallel pair B28 depends on B48, so B33 runs alone, decided by the orchestrator, 2026-12-10), B80, B81, B20, B48,
+  B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
