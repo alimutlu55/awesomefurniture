@@ -11,6 +11,7 @@ import { parameterSchema } from '../../src/infrastructure/serialization/paramete
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { fromShown, parameterDisplay, toShown } from '../../src/presentation/editor/parameter-display';
 
 /** Every parameter is ready for a business to fill in and for the admin (B56, B42). */
 test('admin-ready · every parameter has a label, a unit, help, a known group and a measure', () => {
@@ -61,6 +62,13 @@ test('a test-only parameter · the registry, its field and its group', () => {
     help: 'How far the piece stands from the wall behind it.', measure: 'length',
   });
   assert.equal(parameterGroup(wallGap.group)?.label, 'Backs and setbacks');
+});
+
+test('a test-only parameter · the display helper shows it in the studio\'s unit', () => {
+  const field = numberField(wallGap);
+  assert.deepEqual(parameterDisplay(field, 'cm'), { min: .2, max: 1, step: '0.1', suffix: 'cm' });
+  assert.equal(toShown(6, field, 'in'), .24);
+  assert.equal(fromShown(.24, field, 'in'), 6);
 });
 
 test('a test-only parameter · the profile codec, the parameters section, the stamp and the saved file', () => {
