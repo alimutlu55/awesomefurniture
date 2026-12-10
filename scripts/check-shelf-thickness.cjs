@@ -65,7 +65,7 @@ const spec = { specVersion: 1, wardrobes: [{ width: 76, height: 220, depth: 60, 
       }
       assert.equal(await el('toolbar').getAttribute('data-context'), 'divider');
       await action('resize').click();
-      const shelfField = el('pop4').getByRole('spinbutton', { name: 'Panel thickness (mm)' });
+      const shelfField = el('pop4').getByRole('spinbutton', { name: 'Shelf and divider thickness (mm)' });
       assert.deepEqual(await readStock(shelfField), ['25', 'mm']);
       assert.equal(await shelfField.getAttribute('max'), '25');
       await shelfField.fill('22');

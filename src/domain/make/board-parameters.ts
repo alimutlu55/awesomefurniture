@@ -142,7 +142,7 @@ export const CARCASS_THICKNESS = defineParameter({
 
 /** A shelf or divider can set its own thickness (`thicknessMm`): a local override of this value, checked against the same range. */
 export const SHELF_THICKNESS = defineParameter({
-  key: 'shelfThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece', 'part'], group: 'carcass', label: 'Panel thickness',
+  key: 'shelfThickness', unit: 'mm', platform: BOARD_MM, levels: ['business', 'piece', 'part'], group: 'carcass', label: 'Shelf and divider thickness',
   boards: ['shelf'], stock: 'shelf',
   saved: savedShelfThicknessMm,
   fallback: shelfFallbackMm,
