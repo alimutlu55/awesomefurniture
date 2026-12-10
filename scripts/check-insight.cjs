@@ -18,9 +18,9 @@ const T = { timeout: 120000 };
    await page.goto(base + '/insight-fixture');
    await page.evaluate(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     // One 124 cm bay: two shelves of bedding over shirts. Its shelves span further than an 18 mm shelf may.
-    const state = { ...createEditorState(), w: 124, h: 220, d: 60, n: 1, wt: [1, 100, 100, 100, 100, 100], dividers: [],
+    const state = { ...createEditorState(platform), w: 124, h: 220, d: 60, n: 1, wt: [1, 100, 100, 100, 100, 100], dividers: [],
      secs: [[{ k: 'shelf', h: 35, purpose: 'linen' }, { k: 'shelf', h: 35, purpose: 'linen' }, { k: 'short', h: 106 }], [], [], [], [], []] };
     window.insightEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } });
    });

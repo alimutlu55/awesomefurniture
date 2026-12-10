@@ -18,10 +18,10 @@ const hex = text => '<' + [...text].map(c => c.charCodeAt(0).toString(16).padSta
    await page.goto(base + '/release-fixture');
    await page.evaluate(async clash => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     window.releaseEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
-     { id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() },
-     { id: 2, name: 'W2', x: clash ? 80 : 260, y: 0, z: 0, angle: 0, state: createEditorState() }] } });
+     { id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
+     { id: 2, name: 'W2', x: clash ? 80 : 260, y: 0, z: 0, angle: 0, state: createEditorState(platform) }] } });
    }, clash);
    await page.getByRole('button', { name: 'Menu', exact: true }).click();
    await page.getByRole('menuitem', { name: 'Technical drawings', exact: true }).click();

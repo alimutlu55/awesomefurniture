@@ -6,9 +6,12 @@ const { startingScene } = require('../src/application/projects/editor-mapper.ts'
 const { createSceneHistory } = require('../src/application/history/scene-history.ts');
 const { createStudio } = require('../src/domain/studio/studio-templates.ts');
 const { addCeiling } = require('../src/domain/studio/studio-ceiling.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 test('Reset everything restores the starting scene and Undo restores the complete previous design', () => {
-    const model = createEditorModel();
+    const model = createEditorModel(platform);
     model.scene.studio = addCeiling(createStudio('bedroom'), 'w1', 'slope');
     const cabinet = structuredClone(model.activeCabinet());
     cabinet.id = 2; cabinet.name = 'Custom wardrobe'; cabinet.x = 250;
@@ -29,7 +32,7 @@ test('Reset everything restores the starting scene and Undo restores the complet
 });
 
 test('Reset everything also restores the starting wall from an empty room', () => {
-    const model = createEditorModel({ studio: createStudio('bedroom'), wardrobes: [], activeWardrobe: 0, nextWardrobeId: 8 });
+    const model = createEditorModel(platform, { studio: createStudio('bedroom'), wardrobes: [], activeWardrobe: 0, nextWardrobeId: 8 });
     createSceneCommands(() => model.scene).resetScene();
     assert.deepEqual(model.scene, startingScene());
 });

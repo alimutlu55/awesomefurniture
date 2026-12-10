@@ -8,18 +8,18 @@ const { writeFileSync } = require('node:fs');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173', shots = process.env.SHOTS || '.';
 const T = { timeout: 180000 };
 const FIXTURES = {
- wardrobe: `{ ...createEditorState(), w: 100, h: 210, d: 60, n: 2, wt: [1, 1, 100, 100, 100, 100], doors: 'hinged', dividers: [],
+ wardrobe: `{ ...createEditorState(platform), w: 100, h: 210, d: 60, n: 2, wt: [1, 1, 100, 100, 100, 100], doors: 'hinged', dividers: [],
    secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'shelf', h: 35 }, { k: 'shelf', h: 35 }], [{ k: 'short', h: 106 }, { k: 'shelf', h: 35 }], [], [], [], []] }`,
- kitchen: `{ ...createEditorState(), ...createKitchenDesign('base', 'drawers') }`,
+ kitchen: `{ ...createEditorState(platform), ...createKitchenDesign('base', 'drawers') }`,
  // Four drawers placed 3.2 cm apart under a shelf: built as one chest of drawers.
- chest: `{ ...createEditorState(), w: 100, h: 210, d: 60, n: 1, wt: [100, 100, 100, 100, 100, 100], doors: 'none', dividers: [],
+ chest: `{ ...createEditorState(platform), w: 100, h: 210, d: 60, n: 1, wt: [100, 100, 100, 100, 100, 100], doors: 'none', dividers: [],
    secs: [[0, 1, 2, 3].map(n => ({ k: 'drawer', h: 21, y: n * 24.2 })).concat([{ k: 'shelf', h: 40, y: 100 }]), [], [], [], [], []] }`,
  // A 2 m bay without doors: four drawers on the left, a trouser pull-out beside them, nothing between the two.
- column: `{ ...createEditorState(), w: 200, h: 210, d: 60, n: 1, wt: [200, 100, 100, 100, 100, 100], doors: 'none', dividers: [],
+ column: `{ ...createEditorState(platform), w: 200, h: 210, d: 60, n: 1, wt: [200, 100, 100, 100, 100, 100], doors: 'none', dividers: [],
    secs: [[{ k: 'drawer', h: 21, w: 103, ax: 'l' }, { k: 'drawer', h: 21, w: 103, ax: 'l' }, { k: 'drawer', h: 21, w: 103, ax: 'l' },
      { k: 'drawer', h: 21, w: 103, ax: 'l' }, { k: 'pants', h: 70, w: 93, ax: 'r', y: 0 }], [], [], [], [], []] }`,
  // One wide bay without doors: two drawers and four drawers side by side either side of a divider, shelves under them.
- split: `{ ...createEditorState(), w: 160, h: 210, d: 60, n: 1, wt: [160, 100, 100, 100, 100, 100], doors: 'none',
+ split: `{ ...createEditorState(platform), w: 160, h: 210, d: 60, n: 1, wt: [160, 100, 100, 100, 100, 100], doors: 'none',
    dividers: [{ i: 0, orientation: 'vertical', x: 79, y0: 60, y1: 112 }],
    secs: [[{ k: 'shelf', h: 25, y: 0 }, { k: 'shelf', h: 30, y: 26 },
      { k: 'drawer', h: 25, w: 78, x: 0, y: 60 }, { k: 'drawer', h: 25, w: 78, x: 0, y: 86 },
@@ -41,7 +41,7 @@ const VIEWPORTS = { desktop: [960, 600], phone: [375, 812] };
    await page.goto(base + '/shots-fixture');
    await page.evaluate(`(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const state = ${FIXTURES[fixture]};
     window.shotsEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 } });

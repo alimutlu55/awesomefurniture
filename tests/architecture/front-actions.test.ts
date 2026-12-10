@@ -5,10 +5,13 @@ import { leafAction, leafToolState, openAction } from '../../src/presentation/ed
 import { createFrontCommands } from '../../src/application/commands/front-commands';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { createEditorState } from '../../src/application/projects/editor-state';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 test('a selected drawer requests only its own motion and uses the achieved position for its label', () => {
   const d0 = { k: 'drawer' as const, h: 22 }, d1 = { k: 'drawer' as const, h: 22 }, shelf = { k: 'shelf' as const, h: 30 };
-  const state = { ...createEditorState(), doors: 'hinged' as const, sel: 0, item: 0, secs: [[d0, d1, shelf], [], [], [], [], []] };
+  const state = { ...createEditorState(platform), doors: 'hinged' as const, sel: 0, item: 0, secs: [[d0, d1, shelf], [], [], [], [], []] };
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;
   const frontMotion = createFrontMotionState();
   const key = frontMotion.itemKey(1, d0), neighbor = frontMotion.itemKey(1, d1), door = doorFrontKey(1, '0.0.0');
@@ -39,7 +42,7 @@ test('a selected drawer requests only its own motion and uses the achieved posit
 
 test('per-leaf contextual actions: Open/Close, Style, Handle and Material act only on the selected door leaf', () => {
   const d0 = { k: 'drawer' as const, h: 22 };
-  const state = { ...createEditorState(), w: 120, h: 240, d: 60, n: 1, doors: 'hinged' as const, open: false, secs: [[d0], [], [], [], [], []] as never };
+  const state = { ...createEditorState(platform), w: 120, h: 240, d: 60, n: 1, doors: 'hinged' as const, open: false, secs: [[d0], [], [], [], [], []] as never };
   const commands = createFrontCommands({ getDesign: () => state, widths: () => [116.4], run: fn => fn(), items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   const selectionState = { focusOn: true, deep: true, leaf: { wardrobe: 1, bay: 0, key: '0.0.0' } } as never;
   const model = { scene: { wardrobes: [{ id: 1, state }], activeWardrobe: 1 }, activeCabinet: () => ({ state }) } as never;

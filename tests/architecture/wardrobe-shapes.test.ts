@@ -19,16 +19,19 @@ import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 const BASE = PLINTH + PANEL;
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
 const sloped: WardrobeShape = { template: 'sloped', top: [{ x: 0, y: 140 }, { x: 200, y: 230 }] };
 function design(shape?: WardrobeShape, patch: Partial<EditorState> = {}): EditorState {
-  const s = createEditorState();
+  const s = createEditorState(platformPort);
   return Object.assign(s, shape ? { shape, h: maxHeight(shape) } : {}, patch);
 }
 function scene(state: EditorState) {
-  const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
+  const model = createEditorModel(platformPort, { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
   const messages: string[] = [];
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), checkpoint: () => { checkpoints++; } });

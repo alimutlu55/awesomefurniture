@@ -22,6 +22,7 @@ import type { BusinessProfile } from '../../src/domain/catalog/business-profile'
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+const installedPort = () => catalogPort(activeCatalog());
 
 /**
  * B72 with a business profile built here (its own file: it installs a catalog for the whole process). Joinery's oak gets
@@ -93,7 +94,7 @@ function keepsBottom(design: EditorState, saved: string) {
 
 test('saved stocks · the backing chosen in the Finish panel saves its 6 mm bottom, which no later stock moves', () => {
   install(FIRST);
-  const state = { ...createEditorState(), ...drawers } as EditorState;
+  const state = { ...createEditorState(installedPort()), ...drawers } as EditorState;
   assert.equal(commands(state).setDecor('backing', BACKING_8), true);
   assert.equal(state.materials?.backingDecorId, BACKING_8);
   assert.deepEqual(new Set(bottoms(state)), new Set([BACKING_6]));
@@ -106,7 +107,7 @@ test('saved stocks · the backing chosen in the Finish panel saves its 6 mm bott
 test('saved stocks · a backing with no 6 mm stock saves itself as the bottom, which a 6 mm stock added later never moves', () => {
   install(FIRST);
   const WALNUT = 'b:joinery:walnut-backing';
-  const state = { ...createEditorState(), ...drawers } as EditorState;
+  const state = { ...createEditorState(installedPort()), ...drawers } as EditorState;
   assert.equal(commands(state).setDecor('backing', WALNUT), true);
   assert.deepEqual(new Set(bottoms(state)), new Set([WALNUT]), 'cut from the 8 mm backing, as the read-time pick did');
   install(ADDED);
@@ -116,13 +117,13 @@ test('saved stocks · a backing with no 6 mm stock saves itself as the bottom, w
 
 test('saved stocks · a designer palette saves its backing’s bottom', () => {
   install(FIRST);
-  const plain = { ...createEditorState(), ...createInitialDesign(), ...drawers, materials: undefined, construction: undefined } as EditorState;
+  const plain = { ...createEditorState(installedPort()), ...createInitialDesign(), ...drawers, materials: undefined, construction: undefined } as EditorState;
   assert.equal(commands(plain).applyDesignerPalette('warm-japandi'), true);
   assert.equal(plain.materials?.backingDecorId, PALETTE_BACKING);
   keepsBottom(plain, PALETTE_BACKING);
 
   // A stock-backed piece takes the palette through applyBoardMaterial, and saves the bottom the same way.
-  const backed = { ...createEditorState(), ...createInitialDesign(), ...drawers,
+  const backed = { ...createEditorState(installedPort()), ...createInitialDesign(), ...drawers,
     materials: { ...defaultMaterials(), carcassDecorId: 'egger-f416-st10', frontDecorId: 'egger-h3157-st12', linkedDecors: false },
     construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 18, stockBacked: ['carcass'] } } as EditorState;
   assert.equal(commands(backed).applyDesignerPalette('warm-japandi'), true);
@@ -132,7 +133,7 @@ test('saved stocks · a designer palette saves its backing’s bottom', () => {
 
 test('saved stocks · the back thickness saves the new backing with its bottom', () => {
   install(FIRST);
-  const state = { ...createEditorState(), ...drawers } as EditorState;
+  const state = { ...createEditorState(installedPort()), ...drawers } as EditorState;
   assert.equal(commands(state).setDecor('backing', BACKING_6), true);
   assert.equal(state.materials?.drawerBottomDecorId, BACKING_6);
   const offered = catalogPort(activeCatalog()).offered('materials').map(entry => entry.item);
@@ -144,7 +145,7 @@ test('saved stocks · the back thickness saves the new backing with its bottom',
 
 test('saved stocks · a design saved before B72 opens and keeps today’s pick (legacyDrawerBottomStock)', () => {
   install(FIRST);
-  const state = { ...createEditorState(), ...drawers } as EditorState;
+  const state = { ...createEditorState(installedPort()), ...drawers } as EditorState;
   assert.equal(commands(state).setDecor('backing', BACKING_8), true);
   const { drawerBottomDecorId: _saved, ...before } = state.materials!;
   const old = { ...state, materials: before };
@@ -160,7 +161,7 @@ test('saved stocks · a design saved before B72 opens and keeps today’s pick (
 
 test('saved stocks · a saved bottom must be a stock of the backing’s family', () => {
   install(FIRST);
-  const state = { ...createEditorState(), ...drawers } as EditorState;
+  const state = { ...createEditorState(installedPort()), ...drawers } as EditorState;
   assert.equal(commands(state).setDecor('backing', BACKING_8), true);
   const wrong = { ...state, materials: { ...state.materials!, drawerBottomDecorId: PALETTE_BACKING } };
   assert.throws(() => reopen(wrong, FIRST), /Drawer bottom stock must belong to the backing material family/);
@@ -170,7 +171,7 @@ test('saved stocks · a saved bottom must be a stock of the backing’s family',
 const OAK = 'b:joinery:oak', OAK_25 = 'b:joinery:oak-25', OAK_25_NEW = 'b:joinery:oak-25-new';
 /** A wardrobe in joinery's 18 mm oak whose first shelf was set to 25 mm before the carcass was stock-backed. */
 const thickShelf = (): EditorState => {
-  const design = { ...createEditorState(), ...createInitialDesign(), w: 80, n: 1, construction: undefined,
+  const design = { ...createEditorState(installedPort()), ...createInitialDesign(), w: 80, n: 1, construction: undefined,
     secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
     materials: { ...defaultMaterials(), carcassDecorId: OAK, frontDecorId: 'egger-h3170-st12', linkedDecors: false } } as EditorState;
   design.secs[0]![0]!.thicknessMm = 25;

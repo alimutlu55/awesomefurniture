@@ -6,6 +6,9 @@ const { createAddMenuPresenter } = require('../src/presentation/editor/add-menu-
 const { storagePieceSize } = require('../src/domain/catalog/stamp');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
 const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 test('Add to wall does not include the All tab or force wardrobe items', () => {
     // 1. Verify CSS does not force button[data-category="all"] to display:flex
@@ -56,7 +59,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
         '#launch-wizard': { click() {} }
     };
 
-    const state = createEditorState();
+    const state = createEditorState(platform);
     const model = { activeCabinet: () => ({ state }) };
     const geometry = createWardrobeGeometry(() => state);
     const selectionState = { addKey: null };

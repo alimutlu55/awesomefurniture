@@ -6,6 +6,9 @@ import { parameter } from '../../src/domain/construction/parameters';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { railsBehindDoors } from './interior-probe';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** B14 review: re-facing a rail (a resize, a new hanging depth) never removes it. A fixed rail faces front where the clear
  * depth is short and it is wide enough (railFacing); else it keeps hanging side-facing. A resize removes it only where it
@@ -14,7 +17,7 @@ import { railsBehindDoors } from './interior-probe';
 type Doors = 'open' | 'hinged' | 'sliding';
 /** Four bays of hanging, side-facing as Auto design and saved designs have them. */
 function hanging(w: number, d: number, doors: Doors): EditorDesign {
-  return Object.assign(createEditorState(), {
+  return Object.assign(createEditorState(platform), {
     w, d, n: 4, wt: [1, 1, 1, 1, 1, 1], doors: doors === 'open' ? 'none' : 'hinged',
     ...(doors === 'sliding' ? { fronts: { sliding: {} } } : {}),
     secs: [[{ k: 'long', h: 160 }], [{ k: 'short', h: 106 }], [{ k: 'short', h: 106 }], [{ k: 'long', h: 160 }], [], []],
@@ -52,12 +55,12 @@ test('refit · open and hinged pieces keep, face and remove rails exactly as bef
 
 test('refit · minHangingDepth faces rails front only where they are wide enough, and a resize then keeps them', () => {
   const faced = (w: number) => {
-    const design = parameter('minHangingDepth').assign!(Object.assign(railsBehindDoors(createEditorState()), { w }), 600) as EditorDesign;
+    const design = parameter('minHangingDepth').assign!(Object.assign(railsBehindDoors(createEditorState(platform)), { w }), 600) as EditorDesign;
     return design.secs.slice(0, 2).map(bay => bay.map(it => `${it.k}:${it.front ? 'front' : 'side'}`).join(' '));
   };
   assert.deepEqual(faced(100), ['short:side', 'long:side'], '100 cm: bays of 47.3 cm are too narrow to face front');
   assert.deepEqual(faced(120), ['short:front', 'long:front'], '120 cm: bays of 57.3 cm');
-  const narrow = parameter('minHangingDepth').assign!(railsBehindDoors(createEditorState()), 600) as EditorDesign;
+  const narrow = parameter('minHangingDepth').assign!(railsBehindDoors(createEditorState(platform)), 600) as EditorDesign;
   const rules = createWardrobeGeometry(() => narrow as never);
   narrow.h -= 2;
   createSizingCommands({ getDesign: () => narrow as never, effects: { report: () => {}, milestone: () => {}, changed: () => {} }, rules: rules as never }).refitAfterSize();

@@ -11,10 +11,13 @@ await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" conte
 <body style="margin:0"><main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
 import { mountEditor } from '/src/presentation/editor/mount-editor.ts';
 import { createEditorModel } from '/src/application/projects/editor-model.ts';
+import { catalogPort } from '/src/domain/catalog/catalog-port.ts';
+import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
+const platform = catalogPort(platformCatalog());
 import { rectangleStudio } from '/src/domain/studio/studio-templates.ts';
 import { verifyDecorColors } from '/scripts/verify-decor-colors.mjs';
 window.decorColorCheck = await verifyDecorColors();
-const model = createEditorModel(), state = model.activeCabinet().state;
+const model = createEditorModel(platform), state = model.activeCabinet().state;
 state.doors='hinged'; state.secs[0]=[{k:'drawer',h:22},{k:'shelf',h:40}];
 model.scene.studio=rectangleStudio(400,300); model.activeCabinet().z=115;
 window.fixtureEditor=mountEditor({root:document.querySelector('#fixture'),initialScene:model.scene});

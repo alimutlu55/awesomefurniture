@@ -6,6 +6,7 @@ import { buildFromSpec, type SpecOffer } from '../spec/build-from-spec';
 import { sceneToProject, startingScene } from './editor-mapper';
 import { piecePreset, presetChoice } from '../../domain/furniture/piece-presets';
 import type { EditorScene } from './editor-scene';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { STARTING_KITCHEN_PRESET } from '../../domain/kitchen/kitchen-design';
 
 /** `offer`: what the business offers (B23), which the wardrobe's spec is held to. */
@@ -19,16 +20,16 @@ export function buildStarterDesign(starter: StarterDesign, id: string, offer: Sp
   }
   const scene = startingScene();
   if (starter.kind === 'piece') {
-    const piece = createSceneCommands(() => scene).addCabinet(false, 'regular', undefined, presetChoice(starter.preset));
+    const piece = createSceneCommands(() => scene, { catalog: offer.port }).addCabinet(false, 'regular', undefined, presetChoice(starter.preset));
     return piece ? sceneToProject(createProject(id, 'My ' + (piecePreset(starter.preset)?.name ?? 'piece').toLowerCase()), scene) : null;
   }
-  const kitchen = kitchenStartingScene();
+  const kitchen = kitchenStartingScene(offer.port);
   return kitchen ? sceneToProject(createProject(id, 'My kitchen'), kitchen) : null;
 }
 
 /** How a kitchen starts: the starting room with one unit of the starting preset (a base cabinet), as a starter link or
  * a session that starts with a kitchen makes it. */
-export function kitchenStartingScene(): EditorScene | null {
+export function kitchenStartingScene(catalog: CatalogPort): EditorScene | null {
   const scene = startingScene();
-  return createSceneCommands(() => scene).addKitchenUnit(STARTING_KITCHEN_PRESET.key) ? scene : null;
+  return createSceneCommands(() => scene, { catalog }).addKitchenUnit(STARTING_KITCHEN_PRESET.key) ? scene : null;
 }

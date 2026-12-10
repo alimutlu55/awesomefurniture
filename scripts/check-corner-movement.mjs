@@ -17,16 +17,16 @@ try {
     const result = await page.evaluate(async () => {
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
       const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts');
-      const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { createCabinetGeometry } = await import('/src/domain/geometry/cabinet-geometry.js');
       const { cornerReturnJoints } = await import('/src/domain/kitchen/corner-widths.ts');
       const { validateForManufacture } = await import('/src/domain/drawings/manufacturing-validation.ts');
       const scene = { wardrobes: [
         { id: 1, name: 'Blind', x: 0, y: 0, z: 0, angle: 0,
-          state: { ...createEditorState(), ...createKitchenDesign('base', 'corner'), w: 102 } },
+          state: { ...createEditorState(platform), ...createKitchenDesign('base', 'corner'), w: 102 } },
         { id: 2, name: 'Return', x: 22, y: 0, z: 100, angle: 270,
-          state: { ...createEditorState(), ...createKitchenDesign('base', 'cargo') } },
+          state: { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo') } },
       ], activeWardrobe: 2, nextWardrobeId: 3 };
       const commands = createSceneCommands(() => scene);
       const stops = [];

@@ -18,6 +18,9 @@ import { recognize } from '../../src/domain/sketch/sketch-recognize';
 import { plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B75 with joinery installed: its own Oak chest is a Sketch template after the platform's chest, drawn with its own
  * layout at the size it starts at, and builds an Oak chest (own file: it installs a catalog for the whole process). */
@@ -28,7 +31,7 @@ const OAK = 'b:joinery:oak-chest';
 /** The templates the sheet shows, as the sheet asks for them. */
 const shown = () => {
   const offer = furnitureOffer(appCatalog());
-  return offeredSketchTemplates(offer, sketchCatalog(storagePieceSize, offer.storagePresets));
+  return offeredSketchTemplates(offer, sketchCatalog(preset => storagePieceSize(preset, installedPort().stamp), offer.storagePresets));
 };
 const fittingsOf = (state: EditorState) => state.secs.slice(0, state.n).flat().map(item => item.k);
 
@@ -46,7 +49,7 @@ test('joinery own presets in Sketch · the Oak chest template builds an Oak ches
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene), offer = furnitureOffer(appCatalog());
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ active, checkpoint: () => {}, offersFitting: offer.offersFitting });
+  const sketches = createSketchCommands({ catalog: installedPort(), active, checkpoint: () => {}, offersFitting: offer.offersFitting });
   const sketch: Sketch = recognize(templateDrawing(sketchTemplate(OAK, shown())!)).sketch!;
   assert.equal(sketch.preset, OAK);
   assert.deepEqual(sketches.check(sketch).problems, []);
@@ -63,7 +66,7 @@ test('joinery own presets in Sketch · the Oak chest template builds an Oak ches
 });
 
 test('joinery own presets in Sketch · a dropped Oak chest is drawn with a new Oak chest\'s boards, and reads back at its size', () => {
-  const oak = newSketchPiece(OAK);
+  const oak = newSketchPiece(installedPort(), OAK);
   assert.deepEqual({ t: wardrobePanelThickness(oak), plinth: plinthOf(oak) }, { t: 1.9, plinth: 12 }, 'joinery\'s boards and plinth');
   const drawing = templateDrawing(sketchTemplate(OAK, shown())!, wardrobePanelThickness(oak), plinthOf(oak));
   assert.deepEqual({ t: drawing.boardThickness, plinth: drawing.plinthHeight, preset: drawing.preset }, { t: 1.9, plinth: 12, preset: OAK });
@@ -74,7 +77,7 @@ test('joinery own presets in Sketch · a dropped Oak chest is drawn with a new O
 test('joinery own presets in Sketch · sketch-templates narrows the platform\'s templates only; an own preset not offered has none', () => {
   const offer = furnitureOffer(appCatalog()), own = offer.storagePresets;
   const none = { ...offer, offersSketchTemplate: () => false };
-  assert.deepEqual(offeredSketchTemplates(none, sketchCatalog(storagePieceSize, own)).map(t => t.id), [OAK]);
+  assert.deepEqual(offeredSketchTemplates(none, sketchCatalog(preset => storagePieceSize(preset, installedPort().stamp), own)).map(t => t.id), [OAK]);
   const notOak = { ...offer, offersPreset: (id: string) => id !== OAK && offer.offersPreset(id) };
-  assert.ok(!offeredSketchTemplates(notOak, sketchCatalog(storagePieceSize, own)).some(t => t.id === OAK));
+  assert.ok(!offeredSketchTemplates(notOak, sketchCatalog(preset => storagePieceSize(preset, installedPort().stamp), own)).some(t => t.id === OAK));
 });

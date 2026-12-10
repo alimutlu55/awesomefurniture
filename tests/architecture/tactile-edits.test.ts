@@ -9,9 +9,12 @@ import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometr
 import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry';
 import { changeAccordionShelf } from '../../src/application/commands/accordion-shelves';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 function fixture() {
-    const model = createEditorModel(), history = createSceneHistory(model.snapshot, model.restore);
+    const model = createEditorModel(platform), history = createSceneHistory(model.snapshot, model.restore);
     return { model, history, edits: createTactileEdits({ model, checkpoint: history.checkpoint }) };
 }
 test('dimension scrubbing previews live, reverses without drift, commits once and cancels atomically', () => {

@@ -14,6 +14,9 @@ import { SLIDING_SYSTEMS, slidingHeights, slidingLeaves, slidingProblem, sliding
 import { slidingAccess, slidingRemedies, type SlidingRemedy } from '../../src/domain/geometry/wardrobe-rules/sliding-access';
 import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
 import { alone } from './rule-fixtures';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * Sliding wardrobe doors as a fitted wardrobe is made: the tracks let into grooves routed in the top and base, flush, so
@@ -22,7 +25,7 @@ import { alone } from './rule-fixtures';
  */
 
 function wardrobe(sliding: SlidingFronts, change: Partial<EditorState> = {}) {
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { w: 240, h: 240, d: 64, n: 3, wt: [1, 1, 1, 1, 1, 1], dividers: [], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   state.fronts = { ...state.fronts, sliding };
   return state;

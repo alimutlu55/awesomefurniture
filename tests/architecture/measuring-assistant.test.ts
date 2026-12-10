@@ -7,6 +7,9 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { cornerAngle, snapCorner, wardrobeGap } from '../../src/presentation/editor/studio-drag';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** The measuring assistant: what a carpenter reads around a wardrobe or a wall while moving or resizing it. */
 
@@ -68,8 +71,8 @@ test('what it lines up with: centred, flush, fronts in line, tops level', () => 
 
 function makeScene(): { scene: EditorScene; commands: ReturnType<typeof createSceneCommands> } {
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 3, studio: bedroom(), wardrobes: [
-    { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: createEditorState() },
-    { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(), w: 120, n: 1 } }] };
+    { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
+    { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 120, n: 1 } }] };
   return { scene, commands: createSceneCommands(() => scene) };
 }
 

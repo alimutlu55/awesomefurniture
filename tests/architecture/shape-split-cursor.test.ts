@@ -7,9 +7,12 @@ import { splitPanel, type WardrobeShape } from '../../src/domain/wardrobe/shape/
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 test('the inspector converts its centred picking plane to profile coordinates before positioning the cursor', () => {
-    const model = createEditorModel(); let checkpoints = 0;
+    const model = createEditorModel(platform); let checkpoints = 0;
     const inspector = createShapeInspector({ model, dom: {} as never,
         sceneCommands: createSceneCommands(() => model.scene, { checkpoint() { checkpoints++; } }),
         picking: { frontPoint: () => ({ x: 30, y: 230 }) }, selectionState: { shapeEditing: true, focusOn: true },

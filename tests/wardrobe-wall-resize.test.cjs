@@ -17,14 +17,17 @@ const { createCabinetSizeRange } = require('../src/application/commands/cabinet-
 const { createKitchenDesign, KITCHEN_PRESETS } = require('../src/domain/kitchen/kitchen-design.ts');
 const { fitting } = require('../src/domain/wardrobe/fittings.ts');
 const { PANEL } = require('./fixtures/platform-carcass.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platformPort = catalogPort(platformCatalog());
 
 function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, room = true, roomWidth = 400, roomDepth = 300 } = {}) {
     const a = angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     const world = (x, z) => ({ x: c * x + s * z, z: -s * x + c * z });
     const studio = room ? rectangleStudio(roomWidth, roomDepth, 300) : undefined;
     if (studio) studio.corners.forEach(p => Object.assign(p, world(p.x, p.z)));
-    const model = createEditorModel({ studio, wardrobes: [{ id: 1, name: 'Wardrobe 1', ...world(x, z), y, angle,
-        state: { ...createEditorState(), w, h, d } }], activeWardrobe: 1, nextWardrobeId: 2 });
+    const model = createEditorModel(platformPort, { studio, wardrobes: [{ id: 1, name: 'Wardrobe 1', ...world(x, z), y, angle,
+        state: { ...createEditorState(platformPort), w, h, d } }], activeWardrobe: 1, nextWardrobeId: 2 });
     const history = createSceneHistory(model.snapshot, model.restore), messages = [];
     const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.checkpoint(model.snapshot()),
         discardCheckpoint: () => history.discardCheckpoint(), report: message => messages.push(message) });
@@ -55,7 +58,7 @@ for (const angle of [0, 17, 90, 180]) test(`Size drawer ranges agree with exact 
 
 test('Size drawer height limits include a neighboring upper cabinet and a sloped rear ceiling', () => {
     const f = fixture();
-    f.model.scene.wardrobes.push({ id: 2, name: 'Upper', x: 0, y: 230.8, z: 30, angle: 0, state: { ...createEditorState(), h: 60 } });
+    f.model.scene.wardrobes.push({ id: 2, name: 'Upper', x: 0, y: 230.8, z: 30, angle: 0, state: { ...createEditorState(platformPort), h: 60 } });
     assert.equal(createCabinetSizeRange(() => f.model.scene)().h[1], 230.8);
     f.model.scene.wardrobes.pop();
     f.model.scene.studio.ceilings = [{ id: 'k1', wall: 'w1', run: 'across', depth: 160,
@@ -74,7 +77,7 @@ for (const preset of KITCHEN_PRESETS) test(`${preset.key}: ranges use the furnit
     f.cabinet().state = createKitchenDesign(preset.unit, preset.key);
     const initial = f.cabinet().state.w;
     f.model.scene.wardrobes.push(...[-1, 1].map((side, i) => ({ id: i + 2, name: 'Neighbor', x: side * (initial / 2 + 50.4), y: 0,
-        z: 30, angle: 0, state: { ...createEditorState(), w: 100 } })));
+        z: 30, angle: 0, state: { ...createEditorState(platformPort), w: 100 } })));
     const before = f.model.snapshot(), limits = createCabinetSizeRange(() => f.model.scene)();
     // An appliance housing grows no wider than the appliance it is made for (kitchen-fit-commands.ts).
     const made = Math.min(...f.cabinet().state.secs[0].map(it => fitting(it.k).maxWidth ?? Infinity));
@@ -152,7 +155,7 @@ test('oversized growth between opposing walls is refused without moving or chang
     const f = fixture({ x: -100 });
     // 400 cm fits exactly, but another wardrobe occupies the otherwise free side.
     f.model.scene.wardrobes.push({ id: 2, name: 'Other', x: 150, y: 0, z: 30, angle: 0,
-        state: { ...createEditorState(), w: 100 } });
+        state: { ...createEditorState(platformPort), w: 100 } });
     const before = f.model.snapshot();
     assert.equal(f.commands.setCabinetSize('w', 400), false);
     assert.equal(f.model.snapshot(), before); assert.equal(f.history.undoCount, 0); f.fits();
@@ -165,7 +168,7 @@ test('oversized growth between opposing walls is refused without moving or chang
 
 test('width still cannot overlap a neighbour when there is no wall to anchor it', () => {
     const f = fixture({ room: false });
-    f.model.scene.wardrobes.push({ id: 2, name: 'Other', x: 230, y: 0, z: 30, angle: 0, state: createEditorState() });
+    f.model.scene.wardrobes.push({ id: 2, name: 'Other', x: 230, y: 0, z: 30, angle: 0, state: createEditorState(platformPort) });
     const before = f.model.snapshot();
     assert.equal(f.commands.setCabinetSize('w', 300), false);
     assert.equal(f.model.snapshot(), before); assert.equal(f.history.undoCount, 0);
@@ -226,7 +229,7 @@ test('a short wardrobe can reduce height without jumping up to 180 cm', () => {
     assert.equal(resizeHeightMinimum(f.cabinet().state), 60);
     assert.equal(f.commands.setCabinetSize('h', 120), true);
     assert.equal(f.cabinet().state.h, 120);
-    assert.equal(resizeHeightMinimum(createEditorState()), 180);
+    assert.equal(resizeHeightMinimum(createEditorState(platformPort)), 180);
 });
 
 function controls(f) {
@@ -273,7 +276,7 @@ for (const width of [375, 1280]) {
     test(`${width}px: height and depth sliders also clamp overshoot to the exact boundary and cancel cleanly`, () => {
         const height = fixture();
         height.model.scene.wardrobes.push({ id: 2, name: 'Upper cabinet', x: 0, y: 230.8, z: 30, angle: 0,
-            state: { ...createEditorState(), h: 60 } });
+            state: { ...createEditorState(platformPort), h: 60 } });
         const depth = fixture({ roomDepth: 60.8 });
         for (const [f, axis, requested, limit] of [[height, 'h', 300, 230.8], [depth, 'd', 90, 60.8]]) {
             const ui = controls(f), before = f.model.snapshot();

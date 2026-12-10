@@ -14,6 +14,9 @@ const { createInteractionState } = require('../src/presentation/editor/interacti
 const { createRoomWiring } = require('../src/presentation/editor/room-wiring.ts');
 const { createSceneSelection } = require('../src/presentation/editor/scene-selection.js');
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/presentation/editor/bindings/canvas.js');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 function samePose(actual, expected) {
     for (const key of ['az', 'el', 'dist', 'x', 'y', 'z']) assert.ok(Math.abs(actual[key] - expected[key]) < 1e-8, key);
@@ -24,8 +27,8 @@ function fixture(t, width, shape = 'landing', wall = 'w1') {
     const previous = global.getComputedStyle;
     global.getComputedStyle = () => ({ getPropertyValue: () => '0' });
     t.after(() => { global.getComputedStyle = previous; });
-    const model = createEditorModel({ studio: addCeiling(rectangleStudio(400, 160), wall, shape),
-        wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state: { ...createEditorState(), w: 160 } }],
+    const model = createEditorModel(platform, { studio: addCeiling(rectangleStudio(400, 160), wall, shape),
+        wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 160 } }],
         activeWardrobe: 1, nextWardrobeId: 2 });
     const commands = createSceneCommands(() => model.scene); commands.followCeilings();
     const selectionState = { focusOn: true, deep: false, pillOn: false, room: null };
@@ -198,7 +201,7 @@ for (const width of [375, 1280]) {
     test(`${width}px: framing includes tall wardrobes and other wardrobes outside the selected wall`, t => {
         const f = fixture(t, width), scene = f.model.scene;
         scene.wardrobes.push({ id: 2, name: 'Second', x: 450, y: 0, z: 250, angle: 0,
-            state: { ...createEditorState(), w: 100, h: 280 } });
+            state: { ...createEditorState(platform), w: 100, h: 280 } });
         f.camera.frameScene(); const goal = f.cameraState.camGoal;
         assert.equal(goal.y, 140, 'the top of the tall wardrobe is included');
         assert.equal(goal.x, 144); assert.equal(goal.z, 134);

@@ -17,6 +17,9 @@ import { createHingeAssembly3D } from '../../src/presentation/viewport/hinge-3d'
 import { Box3, MeshBasicMaterial } from 'three';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Glass and mirror (P1-16): a front material any style that allows it can use, per leaf, hanging on glass hinges with
  * nothing drilled; designs with glass doors open as they were. */
@@ -26,7 +29,7 @@ const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name:
 const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s), platformKnownItems());
 const input = (design: EditorState): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
 function wardrobe(change: Partial<EditorState> = {}) {
-  const s = createEditorState();
+  const s = createEditorState(platform);
   Object.assign(s, { w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   return s;
 }

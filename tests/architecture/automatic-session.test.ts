@@ -7,6 +7,9 @@ import { createProject } from '../../src/domain/project/project';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { bindShareMenu } from '../../src/presentation/editor/bindings/share.js';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 test('existing sessions save immediately, Share includes their ID, and reload reuses them', async () => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -29,7 +32,7 @@ test('existing sessions save immediately, Share includes their ID, and reload re
     getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); }, removeItem: key => { data.delete(key); },
   };
   const drafts = createBrowserDrafts(disk, 'anonymous-owner', platformKnownItems());
-  const model = createEditorModel();
+  const model = createEditorModel(platformPort);
   const editor = { snapshot: model.snapshot, scene: () => model.scene, notify: () => undefined };
   let connection: ReturnType<typeof connectSessions> | undefined;
   try {
@@ -65,7 +68,7 @@ test('the existing menu publishes only when Share is clicked, and copies the ret
     dom: { $: (id: string) => id === '#share-menu' ? item : menu,
       navigator: { clipboard: { writeText: async (url: string) => { copies = url; } } },
       history: {}, matchMedia: () => ({ matches: false }) },
-    shell: { closeDD: () => undefined, toast: () => undefined }, model: { scene: createEditorModel().scene },
+    shell: { closeDD: () => undefined, toast: () => undefined }, model: { scene: createEditorModel(platformPort).scene },
     lifetime: { listen: (target: unknown, _event: string, callback: () => Promise<void>) => { listeners.set(target, callback); } },
     shareLink: async () => { publications++; return 'https://wardrobe.test/?session=current-session'; },
   } as never);
@@ -81,7 +84,7 @@ test('background save failures stay silent, retain the draft and retry on the ne
     setInterval: (callback: () => void) => { tick = callback; return 0; },
     addEventListener: () => undefined, removeEventListener: () => undefined,
   } });
-  const memory = new MemoryProjectRepository(platformKnownItems()), model = createEditorModel();
+  const memory = new MemoryProjectRepository(platformKnownItems()), model = createEditorModel(platformPort);
   const repository = { async save(document: Parameters<typeof memory.save>[0], revision: number | null) {
     attempts++;
     if (unavailable) throw new Error('Network unavailable');
@@ -114,7 +117,7 @@ test('closing waits for an in-flight save and stops all captures before another 
   let release!: () => void, entered!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   const saving = new Promise<void>(resolve => { entered = resolve; });
-  const memory = new MemoryProjectRepository(platformKnownItems()), model = createEditorModel();
+  const memory = new MemoryProjectRepository(platformKnownItems()), model = createEditorModel(platformPort);
   let writes = 0, captures = 0, closed = false;
   const recovered: unknown[] = [];
   const repository = {
@@ -152,7 +155,7 @@ test('closing retains local recovery on a cloud failure, but refuses navigation 
   let quota = false; const recovered: unknown[] = [];
   let connection: ReturnType<typeof connectSessions> | undefined;
   try {
-    const model = createEditorModel();
+    const model = createEditorModel(platformPort);
     const platform = { repository: { async save() { throw new Error('Cloud offline'); } },
       drafts: { write: async (draft: unknown) => { if (quota) throw new Error('Quota exceeded'); recovered.push(draft); } },
       draft: { document: createProject('local', 'Local design'), expectedRevision: null }, saved: false };
@@ -186,7 +189,7 @@ for (const action of ['none', 'edit', 'unload-edit', 'share', 'drawing-pass'] as
       getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); }, removeItem: key => { data.delete(key); },
     };
     const drafts = createBrowserDrafts(disk, 'visitor', platformKnownItems());
-    const model = createEditorModel();
+    const model = createEditorModel(platformPort);
     const repository = { save: memory.save.bind(memory), load: memory.load.bind(memory),
       async visibility(id: string, revision: number) { return memory.save((await memory.load(id))!.document, revision); },
     };

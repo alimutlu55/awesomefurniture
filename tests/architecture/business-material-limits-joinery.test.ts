@@ -7,6 +7,7 @@ import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-c
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+const installedPort = () => catalogPort(activeCatalog());
 
 /**
  * B77 under joinery (own file: it installs a catalog for the whole process): its carcass is 19–22 mm. With an offered
@@ -25,7 +26,7 @@ installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' })
 const catalog = catalogPort(activeCatalog());
 
 const chooseCarcass = (id: string) => {
-  const state = createEditorState(), said: string[] = [];
+  const state = createEditorState(installedPort()), said: string[] = [];
   const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('carcass'), 'joinery stamps a stock-backed carcass');
   const before = wardrobePanelThickness(state);

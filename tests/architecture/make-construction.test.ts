@@ -178,7 +178,7 @@ import { inspect } from '../../src/domain/engine/inspect';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 
 test('the joint system and back fixing are one undo step each, saved with the project', () => {
-  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] } }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...structuredClone(wardrobe), wt: [1, 1, 1, 1, 1, 1], secs: [...structuredClone(wardrobe.secs), [], [], [], []] } }], activeWardrobe: 1, nextWardrobeId: 2 };
   let checkpoints = 0;
   const commands = createMakeCommands(() => scene, { checkpoint: () => { checkpoints++; }, limits: defaultCatalogPort().limits, report: () => {} });
   assert.equal(commands.setConstruction(1, { joints: 'confirmat' }), false, 'the default is no change');
@@ -200,7 +200,7 @@ test('custom shelves save and reset in one step, retaining support joints and th
       { i: 0, orientation: 'vertical', x: 30, y0: 0, y1: 80 },
       { i: 0, orientation: 'vertical', x: 40, y0: 81.8, y1: 150 },
     ] };
-  const state = { ...createEditorState(), ...design };
+  const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const checkpoints: typeof state[] = [];
   const commands = createMakeCommands(() => scene, { checkpoint: () => { checkpoints.push(structuredClone(state)); }, limits: defaultCatalogPort().limits, report: () => {} });
@@ -229,7 +229,7 @@ test('custom shelves save and reset in one step, retaining support joints and th
 test('thicker shelves cannot take away a drawer box that fit before', () => {
   const design: EditorDesign = { ...createInitialDesign(), n: 1, w: 70, d: 60, h: 220, doors: 'none',
     secs: [[{ k: 'sdrawer', h: 14, y: 30 }], [], [], [], [], []] };
-  const state = { ...createEditorState(), ...design };
+  const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   let checkpoints = 0;
   const commands = createMakeCommands(() => scene, { checkpoint: () => { checkpoints++; }, limits: defaultCatalogPort().limits, report: () => {} });
@@ -246,7 +246,7 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
       { i: 0, orientation: 'horizontal', y: 95.9, x0: 0, x1: 75.3 },
       { i: 0, orientation: 'horizontal', y: 128.9, x0: 0, x1: 75.3 },
     ] };
-  const state = { ...createEditorState(), ...design };
+  const state = { ...createEditorState(platform), ...design };
   const scene: EditorScene = { wardrobes: [{ id: 7, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 7, nextWardrobeId: 8 };
   const snapshots: typeof state[] = [];
   const commands = createMakeCommands(() => scene, { checkpoint: () => { snapshots.push(structuredClone(state)); }, limits: defaultCatalogPort().limits, report: () => {} });
@@ -318,6 +318,9 @@ test('the cut layout puts every board on a stock sheet once, inside the trim and
 // Saving: the drawings as an A3 PDF, the cut list as CSV.
 import { cutListCsv, makePdf } from '../../src/presentation/make/make-export';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 test('the cut list has a line a part in millimetres and the drawings are one PDF of A3 pages', () => {
   const mp = make(wardrobe), csv = cutListCsv(mp, () => 'Oak, natural', 1).trim().split('\r\n');
@@ -346,7 +349,7 @@ test('glass doors hang on clamp hinges: nothing is drilled in them', async () =>
 
 test('the editor saves and restores 18 mm shelves under thicker carcass stock', () => {
   for (const stock of [19, 25]) {
-    const state = createEditorState();
+    const state = createEditorState(platform);
     const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
     const commands = createMakeCommands(() => scene, { checkpoint: () => {}, limits: defaultCatalogPort().limits, report: () => {} });
     assert.equal(commands.setPanelThickness(1, { kind: 'wardrobe' }, stock), true);

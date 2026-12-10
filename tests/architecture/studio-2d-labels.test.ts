@@ -7,9 +7,12 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { createTransform, renderFurniture, renderRooms, renderWalls } from '../../src/presentation/editor/studio-2d-canvas';
 import { layoutPlanLabels, polygonOverlapsRect, rectanglesOverlap, renderPlanLabels, type LabelRect } from '../../src/presentation/editor/studio-2d-labels';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const cabinet = (id: number, x: number, z: number, angle: number, width: number, depth = 60): EditorCabinet => ({
-  id, name: `C${id}`, x, y: 0, z, angle, state: { ...createEditorState(), w: width, d: depth },
+  id, name: `C${id}`, x, y: 0, z, angle, state: { ...createEditorState(platform), w: width, d: depth },
 });
 const rectangles = (markup: string) => [...markup.matchAll(/<polygon points="([^"]+)"/g)].map(m => m[1]!.split(' ').map(p => {
   const [x, z] = p.split(',').map(Number); return { x: x!, z: z! };

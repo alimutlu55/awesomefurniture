@@ -11,15 +11,18 @@ import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 test('wardrobe depth reaches 15 cm, clamps smaller requests and preserves the 90 cm maximum', () => {
-    const model = createEditorModel(), commands = createSceneCommands(() => model.scene);
+    const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene);
     assert.equal(commands.setCabinetSize('d', 15), true); assert.equal(model.activeCabinet().state.d, 15);
     assert.equal(commands.setCabinetSize('d', 14), false); assert.equal(model.activeCabinet().state.d, 15);
     commands.setCabinetSize('d', 100); assert.equal(model.activeCabinet().state.d, 90);
 });
 test('shallow depth previews never leave incompatible fittings and cancellation/undo restore them', () => {
-    const model = createEditorModel(), history = createSceneHistory(model.snapshot, model.restore);
+    const model = createEditorModel(platformPort), history = createSceneHistory(model.snapshot, model.restore);
     model.activeCabinet().state.secs[0] = [{ k: 'short', h: 106 }, { k: 'drawer', h: 22 }];
     const before = model.snapshot(), edit = createTactileEdits({ model, checkpoint: history.checkpoint });
     edit.beginDimension('d'); assert.equal(edit.previewDimension(-100), 15);
@@ -37,7 +40,7 @@ test('15 cm depth imports and round trips; undersized specs are rejected', () =>
 });
 test('Studio creation accepts an explicit 15 cm cabinet and searches below the former 35 cm floor', () => {
     for (const explicit of [true, false]) {
-        const model = createEditorModel(); model.scene.studio = rectangleStudio(200, explicit ? 65 : 30);
+        const model = createEditorModel(platformPort); model.scene.studio = rectangleStudio(200, explicit ? 65 : 30);
         model.scene.wardrobes = []; model.scene.activeWardrobe = 0;
         const added = createSceneCommands(() => model.scene).addCabinet(false, undefined, 'w1', { w: 100, ...(explicit ? { d: 15 } : {}) });
         assert.ok(added); assert.ok(added.state.d >= 15 && added.state.d <= (explicit ? 15 : 30));
@@ -45,7 +48,7 @@ test('Studio creation accepts an explicit 15 cm cabinet and searches below the f
 });
 
 test('creation without a Studio also enforces the 15 cm minimum without consuming an identity', () => {
-    const model = createEditorModel(), commands = createSceneCommands(() => model.scene);
+    const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene);
     const before = model.snapshot();
     assert.equal(commands.addCabinet(false, undefined, undefined, { d: 14 }), null);
     assert.equal(model.snapshot(), before);

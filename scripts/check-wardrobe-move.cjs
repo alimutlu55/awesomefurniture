@@ -18,12 +18,12 @@ const shots = process.argv[2] || '/tmp';
    await page.goto(base + '/move-fixture');
    await page.evaluate(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
     const THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     let camera;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); camera = this; };
-    const a = { ...createEditorState(), w: 100, h: 230, d: 60, n: 1 }, b = { ...createEditorState(), w: 100, h: 200, d: 60, n: 1 };
+    const a = { ...createEditorState(platform), w: 100, h: 230, d: 60, n: 1 }, b = { ...createEditorState(platform), w: 100, h: 200, d: 60, n: 1 };
     let editor;
     try { editor = mountEditor({ root: document.querySelector('#editor'), initialScene: {
      wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state: a }, { id: 2, name: 'B', x: 150, y: 0, z: 2.6, angle: 0, state: b }],

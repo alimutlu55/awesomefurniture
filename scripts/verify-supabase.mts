@@ -11,7 +11,8 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../src/infrastructure/supabase/database.types';
 import { SupabaseProjectRepository, loadPublicSession } from '../src/infrastructure/supabase/project-repository';
 import { createProject } from '../src/domain/project/project';
-import { PUBLIC_BUSINESS } from '../src/domain/catalog/platform-catalog';
+import { PUBLIC_BUSINESS, platformCatalog } from '../src/domain/catalog/platform-catalog';
+import { catalogPort } from '../src/domain/catalog/catalog-port';
 import { sceneToProject } from '../src/application/projects/editor-mapper';
 import { createEditorModel } from '../src/application/projects/editor-model';
 import { ProjectConflictError } from '../src/application/ports/project-repository';
@@ -57,7 +58,7 @@ try {
   assert.equal(restored.data.user?.id, users[0]!.id);
   const repository = new SupabaseProjectRepository(owner, users[0]!.id, platformKnownItems());
   const followerRepository = new SupabaseProjectRepository(follower, users[1]!.id, platformKnownItems());
-  const document = sceneToProject(createProject(randomUUID(), 'Integration wardrobe'), createEditorModel().scene);
+  const document = sceneToProject(createProject(randomUUID(), 'Integration wardrobe'), createEditorModel(catalogPort(platformCatalog())).scene);
   const first = await repository.save(document, null);
   assert.deepEqual((await repository.load(document.id))?.document, first.document);
   await repository.save(createProject(randomUUID(), 'Second session'), null);

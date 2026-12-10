@@ -10,7 +10,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} ≠ ${b}`);
 function doors(change: Partial<EditorState> = {}) {
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { doors: 'hinged', dividers: [] }, change);
   return { state, areas: cabinetDoorAreas(state, createWardrobeGeometry(() => state).widths()) };
 }
@@ -35,6 +35,9 @@ import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { constructionDetails } from '../../src/domain/drawings/construction-details';
 import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 const twoBays = (fronts?: DesignFronts) => doors({ w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], ...(fronts ? { fronts } : {}) });
 const bay = (200 - 3 * PANEL) / 2, partition = PANEL + bay + PANEL / 2;

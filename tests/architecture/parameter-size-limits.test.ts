@@ -26,6 +26,9 @@ import { MAX_OUTER_HEIGHT } from '../../src/domain/wardrobe/shape/wardrobe-shape
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { editorState } from '../fixtures/parameter-designs';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B15: each size kind's limits as generated parameters, saved as one `sizeLimitsMm` record and read by `narrowSizes`. */
 
@@ -323,7 +326,7 @@ test('size limits · a storage piece is placed as itself, never held to the ward
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
   const commands = createSceneCommands(() => scene, {
-    report: message => said.push(message), initialDesign: preset => ({ ...createEditorState(preset), ...stampNewPiece(createEditorState(preset), resolved.catalog).design }),
+    report: message => said.push(message), initialDesign: preset => ({ ...createEditorState(platformPort, preset), ...stampNewPiece(createEditorState(platformPort, preset), resolved.catalog).design }),
   });
   // Before B15, an 80 cm chest was checked against the stamped wardrobe's 100 cm narrowest width and refused. Since B53
   // it is a chest before it is stamped, so the wardrobe's limits are never stamped on it.

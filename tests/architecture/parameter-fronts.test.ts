@@ -27,6 +27,9 @@ import { hinge, hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges'
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** B13: one frontThickness for every piece with fronts (front-values.ts), and the thick-door hinge rule. */
 
@@ -55,7 +58,7 @@ const roundTrip = (design: EditorDesign) => {
 
 test('fronts · defaults: a new wardrobe 16 mm, one with materials 18 mm, a kitchen unit 18 mm', () => {
   assert.equal(pieceConstruction(createInitialDesign()).frontThickness, 1.6);
-  assert.equal(pieceConstruction(createEditorState()).frontThickness, 1.8);
+  assert.equal(pieceConstruction(createEditorState(platform)).frontThickness, 1.8);
   assert.equal(pieceConstruction(createKitchenDesign('base')).frontThickness, 1.8);
   assert.equal(frontThicknessOf({}), 1.6, 'the home page door study keeps its 16 mm door');
   near(doorStandoff(1.6, false), 1.2, 'the hinge’s standoff');
@@ -73,7 +76,7 @@ test('fronts · an old whole-piece stock: no setting, its doors follow the carca
 });
 
 test('fronts · saving the fallback value draws and makes every default piece exactly as without it', () => {
-  const pieces: [string, EditorDesign][] = [['wardrobe', base()], ['editor', { ...createEditorState(), doors: 'hinged' } as EditorDesign],
+  const pieces: [string, EditorDesign][] = [['wardrobe', base()], ['editor', { ...createEditorState(platform), doors: 'hinged' } as EditorDesign],
     ...KITCHEN_PRESETS.map(p => [p.key, createKitchenDesign(p.unit, p.key)] as [string, EditorDesign])];
   for (const [name, design] of pieces) {
     if (!parameter('frontThickness').appliesTo(design)) continue;
@@ -152,8 +155,8 @@ test('fronts · the range is the hinges’: 1.6–2.8 cm, 3.0 refused with the h
   assert.equal(range.limitedBy?.max, hinge('thick').name);
   assert.deepEqual(parameterRange(assign(base(), 2.6), 'frontThickness'), range, 'a 26 mm door keeps the way back to 16 mm');
 
-  const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+  const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
+    state: { ...createEditorState(platform), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 3), false);
@@ -161,8 +164,8 @@ test('fronts · the range is the hinges’: 1.6–2.8 cm, 3.0 refused with the h
 });
 
 test('fronts · the kitchen field without stock-backed fronts sets the thickness alone, as before', () => {
-  const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+  const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
+    state: { ...createEditorState(platform), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const front = resolveMaterials(model.scene.wardrobes[0]!.state).frontDecorId;
   assert.equal(createSceneCommands(() => model.scene).setKitchenConstruction('frontThickness', 2.2), true);
   const state = model.scene.wardrobes[0]!.state;
@@ -185,7 +188,7 @@ test('fronts · the codec checks a front stock against the saved thickness', () 
   assert.deepEqual(roundTrip(backed).construction?.stockBacked, ['front'], 'a matching front stock loads');
   assert.throws(() => roundTrip({ ...backed, frontThickness: 2.2 }),
     /Front stock must be a front material that matches the saved front thickness/);
-  const older = { ...createEditorState(), doors: 'hinged', frontThickness: 2.2 } as EditorDesign;
+  const older = { ...createEditorState(platform), doors: 'hinged', frontThickness: 2.2 } as EditorDesign;
   assert.equal(roundTrip(older).frontThickness, 2.2, 'an older wardrobe saved with a front thickness still loads');
   near(doorThickness(older), 2.2, 'and its doors are that thick, as its 3D view drew them');
 });

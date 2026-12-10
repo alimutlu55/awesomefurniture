@@ -8,10 +8,13 @@ import { applyFix } from '../../src/application/engine/engine-fixes';
 import { diffScenes } from '../../src/domain/engine/scene-diff';
 import type { EngineFinding } from '../../src/domain/engine/rules/engine-rules';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** A scene with one 124 cm wardrobe of one bay: two shelves of bedding over a hanging rail, wider than a shelf may span. */
 function scene(): EditorScene {
-  const state = createEditorState();
+  const state = createEditorState(platform);
   Object.assign(state, { w: 124, h: 220, d: 60, n: 1, wt: [1, 100, 100, 100, 100, 100],
     secs: [[{ k: 'shelf', h: 35, purpose: 'linen' }, { k: 'shelf', h: 35, purpose: 'linen' }, { k: 'short', h: 106 }], [], [], [], [], []], dividers: [] });
   return { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };

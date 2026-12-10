@@ -11,11 +11,14 @@ import { createProject } from '../../src/domain/project/project';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** A chosen door leaf's tools (P1-05b): which side it hangs on and how many leaves its opening has, each one undo step,
  * saved with the design. */
 
-const hinged = (): EditorState => ({ ...createEditorState(), w: 50, doors: 'hinged' });
+const hinged = (): EditorState => ({ ...createEditorState(platform), w: 50, doors: 'hinged' });
 const leaves = (state: EditorState) => cabinetDoorLeaves(state, createWardrobeGeometry(() => state).widths()).map(l => [leafKey(l.bay, l.row, l.leaf), l.hinge]);
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s), platformKnownItems());
@@ -67,7 +70,7 @@ test('no doors, no leaf to change', () => {
 });
 
 test('the cabinet\'s door style, gap and overlay: one undo step each, an overlay the style cannot hang falls back to its own', () => {
-  const state = { ...createEditorState(), doors: 'hinged' } as EditorState;
+  const state = { ...createEditorState(platform), doors: 'hinged' } as EditorState;
   let steps = 0;
   const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.ok(commands.setFrontOverlay('half'));

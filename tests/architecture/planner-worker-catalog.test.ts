@@ -4,6 +4,9 @@ import { activeCatalog, installedCatalogSource } from '../../src/domain/catalog/
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { planInBackground } from '../../src/presentation/editor/planner-worker-client';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 test('the planner worker requires a catalog before accepting a job', async t => {
   const replies: unknown[] = [];
@@ -16,7 +19,7 @@ test('the planner worker requires a catalog before accepting a job', async t => 
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
   await import('../../src/presentation/editor/planner-worker');
-  const cfg = createWardrobeGeometry(() => createEditorState()).plannerConfig();
+  const cfg = createWardrobeGeometry(() => createEditorState(platform)).plannerConfig();
   const send = (data: unknown) => globals.onmessage({ data });
   send({ id: 1, cfg });
   assert.deepEqual(replies, [{ id: 1, result: null }]);

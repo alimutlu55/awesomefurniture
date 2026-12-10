@@ -30,6 +30,9 @@ import { sceneToProject, projectToScene } from '../../src/application/projects/e
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B11: one plinth height for every floor-standing piece, and a kitchen run's plinth setback, at 100 mm and 150 mm. */
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} is not ${b}`);
@@ -48,10 +51,10 @@ const roundTrip = (design: EditorDesign) => {
 test('plinth · the defaults come from the leg, and every floor-standing piece has a plinth height', () => {
   assert.equal(DEFAULT_PLINTH_CM, 8);
   assert.equal(DEFAULT_PLINTH_SETBACK_CM, 6);
-  assert.equal(pieceConstruction(createEditorState()).plinthHeight, 8);
-  assert.equal(pieceConstruction(createEditorState()).plinthSetback, undefined, 'a wardrobe plinth is not a kitchen run');
+  assert.equal(pieceConstruction(createEditorState(platformPort)).plinthHeight, 8);
+  assert.equal(pieceConstruction(createEditorState(platformPort)).plinthSetback, undefined, 'a wardrobe plinth is not a kitchen run');
   for (const preset of PIECE_PRESETS) {
-    const design = { ...createEditorState(), ...preset.size, piecePreset: preset.id } as EditorDesign;
+    const design = { ...createEditorState(platformPort), ...preset.size, piecePreset: preset.id } as EditorDesign;
     assert.equal(pieceConstruction(design).plinthHeight, 8, preset.id);
     assert.deepEqual(parameterRange(design, 'plinthHeight'), { min: 0, max: 30 }, preset.id);
   }
@@ -64,12 +67,12 @@ test('plinth · the defaults come from the leg, and every floor-standing piece h
 });
 
 test('plinth · a wardrobe ranges over the heights it can be made in', () => {
-  assert.deepEqual(parameterRange({ ...createEditorState(), h: 220 }, 'plinthHeight'), { min: 0, max: 30 });
-  assert.deepEqual(parameterRange({ ...createEditorState(), h: 295 }, 'plinthHeight'), { min: 0, max: 13 });
-  assert.deepEqual(parameterRange({ ...createEditorState(), h: 300 }, 'plinthHeight'), { min: 0, max: 8 });
-  assert.equal(parameter('plinthHeight').assign!({ ...createEditorState(), h: 295 }, 20), null, 'past 300 cm');
+  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 220 }, 'plinthHeight'), { min: 0, max: 30 });
+  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 295 }, 'plinthHeight'), { min: 0, max: 13 });
+  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 300 }, 'plinthHeight'), { min: 0, max: 8 });
+  assert.equal(parameter('plinthHeight').assign!({ ...createEditorState(platformPort), h: 295 }, 20), null, 'past 300 cm');
   assert.equal(parameter('plinthHeight').assign!(createKitchenDesign('upper'), 10), null, 'a wall unit has no plinth');
-  assert.equal(parameter('plinthSetback').assign!(createEditorState(), 8), null, 'a wardrobe has no run plinth');
+  assert.equal(parameter('plinthSetback').assign!(createEditorState(platformPort), 8), null, 'a wardrobe has no run plinth');
   assert.equal(parameterRange(createKitchenDesign('base'), 'plinthSetback').max, 15);
   assert.equal(parameterRange({ ...createKitchenDesign('base'), d: 20 }, 'plinthSetback').max, 10, 'never past half a shallow unit');
 });

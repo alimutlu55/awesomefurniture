@@ -12,6 +12,9 @@ import { createStudio } from '../../src/domain/studio/studio-templates';
 import { addCeiling } from '../../src/domain/studio/studio-ceiling';
 import { addFixture } from '../../src/domain/studio/fixtures/fixture-edit';
 import { bindSizeSlider, bindSizeNumber } from '../../src/presentation/editor/size-control';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const frame = (x: number, y: number) => ({ x, y, z: 0 });
 const project = (p: { x: number; y: number }) => ({ x: p.x * 10, y: p.y * 10 });
@@ -38,7 +41,7 @@ test('nearby guides hold briefly, release beyond the screen threshold and offer 
 });
 
 function interior() {
-    const state = { ...createEditorState(), w: 200, h: 240, n: 2, sel: 0, item: 0 };
+    const state = { ...createEditorState(platform), w: 200, h: 240, n: 2, sel: 0, item: 0 };
     state.secs = [[{ k: 'drawer', w: 30, h: 20, x: 10, y: 20 }], [{ k: 'sdrawer', w: 30, h: 20, x: 10, y: 50 }]];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 90, y: 119.9 },
         { i: 1, orientation: 'horizontal', x0: 0, x1: 90, y: 120 }];
@@ -69,7 +72,7 @@ test('board pointer and gap-slider references are available before exact alignme
 });
 
 test('cabinet movement, dimensions and elevation expose neighbour, contact and centring guides', () => {
-    const model = createEditorModel(), c = model.activeCabinet(); c.state.w = 100; c.state.h = 200; c.state.n = 1;
+    const model = createEditorModel(platform), c = model.activeCabinet(); c.state.w = 100; c.state.h = 200; c.state.n = 1;
     model.scene.wardrobes.push({ ...structuredClone(c), id: 2, name: 'Neighbour', x: c.x + 105, state: { ...structuredClone(c.state), h: 200.1 } });
     const before = model.snapshot();
     for (const axis of [undefined, 'w', 'h', 'd', 'y']) {
@@ -82,7 +85,7 @@ test('cabinet movement, dimensions and elevation expose neighbour, contact and c
 });
 
 test('rotation guides use a neighbour orientation, rather than only multiples of ninety degrees', () => {
-    const model = createEditorModel(), c = model.activeCabinet(); c.angle = 17.5;
+    const model = createEditorModel(platform), c = model.activeCabinet(); c.angle = 17.5;
     model.scene.wardrobes.push({ ...structuredClone(c), id: 2, name: 'Reference', angle: 17 });
     const before = model.snapshot(), guides = rotationSmartGuides(model.scene, c);
     assert.ok(guides.some(g => g.label === 'Parallel with Reference' && g.delta === .5));
@@ -140,7 +143,7 @@ test('an opening cannot align to its own changed edge', () => {
 });
 
 test('front and rear outline numeric fields share height, position and angle guides with the model handles', () => {
-    const model = createEditorModel(), c = model.activeCabinet(), before = model.snapshot();
+    const model = createEditorModel(platform), c = model.activeCabinet(), before = model.snapshot();
     for (const side of ['front', 'rear'] as const) for (const axis of ['x', 'y', 'angle']) {
         const guides = outlineSmartGuides(model.scene, c, 0, side, axis);
         assert.ok(guides.length > 0, side + ':' + axis);

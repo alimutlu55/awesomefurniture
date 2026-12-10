@@ -8,12 +8,15 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const layout = (z = 100): EditorCabinet[] => [
   { id: 1, name: 'Blind', x: 0, z: 0, y: 0, angle: 0,
-    state: { ...createEditorState(), ...createKitchenDesign('base', 'corner'), w: 102 } },
+    state: { ...createEditorState(platform), ...createKitchenDesign('base', 'corner'), w: 102 } },
   { id: 2, name: 'Return', x: 22, z, y: 0, angle: 270,
-    state: { ...createEditorState(), ...createKitchenDesign('base', 'cargo') } },
+    state: { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo') } },
 ];
 
 test('short and large pointer jumps stop at the same full corner allowance in either hand and at any room angle', () => {

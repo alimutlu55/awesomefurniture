@@ -15,7 +15,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
     await page.goto(base + '/edge-resize-fixture');
     await page.evaluate(async kind => {
      const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-     const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+     const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
      const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
      const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
      const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
@@ -23,7 +23,7 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .001, `${message}: $
      const f = window.edgeFixture = { THREE };
      THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); f.camera = this; };
      const kitchen = kind === 'oven-gap' || kind === 'fitted-drawer', wall = kind === 'wall-unit';
-     const state = { ...createEditorState(), ...(kitchen || wall ? createKitchenDesign(wall ? 'upper' : 'tall') : {}),
+     const state = { ...createEditorState(platform), ...(kitchen || wall ? createKitchenDesign(wall ? 'upper' : 'tall') : {}),
       n: 1, w: 100, h: kitchen ? 150 : 120, d: 60, doors: 'none', open: true, item: -1, dividers: [] };
      state.secs = [[{ k: 'drawer', h: 20, y: 0 }, { k: kitchen ? kind === 'fitted-drawer' ? 'drawer' : 'sdrawer' : 'shelf', h: kitchen ? 10 : 25, y: 25 },
       { k: kitchen ? 'oven' : 'shelf', h: kitchen ? 60 : 20, y: kitchen ? 35 : 50 }]];

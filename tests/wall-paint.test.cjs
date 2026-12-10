@@ -13,6 +13,9 @@ const { createProject } = require('../src/domain/project/project.ts');
 const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 test('wall paint changes only the selected wall and preserves room geometry', () => {
     const room = createStudio('bedroom'), before = JSON.stringify(room);
@@ -41,7 +44,7 @@ test('split walls retain the selected paint and surface finish', () => {
 });
 
 test('paint survives save/reopen and legacy wall data still uses the existing default appearance', () => {
-    const model = createEditorModel();
+    const model = createEditorModel(platform);
     model.scene.studio = paintWalls(createStudio('bedroom'), 'w1', { color: '#9da995', finish: 'eggshell' });
     const project = sceneToProject(createProject('paint', 'Paint'), model.scene);
     const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()));
@@ -52,7 +55,7 @@ test('paint survives save/reopen and legacy wall data still uses the existing de
 });
 
 test('painting supports Undo/Redo without changing wardrobe dimensions or contents', () => {
-    const model = createEditorModel(); model.scene.studio = createStudio('bedroom'); model.activeCabinet().z = 36;
+    const model = createEditorModel(platform); model.scene.studio = createStudio('bedroom'); model.activeCabinet().z = 36;
     const before = model.snapshot(), wardrobe = JSON.stringify(model.activeCabinet());
     const history = createSceneHistory(model.snapshot, model.restore);
     const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.checkpoint() });
@@ -64,7 +67,7 @@ test('painting supports Undo/Redo without changing wardrobe dimensions or conten
 });
 
 for (const all of [false, true]) test(`paint and sheen work behind overlapping furniture (${all ? 'all walls' : 'selected wall'})`, () => {
-    const model = createEditorModel(); model.scene.studio = createStudio('bedroom');
+    const model = createEditorModel(platform); model.scene.studio = createStudio('bedroom');
     const collision = createCabinetGeometry(() => [], () => studioObstacles(model.scene.studio));
     assert.equal(collision.cabinetCollides(model.activeCabinet()), true, 'reproduce an existing wall overlap');
     const before = model.snapshot(), wardrobe = JSON.stringify(model.activeCabinet()), messages = [];
@@ -92,7 +95,7 @@ for (const all of [false, true]) test(`paint and sheen work behind overlapping f
 });
 
 test('painting under a ceiling never refits furniture or changes its contents', () => {
-    const model = createEditorModel(); model.scene.studio = createStudio('under-stairs'); model.activeCabinet().z = 36;
+    const model = createEditorModel(platform); model.scene.studio = createStudio('under-stairs'); model.activeCabinet().z = 36;
     const before = JSON.stringify(model.activeCabinet());
     const commands = createSceneCommands(() => model.scene);
     assert.equal(commands.editStudio(room => paintWalls(room, 'w1', { color: '#637380' })), true);

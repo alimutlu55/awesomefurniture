@@ -6,13 +6,16 @@ import { automaticEndPanels } from '../../src/domain/kitchen/end-panels';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { panelAtSide, sidePanelThickness } from '../../src/domain/kitchen/panel-values';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B54 with only a 25 mm end panel default installed: a legacy design that lists a side in `endPanelSides` with no
  * thickness takes the unit's value (own file: it installs a catalog for the whole process). */
 installCatalog({ business: 'thick-panels', profile: { schemaVersion: 1, parameters: { endPanelDefaultThickness: { defaults: { kitchen: 25 } } } } });
 
 test('end panels · inline 25 mm: a legacy side with no thickness derives a panel 2.5 wide', () => {
-  const { design, skipped } = stampNewPiece(createKitchenDesign('base'));
+  const { design, skipped } = stampNewPiece(createKitchenDesign('base'), installedPort().stamp);
   assert.deepEqual(skipped, []);
   assert.equal(design.construction?.endPanelThicknessMm, 25);
   assert.equal(design.construction?.ventGrilleWidthMm, undefined, 'a business that sets no grille size stamps none');
@@ -25,7 +28,7 @@ test('end panels · inline 25 mm: a legacy side with no thickness derives a pane
 });
 
 test('end panels · inline 25 mm: a standalone pane is stamped 2.5 wide', () => {
-  const { design } = stampNewPiece(createKitchenDesign('end-panel'));
+  const { design } = stampNewPiece(createKitchenDesign('end-panel'), installedPort().stamp);
   assert.equal(design.w, 2.5);
   assert.equal(design.construction?.endPanelThicknessMm, undefined, 'a pane saves its thickness as its width');
 });

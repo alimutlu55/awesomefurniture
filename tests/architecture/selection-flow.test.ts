@@ -10,9 +10,12 @@ import {sceneToProject,projectToScene} from '../../src/application/projects/edit
 import {serializeProject,deserializeProject} from '../../src/infrastructure/serialization/project-codec';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 test('selection preview applies existing items and divider cuts and persists with equal manual score',()=>{
- const state=createEditorState(),geometry=createWardrobeGeometry(()=>state),before=structuredClone(state);
+ const state=createEditorState(platform),geometry=createWardrobeGeometry(()=>state),before=structuredClone(state);
  const p=createPlannerService().generate(geometry.plannerConfig())[0]!;
  assert.ok(p&&p.breakdown);assert.deepEqual(state,before);
  createDesignCommands(()=>state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(p);
@@ -26,7 +29,7 @@ test('selection preview applies existing items and divider cuts and persists wit
  assert.deepEqual(restored.wardrobes[0]!.state.secs,state.secs);
 });
 test('bay autofill selects around existing fixed items and boards without replacing them',()=>{
- const state=createEditorState();state.w=63.6;
+ const state=createEditorState(platform);state.w=63.6;
  const pinned={id:'pinned',k:'drawer' as const,purpose:'folded' as const,h:26,x:0,y:64,w:60};
  const divider={i:0,orientation:'horizontal' as const,x0:0,x1:60,y:120};
  state.secs[0]=[pinned];state.dividers=[divider];
@@ -38,7 +41,7 @@ test('bay autofill selects around existing fixed items and boards without replac
 });
 
 test('whole-wardrobe Auto design ignores occupied fittings, dividers and current bay widths',()=>{
- const state=createEditorState();state.w=63.6;state.n=1;state.proposal=null;
+ const state=createEditorState(platform);state.w=63.6;state.n=1;state.proposal=null;
  state.profile.needs={short:0,long:0,pants:0,folded:12,shoes:0,small:0};
  state.profile.growth=0;state.profile.upper='none';state.secs=Array.from({length:6},()=>[]);
  const geometry=createWardrobeGeometry(()=>state),service=createPlannerService();

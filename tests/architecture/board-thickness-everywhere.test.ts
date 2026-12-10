@@ -43,6 +43,9 @@ import { renderCabinetFrame, renderUpright } from '../../src/presentation/viewpo
 import { spanSlab } from '../../src/presentation/viewport/furniture-parts';
 import { alone } from './rule-fixtures';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 const near = (a: number, b: number, eps = 1e-4, label = '') =>
   assert.ok(Math.abs(a - b) <= eps, `${label}: expected ${b}, got ${a}`);
@@ -212,7 +215,7 @@ test('19 mm 3D viewport boards and drawer boxes match pieceBoards and Make withi
       [], [], [], [],
     ],
   });
-  const state = { ...createEditorState(), ...design };
+  const state = { ...createEditorState(platformPort), ...design };
   const geometry = createWardrobeGeometry(() => state);
   const group = new THREE.Group();
   const rendered: { w: number; h: number; d: number; x: number; y: number; z: number }[] = [];
@@ -271,7 +274,7 @@ test('19 mm 3D viewport boards and drawer boxes match pieceBoards and Make withi
 
   // 2) Kitchen at 19 mm: drawer box + plinth spanSlab
   const kitchen = make19mmKitchenBase({ secs: [[{ k: 'pan', h: 35 }, { k: 'cutlery', h: 27 }], [], [], [], [], []] });
-  const kState = { ...createEditorState(), ...kitchen };
+  const kState = { ...createEditorState(platformPort), ...kitchen };
   const kGeo = createWardrobeGeometry(() => kState);
   const kGroup = new THREE.Group();
   const kRendered: { w: number; h: number; d: number; x: number; y: number; z: number }[] = [];
@@ -306,21 +309,21 @@ test('19 mm 3D viewport boards and drawer boxes match pieceBoards and Make withi
 
 test('19 mm commands & interactions: section split/merge, accordion shelves, divider commands, studio-fit, sliding-access, 25 mm joined door, and canonical reload', () => {
   // Section split/merge at 19 mm
-  const splitState = { ...createEditorState(), ...make19mmWardrobe({ w: 120, n: 1, wt: [100, 100, 100, 100, 100, 100] }) };
+  const splitState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 120, n: 1, wt: [100, 100, 100, 100, 100, 100] }) };
   const geo = createWardrobeGeometry(() => splitState);
   const plan = planSectionChange(splitState, 1, geo.plannerConfig());
   assert.ok(plan && plan.widths.length === 2);
   near(plan.widths[0]! + plan.widths[1]! + 3 * 1.9, 120, 1e-4, '19 mm split preserves outer width');
 
   // Accordion shelf at 19 mm
-  const accState = { ...createEditorState(), ...make19mmWardrobe({ w: 100, n: 1 }) };
+  const accState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 100, n: 1 }) };
   assert.equal(changeAccordionShelf(accState, 0, 40, 100, 1), true);
   assert.equal(accState.dividers.length, 1);
   const accRect = dividerBoardRect(accState, accState.dividers[0]!);
   near(accRect.y1 - accRect.y0, 1.9, 1e-4, 'accordion shelf is 19 mm thick');
 
   // Divider commands at 19 mm + canonical reload without editorDivider has 0 mm drift
-  const divState = { ...createEditorState(), ...make19mmWardrobe({ w: 100, n: 1 }) };
+  const divState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 100, n: 1 }) };
   const cmds = createDesignCommands(() => divState, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   cmds.addShelfBoard();
   assert.equal(divState.dividers.length, 1);
@@ -351,7 +354,7 @@ test('19 mm commands & interactions: section split/merge, accordion shelves, div
     ...make19mmWardrobe({ w: 80, n: 1, doors: 'hinged' }),
     dividers: [{ i: 0, orientation: 'horizontal' as const, x0: 0, x1: 76.2, y: 100, thicknessMm: 25 }],
   };
-  const doorWidths = createWardrobeGeometry(() => ({ ...createEditorState(), ...door25 })).widths();
+  const doorWidths = createWardrobeGeometry(() => ({ ...createEditorState(platformPort), ...door25 })).widths();
   const beforeDoors = cabinetDoors(door25, doorWidths);
   assert.equal(beforeDoors.length, 2);
   const joined = joinDoors(door25, doorWidths, '0.0', 'up');

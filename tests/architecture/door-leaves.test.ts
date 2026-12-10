@@ -8,12 +8,15 @@ import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { makePiece } from '../../src/domain/make/make-parts';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Automatic door leaves (D8): an opening wider than the D1 limit gets the fewest equal leaves, at most a pair, hinged
  * outward and meeting in the middle; a person can set the count and hinge per opening. */
 
 function wardrobe(change: Partial<EditorState>) {
-  const state = createEditorState();
+  const state = createEditorState(platform);
   Object.assign(state, { n: 1, wt: [1, 1, 1, 1, 1, 1], dividers: [], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   return state;
 }

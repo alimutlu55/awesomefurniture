@@ -19,11 +19,14 @@ import { furnishingPoint, steadyGap } from '../../src/domain/studio/furnishings/
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** A 400 × 350 cm room; its back wall w1 runs along x with the room in front of it. */
 const room = () => rectangleStudio(400, 350);
 function editor(studio: Studio = room()) {
-  const model = createEditorModel({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
+  const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
   const history: string[] = [], messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
   return { model, commands, history, messages, studio: () => model.scene.studio!, item: (id: string) => model.scene.studio!.furnishings!.find(f => f.id === id)! };
@@ -76,7 +79,7 @@ test('every loose furnishing stops at the wall swept by a move that ends on the 
 test('the furnishing sweep stops at other furniture and keeps rugs able to move underneath', () => {
   const base = addFurnishing(room(), 'bedside', { x: -116, z: 175, angle: 0 })!;
   const studio = addFurnishing(base, 'rug', { x: -116, z: 175, angle: 0 })!;
-  const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 175, angle: 0, state: { ...createEditorState(), w: 70 } };
+  const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 175, angle: 0, state: { ...createEditorState(platform), w: 70 } };
   const scene = roomOf(studio, [cabinet]), [table, rug] = studio.furnishings!;
   const destination = { x: 116, z: 175, angle: 0 }, tableMove = furnishingPiece(table!).move(scene, destination, { free: true });
   assert.ok(Math.abs(tableMove.value!.x + cabinet.state.w / 2 + table!.width / 2) < .3);
@@ -88,7 +91,7 @@ test('wardrobes stop at a bed, and a bed is refused where a wardrobe stands', ()
   const e = editor(), bed = e.item(e.commands.addStudioFurnishing('bed', 'w1')!);
   const solids = createCabinetGeometry(() => [], () => studioObstacles(e.studio()));
   assert.ok(solids.cabinetCollides({ x: bed.x, z: bed.z, y: 0, angle: 0, state: { w: 100, d: 60, h: 220 } }));
-  const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), w: 100, d: 60, h: 220 } };
+  const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 100, d: 60, h: 220 } };
   e.model.scene.wardrobes.push(cabinet);
   e.model.scene.activeWardrobe = cabinet.id;
   assert.match(e.commands.shapeEditProblem(regularShape(100, 220), { w: 100, x: bed.x, z: bed.z }) ?? '', /run into the bed/);
@@ -180,7 +183,7 @@ test('furnishings follow the rules every piece shares: no doorways, turned out o
 });
 
 test('successful room piece adds and copies each count once, including when a placement search rejects candidates', () => {
-  const model = createEditorModel({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio: rectangleStudio(600, 450) });
+  const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio: rectangleStudio(600, 450) });
   const events: unknown[] = [];
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { checkpoint: () => { checkpoints++; }, track: (event, props) => events.push({ event, ...props }) });

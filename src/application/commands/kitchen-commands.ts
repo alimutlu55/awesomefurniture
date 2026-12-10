@@ -1,4 +1,5 @@
 import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { parameter } from '../../domain/construction/parameters';
 import { expandedEndPanels } from '../../domain/kitchen/explicit-panel-fit';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
@@ -30,13 +31,15 @@ interface KitchenCommandOptions {
   placeAlone: (cabinet: EditorCabinet, placement?: Omit<KitchenPlacement, 'beside'>) => EditorCabinet | null;
   /** The card a key adds: a platform preset, or a business's own unit type it offers (B73). Default: the platform's presets. */
   presetOf?: (key: string) => CabinetPreset | undefined;
+  /** The business's catalog: a new unit is stamped with it (B78). */
+  catalog: CatalogPort;
 }
 
 /**
  * Kitchen units go together: a new unit stands beside the selected one (or the last one added), a wall unit
  * hangs over a base unit, and duplicates line up along the run. Each add is one undo step.
  */
-export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, placeAlone, presetOf = kitchenPreset }: KitchenCommandOptions) {
+export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, placeAlone, presetOf = kitchenPreset, catalog }: KitchenCommandOptions) {
   const collision = createCabinetGeometry(() => getScene().wardrobes, () => studioObstacles(getScene().studio));
   const active = () => getScene().wardrobes.find(w => w.id === getScene().activeWardrobe);
   const maxTop = () => Math.max(
@@ -100,8 +103,8 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     addKitchenUnit(presetKey: string, placement: KitchenPlacement = {}): EditorCabinet | null {
       const preset = presetOf(presetKey);
       if (!preset) return null;
-      // How high it hangs and its preset's own size (an own unit type's, B73), under the active catalog (catalog/starting-values.ts).
-      const scene = getScene(), id = scene.nextWardrobeId, start = kitchenUnitStart(preset);
+      // How high it hangs and its preset's own size (an own unit type's, B73), under the business's catalog (catalog/starting-values.ts).
+      const scene = getScene(), id = scene.nextWardrobeId, start = kitchenUnitStart(preset, catalog.stamp);
       // A business's own unit type is its base unit with the type saved beside it, and is named by it.
       const typed = isOwnUnitPreset(preset) ? { unitType: preset.unitType } : {};
       const name = isOwnUnitPreset(preset) ? named({ unit: preset.unit, ...typed }, id) : preset.name + ' ' + id;
@@ -112,7 +115,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         // A kitchen carcass sizes its own panels (its saved endPanelDefaultThickness, else its board). Beside a unit that
         // has no such value (a filler, sink, hob or shelf) the pane is as thick as a standalone one: stamped.
         const width = parameter('endPanelDefaultThickness').appliesTo(anchor.state) ? undefined
-          : stampNewPiece(createKitchenDesign(preset.unit, preset.key), undefined, start.own).design.w;
+          : stampNewPiece(createKitchenDesign(preset.unit, preset.key), catalog.stamp, start.own).design.w;
         for (const side of [1, -1] as const) {
           const design = endPanelDesign(anchor.state, side, width);
           const state = { ...design, ...typed, sel: 0, item: -1, divider: -1, space: null, open: false };
@@ -124,7 +127,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const raw = createKitchenDesign(preset.unit, preset.key);
       const installation = installationKind(raw);
       // A preset's own size wins over its unit's starting size.
-      const design = stampNewPiece(raw, undefined, start.own).design;
+      const design = stampNewPiece(raw, catalog.stamp, start.own).design;
       const selection = { sel: 0, item: -1, divider: -1, space: null, open: false };
       const fresh: EditorCabinet = { ...pose, state: { ...design, ...typed, ...selection } };
       const addNear = (source: EditorCabinet) => {

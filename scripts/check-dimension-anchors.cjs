@@ -13,12 +13,12 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    await page.goto(base + '/dimension-anchor-fixture');
    await page.evaluate(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
     const THREE = await import(url), projection = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
-    window.dimensionFixture = { THREE, createWardrobeGeometry, createKitchenDesign, createEditorState, mountEditor, pose: null };
+    window.dimensionFixture = { THREE, createWardrobeGeometry, createKitchenDesign, createEditorState, platform, mountEditor, pose: null };
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () {
      if (this.fov !== 35) return projection.call(this);
      const f = window.dimensionFixture;
@@ -42,7 +42,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
     await page.evaluate(kind => {
      const f = window.dimensionFixture;
      f.editor?.dispose(); f.pose = null;
-     const state = { ...f.createEditorState(), w: 160, n: 1, secs: [[{ k: 'shelf', h: 35, x: 0, y: 0, w: 90 }]] };
+     const state = { ...f.createEditorState(f.platform), w: 160, n: 1, secs: [[{ k: 'shelf', h: 35, x: 0, y: 0, w: 90 }]] };
      if (kind === 'kitchen' || kind === 'fixture') Object.assign(state, f.createKitchenDesign(kind === 'fixture' ? 'shelf' : 'base', kind === 'fixture' ? 'shelf' : 'drawers'));
      state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: state.w - 3.6, y: 100 }];
      if (kind === 'slope') state.shape = { template: 'custom', top: [{ x: 0, y: 230 }, { x: 160, y: 170 }] };

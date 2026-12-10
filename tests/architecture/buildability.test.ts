@@ -28,6 +28,9 @@ import { inspect } from '../../src/domain/engine/inspect';
 import type { Board } from '../../src/domain/drawings/cabinet-boards';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /**
  * Buildability, proved on real pieces. `verifyPiece` is the same check the engine runs on every design in the editor;
@@ -42,7 +45,7 @@ const say = (mp: MakePiece) => verifyPiece(mp).map(d => d.kind + ': ' + d.what);
 /** Auto design's proposals for a wardrobe of this size and shape, applied as the editor applies them. */
 function proposals(w: number, h: number, d: number, template: 'regular' | 'sloped' | 'stepped', doors: 'none' | 'hinged'): EditorDesign[] {
   const blank = () => {
-    const s = createEditorState();
+    const s = createEditorState(platform);
     Object.assign(s, { w, h, d, doors });
     if (template !== 'regular') { const start = createFromTemplate(template, { w, h, maxN: 6 }); Object.assign(s, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) }); }
     return s;

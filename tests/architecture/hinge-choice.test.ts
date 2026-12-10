@@ -11,6 +11,9 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { hinge, TIGHT_SIDE } from '../../src/domain/wardrobe/hinges';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** The hinge chosen for each leaf by where it is (P1-07): zero-protrusion over pull-outs, 155° beside a wall or another
  * piece, else 110°; a leaf's own setting wins. */
@@ -19,7 +22,7 @@ const alone = (design: EditorState): DrawingInput => ({ pieces: [{ id: 1, name: 
 const hinges = (input: DrawingInput) => hardwareList(placePieces(input)).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!)).map(r => [r[0], Number(r[2])]);
 const bought = (input: DrawingInput) => makePiece(input, input.pieces[0]!.id)!.buy.filter(b => b.kind === 'hinge').map(b => [b.size, b.qty]);
 function wardrobe(change: Partial<EditorState> = {}) {
-  const s = createEditorState();
+  const s = createEditorState(platformPort);
   Object.assign(s, { w: 60, n: 1, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', secs: [[], [], [], [], [], []] }, change);
   return s;
 }

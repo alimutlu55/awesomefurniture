@@ -31,6 +31,8 @@ import { plannerTakes } from '../../src/domain/planner/planner-fittings';
 import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** What Add furniture, the starter links and the first piece of a session offer (B24, furniture-offer.ts). */
 
@@ -168,10 +170,10 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
     '#add-intent': node(), '#padd': node(), '#padd2': node(), '#more-count': node(), '#padd-shapes': shapes, '#launch-wizard': { click() {} },
     '#pop2': { dataset: { addContext: 'kitchen' }, querySelector: (selector: string) => selector === '.mobile-add-browser' ? browser : null, querySelectorAll: () => [] },
   };
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   createAddMenuPresenter({ $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
     geometry: createWardrobeGeometry(() => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
-    offer, startOf: storagePieceSize }).renderAddChoices();
+    offer, startOf: preset => storagePieceSize(preset, platformPort.stamp) }).renderAddChoices();
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
   return { wardrobe: products.innerHTML.includes('data-add-wardrobe'), kitchen: products.innerHTML.includes('data-kitchen-card'),
     shapes: attrs(products.innerHTML, 'data-add-shape'), shapeNames: [...shapes.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]),
@@ -219,16 +221,16 @@ test('starter links: a kind, shape or preset\'s kind the business does not offer
 });
 
 test('the first piece of an empty session: today\'s wardrobe on the platform, a base unit where kitchens come first', () => {
-  const today = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const today = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort) }], activeWardrobe: 1, nextWardrobeId: 2 };
   const platform = furnitureOffer(defaultCatalogPort()).firstKind;
-  assert.deepEqual(createEditorModel(undefined, undefined, platform).scene, createEditorModel(today).scene, 'deep-equal to today\'s scene');
-  assert.deepEqual(createEditorModel().scene, createEditorModel(today).scene, 'the default is unchanged');
+  assert.deepEqual(createEditorModel(platformPort, undefined, undefined, platform).scene, createEditorModel(platformPort, today).scene, 'deep-equal to today\'s scene');
+  assert.deepEqual(createEditorModel(platformPort).scene, createEditorModel(platformPort, today).scene, 'the default is unchanged');
 
-  const kitchen = createEditorModel(undefined, undefined, fixture('kitchen-studio').firstKind).scene;
+  const kitchen = createEditorModel(platformPort, undefined, undefined, fixture('kitchen-studio').firstKind).scene;
   assert.equal(kitchen.wardrobes.length, 1);
   assert.equal(furnitureKind(kitchen.wardrobes[0]!.state), 'kitchen');
   assert.equal(kitchen.wardrobes[0]!.state.unit, 'base');
-  assert.deepEqual(kitchen, createEditorModel(kitchenStartingScene()!).scene, 'the base unit a kitchen starter link makes');
+  assert.deepEqual(kitchen, createEditorModel(platformPort, kitchenStartingScene(platformPort)!).scene, 'the base unit a kitchen starter link makes');
   const link = buildStarterDesign({ kind: 'kitchen' }, 'first', PLATFORM_OFFER);
   assert.deepEqual(projectToScene(link!)!.wardrobes, projectToScene(sceneToProject(link!, kitchen))!.wardrobes,
     'the same unit as buildStarterDesign({ kind: \'kitchen\' })');
@@ -242,7 +244,7 @@ test('saved designs open whatever the business offers: a wardrobe under kitchen-
     const profile = deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8'));
     const result = resolveCatalog(profile, { business, assets: `/businesses/${business}/` });
     assert.ok(result.ok);
-    const scene = projectToScene(deserializeProject(json, knownItems(result.catalog)))!, model = createEditorModel(scene);
+    const scene = projectToScene(deserializeProject(json, knownItems(result.catalog)))!, model = createEditorModel(platformPort, scene);
     assert.equal(model.activeCabinet().state.shape?.template, 'sloped', `${business}: it keeps its sloped top`);
     assert.equal(furnitureKind(model.activeCabinet().state), 'wardrobe');
     // It edits and duplicates as before: the toolbar and the duplicate are its module's, not the offer's.
@@ -257,7 +259,7 @@ test('saved designs open whatever the business offers: a wardrobe under kitchen-
 
 test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps its own chip', () => {
   const chipsOf = (offer: ReturnType<typeof furnitureOffer> | undefined, template?: 'sloped') => {
-    const model = createEditorModel();
+    const model = createEditorModel(platformPort);
     const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
     const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
     const inspector = createShapeInspector({ dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene), picking: {} as never,
@@ -328,7 +330,7 @@ test('a storage piece needs piece-presets to offer it; a kitchen preset its unit
 test('a kitchen starts from the starting preset, a plain unit of the first unit type', () => {
   assert.equal(STARTING_KITCHEN_PRESET.key, 'base');
   assert.equal(STARTING_KITCHEN_PRESET.unit, KITCHEN_UNITS[0].key);
-  const scene = kitchenStartingScene();
+  const scene = kitchenStartingScene(platformPort);
   assert.ok(scene);
   assert.equal(scene.wardrobes.length, 1);
   assert.equal(scene.wardrobes[0]!.state.unit, STARTING_KITCHEN_PRESET.unit);
@@ -336,7 +338,7 @@ test('a kitchen starts from the starting preset, a plain unit of the first unit 
 
 test('Auto design on the platform: the planner configuration has no fittings key, the same with or without the offer', () => {
   const offer = furnitureOffer(defaultCatalogPort());
-  const states = [createEditorState(), Object.assign(createEditorState(), { w: 100 }), { ...createEditorState(), ...createPresetDesign('chest') }];
+  const states = [createEditorState(platformPort), Object.assign(createEditorState(platformPort), { w: 100 }), { ...createEditorState(platformPort), ...createPresetDesign('chest') }];
   for (const state of states) {
     const before = createWardrobeGeometry(() => state as never).plannerConfig();
     const after = createWardrobeGeometry(() => state as never, undefined, { fittings: offer.fittingLimit }).plannerConfig();
@@ -356,7 +358,7 @@ test('plannerTakes: the storage preset\'s fittings and the offered ones; free sp
 
 test('Add item in a kitchen unit keeps to the offered fittings; the Divider stays', () => {
   const offer = offerOf({ collections: { fittings: { retired: ['pan', 'cutlery'] } } });
-  const state = { ...createEditorState(), ...createKitchenDesign('base'), sel: 0, item: -1, space: null } as never;
+  const state = { ...createEditorState(platformPort), ...createKitchenDesign('base'), sel: 0, item: -1, space: null } as never;
   const geometry = createWardrobeGeometry(() => state);
   const all = createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
   const offered = createAddSuggestions(() => state, geometry, offer.offersFitting).addSuggestions().list.map(card => card.k);

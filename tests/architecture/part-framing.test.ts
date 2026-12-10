@@ -4,10 +4,13 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { PANEL as T } from '../fixtures/platform-carcass';
 import { partKey, partWorkBox, PART_CONTEXT_CM, PART_MIN_CM } from '../../src/presentation/editor/part-framing';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** On a phone a chosen part is framed close with its gaps: the box the camera fits. */
 function wardrobe(angle = 0) {
-  const state = { ...createEditorState(), w: 200, h: 230, d: 60, n: 2, doors: 'none', open: true } as ReturnType<typeof createEditorState>;
+  const state = { ...createEditorState(platformPort), w: 200, h: 230, d: 60, n: 2, doors: 'none', open: true } as ReturnType<typeof createEditorState>;
   state.secs = [[], [{ k: 'drawer', h: 20, y: 0 }]] as typeof state.secs;
   const geometry = createWardrobeGeometry(() => state), ws = geometry.widths();
   state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 40 }, { i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 80 },

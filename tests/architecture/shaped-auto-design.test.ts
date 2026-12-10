@@ -8,12 +8,15 @@ import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { WardrobePlanner } from '../../src/domain/planner/wardrobe-planner.js';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Auto design for a shaped wardrobe plans under its top, so the idea a person picks is exactly
  * what they get: same fittings, nothing cut or moved, and the capacity the idea promised. */
 
 function shaped(template: ShapeTemplateId) {
-  const state = createEditorState(), start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6 });
+  const state = createEditorState(platform), start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6 });
   Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
   const geometry = createWardrobeGeometry(() => state), messages: string[] = [];
   return { state, geometry, messages, commands: createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }) };
@@ -45,7 +48,7 @@ for (const template of ['sloped', 'stepped', 'under-stairs', 'alcove'] as const)
 }
 
 test('a rectangular wardrobe plans as before: no shape and no fixed bays in its planner settings', () => {
-  const state = createEditorState(), cfg = createWardrobeGeometry(() => state).plannerConfig() as Record<string, unknown>;
+  const state = createEditorState(platform), cfg = createWardrobeGeometry(() => state).plannerConfig() as Record<string, unknown>;
   assert.equal(cfg.shape, undefined);
   assert.equal(cfg.bayWidths, undefined);
 });

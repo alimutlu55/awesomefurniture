@@ -9,6 +9,9 @@ import { hasTrait } from '../../src/domain/wardrobe/fittings';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, unitKey: KitchenUnitKey, x: number, z = 0, angle = 0, w = 60, preset?: string): EditorCabinet => {
   const design = createKitchenDesign(unitKey, preset === 'sink' ? undefined : preset);
@@ -103,7 +106,7 @@ test('duplicate and pull-to-array preserve the selected cabinet including its ap
 
 test('copies stop at a wall of the room and at other furniture', () => {
   const s: EditorScene = { ...scene(), studio: rectangleStudio(300, 250, 260) };
-  const commands = createSceneCommands(() => s, { initialDesign: createEditorState });
+  const commands = createSceneCommands(() => s, { initialDesign: preset => createEditorState(platform, preset) });
   const first = commands.addKitchenUnit('base')!;
   assert.ok(first, 'a lone unit stands against a free wall');
   const count = commands.arrayKitchenUnit(40, 1) + commands.arrayKitchenUnit(40, -1);
@@ -153,7 +156,7 @@ test('Add furniture puts a cabinet against the wall in view, in front of the vie
   const { standsAgainst } = await import('../../src/domain/studio/studio-placement');
   const { wallFace, wallLine } = await import('../../src/domain/studio/studio');
   const room = rectangleStudio(400, 300, 260), s: EditorScene = { ...scene(), studio: room };
-  const commands = createSceneCommands(() => s, { initialDesign: createEditorState });
+  const commands = createSceneCommands(() => s, { initialDesign: preset => createEditorState(platform, preset) });
   const along = (c: EditorCabinet, id: string) => { const l = wallLine(room, room.walls.find(w => w.id === id)!)!; return (c.x - l.a.x) * l.ux + (c.z - l.a.z) * l.uz; };
   const [first, second] = [room.walls[0]!, room.walls[2]!], face = wallFace(room, first)!;
   const target = face.start + 80;

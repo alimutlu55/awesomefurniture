@@ -18,5 +18,5 @@ const shareLink = (scene: EditorScene, href: string, name?: string) => designLin
 const analytics = createAnalyticsPlatform(new URL(location.href), () => null);
 // The wardrobe designer's Sketch builds with the fittings the site offers (B23). The marketing site is the platform's own
 // page, so its offer is the platform catalog's, as scripts/marketing-site.ts builds it.
-const offer = furnitureOffer(catalogPort(platformCatalog()));
-if (startMarketing({ track: (event, properties) => analytics.track(event, properties), offersFitting: offer.offersFitting })) analytics.track('landing_viewed', { page: cleanPath(location.pathname) ?? '/' });
+const catalog = catalogPort(platformCatalog()), offer = furnitureOffer(catalog);
+if (startMarketing({ track: (event, properties) => analytics.track(event, properties), offersFitting: offer.offersFitting, catalog })) analytics.track('landing_viewed', { page: cleanPath(location.pathname) ?? '/' });

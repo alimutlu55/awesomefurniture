@@ -11,6 +11,9 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** One test per step of the reshape flow, in the order a user takes them:
  * choose a shape, adjust points and panels, add or remove steps, resize,
@@ -20,8 +23,8 @@ const W = 200, H = 230;
 const pts = (top: WardrobeShape['top']): WardrobeShape => ({ template: 'custom', top });
 const coords = (shape: WardrobeShape) => shape.top.map(p => [p.x, p.y]);
 
-function session(state = createEditorState()) {
-  const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
+function session(state = createEditorState(platformPort)) {
+  const model = createEditorModel(platformPort, { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
   const messages: string[] = [];
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
@@ -165,7 +168,7 @@ test('every rule has a plain-language message that says what to do', async () =>
 test('dividers follow the slope like items: tops are cut, heights are limited and set in cm', async () => {
   const { createDesignCommands } = await import('../../src/application/commands/design-commands');
   const { createWardrobeGeometry: geometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   const sloped = createFromTemplate('sloped', { w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
   const messages: string[] = [];
@@ -202,7 +205,7 @@ test('dividers follow the slope like items: tops are cut, heights are limited an
 test('a divider moved under a lower part of the slope takes its top with it', async () => {
   const { createDesignCommands } = await import('../../src/application/commands/design-commands');
   const { createWardrobeGeometry: geometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   const sloped = createFromTemplate('sloped', { w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
   const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
@@ -219,7 +222,7 @@ test('a divider moved under a lower part of the slope takes its top with it', as
 test('a divider adapts to the height: it is cut when the slope drops and grows back to its wanted height', async () => {
   const { createDesignCommands } = await import('../../src/application/commands/design-commands');
   const { createWardrobeGeometry: geometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   const sloped = createFromTemplate('sloped', { w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
   const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
@@ -248,7 +251,7 @@ test('a divider adapts to the height: it is cut when the slope drops and grows b
 
 test('a shelf uses another open space in its section when the selected one is too small', async () => {
   const { createDesignCommands } = await import('../../src/application/commands/design-commands');
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { h: H, n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   // A narrow tall item on the left leaves a thin strip above it, and a wide open area on the right.
   state.secs[0] = [{ k: 'folded', h: 190, w: 25, x: 0, y: 0, ax: 'l' } as never];
@@ -264,7 +267,7 @@ test('a shelf uses another open space in its section when the selected one is to
 
 test('four shelves added in a row stay in the open area they were started in', async () => {
   const { createDesignCommands } = await import('../../src/application/commands/design-commands');
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { h: H, n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   // A narrow tall item on the left leaves a thin strip above it and a wide open area beside it.
   state.secs[0] = [{ k: 'folded', h: 190, w: 25, x: 0, y: 0, ax: 'l' } as never];

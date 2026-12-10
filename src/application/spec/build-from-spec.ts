@@ -23,7 +23,7 @@ import { frontsProblems, offeredIds, savedFronts, type DesignFronts } from '../.
 import { offeredItem } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { knownItems, type CatalogForKnownItems, type KnownItems } from '../../domain/catalog/known-items';
-import { catalogPort, type CatalogForPort } from '../../domain/catalog/catalog-port';
+import { catalogPort, type CatalogForPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
@@ -45,6 +45,8 @@ export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'off
   readonly known: KnownItems;
   /** What the business allows each setting to be (B69): a spec's reveal keeps to it, as the editor's commands do. */
   readonly limits: ParameterLimits;
+  /** The same catalog's port: the build's scene commands and new pieces are made under it (B78). */
+  readonly port: CatalogPort;
 };
 
 const specOffers = new WeakMap<object, SpecOffer>();
@@ -54,7 +56,7 @@ export function specOffer(catalog: CatalogForPort & CatalogForKnownItems): SpecO
   const existing = specOffers.get(catalog);
   if (existing) return existing;
   const port = catalogPort(catalog);
-  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(port), known: knownItems(catalog), limits: port.limits });
+  const offer: SpecOffer = Object.freeze({ ...furnitureOffer(port), known: knownItems(catalog), limits: port.limits, port });
   specOffers.set(catalog, offer);
   return offer;
 }
@@ -117,9 +119,9 @@ export function buildFromSpec(
   // The wardrobes, one by one, each against its wall or beside the others, inside the sizes a new one may take: the
   // platform's, narrowed by the size limits it is stamped with (B15).
   const { width, height, depth } = WARDROBE_SPEC_DIMENSIONS;
-  const narrowed = narrowSizes(createEditorState(), { w: width, h: height, d: depth });
+  const narrowed = narrowSizes(createEditorState(offer.port), { w: width, h: height, d: depth });
   const dimensions = { width: narrowed.w, height: narrowed.h, depth: narrowed.d };
-  const wardrobeModule = furnitureModule(createEditorState());
+  const wardrobeModule = furnitureModule(createEditorState(offer.port));
   spec.wardrobes?.forEach((w, k) => {
     const path = `wardrobes[${k}]`;
     // What the business offers: wardrobes and the shape asked for (B23).

@@ -17,6 +17,9 @@ import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B53 in the public app: storage pieces (`PIECE_PRESETS`) made through the one creation path. */
 
@@ -91,7 +94,7 @@ test('storage pieces · a size kind each, generated from PIECE_PRESETS after the
 });
 
 test('storage pieces · fallbacks: the preset\'s size, and the wardrobe\'s range from as low as the piece is made', () => {
-  const chest = createEditorState('chest'), tv = createEditorState('tv-unit');
+  const chest = createEditorState(platformPort, 'chest'), tv = createEditorState(platformPort, 'tv-unit');
   assert.equal(param(chest, 'chestPieceDefaultWidth'), 800);
   assert.equal(param(tv, 'tvUnitPieceDefaultHeight'), 500);
   assert.equal(param(tv, 'tvUnitPieceMinHeight'), 500);
@@ -100,7 +103,7 @@ test('storage pieces · fallbacks: the preset\'s size, and the wardrobe\'s range
 });
 
 test('storage pieces · the kinds keep to themselves', () => {
-  const wardrobe = createEditorState(), chest = createEditorState('chest'), sideboard = createEditorState('sideboard');
+  const wardrobe = createEditorState(platformPort), chest = createEditorState(platformPort, 'chest'), sideboard = createEditorState(platformPort, 'sideboard');
   const applies = (key: ParameterKey, design: EditorDesign) => PARAMETERS.find(entry => entry.key === key)!.appliesTo(design);
   assert.equal(applies('wardrobeDefaultWidth', chest), false);
   assert.equal(applies('wardrobeMaxWidth', chest), false);
@@ -127,7 +130,7 @@ test('storage pieces · a TV unit may be resized back down to 50 cm, the others 
 });
 
 test('storage pieces · a wardrobe is unchanged', () => {
-  const wardrobe = createEditorState();
+  const wardrobe = createEditorState(platformPort);
   assert.equal(wardrobe.h, 230);
   assert.equal(sizeKindOf(wardrobe)?.key, 'wardrobe');
   assert.deepEqual(sizes(wardrobe), { w: [20, 600], h: [180, 300], d: [15, 90] });

@@ -8,17 +8,20 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { constructionOf } from '../../src/domain/make/make-construction';
 import { alone } from './rule-fixtures';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** B49: a drawer's own front behind the doors has one thickness in the drawings, Make and the 3D view
  * (front-values.ts innerFrontThickness), and is never cut from glass. The joinery row is in stamp-joinery.test.ts. */
 
 test('inner fronts · the public wardrobe: 1.8 everywhere, at z 57.9–59.7 as before', () => {
-  const state = drawersBehindDoors(createEditorState());
+  const state = drawersBehindDoors(createEditorState(platform));
   assert.deepEqual(innerFrontThicknesses(state), { drawings: [1.8, 1.8, 1.8], make: [1.8, 1.8, 1.8], view: [1.8, 1.8, 1.8], z: [57.9, 59.7] });
 });
 
 test('inner fronts · glass doors over a glass front material on a stock-backed carcass: 1.8, not 0.6 glass', () => {
-  const state = drawersBehindDoors(createEditorState());
+  const state = drawersBehindDoors(createEditorState(platform));
   state.construction = { joints: 'confirmat', back: 'nailed', stockBacked: ['carcass'] };
   state.doors = 'glass';
   state.materials = { ...state.materials!, frontDecorId: glassDecors[0]!.id };
@@ -28,7 +31,7 @@ test('inner fronts · glass doors over a glass front material on a stock-backed 
 
 test('inner fronts · the piece\'s fit moves the cut fronts: gap behind the carcass front, reveal between them, side gaps', () => {
   const fronts = (over: object) => {
-    const state = drawersBehindDoors(createEditorState());
+    const state = drawersBehindDoors(createEditorState(platform));
     state.construction = { ...constructionOf(state), ...over };
     const placed = placePieces(alone(state));
     return pieceBoards(placed[0]!, placed).filter(b => b.name === 'Drawer front').sort((a, b) => a.y0 - b.y0);

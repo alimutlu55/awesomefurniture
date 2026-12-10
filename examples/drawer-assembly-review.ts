@@ -2,10 +2,14 @@ import { mountEditor } from '../src/presentation/editor/mount-editor';
 import { createEditorState } from '../src/application/projects/editor-state';
 import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design';
 import { defaultMaterials } from '../src/domain/materials/configured-materials';
+import { catalogPort } from '../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../src/domain/catalog/platform-catalog';
+
+const platform = catalogPort(platformCatalog());
 
 const kitchen = new URLSearchParams(location.search).get('cabinet') === 'kitchen-drawers';
-const state = kitchen ? { ...createEditorState(), ...createKitchenDesign('base', 'drawers'), fin: 'Oak' as const, materials: defaultMaterials('Oak') }
-  : { ...createEditorState(), w: 80, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const,
+const state = kitchen ? { ...createEditorState(platform), ...createKitchenDesign('base', 'drawers'), fin: 'Oak' as const, materials: defaultMaterials('Oak') }
+  : { ...createEditorState(platform), w: 80, h: 220, d: 60, n: 1, wt: [1], doors: 'none' as const,
     secs: [[{ k: 'drawer' as const, h: 30 }, { k: 'drawer' as const, h: 30 }, { k: 'drawer' as const, h: 30 }, { k: 'shelf' as const, h: 70 }]] };
 
 /** Isolated mobile QA fixture. No cloud session, account, persistence or changes to the user's design. */

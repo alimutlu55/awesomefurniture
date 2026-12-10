@@ -23,6 +23,9 @@ import { deserializeProject, parseProject, serializeProject } from '../../src/in
 import { cuttingTab } from '../../src/presentation/make/make-panel-tabs';
 import { editorState } from '../fixtures/parameter-designs';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /**
  * B16 with a workshop that buys 3050 × 1300 sheets and cuts with a 3.2 mm blade: new wardrobes are stamped with its sheet,
@@ -37,7 +40,7 @@ installCatalog({ business: 'sheet-shop', profile: PROFILE });
 
 const BUSINESS_SHEET = { length: 3050, width: 1300, kerf: 3.2, trim: 10 };
 const stamped = (): EditorDesign => {
-  const { design, skipped } = stampNewPiece(createInitialDesign());
+  const { design, skipped } = stampNewPiece(createInitialDesign(), installedPort().stamp);
   assert.deepEqual(skipped, []);
   return design;
 };

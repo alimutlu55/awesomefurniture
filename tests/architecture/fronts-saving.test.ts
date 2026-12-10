@@ -17,6 +17,9 @@ import { resolveFronts, type DesignFronts } from '../../src/domain/wardrobe/fron
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** Fronts (style, overlay, reveal, per-opening settings) save, load and travel in specs; defaults are never written,
  * and every design saved before fronts existed opens and saves to the same bytes. */
@@ -29,14 +32,14 @@ const reopen = (json: string) => projectToScene(deserializeProject(json, platfor
 /** Designs as the editor makes them: every wardrobe shape, planned by Auto design, and every kitchen preset. */
 function fixtures(): EditorState[] {
   const wardrobes = SHAPE_TEMPLATES.map(t => {
-    const state = createEditorState(), start = createFromTemplate(t.id, { w: state.w, h: state.h, maxN: 6 });
+    const state = createEditorState(platformPort), start = createFromTemplate(t.id, { w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
     const best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
     if (best) createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(best as never);
     return state;
   });
-  const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(), createKitchenDesign(p.unit as never, p.key)) as EditorState);
-  return [createEditorState(), ...wardrobes, ...kitchens];
+  const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(p.unit as never, p.key)) as EditorState);
+  return [createEditorState(platformPort), ...wardrobes, ...kitchens];
 }
 
 test('fronts · every fixture project opens and saves to the same bytes', () => {
@@ -48,7 +51,7 @@ test('fronts · every fixture project opens and saves to the same bytes', () => 
 });
 
 test('fronts · style, overlay, reveal and per-opening settings round-trip', () => {
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { n: 2, wt: [100, 100, 100, 100, 100, 100] });
   const fronts: DesignFronts = { style: 'shaker', overlay: 'inset', reveal: 3, leaves: { '0.0': { leaves: 2 }, '1.0.1': { hinge: 'left' } } };
   state.fronts = fronts;
@@ -58,17 +61,17 @@ test('fronts · style, overlay, reveal and per-opening settings round-trip', () 
 });
 
 test('fronts · defaults are never written', () => {
-  const plain = createEditorState(), explicit = createEditorState();
+  const plain = createEditorState(platformPort), explicit = createEditorState(platformPort);
   explicit.fronts = { style: 'slab', overlay: 'full', reveal: 2, leaves: { '0.0': {} } };
   assert.equal(save(scene(explicit)), save(scene(plain)));
-  const shaker = createEditorState();
+  const shaker = createEditorState(platformPort);
   shaker.fronts = { style: 'shaker', overlay: 'full', reveal: 2 };
   assert.deepEqual(JSON.parse(save(scene(shaker))).wardrobes[0].fronts, { style: 'shaker' }, 'only what differs from the default');
 });
 
 test('fronts · unknown values are refused with a clear error', () => {
   const bad = (fronts: unknown) => {
-    const project = JSON.parse(save(scene(createEditorState())));
+    const project = JSON.parse(save(scene(createEditorState(platformPort))));
     project.wardrobes[0].fronts = fronts;
     try { deserializeProject(JSON.stringify(project), platformKnownItems()); } catch (e) { return (e as { issues: { message: string }[] }).issues.map(i => i.message).join('\n'); }
     return 'accepted';
@@ -86,10 +89,10 @@ test('fronts · unknown values are refused with a clear error', () => {
 });
 
 test('fronts · a design saved before styles keeps the style its materials name', () => {
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   state.materials = { ...state.materials!, frontProfile: 'micro_shaker' };
   assert.equal(resolveFronts(state).style, 'shaker');
-  assert.deepEqual(resolveFronts(createEditorState()), { style: 'slab', overlay: 'full', reveal: 2, leaves: {}, openByDefault: false });
+  assert.deepEqual(resolveFronts(createEditorState(platformPort)), { style: 'slab', overlay: 'full', reveal: 2, leaves: {}, openByDefault: false });
 });
 
 test('fronts · a spec accepts, validates and builds them', () => {

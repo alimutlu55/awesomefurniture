@@ -5,6 +5,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B77 with a listed limit (own file: it installs a catalog for the whole process): fronts 1.8 or 2.5 cm, with own front
  * materials in 18, 22 and 25 mm. Choosing the 22 mm one is refused; the 25 mm one is taken. */
@@ -30,7 +31,7 @@ installCatalog({ business: 'listed', profile: profile as never });
 const catalog = catalogPort(activeCatalog());
 
 test('material limits · list: fronts 1.8 or 2.5 cm refuse a 22 mm front material and take a 25 mm one', () => {
-  const state = { ...createEditorState(), doors: 'hinged' } as EditorState, said: string[] = [];
+  const state = { ...createEditorState(installedPort()), doors: 'hinged' } as EditorState, said: string[] = [];
   const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('front'));
   assert.equal(commands.setDecor('fronts', 'b:listed:oak-22'), false);

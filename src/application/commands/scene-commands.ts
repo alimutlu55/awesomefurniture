@@ -37,10 +37,12 @@ interface SceneCommandOptions {
     /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds); the platform's when not given. */
     catalog?: CatalogPort;
 }
-export function createSceneCommands(getScene: () => EditorScene, { initialDesign = createEditorState, checkpoint = () => { }, discardCheckpoint = () => { }, report = () => { },
+export function createSceneCommands(getScene: () => EditorScene, { initialDesign: given, checkpoint = () => { }, discardCheckpoint = () => { }, report = () => { },
     track = noopAnalytics.track, catalog = defaultCatalogPort() }: SceneCommandOptions = {}) {
+    /** A new piece under the given catalog, stamped by it (B78). */
+    const initialDesign = given ?? ((preset?: string) => createEditorState(catalog, preset));
     let spare: EditorCabinet | null = null;
-    const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet();
+    const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(catalog);
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)
         throw new Error('Active wardrobe is missing.'); return cabinet; };
     const collision = createCabinetGeometry(() => getScene().wardrobes, () => studioObstacles(getScene().studio));
@@ -60,7 +62,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
     const offer = furnitureOffer(catalog);
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
-    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf });
+    const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf, catalog });
     /** Adds a unit of a kitchen preset the business offers (B23); one it does not offer is refused, with a message. */
     const addKitchenUnit: typeof kitchen.addKitchenUnit = (presetKey, placement) => {
         const preset = presetOf(presetKey);
@@ -195,7 +197,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
             return true;
         },
         resetCabinet() {
-            const cabinet = active(), state = resetCabinetState(cabinet.state, initialDesign);
+            const cabinet = active(), state = resetCabinetState(cabinet.state, initialDesign, catalog);
             if ('refused' in state) { report(state.refused); return false; }
             if (collision.cabinetCollides({ ...cabinet, state })) {
                 report('Move this ' + furnitureModule(cabinet.state).noun + ' before resetting it.');

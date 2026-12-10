@@ -13,13 +13,13 @@ try {
     await page.goto(base + '/no-cascade-fixture');
     const before = await page.evaluate(async () => {
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-      const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
       setLengthUnit('mm');
       const unit = (id, x, z, angle, preset) => ({ id, name: preset, x, y: 0, z, angle,
-        state: { ...createEditorState(), ...createKitchenDesign('base', preset) } });
+        state: { ...createEditorState(platform), ...createKitchenDesign('base', preset) } });
       const blind = unit(1, 0, 0, 0, 'corner'); blind.state.w = 102;
       const scene = { wardrobes: [blind, unit(2, 22, 49.8, 270, 'cargo'), unit(3, 22, 94.8, 270, 'base')], activeWardrobe: 2, nextWardrobeId: 4 };
       window.noCascadeEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });

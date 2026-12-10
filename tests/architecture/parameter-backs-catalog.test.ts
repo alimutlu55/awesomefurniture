@@ -19,6 +19,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B12 with a business profile installed: joinery's oak, with an 8 mm back, 10 mm partition setback and 20 mm fitting
  * setback for its new pieces (own file: it installs a catalog for the whole process). */
@@ -46,7 +47,7 @@ const withDrawers = (design: EditorDesign): EditorDesign =>
   ({ ...design, w: 160, h: 220, n: 2, secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }], [{ k: 'shelf', h: 40 }], [], [], [], []] } as EditorDesign);
 
 test('backs catalog · a new wardrobe takes joinery’s 8 mm oak back and its setbacks', () => {
-  const { design, skipped } = stampNewPiece(withDrawers(createInitialDesign()));
+  const { design, skipped } = stampNewPiece(withDrawers(createInitialDesign()), installedPort().stamp);
   assert.deepEqual(skipped, []);
   assert.equal(design.materials?.backingDecorId, BACKING_8);
   assert.equal(design.construction?.backThicknessMm, 8);
@@ -72,7 +73,7 @@ test('backs catalog · a new wardrobe takes joinery’s 8 mm oak back and its se
 });
 
 test('backs catalog · a kitchen unit keeps its own setback for shelves', () => {
-  const { design, skipped } = stampNewPiece(createKitchenDesign('base'));
+  const { design, skipped } = stampNewPiece(createKitchenDesign('base'), installedPort().stamp);
   // Joinery's kitchen carcass (egger-u708-st9) has no 8 mm backing: the unit keeps its 6 mm back.
   assert.deepEqual(skipped.filter(s => s.key === 'backThickness').map(s => s.reason), ['missing-stock']);
   assert.equal(pieceConstruction(design).backThickness, 6);
@@ -82,8 +83,8 @@ test('backs catalog · a kitchen unit keeps its own setback for shelves', () => 
 });
 
 test('backs catalog · choosing an 8 mm backing on a 6 mm stock-backed piece makes the back 8 mm, in one undo step', () => {
-  const stamped = stampNewPiece(createInitialDesign()).design;
-  const state = { ...createEditorState(), ...stamped,
+  const stamped = stampNewPiece(createInitialDesign(), installedPort().stamp).design;
+  const state = { ...createEditorState(installedPort()), ...stamped,
     materials: { ...stamped.materials!, backingDecorId: 'egger-h3170-st12-backing-6' },
     construction: { ...stamped.construction!, backThicknessMm: 6 } };
   let steps = 0, reported = '';

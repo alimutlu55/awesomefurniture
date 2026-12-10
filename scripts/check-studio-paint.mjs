@@ -13,10 +13,13 @@ await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" conte
 <body style="margin:0"><main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
 import { mountEditor } from '/src/presentation/editor/mount-editor.ts';
 import { createEditorModel } from '/src/application/projects/editor-model.ts';
+import { catalogPort } from '/src/domain/catalog/catalog-port.ts';
+import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
+const platform = catalogPort(platformCatalog());
 import { createStudio } from '/src/domain/studio/studio-templates.ts';
 import { createCabinetGeometry } from '/src/domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '/src/domain/studio/studio-obstacles.ts';
-const model = createEditorModel(); model.scene.studio = createStudio('bedroom');
+const model = createEditorModel(platform); model.scene.studio = createStudio('bedroom');
 window.hasOverlap = createCabinetGeometry(() => [], () => studioObstacles(model.scene.studio)).cabinetCollides(model.activeCabinet());
 window.fixtureEditor = mountEditor({root:document.querySelector('#fixture'),initialScene:model.scene});
 </script></body></html>`);

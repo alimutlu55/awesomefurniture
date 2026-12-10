@@ -17,7 +17,7 @@ try {
     await page.goto(base + '/corner-width-fixture');
     await page.evaluate(async () => {
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-      const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
@@ -31,11 +31,11 @@ try {
         return lookAt.call(this, 0, 45, 25);
       };
       setLengthUnit('mm');
-      const state = { ...createEditorState(), ...createKitchenDesign('base'), w: 117.9 };
+      const state = { ...createEditorState(platform), ...createKitchenDesign('base'), w: 117.9 };
       const scene = { wardrobes: [
         { id: 1, name: 'Corner cabinet', x: 0, z: 0, y: 0, angle: 0, state },
         // A real installation joint: the side starts 25 mm beyond the selected carcass front.
-        { id: 2, name: 'Return', x: 29.95, z: 61.5, y: 0, angle: 270, state: { ...createEditorState(), ...createKitchenDesign('base', 'drawers') } },
+        { id: 2, name: 'Return', x: 29.95, z: 61.5, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'drawers') } },
       ], activeWardrobe: 1, nextWardrobeId: 3 };
       const editor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
       const render = (active = 1) => {

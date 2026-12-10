@@ -12,6 +12,9 @@ import { MemoryProjectRepository } from '../../src/infrastructure/persistence/me
 import { createProject } from '../../src/domain/project/project';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 const guest: Identity = { id: 'a0000000-0000-4000-8000-000000000001', anonymous: true, email: null };
 const account: Identity = { id: 'a0000000-0000-4000-8000-000000000002', anonymous: false, email: 'person@example.test' };
@@ -229,7 +232,7 @@ test('saving before sign-out says whether the design reached the account; a fail
   let offline = false;
   const repository = { list: memory.list.bind(memory), load: memory.load.bind(memory), delete: memory.delete.bind(memory),
     save: (...args: Parameters<typeof memory.save>) => offline ? Promise.reject(new Error('network down')) : memory.save(...args) };
-  const storage = memoryStorage(), model = createEditorModel();
+  const storage = memoryStorage(), model = createEditorModel(platformPort);
   const editor = { snapshot: model.snapshot, scene: () => model.scene, notify: () => undefined };
   const connection = connectSessions({ repository, drafts: createBrowserDrafts(storage, account.id, platformKnownItems()), client: null,
     draft: { document: createProject('d1', 'One'), expectedRevision: null }, saved: false } as never, editor as never);

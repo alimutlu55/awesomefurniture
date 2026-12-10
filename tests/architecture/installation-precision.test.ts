@@ -22,6 +22,9 @@ import { ventilationGrille } from '../../src/domain/kitchen/ventilation';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import type { Dimensions, Item } from '../../src/domain/drawings/drawing';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const reference = () => installationDrawingFixture() as EditorScene;
 const sizes = (scene: EditorScene) => cornerCabinetWidths(scene.wardrobes[0]!, scene.wardrobes)
@@ -183,8 +186,8 @@ test('cabinets slide tangentially along contact faces without friction or gettin
 });
 
 test('cover and filler units allow explicit panel sizing when space is available', () => {
-  const base = { id: 30, name: 'Wall cabinet 30', x: -115.9, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(), ...createKitchenDesign('upper'), w: 60, h: 117.4, d: 35 } };
-  const cover = { id: 52, name: 'Corner cover 52', x: -155.4, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(), ...createKitchenDesign('upper'), ...createKitchenCover(createKitchenDesign('upper'), 18), w: 18, h: 117.4, d: 35 } };
+  const base = { id: 30, name: 'Wall cabinet 30', x: -115.9, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...createKitchenDesign('upper'), w: 60, h: 117.4, d: 35 } };
+  const cover = { id: 52, name: 'Corner cover 52', x: -155.4, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...createKitchenDesign('upper'), ...createKitchenCover(createKitchenDesign('upper'), 18), w: 18, h: 117.4, d: 35 } };
   const scene: EditorScene = { wardrobes: [base, cover], activeWardrobe: 52, nextWardrobeId: 100 };
   const cmds = createSceneCommands(() => scene);
 

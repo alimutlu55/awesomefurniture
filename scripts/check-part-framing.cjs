@@ -17,13 +17,13 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    await page.goto(base + '/part-fixture');
    await page.evaluate(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
     const THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     let camera;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); camera = this; };
-    const state = { ...createEditorState(), w: 200, h: 230, n: 2, doors: 'none', open: true };
+    const state = { ...createEditorState(platform), w: 200, h: 230, n: 2, doors: 'none', open: true };
     state.secs = [[], [{ k: 'drawer', h: 20, y: 0 }]];
     const ws = createWardrobeGeometry(() => state).widths();
     state.dividers = [40, 80, 120].map(y => ({ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0], y }));

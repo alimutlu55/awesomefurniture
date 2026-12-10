@@ -27,10 +27,13 @@ import { inspect } from '../../src/domain/engine/inspect';
 import { PURPOSES } from '../../src/domain/wardrobe/purposes';
 import { POSSESSIONS } from '../../src/domain/wardrobe/possessions';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** A planned wardrobe as Auto design leaves it (as the golden tests make it), regular or shaped. */
 function planned(template?: 'sloped' | 'stepped'): EditorDesign {
-  const state = createEditorState();
+  const state = createEditorState(platform);
   if (template) {
     const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });

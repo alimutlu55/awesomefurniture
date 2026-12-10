@@ -19,6 +19,7 @@ import { boardEurM2 } from '../../src/domain/engine/catalog/price-list';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createDecorMaterial } from '../../src/presentation/viewport/cabinet-materials';
 import { alone } from './rule-fixtures';
+const installedPort = () => catalogPort(activeCatalog());
 
 const ASSETS = 'https://assets.example/joinery/';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
@@ -72,7 +73,7 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
 
   // Own oak on a wardrobe: withOwnBoardFinish accepts it, cutLayout preserves vertical grain (no rotation),
   // technical drawings print its code, and the engine gives it the plywood substrate.
-  let state = createEditorState();
+  let state = createEditorState(installedPort());
   state.doors = 'hinged';
   state = withOwnBoardFinish(state, 'carcass', oakId)!;
   state = withOwnBoardFinish(state, 'fronts', oakId)!;

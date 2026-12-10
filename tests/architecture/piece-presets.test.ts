@@ -21,6 +21,9 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts empty and offers compatible fittings and plans`, () => {
   const scene = startingScene(), undo: number[] = [];
@@ -85,6 +88,6 @@ test('piece presets · a design whose preset nothing knows opens and resets with
   assert.deepEqual({ w: state.w, h: state.h, d: state.d }, { w: 96, h: 88, d: 44 });
   assert.equal(furnitureModule(state).key, 'wardrobe');
   assert.equal(state.product, undefined);
-  assert.deepEqual(createEditorState('no-such-piece' as PiecePresetId), createEditorState(), 'a new piece of it is a plain wardrobe');
+  assert.deepEqual(createEditorState(platformPort, 'no-such-piece' as PiecePresetId), createEditorState(platformPort), 'a new piece of it is a plain wardrobe');
   assert.equal(createPresetDesign('no-such-piece' as PiecePresetId), undefined);
 });

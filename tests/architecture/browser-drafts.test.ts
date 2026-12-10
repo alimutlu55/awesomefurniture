@@ -8,6 +8,9 @@ import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { addCeiling } from '../../src/domain/studio/studio-ceiling';
 import { parseProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 function storage(): Storage {
   const data = new Map<string, string>();
@@ -48,7 +51,7 @@ test('storage failures surface synchronously so leaving the page can warn instea
 });
 
 test('saving a scene after removing its room does not resurrect the previous room', () => {
-  const scene = createEditorModel().scene;
+  const scene = createEditorModel(platform).scene;
   const previous = { ...createProject('session', 'Room removal'), studio: rectangleStudio(400, 400) };
   const document = sceneToProject(previous, scene);
   assert.equal(document.studio, undefined); assert.ok(document.wardrobes.length);

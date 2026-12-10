@@ -1,4 +1,5 @@
 import { stampNewPiece } from '../../domain/catalog/stamp';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import type { EditorCabinet } from '../projects/editor-scene';
@@ -14,9 +15,9 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 
 /** A new piece a sketch makes is built on: a new piece of its storage preset as Add furniture makes one (B75), else the
  * plain stamped wardrobe. */
-export function newSketchPiece(preset?: string): EditorDesign {
-  if (preset !== undefined) return createEditorState(preset);
-  return stampNewPiece(createInitialDesign()).design;
+export function newSketchPiece(catalog: CatalogPort, preset?: string): EditorDesign {
+  if (preset !== undefined) return createEditorState(catalog, preset);
+  return stampNewPiece(createInitialDesign(), catalog.stamp).design;
 }
 
 export interface SketchCheck { readonly design: EditorDesign; readonly problems: readonly SketchProblem[] }
@@ -26,9 +27,11 @@ export interface SketchCheck { readonly design: EditorDesign; readonly problems:
  * a piece as one undo step. The piece keeps its name, place, materials, front style and what it holds; its size, boards,
  * fittings and doors become the sketch's.
  */
-export function createSketchCommands({ active, checkpoint, materials = decorCatalog, offersFitting }: {
+export function createSketchCommands({ active, checkpoint, catalog, materials = decorCatalog, offersFitting }: {
   active(): EditorCabinet;
   checkpoint(): void;
+  /** The business's catalog: a new piece a sketch makes is stamped with it (B78). */
+  catalog: CatalogPort;
   materials?: readonly BoardDecorSKU[];
   /** What the business offers (B23): a sketch builds and reads its spaces with the fittings it offers. */
   offersFitting: OffersFitting;
@@ -36,7 +39,7 @@ export function createSketchCommands({ active, checkpoint, materials = decorCata
   /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
    * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(sketch, offersFitting, base ?? newSketchPiece(sketch.preset), materials);
+    const { design, leaves } = sketchToDesign(sketch, offersFitting, base ?? newSketchPiece(catalog, sketch.preset), materials);
     return { design, problems: sketchProblems(sketch, design, offersFitting, leaves) };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */

@@ -6,9 +6,12 @@ import { createMeasurementPreview } from '../../src/application/commands/measure
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 function fixture() {
-    const model = createEditorModel(), history = createSceneHistory(model.snapshot, model.restore);
+    const model = createEditorModel(platform), history = createSceneHistory(model.snapshot, model.restore);
     return { model, history, edit: createMeasurementPreview({ model, checkpoint: history.checkpoint, catalog: defaultCatalogPort() }) };
 }
 test('shared item badge previews restore their origin, cancel exactly and commit one undo step', () => {

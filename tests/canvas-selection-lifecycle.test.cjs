@@ -13,13 +13,16 @@ const { createSelectionState } = require('../src/presentation/editor/selection-s
 const bindings = require('../src/presentation/editor/bindings/canvas.js');
 const { MODS } = require('../src/domain/wardrobe/catalog.js');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 /** Real selection and drag implementations, with a deterministic picking boundary and DOM pointer capture. */
 function fixture(width = 375) {
-    const design = createEditorState();
+    const design = createEditorState(platform);
     design.n = 1; design.w = 100; design.secs = [[{ k: 'shelf', h: 30, y: 0, x: 0, w: 96.4 }]];
     design.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 96.4, y: 100 }];
-    const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: design }], activeWardrobe: 1, nextWardrobeId: 2 });
+    const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state: design }], activeWardrobe: 1, nextWardrobeId: 2 });
     const state = () => model.activeCabinet().state;
     model.snapshot(); // Assign stable identities before measuring cancellation against the original design.
     const selectionState = createSelectionState(), interactionState = createInteractionState();

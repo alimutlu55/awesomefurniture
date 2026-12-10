@@ -8,6 +8,7 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { parameterLimits, type ParameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /**
  * B77 with a business whose fronts are 2.0–2.2 cm (own file: it installs a catalog for the whole process), cut from its
@@ -33,7 +34,7 @@ installCatalog({ business: 'narrow', profile: profile as never });
 const catalog = catalogPort(activeCatalog());
 
 const palette = (limits: ParameterLimits) => {
-  const state = { ...createEditorState(), doors: 'hinged' } as EditorState, said: string[] = [];
+  const state = { ...createEditorState(installedPort()), doors: 'hinged' } as EditorState, said: string[] = [];
   assert.ok(state.construction?.stockBacked?.includes('front'), 'the fronts are cut from the 22 mm oak');
   assert.equal(state.frontThickness, 2.2);
   const before = JSON.stringify(state);

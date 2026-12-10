@@ -5,6 +5,9 @@ import { addRoomBeside, mergeStudioRoom } from '../../src/domain/studio/studio-r
 import { studioProblems } from '../../src/domain/studio/studio-validation';
 import { newWallClash } from '../../src/domain/studio/wall-solids';
 import { studioBounds } from '../../src/domain/studio/studio';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 test('added rooms have unique identities, remapped wall attachments and no wall clashes', () => {
   const first = createStudio('bedroom'), second = createStudio('under-stairs');
@@ -41,7 +44,7 @@ test('the application skips a right-hand room whose wall would cut through furni
   const { createStudioCommands } = await import('../../src/application/commands/studio-commands');
   const { createEditorState } = await import('../../src/application/projects/editor-state');
   const scene = { studio: createStudio('bedroom'), activeWardrobe: 1, nextWardrobeId: 2,
-    wardrobes: [{ id: 1, name: 'Wardrobe', x: 650, y: 0, z: 0, angle: 0, state: createEditorState() }] };
+    wardrobes: [{ id: 1, name: 'Wardrobe', x: 650, y: 0, z: 0, angle: 0, state: createEditorState(platform) }] };
   const first = studioBounds(scene.studio)!;
   let checkpoints = 0;
   const commands = createStudioCommands(() => scene, { checkpoint: () => { checkpoints++; }, discardCheckpoint() {}, report() {} });

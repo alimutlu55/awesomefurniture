@@ -15,6 +15,9 @@ import { renderCabinetDoors } from '../../src/presentation/viewport/door-rendere
 import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
 import { leafToolState, openAction } from '../../src/presentation/editor/front-actions';
 import { slidingPart } from '../../src/presentation/viewport/drawer-slide';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const DEG = Math.PI / 180;
 
@@ -79,7 +82,7 @@ test('zero-protrusion 155° hinge meets published clearance points across full, 
 
 test('single door with internal drawer opens to 155° with zero protrusion and full 39 cm drawer travel', () => {
   const design = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     w: 60, h: 240, d: 60, n: 1, doors: 'hinged' as const,
     secs: [[{ k: 'drawer' as const, h: 20 }], [], [], [], [], []],
   };
@@ -98,7 +101,7 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
   const d0 = { k: 'drawer' as const, h: 20 };
   const d1 = { k: 'drawer' as const, h: 20 };
   const design = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     w: 240, h: 240, d: 60, n: 2, doors: 'hinged' as const,
     secs: [[d0], [d1], [], [], [], []],
   };
@@ -219,7 +222,7 @@ test('240×240×60 two-bay wardrobe: identifies shared-partition conflict, moves
 test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hinge plate blocks unspaced drawers, and 26 mm spacers clear short-door drawers', () => {
   // 1. Thick 25 mm door preserves a 3 mm back-face buffer gap instead of intersecting the carcass.
   const thickDesign = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     w: 60, h: 200, d: 60, n: 1, doors: 'hinged' as const,
     construction: { joints: 'confirmat' as const, back: 'nailed' as const, panelThicknessMm: 25 as const },
   };
@@ -228,7 +231,7 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
 
   // 2. Door-bearing center partition runs flush to the carcass front (z1 = d = 60 cm).
   const twoBay = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     w: 240, h: 240, d: 60, n: 2, doors: 'hinged' as const,
     secs: [[{ k: 'drawer' as const, h: 20 }], [{ k: 'drawer' as const, h: 20 }], [], [], [], []],
   };
@@ -255,7 +258,7 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
 
   // 4. Short 50 cm lower door over two 25 cm drawers automatically gets 26 mm hinge-side packer strips and clears every hinge.
   const shortDoor = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     w: 60, h: 240, d: 60, n: 1, doors: 'hinged' as const,
     dividers: [{ i: 0, orientation: 'horizontal' as const, y: 50, x0: 0, x1: 56.4 }],
     secs: [[{ k: 'drawer' as const, h: 24 }, { k: 'drawer' as const, h: 24 }], [], [], [], [], []],
@@ -270,7 +273,7 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
 
   // 5. Stacked drawers behind the same door always share identical widths & X alignment (never staggered).
   const stacked = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     w: 240, h: 240, d: 60, n: 2, doors: 'hinged' as const,
     secs: [[{ k: 'drawer' as const, h: 24 }, { k: 'drawer' as const, h: 24 }], [], [], [], [], []],
   };
@@ -282,7 +285,7 @@ test('engine fixes: thick door preserves 3 mm gap, hinged partition is flush, hi
 
   // 6. Shared-partition hinge stagger in door-renderer.ts never pushes a hinge down into a drawer's Y-span.
   const staggeredDesign = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     w: 240, h: 240, d: 60, n: 2, wt: [1, 1], doors: 'hinged' as const,
     secs: [[], [{ k: 'drawer' as const, h: 28.8 }, { k: 'drawer' as const, h: 28.8 }], [], [], [], []],
   };

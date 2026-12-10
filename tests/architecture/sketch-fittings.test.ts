@@ -19,6 +19,8 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { alone, goldenWardrobes } from './rule-fixtures';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** Sketch holds whatever the editor puts in a space: every piece opens as a sketch and comes back with every fitting where
  * it was, and every fitting can be put in a space while drawing. */
@@ -191,7 +193,7 @@ test('More offers only offered fittings, and Hanging only when an offered rail f
 test('Sketch builds a Hanging space with an offered rail, and reads a rail it would not build again as kept fittings', () => {
   const noLong = offerWithout('long').offersFitting;
   const sketch: Sketch = { ...newSketch(100, 240, 60), root: { fill: 'rail', front: 'open' } };
-  const commands = createSketchCommands({ active: () => { throw new Error('no piece'); }, checkpoint: () => {}, offersFitting: noLong });
+  const commands = createSketchCommands({ catalog: platformPort, active: () => { throw new Error('no piece'); }, checkpoint: () => {}, offersFitting: noLong });
   const { design, problems } = commands.check(sketch);
   assert.deepEqual(problems, []);
   assert.deepEqual(design.secs[0]!.map(it => it.k), ['short'], 'no long hang under an offer without it');

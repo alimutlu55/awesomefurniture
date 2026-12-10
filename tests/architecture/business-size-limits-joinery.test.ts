@@ -15,6 +15,7 @@ import { presetChoice } from '../../src/domain/furniture/piece-presets';
 import { newSketch } from '../../src/domain/sketch/sketch';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B15 with joinery installed: its wardrobes are at most 300 cm wide and 260 cm tall, stamped on each new one and held
  * by typing, the design spec and Sketch; a chest (a storage piece) has its own limits (B53) (own file: it installs a
@@ -57,7 +58,7 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
   const { commands } = room();
   const wardrobe = commands.addCabinet();
   assert.ok(wardrobe);
-  const sketches = createSketchCommands({ offersFitting: furnitureOffer(catalogPort(activeCatalog())).offersFitting, active: () => wardrobe, checkpoint: () => {} });
+  const sketches = createSketchCommands({ catalog: installedPort(), offersFitting: furnitureOffer(catalogPort(activeCatalog())).offersFitting, active: () => wardrobe, checkpoint: () => {} });
   const wide = sketches.check(newSketch(320, 230, 60));
   assert.ok(wide.problems.some(problem => problem.path === 'frame' && problem.message === 'The width must be 20–300 cm.'),
     JSON.stringify(wide.problems));

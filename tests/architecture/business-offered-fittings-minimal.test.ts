@@ -22,6 +22,7 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { offersItemType } from '../../src/presentation/editor/item-type-choices';
 import { MODS } from '../../src/domain/wardrobe/catalog.js';
 import { fitting } from '../../src/domain/wardrobe/fittings';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B23 with minimal installed: it offers eight wardrobe fittings, so Add item, a fitting's type menu, the add command and
  * Auto design keep to them, and a saved design holding another still opens and edits (own file: it installs a catalog
@@ -33,7 +34,7 @@ const options = { fittings: offer.fittingLimit, items: catalogPort(activeCatalog
 const LEFT_OUT = ['pants', 'basket', 'lift'];
 
 const wardrobe = (w: number): EditorState => {
-  const state = createEditorState();
+  const state = createEditorState(installedPort());
   state.w = w;
   state.n = Math.max(1, Math.min(state.n, createWardrobeGeometry(() => state).maxN()));
   return state;
@@ -44,7 +45,7 @@ const kindsIn = (proposals: readonly { sections: readonly { items: readonly { k:
 test('minimal · Auto design plans 60–300 cm wardrobes and every storage piece, with none of the fittings it leaves out', () => {
   const pieces = [
     ...[60, 100, 200, 300].map(w => ({ what: `${w} cm wardrobe`, state: wardrobe(w) })),
-    ...PIECE_PRESETS.map(preset => ({ what: preset.id, state: { ...createEditorState(), ...createPresetDesign(preset.id) } as EditorState })),
+    ...PIECE_PRESETS.map(preset => ({ what: preset.id, state: { ...createEditorState(installedPort()), ...createPresetDesign(preset.id) } as EditorState })),
   ];
   for (const { what, state } of pieces) {
     const cfg = createWardrobeGeometry(() => state, undefined, options).plannerConfig();

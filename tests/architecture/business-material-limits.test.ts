@@ -8,6 +8,7 @@ import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-c
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { param } from '../../src/domain/construction/parameters';
 import { ensureDrawerStock } from '../../src/domain/make/board-stock-selection';
+const installedPort = () => catalogPort(activeCatalog());
 
 /**
  * B77 with a business profile built here (its own file: it installs a catalog for the whole process). Its limits sit
@@ -53,12 +54,12 @@ const BACKS = 'Bench and Board: Back thickness is 6–8 mm here.';
 const commands = (state: EditorState, said: string[]) =>
   createDesignCommands(() => state, { report: message => { said.push(message); } }, { items: catalog, limits: catalog.limits });
 /** A new wardrobe under the studio (stamped: its fronts are cut from the 18 mm oak), with hinged doors. */
-const wardrobe = () => ({ ...createEditorState(), doors: 'hinged' }) as EditorState;
+const wardrobe = () => ({ ...createEditorState(installedPort()), doors: 'hinged' }) as EditorState;
 /** A wardrobe saved before the business limited its drawer boxes: no saved construction, two drawers, 18 mm boxes. */
 const savedWithDrawers = () => ({
-  ...createEditorState(), construction: undefined, n: 2,
+  ...createEditorState(installedPort()), construction: undefined, n: 2,
   secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }], [], [], [], [], []],
-  materials: { ...createEditorState().materials!, carcassDecorId: 'b:bench:birch', frontDecorId: 'b:bench:oak', linkedDecors: false, drawerDecorId: undefined },
+  materials: { ...createEditorState(installedPort()).materials!, carcassDecorId: 'b:bench:birch', frontDecorId: 'b:bench:oak', linkedDecors: false, drawerDecorId: undefined },
 }) as EditorState;
 const snapshot = (design: EditorState) => JSON.stringify({ materials: design.materials, construction: design.construction, frontThickness: design.frontThickness, doors: design.doors });
 
@@ -123,9 +124,9 @@ test('material limits · a palette whose drawer stock falls outside is refused w
 
 /** A wardrobe saved before the limit with a stock-backed 25 mm carcass that its drawer boxes follow, and no drawers yet. */
 const thickCarcass = () => ({
-  ...createEditorState(), n: 2, secs: [[], [], [], [], [], []],
+  ...createEditorState(installedPort()), n: 2, secs: [[], [], [], [], [], []],
   construction: { joints: 'confirmat', back: 'nailed', stockBacked: ['carcass'] },
-  materials: { ...createEditorState().materials!, carcassDecorId: 'b:bench:pine-25', frontDecorId: 'b:bench:oak', linkedDecors: false, drawerDecorId: undefined },
+  materials: { ...createEditorState(installedPort()).materials!, carcassDecorId: 'b:bench:pine-25', frontDecorId: 'b:bench:oak', linkedDecors: false, drawerDecorId: undefined },
 }) as EditorState;
 
 test('material limits · giving a piece drawers can change its drawer box thickness (ensureDrawerStock)', () => {

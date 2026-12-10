@@ -25,6 +25,8 @@ import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B74 with joinery installed: its Oak chest carries a layout of four drawers with open fronts. Every path that makes a
  * new one opens it with them, at its own size; it builds; the layout is applied once (D3), so a saved one keeps its
@@ -53,7 +55,7 @@ const builds = (state: EditorState) => {
 };
 
 test('joinery own preset layouts · a new Oak chest from createEditorState is 100 cm wide with four drawers, and builds', () => {
-  const state = createEditorState(OAK);
+  const state = createEditorState(installedPort(), OAK);
   fourDrawers(state);
   builds(state);
   const ys = drawersOf(state).map(item => item.y ?? 0);
@@ -125,7 +127,7 @@ test('joinery own preset layouts · D3: a saved Oak chest reopens with its drawe
 });
 
 test('joinery own preset layouts · a front style and a handle are written as the stamp and the handle command write them', () => {
-  const oak = piecePreset(OAK)!, fresh = stampNewPiece({ ...createPresetDesign(OAK)!, materials: resolveMaterials({}) }).design;
+  const oak = piecePreset(OAK)!, fresh = stampNewPiece({ ...createPresetDesign(OAK)!, materials: resolveMaterials({}) }, installedPort().stamp).design;
   const dressed = withPresetLayout(fresh, { ...oak, layout: { fill: 'shelves', count: 2, front: 'pair' }, frontStyle: 'shaker', handle: 'knob' }, () => true);
   assert.equal(resolveFronts(dressed).style, 'shaker');
   assert.equal(resolveMaterials(dressed).handleKind, 'knob');

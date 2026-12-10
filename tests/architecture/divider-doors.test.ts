@@ -10,9 +10,12 @@ import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
 import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 function design(): EditorState {
-    return Object.assign(createEditorState(), { w: 200, h: 230, n: 1, wt: [1], secs: [[]], dividers: [], doors: 'hinged' as const, open: false });
+    return Object.assign(createEditorState(platformPort), { w: 200, h: 230, n: 1, wt: [1], secs: [[]], dividers: [], doors: 'hinged' as const, open: false });
 }
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-5, `${a} ≈ ${b}`);
 

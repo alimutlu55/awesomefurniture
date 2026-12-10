@@ -8,9 +8,12 @@ import { createProject } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { planInstallationLayout } from '../../src/domain/kitchen/installation-layout';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Cabinet ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(), ...createKitchenDesign('base', preset) } });
+  state: { ...createEditorState(platform), ...createKitchenDesign('base', preset) } });
 const sceneOf = (wardrobes: ReturnType<typeof unit>[], activeWardrobe = 1): EditorScene => ({ wardrobes, activeWardrobe, nextWardrobeId: 10 });
 const poses = (scene: EditorScene) => scene.wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]);
 const corner = () => {
@@ -19,7 +22,7 @@ const corner = () => {
 };
 
 test('construction size fields reject missing stock clearance instead of shifting another cabinet/run', () => {
-  const model = createEditorModel(corner()), initial = model.snapshot(), before = poses(model.scene); let checkpoints = 0;
+  const model = createEditorModel(platform, corner()), initial = model.snapshot(), before = poses(model.scene); let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { checkpoint: () => { checkpoints++; } });
   assert.equal(commands.setKitchenConstruction('cornerStrip', 7), false);
   assert.equal(model.snapshot(), initial); assert.equal(checkpoints, 0);
@@ -33,14 +36,14 @@ test('construction size fields reject missing stock clearance instead of shiftin
 
 test('width, depth and height resizing affect only the selected cabinet', () => {
   for (const [axis, value] of [['w', 61], ['d', 59], ['h', 87]] as const) {
-    const model = createEditorModel(sceneOf([unit(1, 0), unit(2, 180)])), before = structuredClone(model.scene.wardrobes[1]);
+    const model = createEditorModel(platform, sceneOf([unit(1, 0), unit(2, 180)])), before = structuredClone(model.scene.wardrobes[1]);
     assert.equal(createSceneCommands(() => model.scene).setCabinetSize(axis, value), true);
     assert.deepEqual(model.scene.wardrobes[1], before, axis + ' must not modify the other cabinet');
   }
 });
 
 test('a cabinet constrained on both sides cannot grow by moving either neighbour', () => {
-  const model = createEditorModel(sceneOf([unit(1, -60), unit(2, 0), unit(3, 60)], 2)), before = model.snapshot();
+  const model = createEditorModel(platform, sceneOf([unit(1, -60), unit(2, 0), unit(3, 60)], 2)), before = model.snapshot();
   assert.equal(createSceneCommands(() => model.scene).setCabinetSize('w', 60.1), false);
   assert.equal(model.snapshot(), before);
   assert.equal(createSceneCommands(() => model.scene).setCabinetSize('w', 59.9), true);
@@ -49,12 +52,12 @@ test('a cabinet constrained on both sides cannot grow by moving either neighbour
 
 test('opening or rendering a saved layout never relocates cabinets to repair installation gaps', () => {
   const source = corner(); source.wardrobes[1]!.z = 46.5; source.wardrobes[2]!.z = 91.5;
-  const before = poses(source), model = createEditorModel(source);
+  const before = poses(source), model = createEditorModel(platform, source);
   assert.deepEqual(poses(model.scene), before);
   const project = sceneToProject(createProject('fixed-positions', 'Fixed positions'), model.scene);
   const reopened = projectToScene(project)!;
   assert.deepEqual(poses(reopened), before);
-  assert.deepEqual(poses(createEditorModel(reopened).scene), before);
+  assert.deepEqual(poses(createEditorModel(platform, reopened).scene), before);
 });
 
 test('the installation planner preserves furniture positions unless repositioning was explicitly requested', () => {

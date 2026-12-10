@@ -4,6 +4,7 @@ import type { StudioSettings } from './business-profile';
 import { parameterLimits, type ParameterLimits } from './parameter-limits-port';
 import type { ResolvedParameters } from './parameters-section';
 import { platformCatalog } from './platform-catalog';
+import type { StampCatalog } from './stamp-defaults';
 
 /**
  * Read-only view of a resolved catalog's offered items, built in `src/app` from `activeCatalog()` and passed into
@@ -17,6 +18,8 @@ export interface CatalogPort {
   known(collection: string): readonly CollectionEntry<unknown>[];
   /** What the business allows each setting to be on a piece, and why a value is refused (B69). */
   readonly limits: ParameterLimits;
+  /** What the stamp reads of the catalog (its parameters and collections): a new piece is stamped with it (B78). */
+  readonly stamp: StampCatalog;
 }
 
 export interface CatalogForPort {
@@ -29,6 +32,7 @@ export function catalogPort(catalog: CatalogForPort): CatalogPort {
   const collections = catalog.collections as ResolvedCollections<string>;
   return Object.freeze({
     limits: parameterLimits(catalog),
+    stamp: Object.freeze({ parameters: catalog.parameters, collections: catalog.collections }) as StampCatalog,
     offered(collection: string) {
       return collections.get(collection).offered;
     },

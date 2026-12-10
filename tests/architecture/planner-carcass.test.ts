@@ -20,6 +20,9 @@ import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templa
 import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { alone, GOLDEN, goldenBlank } from './rule-fixtures';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * B17: both planners plan on the piece's own carcass (board thickness and interior floor), carried in the planner
@@ -33,7 +36,7 @@ const withoutCarcass = ({ carcass: _carcass, ...rest }: PlannerConfig): PlannerC
 /** A wardrobe on a 19 mm carcass board standing on a plinth of `plinth` cm; its shelves follow the carcass board unless
  * `shelfMm` saves their own thickness. */
 function blank19(w: number, h: number, d: number, plinth: number, template?: 'sloped', shelfMm?: number): Blank {
-  const s = createEditorState();
+  const s = createEditorState(platformPort);
   Object.assign(s, { w, h, d, plinthHeight: plinth,
     construction: { ...constructionOf({}), panelThicknessMm: 19, ...(shelfMm === undefined ? {} : { shelfThicknessMm: shelfMm }) } });
   if (template) {
@@ -71,7 +74,7 @@ function ceilingMargins(design: Blank): number[] {
 const verify = (design: EditorDesign) => verifyPiece(makePiece(alone(design), 1)!).map(d => d.kind + ': ' + d.what);
 
 test('the configuration carries the piece\'s carcass; a public wardrobe plans on 1.8 cm and 9.8 cm', () => {
-  const cfg = config(createEditorState());
+  const cfg = config(createEditorState(platformPort));
   assert.deepEqual(cfg.carcass, { panel: 1.8, shelf: 1.8, floor: 9.8 });
   assert.deepEqual(PLATFORM_CARCASS, { panel: 1.8, shelf: 1.8, floor: 9.8 });
   assert.equal(interiorHeightOf({ h: 230 }), 230 - 9.8 - 1.8);

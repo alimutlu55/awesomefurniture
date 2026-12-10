@@ -9,9 +9,12 @@ import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { wallFace, wallLine, type Studio } from '../../src/domain/studio/studio';
 import { setInsideLength } from '../../src/domain/studio/studio-edit';
 import { bindSizeSlider } from '../../src/presentation/editor/size-control';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const cabinet = (id: number, x: number, z: number) => ({ id, name: 'Cabinet', x, y: 0, z, angle: 0,
-  state: { ...createEditorState(), ...createKitchenDesign('base') } });
+  state: { ...createEditorState(platform), ...createKitchenDesign('base') } });
 const corner = (free: 'a' | 'b'): Studio => free === 'a' ? {
   template: 'custom', corners: [{ id: 'c1', x: -176, z: 260 }, { id: 'c2', x: -176, z: -74 }, { id: 'c3', x: 241, z: -74 }],
   walls: [{ id: 'w1', a: 'c1', b: 'c2', thickness: 12, height: 270 }, { id: 'w2', a: 'c2', b: 'c3', thickness: 12, height: 270 }], openings: [],
@@ -20,7 +23,7 @@ const corner = (free: 'a' | 'b'): Studio => free === 'a' ? {
   walls: [{ id: 'w1', a: 'c1', b: 'c2', thickness: 12, height: 270 }, { id: 'w2', a: 'c3', b: 'c1', thickness: 12, height: 270 }], openings: [],
 };
 function fixture(studio: Studio, wardrobes: ReturnType<typeof cabinet>[] = []) {
-  const model = createEditorModel({ studio, wardrobes, activeWardrobe: wardrobes[0]?.id ?? 0, nextWardrobeId: wardrobes.length + 1 });
+  const model = createEditorModel(platform, { studio, wardrobes, activeWardrobe: wardrobes[0]?.id ?? 0, nextWardrobeId: wardrobes.length + 1 });
   model.snapshot(); // Establish the stable identities a saved editor scene already has.
   const checkpoints: string[] = [], messages: string[] = [];
   const history = createSceneHistory(() => model.snapshot(), s => model.restore(s));

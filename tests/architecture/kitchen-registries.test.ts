@@ -16,10 +16,13 @@ import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-
 import * as THREE from 'three';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Kitchen fronts read the front registries (P1-17): the one leaf rule, the reveal, the hinges and handles, and styles. */
 
-const kitchen = (unit: string, preset?: string) => Object.assign(createEditorState(), createKitchenDesign(unit as never, preset)) as EditorState;
+const kitchen = (unit: string, preset?: string) => Object.assign(createEditorState(platform), createKitchenDesign(unit as never, preset)) as EditorState;
 const input = (design: EditorState) => ({ pieces: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, design }] });
 
 test('kitchen doors split by the one leaf rule (D1/D8)', () => {

@@ -49,6 +49,9 @@ test('frame and explicit shelves supply support without duplicate fitting boards
 });
 test('box contents sit on the support board, including isolated and shared compartments',()=>{
  const {createFittingRenderer}=require('../src/presentation/viewport/fitting-renderer.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
  for(const k of ['seasonal','shelf','basket'])for(const shared of [false,true]){
   const meshes=[],mp={};
   const renderer=createFittingRenderer({resources:{wood:()=>mp,shade:()=>'',M:color=>({color})},mp,md:{},mh:{},h:230,d:60,
@@ -97,7 +100,7 @@ test('cutting drawings omit rail bottom boards and retain an explicitly added sh
  const {cabinetBoards}=require('../src/domain/drawings/cabinet-boards.ts');
  const {createEditorState}=require('../src/application/projects/editor-state.ts');
  for(const k of ['short','long','lift']){
-  const state={...createEditorState(),w:63.6,n:1,secs:[[{k,h:106,y:50,x:0,w:60}]],dividers:[]};
+  const state={...createEditorState(platform),w:63.6,n:1,secs:[[{k,h:106,y:50,x:0,w:60}]],dividers:[]};
   const shelves=()=>cabinetBoards(state).filter(b=>b.name==='Shelf');
   assert.equal(shelves().length,1,k+' has only its top board in the cutting drawings');
   assert.ok(shelves()[0].y0>9.8+50+1.8);

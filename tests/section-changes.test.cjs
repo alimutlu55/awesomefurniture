@@ -5,13 +5,16 @@ const {scoreLayout}=require('../src/domain/planner/layout-score.ts');
 const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
 const {planSectionChange}=require('../src/application/commands/section-change-plan.ts');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 const need={short:0,long:0,pants:0,folded:12,shoes:0,small:0};
 function setup(state){const history=[],reports=[];let changes=0;
  const commands=createDesignCommands(()=>state,{checkpoint:()=>history.push(structuredClone(state)),changed:()=>changes++,report:(message,action)=>reports.push({message,action}),requestUndo:()=>Object.assign(state,history.pop())}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
  return {commands,history,reports,getChanges:()=>changes};
 }
 test('adding splits the selected designed section immediately and one Undo restores it',()=>{
- const state=createEditorState();state.w=163.6;state.n=2;state.sel=1;state.profile={...state.profile,needs:need,growth:0,upper:'none'};
+ const state=createEditorState(platform);state.w=163.6;state.n=2;state.sel=1;state.profile={...state.profile,needs:need,growth:0,upper:'none'};
  state.secs[0]=[{id:'left',k:'folded',purpose:'folded',h:22.8}];state.secs[1]=[{id:'right',k:'folded',purpose:'folded',h:22.8}];
  const before=structuredClone(state),{commands,history,reports,getChanges}=setup(state);
  commands.changeSections(1);
@@ -24,14 +27,14 @@ test('adding splits the selected designed section immediately and one Undo resto
  reports.at(-1).action.fn();assert.deepEqual(state,before);
 });
 test('removing merges the selected bay and preserves fitting identities',()=>{
- const state=createEditorState();state.w=83.6;state.n=2;state.sel=0;state.profile={...state.profile,needs:need,growth:0,upper:'none'};
+ const state=createEditorState(platform);state.w=83.6;state.n=2;state.sel=0;state.profile={...state.profile,needs:need,growth:0,upper:'none'};
  state.secs[0]=[{id:'a',k:'folded',purpose:'folded',h:22.8}];state.secs[1]=[{id:'b',k:'folded',purpose:'folded',h:22.8}];
  const {commands,history}=setup(state);commands.changeSections(-1);
  assert.equal(state.n,1);assert.equal(history.length,1);assert.deepEqual(state.secs[0].map(it=>it.id),['a','b']);
  const g=createWardrobeGeometry(()=>state);assert.ok(scoreLayout(g.currentLayout().sections,g.plannerConfig(),state.dividers).metrics.valid);
 });
 test('a section split that cannot preserve fittings leaves the design and history untouched',()=>{
- const state=createEditorState();state.n=3;state.sel=1;
+ const state=createEditorState(platform);state.n=3;state.sel=1;
  state.secs[1]=[{id:'existing',k:'long',purpose:'long',h:175,x:0,y:0,w:(200-7.2)/3}];
  const before=structuredClone(state),{commands,history,reports,getChanges}=setup(state);
  commands.changeSections(1);
@@ -39,25 +42,25 @@ test('a section split that cannot preserve fittings leaves the design and histor
  assert.match(reports.at(-1).message,/cannot preserve your fittings/);
 });
 test('failed or out-of-range changes leave layout and undo history untouched',()=>{
- const state=createEditorState();state.w=53.6;state.n=1;state.secs[0]=[{k:'long',purpose:'long',h:175}];
+ const state=createEditorState(platform);state.w=53.6;state.n=1;state.secs[0]=[{k:'long',purpose:'long',h:175}];
  const before=structuredClone(state),{commands,history}=setup(state);
  commands.changeSections(1);assert.deepEqual(state,before);assert.equal(history.length,0);
  commands.changeSections(-1);assert.deepEqual(state,before);assert.equal(history.length,0);
 });
 test('empty wardrobes change immediately without engaging Auto design',()=>{
- const state=createEditorState(),{commands,history}=setup(state);
+ const state=createEditorState(platform),{commands,history}=setup(state);
  commands.changeSections(1);assert.equal(state.n,2);assert.equal(history.length,1);
  assert.equal(state.proposal,null);assert.equal(state.profile.engaged,false);assert.equal(state.secs.flat().length,0);
 });
 test('section planning never writes live geometry or silently drops custom dividers',()=>{
- const state=createEditorState();state.dividers=[{i:0,orientation:'horizontal',y:80,x0:0,x1:196.4}];
+ const state=createEditorState(platform);state.dividers=[{i:0,orientation:'horizontal',y:80,x0:0,x1:196.4}];
  const before=structuredClone(state),g=createWardrobeGeometry(()=>state);
  const plan=planSectionChange(state,1,g.plannerConfig());assert.ok(plan);assert.equal(plan.proposal,null);assert.deepEqual(state,before);
  const {commands,history}=setup(state);commands.changeSections(1);
  assert.deepEqual(state,before);assert.equal(history.length,0);
 });
 test('splitting a section retains manually added item heights, purposes, finishes and vertical positions',()=>{
- const state=createEditorState();state.w=163.6;state.n=1;
+ const state=createEditorState(platform);state.w=163.6;state.n=1;
  state.secs[0]=[{id:'custom-drawer',k:'drawer',purpose:'small',h:24.6,x:0,y:15,w:160,f:'White'},
   {id:'custom-rail',k:'short',purpose:'short',h:106,x:0,y:60,w:160}];
  const before=structuredClone(state),{commands,history}=setup(state);commands.changeSections(1);
@@ -70,7 +73,7 @@ test('splitting a section retains manually added item heights, purposes, finishe
  assert.deepEqual(state.profile,before.profile);
 });
 test('a rejected split under a slope never runs a destructive shape refit',()=>{
- const state=createEditorState();state.n=3;state.sel=1;
+ const state=createEditorState(platform);state.n=3;state.sel=1;
  state.shape={template:'sloped',top:[{x:0,y:100},{x:200,y:230}]};
  state.secs[1]=[{id:'keep-me',k:'long',purpose:'long',h:175,x:0,y:0,w:(200-7.2)/3}];
  const before=structuredClone(state),{commands,history,getChanges}=setup(state);commands.changeSections(1);

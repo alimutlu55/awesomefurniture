@@ -15,9 +15,12 @@ import { serializeProject, deserializeProject } from '../../src/infrastructure/s
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x = 0, z = 0, angle = 0, preset = 'cargo') => ({ id, name: 'Cabinet', x, y: 0, z, angle,
-  state: { ...createEditorState(), ...createKitchenDesign('base', preset) } });
+  state: { ...createEditorState(platform), ...createKitchenDesign('base', preset) } });
 const layout = (preset: string) => [
   { ...unit(1, 0, 0, 0, 'corner'), state: { ...unit(1).state, ...createKitchenDesign('base', 'corner'), w: 102 } },
   unit(2, 22, 48, 270, preset),

@@ -8,8 +8,11 @@ import { cabinetBox, fixtureBoxes, selectedDimensions } from '../../src/presenta
 import { gapsAround } from '../../src/domain/studio/scene-gaps';
 import { renderFixtures } from '../../src/presentation/editor/studio-2d-fixtures';
 import { layoutPlanLabels, renderPlanLabels } from '../../src/presentation/editor/studio-2d-labels';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
-const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 180, angle: 0, state: createEditorState() };
+const cabinet = { id: 1, name: 'Wardrobe', x: 0, y: 0, z: 180, angle: 0, state: createEditorState(platform) };
 const transform = { width: 1440, height: 900, zoom: 1.5, panX: 0, panZ: 175 };
 test('selected opening shows its two end gaps and its width and height, on dimension lines', () => {
   const studio = createStudio('bedroom'), selection = { kind: 'opening' as const, id: 'o1' };

@@ -10,6 +10,9 @@ import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templa
 import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * Golden tests: they lock what the app produces today, so a refactor that only moves code cannot
@@ -52,7 +55,7 @@ const CASES: Record<string, Case> = {
 };
 
 function design(c: Case) {
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   if (c.w) state.w = c.w;
   if (c.template) {
     const start = createFromTemplate(c.template, { w: state.w, h: state.h, maxN: 6 });

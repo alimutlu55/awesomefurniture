@@ -10,12 +10,15 @@ import { HANDLE_HEIGHT_MM } from '../../src/domain/hardware/handles-hardware';
 import { parameter } from '../../src/domain/construction/parameters';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
 import type { EditorState } from '../../src/application/projects/editor-scene';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Handle positions (P1-09): one function places every handle; the doors of a piece share a handle line, and Make drills
  * where the 3D view draws. */
 
 function wardrobe(change: Partial<EditorState> = {}) {
-  const s = createEditorState();
+  const s = createEditorState(platform);
   Object.assign(s, { w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', dividers: [], secs: [[], [], [], [], [], []] }, change);
   return s;
 }

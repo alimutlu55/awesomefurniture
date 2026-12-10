@@ -22,6 +22,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B13 with the joinery sample studio installed (one catalog per process): front stock, finish choice, own thick hinge. */
 
@@ -32,7 +33,7 @@ const OAK = 'b:joinery:oak', OAK_22 = 'b:joinery:oak-22', GLASS = 'agc-glass-pla
 const offered = () => activeCatalog().collections.get('materials').offered.map(entry => entry.item);
 const near = (a: number | undefined, b: number, what: string) => assert.ok(a !== undefined && Math.abs(a - b) < 1e-6, `${what}: ${a} is not ${b}`);
 const stampedKitchen = () => {
-  const { design, skipped } = stampNewPiece(createKitchenDesign('base'));
+  const { design, skipped } = stampNewPiece(createKitchenDesign('base'), installedPort().stamp);
   assert.ok(!skipped.some(s => s.key === 'frontThickness'), JSON.stringify(skipped));
   return design;
 };
@@ -69,7 +70,7 @@ test('fronts · the joinery profile needs its wardrobe default: a new wardrobe s
 });
 
 test('fronts · choosing an 18 mm front for stock-backed 22 mm kitchen fronts sets them to 18 mm', () => {
-  const kitchen = { ...createEditorState(), ...stampedKitchen() } as EditorState;
+  const kitchen = { ...createEditorState(installedPort()), ...stampedKitchen() } as EditorState;
   const chosen = resolveCabinetBoardDecor(kitchen, 'fronts', OAK, catalogPort(activeCatalog()), catalogPort(activeCatalog()).limits);
   assert.ok(chosen.ok, chosen.ok ? '' : chosen.message);
   assert.equal(chosen.state.materials?.frontDecorId, OAK);
@@ -126,8 +127,8 @@ test('fronts · an own thick-door hinge follows the same order: pull-outs and wa
 });
 
 test('fronts · stock-backed kitchen fronts keep their stock when the kitchen field changes them', () => {
-  const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+  const model = createEditorModel(installedPort(), { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
+    state: { ...createEditorState(installedPort()), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), catalog: catalogPort(activeCatalog()) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 1.9), true);
@@ -137,8 +138,8 @@ test('fronts · stock-backed kitchen fronts keep their stock when the kitchen fi
 });
 
 test('fronts · the kitchen field reads the materials its catalog port offers, not the installed catalog', () => {
-  const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+  const model = createEditorModel(installedPort(), { wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
+    state: { ...createEditorState(installedPort()), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const state = () => model.scene.wardrobes[0]!.state;
   const studio = createSceneCommands(() => model.scene, { catalog: catalogPort(activeCatalog()) });
   assert.equal(studio.setKitchenConstruction('frontThickness', 1.9), true);

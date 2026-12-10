@@ -3,6 +3,9 @@ import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/k
 import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /**
  * The designs the parameter registry is compared on (parameters.test.ts and parameter-baseline.json): every kitchen
@@ -15,10 +18,10 @@ export function parameterDesigns(): Record<string, EditorDesign> {
   for (const unit of KITCHEN_UNIT_KEYS) designs['unit:' + unit] = createKitchenDesign(unit);
   for (const preset of KITCHEN_PRESETS) designs['kitchen-preset:' + preset.key] = createKitchenDesign(preset.unit, preset.key);
   for (const preset of PIECE_PRESETS) {
-    designs['piece-preset:' + preset.id] = { ...createEditorState(), ...preset.size, piecePreset: preset.id, doors: preset.doors } as EditorDesign;
+    designs['piece-preset:' + preset.id] = { ...createEditorState(installedPort()), ...preset.size, piecePreset: preset.id, doors: preset.doors } as EditorDesign;
   }
   const base = createKitchenDesign('base'), tall = createKitchenDesign('tall', 'fridge'), upper = createKitchenDesign('upper');
-  const wardrobe: EditorDesign = { ...createEditorState(), w: 200, n: 2, wt: [100, 100, 100, 100, 100, 100],
+  const wardrobe: EditorDesign = { ...createEditorState(installedPort()), w: 200, n: 2, wt: [100, 100, 100, 100, 100, 100],
     secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [{ k: 'long', h: 160 }], [], [], [], []],
     dividers: [{ i: 0, orientation: 'vertical', x: 100, y0: 0, y1: 200 }] };
   Object.assign(designs, {
@@ -32,7 +35,7 @@ export function parameterDesigns(): Record<string, EditorDesign> {
     'kitchen:fridge-saved': { ...tall, plinthHeight: 14, ventilationWidth: 50, ventilationHeight: 10, fridgeSplit: 120 },
     'kitchen:wall-unit-stray-plinth': { ...upper, plinthHeight: 5 },
     'kitchen:stray-board-stock': { ...base, construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 30 } },
-    'wardrobe:default': createEditorState(),
+    'wardrobe:default': createEditorState(installedPort()),
     'wardrobe:stock-30': { ...wardrobe, construction: { joints: 'confirmat', back: 'grooved', panelThicknessMm: 30 } },
     'wardrobe:stock-18-saved': { ...wardrobe, construction: { joints: 'cam', back: 'nailed', panelThicknessMm: 18 } },
     'wardrobe:shelf-25': { ...wardrobe, construction: { joints: 'confirmat', back: 'nailed', shelfThicknessMm: 25 } },

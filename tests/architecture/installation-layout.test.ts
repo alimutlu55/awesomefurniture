@@ -12,9 +12,12 @@ import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Unit ' + id, x, y: 0, z, angle,
-  state: { ...createEditorState(), ...createKitchenDesign('base', preset) } });
+  state: { ...createEditorState(platform), ...createKitchenDesign('base', preset) } });
 // Repositioning is tested only as an explicitly requested domain planning operation.
 const reposition = (boxes: ReturnType<typeof unit>[], obstacles: Parameters<typeof planInstallationLayout>[1] = []) => planInstallationLayout(boxes, obstacles, true);
 const sceneOf = (wardrobes: ReturnType<typeof unit>[]): EditorScene => ({ wardrobes, activeWardrobe: 2, nextWardrobeId: 10 });
@@ -43,7 +46,7 @@ test('gross corner allocations count the adjoining front once, moving the comple
 
 test('custom strip and front thickness are exact, and a supported sink follows the shifted run', () => {
   const boxes = corner(); boxes[1]!.state.cornerStrip = 5; boxes[0]!.state.frontThickness = 2.2;
-  const sink = { ...unit(4, 22, 91.5, 270), state: { ...createEditorState(), ...createKitchenDesign('sink-top') }, y: 90 };
+  const sink = { ...unit(4, 22, 91.5, 270), state: { ...createEditorState(platform), ...createKitchenDesign('sink-top') }, y: 90 };
   const plan = reposition([...boxes, sink]);
   near(plan.boxes[1]!.z - boxes[1]!.z, 2.5);
   near(plan.boxes[3]!.z - sink.z, 2.5);
@@ -81,12 +84,12 @@ test('a 1 mm intentional joint beside a shared pane remains adjustable without j
 
 test('coincident explicit separator stock merges to 18 mm without moving the adjoining run', () => {
   const left = unit(1, 0), right = unit(4, 61.8), next = unit(5, 121.8);
-  const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(), ...createKitchenDesign('end-panel') } });
+  const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(platform), ...createKitchenDesign('end-panel') } });
   const a = pane(2, 30.9), b = pane(3, 30.9), scene = sceneOf([left, a, b, right, next]); scene.activeWardrobe = 3;
   assert.equal(reconcileInstallation(scene), true);
   assert.equal(scene.wardrobes.filter(p => p.state.unit === 'end-panel').length, 1);
   near(right.x, 61.8); near(next.x, 121.8); assert.equal(scene.activeWardrobe, 2);
-  const model = createEditorModel(scene), snapshot = model.snapshot();
+  const model = createEditorModel(platform, scene), snapshot = model.snapshot();
   model.scene.wardrobes[1]!.x += .1; model.restore(snapshot); assert.equal(model.snapshot(), snapshot);
   const selected = createSceneCommands(() => scene).addKitchenUnit('end-panel', { beside: true });
   assert.equal(selected?.id, 2); assert.equal(scene.wardrobes.length, 4, 'adding to an existing separator reuses it');
@@ -139,7 +142,7 @@ test('floor run reflow preserves upper/appliance alignment; an isolated upper mo
 });
 
 test('a chain of explicit separator duplicates redirects selection to the surviving board', () => {
-  const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(), ...createKitchenDesign('end-panel') } });
+  const pane = (id: number, x: number) => ({ ...unit(id, x), state: { ...createEditorState(platform), ...createKitchenDesign('end-panel') } });
   const scene = sceneOf([pane(3, 0), pane(4, 0), pane(2, 0)]); scene.activeWardrobe = 4;
   assert.equal(reconcileInstallation(scene), true);
   assert.equal(scene.wardrobes.length, 1); assert.equal(scene.activeWardrobe, scene.wardrobes[0]!.id);

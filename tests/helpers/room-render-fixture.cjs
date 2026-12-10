@@ -13,6 +13,9 @@ const { rectangleStudio } = require('../../src/domain/studio/studio-templates.ts
 const { createSceneHistory } = require('../../src/application/history/scene-history.ts');
 const { createShapeSession } = require('../../src/presentation/editor/surface-shape-session.ts');
 const { surfaceProfile } = require('../../src/domain/studio/surface-profile.ts');
+const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 /** Minimal DOM for production renderer tests. Removing a captured node loses its pointer,
  * as in the browser; drawing meshes uses real Three.js geometry without a WebGL context. */
@@ -60,9 +63,9 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
     studio.ceilings = [{ id: 'k1', wall: 'w1', run, depth: 160, profile: run === 'along'
         ? [{ t: 6, y: 205 }, { t: 176, y: 205 }, { t: 306, y: 100 }, { t: 406, y: 100 }]
         : [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
-    const model = createEditorModel({ studio, wardrobes: Array.from({ length: wardrobes }, (_, i) => ({
+    const model = createEditorModel(platform, { studio, wardrobes: Array.from({ length: wardrobes }, (_, i) => ({
         id: i + 1, name: 'W' + (i + 1), x: i ? 140 : -60, y: 0, z: 30, angle: 0,
-        state: { ...createEditorState(), w: i ? 80 : 160, n: 1 } })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
+        state: { ...createEditorState(platform), w: i ? 80 : 160, n: 1 } })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
     const checkpoints = [], messages = [], history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
     const checkpoint = (s = model.snapshot()) => { checkpoints.push(s); history.checkpoint(s); };
     const commands = createSceneCommands(() => model.scene, { checkpoint, report: m => messages.push(m) });

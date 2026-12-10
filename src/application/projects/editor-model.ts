@@ -2,6 +2,7 @@ import { rememberEndPanels } from '../../domain/kitchen/end-panels';
 import { reconcileInstallation } from './installation-reconciliation';
 import type {EditorCabinet, EditorScene} from './editor-scene';
 import { createEditorState, emptyCabinet } from './editor-state';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { kitchenStartingScene } from './build-starter-design';
 import type { FurnitureKind } from '../../domain/furniture/furniture';
 import { ensureEditorIdentities } from './editor-identities';
@@ -11,13 +12,14 @@ import { ensureEditorIdentities } from './editor-identities';
 
 /** What a session with nothing in it starts with: one new piece of its first kind (B24: the first the business offers),
  * made as that kind's own creator makes it. The record is typed by the registry's kinds, so a new kind must say how. */
-const FIRST_PIECES: Record<FurnitureKind, () => EditorScene | null> = {
-    wardrobe: () => ({ wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() }], activeWardrobe: 1, nextWardrobeId: 2 }),
+const FIRST_PIECES: Record<FurnitureKind, (catalog: CatalogPort) => EditorScene | null> = {
+    wardrobe: catalog => ({ wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog) }], activeWardrobe: 1, nextWardrobeId: 2 }),
     kitchen: kitchenStartingScene,
 };
 
-export function createEditorModel(initialScene?:EditorScene, newId = () => crypto.randomUUID(), firstKind: FurnitureKind = 'wardrobe') {
-    let scene:EditorScene = initialScene ? structuredClone(initialScene) : FIRST_PIECES[firstKind]() ?? FIRST_PIECES.wardrobe()!;
+/** `catalog`: the business's, which a first piece and the spare shown with none are made under (B78). */
+export function createEditorModel(catalog: CatalogPort, initialScene?:EditorScene, newId = () => crypto.randomUUID(), firstKind: FurnitureKind = 'wardrobe') {
+    let scene:EditorScene = initialScene ? structuredClone(initialScene) : FIRST_PIECES[firstKind](catalog) ?? FIRST_PIECES.wardrobe(catalog)!;
     reconcileInstallation(scene);
     rememberEndPanels(scene.wardrobes);
     let spare: EditorCabinet | null = null;
@@ -26,7 +28,7 @@ export function createEditorModel(initialScene?:EditorScene, newId = () => crypt
             return scene;
         },
         activeCabinet() {
-            if (!scene.wardrobes.length) return spare ??= emptyCabinet();
+            if (!scene.wardrobes.length) return spare ??= emptyCabinet(catalog);
             const cabinet=scene.wardrobes.find(w => w.id === scene.activeWardrobe);
             if(!cabinet)throw new Error('Active wardrobe is missing.');
             return cabinet;

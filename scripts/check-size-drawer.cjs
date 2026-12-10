@@ -13,15 +13,15 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    await page.goto(base + '/size-drawer-fixture');
    await page.evaluate(async kind => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const { rectangleStudio } = await import('/src/domain/studio/studio-templates.ts');
     const { createSceneCommands } = await import('/src/application/commands/scene-commands.ts');
-    const state = kind === 'drawers' ? { ...createEditorState(), ...createKitchenDesign('base', 'drawers') } : { ...createEditorState(), n: 1, w: 200 };
+    const state = kind === 'drawers' ? { ...createEditorState(platform), ...createKitchenDesign('base', 'drawers') } : { ...createEditorState(platform), n: 1, w: 200 };
     const scene = { wardrobes: [{ id: 1, name: kind, x: 0, y: 0, z: 30, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
     if (kind === 'wardrobe') scene.studio = rectangleStudio(218.2, 60.8, 250);
     if (kind === 'drawers') scene.wardrobes.push(...[-1, 1].map((side, i) => ({ id: i + 2, name: 'Neighbor',
-     x: side * (state.w / 2 + 50.4), y: 0, z: 30, angle: 0, state: { ...createEditorState(), w: 100 } })));
+     x: side * (state.w / 2 + 50.4), y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 100 } })));
     if (kind === 'slope') {
      scene.studio = rectangleStudio(400, 160, 300);
      scene.wardrobes[0].x = -100;

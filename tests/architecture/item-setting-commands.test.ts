@@ -10,6 +10,8 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { designerPalettes } from '../../src/domain/materials/designer-palettes';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * B68: every command that sets an item id keeps to `offeredItem`. Each one in the table is called with an id the
@@ -51,7 +53,7 @@ interface World {
 }
 /** A hinged 2-bay wardrobe with a drawer in its first bay, its design and scene commands over `items`. */
 function world(items: CatalogPort): World {
-  const model = createEditorModel(), said: string[] = [];
+  const model = createEditorModel(platformPort), said: string[] = [];
   const state = model.activeCabinet().state;
   Object.assign(state, { doors: 'hinged', n: 2 });
   state.secs[0] = [{ k: 'drawer', h: 22 }] as never;

@@ -18,6 +18,9 @@ import { zoneColor, zoneText, ICONP } from '../../src/presentation/editor/editor
 import { possessionFields, withPossessionFields, POSSESSION_FIELDS_MARKER } from '../../src/presentation/editor/possession-fields';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * Adding a possession means adding one entry to src/domain/wardrobe/possessions.ts. These tests walk
@@ -46,7 +49,7 @@ test('registry · planner categories, weights, labels and defaults come from it'
     assert.deepEqual((SELECTION_RULES.home as Record<string, readonly number[]>)[p.key], p.planner.home, `${p.key}: home band`);
     assert.equal((PURPOSE as Record<string, string>)[p.key], p.label, `${p.key}: purpose label`);
     assert.equal(defaultNeeds()[p.key], p.need.default, `${p.key}: default count`);
-    assert.equal(createEditorState().profile.needs[p.key as 'short'] ?? 0, p.need.default, `${p.key}: new designs start from the default`);
+    assert.equal(createEditorState(platformPort).profile.needs[p.key as 'short'] ?? 0, p.need.default, `${p.key}: new designs start from the default`);
   }
   assert.ok(ALL_PURPOSES.every(k => k in PURPOSE), 'every purpose has a label');
   // Demand covers every category, with the growth allowance, and a possession nobody asked for is zero.
@@ -72,7 +75,7 @@ test('saved projects · every possession round trips as a need and as a purpose'
   const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
   const { createProject } = await import('../../src/domain/project/project');
   const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   state.profile.needs = Object.fromEntries(POSSESSIONS.map((p, i) => [p.key, i + 1])) as never;
   state.secs[0] = SHELF_POSSESSIONS.map((p, i) => ({ k: 'shelf', h: p.holder.height, purpose: p.key, x: 0, y: 10 + i * 40, w: 100 } as never));
@@ -87,7 +90,7 @@ test('saved projects · a project saved before a possession existed opens with i
   const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
   const { createProject } = await import('../../src/domain/project/project');
   const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const doc = JSON.parse(serializeProject(sceneToProject(createProject('p', 'P'), scene as never), platformKnownItems()));
   for (const w of doc.project?.wardrobes ?? doc.wardrobes ?? []) for (const p of SHELF_POSSESSIONS) delete w.preferences.needs[p.key];
@@ -136,7 +139,7 @@ for (const p of SHELF_POSSESSIONS) {
   });
 
   test(`${p.key} · Add item suggests it, adds its shelf, and the drawing knows it`, () => {
-    const state = createEditorState();
+    const state = createEditorState(platformPort);
     Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
     const rules = createWardrobeGeometry(() => state);
     const entry = createAddSuggestions(() => state, rules, PLATFORM_OFFER.offersFitting).addSuggestions().list.find((x: any) => x.possession === p.key);

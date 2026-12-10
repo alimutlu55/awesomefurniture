@@ -14,13 +14,13 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
    await page.goto(base + '/canvas-selection-fixture');
    await page.evaluate(async () => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     // Read the actual camera used by the mounted renderer, without a production debug API.
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
     const THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     let camera;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); camera = this; };
-    const state = createEditorState();
+    const state = createEditorState(platform);
     state.n = 1; state.w = 100; state.secs = [[{ k: 'shelf', h: 30, x: 0, y: 0, w: 96.4 }]];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: 96.4, y: 100 }];
     let editor;

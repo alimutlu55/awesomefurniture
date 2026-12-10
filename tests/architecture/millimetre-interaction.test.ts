@@ -10,12 +10,15 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createSceneHistory } from '../../src/application/history/scene-history';
 import { createCabinetDrag } from '../../src/presentation/editor/cabinet-drag.js';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const mm = (cm: number) => Math.round(cm * 10);
 function fixture(kitchen = false) {
-  const state = { ...createEditorState(), w: 100, h: kitchen ? 86 : 200, d: 60, n: 1,
+  const state = { ...createEditorState(platform), w: 100, h: kitchen ? 86 : 200, d: 60, n: 1,
     ...(kitchen ? { product: 'kitchen' as const, unit: 'base' as const } : {}) };
-  const model = createEditorModel({ wardrobes: [
+  const model = createEditorModel(platform, { wardrobes: [
     { id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
     { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) },
   ], activeWardrobe: 1, nextWardrobeId: 3 });
@@ -68,7 +71,7 @@ test('millimetre pointer increments preserve the exact direction of a rotated ca
 
 
 test('free fitting movement retains 5..1 mm gaps instead of using the old 5 mm placement grid', () => {
-  const state = { ...createEditorState(), w: 104, h: 200, d: 60, n: 1 };
+  const state = { ...createEditorState(platform), w: 104, h: 200, d: 60, n: 1 };
   state.secs[0] = [{ k: 'drawer', h: 20, w: 30, x: 0, y: 20 }, { k: 'sdrawer', h: 20, w: 20, x: 31, y: 20 }];
   const geometry = createWardrobeGeometry(() => state), before = JSON.stringify(state);
   for (const gap of [5, 4, 3, 2, 1]) {

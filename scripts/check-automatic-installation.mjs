@@ -14,7 +14,7 @@ try {
     await page.goto(base + '/installation-fixture');
     await page.evaluate(async () => {
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-      const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts');
@@ -27,10 +27,10 @@ try {
         this.position.set(-190, 165, 280); return lookAt.call(this, 0, 45, 25);
       };
       setLengthUnit('mm');
-      const state = { ...createEditorState(), ...createKitchenDesign('base', 'corner'), w: 102, leftPanelThickness: 1.8 };
+      const state = { ...createEditorState(platform), ...createKitchenDesign('base', 'corner'), w: 102, leftPanelThickness: 1.8 };
       const scene = { wardrobes: [
         { id: 1, name: 'Corner cabinet', x: 0, z: 0, y: 0, angle: 0, state },
-        { id: 2, name: 'Cargo', x: 22, z: 48, y: 0, angle: 270, state: { ...createEditorState(), ...createKitchenDesign('base', 'cargo'), rightPanelThickness: 1.8 } },
+        { id: 2, name: 'Cargo', x: 22, z: 48, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo'), rightPanelThickness: 1.8 } },
       ], activeWardrobe: 1, nextWardrobeId: 3 };
       const editor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
       window.installationEditor = editor;

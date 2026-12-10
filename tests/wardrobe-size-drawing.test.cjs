@@ -8,8 +8,11 @@ const {createShapeSession}=require('../src/presentation/editor/surface-shape-ses
 const {applyShapeField}=require('../src/presentation/editor/surface-shape-fields.ts');
 const {addPoint,stepEdge}=require('../src/domain/geometry/profile-polygon.ts');
 const {wardrobeDrawingRoof}=require('../src/domain/wardrobe/shape/size-drawing-profile.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 function fixture(){
- const model=createEditorModel({wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state:createEditorState()}],activeWardrobe:1,nextWardrobeId:2});
+ const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state:createEditorState(platform)}],activeWardrobe:1,nextWardrobeId:2});
  const checkpoints=[],messages=[];
  const history={checkpoint:s=>checkpoints.push(s)};
  const commands=createSceneCommands(()=>model.scene,{checkpoint:()=>history.checkpoint(model.snapshot()),report:m=>messages.push(m)});

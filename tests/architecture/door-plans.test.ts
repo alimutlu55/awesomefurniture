@@ -11,13 +11,16 @@ import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { alone } from './rule-fixtures';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Doors planned in one go (door-plans.ts): a layout for the whole piece, or one door dragged over spaces, on the piece
  * reported: two bays of four spaces, three fixed shelves in each. */
 
 const widths = (s: EditorState) => createWardrobeGeometry(() => s).widths();
 function grid(doors: EditorState['doors'] = 'none', h = 140): EditorState {
-  const s: EditorState = { ...createEditorState(), w: 100, h, d: 40, n: 2, doors };
+  const s: EditorState = { ...createEditorState(platform), w: 100, h, d: 40, n: 2, doors };
   const ws = widths(s), step = (h - 44) / 3;
   s.dividers = [0, 1].flatMap(i => [1, 2, 3].map(k => ({ i, orientation: 'horizontal' as const, x0: 0, x1: ws[i]!, y: Math.round(-2 + k * step) })));
   return s;

@@ -14,8 +14,8 @@ const base=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
    await page.goto(base+'/mobile-sheet-fixture');
    await page.evaluate(async id=>{
     const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');
-    const {createEditorState}=await import('/src/application/projects/editor-state.ts');
-    const state=createEditorState();state.doors='none';state.open=true;
+    const {createEditorState}=await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
+    const state=createEditorState(platform);state.doors='none';state.open=true;
     state.secs[0]=[{k:'shelf',h:30}];state.item=id==='pop3'?0:-1;
     state.dividers=[{i:0,orientation:'horizontal',x0:0,x1:64.3,y:100,area:{x0:0,x1:64.3,y0:0,y1:218.4}}];
     state.divider=id==='pop4'?0:-1;

@@ -9,6 +9,9 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { frontsProblems, leafKey } from '../../src/domain/wardrobe/front-styles';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** The hinge catalogue: every kind walked through every field, and the hardware list and Make agreeing on what each door
  * hangs on. A failure names the kind and the step. */
@@ -44,7 +47,7 @@ test('hinges · one rule counts and places them', () => {
 });
 
 function wardrobe(kind?: string): EditorState {
-  const s = createEditorState();
+  const s = createEditorState(platform);
   Object.assign(s, { w: 200, n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'hinged', secs: [[], [], [], [], [], []] });
   if (kind) s.fronts = { leaves: Object.fromEntries([0, 1].map(b => [leafKey(b, 0), { hingeKind: kind as never }])) };
   return s;

@@ -13,10 +13,13 @@ import { validateForManufacture } from '../../src/domain/drawings/manufacturing-
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x = 0) => ({ id, name: 'Cabinet', x, y: 0, z: 0, angle: 0,
-  state: { ...createEditorState(), ...createKitchenDesign('base') } });
-const modelOf = (wardrobes = [unit(1)]) => createEditorModel({ wardrobes, activeWardrobe: 1, nextWardrobeId: 10 } satisfies EditorScene);
+  state: { ...createEditorState(platform), ...createKitchenDesign('base') } });
+const modelOf = (wardrobes = [unit(1)]) => createEditorModel(platform, { wardrobes, activeWardrobe: 1, nextWardrobeId: 10 } satisfies EditorScene);
 const positions = (s: EditorScene) => s.wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]);
 
 test('left and right panels default to zero and create no zero-sized stock; enabling and disabling updates real boards without moving furniture', () => {
@@ -64,10 +67,10 @@ test('an explicitly requested new pane still uses actual stock when automatic pa
 
 test('an elevated wall cabinet above room ceiling height can resize and zero its right panel', () => {
   const upper = { id: 1, name: 'Wall cabinet', x: 0, y: 221.2, z: -11.5, angle: 0,
-    state: { ...createEditorState(), ...createKitchenDesign('upper'), w: 61, h: 117.4, d: 35, endPanelSides: [1] as (-1 | 1)[] } };
+    state: { ...createEditorState(platform), ...createKitchenDesign('upper'), w: 61, h: 117.4, d: 35, endPanelSides: [1] as (-1 | 1)[] } };
   const tall = { id: 2, name: 'Tall cabinet', x: 62.3, y: 0, z: 0, angle: 0,
-    state: { ...createEditorState(), ...createKitchenDesign('tall'), w: 60, h: 270, d: 58, endPanelSides: [-1] as (-1 | 1)[] } };
-  const model = createEditorModel({ studio: createStudio('bedroom'), wardrobes: [upper, tall], activeWardrobe: 1, nextWardrobeId: 3 });
+    state: { ...createEditorState(platform), ...createKitchenDesign('tall'), w: 60, h: 270, d: 58, endPanelSides: [-1] as (-1 | 1)[] } };
+  const model = createEditorModel(platform, { studio: createStudio('bedroom'), wardrobes: [upper, tall], activeWardrobe: 1, nextWardrobeId: 3 });
   const command = createSceneCommands(() => model.scene);
   assert.equal(command.setKitchenConstruction('rightPanelThickness', 0), true);
   assert.equal(model.activeCabinet().state.rightPanelThickness, 0);

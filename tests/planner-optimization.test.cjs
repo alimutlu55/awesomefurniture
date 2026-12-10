@@ -49,7 +49,7 @@ test('shoe-heavy inventory fits completely without filler and still applies vali
  const {createEditorState}=require('../src/application/projects/editor-state.ts');
  const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
  const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
- const state=createEditorState();Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,...cfg};
+ const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,...cfg};
  createDesignCommands(()=>state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(p);
  const geometry=createWardrobeGeometry(()=>state);
  for(let i=0;i<state.n;i++)assert.ok(geometry.sectionLayoutValid(i));
@@ -57,6 +57,9 @@ test('shoe-heavy inventory fits completely without filler and still applies vali
 
 test('current possession fit outranks design quality; category balance breaks coverage ties',()=>{
  const {rankStoragePlans}=require('../src/domain/planner/selection-search.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
  const base={id:'base',complete:false,score:99,partCount:2,positionSum:0,metrics:{coverage:{total:.8}}};
  const missing={...base,id:'missing',inventory:{complete:false,coverage:.9,weakest:.5,missing:[]}};
  const fits={...base,id:'fits',score:50,inventory:{complete:true,coverage:1,weakest:1,missing:[]}};

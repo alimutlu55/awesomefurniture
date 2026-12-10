@@ -7,6 +7,9 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B51 with joinery installed: wardrobes start 240 × 240, base units 92 cm high with their contents laid out for it, a
  * corner unit 90 wide and wall units hang at 150 cm; presets keep their own sizes, a wall shelf its own 142 cm (own file:
@@ -22,7 +25,7 @@ const size = (design: EditorDesign) => [design.w, design.h, design.d];
 const contents = (design: EditorDesign) => (design.secs[0] ?? []).map(item => `${item.k} ${item.h}`);
 
 test('joinery · a new wardrobe starts 240 × 240 × 60 on its 12 cm plinth, with its limits stamped after', () => {
-  const state = createEditorState();
+  const state = createEditorState(installedPort());
   assert.deepEqual(size(state), [240, 240, 60]);
   assert.equal(state.plinthHeight, 12);
   assert.deepEqual(state.construction?.sizeLimitsMm, { kind: 'wardrobe', w: { max: 3000 }, h: { max: 2600 } });

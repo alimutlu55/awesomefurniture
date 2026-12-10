@@ -6,9 +6,12 @@ const { wallClashes, newWallClash, sharedFloor } = require('../src/domain/studio
 const { studioBounds } = require('../src/domain/studio/studio.ts');
 const { createEditorModel } = require('../src/application/projects/editor-model.ts');
 const { createSceneCommands } = require('../src/application/commands/scene-commands.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 const scene = studio => {
-  const model = createEditorModel({ studio, wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }), messages = [];
+  const model = createEditorModel(platform, { studio, wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 }), messages = [];
   return { model, messages, commands: createSceneCommands(() => model.scene, { checkpoint() {}, report: m => messages.push(m) }) };
 };
 

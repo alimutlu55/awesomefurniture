@@ -23,6 +23,9 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const near = (a: number, b: number, label: string) =>
   assert.ok(Math.abs(a - b) < 1e-6, `${label}: expected ${b}, got ${a}`);
@@ -231,7 +234,7 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
 
   const doc = sceneToProject(createProject('drawer', 'Drawer'), {
     activeWardrobe: 1, nextWardrobeId: 2,
-    wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...drawerOnly } }],
+    wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...drawerOnly } }],
   });
   const roundTripped = projectToScene(deserializeProject(serializeProject(doc, platformKnownItems()), known))!.wardrobes[0]!.state;
   assert.equal(constructionOf(roundTripped).drawerThicknessMm, 19);
@@ -372,7 +375,7 @@ test('linked front edits validate carcass and independent shelf families togethe
     assert.equal(swapped.value.materials?.linkedDecors, true);
     const doc = sceneToProject(createProject('linked', 'Linked'), {
       activeWardrobe: 1, nextWardrobeId: 2,
-      wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...swapped.value } }],
+      wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...swapped.value } }],
     });
     assert.doesNotThrow(() => deserializeProject(serializeProject(doc, known), known));
   }
@@ -381,7 +384,7 @@ test('linked front edits validate carcass and independent shelf families togethe
 test('material commands preserve legacy numeric-only finish edits while rejecting missing stock on stock-backed pieces', () => {
   // Legacy numeric-only 25 mm wardrobe (not stockBacked) still accepts Alpine White as before.
   const legacy25 = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     ...parameter('carcassThickness').assign!(createInitialDesign(), 25)!,
   };
   const legacyCommands = createDesignCommands(() => legacy25, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
@@ -391,7 +394,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
 
   // Stock-backed 19 mm wardrobe refuses Alpine White (18 mm only) and leaves the piece unchanged.
   const stockBacked19 = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     construction: { joints: 'confirmat' as const, back: 'nailed' as const, panelThicknessMm: 19, stockBacked: ['carcass' as const] },
   };
   const before = structuredClone(stockBacked19);
@@ -406,7 +409,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
 
   // A valid palette on a stock-backed 18 mm piece applies its board finishes, updated per-part SKUs, AND handles, accessories, profile and lighting.
   const stockBacked18: ReturnType<typeof createEditorState> = {
-    ...createEditorState(),
+    ...createEditorState(platform),
     secs: [[{ k: 'shelf', h: 30, thicknessMm: 18, decorId: 'egger-h1318-st10' }], [], [], [], [], []],
     construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 18, stockBacked: ['carcass', 'drawer'] },
     materials: {

@@ -12,6 +12,9 @@ const { createProject } = require('../src/domain/project/project.ts');
 const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 // The same files the editor loads (paint-catalogue.ts imports them when the panel opens).
 const data = PAINT_BRANDS.map(b => JSON.parse(readFileSync(join(__dirname, `../src/domain/studio/paints/data/${b.id}.json`), 'utf8')));
@@ -84,7 +87,7 @@ test('a maker\'s paint is stored with its colour; a plain colour clears it; vali
   assert.deepEqual(studioProblems(painted), studioProblems(room));
   assert.ok(studioProblems({ ...room, walls: [{ ...room.walls[0], paint: 'flugger:S1002-Y50R' }, ...room.walls.slice(1)] })
     .includes('Choose a valid wall paint.'), 'a paint without its colour is refused');
-  const model = createEditorModel(); model.scene.studio = painted;
+  const model = createEditorModel(platform); model.scene.studio = painted;
   const project = sceneToProject(createProject('paint', 'Paint'), model.scene);
   assert.deepEqual(projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems())).studio, painted);
 });

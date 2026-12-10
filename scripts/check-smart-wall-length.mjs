@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { createEditorState } from '../src/application/projects/editor-state.ts';
+import { catalogPort } from '../src/domain/catalog/catalog-port.ts';
+import { platformCatalog } from '../src/domain/catalog/platform-catalog.ts';
+const platform = catalogPort(platformCatalog());
 import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
 import { projectToScene, sceneToProject } from '../src/application/projects/editor-mapper.ts';
 
@@ -10,7 +13,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5177';
 const studio = { template: 'custom', corners: [{ id: 'c1', x: -176, z: 260 }, { id: 'c2', x: -176, z: -74 }, { id: 'c3', x: 241, z: -74 }],
   walls: [{ id: 'w1', a: 'c1', b: 'c2', height: 270, thickness: 12 }, { id: 'w2', a: 'c2', b: 'c3', height: 270, thickness: 12 }], openings: [] };
 const fixture = { studio, wardrobes: [{ id: 1, name: 'Base cabinet', x: -94.5, y: 0, z: -39, angle: 0,
-  state: { ...createEditorState(), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 };
+  state: { ...createEditorState(platform), ...createKitchenDesign('base') } }], activeWardrobe: 1, nextWardrobeId: 2 };
 const project = process.env.WALL_PROJECT_FILE ? JSON.parse(await readFile(process.env.WALL_PROJECT_FILE, 'utf8'))
   : sceneToProject({ schemaVersion: 1, id: 'wall-qa', name: 'Wall resize QA', units: 'mm', wardrobes: [] }, fixture);
 const scene = projectToScene(project);

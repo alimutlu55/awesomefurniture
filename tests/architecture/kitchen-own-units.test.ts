@@ -17,6 +17,9 @@ import { knownItems, platformKnownItems, type KnownItems } from '../../src/domai
 import { installedItems, useInstalledItems } from '../../src/domain/catalog/installed-items';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { pieceName, placePieces } from '../../src/domain/drawings/room-pieces';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B73: a business's own kitchen unit types. */
 
@@ -120,7 +123,7 @@ const knownWith = (units: Record<string, unknown>): KnownItems => {
   return knownItems(result.catalog);
 };
 const kitchenState = (unit: string, more: Partial<EditorState> = {}) =>
-  Object.assign(createEditorState(), createKitchenDesign(unit as never), more) as EditorState;
+  Object.assign(createEditorState(platformPort), createKitchenDesign(unit as never), more) as EditorState;
 const projectOf = (state: EditorState): ProjectDocument =>
   sceneToProject(createProject('p', 'Own unit'), { wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const issuePaths = (fn: () => unknown): string[] => {
@@ -163,7 +166,7 @@ test('own unit types · a design of a retired own unit still opens, with its nam
 
 test('own unit types · unitType is refused by path on a wardrobe, under another unit, as a platform id or unknown', () => {
   const known = knownWith({ own: [B45] });
-  const wardrobe = projectOf(createEditorState());
+  const wardrobe = projectOf(createEditorState(platformPort));
   Object.assign(wardrobe.wardrobes[0]!, { unitType: OWN_ID });
   assert.deepEqual(issuePaths(() => parseProject(wardrobe, known)), ['wardrobes.0.unitType: Only a kitchen cabinet has a unit type.']);
   assert.deepEqual(issuePaths(() => parseProject(projectOf(kitchenState('upper', { unitType: OWN_ID })), known)),

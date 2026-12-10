@@ -12,11 +12,14 @@ import { moveWall } from '../../src/domain/studio/studio-edit';
 import { maxHeight, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Wardrobes follow the room's ceilings, fill walls, and go with the wall they stand against. */
 
 function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
-  const model = createEditorModel({ wardrobes: wardrobes.map((w, i) => ({ id: i + 1, name: 'W' + (i + 1), x: 0, y: 0, z: 0, angle: 0, state: createEditorState(), ...w })), activeWardrobe: 1, nextWardrobeId: wardrobes.length + 1 }, () => crypto.randomUUID());
+  const model = createEditorModel(platform, { wardrobes: wardrobes.map((w, i) => ({ id: i + 1, name: 'W' + (i + 1), x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform), ...w })), activeWardrobe: 1, nextWardrobeId: wardrobes.length + 1 }, () => crypto.randomUUID());
   const messages: string[] = [];
   let checkpoints = 0;
   const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
@@ -89,7 +92,7 @@ test('lowering a room-fitted top is allowed and stays a manual shape after settl
 });
 
 test('manual reshaping can use real clearance beside a ceiling step simplified by automatic fitting', () => {
-  const s = scene([{ state: { ...createEditorState(), w: 400 } }]);
+  const s = scene([{ state: { ...createEditorState(platform), w: 400 } }]);
   s.commands.placeStudio('bedroom');
   s.commands.editStudio(room => ({ ...room, ceilings: [{ id: 'k1', wall: 'w1', run: 'along', depth: 100,
     profile: [{ t: 6, y: 100 }, { t: 10, y: 100 }, { t: 10, y: 240 }, { t: 406, y: 240 }] }] }));

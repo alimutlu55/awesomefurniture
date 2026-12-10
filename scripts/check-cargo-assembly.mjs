@@ -11,13 +11,13 @@ try {for(const width of (process.env.CARGO_WIDTH ? [Number(process.env.CARGO_WID
  await page.goto(base+'/cargo-assembly');
  const timing=await page.evaluate(async()=>{
   const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');
-  const {createEditorState}=await import('/src/application/projects/editor-state.ts');
+  const {createEditorState}=await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
   const {createKitchenDesign}=await import('/src/domain/kitchen/kitchen-design.ts');
   const {makePiece}=await import('/src/domain/make/make-parts.ts');
   const {assemblyTimeline}=await import('/src/domain/make/make-timeline.ts');
   const design=createKitchenDesign('base','cargo');
   const piece=makePiece({pieces:[{id:1,name:'Cargo',x:0,y:0,z:0,angle:0,design}]},1),tl=assemblyTimeline(piece);
-  window.cargoEditor=mountEditor({root:document.querySelector('#editor'),initialScene:{wardrobes:[{id:1,name:'Cargo',x:0,y:0,z:0,angle:0,state:{...createEditorState(),...design}}],activeWardrobe:1,nextWardrobeId:2}});
+  window.cargoEditor=mountEditor({root:document.querySelector('#editor'),initialScene:{wardrobes:[{id:1,name:'Cargo',x:0,y:0,z:0,angle:0,state:{...createEditorState(platform),...design}}],activeWardrobe:1,nextWardrobeId:2}});
   return {duration:tl.duration,shots:[{name:'initial',t:0},...['drawer-runners','cargo-frame','cargo-baskets','drawers','fronts','drawer-test'].flatMap(stage=>{const i=piece.steps.findIndex(s=>s.stage===stage),s=tl.steps[i];return [...(s.place[0]>s.drill[1]?[{name:stage+'-before',t:s.drill[1]+(s.place[0]-s.drill[1])*.25}]:[]),{name:stage+'-start',t:s.place[0]},{name:stage+'-mid',t:s.place[1]>s.place[0]?(s.place[0]+s.place[1])/2:(s.fix[0]+s.fix[1])/2},...(s.fix[1]>s.fix[0]?[{name:stage+'-fix',t:(s.fix[0]+s.fix[1])/2}]:[]),...(s.adjust[1]>s.adjust[0]?[{name:stage+'-adjust',t:(s.adjust[0]+s.adjust[1])/2}]:[]),{name:stage+'-end',t:s.end-.1}];})]};
  });
  const el=id=>page.locator(`[data-editor-id="${id}"]`);await el('add-furniture-btn').waitFor();await page.waitForTimeout(1000);

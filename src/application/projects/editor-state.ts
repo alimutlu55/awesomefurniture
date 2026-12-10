@@ -1,5 +1,4 @@
-import { activeCatalog } from '../../domain/catalog/active-catalog';
-import { catalogPort } from '../../domain/catalog/catalog-port';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { stampNewPiece, storagePieceStart } from '../../domain/catalog/stamp';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { presetLayoutDesign, withPresetLayout } from '../../domain/furniture/preset-layout';
@@ -16,30 +15,28 @@ const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: fal
 
 /** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself at its own starting size. A preset
  * nothing knows gives a plain wardrobe. A business's own preset then opens with its layout, front style and handle
- * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. */
-export function createEditorState(preset?: string): EditorState {
+ * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. `catalog`: the
+ * business's, which stamps the piece and offers the fittings (B78). */
+export function createEditorState(catalog: CatalogPort, preset?: string): EditorState {
   const piece = preset === undefined ? undefined : createPresetDesign(preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
-  const stamped = stampNewPiece(fresh, undefined, piece ? storagePieceStart(preset!) : {}).design;
+  const stamped = stampNewPiece(fresh, catalog.stamp, piece ? storagePieceStart(preset!, catalog.stamp) : {}).design;
   const own = piece && piecePreset(preset);
   const opened = own && (own.layout || own.frontStyle !== undefined || own.handle !== undefined)
-    ? withPresetLayout(stamped, own, offeredFittings()) : stamped;
+    ? withPresetLayout(stamped, own, furnitureOffer(catalog).offersFitting) : stamped;
   return { ...opened, ...initialSelection };
 }
 
-/** The fittings the installed business offers, as a new piece is filled with them. */
-const offeredFittings = () => furnitureOffer(catalogPort(activeCatalog())).offersFitting;
-
 /** What the editor shows when every wardrobe is removed: a detached, empty design that no command saves. */
-export const emptyCabinet = (): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() });
+export const emptyCabinet = (catalog: CatalogPort): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog) });
 
 /** Reset design defaults inside the original cabinet envelope. A storage piece is stamped as itself; one whose preset
  * nothing knows is reset as a plain design and keeps its preset, size and kind. An own preset's layout (B74) is laid out
  * again at the size the piece keeps; where it does not fit that size, the reset is refused with the reason. */
-export function resetCabinetState(current: EditorState, initialDesign: (preset?: string) => EditorState): EditorState | { readonly refused: string } {
+export function resetCabinetState(current: EditorState, initialDesign: (preset?: string) => EditorState, catalog: CatalogPort): EditorState | { readonly refused: string } {
   const fresh = furnitureModule(current).reset?.(current);
   const inherits = installationKind(current) || isCoverUnit(current);
-  const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(fresh).design);
+  const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(fresh, catalog.stamp).design);
   const preset = piecePreset(current.piecePreset) ? current.piecePreset : undefined;
   const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);
   const { w, h, d, shape } = current;
@@ -50,7 +47,7 @@ export function resetCabinetState(current: EditorState, initialDesign: (preset?:
   if (!inherits && isStockBacked(current)) state.construction = defaults.construction;
   const own = design ? undefined : piecePreset(preset);
   if (!own?.layout || shape || (w === defaults.w && h === defaults.h && d === defaults.d)) return state;
-  const laid = presetLayoutDesign(own, own.layout, state, offeredFittings());
+  const laid = presetLayoutDesign(own, own.layout, state, furnitureOffer(catalog).offersFitting);
   return laid.problems.length
     ? { refused: `The ${own.name.toLowerCase()} opens with a layout that does not fit ${w} × ${h} × ${d} cm (${laid.problems[0]!.message}). Give it the size it starts at to reset it.` }
     : { ...state, ...laid.design };

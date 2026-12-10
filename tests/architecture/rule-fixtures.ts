@@ -12,6 +12,9 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { DrawingInput } from '../../src/domain/drawings/room-pieces';
 import { personaBelongings, SPACES, spaceSpec } from '../../src/presentation/experience/spaces';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** Designs the engineering rule tests share: one wardrobe on its own, the six golden wardrobes as Auto design applies
  * them (golden.test.ts), and every welcome space as the welcome builds it for an everyday person. */
@@ -32,7 +35,7 @@ export const GOLDEN: Record<string, GoldenCase> = {
 
 /** A golden case's wardrobe before Auto design: the editor state golden.test.ts plans. */
 export function goldenBlank(c: GoldenCase) {
-  const state = createEditorState();
+  const state = createEditorState(installedPort());
   if (c.w) state.w = c.w;
   if (c.template) {
     const start = createFromTemplate(c.template, { w: state.w, h: state.h, maxN: 6 });

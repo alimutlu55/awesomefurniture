@@ -14,6 +14,9 @@ import { STORAGE_LAYOUTS, sketchCatalog, sketchTemplate, templateDrawing } from 
 import { offeredSketchTemplates } from '../../src/domain/sketch/sketch-catalog-offer';
 import { recognize } from '../../src/domain/sketch/sketch-recognize';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B75: an own preset with no layout of its own is a Sketch template drawn with its base preset's layout, at the size it
  * starts at, and builds that preset. A test profile: joinery with its Oak chest swapped for an Oak sideboard 150 cm wide
@@ -25,14 +28,14 @@ installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(JSON.s
 const OWN = 'b:joinery:oak-sideboard';
 const shown = () => {
   const offer = furnitureOffer(appCatalog());
-  return offeredSketchTemplates(offer, sketchCatalog(storagePieceSize, offer.storagePresets));
+  return offeredSketchTemplates(offer, sketchCatalog(preset => storagePieceSize(preset, installedPort().stamp), offer.storagePresets));
 };
 
 test('own preset with no layout · its template is the sideboard\'s layout drawn at its own starting size', () => {
   const template = shown().find(t => t.id === OWN);
   assert.ok(template, shown().map(t => t.id).join());
   assert.deepEqual({ group: template.group, name: template.name, preset: template.preset }, { group: 'storage', name: 'Oak sideboard', preset: OWN });
-  const size = storagePieceSize(OWN);
+  const size = storagePieceSize(OWN, installedPort().stamp);
   assert.equal(size.w, 150);
   assert.deepEqual({ w: template.sketch.w, h: template.sketch.h, d: template.sketch.d }, size);
   const { W, H } = sketchInterior(template.sketch);
@@ -43,7 +46,7 @@ test('own preset with no layout · its template builds a piece of that preset', 
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene), offer = furnitureOffer(appCatalog());
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ active, checkpoint: () => {}, offersFitting: offer.offersFitting });
+  const sketches = createSketchCommands({ catalog: installedPort(), active, checkpoint: () => {}, offersFitting: offer.offersFitting });
   const sketch = recognize(templateDrawing(sketchTemplate(OWN, shown())!)).sketch!;
   assert.deepEqual(sketches.check(sketch).problems, []);
   const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) })!;

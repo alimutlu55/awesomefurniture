@@ -5,12 +5,14 @@ import { mountThemeToggle } from './theme-toggle';
 import { mountLanguagePicker } from './language-picker';
 import { mountWardrobeStudy } from './wardrobe-study';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 
 /** The marketing site's pages come alive: theme, language, films, the studies and the wardrobe designer's Sketch. Returns
  * false when the address belongs to the editor and the page is on its way there. */
-/** `offersFitting`: what the site offers, which the wardrobe designer's Sketch builds with (B23). */
-export function startMarketing({ track, offersFitting }: { track: TrackEvent; offersFitting: OffersFitting }): boolean {
+/** `offersFitting`: what the site offers, which the wardrobe designer's Sketch builds with (B23); `catalog`: the site's
+ * catalog, which its Sketch stamps a new piece with (B78). */
+export function startMarketing({ track, offersFitting, catalog }: { track: TrackEvent; offersFitting: OffersFitting; catalog: CatalogPort }): boolean {
   mountThemeToggle();
   mountLanguagePicker();
   mountWardrobeStudy(document);
@@ -64,7 +66,7 @@ export function startMarketing({ track, offersFitting }: { track: TrackEvent; of
   });
   const wardrobePlanner = document.querySelector<HTMLElement>('[data-wardrobe-planner]');
   if (wardrobePlanner) {
-    void import('./wardrobe-planner').then(({ mountWardrobePlanner }) => mountWardrobePlanner(wardrobePlanner, offersFitting, track)).catch(() => {
+    void import('./wardrobe-planner').then(({ mountWardrobePlanner }) => mountWardrobePlanner(wardrobePlanner, offersFitting, catalog, track)).catch(() => {
       wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live drawing could not load. Build it in 3D opens this wardrobe in the editor.';
     });
   }

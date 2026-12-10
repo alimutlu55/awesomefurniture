@@ -41,6 +41,9 @@ import { projectToScene, sceneToProject } from '../../src/application/projects/e
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * Every piece of furniture hardware is declared once in `src/domain/hardware/` (in millimetres)
@@ -285,7 +288,7 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
   }
 
   // 10. save/load round-trip preserves hardware settings (joints, back, handle, door hinge overrides)
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, {
     ...structuredClone(wDesign),
     wt: [1, 1, 1, 1, 1, 1],

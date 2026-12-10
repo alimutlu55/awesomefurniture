@@ -12,6 +12,9 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { HEIGHT_SET_KINDS, fitting } from '../../src/domain/wardrobe/fittings';
 import { addedHeight, editorOn, editorPaths, narrowed, pieceFor } from './fitting-heights-probe';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * Adding a fitting kind or a general purpose means adding one entry to fittings.ts or purposes.ts.
@@ -74,7 +77,7 @@ test('fittings · Add item menu: order is unique and every menu kind is suggeste
   const orders = defs.filter(f => f.menu).map(f => f.menu!.order);
   assert.equal(new Set(orders).size, orders.length, 'menu orders are unique');
   assert.deepEqual([...ADD_ORDER], [...MENU_KINDS]);
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
   const listed = new Set(createAddSuggestions(() => state, createWardrobeGeometry(() => state), PLATFORM_OFFER.offersFitting).addSuggestions().list.map((x: { k: string }) => x.k));
   for (const k of MENU_KINDS) assert.ok(listed.has(k), `${k}: missing from Add item`);
@@ -107,7 +110,7 @@ test('saved projects · every fitting kind with every purpose it offers survives
   const { sceneToProject, projectToScene } = await import('../../src/application/projects/editor-mapper');
   const { createProject } = await import('../../src/domain/project/project');
   const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0, dividers: [] });
   const items = defs.flatMap(f => compatiblePurposes(f.key).map(purpose => ({ k: f.key, purpose, h: f.height })));
   state.secs[0] = items as never;
@@ -178,7 +181,7 @@ test('fitting heights · Add item keeps a new fitting inside the piece\'s height
 test('fitting heights · the public app offers each entry\'s heights, as before B50', async () => {
   const { createKitchenDesign } = await import('../../src/domain/kitchen/kitchen-design');
   const { smallestFront } = await import('../../src/domain/kitchen/kitchen-fit');
-  const wardrobe = createEditorState();
+  const wardrobe = createEditorState(platformPort);
   assert.equal(wardrobe.construction?.fittingHeightsMm, undefined);
   assert.deepEqual(editorPaths(wardrobe, 'drawer'), {
     add: 22, drag: [15, 30], field: [15, 30], move: { refused: 14, refusedValid: false, valid: 15, validValid: true },

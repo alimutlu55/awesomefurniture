@@ -29,13 +29,14 @@ import { installedItems } from '../../src/domain/catalog/installed-items';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
 import { addItem } from './interior-probe';
+const installedPort = () => catalogPort(activeCatalog());
 
 const business = 'joinery';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 installCatalog({ business, profile, assets: `/businesses/${business}/` });
 
 test('new joinery wardrobes use buildable 19 mm stock and kitchens keep their own construction', () => {
-  const model = createEditorModel();
+  const model = createEditorModel(installedPort());
   assert.equal(model.activeCabinet().state.construction?.panelThicknessMm, 19);
   assert.equal(model.activeCabinet().state.materials?.carcassDecorId, 'b:joinery:oak-19');
   assert.equal(model.activeCabinet().state.materials?.frontDecorId, 'egger-h3170-st12');
@@ -66,7 +67,7 @@ test('Sketch checks and adds a piece with joinery stock', () => {
   const sketch = SKETCH_CATALOG.find(template => template.id === 'rail-shelf')!.sketch;
   const piece = createSceneCommands(() => scene).addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d });
   assert.ok(piece);
-  const commands = createSketchCommands({ offersFitting: furnitureOffer(catalogPort(activeCatalog())).offersFitting, active: () => piece, checkpoint: () => {} });
+  const commands = createSketchCommands({ catalog: installedPort(), offersFitting: furnitureOffer(catalogPort(activeCatalog())).offersFitting, active: () => piece, checkpoint: () => {} });
   const preview = commands.check(sketch);
   assert.equal(preview.design.construction?.panelThicknessMm, 19);
   assert.deepEqual(preview.problems, []);
@@ -82,14 +83,14 @@ test('preset and starter pieces stamp, while a copy retains the source’s stock
   const kitchen = buildStarterDesign({ kind: 'kitchen' }, 'kitchen', specOffer(activeCatalog()));
   assert.equal(kitchen?.wardrobes[0]?.plinthHeight, 12);
 
-  const model = createEditorModel();
+  const model = createEditorModel(installedPort());
   model.activeCabinet().state.construction = { joints: 'confirmat', back: 'grooved', panelThicknessMm: 22 };
   const copy = createSceneCommands(() => model.scene).addCabinet(true);
   assert.equal(copy?.state.construction?.panelThicknessMm, 22);
 });
 
 test('B49: a joinery wardrobe\'s inner drawer fronts are its 18 mm front material in the drawings, Make and 3D (3D drew 19)', () => {
-  const state = drawersBehindDoors(createEditorModel().activeCabinet().state);
+  const state = drawersBehindDoors(createEditorModel(installedPort()).activeCabinet().state);
   assert.deepEqual(state.construction?.stockBacked, ['carcass', 'front']);
   assert.equal(state.construction?.panelThicknessMm, 19);
   const { drawings, make, view } = innerFrontThicknesses(state);

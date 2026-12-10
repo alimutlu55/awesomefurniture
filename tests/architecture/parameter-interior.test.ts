@@ -19,6 +19,9 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { railsBehindDoors } from './interior-probe';
 import { alone } from './rule-fixtures';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B14: a hanging rail's drop, the depth a side-facing rail needs and a kitchen shelf's insets as parameters
  * (make/interior-parameters.ts), read through the piece (interior-values.ts, kitchen-shelves.ts). */
@@ -26,7 +29,7 @@ import { platformKnownItems } from '../../src/domain/catalog/known-items';
 const RAIL_KEYS = ['railDrop', 'minHangingDepth'] as const;
 const SHELF_KEYS = ['kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap'] as const;
 type Key = typeof RAIL_KEYS[number] | typeof SHELF_KEYS[number];
-const kitchen = (unit = 'base') => Object.assign(createEditorState(), createKitchenDesign(unit as never)) as EditorState;
+const kitchen = (unit = 'base') => Object.assign(createEditorState(platformPort), createKitchenDesign(unit as never)) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state)), platformKnownItems());
@@ -38,7 +41,7 @@ const assign = (design: EditorDesign, key: Key, value: number) => {
 };
 
 test('interior · the platform ranges, every one a saved setting in mm without a field, at today\'s values', () => {
-  const wardrobe = createEditorState(), unit = kitchen();
+  const wardrobe = createEditorState(platformPort), unit = kitchen();
   assert.deepEqual(Object.fromEntries(RAIL_KEYS.map(key => [key, parameterRange(wardrobe, key)])),
     { railDrop: { min: 40, max: 100 }, minHangingDepth: { min: 450, max: 600 } });
   assert.deepEqual(Object.fromEntries(SHELF_KEYS.map(key => [key, parameterRange(unit, key)])),
@@ -56,7 +59,7 @@ test('interior · the platform ranges, every one a saved setting in mm without a
 });
 
 test('interior · rails belong to wardrobes and storage pieces, shelf insets to kitchen units with a carcass', () => {
-  const wardrobe = createEditorState(), unit = kitchen();
+  const wardrobe = createEditorState(platformPort), unit = kitchen();
   for (const key of RAIL_KEYS) {
     assert.equal(parameter(key).appliesTo(unit), false, key);
     assert.equal(parameter(key).assign!(unit, parameter(key).platform.min), null, key);
@@ -70,7 +73,7 @@ test('interior · rails belong to wardrobes and storage pieces, shelf insets to 
 });
 
 test('interior · assign writes the piece, constructionOf keeps whole millimetres on the steps', () => {
-  let design: EditorDesign = createEditorState();
+  let design: EditorDesign = createEditorState(platformPort);
   design = assign(design, 'railDrop', 80);
   design = assign(design, 'minHangingDepth', 500);
   assert.equal(railDropOf(design), 8);
@@ -89,7 +92,7 @@ test('interior · assign writes the piece, constructionOf keeps whole millimetre
 });
 
 test('interior · the five values save and reopen; the codec refuses values off the range or step', () => {
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   state.construction = { ...constructionOf(state), railDropMm: 75, minHangingDepthMm: 560 };
   const json = save(state), back = reopen(json);
   assert.equal(railDropOf(back), 7.5);
@@ -122,17 +125,17 @@ function builds(design: EditorDesign, key: Key, value: number) {
 test('interior · both ends of the rail ranges build on a wardrobe with a short and a long hang behind hinged doors', () => {
   // The handoff's 100 cm piece for every end but the deepest hanging depth. At 600 mm its 58 cm of clear depth is short,
   // so the rails must face front, which needs 55 cm bays: the same piece 120 cm wide (57.3 cm bays) proves that end.
-  const wide = () => Object.assign(railsBehindDoors(createEditorState()), { w: 120 });
+  const wide = () => Object.assign(railsBehindDoors(createEditorState(platformPort)), { w: 120 });
   for (const key of RAIL_KEYS) {
     const { min, max } = parameter(key).platform;
-    for (const value of [min, max]) builds(key === 'minHangingDepth' && value === max ? wide() : railsBehindDoors(createEditorState()), key, value);
+    for (const value of [min, max]) builds(key === 'minHangingDepth' && value === max ? wide() : railsBehindDoors(createEditorState(platformPort)), key, value);
   }
   const facing = (d: EditorDesign) => d.secs.slice(0, 2).map(bay => bay.map(it => !!it.front));
   const deep = assign(wide(), 'minHangingDepth', 600);
   assert.deepEqual(facing(deep), [[true], [true]], '120 cm: the rails face front at 600 mm');
   assert.deepEqual(facing(assign(deep, 'minHangingDepth', 530)), [[false], [false]], 'and side-facing again at 530 mm');
   // On the 100 cm piece (47.3 cm bays) they stay side-facing at 600 mm: the manufacturing check reports them.
-  assert.deepEqual(facing(assign(railsBehindDoors(createEditorState()), 'minHangingDepth', 600)), [[false], [false]], '100 cm: side-facing');
+  assert.deepEqual(facing(assign(railsBehindDoors(createEditorState(platformPort)), 'minHangingDepth', 600)), [[false], [false]], '100 cm: side-facing');
 });
 
 test('interior · both ends of the shelf insets build on the default base and tall units', () => {

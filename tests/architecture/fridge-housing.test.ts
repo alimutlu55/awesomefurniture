@@ -15,8 +15,11 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
 import type { BoxBuilder } from '../../src/presentation/viewport/frame-geometry';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
-const fridge = (preset = 'fridge') => Object.assign(createEditorState(), createKitchenDesign('tall', preset));
+const fridge = (preset = 'fridge') => Object.assign(createEditorState(platformPort), createKitchenDesign('tall', preset));
 const sceneOf = (state: EditorState): EditorScene => ({
   wardrobes: [{ id: 1, name: 'Fridge housing', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2,
 });

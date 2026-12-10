@@ -11,6 +11,9 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createProject } from '../../src/domain/project/project';
 import { ANALYTICS_EVENTS } from '../../src/domain/analytics/analytics-events';
 import { noopAnalytics } from '../../src/application/analytics/analytics-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** Coming back (docs/retention.md): visits, the next step, the return card's decision, and the visit summary. */
 
@@ -73,7 +76,7 @@ test('the next step follows the design: furniture, then the inside, then what bl
   assert.equal(nextStep({ wardrobes: [piece([[]], 'kitchen')] }, blocking(2)), 'fix-findings');
   assert.equal(nextStep({ wardrobes: [piece([[{ k: 'rail' }]])] }, blocking(0)), 'drawings');
   // The editor's own starting wardrobe reads the same way.
-  assert.ok(['plan-inside', 'fix-findings', 'drawings'].includes(nextStep(createEditorModel().scene, blocking(0))));
+  assert.ok(['plan-inside', 'fix-findings', 'drawings'].includes(nextStep(createEditorModel(platformPort).scene, blocking(0))));
 });
 
 test('the return card is for someone coming back to their own work, and offers an account only to a guest', () => {

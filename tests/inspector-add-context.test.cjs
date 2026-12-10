@@ -3,6 +3,9 @@ const assert = require('node:assert/strict');
 const { createInspectorPanels } = require('../src/presentation/editor/inspector-panels.js');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
 const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 function fixture(width=375) {
  const nodes = new Map();
@@ -17,7 +20,7 @@ function fixture(width=375) {
   }
   return nodes.get(id);
  };
- const state = createEditorState(), selectionState = {popMin:true,addKey:null};
+ const state = createEditorState(platform), selectionState = {popMin:true,addKey:null};
  const model = {activeCabinet:()=>({state})};
  const geometry = createWardrobeGeometry(()=>state);
  const renders=[],frames=[],releases=[];

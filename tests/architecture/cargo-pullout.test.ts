@@ -16,6 +16,9 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createItemCommands } from '../../src/application/commands/item-commands';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const make = (design: any) => makePiece({
   pieces: [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, design }]
@@ -187,7 +190,7 @@ test('cargo serialization · round-trip preserves tiers, basketStyle, and cargoM
   baseDesign.secs[0]![0]!.basketStyle = 'solid';
   baseDesign.secs[0]![0]!.cargoMount = 'left';
 
-  const scene = { wardrobes: [{ id: 1, name: 'Cargo', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...baseDesign } }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const scene = { wardrobes: [{ id: 1, name: 'Cargo', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), ...baseDesign } }], activeWardrobe: 1, nextWardrobeId: 2 };
   const project = sceneToProject(createProject('cargo', 'Cargo'), scene as any);
   const json = serializeProject(project, platformKnownItems());
   const parsed = deserializeProject(json, platformKnownItems());
@@ -200,7 +203,7 @@ test('cargo serialization · round-trip preserves tiers, basketStyle, and cargoM
 });
 
 test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMount', () => {
-  const design = { ...createEditorState(), ...createKitchenDesign('base', 'cargo') };
+  const design = { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo') };
   let reports: string[] = [];
   const effects = {
     changed: () => {},

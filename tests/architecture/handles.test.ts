@@ -15,6 +15,9 @@ import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/k
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** The handle catalogue: every kind and finish walked through, old designs keeping their 128 mm bar in their finish, and
  * Make drilling the chosen handle's centres. */
@@ -43,9 +46,9 @@ const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name:
 const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s), platformKnownItems());
 
 test('handles · every design saved before handle kinds keeps a 128 mm bar in its own finish', () => {
-  const fixtures: EditorState[] = [createEditorState(),
-    ...designerPalettes.map(p => Object.assign(createEditorState(), { materials: structuredClone(p.materials) })),
-    ...KITCHEN_PRESETS.map(p => Object.assign(createEditorState(), createKitchenDesign(p.unit as never, p.key)) as EditorState)];
+  const fixtures: EditorState[] = [createEditorState(platform),
+    ...designerPalettes.map(p => Object.assign(createEditorState(platform), { materials: structuredClone(p.materials) })),
+    ...KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platform), createKitchenDesign(p.unit as never, p.key)) as EditorState)];
   for (const state of fixtures) {
     const json = save(scene(state)), back = projectToScene(deserializeProject(json, platformKnownItems()))!.wardrobes[0]!.state;
     const handle = resolveHandle(back.materials);
@@ -56,7 +59,7 @@ test('handles · every design saved before handle kinds keeps a 128 mm bar in it
 });
 
 test('handles · choosing one is one undo step, saves, and the 128 mm bar is never written', () => {
-  const state = createEditorState();
+  const state = createEditorState(platform);
   let steps = 0;
   const commands = createDesignCommands(() => state, { checkpoint: () => { steps++; } }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.ok(commands.setHandle('knob'));
@@ -79,7 +82,7 @@ test('handles · choosing one is one undo step, saves, and the 128 mm bar is nev
 });
 
 function holes(kind: string, size?: HandleSize) {
-  const state = createEditorState();
+  const state = createEditorState(platform);
   Object.assign(state, { w: 60, n: 1, doors: 'hinged', secs: [[], [], [], [], [], []] });
   state.materials = { ...state.materials!, handleKind: kind as never, ...(size === undefined ? {} : { handleSize: size }) };
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] }, made = makePiece(input, 1)!;

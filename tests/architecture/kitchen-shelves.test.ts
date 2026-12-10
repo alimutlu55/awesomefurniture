@@ -13,6 +13,9 @@ import { wardrobePanelThickness, wardrobeShelfThickness } from '../../src/domain
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
 import { alone } from './rule-fixtures';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** B14: a kitchen cupboard's shelves are cut and drawn to one span (kitchen-shelves.ts), its back gap measured from the
  * back's face (bug 2: a 25 mm back ran 5 mm into the shelf). */
@@ -20,7 +23,7 @@ import { alone } from './rule-fixtures';
 const r = (v: number) => Math.round(v * 1000) / 1000;
 type Box = { x0: number; x1: number; z0: number; z1: number; thickness: number };
 const unit = (construction: Partial<Construction> = {}, kind: 'base' | 'tall' = 'base') => {
-  const state = Object.assign(createEditorState(), createKitchenDesign(kind)) as EditorState;
+  const state = Object.assign(createEditorState(platform), createKitchenDesign(kind)) as EditorState;
   state.construction = constructionOf({ construction: { ...constructionOf(state), ...construction } });
   return state;
 };

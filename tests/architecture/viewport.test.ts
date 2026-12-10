@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { createProject } from '../../src/domain/project/project';
 import { createEditorSession } from '../../src/presentation/editor/editor-session';
 import { createThreeViewport } from '../../src/presentation/viewport/three-viewport';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 test('viewport forwards the document/session, resizes and disposes its mount once',()=>{
  const calls: unknown[]=[];
@@ -17,7 +20,7 @@ test('canonical selection restores transient viewport context without altering t
  const {applyViewportSession}=await import('../../src/presentation/viewport/project-view');
  const {createEditorState}=await import('../../src/application/projects/editor-state');
  const {sceneToProject,sceneDesignKey}=await import('../../src/application/projects/editor-mapper');
- const state=createEditorState();state.secs[0]=[{id:'item-1',k:'drawer',h:22}];
+ const state=createEditorState(platform);state.secs[0]=[{id:'item-1',k:'drawer',h:22}];
  const scene={wardrobes:[{id:2,name:'Bedroom',x:0,y:0,z:0,angle:0,state}],activeWardrobe:2,nextWardrobeId:3};
  const project=sceneToProject(createProject('p','Project'),scene),wardrobe=project.wardrobes[0]!,section=wardrobe.sections[0]!;
  const before=sceneDesignKey(scene);

@@ -7,6 +7,9 @@ import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { FRONT_STYLES, type FrontStyle } from '../../src/domain/wardrobe/front-styles';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 // Door styles in 3D: each draws a leaf as one mesh with one line, as a slab does (no draw call more per door), in a decor
 // the style is made in; a handle-rail door has no handle; a style in a decor it is not made in is drawn as a slab.
@@ -15,7 +18,7 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, m
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
 };
 function doors(style: FrontStyle, frontDecorId = 'egger-u702-st9') {
-  const design = { ...createEditorState(), doors: 'hinged' as const, fronts: { style } };
+  const design = { ...createEditorState(platform), doors: 'hinged' as const, fronts: { style } };
   design.materials = { ...defaultMaterials(), frontDecorId, linkedDecors: false };
   const materials = createCabinetMaterials({ M }, design), geometry = createWardrobeGeometry(() => design);
   return renderCabinetDoors(design, geometry.widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware) as THREE.Object3D[];
@@ -58,7 +61,7 @@ test('a handle-rail door has no handle on the hardware list, in Make or in its d
   const { placePieces } = await import('../../src/domain/drawings/room-pieces');
   const { makePiece } = await import('../../src/domain/make/make-parts');
   const { doorFacts } = await import('../../src/presentation/editor/door-facts');
-  const design = { ...createEditorState(), w: 100, doors: 'hinged' as const, fronts: { style: 'rail' as const } };
+  const design = { ...createEditorState(platform), w: 100, doors: 'hinged' as const, fronts: { style: 'rail' as const } };
   design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
   const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(placePieces(input)).flatMap(t => t.rows);
   assert.ok(!rows.some(r => r[0] === 'Handle'), 'no handle');

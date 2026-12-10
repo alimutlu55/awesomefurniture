@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createEditorModel } from '../../src/application/projects/editor-model';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 test('switching back to Regular keeps the active reshape session and its handles available', () => {
-  const model = createEditorModel(), selectionState = { shapeEditing: true, focusOn: true };
+  const model = createEditorModel(platform), selectionState = { shapeEditing: true, focusOn: true };
   const inspector = createShapeInspector({ dom: {} as never, model,
     sceneCommands: createSceneCommands(() => model.scene), picking: {} as never, selectionState,
     callbacks: { refresh() {}, rebuild() {}, histUI() {} },

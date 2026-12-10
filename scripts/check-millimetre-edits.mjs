@@ -13,10 +13,10 @@ try {
     await page.goto(base + '/millimetre-fixture');
     await page.evaluate(async () => {
       const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-      const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+      const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
       const { sceneToProject } = await import('/src/application/projects/editor-mapper.ts');
       const { setLengthUnit } = await import('/src/presentation/editor/length-unit-state.ts'); setLengthUnit('mm');
-      const state = { ...createEditorState(), w: 100, h: 200, d: 60, n: 1 };
+      const state = { ...createEditorState(platform), w: 100, h: 200, d: 60, n: 1 };
       const scene = { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) }], activeWardrobe: 1, nextWardrobeId: 3 };
       const editor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });

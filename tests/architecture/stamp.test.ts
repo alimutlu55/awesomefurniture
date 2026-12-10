@@ -11,6 +11,9 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 test('the public catalog leaves fresh pieces and neighbour-matched parts the same as the fallback', () => {
   function creations() {
@@ -38,7 +41,7 @@ test('the public catalog leaves fresh pieces and neighbour-matched parts the sam
       return part;
     };
     return {
-      fresh: [createEditorState(), createEditorModel().scene.wardrobes[0], ...add(), standalone('filler'), standalone('end-panel')],
+      fresh: [createEditorState(installedPort()), createEditorModel(installedPort()).scene.wardrobes[0], ...add(), standalone('filler'), standalone('end-panel')],
       inherited: [endPanel, extend(63), extend(59, 64.8, -90)],
     };
   }

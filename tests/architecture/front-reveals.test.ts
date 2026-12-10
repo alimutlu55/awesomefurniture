@@ -20,11 +20,14 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** B49: the reveal round each front is the piece's own (front-values.ts), and every place that saves, draws or makes a
  * front reads it. A kitchen's reveal falls back to the hinge entry's 3 mm, a wardrobe's to 2 mm. */
 
-const kitchen = (unit = 'base') => Object.assign(createEditorState(), createKitchenDesign(unit as never)) as EditorState;
+const kitchen = (unit = 'base') => Object.assign(createEditorState(platform), createKitchenDesign(unit as never)) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const reload = (state: EditorState) =>
@@ -37,7 +40,7 @@ test('a kitchen at a 2 mm reveal saves and reloads at 2 mm (was 3 mm)', () => {
   assert.equal(frontRevealOf(state), .2);
   assert.equal(frontRevealOf(reload(state)), .2);
   assert.equal(reload(kitchen()).fronts, undefined, 'a kitchen at its own 3 mm still saves no fronts');
-  const wardrobe = createEditorState();
+  const wardrobe = createEditorState(platform);
   wardrobe.fronts = { reveal: 2 };
   assert.equal(reload(wardrobe).fronts, undefined, 'a wardrobe at its own 2 mm still saves no fronts');
   wardrobe.fronts = { reveal: 3 };
@@ -96,7 +99,7 @@ test('a default kitchen base: doorFit, Make\'s hinges and the drawings all read 
   for (const mm of hinges) assert.ok(Math.abs(mm - 3) < 1e-9, `hinge revealMm ${mm}`);
   const placed = placePieces(input(unit)), fronts = pieceBoards(placed[0]!, placed).filter(b => b.stock === 'front');
   assert.deepEqual(fronts.map(b => [+(b.x1 - b.x0).toFixed(2), +(b.y1 - b.y0).toFixed(2)]), [[59.7, 77.7]]);
-  assert.equal(resolveFronts(createEditorState()).reveal, 2, 'a wardrobe keeps 2 mm');
+  assert.equal(resolveFronts(createEditorState(platform)).reveal, 2, 'a wardrobe keeps 2 mm');
 });
 
 test('D1 names the units\' reveal and is drawn once for each; D2 and D3 name it only when the kitchens differ', () => {
@@ -114,7 +117,7 @@ test('D1 names the units\' reveal and is drawn once for each; D2 and D3 name it 
 test('the reveal\'s range: fronts that ask for another are refused, as before', () => {
   assert.deepEqual(frontsProblems({ reveal: 5 }, undefined, platformKnownItems()), ['A reveal of 5 mm is not offered: use 2, 3, 4 mm.']);
   assert.deepEqual(frontsProblems({ reveal: 4 }, undefined, platformKnownItems()), []);
-  const state = createEditorState(), commands = createFrontCommands({ getDesign: () => state, widths: () => [state.w - 3.6], run: (fn: () => void) => fn(), items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const state = createEditorState(platform), commands = createFrontCommands({ getDesign: () => state, widths: () => [state.w - 3.6], run: (fn: () => void) => fn(), items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.equal(commands.setFrontReveal(5), false);
   assert.ok(commands.setFrontReveal(3));
   assert.equal(state.fronts?.reveal, 3);

@@ -12,9 +12,12 @@ import { sceneToProject, projectToScene } from '../../src/application/projects/e
 import { createProject } from '../../src/domain/project/project';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 function fixture(angle = 0) {
-  const model = createEditorModel(), cabinet = model.activeCabinet();
+  const model = createEditorModel(platform), cabinet = model.activeCabinet();
   cabinet.angle = angle; cabinet.x = 20; cabinet.z = 10;
   const checkpoints: string[] = [], reports: string[] = [], planes: ShapeSide[] = [];
   const commands = createSceneCommands(() => model.scene, { checkpoint: () => checkpoints.push(model.snapshot()), report: s => reports.push(s) });
@@ -112,7 +115,7 @@ test('side edits keep interior joins in world space and preserve the opposite pr
 });
 
 test('front and rear picking intersect the correct plane on a translated, rotated wardrobe', () => {
-  const model = createEditorModel(), group = new THREE.Group();
+  const model = createEditorModel(platform), group = new THREE.Group();
   group.position.set(20, 15, -30); group.rotation.y = .7; group.updateMatrixWorld(true);
   const cam = new THREE.PerspectiveCamera(45, 1, 1, 2000);
   cam.position.set(400, 300, 600); cam.lookAt(20, 130, -30); cam.updateMatrixWorld(true);

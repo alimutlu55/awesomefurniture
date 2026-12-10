@@ -9,16 +9,19 @@ const { createInteractionState } = require('../src/presentation/editor/interacti
 const { createSceneSelection } = require('../src/presentation/editor/scene-selection.js');
 const { createCameraController } = require('../src/presentation/viewport/camera-controller.js');
 const { bindCanvasPointerdown, bindCanvasPointerup } = require('../src/presentation/editor/bindings/canvas.js');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 function fixture(t, width, studio = true) {
     const previous = global.getComputedStyle;
     global.getComputedStyle = () => ({ getPropertyValue: () => '0' });
     t.after(() => { global.getComputedStyle = previous; });
-    const state = createEditorState();
+    const state = createEditorState(platform);
     state.secs[0] = [{ k: 'shelf', h: 30, x: 0, y: 100, w: 196.4 }];
     const wardrobes = [
         { id: 1, x: -80, y: 0, z: 30, angle: 0, state },
-        { id: 2, x: 110, y: 0, z: 30, angle: 0, state: { ...createEditorState(), w: 100, h: 190 } }
+        { id: 2, x: 110, y: 0, z: 30, angle: 0, state: { ...createEditorState(platform), w: 100, h: 190 } }
     ];
     const model = { scene: { wardrobes, activeWardrobe: 1, studio: studio ? createStudio('bedroom') : null }, activeCabinet: () => wardrobes[0] };
     const selectionState = { focusOn: true, deep: true, pillOn: true, room: null };

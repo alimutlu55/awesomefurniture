@@ -16,6 +16,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { drawerMaterialPopover, leafHandlePopover, leafMaterialPopover, leafStylePopover } from '../../src/presentation/editor/leaf-popovers';
 import { alone } from './rule-fixtures';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B68 with minimal installed: the per-door popovers list what it offers (1 style, 1 handle, 1 handle finish, 1 front
  * material), and a saved door holding a material it does not offer still opens, draws and shows it chosen (D3). Its own
@@ -49,7 +50,7 @@ const chosen = (html: string, attr: string) => [...html.matchAll(new RegExp(`cla
 
 /** A hinged wardrobe dressed as minimal dresses one: its front material, shaker doors, a matte black knob. */
 function door(): EditorState {
-  const state = createEditorState();
+  const state = createEditorState(installedPort());
   Object.assign(state, { doors: 'hinged', n: 2 });
   state.materials = { ...resolveMaterials(state), carcassDecorId: FRONT, frontDecorId: FRONT, handleKind: 'knob', handleFinish: 'matte_black', linkedDecors: true };
   state.fronts = { style: 'shaker' };
@@ -100,7 +101,7 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
 test('joinery · the Handle popover shows its own handle', () => {
   const resolved = resolveCatalog(fixture('joinery'), { business: 'joinery', assets: '/businesses/joinery/' });
   assert.ok(resolved.ok);
-  const joinery = catalogPort(resolved.catalog), state = createEditorState();
+  const joinery = catalogPort(resolved.catalog), state = createEditorState(installedPort());
   state.doors = 'hinged';
   const html = drawn(leafHandlePopover(fakeDocument(), state, '0.0.0', no, joinery));
   assert.ok(ids(html, 'data-leaf-handle-kind').includes('b:joinery:oak-bar'));

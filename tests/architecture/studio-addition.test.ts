@@ -11,9 +11,12 @@ import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
 import { resolveShape } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { Studio } from '../../src/domain/studio/studio';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 function fixture(studio: Studio) {
-  const model = createEditorModel({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
+  const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
   const history: string[] = [], messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
   return { model, commands, history, messages };

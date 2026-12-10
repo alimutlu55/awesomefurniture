@@ -24,6 +24,8 @@ import {
 } from '../../src/infrastructure/serialization/project-codec';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { parameterDesigns } from '../fixtures/parameter-designs';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+const platformPort = catalogPort(platformCatalog());
 
 function materialsWithOwnItem(): AnyCollection {
   const base = decorCatalog[0]!;
@@ -151,7 +153,7 @@ test('catalog codec · public loads every golden design and parameterDesigns() b
   assert.ok(goldenFiles.length >= 6, 'golden design fixtures exist');
   for (const file of goldenFiles) {
     const raw = JSON.parse(readFileSync(`tests/fixtures/golden/${file}`, 'utf8')) as Partial<EditorState>;
-    const state = { ...createEditorState(), ...raw } as EditorState;
+    const state = { ...createEditorState(platformPort), ...raw } as EditorState;
     const project = sceneToProject(createProject('g', file), sceneOf(state));
     const json = serializeProject(project, known);
     const reopened = projectToScene(deserializeProject(json, known))!;
@@ -160,7 +162,7 @@ test('catalog codec · public loads every golden design and parameterDesigns() b
 
   for (const [name, design] of Object.entries(parameterDesigns())) {
     if (name === 'wardrobe:invalid-saved') continue; // intentionally out-of-range thickness for clamping tests
-    const state = { ...createEditorState(), ...design } as EditorState;
+    const state = { ...createEditorState(platformPort), ...design } as EditorState;
     const project = sceneToProject(createProject('p', name), sceneOf(state));
     const json = serializeProject(project, known);
     assert.equal(serializeProject(deserializeProject(json, known), known), json, `${name}: byte-for-byte round-trip`);
@@ -179,7 +181,7 @@ test('catalog codec · own material saves and loads under its business and is re
   assert.ok(resolved.ok);
   const joineryKnown = knownItems(resolved.catalog);
 
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   state.materials = {
     ...state.materials!,
     carcassDecorId: 'b:joinery:oak',
@@ -227,7 +229,7 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
   const pub = platformKnownItems();
 
   // Wardrobe project with own materials, finishes, handle, hinge, front style, overlay, piecePreset.
-  const base = sceneToProject(createProject('p', 'Own fields'), sceneOf(createEditorState()));
+  const base = sceneToProject(createProject('p', 'Own fields'), sceneOf(createEditorState(platformPort)));
   const ownWardrobe = structuredClone(base);
   Object.assign(ownWardrobe.wardrobes[0]!, {
     piecePreset: 'b:joinery:linen',
@@ -301,7 +303,7 @@ test('catalog codec · retired material loads, renders and appears in pieceBoard
   assert.equal(materialsCol.isKnown(retiredDecor.id), true, 'retired material stays known');
 
   const joineryKnown = knownItems(resolved.catalog);
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   state.materials = {
     ...state.materials!,
     carcassDecorId: retiredDecor.id,

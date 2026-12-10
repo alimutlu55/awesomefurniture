@@ -27,13 +27,16 @@ import { boardUVs } from '../../src/presentation/viewport/board-geometry';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) =>
   new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), ...options });
 const twoTone = () => ({ ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false, handleFinish: 'handleless_tip_on' as const });
 const baseProject = { schemaVersion: 1 as const, id: 'decor-test', name: 'Decor test', units: 'cm' as const, wardrobes: [] };
 const fixture = () => {
-  const model = createEditorModel();
+  const model = createEditorModel(platform);
   model.activeCabinet().state.materials = twoTone();
   model.activeCabinet().state.doors = 'hinged';
   model.activeCabinet().state.secs[0] = [{ k: 'drawer', h: 22 }];
@@ -56,7 +59,7 @@ test('catalog contains verified distinct brands/structures with explicit stock a
 });
 
 test('commands update linked or contrasting IDs atomically, refresh immediately and preserve selections in validated persistence', () => {
-  const model = createEditorModel(); let changed = 0, checkpoints = 0;
+  const model = createEditorModel(platform); let changed = 0, checkpoints = 0;
   const commands = createDesignCommands(() => model.activeCabinet().state, { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   commands.setDecor('carcass', 'egger-h3170-st12');
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-h3170-st12');
@@ -76,7 +79,7 @@ test('commands update linked or contrasting IDs atomically, refresh immediately 
 });
 
 test('two-tone viewport uses separate SKU colors and roughness, and removes wardrobe and kitchen pulls in handleless mode', () => {
-  const design = createEditorState(); design.materials = twoTone(); design.doors = 'hinged';
+  const design = createEditorState(platform); design.materials = twoTone(); design.doors = 'hinged';
   const materials = createCabinetMaterials({ M }, design);
   assert.equal(materials.panel.userData.decorId, 'egger-h1318-st10');
   assert.equal(materials.front.userData.decorId, 'egger-u702-st9');
@@ -169,7 +172,7 @@ test('swatch collection deduplicates selected decors and tolerates missing local
 });
 
 test('catalog boards retain source tones on every part instead of darkening backs and plinths', () => {
-  const materials = createCabinetMaterials({ M }, createEditorState());
+  const materials = createCabinetMaterials({ M }, createEditorState(platform));
   assert.deepEqual(materials.back.color.toArray(), materials.panel.color.toArray());
   assert.deepEqual(materials.plinth.color.toArray(), materials.panel.color.toArray());
   assert.equal(materials.front.toneMapped, false);

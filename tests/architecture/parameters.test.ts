@@ -22,6 +22,9 @@ import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-par
 import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
 import { CODEC_CASES, editorState, parameterDesigns } from '../fixtures/parameter-designs';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * The parameter registry (docs/adding-a-parameter.md). `parameter-baseline.json` and `parameter-saved.json` were recorded
@@ -69,8 +72,8 @@ test('parameters · the registry holds the thirty-six settings, the generated fi
 test('parameters · every entry is sound', () => {
   const pieces: [string, EditorDesign][] = [
     ...KITCHEN_UNIT_KEYS.map(u => ['unit ' + u, createKitchenDesign(u)] as [string, EditorDesign]),
-    ...PIECE_PRESETS.map(p => ['preset ' + p.id, { ...createEditorState(), ...p.size, piecePreset: p.id } as EditorDesign] as [string, EditorDesign]),
-    ['wardrobe', createEditorState()],
+    ...PIECE_PRESETS.map(p => ['preset ' + p.id, { ...createEditorState(platformPort), ...p.size, piecePreset: p.id } as EditorDesign] as [string, EditorDesign]),
+    ['wardrobe', createEditorState(platformPort)],
   ];
   for (const p of PARAMETERS) {
     assert.ok(p.label.trim(), `${p.key}: a label`);
@@ -89,7 +92,7 @@ test('parameters · every entry is sound', () => {
   }
   // B11 made plinthHeight shared by every floor-standing piece, and B13 frontThickness every piece with fronts; a wardrobe
   // has no other kitchen setting.
-  assert.deepEqual(PARAMETERS.filter(p => applies(createEditorState(), p.key) && p.field && p.measure === 'length').map(p => p.key), ['plinthHeight', 'frontThickness'],
+  assert.deepEqual(PARAMETERS.filter(p => applies(createEditorState(platformPort), p.key) && p.field && p.measure === 'length').map(p => p.key), ['plinthHeight', 'frontThickness'],
     'of the kitchen Size panel\'s fields, a wardrobe has only its plinth and fronts');
 });
 
@@ -168,7 +171,7 @@ test('pieceConstruction · every applicable value, frozen, read fresh after an i
   assert.equal(pieceConstruction(state).plinthHeight, 8);
   state.plinthHeight = 12; state.w = 90;
   assert.equal(pieceConstruction(state).plinthHeight, 12, 'a change in place shows in the next call');
-  const stock = createEditorState();
+  const stock = createEditorState(platformPort);
   assert.equal(pieceConstruction(stock).carcassThickness, 18);
   stock.construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 24 };
   assert.equal(pieceConstruction(stock).carcassThickness, 24);
@@ -206,7 +209,7 @@ test('a new parameter costs one declaration: a field, a range, a value, a place 
     appliesTo: d => d.product !== 'kitchen',
   });
   const registry = parameterRegistry([...PARAMETERS, wallGap] as const);
-  const wardrobe = { ...createEditorState(), w: 50 } as EditorDesign & { wallGapMm?: number };
+  const wardrobe = { ...createEditorState(platformPort), w: 50 } as EditorDesign & { wallGapMm?: number };
   assert.equal(registry.PARAMETERS.length, PARAMETERS.length + 1);
   assert.deepEqual(numberField(wallGap), { kind: 'number', key: 'wallGap', label: 'Gap to the wall', unit: 'mm', min: 2, max: 10, step: 1, help: wallGap.help, measure: 'length' });
   assert.equal(registry.param(wardrobe, 'wallGap'), 4);

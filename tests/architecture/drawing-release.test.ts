@@ -9,12 +9,15 @@ import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import type { Mark } from '../../src/presentation/drawings/paper-marks';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Fail-closed export: the drawing set says whether it may be used for manufacture, on every sheet. */
 
 const scene = (x2: number): EditorScene => ({ activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
-  { id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() },
-  { id: 2, name: 'W2', x: x2, y: 0, z: 0, angle: 0, state: createEditorState() }] });
+  { id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
+  { id: 2, name: 'W2', x: x2, y: 0, z: 0, angle: 0, state: createEditorState(platform) }] });
 const texts = (marks: readonly Mark[]) => marks.flatMap(m => m.kind === 'text' ? [m.text] : []);
 
 test('a set with a clash is NOT FOR MANUFACTURE on every sheet, ends with the Manufacturing check, and its PDF says so', () => {
@@ -44,7 +47,7 @@ test('a sound set is released for manufacture against its revision, and goes sta
 });
 
 test('a cutting list that misses or doubles a board is caught, part by part', () => {
-  const pieces = placePieces({ pieces: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, design: createEditorState() }] });
+  const pieces = placePieces({ pieces: [{ id: 1, name: 'W1', x: 0, y: 0, z: 0, angle: 0, design: createEditorState(platform) }] });
   const list = cuttingList(pieces);
   assert.deepEqual(listFindings(pieces, list), []);
   const side = list[0]!.rows.findIndex(r => r[1] === 'Side');

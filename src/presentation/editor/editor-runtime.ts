@@ -92,7 +92,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
         designCheckOn = features.on('design-check'), autoDesignOn = features.on('auto-design'), sketchOn = features.on('sketch'), { $ } = dom;
     const lifetime = createEditorLifetime(); lifetime.cleanup(() => dom.dispose());
-    const offer = furnitureOffer(catalog), model = createEditorModel(initialScene, undefined, offer.firstKind), settings = { budget: 900 }, elements = getEditorElements(dom);
+    const offer = furnitureOffer(catalog), model = createEditorModel(catalog, initialScene, undefined, offer.firstKind), settings = { budget: 900 }, elements = getEditorElements(dom);
     const cameraState = createCameraState({ reducedMotion: dom.matchMedia('(prefers-reduced-motion: reduce)') }), interactionState = createInteractionState(), renderState = createRenderState(), selectionState = createSelectionState();
     elements.app.classList.add('props-hidden');
     const plannerState = createPlannerState(), shellState = createShellState();
@@ -102,6 +102,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         const { sceneHistory, history, reportedEdit } = createReportingHistory(model, onDesignEdit);
         // Auto design keeps to the fittings the business offers (B23); the platform's configuration is unchanged.
         const fittings = { fittings: offer.fittingLimit };
+        // The size a new storage piece starts at under this business (B53), for the Add sheet's cards and Sketch.
+        const startOf = (preset: string) => storagePieceSize(preset, catalog.stamp);
         const geometry = createWardrobeGeometry(() => model.activeCabinet().state, () => settings.budget, fittings);
         const cabinetGeometry = createCabinetGeometry(() => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
         const plannerService = createPlannerService();
@@ -153,7 +155,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         }, { ...fittings, items: catalog, limits: catalog.limits });
         const viewport = createThreeViewport({
             renderModel: (project, session) => {
-                const next = projectToScene(project) ?? createEditorModel(undefined, undefined, offer.firstKind).scene;
+                const next = projectToScene(project) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind).scene;
                 const flags = applyViewportSession(project, next, session);
                 model.restore(JSON.stringify(next));
                 renderState.frontMotion.reset();
@@ -237,7 +239,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             // A room part's fields and, for a wall or ceiling, its Size drawing: both follow undo and redo.
             ...(studioPanel ? { studioPanel } : {}), kitchenPanel,
             ...(room ? { roomFields: { render() { room.fields.render(); if (room.shape.active() && !room.shape.dragging()) room.shape.render(); } } } : {}),
-            offer, startOf: storagePieceSize, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn }));
+            offer, startOf, allowAutoDesign: piece => features.on('auto-design', piece), allowSketch: sketchOn, allowStudio: studioOn }));
         plannerPort.connect(createPlannerPresenter({ dom, inspector, shell, plannerState, geometry, model, commands, plannerService, lifetime, track, allowAutoDesign: piece => features.on('auto-design', piece) }));
         shellPort.connect(createEditorShell({ dom, shellState, geometry, model, lifetime, elements }));
         // Make: the selected piece taken down to its parts, in the editor's own view, toolbar and panel. Its full drawing set
@@ -257,7 +259,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // Sketch: a piece drawn from the front (Draw your own in Add furniture), or the selected one redrawn (its Sketch tool).
         const offeredMaterials = catalog.offered('materials').map(entry => entry.item);
         const sketch = sketchOn ? createSketchWiring({ dom, lifetime, active: () => model.activeCabinet(), checkpoint: historyActions.checkpoint, toast: message => shell.toast(message), track,
-            materials: offeredMaterials, offer, startOf: storagePieceSize,
+            catalog, materials: offeredMaterials, offer, startOf,
             addPiece: size => inspector.addCabinet(false, 'regular', undefined, size) ? model.activeCabinet() : null,
             // Left as a piece added from Add furniture is: rebuilt, then framed by the same call.
             refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); camera.frameMobileInspector(true); }, closePanels }) : undefined;
@@ -352,7 +354,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         /** Shows a design, framed whole: as one undo step, or as a preview that leaves the history and the open
          * panel (the welcome showing it) alone. */
         function showDesign(project: ProjectDocument, checkpoint?: () => void) {
-            const next = projectToScene(project) ?? createEditorModel(undefined, undefined, offer.firstKind).scene;
+            const next = projectToScene(project) ?? createEditorModel(catalog, undefined, undefined, offer.firstKind).scene;
             checkpoint?.();
             showScene(JSON.stringify(next), !checkpoint);
             checkInstallation();

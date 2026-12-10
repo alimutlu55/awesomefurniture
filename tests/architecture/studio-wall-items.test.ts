@@ -12,13 +12,16 @@ import { cabinetBox, selectedDimensions } from '../../src/presentation/editor/st
 import { renderUtilities, utilityMarkers } from '../../src/presentation/editor/studio-2d-utilities';
 import { layoutPlanLabels, polygonOverlapsRect } from '../../src/presentation/editor/studio-2d-labels';
 import { createTransform } from '../../src/presentation/editor/studio-2d-canvas';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const setup = () => {
   let studio = addOpening(rectangleStudio(600, 400), 'w1', WALL_UTILITIES[0]!.kind)!;
   studio = moveOpening(studio, studio.openings[0]!.id, 300)!;
   studio = addFixture(studio, 'w1', FIXTURES[0]!.key, 400)!;
   const cabinet = { id: 1, name: 'Wardrobe', x: -136, y: 0, z: 30, angle: 0,
-    state: { ...createEditorState(), w: 100, d: 60, h: 180 } };
+    state: { ...createEditorState(platform), w: 100, d: 60, h: 180 } };
   return { studio, cabinet };
 };
 

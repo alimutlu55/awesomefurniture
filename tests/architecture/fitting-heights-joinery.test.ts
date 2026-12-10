@@ -9,6 +9,9 @@ import { param } from '../../src/domain/construction/parameters';
 import { smallestFront } from '../../src/domain/kitchen/kitchen-fit';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { editorPaths } from './fitting-heights-probe';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B50 with joinery installed: its 18–25 cm wardrobe drawers and 12–18 cm cutlery drawers are stamped on new pieces and
  * offered by Add item, the top-edge drag and the height field, and kept by the move check (own file: it installs a
@@ -17,7 +20,7 @@ const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/bus
 installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 
 test('joinery · a new wardrobe offers its 18–25 cm drawers', () => {
-  const state = createEditorModel().activeCabinet().state;
+  const state = createEditorModel(installedPort()).activeCabinet().state;
   assert.deepEqual(state.construction?.fittingHeightsMm, { drawer: { min: 180, max: 250 } });
   assert.deepEqual([param(state, 'drawerMinHeight'), param(state, 'drawerMaxHeight')], [180, 250]);
   assert.deepEqual(editorPaths(state, 'drawer'), {

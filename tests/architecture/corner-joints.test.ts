@@ -18,10 +18,13 @@ import { cornerPlanSetout } from '../../src/domain/drawings/corner-setout';
 import { installationDrawingFixture } from '../../scripts/installation-drawing-fixture.mjs';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const layout = (frontThickness = 1.8, cornerStrip = 4, gap = cornerStrip): EditorCabinet[] => [
-  { id: 1, name: 'Blind', x: 0, z: 0, y: 0, angle: 0, state: { ...createEditorState(), ...createKitchenDesign('base', 'corner'), w: 102, frontThickness } },
-  { id: 2, name: 'Return', x: 22, z: 44 + gap, y: 0, angle: 270, state: { ...createEditorState(), ...createKitchenDesign('base', 'cargo'), cornerStrip } },
+  { id: 1, name: 'Blind', x: 0, z: 0, y: 0, angle: 0, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'corner'), w: 102, frontThickness } },
+  { id: 2, name: 'Return', x: 22, z: 44 + gap, y: 0, angle: 270, state: { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo'), cornerStrip } },
 ];
 const inputOf = (boxes: ReturnType<typeof layout>) => ({ pieces: boxes.map(p => ({ ...p, design: p.state })) });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
@@ -81,7 +84,7 @@ test('short, over-spaced and exhausted joints give measured findings without mov
 test('a manual undersized strip cannot silently suppress the correctly sized automatic strip', () => {
   const boxes = layout();
   boxes.push({ id: 3, name: 'Manual strip', x: 22, z: 32.5, y: 0, angle: 270,
-    state: { ...createEditorState(), ...createKitchenDesign('filler'), w: 1 } });
+    state: { ...createEditorState(platform), ...createKitchenDesign('filler'), w: 1 } });
   assert.equal(automaticInstallationParts(boxes).some(p => p.ownerId === 2), false);
   const findings = cornerJointFindings(placePieces(inputOf(boxes)));
   assert.ok(findings.some(f => f.id.endsWith(':stock') && f.message.includes('22 mm return strip')));

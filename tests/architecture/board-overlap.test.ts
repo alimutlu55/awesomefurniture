@@ -12,6 +12,9 @@ import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/k
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 // No board passes through another: every board of a piece, as it is cut and drawn, only touches its neighbours. Boards
 // are their true shape (a sloped top or a side cut to it by its outline), extruded through their depth.
@@ -60,7 +63,7 @@ export function clashes(boards: readonly Board[]): string[] {
 const assertClear = (design: EditorDesign, name: string) => assert.deepEqual(clashes(cabinetBoards(design)), [], `${name}: boards run into each other`);
 type State = ReturnType<typeof createEditorState>;
 function wardrobe(w: number, h: number, extra: (s: State) => void = () => {}) {
-  const s = createEditorState();
+  const s = createEditorState(platform);
   s.w = w; s.h = h;
   extra(s);
   return s;
@@ -102,9 +105,9 @@ test('a sloped or stepped wardrobe, as Auto design fills it, has no board throug
 
 test('every kitchen unit and preset is built without one board through another', () => {
   // A sink, hob or wall shelf is bought or one board: it has no carcass (pieceBoards).
-  for (const unit of KITCHEN_UNITS.filter(u => !('fixture' in u && u.fixture))) assertClear({ ...createEditorState(), ...createKitchenDesign(unit.key) } as EditorDesign, `kitchen ${unit.key}`);
+  for (const unit of KITCHEN_UNITS.filter(u => !('fixture' in u && u.fixture))) assertClear({ ...createEditorState(platform), ...createKitchenDesign(unit.key) } as EditorDesign, `kitchen ${unit.key}`);
   const bought = new Set(KITCHEN_UNITS.filter(u => 'fixture' in u && u.fixture).map(u => u.key as string));
-  for (const preset of KITCHEN_PRESETS.filter(p => !bought.has(p.unit))) assertClear({ ...createEditorState(), ...createKitchenDesign(preset.unit, preset.key) } as EditorDesign, `kitchen preset ${preset.key}`);
+  for (const preset of KITCHEN_PRESETS.filter(p => !bought.has(p.unit))) assertClear({ ...createEditorState(platform), ...createKitchenDesign(preset.unit, preset.key) } as EditorDesign, `kitchen preset ${preset.key}`);
 });
 
 test('a drawer\'s own front closes over the boards beside it rather than into them', () => {

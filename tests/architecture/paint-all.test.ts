@@ -4,9 +4,12 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 function twoPieces() {
-  const model = createEditorModel(), first = model.activeCabinet();
+  const model = createEditorModel(platform), first = model.activeCabinet();
   const second = structuredClone(first); second.id = first.id + 1; second.x = first.x + 250;
   model.scene.wardrobes.push(second);
   let checkpoints = 0, discarded = 0;

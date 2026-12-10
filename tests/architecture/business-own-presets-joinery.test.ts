@@ -25,6 +25,8 @@ import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { piecePresetArt, piecePresetButtons } from '../../src/presentation/editor/piece-preset-art';
 import { alone } from './rule-fixtures';
 import { cabinetPieceKind } from '../../src/domain/pieces/piece-kinds';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B63 with joinery installed: its own storage preset, the Oak chest (a chest of drawers 100 cm wide, filed under Chests),
  * is offered, drawn, made, linked, saved and reopened after it is retired (own file: it installs a catalog for the whole
@@ -48,12 +50,12 @@ test('joinery own presets · the offer lists the Oak chest after the platform\'s
 });
 
 test('joinery own presets · the Add sheet shows an Oak chest card tagged chests, drawn 100 cm wide', () => {
-  const offer = furnitureOffer(appCatalog()), html = piecePresetButtons(offer.storagePresets, storagePieceSize);
+  const offer = furnitureOffer(appCatalog()), html = piecePresetButtons(offer.storagePresets, preset => storagePieceSize(preset, installedPort().stamp));
   const card = html.split('</button>').find(button => button.includes(`data-add-piece="${OAK}"`));
   assert.ok(card, html);
   assert.match(card, /data-product-category="chests"/);
   assert.match(card, /<span>Oak chest<\/span>/);
-  assert.deepEqual(storagePieceSize(OAK), { w: 100, h: 90, d: 45 });
+  assert.deepEqual(storagePieceSize(OAK, installedPort().stamp), { w: 100, h: 90, d: 45 });
   const oak = piecePreset(OAK)!;
   assert.ok(card.includes(piecePresetArt(oak, { w: 100, h: 90 })), 'drawn at the size it starts at');
   assert.ok(!card.includes(piecePresetArt(oak, { w: 80, h: 90 })), 'not at the chest\'s registry width');

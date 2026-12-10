@@ -1,6 +1,9 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 const state=()=>({w:200,h:230,d:60,n:2,wt:[100,100,100,100,100,100],secs:[[{k:'drawer',h:22}],[{k:'drawer',h:22}]],dividers:[],sel:0,item:0,profile:{longDrop:160,reach:185,allowLift:false,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}},fin:'Oak',doors:'none'});
 test('domain geometry checks movement without browser or changing the design',async()=>{
  const {createWardrobeGeometry}=await import('../src/domain/geometry/wardrobe-geometry.js');
@@ -115,7 +118,7 @@ test('opening the planner schedules uncached ideas through its application servi
 test('cabinet reset clears the interior and keeps sideboard dimensions, position and the reach-line toggle',async()=>{
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const {createEditorModel}=await import('../src/application/projects/editor-model.js');
- const model=createEditorModel(),cabinet=model.activeCabinet(),state=cabinet.state;
+ const model=createEditorModel(platform),cabinet=model.activeCabinet(),state=cabinet.state;
  Object.assign(cabinet,{name:'Sideboard',x:50,y:10,z:25,angle:90});
  Object.assign(state,{w:180,h:75,d:45,reachLine:true,open:true});
  state.secs[0]=[{k:'drawer',h:22}];
@@ -133,7 +136,7 @@ test('cabinet reset keeps an edited partition and the step it positions in the f
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const {createEditorModel}=await import('../src/application/projects/editor-model.js');
  const {resolveShape}=await import('../src/domain/wardrobe/shape/wardrobe-shape.ts');
- const model=createEditorModel(),state=model.activeCabinet().state,commands=createSceneCommands(()=>model.scene);
+ const model=createEditorModel(platform),state=model.activeCabinet().state,commands=createSceneCommands(()=>model.scene);
  assert.equal(commands.applyShapeTemplate('stepped'),true);
  state.wt=[180,100,100,100,100,100];
  state.secs[0]=[{k:'shelf',h:30}];

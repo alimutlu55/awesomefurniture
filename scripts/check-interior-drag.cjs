@@ -16,14 +16,14 @@ const attached = process.env.INTERIOR_ATTACHED === '1';
    await page.goto(base + '/interior-drag-fixture');
    await page.evaluate(async ({ furniture, attached }) => {
     const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-    const { createEditorState } = await import('/src/application/projects/editor-state.ts');
+    const { createEditorState } = await import('/src/application/projects/editor-state.ts'); const { catalogPort } = await import('/src/domain/catalog/catalog-port.ts'); const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts'); const platform = catalogPort(platformCatalog());
     const { createKitchenDesign } = await import('/src/domain/kitchen/kitchen-design.ts');
     const { createWardrobeGeometry } = await import('/src/domain/geometry/wardrobe-geometry.js');
     const url = performance.getEntriesByType('resource').find(e => /\/three\.js\?/.test(e.name)).name;
     const THREE = await import(url), original = THREE.PerspectiveCamera.prototype.updateProjectionMatrix;
     let camera;
     THREE.PerspectiveCamera.prototype.updateProjectionMatrix = function () { original.call(this); camera = this; };
-    const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(), ...createKitchenDesign('base') } : createEditorState();
+    const cabinet = furniture === 'cabinet', state = cabinet ? { ...createEditorState(platform), ...createKitchenDesign('base') } : createEditorState(platform);
     state.n = 1; state.w = cabinet ? 60 : 100; state.doors = 'none'; state.open = true;
     state.secs = [[{ k: 'shelf', h: cabinet ? 15 : 30, x: 0, y: 0, w: state.w - 3.6 }]];
     const rules = createWardrobeGeometry(() => state), sw = rules.widths()[0];

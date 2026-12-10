@@ -8,6 +8,9 @@ import { createDividerAlign } from '../../src/application/commands/divider-align
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { PANEL as T } from '../fixtures/platform-carcass';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** Boards (shelf boards and dividers) line up through the shared alignment rule while they are dragged. */
 
@@ -45,7 +48,7 @@ test('a divider lines up with a divider across a shelf, a fitting side above or 
 });
 
 function twoBays() {
-  const state = { ...createEditorState(), w: 200, h: 240, n: 2, sel: 0 };
+  const state = { ...createEditorState(platformPort), w: 200, h: 240, n: 2, sel: 0 };
   state.secs = [[], [], [], [], [], []];
   const ws = createWardrobeGeometry(() => state).widths();
   state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 100 }, { i: 1, orientation: 'horizontal', x0: 0, x1: ws[1]!, y: 120 }] as typeof state.dividers;

@@ -12,6 +12,9 @@ import { createFrontAnimation } from '../../src/presentation/viewport/front-anim
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 import { PUSH_TO_OPEN } from '../../src/domain/wardrobe/handles';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const DEG = Math.PI / 180;
 
@@ -23,7 +26,7 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number, m
 };
 
 function renderDoors(change: Partial<ReturnType<typeof createEditorState>>) {
-  const design = createEditorState();
+  const design = createEditorState(platform);
   Object.assign(design, { doors: 'hinged', dividers: [], secs: [[], [], [], [], [], []] }, change);
   const widths = createWardrobeGeometry(() => design).widths();
   const group = new THREE.Group();
@@ -73,7 +76,7 @@ test('3-bay 6-door wardrobe: back-to-back middle leaves stop before colliding wh
 test('handleless (push-to-open) back-to-back doors open up to ~90° without colliding', () => {
   const { pivots } = renderDoors({
     w: 240, h: 240, d: 60, n: 3, wt: [1, 1, 1, 1, 1, 1],
-    materials: { ...resolveMaterials(createEditorState()), handleFinish: PUSH_TO_OPEN },
+    materials: { ...resolveMaterials(createEditorState(platform)), handleFinish: PUSH_TO_OPEN },
   });
   const degs = pivots.map(p => Math.abs(p.rotation.y) / DEG);
   assert.ok(Math.abs(degs[0]! - 110) < 0.01);

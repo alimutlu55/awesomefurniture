@@ -5,10 +5,13 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < .15, `${what}: ${a} ≠ ${b}`);
 const piece = (id: number, x: number, w: number, h = 230, d = 60): EditorCabinet =>
-  ({ id, name: 'Piece ' + id, x, y: 0, z: 0, angle: 0, state: Object.assign(createEditorState(), { w, h, d }) });
+  ({ id, name: 'Piece ' + id, x, y: 0, z: 0, angle: 0, state: Object.assign(createEditorState(platform), { w, h, d }) });
 function scene(...pieces: EditorCabinet[]) {
   const s = startingScene();
   s.wardrobes = pieces; s.activeWardrobe = pieces[0]!.id; s.nextWardrobeId = pieces.length + 1; s.studio = undefined;

@@ -8,6 +8,9 @@ const {createDesignCommands}=require('../src/application/commands/design-command
 const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
 const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 function fixture(width=375,context) {
  let height=690,releases=0;
@@ -24,7 +27,7 @@ function fixture(width=375,context) {
   querySelectorAll:()=>['#pop2','#pop3','#pop4'].map($).filter(p=>p.classList.contains('show'))};
  const dom={width,$,document};
  $('#pop2').classList.add('show');if(context)$('#pop2').dataset.addContext=context;
- const state=createEditorState(),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state}];
+ const state=createEditorState(platform),wardrobes=[{id:1,x:0,y:0,z:0,angle:0,state}];
  const model={scene:{wardrobes,activeWardrobe:1},activeCabinet:()=>wardrobes[0]};
  const geometry=createWardrobeGeometry(()=>state),cameraState=createCameraState({reducedMotion:{matches:true}});
  const camera=createCameraController({dom,model,geometry,cameraState,inspector:{layoutPop(){}},resources:{},renderState:{},interactionState:{},

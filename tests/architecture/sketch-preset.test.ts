@@ -12,6 +12,9 @@ import type { EditorScene, EditorState } from '../../src/application/projects/ed
 import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { furnitureKind } from '../../src/domain/furniture/furniture';
 import { PLATFORM_OFFER } from './platform-offer';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B75: a drawing remembers the storage preset it is a piece of, through every edit, until a wardrobe template is dropped
  * or the last board goes. */
@@ -71,7 +74,7 @@ function sketchRoom() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene);
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ active, checkpoint: () => {}, offersFitting: PLATFORM_OFFER.offersFitting });
+  const sketches = createSketchCommands({ catalog: platformPort, active, checkpoint: () => {}, offersFitting: PLATFORM_OFFER.offersFitting });
   const build = (sketch: Sketch) => {
     assert.deepEqual(sketches.check(sketch).problems, []);
     const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) });

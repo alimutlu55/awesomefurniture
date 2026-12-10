@@ -4,6 +4,9 @@ import {designAll,noPlanExplanation} from '../src/domain/planner/selection-plann
 import {scoreLayout} from '../src/domain/planner/layout-score.ts';
 import {dnaDistance,DNA_THRESHOLD} from '../src/domain/planner/layout-dna.ts';
 import {createEditorState} from '../src/application/projects/editor-state.ts';
+import { catalogPort } from '../src/domain/catalog/catalog-port.ts';
+import { platformCatalog } from '../src/domain/catalog/platform-catalog.ts';
+const platform = catalogPort(platformCatalog());
 import {createDesignCommands} from '../src/application/commands/design-commands.ts';
 import {createWardrobeGeometry} from '../src/domain/geometry/wardrobe-geometry.js';
 import {createSpaceModel,mergeAdjacentSpaces} from '../src/domain/planner/selection-spaces.ts';
@@ -23,7 +26,7 @@ for(const [name,cfg] of cases){
   const mirrorScore=scoreLayout(mirrors,cfg,mirrorBoards);
   if(JSON.stringify(mirrorScore.breakdown)!==JSON.stringify(p.breakdown))finding('error',name,p.title,'mirroring changes the shared score');
   // Check rendered/application geometry, rather than merely trusting the planner scorer.
-  const state=createEditorState();state.w=cfg.w;state.h=cfg.h;state.d=cfg.d;state.profile={...state.profile,...cfg};
+  const state=createEditorState(platform);state.w=cfg.w;state.h=cfg.h;state.d=cfg.d;state.profile={...state.profile,...cfg};
   createDesignCommands(()=>state).applyProposal(p);
   const geometry=createWardrobeGeometry(()=>state);
   for(let i=0;i<state.n;i++)if(!geometry.sectionLayoutValid(i))finding('error',name,p.title,'applied geometry invalid in bay '+i);

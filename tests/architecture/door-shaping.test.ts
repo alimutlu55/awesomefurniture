@@ -16,13 +16,16 @@ import { alone } from './rule-fixtures';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** Doors shaped by the person (door-groups.ts, door-shaping.ts): a door over several spaces, separated again, taken
  * off and put back, on a piece like the one reported: two bays of four spaces, three fixed shelves in each. */
 
 const widths = (s: EditorState) => createWardrobeGeometry(() => s).widths();
 function grid(doors: EditorState['doors'] = 'hinged'): EditorState {
-  const s: EditorState = { ...createEditorState(), w: 100, h: 140, d: 40, n: 2, doors };
+  const s: EditorState = { ...createEditorState(platform), w: 100, h: 140, d: 40, n: 2, doors };
   const ws = widths(s);
   s.dividers = [0, 1].flatMap(i => [30, 62, 94].map(y => ({ i, orientation: 'horizontal' as const, x0: 0, x1: ws[i]!, y })));
   return s;
@@ -110,7 +113,7 @@ test('a piece put on doors from the panel gets them on every space again', () =>
 });
 
 test('joins too big to hang are refused with the reason', () => {
-  const s: EditorState = { ...createEditorState(), w: 260, h: 230, d: 60, n: 2, doors: 'hinged' };
+  const s: EditorState = { ...createEditorState(platform), w: 260, h: 230, d: 60, n: 2, doors: 'hinged' };
   const reported: string[] = [], c = createDesignCommands(() => s, { report: (m: string) => reported.push(m) } as never, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.equal(c.joinDoor('0.0.0', 'right'), null);
   assert.match(reported.join(' '), /leaves of at most 60 cm/);

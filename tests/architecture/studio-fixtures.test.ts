@@ -22,12 +22,15 @@ import { boxingBehind, fixturePlace } from '../../src/domain/studio/fixtures/fix
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** A 300 × 250 cm room; its back wall w1 has its inside face from 6 to 306 along it (12 cm walls). */
 const room = () => rectangleStudio(300, 250);
 const MID = 156;
 function editor(studio: Studio = room()) {
-  const model = createEditorModel({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
+  const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
   const history: string[] = [], messages: string[] = [];
   const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
   return { model, commands, history, messages, studio: () => model.scene.studio!, fixture: (id: string) => model.scene.studio!.fixtures!.find(f => f.id === id)! };
@@ -245,7 +248,7 @@ test('a fixture measures to a bed and a wardrobe, keeping its wall projection an
   const depth = 212, front = toilet.depth + 30 + depth / 2;
   const studio = addFurnishing(base, 'bed', { ...place.at(toilet.offset, front), angle: place.solid.angle }, 'single')!;
   const wardrobe = { id: 1, ...place.at(toilet.offset + toilet.width / 2 + 25 + 30, 30), angle: place.solid.angle,
-    state: { ...createEditorState(), w: 60, d: 60, h: 200 } };
+    state: { ...createEditorState(platform), w: 60, d: 60, h: 200 } };
   const labels = fixtureMeasures(roomOf(studio, [wardrobe]), toilet, false);
   assert.ok(labels.some(m => m.text === fixtureMeasureText(25) && !m.edit));
   assert.ok(labels.some(m => m.text === fixtureMeasureText(30) && m.tone === 'warn'));

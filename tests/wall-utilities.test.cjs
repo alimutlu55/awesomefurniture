@@ -15,6 +15,9 @@ const { sceneToProject, projectToScene } = require('../src/application/projects/
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
 const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platform = catalogPort(platformCatalog());
 
 test('all wall utility kinds can be added, stacked vertically at the same horizontal offset, and persisted', () => {
     let room = createStudio('bedroom');
@@ -38,7 +41,7 @@ test('all wall utility kinds can be added, stacked vertically at the same horizo
     assert.match(studioProblems(overlapping).join(' '), /overlap/);
 
     // Round-trip through project serialization.
-    const model = createEditorModel();
+    const model = createEditorModel(platform);
     model.scene.studio = room;
     const project = sceneToProject(createProject('util', 'Utilities'), model.scene);
     const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()));
@@ -46,7 +49,7 @@ test('all wall utility kinds can be added, stacked vertically at the same horizo
 });
 
 test('selecting or dragging a wall utility shows all four distances (left, right, floor, ceiling) plus width and height, and each distance is editable', () => {
-    const model = createEditorModel();
+    const model = createEditorModel(platform);
     model.activeCabinet().z = 36;
     model.scene.studio = addOpening(createStudio('wall'), 'w1', 'water');
     const opening = model.scene.studio.openings[0];

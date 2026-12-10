@@ -7,9 +7,12 @@ import { serializeProject, deserializeProject } from '../../src/infrastructure/s
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 function scene(): EditorScene {
- const state=createInitialDesign();
+ const state=createInitialDesign(platform);
  state.n=2; state.wt=[70,130,100,100,100,100];
  state.secs[0]=[{k:'drawer',h:22,w:35,ax:'r'},{k:'short',h:106,x:0,y:30,w:55,front:true}];
  state.secs[1]=[{k:'seasonal',h:40,boxes:2,purpose:'seasonal'}];
@@ -43,7 +46,7 @@ test('fresh editors start with a room and no wardrobe, so the user picks furnitu
  assert.equal(fresh?.studio?.walls.length,4);
  assert.equal(fresh?.studio?.openings.length,2);
  const {createEditorModel}=await import('../../src/application/projects/editor-model');
- const model=createEditorModel();
+ const model=createEditorModel(platform);
  assert.equal(model.scene.wardrobes.length,1);
  const design=model.activeCabinet().state;
  assert.equal(design.n,1);

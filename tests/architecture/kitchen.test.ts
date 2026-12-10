@@ -12,6 +12,9 @@ import { parseProject, serializeProject, deserializeProject } from '../../src/in
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * Kitchen cabinets are a furniture module. These tests walk every kitchen unit, preset and fitting
@@ -22,7 +25,7 @@ const kitchenDefs = defs.filter(f => f.kitchen);
 
 test('furniture · every module is listed once and old designs are wardrobes', () => {
   assert.deepEqual(FURNITURE.map(m => m.key), ['wardrobe', 'kitchen']);
-  const old = createEditorState();
+  const old = createEditorState(platformPort);
   assert.equal(furnitureKind(old), 'wardrobe', 'a design without a product is a wardrobe');
   assert.equal(furnitureModule(old).key, 'wardrobe');
   assert.deepEqual(furnitureModule(old).sizes(old), { w: [20, 600], h: [180, 300], d: [15, 90] }, 'wardrobe limits');
@@ -106,7 +109,7 @@ test('duplicating a unit independently preserves every preset, appliance and fit
 
 test('a kitchen unit saves and reopens as the same unit; a wardrobe saves without a product', () => {
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 3, wardrobes: [
-    { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() },
+    { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platformPort) },
     { id: 2, name: 'Wall cabinet 2', x: 200, y: 142, z: 0, angle: 0, state: { ...createKitchenDesign('upper' as KitchenUnitKey), sel: 0, item: -1, divider: -1, space: null, open: false } },
   ] };
   const document = sceneToProject(createProject('p', 'Kitchen'), scene);
@@ -215,7 +218,7 @@ test('door and handle side · wardrobe doorHang and kitchen item hinge control 2
   const { piecefronts } = await import('../../src/domain/drawings/fronts');
   const { renderCabinetDoors } = await import('../../src/presentation/viewport/door-renderer');
   const THREE = await import('three');
-  const wardrobe = createEditorState();
+  const wardrobe = createEditorState(platformPort);
   wardrobe.w = 60; wardrobe.n = 1; wardrobe.doors = 'hinged';
   const wCmd = createDesignCommands(() => wardrobe, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.equal(piecefronts(wardrobe).fronts[0]!.hinge, 'left', 'single wardrobe door defaults to left hinge');

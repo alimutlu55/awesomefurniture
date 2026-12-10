@@ -9,8 +9,11 @@ import { Group } from 'three';
 import { createFrontAnimation, registerFront } from '../../src/presentation/viewport/front-animation';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { frontSolids, type MovingFront, solveFrontTravel } from '../../src/domain/wardrobe/front-travel';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
-const design = { ...createEditorState(), w: 60, h: 180, d: 60, n: 1, doors: 'none' as const,
+const design = { ...createEditorState(platform), w: 60, h: 180, d: 60, n: 1, doors: 'none' as const,
   secs: [[{ k: 'drawer' as const, h: 20 }], [], [], [], [], []] };
 const cabinet = { id: 1, name: 'Drawer cabinet', x: 0, y: 0, z: 0, angle: 0, design };
 const neighbor = { ...cabinet, id: 2, z: 70, design: { ...design, secs: [[], [], [], [], [], []] } };

@@ -21,12 +21,15 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { drawersBehindDoors } from './inner-front-probe';
 import { alone } from './rule-fixtures';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B49: the reveal, a drawer's own front behind the doors and the door handle's height as parameters
  * (make/front-parameters.ts), read through the piece (front-values.ts). */
 
 const KEYS = ['frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight'] as const;
-const kitchen = () => Object.assign(createEditorState(), createKitchenDesign('base')) as EditorState;
+const kitchen = () => Object.assign(createEditorState(platformPort), createKitchenDesign('base')) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state)), platformKnownItems());
@@ -38,7 +41,7 @@ const assign = (design: EditorDesign, key: typeof KEYS[number], value: number) =
 };
 
 test('front fit · the platform ranges on the default wardrobe, every one a saved setting without a field', () => {
-  const wardrobe = createEditorState();
+  const wardrobe = createEditorState(platformPort);
   assert.deepEqual(Object.fromEntries(KEYS.map(key => [key, parameterRange(wardrobe, key)])), {
     frontReveal: { min: 2, max: 4 }, innerFrontGap: { min: 1, max: 10 }, innerFrontReveal: { min: 2, max: 6 },
     innerFrontSideGap: { min: 1, max: 5 }, handleHeight: { min: 800, max: 1200 },
@@ -65,7 +68,7 @@ test('front fit · a kitchen unit has a reveal (3 mm), and no inner front or han
 });
 
 test('front fit · assign writes the piece, constructionOf keeps whole millimetres on the steps', () => {
-  let design: EditorDesign = createEditorState();
+  let design: EditorDesign = createEditorState(platformPort);
   design = assign(design, 'innerFrontGap', 5);
   design = assign(design, 'innerFrontReveal', 4);
   design = assign(design, 'innerFrontSideGap', 1);
@@ -82,7 +85,7 @@ test('front fit · assign writes the piece, constructionOf keeps whole millimetr
 });
 
 test('front fit · the four construction values save and reopen; the codec refuses values off the range or step', () => {
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   state.construction = { ...constructionOf(state), innerFrontGapMm: 4, innerFrontRevealMm: 5, innerFrontSideGapMm: 3, handleHeightMm: 1150 };
   const json = save(state), back = reopen(json);
   assert.deepEqual(innerFrontFit(back), { gap: .4, reveal: .5, side: .3 });
@@ -99,23 +102,23 @@ test('front fit · both ends of every inner front range and of the handle height
   for (const key of KEYS.slice(1)) {
     const { min, max } = parameter(key).platform;
     for (const value of [min, max]) {
-      const design = assign(drawersBehindDoors(createEditorState()), key, value);
+      const design = assign(drawersBehindDoors(createEditorState(platformPort)), key, value);
       assert.equal(param(design, key), value, `${key} ${value}`);
       const made = makePiece(alone(design), 1)!;
       assert.deepEqual(verifyPiece(made).map(f => f.what), [], `${key} ${value}: verifyPiece`);
       assert.deepEqual(assemblyGate(inspect(alone(design), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
     }
   }
-  const low = assign(drawersBehindDoors(createEditorState()), 'handleHeight', 900);
+  const low = assign(drawersBehindDoors(createEditorState(platformPort)), 'handleHeight', 900);
   const doors = makePiece(alone(low), 1)!.fittings.filter(f => f.kind === 'handle' && f.at[1] > 60);
   assert.ok(doors.length > 0);
   assert.deepEqual([...new Set(doors.map(f => f.at[1]))], [90], 'a full-height door\'s handle is at 90 cm (100 before)');
 });
 
 test('front fit · the reveal choices are the range\'s steps; the reveal reaches an old whole-piece stock, the thickness does not', () => {
-  assert.deepEqual(frontRevealChoices(createEditorState(), defaultCatalogPort().limits), [2, 3, 4]);
+  assert.deepEqual(frontRevealChoices(createEditorState(platformPort), defaultCatalogPort().limits), [2, 3, 4]);
   assert.deepEqual(frontRevealChoices(kitchen(), defaultCatalogPort().limits), [2, 3, 4]);
-  const legacy = createEditorState();
+  const legacy = createEditorState(platformPort);
   legacy.construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 24 };
   assert.equal(hasFronts(legacy, { legacy: true }), true);
   assert.equal(hasFronts(legacy, { legacy: false }), false);

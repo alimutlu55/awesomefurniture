@@ -8,6 +8,9 @@ import { PLINTH } from '../fixtures/platform-carcass';
 import { MATERIAL_FAMILIES } from '../../src/domain/materials/decor-types';
 import { decorCatalog as DECORS } from '../../src/domain/materials/decor-catalog';
 import { createEditorState } from '../../src/application/projects/editor-state';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * Adding a front style means adding one entry to front-styles.ts. These tests walk EVERY style, overlay and reveal
@@ -71,13 +74,13 @@ test('front styles · the materials profile maps to one style each', () => {
 
 test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equal to today\'s door geometry', () => {
   assert.deepEqual({ ...DEFAULT_FRONT }, { style: 'slab', overlay: 'full' });
-  assert.equal(frontRevealMmOf(createEditorState()), 2);
+  assert.equal(frontRevealMmOf(createEditorState(platformPort)), 2);
   const style = frontStyle(DEFAULT_FRONT.style)!, overlay = frontOverlay(DEFAULT_FRONT.overlay)!;
   assert.ok((style.overlays as readonly string[]).includes(overlay.key), 'the default style takes the default overlay');
   assert.equal(overlay.cover, 1);
   assert.equal(overlay.inset, false);
   // Today's leaves: half a reveal inside the left outer face, one reveal apart where they meet, one reveal above the plinth.
-  const state = createEditorState();
+  const state = createEditorState(platformPort);
   Object.assign(state, { n: 2, wt: [60, 60], dividers: [] });
   const half = frontRevealMmOf(state) / 20, [a, b] = cabinetDoorAreas(state as never, [60, 60]);
   assert.ok(Math.abs(a!.x0 - half) < 1e-9, 'left edge sits half a reveal inside the outer face');

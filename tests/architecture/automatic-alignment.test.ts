@@ -14,6 +14,9 @@ import { autoProfileValue, snapCorner, snapMove } from '../../src/presentation/e
 import { createEditorGestures } from '../../src/presentation/editor/editor-gestures.js';
 import type { Studio } from '../../src/domain/studio/studio';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 const frame = (x: number, y: number) => ({ x, y, z: 0 });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
@@ -38,7 +41,7 @@ test('automatic corrections respect the active movement axes', () => {
 });
 
 test('divider gap controls automatically match another shelf at 1 mm and release outside 1 mm', () => {
-    const state = { ...createEditorState(), w: 200, h: 240, n: 2, sel: 0 }, geometry = createWardrobeGeometry(() => state);
+    const state = { ...createEditorState(platform), w: 200, h: 240, n: 2, sel: 0 }, geometry = createWardrobeGeometry(() => state);
     state.secs = [[], []];
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: geometry.widths()[0]!, y: 100 },
         { i: 1, orientation: 'horizontal', x0: 0, x1: geometry.widths()[1]!, y: 120 }];
@@ -49,7 +52,7 @@ test('divider gap controls automatically match another shelf at 1 mm and release
 });
 
 test('centred cabinet resizing closes a 1 mm side gap, but leaves a 1.5 mm gap and supports cancellation', () => {
-    const state = { ...createEditorState(), w: 100, h: 200, n: 1 }, model = createEditorModel({ wardrobes: [
+    const state = { ...createEditorState(platform), w: 100, h: 200, n: 1 }, model = createEditorModel(platform, { wardrobes: [
         { id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) }], activeWardrobe: 1, nextWardrobeId: 3 });
     const edits = createTactileEdits({ model, checkpoint() {} }), before = model.snapshot();
@@ -59,9 +62,9 @@ test('centred cabinet resizing closes a 1 mm side gap, but leaves a 1.5 mm gap a
 });
 
 test('interior fitting pointer preview aligns a 1 mm gap, leaves larger gaps and supports Alt precision', () => {
-    const state = { ...createEditorState(), w: 104, h: 200, n: 1, sel: 0, item: 0, doors: 'none' as const };
+    const state = { ...createEditorState(platform), w: 104, h: 200, n: 1, sel: 0, item: 0, doors: 'none' as const };
     state.secs[0] = [{ k: 'drawer', h: 20, w: 30, x: 0, y: 20 }, { k: 'sdrawer', h: 20, w: 20, x: 31, y: 20 }];
-    const model = createEditorModel({ wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+    const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
     const geometry = createWardrobeGeometry(() => state), interactionState = { drag: { from: { i: 0, j: 0 }, offsetX: 0, offsetY: 0 } };
     const before = model.snapshot(), node = { hidden: true, innerHTML: '', classList: { toggle() {} } };
     const gestures = createEditorGestures({ model, geometry, interactionState, cameraState: {}, camera: {}, picking: { frontPoint: (e: unknown) => e },
@@ -114,8 +117,8 @@ test('dragging catches within a few screen pixels, holds through the release and
 
 test('a wardrobe slid across the floor is offered sides, fronts and walls, never centres, levels or equal spacing', async () => {
     const { cabinetSmartGuides } = await import('../../src/presentation/editor/scene-smart-guides');
-    const state = { ...createEditorState(), w: 100, h: 200, n: 1 };
-    const model = createEditorModel({ wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
+    const state = { ...createEditorState(platform), w: 100, h: 200, n: 1 };
+    const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 103, y: 0, z: 1, angle: 0, state: structuredClone(state) }], activeWardrobe: 2, nextWardrobeId: 3 });
     const guides = cabinetSmartGuides(model.scene, model.activeCabinet(), 'floor');
     assert.ok(guides.some(g => g.label === 'Side by side') && guides.some(g => g.label === 'Fronts aligned'));
