@@ -27,10 +27,9 @@ import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
-import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 export interface ShapeFrame { w: number; x: number; z: number }
 interface SceneCommandOptions {
-    initialDesign?: (preset?: PiecePresetId) => EditorState;
+    initialDesign?: (preset?: string) => EditorState;
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;

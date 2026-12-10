@@ -3,7 +3,7 @@ import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { isKitchen } from '../../domain/furniture/furniture';
-import { piecePreset, type PiecePresetId } from '../../domain/furniture/piece-presets';
+import { piecePreset } from '../../domain/furniture/piece-presets';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
@@ -22,7 +22,7 @@ interface CabinetCommandOptions {
   discardCheckpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  initialDesign(preset?: PiecePresetId): EditorState;
+  initialDesign(preset?: string): EditorState;
   collision: ReturnType<typeof createCabinetGeometry>;
   ceilings: ReturnType<typeof createCeilingCommands>;
   geometry: ReturnType<typeof createWardrobeGeometry>;

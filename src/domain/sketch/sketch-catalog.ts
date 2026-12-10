@@ -14,10 +14,10 @@ export interface SketchTemplate {
   readonly name: string;
   readonly sketch: Sketch;
   /** The storage piece preset it is a piece of, and takes its starting size from. */
-  readonly preset?: PiecePresetId;
+  readonly preset?: string;
 }
 /** The outer size (cm) a new storage piece of a preset starts at. */
-export type StartOf = (preset: PiecePresetId) => { readonly w: number; readonly h: number; readonly d: number };
+export type StartOf = (preset: string) => { readonly w: number; readonly h: number; readonly d: number };
 export type SketchCatalogGroup = 'wardrobes' | 'sections' | 'storage';
 export const SKETCH_CATALOG_GROUPS: readonly { readonly key: SketchCatalogGroup; readonly label: string }[] = [
   { key: 'wardrobes', label: 'Wardrobes' }, { key: 'sections', label: 'Open sections' }, { key: 'storage', label: 'Storage' },

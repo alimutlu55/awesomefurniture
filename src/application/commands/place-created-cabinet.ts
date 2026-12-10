@@ -1,7 +1,6 @@
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
-import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { studioPlacementObstacles, studioObstacles } from '../../domain/studio/studio-obstacles';
@@ -17,7 +16,7 @@ export interface CreationSize { w?: number; h?: number; d?: number; from?: numbe
   /** Add furniture can look elsewhere when the wall in view is full. */
   fallbackToRoom?: boolean;
   /** The piece preset it is added from (piece-presets.ts). */
-  preset?: PiecePresetId }
+  preset?: string }
 /** Prepare detached candidates. A failed search never changes the scene, its
  * selection, identity counters or undo history. Requested dimensions stay exact;
  * unrequested default width/depth can shrink to the available room. */

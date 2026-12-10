@@ -24,7 +24,6 @@ import type { ItemKind, StoragePurpose } from '../../domain/wardrobe/wardrobe';
 import { FITTING_KINDS, HEIGHT_SET_KINDS, fittingHeightPlatformMm } from '../../domain/wardrobe/fittings';
 import { fittingHeightKeys } from '../../domain/make/fitting-size-parameters';
 import type { FittingHeightsMm, SizeLimitsMm } from '../../domain/make/make-construction';
-import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 import { frontsSchemaFor } from './fronts-schema';
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { STUDIO_TEMPLATES } from '../../domain/studio/studio-templates';
@@ -178,7 +177,7 @@ function buildWardrobeSchema(known: KnownItems) {
     shape: shape.optional(),
     // Furniture other than a wardrobe (domain/furniture). Absent in every older project.
     product: z.enum(['kitchen']).optional(),
-    piecePreset: collectionId<PiecePresetId>(known, 'piece-presets').optional(),
+    piecePreset: collectionId(known, 'piece-presets').optional(),
     unit: collectionId<KitchenUnitKey>(known, 'kitchen-units').optional(),
     preferences,
   }).superRefine((cabinet, context) => {

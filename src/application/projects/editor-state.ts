@@ -6,13 +6,13 @@ import { createInitialDesign, createPresetDesign } from '../../domain/wardrobe/d
 import type { EditorCabinet, EditorState } from './editor-scene';
 import { defaultMaterials } from '../../domain/materials/configured-materials';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import { piecePreset, type PiecePresetId } from '../../domain/furniture/piece-presets';
+import { piecePreset } from '../../domain/furniture/piece-presets';
 
 const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: false };
 
 /** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself at its own starting size. A preset
  * nothing knows gives a plain wardrobe. */
-export function createEditorState(preset?: PiecePresetId): EditorState {
+export function createEditorState(preset?: string): EditorState {
   const piece = preset === undefined ? undefined : createPresetDesign(preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
   return { ...stampNewPiece(fresh, undefined, piece ? storagePieceStart(preset!) : {}).design, ...initialSelection };
@@ -23,7 +23,7 @@ export const emptyCabinet = (): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0,
 
 /** Reset design defaults inside the original cabinet envelope. A storage piece is stamped as itself; one whose preset
  * nothing knows is reset as a plain design and keeps its preset, size and kind. */
-export function resetCabinetState(current: EditorState, initialDesign: (preset?: PiecePresetId) => EditorState): EditorState {
+export function resetCabinetState(current: EditorState, initialDesign: (preset?: string) => EditorState): EditorState {
   const fresh = furnitureModule(current).reset?.(current);
   const inherits = installationKind(current) || isCoverUnit(current);
   const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(fresh).design);

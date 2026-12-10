@@ -51,7 +51,7 @@ export const PIECE_PRESETS = [
 export type PiecePresetId = typeof PIECE_PRESETS[number]['id'];
 export const PIECE_PRESET_IDS = PIECE_PRESETS.map(p => p.id);
 
-export function piecePreset(id: string | undefined): (PiecePreset & { id: PiecePresetId }) | undefined {
+export function piecePreset(id: string | undefined): PiecePreset | undefined {
   return PIECE_PRESETS.find(p => p.id === id);
 }
 
@@ -69,7 +69,7 @@ export function allowsPresetFitting(preset: PiecePreset | undefined, kind: strin
 }
 
 /** The preset to add a piece from, so the new piece is made that kind at its own starting size; empty for no preset. */
-export function presetChoice(id: string | undefined): { preset?: PiecePresetId } {
+export function presetChoice(id: string | undefined): { preset?: string } {
   const preset = id ? piecePreset(id) : undefined;
   return preset ? { preset: preset.id } : {};
 }

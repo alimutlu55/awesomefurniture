@@ -13,7 +13,6 @@ import { activeCatalog } from './active-catalog';
 import { COLLECTIONS } from './collections';
 import type { Catalog } from './resolve-catalog';
 import { presetStartingValues, startingElevation, storageStartingSize, storageStartingValues, type OwnStartingValues } from './starting-values';
-import type { PiecePresetId } from '../furniture/piece-presets';
 import type { KitchenPreset } from '../kitchen/kitchen-design';
 
 interface SkippedDefault {
@@ -50,13 +49,13 @@ export function kitchenUnitStart(preset: KitchenPreset, catalog = activeCatalog(
 
 /** What a new storage piece of `preset` starts with under the catalog (B53): its starting size for the stamp's `own`, so
  * it starts at its own size (the business's, else the preset's) whatever plinth the stamp gives it. */
-export function storagePieceStart(preset: PiecePresetId, catalog = activeCatalog()): OwnStartingValues {
+export function storagePieceStart(preset: string, catalog = activeCatalog()): OwnStartingValues {
   return storageStartingValues(preset, catalog.parameters);
 }
 
 /** The outer size (cm) a new storage piece of `preset` starts at under the catalog: the size `storagePieceStart` stamps
  * (B23: Sketch's storage templates start at it). */
-export function storagePieceSize(preset: PiecePresetId, catalog = activeCatalog()) {
+export function storagePieceSize(preset: string, catalog = activeCatalog()) {
   return storageStartingSize(preset, catalog.parameters);
 }
 
