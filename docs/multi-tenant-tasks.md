@@ -315,7 +315,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
 | B63 | Own presets and own unit types | 3 | B23 | L | — |
-| B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | In progress (worker `session_01AfDXVjU2oxnjjukysZAK1t`) |
+| B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | — |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | — |
@@ -2658,6 +2658,14 @@ already take; `SpecOffer` carries `known`, made by one `specOffer(catalog)`, so 
 catalog and the places that only pass an offer along do not change; the agent guide lists front decors only when at
 most 40 are offered (the platform's 207 stay out, `llms.txt` unchanged). A spec still accepts known items that are not
 offered: refusing them is B68's check.
+
+**As built** (`12e50e3c`): `KnownItems.offered`, `offeredIds(known, collection, keep?)` (`front-styles.ts`);
+`frontsProblems` and `hingeRoleProblem` require `known`; `SpecOffer.known` from `specOffer(catalog)` (memoized per
+catalog, `build-from-spec.ts`); `checkSpec` reads one `specOffer(activeCatalog())`; `agentGuide({ priceEstimates, known })`.
+The editor gets the welcome's offer through `EditorCatalog` (`mount-editor.ts`): `catalog` and `specOffer` are given
+together or not at all (`appSpecOffer()` in `app/audience.ts`). On the platform, `fronts.hinges = { thick: 'nope' }` now
+lists only the offered `thick` hinges. `app/main.ts` keeps its plain offer (marketing only). Schema and `llms.txt`
+unchanged.
 
 ### B68 Per-door pickers and item-setting commands keep to the offer
 
