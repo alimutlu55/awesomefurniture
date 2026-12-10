@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -270,5 +270,20 @@ the owner in one line.
   `placeNearKitchenRun` reads the cabinet's own `y` (a duplicate keeps its height: deliberate). A second catalog check
   keeps starting sizes inside the limits. **B53** split off: the storage pieces' sizes and limits. B52 now checks that a
   sink or hob sits on a taller run's worktop.
-- **Next, in the Overview order:** B51, then B52, B53 and B16, then B17.
+- **B51 merged** (2026-12-10, `6fa2d58`): 23 parameters generated in `furniture/starting-size-parameters.ts` (registered
+  between B50's fitting heights and B15's limits; 115 in all). `<kind>DefaultWidth|Height|Depth` (12) are stamped through
+  a new `FurnitureModule.startAt(design, size)` (shared rule `startingChanges`): a kitchen unit refuses a width wider than
+  its contents are made in (`widestKitchenWidth`, moved to `kitchen/kitchen-fit.ts`) and re-shares its first bay over a
+  new height (`reshareKitchenContents`, held to the piece's own fitting heights), and refuses a height its contents do
+  not fit in (an oven unit at 70 cm keeps 86, `does-not-fit`). `<preset>PresetWidth|Height` (10) and
+  `upperUnitElevation` (1000–2000 mm) are a new parameter kind, `readAtCreation` (business level only, no assign, no
+  field, never saved), read by the kitchen command through `kitchenUnitStart` (`catalog/stamp.ts`, the active catalog)
+  and `catalog/starting-values.ts` (takes resolved parameters; it must not import `active-catalog.ts`: the catalog checks
+  read it, a runtime cycle). `stampNewPiece(design, catalog, own)` takes a piece's own values. `placeNearKitchenRun`
+  reads the cabinet's `y` (a duplicated raised wall unit keeps its height). `CATALOG_CHECKS` adds
+  `startingSizesFitSizeLimits` (a size kind's furniture kind is found through the registries' `newDesigns()`). Starting
+  sizes are `saved: () => undefined`, so `param(piece, '<kind>Default…')` reads the fallback, never the piece. Joinery:
+  wardrobes 240 × 240, base units 92 high, corner 90 wide, wall units at 150. A test that stamps a pre-sized design
+  under joinery must leave the wardrobe starting sizes out of its profile (`parameter-backs-catalog.test.ts`).
+- **Next, in the Overview order:** B52, then B53 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
