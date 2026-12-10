@@ -24,6 +24,7 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { piecePresetArt, piecePresetButtons } from '../../src/presentation/editor/piece-preset-art';
 import { alone } from './rule-fixtures';
+import { cabinetPieceKind } from '../../src/domain/pieces/piece-kinds';
 
 /** B63 with joinery installed: its own storage preset, the Oak chest (a chest of drawers 100 cm wide, filed under Chests),
  * is offered, drawn, made, linked, saved and reopened after it is retired (own file: it installs a catalog for the whole
@@ -70,6 +71,8 @@ test('joinery own presets · a new Oak chest is the chest of drawers under its n
   for (const kind of MENU_KINDS) assert.equal(allowsPresetFitting(oakPreset, kind), allowsPresetFitting(chestPreset, kind), kind);
   for (const key of POSSESSION_KEYS) assert.equal(oak.state.profile.needs[key], chest.state.profile.needs[key], key);
   assert.equal(oak.state.doors, chest.state.doors);
+  assert.equal(cabinetPieceKind(oak.state).id, 'chest', 'a room piece of the chest\'s kind');
+  assert.equal(cabinetPieceKind(oak.state), cabinetPieceKind(chest.state));
   const made = makePiece(alone(oak.state), 1);
   assert.ok(made, 'Make takes it down');
   assert.deepEqual(verifyPiece(made).map(d => d.kind + ': ' + d.what), []);

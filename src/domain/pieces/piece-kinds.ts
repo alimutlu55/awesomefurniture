@@ -1,5 +1,5 @@
 import { FURNITURE, furnitureKind } from '../furniture/furniture';
-import { PIECE_PRESETS } from '../furniture/piece-presets';
+import { basePresetOf, PIECE_PRESETS, piecePreset } from '../furniture/piece-presets';
 import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitDef } from '../kitchen/kitchen-units';
 import { FIXTURES, type FixtureKind } from '../studio/fixtures/fixture-kinds';
@@ -49,5 +49,7 @@ export const furnishingPieceKind = (id: string) => furnishings.find(entry => ent
 export function cabinetPieceKind(state: CabinetData['state']): PieceKind<'cabinet'> {
   const product = furnitureKind(state);
   if (product === 'kitchen') return units.find(entry => entry.id === kitchenUnit(state.unit).key)!;
-  return presets.find(entry => entry.id === state.piecePreset) ?? modules.find(entry => entry.id === product) ?? modules[0]!;
+  // A business's own preset is a piece of the platform preset it is based on (B63).
+  const preset = piecePreset(state.piecePreset), base = preset && basePresetOf(preset);
+  return presets.find(entry => entry.id === base) ?? modules.find(entry => entry.id === product) ?? modules[0]!;
 }
