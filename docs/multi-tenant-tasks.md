@@ -2234,6 +2234,11 @@ customer milestone, 2026-12-10); placing own presets in categories moved to B23)
   own kinds or categories, so they stay as they are. The plan line about `activeCatalog()` lookups predates B19, which
   made lookups read `installed-items.ts`.
 - `joinery` names its categories and rooms in French; `minimal` offers the regular shape alone.
+- The handoff assumed an empty session starts with a wardrobe. In the app it starts with no piece, on the platform and
+  under every business: the workspace always passes a scene (`projectToScene` gives `startingScene()`, an empty room,
+  for an empty draft). `createEditorModel`'s default scene, now of `firstKind`, serves only the runtime's fallbacks
+  (no scene given, or a design replaced by nothing), so under `kitchen-studio` an empty session opens an empty room and
+  Add furniture shows Kitchen cabinets alone.
 
 **Known limits.** The design spec and the agent API still build any kind and shape (for B23, which touches the spec:
 under `minimal`, a spec with `shape: 'attic'` builds an attic wardrobe); the marketing pages' starter buttons are the

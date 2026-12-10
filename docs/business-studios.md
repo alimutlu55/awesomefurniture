@@ -433,9 +433,10 @@ that follows a ceiling, is the code's own and not an item).
   cards and `#padd-shapes` only when wardrobes are offered, with the offered shapes; piece preset cards where their kind
   is offered; kitchen cards where kitchens are. The toolbar's `new` opens the piece's own kind while it is offered,
   else Add furniture. Starter links (`starterDesignFromUrl(url, offer)`) refuse a kind, shape or preset's kind not
-  offered, and the session opens as if there were no starter. An empty session starts with one new piece of
-  `offer.firstKind` (`createEditorModel(scene, newId, firstKind)`: a wardrobe as today, or the base unit a kitchen
-  starter link makes). The welcome runs only where wardrobes are offered.
+  offered, and the session opens as if there were no starter. Where the editor builds a scene itself (no scene given,
+  or a design replaced by nothing) it starts with one new piece of `offer.firstKind` (`createEditorModel(scene, newId,
+  firstKind)`: a wardrobe as today, or the base unit a kitchen starter link makes); an empty draft still opens an empty
+  room, as on the platform. The welcome runs only where wardrobes are offered.
 - **Everything else works on known items.** `contextual-actions.js` toolbars, duplication, Reset, `furnitureModule` and
   the taxonomy lookups serve every known kind, so a saved design of a kind or shape no longer offered opens, edits,
   duplicates and saves. Known equals the registries while there are no own kinds, categories or shapes. The project and
