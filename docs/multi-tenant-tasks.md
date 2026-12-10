@@ -270,7 +270,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B14 | Interior: rail drop, hanging depth, cargo frames, kitchen shelves | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B50 | Fitting size limits from the fitting entries | 2 | B14 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B15 | Unit size limits | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B51 | Default unit sizes, preset sizes and the wall unit's height | 2 | B15 | M | — |
+| B51 | Default unit sizes, preset sizes and the wall unit's height | 2 | B15 | M | In progress (worker `session_01AfDXVj852az6CpmP9ykCno`) |
 | B52 | Kitchen worktop overhang, end panels and vent grille | 2 | B07 | M | — |
 | B53 | Storage piece sizes and limits | 2 | B51 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
