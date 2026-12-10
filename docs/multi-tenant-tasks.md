@@ -281,7 +281,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B06 | Guards: no business code, nothing left hardcoded | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B07 | Limits between settings from the hardware | 1 | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
-| B64 | The business directory test runs in worker containers | 1 | — | S | — |
+| B64 | The business directory test runs in worker containers | 1 | — | S | In progress (worker `session_01AfDXVnU8cBytDF9DuFTqtR`) |
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | In progress (worker `session_01AfDXVmeC4Zfe617cxX2m8d`) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | — |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
@@ -913,6 +913,12 @@ worker also hit Vite's file watcher crawling `/proc` (ENOSPC) in `check-business
 - [ ] `node scripts/check-businesses.cjs` runs in a container without ENOSPC.
 
 **Verify.** `business-directory-build.test.ts`, `scripts/check-businesses.cjs`, CI `check`.
+
+**Handoff:** [docs/handoffs/B64-directory-test-in-containers.md](handoffs/B64-directory-test-in-containers.md). The
+cause is name resolution, not the proxy: the container cannot resolve `joinery.localhost` (`ENOTFOUND`), and `fetch`
+cannot set `Host`. One helper, `scripts/vite-dev-server.mjs` (`startDevServer`: the real config, `watch: null`, no HMR,
+requests through `node:http` with a `lookup` to the server's address), used by the test and by `check-businesses.cjs`,
+which now starts its own server (decided by the orchestrator, 2026-12-10).
 
 ### B65 Bring `main` into `feature/business-studios`
 

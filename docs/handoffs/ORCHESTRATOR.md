@@ -461,6 +461,9 @@ the owner in one line.
   `5a24a30e`, `9c5c8aad`, `ab2a933a`; the rest of `main` is already in the branch), four conflicts with the resolutions
   named, and the keyboard help moved out of `mount-editor-bindings.js` in its own commit so the file stays at 400
   lines. B64 may run beside it (Parallel pairs).
+- **B64 handoff written** (2026-12-10): the D13 test fails in containers because `joinery.localhost` does not
+  resolve there (not the proxy). One helper `scripts/vite-dev-server.mjs` starts the dev server with watching off and
+  sends requests to its address with the URL's host; the test and `check-businesses.cjs` use it. Runs beside B65.
 - **Next, in the Order of work:** B65, then B64, B67, B68, B69, B63, B71, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
