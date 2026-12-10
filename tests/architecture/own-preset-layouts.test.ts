@@ -51,7 +51,7 @@ test('own preset layouts · an Oak chest with four drawers, a front style and a 
 });
 
 test('own preset layouts · an own preset without them is as before: no layout, front style or handle', () => {
-  const resolved = resolveCatalog(deserializeBusinessProfile(joinery({})), { business: 'joinery', assets: '/businesses/joinery/' });
+  const resolved = resolveCatalog(deserializeBusinessProfile(joinery({ layout: undefined })), { business: 'joinery', assets: '/businesses/joinery/' });
   assert.ok(resolved.ok);
   const oak = resolved.catalog.collections.get('piece-presets').get(OAK)!.item as PiecePreset;
   assert.ok(!('layout' in oak) && !('frontStyle' in oak) && !('handle' in oak));

@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { appCatalog, appSpecOffer } from '../../src/app/audience';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
+import { useInstalledItems } from '../../src/domain/catalog/installed-items';
+import { knownItems } from '../../src/domain/catalog/known-items';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
+import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
+import { withPresetLayout } from '../../src/domain/furniture/preset-layout';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { resolveMaterials } from '../../src/domain/materials/configured-materials';
+import { createProject } from '../../src/domain/project/project';
+import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
+import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
+import { resolveFronts } from '../../src/domain/wardrobe/front-styles';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { alone } from './rule-fixtures';
+
+/** B74 with joinery installed: its Oak chest carries a layout of four drawers with open fronts. Every path that makes a
+ * new one opens it with them, at its own size; it builds; the layout is applied once (D3), so a saved one keeps its
+ * drawers after joinery retires the preset (own file: it installs a catalog for the whole process). */
+const text = readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8');
+installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(text), assets: '/businesses/joinery/' });
+
+const OAK = 'b:joinery:oak-chest';
+const room = () => {
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  return { scene, commands: createSceneCommands(() => scene) };
+};
+const drawersOf = (state: EditorState) => state.secs.slice(0, state.n).flat().filter(item => item.k === 'drawer');
+const fourDrawers = (state: EditorState, w = 100) => {
+  assert.equal(state.piecePreset, OAK);
+  assert.equal(state.w, w);
+  assert.equal(state.n, 1, 'one bay');
+  assert.equal(drawersOf(state).length, 4, 'four drawers');
+  assert.equal(state.secs.slice(0, state.n).flat().length, 4, 'nothing else');
+  assert.equal(state.doors, 'none', 'open: no doors');
+};
+const builds = (state: EditorState) => {
+  const made = makePiece(alone(state), 1);
+  assert.ok(made, 'Make takes it down');
+  assert.deepEqual(verifyPiece(made).map(d => d.kind + ': ' + d.what), []);
+};
+
+test('joinery own preset layouts · a new Oak chest from createEditorState is 100 cm wide with four drawers, and builds', () => {
+  const state = createEditorState(OAK);
+  fourDrawers(state);
+  builds(state);
+  const ys = drawersOf(state).map(item => item.y);
+  assert.deepEqual(ys, [...ys].sort((a, b) => a - b), 'stacked from the bottom');
+});
+
+test('joinery own preset layouts · Add furniture makes an Oak chest with its four drawers, a platform chest still empty', () => {
+  const { commands } = room();
+  const oak = commands.addCabinet(false, 'regular', undefined, presetChoice(OAK))!;
+  fourDrawers(oak.state);
+  builds(oak.state);
+  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'))!;
+  assert.equal(chest.state.secs.flat().length, 0, 'the platform chest starts empty, as before');
+});
+
+test('joinery own preset layouts · a starter link opens an Oak chest with its four drawers', () => {
+  const starter = starterDesignFromUrl(new URL(`https://example.test/editor/?starter=piece&preset=${OAK}`), furnitureOffer(appCatalog()));
+  const project = buildStarterDesign(starter!, 'oak-starter', appSpecOffer())!;
+  fourDrawers(projectToScene(project)!.wardrobes[0]!.state);
+});
+
+test('joinery own preset layouts · reset lays the drawers out again, at the size the piece keeps', () => {
+  const { scene, commands } = room();
+  const oak = commands.addCabinet(false, 'regular', undefined, presetChoice(OAK))!;
+  oak.state.secs[0] = [];
+  assert.equal(commands.resetCabinet(), true);
+  fourDrawers(scene.wardrobes[0]!.state);
+  commands.setCabinetSize('w', 110);
+  oak.state.secs[0] = [];
+  assert.equal(commands.resetCabinet(), true);
+  fourDrawers(scene.wardrobes[0]!.state, 110);
+  builds(scene.wardrobes[0]!.state);
+});
+
+test('joinery own preset layouts · reset is refused with the reason where the layout does not fit the size kept', () => {
+  const said: string[] = [], scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  const commands = createSceneCommands(() => scene, { report: message => said.push(message) });
+  const oak = commands.addCabinet(false, 'regular', undefined, presetChoice(OAK))!;
+  // Lower than four drawers stack: the chest's least height is under four of the smallest drawers.
+  oak.state.h = 60;
+  oak.state.secs[0] = [];
+  assert.equal(commands.resetCabinet(), false);
+  assert.match(said.at(-1) ?? '', /oak chest opens with a layout that does not fit 100 × 60 × 45 cm/);
+  assert.deepEqual(oak.state.secs[0], [], 'left as it was');
+});
+
+test('joinery own preset layouts · D3: a saved Oak chest reopens with its drawers, unchanged after joinery retires it', () => {
+  const { scene, commands } = room();
+  commands.addCabinet(false, 'regular', undefined, presetChoice(OAK));
+  const before = structuredClone(scene.wardrobes[0]!.state);
+  const saved = serializeProject(sceneToProject(createProject('p', 'Oak'), scene), knownItems(activeCatalog()));
+  const reopened = projectToScene(deserializeProject(saved, knownItems(activeCatalog())))!.wardrobes[0]!.state;
+  fourDrawers(reopened);
+  // The next joinery version changes nothing but retires the Oak chest.
+  const profile = JSON.parse(text) as { collections: Record<string, { retired?: string[] }> };
+  profile.collections['piece-presets']!.retired = [OAK];
+  const retired = resolveCatalog(deserializeBusinessProfile(JSON.stringify(profile)), { business: 'joinery', assets: '/businesses/joinery/' });
+  assert.ok(retired.ok, JSON.stringify(retired.ok || retired.problems));
+  useInstalledItems(knownItems(retired.catalog));
+  try {
+    const opened = projectToScene(deserializeProject(saved, knownItems(retired.catalog)))!.wardrobes[0]!.state;
+    fourDrawers(opened);
+    assert.deepEqual(opened.secs, reopened.secs, 'the same drawers');
+    assert.deepEqual(opened.secs.slice(0, opened.n), before.secs.slice(0, before.n), 'as made');
+    builds(opened);
+  } finally {
+    useInstalledItems(knownItems(activeCatalog()));
+  }
+});
+
+test('joinery own preset layouts · a front style and a handle are written as the stamp and the handle command write them', () => {
+  const oak = piecePreset(OAK)!, fresh = stampNewPiece({ ...createPresetDesign(OAK)!, materials: resolveMaterials({}) }).design;
+  const dressed = withPresetLayout(fresh, { ...oak, layout: { fill: 'shelves', count: 2, front: 'pair' }, frontStyle: 'shaker', handle: 'knob' }, () => true);
+  assert.equal(resolveFronts(dressed).style, 'shaker');
+  assert.equal(resolveMaterials(dressed).handleKind, 'knob');
+  assert.equal(dressed.doors, 'hinged', 'a pair of doors hung');
+  assert.equal(dressed.secs[0]!.filter(item => item.k === 'shelf').length, 2);
+  assert.throws(() => withPresetLayout(fresh, { ...oak, handle: 'no-such-handle' }, () => true), /handle "no-such-handle"/);
+  assert.throws(() => withPresetLayout(fresh, { ...oak, layout: { fill: 'drawers', count: 40, front: 'open' } }, () => true), /layout does not fit a new one/);
+});

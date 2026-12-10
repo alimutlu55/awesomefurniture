@@ -196,6 +196,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
         },
         resetCabinet() {
             const cabinet = active(), state = resetCabinetState(cabinet.state, initialDesign);
+            if ('refused' in state) { report(state.refused); return false; }
             if (collision.cabinetCollides({ ...cabinet, state })) {
                 report('Move this ' + furnitureModule(cabinet.state).noun + ' before resetting it.');
                 return false;

@@ -316,7 +316,12 @@
           "name": "Oak chest",
           "basedOn": "chest",
           "category": "chests",
-          "widthCm": 100
+          "widthCm": 100,
+          "layout": {
+            "fill": "drawers",
+            "count": 4,
+            "front": "open"
+          }
         }
       ]
     },

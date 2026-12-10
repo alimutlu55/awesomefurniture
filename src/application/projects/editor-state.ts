@@ -1,4 +1,8 @@
+import { activeCatalog } from '../../domain/catalog/active-catalog';
+import { catalogPort } from '../../domain/catalog/catalog-port';
 import { stampNewPiece, storagePieceStart } from '../../domain/catalog/stamp';
+import { furnitureOffer } from '../../domain/furniture/furniture-offer';
+import { presetLayoutDesign, withPresetLayout } from '../../domain/furniture/preset-layout';
 import { isCoverUnit } from '../../domain/kitchen/kitchen-design';
 import { installationKind } from '../../domain/kitchen/kitchen-units';
 import { isStockBacked } from '../../domain/make/board-values';
@@ -11,19 +15,28 @@ import { piecePreset } from '../../domain/furniture/piece-presets';
 const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: false };
 
 /** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself at its own starting size. A preset
- * nothing knows gives a plain wardrobe. */
+ * nothing knows gives a plain wardrobe. A business's own preset then opens with its layout, front style and handle
+ * (B74), applied once to the stamped piece at its stamped size, with the fittings the business offers. */
 export function createEditorState(preset?: string): EditorState {
   const piece = preset === undefined ? undefined : createPresetDesign(preset);
   const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };
-  return { ...stampNewPiece(fresh, undefined, piece ? storagePieceStart(preset!) : {}).design, ...initialSelection };
+  const stamped = stampNewPiece(fresh, undefined, piece ? storagePieceStart(preset!) : {}).design;
+  const own = piece && piecePreset(preset);
+  const opened = own && (own.layout || own.frontStyle !== undefined || own.handle !== undefined)
+    ? withPresetLayout(stamped, own, offeredFittings()) : stamped;
+  return { ...opened, ...initialSelection };
 }
+
+/** The fittings the installed business offers, as a new piece is filled with them. */
+const offeredFittings = () => furnitureOffer(catalogPort(activeCatalog())).offersFitting;
 
 /** What the editor shows when every wardrobe is removed: a detached, empty design that no command saves. */
 export const emptyCabinet = (): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() });
 
 /** Reset design defaults inside the original cabinet envelope. A storage piece is stamped as itself; one whose preset
- * nothing knows is reset as a plain design and keeps its preset, size and kind. */
-export function resetCabinetState(current: EditorState, initialDesign: (preset?: string) => EditorState): EditorState {
+ * nothing knows is reset as a plain design and keeps its preset, size and kind. An own preset's layout (B74) is laid out
+ * again at the size the piece keeps; where it does not fit that size, the reset is refused with the reason. */
+export function resetCabinetState(current: EditorState, initialDesign: (preset?: string) => EditorState): EditorState | { readonly refused: string } {
   const fresh = furnitureModule(current).reset?.(current);
   const inherits = installationKind(current) || isCoverUnit(current);
   const design = fresh && (inherits ? { ...fresh, fin: current.fin, materials: current.materials } : stampNewPiece(fresh).design);
@@ -35,5 +48,10 @@ export function resetCabinetState(current: EditorState, initialDesign: (preset?:
   const state = { ...current, ...defaults, w, h, d, shape, ...fittedSections, open: false };
   // The reset finish and its stock-backed construction are one choice, including an unset construction.
   if (!inherits && isStockBacked(current)) state.construction = defaults.construction;
-  return state;
+  const own = design ? undefined : piecePreset(preset);
+  if (!own?.layout || shape || (w === defaults.w && h === defaults.h && d === defaults.d)) return state;
+  const laid = presetLayoutDesign(own, own.layout, state, offeredFittings());
+  return laid.problems.length
+    ? { refused: `The ${own.name.toLowerCase()} opens with a layout that does not fit ${w} × ${h} × ${d} cm (${laid.problems[0]!.message}). Give it the size it starts at to reset it.` }
+    : { ...state, ...laid.design };
 }
