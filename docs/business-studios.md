@@ -379,7 +379,7 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   passport (pieces with an equal sheet laid out together in model order and joined by `joinLayouts`; the yield sums each
   sheet's own area), the quote's board m² (each sheet's own area; prices unchanged), and Make's Cutting tab, saved
   files and PDF (`pieceCutLayout`; each sheet drawn by its own size). One step rule, `onStep`
-  (`construction/step-grid.ts`, re-exported by `field-descriptors.ts`), is shared by the profile check, the saved format
+  (`construction/step-grid.ts`), is shared by the profile check, the saved format
   (`validMmField`) and the saved-file schema, so a fractional step saves; a whole step accepts what it did. Sheet sizes
   per material (a decor sold in 2800 × 2070 and 4100 × 2070) are a later extension of the materials collection (D4).
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.

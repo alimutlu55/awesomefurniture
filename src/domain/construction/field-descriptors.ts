@@ -2,8 +2,6 @@ import { rangeForParameter, type LimitedParameterRange } from './parameter-limit
 import type { Parameter, ParameterDesign, ParameterUnit } from './parameter-registry';
 import { onStep } from './step-grid';
 
-export { onStep };
-
 /** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
 export type FieldUnit = ParameterUnit | 'deg' | 'kg';
 

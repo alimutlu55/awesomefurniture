@@ -18,6 +18,7 @@ import { PLATFORM_SHEET, stockSheetOf } from '../../src/domain/make/stock-sheet'
 import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { parameterSchema } from '../../src/infrastructure/serialization/parameter-schema';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { cuttingTab } from '../../src/presentation/make/make-panel-tabs';
 import { editorState } from '../fixtures/parameter-designs';
@@ -186,4 +187,15 @@ test('stock sheet · the public Cutting tab captions the platform sheet and draw
   assert.match(mine, /^<p class="make-sub" translate="no">3050 × 1300 mm · ✂ 3\.2 mm<\/p>/);
   assert.equal(mine.match(/<svg class="make-stock"/g)?.length, 3);
   assert.match(mine, /viewBox="0 0 360 153\.4"/, 'drawn by its own sheet: 360 × 1300 / 3050');
+});
+
+test('stock sheet · a whole-millimetre step stays exact: a value off the whole millimetre is refused everywhere', () => {
+  const off = 800.0000005;
+  assert.ok(!resolveCatalog({ schemaVersion: 1, parameters: { handleHeight: { defaults: { wardrobe: off } } } }, { business: 'exact' }).ok);
+  assert.equal(constructionOf({ construction: { handleHeightMm: off } }).handleHeightMm, undefined);
+  assert.equal(parameter('handleHeight').assign!(createInitialDesign(), off)?.construction?.handleHeightMm, undefined);
+  assert.ok(!parameterSchema(parameter('handleHeight')).safeParse(off).success);
+  assert.ok(parameterSchema(parameter('sawKerf')).safeParse(3.2).success);
+  assert.ok(!parameterSchema(parameter('sawKerf')).safeParse(3.25).success);
+  assert.equal(constructionOf({ construction: { sawKerfMm: 3.2 } }).sawKerfMm, 3.2);
 });
