@@ -106,5 +106,7 @@ export interface Wardrobe {
   readonly product?: 'kitchen' | undefined;
   /** Kitchen cabinets: which unit (base, wall or tall). */
   readonly unit?: KitchenUnitKey | undefined;
+  /** A business's own kitchen unit type, based on `unit` (B73). */
+  readonly unitType?: string | undefined;
   readonly piecePreset?: string | undefined;
 }

@@ -8,7 +8,8 @@ import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { createKitchenCover, createKitchenDesign, createKitchenFiller, kitchenPreset } from '../../domain/kitchen/kitchen-design';
-import { installationKind, isFixture, kitchenUnit, type KitchenUnitKey } from '../../domain/kitchen/kitchen-units';
+import { installationKind, isFixture } from '../../domain/kitchen/kitchen-units';
+import { unitTypeName, unitTypeOf, type UnitTypeDesign } from '../../domain/kitchen/kitchen-unit-types';
 import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { furnitureModule } from '../../domain/furniture/furniture';
@@ -83,7 +84,8 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     return null;
   }
 
-  const named = (unit: KitchenUnitKey | undefined, id: number) => kitchenUnit(unit).name + ' ' + id;
+  /** A unit's piece name: its unit type's (its own, with its code, B73) and its id. */
+  const named = (design: UnitTypeDesign, id: number) => unitTypeName(unitTypeOf(design)) + ' ' + id;
   /** A copy of a unit's design with nothing chosen inside it (no item, divider or space). */
   const copyOf = (original: EditorCabinet) => ({ ...furnitureModule(original.state).duplicate(original.state),
     leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined, endPanelSides: undefined,
@@ -147,7 +149,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const original = getScene().wardrobes.find(unit => unit.id === idToCopy);
       if (!original || !isKitchenUnit(original)) return null;
       const id = getScene().nextWardrobeId, state = copyOf(original);
-      const copy: EditorCabinet = { ...structuredClone(original), id, name: named(state.unit, id), state };
+      const copy: EditorCabinet = { ...structuredClone(original), id, name: named(state, id), state };
       const placed = placeNear(original, copy);
       if (!placed) { report('There is no room for another cabinet beside this one.'); return null; }
       return add(placed);
@@ -165,7 +167,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       const run = runOf(original), end = side > 0 ? run[run.length - 1]! : run[0]!;
       for (const pose of arrayPoses(original, count, side, end)) {
         const id = scene.nextWardrobeId + copies.length, state = copyOf(original);
-        const copy = at({ ...structuredClone(original), id, name: named(state.unit, id), state }, pose);
+        const copy = at({ ...structuredClone(original), id, name: named(state, id), state }, pose);
         // Copies line up end to end, so each only has to clear the room and the other furniture.
         if (!fits(copy)) break;
         copies.push(copy);
@@ -238,7 +240,7 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
         const id = scene.nextWardrobeId, state = copyOf(original);
         state.w = unblockedW;
         for (const it of state.secs[0]!) if ((fitting(it.k)?.minWidth ?? 0) > unblockedW - 2 * wardrobePanelThickness(state)) it.k = 'cupboard';
-        const narrowed = at({ ...structuredClone(original), id, name: named(state.unit, id), state }, besidePanel(end, { ...original, state: { ...original.state, w: unblockedW } }, side, y));
+        const narrowed = at({ ...structuredClone(original), id, name: named(state, id), state }, besidePanel(end, { ...original, state: { ...original.state, w: unblockedW } }, side, y));
         if (!fits(narrowed)) return null;
         if (recordHistory) checkpoint();
         applyMaxReach(narrowed.state, scene.maxReach);

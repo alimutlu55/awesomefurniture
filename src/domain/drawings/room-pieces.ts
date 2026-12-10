@@ -7,6 +7,7 @@ import { continuousStudio } from '../studio/continuous-studio';
 import { gapsAround, wallAgainst } from '../studio/scene-gaps';
 import { furnitureModule, isKitchen } from '../furniture/furniture';
 import { kitchenUnit } from '../kitchen/kitchen-units';
+import { unitTypeName, unitTypeOf } from '../kitchen/kitchen-unit-types';
 
 /** A piece of furniture where it stands: centre on the floor, height of its base, turn (degrees). Centimetres. */
 export interface DrawingPiece {
@@ -79,4 +80,5 @@ export function placePieces({ studio, pieces }: DrawingInput): PlacedPiece[] {
 }
 
 /** A piece's name on a drawing: the kitchen unit it is (Wall cabinet, Sink), or its own name. */
-export const pieceName = (p: Pick<DrawingPiece, 'design' | 'name'>) => isKitchen(p.design) ? kitchenUnit(p.design.unit).name : p.name;
+/** A kitchen piece is named by its unit type (`<code> <name>` for a business's own, B73); anything else by its own name. */
+export const pieceName = (p: Pick<DrawingPiece, 'design' | 'name'>) => isKitchen(p.design) ? unitTypeName(unitTypeOf(p.design)) : p.name;

@@ -54,7 +54,7 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene): Pr
    ...(s.frontThickness===undefined?{}:{frontThickness:s.frontThickness}), ...(s.worktopThickness===undefined?{}:{worktopThickness:s.worktopThickness}),
    preferences:{...preferences,budget:900},
    ...(s.shape?{shape:structuredClone(s.shape)}:{}),
-   ...(s.product?{product:s.product}:{}),...(s.unit?{unit:s.unit}:{}),
+   ...(s.product?{product:s.product}:{}),...(s.unit?{unit:s.unit}:{}),...(s.unitType?{unitType:s.unitType}:{}),
    ...(s.piecePreset?{piecePreset:s.piecePreset}:{}),
    editorLayout:{cabinetId:cabinet.id,weights:structuredClone(s.wt),...(reachStd===undefined?{}:{reachStd}),
     ...(engaged===undefined?{}:{engaged}),...(s.reachLine===undefined?{}:{reachLine:s.reachLine}),...(s.doorHang===undefined?{}:{doorHang:s.doorHang}),proposal:structuredClone(s.proposal)},
@@ -117,7 +117,7 @@ export function projectToScene(project: ProjectDocument): EditorScene | undefine
    profile:{...profile,needs:{...defaultNeeds(),...profile.needs},...(layout?.reachStd===undefined?{}:{reachStd:layout.reachStd}),...(layout?.engaged===undefined?{}:{engaged:layout.engaged})},
    proposal:layout?structuredClone(layout.proposal):null,...(layout?.reachLine===undefined?{}:{reachLine:layout.reachLine}),...(layout?.doorHang===undefined?{}:{doorHang:layout.doorHang}),
    ...(w.shape?{shape:structuredClone(w.shape)}:{}),
-   ...(w.product?{product:w.product}:{}),...(w.unit?{unit:w.unit}:{}),
+   ...(w.product?{product:w.product}:{}),...(w.unit?{unit:w.unit}:{}),...(w.unitType?{unitType:w.unitType}:{}),
    ...(w.piecePreset?{piecePreset:w.piecePreset}:{}),
    sel:0,item:-1,divider:-1,space:null,open:false,
   };

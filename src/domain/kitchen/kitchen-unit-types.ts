@@ -1,5 +1,6 @@
+import { installedItems } from '../catalog/installed-items';
 import type { SizeAxis } from '../furniture/size-kinds';
-import { KITCHEN_UNITS, type KitchenUnitKey } from './kitchen-units';
+import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 
 /**
  * A kitchen unit type as a business offers it (B73): a platform unit (`id === unit`), or a business's own unit type, a
@@ -22,3 +23,22 @@ export interface KitchenUnitType {
 /** The platform's unit types: one per `KITCHEN_UNITS` entry, made once from the registry. */
 export const KITCHEN_UNIT_TYPES: readonly KitchenUnitType[] = Object.freeze(KITCHEN_UNITS.map((unit): KitchenUnitType =>
   Object.freeze({ id: unit.key, unit: unit.key, name: unit.name, description: unit.description })));
+
+/** The narrowest design `unitTypeOf` reads. */
+export interface UnitTypeDesign {
+  readonly unit?: string | undefined;
+  readonly unitType?: string | undefined;
+}
+
+/** A kitchen piece's unit type: its own unit type (`unitType`), found among the installed catalog's known items so a
+ * retired one is found too, else its platform unit's. An own type nothing knows (no catalog installed, as on the server),
+ * or one not based on the piece's unit, shows as the platform unit. */
+export function unitTypeOf(design: UnitTypeDesign): KitchenUnitType {
+  const platform = KITCHEN_UNIT_TYPES.find(type => type.id === kitchenUnit(design.unit).key)!;
+  if (design.unitType === undefined) return platform;
+  const own = installedItems()?.get('kitchen-units', design.unitType)?.item;
+  return own && own.unit === platform.unit ? own : platform;
+}
+
+/** How a unit type is named on a piece, a card or a drawing: `<code> <name>` when it has a code, else its name. */
+export const unitTypeName = (type: Pick<KitchenUnitType, 'name' | 'code'>) => type.code ? `${type.code} ${type.name}` : type.name;

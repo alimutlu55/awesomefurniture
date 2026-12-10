@@ -58,7 +58,7 @@ export function endPanelDesign<S extends PanelState>(source: S, side: -1 | 1, wi
   const from = structuredClone(source), construction = withoutPaneValues(from.construction), top = from.shape?.top, at = side < 0 ? 0 : (top?.length ?? 1) - 1;
   const front = top?.[at]?.y ?? from.h, back = from.shape?.back?.[at] ?? front;
   const shape: WardrobeShape | undefined = top ? { template: 'custom', top: [{ x: 0, y: front }, { x: width, y: front }], back: [back, back] } : undefined;
-  return { ...from, construction, product: 'kitchen' as const, unit: 'end-panel' as const, w: width, h: Math.max(front, back), n: 1,
+  return { ...from, construction, product: 'kitchen' as const, unit: 'end-panel' as const, unitType: undefined, w: width, h: Math.max(front, back), n: 1,
     wt: [100, 100, 100, 100, 100, 100], secs: [[], [], [], [], [], []], dividers: [], doors: 'none' as const,
     shape, leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined,
     endPanelSides: undefined, cornerStrip: undefined, ventilationWidth: undefined, ventilationHeight: undefined, fridgeSplit: undefined };

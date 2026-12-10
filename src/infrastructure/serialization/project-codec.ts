@@ -184,6 +184,7 @@ function buildWardrobeSchema(known: KnownItems) {
     // A platform unit, always: what builds, fits and checks the piece. A business's own unit type is saved beside it (B73).
     unit: collectionId<KitchenUnitKey>(known, 'kitchen-units')
       .refine(isPlatformUnit, { error: 'A kitchen cabinet\'s unit is a platform unit.' }).optional(),
+    unitType: collectionId(known, 'kitchen-units').optional(),
     preferences,
   }).superRefine((cabinet, context) => {
   const fail = (message: string) => context.addIssue({code:'custom', message});
@@ -195,6 +196,13 @@ function buildWardrobeSchema(known: KnownItems) {
     + `${PIECE_ENVELOPE.h.join('–')} cm tall and ${PIECE_ENVELOPE.d.join('–')} cm deep, and stand within 50 m of the room.`);
   if ((cabinet.product === 'kitchen') !== (cabinet.unit !== undefined)) fail('A kitchen cabinet names its unit, and only a kitchen cabinet has one.');
   if (cabinet.product === 'kitchen' && cabinet.piecePreset) fail('A kitchen cabinet uses its unit for its fitting context.');
+  if (cabinet.unitType !== undefined) {
+    const type = known.get('kitchen-units', cabinet.unitType)?.item;
+    const at = (message: string) => context.addIssue({ code: 'custom', message, path: ['unitType'] });
+    if (cabinet.product !== 'kitchen') at('Only a kitchen cabinet has a unit type.');
+    else if (type && type.id === type.unit) at('A platform unit is saved as unit alone; unitType names a business\'s own unit type.');
+    else if (type && type.unit !== cabinet.unit) at(`A ${type.name} is based on ${type.unit}, not ${cabinet.unit}.`);
+  }
   if (cabinet.materials?.worktopDecorId && cabinet.product !== 'kitchen') fail('Only kitchen furniture has a worktop decor.');
   const carcassSku = cabinet.materials?.carcassDecorId
     ? known.get('materials', cabinet.materials.carcassDecorId)?.item : undefined;

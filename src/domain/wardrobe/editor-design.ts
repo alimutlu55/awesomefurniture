@@ -76,6 +76,9 @@ export interface EditorDesign {
   product?: 'kitchen' | undefined;
   /** Kitchen cabinets: which unit (base, wall or tall). */
   unit?: KitchenUnitKey | undefined;
+  /** Kitchen cabinets of a business's own unit type (B73): its id (`b:<business>:<id>`), based on `unit`. Only a name or
+   * code reads it (`unitTypeOf`); everything that builds, fits or checks the piece reads `unit`. */
+  unitType?: string | undefined;
   /** Furniture preset supplying the fitting and inventory context: a platform preset's id, or a business's own
    * (`b:<business>:<id>`, B63). */
   piecePreset?: string | undefined;
