@@ -22,6 +22,9 @@ export interface ConfiguredMaterialsState {
   internalAccessoryFinish: AccessoryFinish;
   worktopDecorId?: string | undefined;
   backingDecorId?: string | undefined;
+  /** The drawers' bottom stock: the backing family's 6 mm stock, saved with the backing (`withBacking`, B72). Absent on
+   * designs saved before, which keep the read-time pick (`legacyDrawerBottomStock`), and where the family has none. */
+  drawerBottomDecorId?: string | undefined;
   drawerDecorId?: string | undefined;
   shelfDecorId?: string | undefined;
   backsplashDecorId?: string | undefined;
