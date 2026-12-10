@@ -1,7 +1,7 @@
 import type { ConfiguredMaterialsState } from '../materials/configured-materials';
 import type { BoardDecorSKU } from '../materials/decor-types';
 import { stocksOf } from '../materials/material-stocks';
-import { BOTTOM_THICKNESS } from './drawer-box';
+import { BOTTOM_THICKNESS } from './drawer-bottom';
 
 /**
  * A piece's backing board and its drawers' bottom stock, saved together (B72). The bottom is cut from the backing's

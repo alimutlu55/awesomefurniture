@@ -93,10 +93,12 @@
       "MIN_BETWEEN_ENDS",
       "MIN_WALL"
     ],
+    "src/domain/make/drawer-bottom.ts": [
+      "BOTTOM_THICKNESS"
+    ],
     "src/domain/make/drawer-box.ts": [
       "BOTTOM_GROOVE",
       "BOTTOM_PLAY",
-      "BOTTOM_THICKNESS",
       "GROOVE_WIDTH"
     ],
     "src/domain/make/make-fixings.ts": [

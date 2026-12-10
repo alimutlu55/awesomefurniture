@@ -6,6 +6,7 @@ import { resolveMaterials } from '../materials/configured-materials';
 import { stockAt } from '../materials/material-stocks';
 import { backFaceOf } from '../wardrobe/carcass';
 import { drawerBoxWallStock } from './board-values';
+import { BOTTOM_THICKNESS } from './drawer-bottom';
 import { RUNNER_CLEARANCE, RUNNER_REAR_GAP, runnerForSpace } from '../wardrobe/drawer-runners';
 import { centre, frontOf, uprightsAround } from './make-hardware';
 import type { Fitting, Groove, Hole } from './make-joints';
@@ -29,8 +30,6 @@ import { thinAxis, type Vec3 } from './make-measures';
 
 /** The bottom's groove: its lower edge this far above the lower edge of the box boards, this deep into each. */
 export const BOTTOM_GROOVE = { fromEdge: 1.2, depth: .8 } as const;
-/** The bottom: a 6 mm board captured in the groove. */
-export const BOTTOM_THICKNESS = .6;
 /** The bottom is cut this much short of each groove's floor, so it slides in and is centred with an equal gap each end. */
 export const BOTTOM_PLAY = .1;
 /** The groove is cut this wide for the 6 mm bottom, so it slides in without forcing (a 6.5 mm cutter). */

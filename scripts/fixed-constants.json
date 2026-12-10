@@ -76,6 +76,14 @@
       "note": "Minimum board remaining around a bore belongs with the joint and its drilling rule."
     }
   },
+  "src/domain/make/drawer-bottom.ts": {
+    "BOTTOM_THICKNESS": {
+      "reason": {
+        "planned": "B30"
+      },
+      "note": "Default drawer bottom stock belongs to the drawer system."
+    }
+  },
   "src/domain/make/drawer-box.ts": {
     "BOTTOM_GROOVE": {
       "reason": {
@@ -88,12 +96,6 @@
         "planned": "B30"
       },
       "note": "The drawer bottom fit allowance belongs to the selected drawer system."
-    },
-    "BOTTOM_THICKNESS": {
-      "reason": {
-        "planned": "B30"
-      },
-      "note": "Default drawer bottom stock belongs to the drawer system."
     },
     "GROOVE_WIDTH": {
       "reason": {
