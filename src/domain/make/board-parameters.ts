@@ -3,6 +3,7 @@ import { isKitchen } from '../furniture/furniture-module';
 import { resolveMaterials } from '../materials/configured-materials';
 import { plinthOf, supportsNailedBack } from '../wardrobe/carcass';
 import { fitting } from '../wardrobe/fittings';
+import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { BOARD_MM, validBoardMillimetres } from './board-stock';
 import { resolveBoardStock, resolveInheritedDrawerStock } from './board-stock-selection';
 import {
@@ -34,10 +35,9 @@ function fitKitchenCarcassThickness(before: ParameterDesign, candidate: Paramete
     const total = roundCm(items.reduce((sum, item) => sum + item.h, 0));
     // Only rescale bays whose fittings filled the prior clear opening or now overflow the smaller opening.
     if (Math.abs(total - oldInside) > .05 && total <= nextInside + .001) return items;
-    const fixedFlags = items.map(item => {
-      const def = fitting(item.k);
-      return !!def && def.min === def.max;
-    });
+    // Each fitting's heights are the candidate piece's own (wardrobe/fitting-size-values.ts).
+    const limits = items.map(item => fitting(item.k) ? fittingHeightsOf(candidate, item.k) : undefined);
+    const fixedFlags = limits.map(limit => !!limit && limit.min === limit.max);
     const fixedHeight = items.reduce((sum, item, idx) => sum + (fixedFlags[idx] ? item.h : 0), 0);
     const flexTotal = items.reduce((sum, item, idx) => sum + (fixedFlags[idx] ? 0 : item.h), 0);
     const flexTarget = roundCm(nextInside - fixedHeight);
@@ -52,9 +52,9 @@ function fitKitchenCarcassThickness(before: ParameterDesign, candidate: Paramete
       used = roundCm(used + h);
       return { ...item, h };
     });
-    for (const item of nextItems) {
-      const def = fitting(item.k);
-      if (def && (item.h < def.min - .001 || item.h > def.max + .001)) return null;
+    for (const [idx, item] of nextItems.entries()) {
+      const limit = limits[idx];
+      if (limit && (item.h < limit.min - .001 || item.h > limit.max + .001)) return null;
     }
     return nextItems;
   });

@@ -3,6 +3,7 @@ import type { ItemKind } from '../wardrobe/wardrobe';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { defaultMaterials } from '../materials/configured-materials';
 import { fitting, hasTrait } from '../wardrobe/fittings';
+import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
 import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
@@ -53,7 +54,8 @@ export const isCoverUnit = (design: { readonly product?: EditorDesign['product']
 /** An empty filler or corner cover unit matching `from` in height, depth and finish, at `width` cm wide. */
 export function createKitchenCover(from: EditorDesign, width: number): EditorDesign {
   const unitKey = from.unit ?? 'base', inside = kitchenInside(from.h, unitKey, from.plinthHeight, wardrobePanelThickness(from)), def = fitting('cover')!;
-  const secs: EditorItem[][] = [[{ k: 'cover', h: Math.max(def.min, Math.min(def.max, inside)), purpose: def.purpose }], [], [], [], [], []];
+  const { min, max } = fittingHeightsOf(from, 'cover');
+  const secs: EditorItem[][] = [[{ k: 'cover', h: Math.max(min, Math.min(max, inside)), purpose: def.purpose }], [], [], [], [], []];
   return { ...structuredClone(from), w: Math.round(width * 10) / 10, n: 1, wt: [100, 100, 100, 100, 100, 100], secs, dividers: [],
     leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelSides: undefined, endPanelThickness: undefined };
 }

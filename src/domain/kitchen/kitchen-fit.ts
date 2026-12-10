@@ -1,4 +1,5 @@
 import { FITTINGS, fitting, type FittingDef } from '../wardrobe/fittings';
+import { fittingHeightsOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
 import type { KitchenUnitKey } from './kitchen-units';
 
 /**
@@ -8,14 +9,21 @@ import type { KitchenUnitKey } from './kitchen-units';
  * whole front (a sink cupboard, dishwasher, under-counter fridge, corner or cargo pull-out in a base unit: the fittings
  * registry's `kitchen.whole`) takes all of it, with nothing stacked on it.
  *
- * Centimetres. Pure: the geometry (free height, inside height) is passed in.
+ * Centimetres. Pure: the geometry (free height, inside height) is passed in; each fitting's heights are the piece's own
+ * (wardrobe/fitting-size-values.ts).
  */
+/** What these rules read of a kitchen unit: which unit it is, and its saved fitting heights. */
+export interface KitchenFitDesign extends FittingSizeDesign {
+  readonly unit?: KitchenUnitKey | undefined;
+}
+const unitOf = (design: KitchenFitDesign): KitchenUnitKey => design.unit ?? 'base';
 const DEFS = FITTINGS as readonly FittingDef[];
 const allowedIn = (unit: KitchenUnitKey) => DEFS.filter(f => (f.kitchen?.units as readonly string[] | undefined)?.includes(unit));
 
 /** The lowest front a unit can hold: a leftover lower than this cannot be closed by another fitting, so the fitting
  * under it grows to close it. */
-export const smallestFront = (unit: KitchenUnitKey) => Math.min(...allowedIn(unit).map(f => f.min));
+export const smallestFront = (design: KitchenFitDesign) =>
+  Math.min(...allowedIn(unitOf(design)).map(f => fittingHeightsOf(design, f.key).min));
 
 /** Whether a fitting kind is the whole front of this unit (it fills the inside and nothing stacks with it). */
 export const takesWholeFront = (kind: string | undefined, unit: KitchenUnitKey | undefined) =>
@@ -26,15 +34,15 @@ const round = (cm: number) => Math.round(cm * 100) / 100;
 /**
  * Height a new fitting takes in a kitchen unit when `free` centimetres are open where it goes: all of it for a whole
  * front, else its usual height, grown to close a leftover lower than the unit's smallest front. Never more than the
- * fitting's own maximum (an oven stays 60 cm) and never more than is free.
+ * fitting's highest on this piece (an oven stays 60 cm) and never more than is free.
  */
-export function kitchenFitHeight(kind: string, unit: KitchenUnitKey, free: number): number {
+export function kitchenFitHeight(design: KitchenFitDesign, kind: string, free: number): number {
   const def = fitting(kind);
   if (!def) return free;
-  const most = Math.min(def.max, free);
-  if (takesWholeFront(kind, unit)) return round(most);
-  const usual = Math.min(Math.max(def.height, def.min), most);
-  return round(free - usual < smallestFront(unit) - .01 ? most : usual);
+  const { min, max } = fittingHeightsOf(design, kind), most = Math.min(max, free);
+  if (takesWholeFront(kind, unitOf(design))) return round(most);
+  const usual = Math.min(Math.max(def.height, min), most);
+  return round(free - usual < smallestFront(design) - .01 ? most : usual);
 }
 
 /** Why a whole front cannot go where only `free` of the unit's `inside` height is open, or '' when it can. */

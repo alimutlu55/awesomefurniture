@@ -105,6 +105,21 @@ test('a fitting fills the height left when it can be that tall, and otherwise ta
   assert.equal(put(60, 'shoe'), 24);
 });
 
+test('a fitting put into a space keeps inside the piece\'s heights (B50 bug)', () => {
+  const { design } = sketchToDesign(newSketch(200, 230, 60)), empty: SketchCell = { fill: 'empty', front: 'open' };
+  const put = (d: EditorDesign, w: number, h: number) => { const r = addFitting(d, empty, { w, h }, 'drawer'); assert.ok('cell' in r); return r.cell.items![0]!.h; };
+  const narrow = (min: number, max: number): EditorDesign => ({ ...design, construction: { ...design.construction, fittingHeightsMm: { drawer: { min, max } } } } as EditorDesign);
+  assert.equal(put(design, 60, 40), 22);
+  assert.equal(put(design, 60, 25), 25);
+  assert.equal(put(narrow(150, 200), 60, 40), 20, 'a 60 × 40 space');
+  assert.equal(put(narrow(150, 200), 60, 25), 20, 'a 60 × 25 space');
+  assert.equal(put(narrow(150, 200), 60, 18), 18, 'a space lower than the highest is filled');
+  assert.equal(put(narrow(240, 280), 60, 40), 24);
+  assert.equal(put(narrow(240, 280), 60, 26), 26);
+  const low = addFitting(narrow(240, 280), empty, { w: 60, h: 22 }, 'drawer');
+  assert.ok('message' in low && /needs 24 cm of height/.test(low.message));
+});
+
 test('fittings kept in a space made too low by a moved board say so', () => {
   const tall: SketchCell = { fill: 'fittings', front: 'open', items: [{ k: 'shoe', h: 24, y: 0 }, { k: 'basket', h: 32, y: 24 }] };
   const sketch: Sketch = { ...newSketch(100, 220, 60), root: { axis: 'h', at: 40, a: tall, b: { fill: 'empty', front: 'open' } } };

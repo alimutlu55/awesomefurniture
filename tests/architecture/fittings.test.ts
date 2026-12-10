@@ -125,10 +125,14 @@ test('fitting heights · every kind with height settings reads the piece\'s save
     assert.equal(rules.effectiveMin(kind), Math.max(lo, plain.effectiveMin(kind)), `${kind}: lowest`);
     assert.equal(rules.effectiveMax(kind), hi, `${kind}: highest`);
     const mn = rules.effectiveMin(kind);
-    // Add item on a shelf puts in a shelf board (a divider), not a fitting with a height.
+    // Add item on a shelf puts in a shelf board (a divider), not a fitting with a height. A kitchen fitting grows to close
+    // its unit (kitchen-fit.ts), within the piece's heights.
     if (!def.kitchen && addedHeight(pieceFor(kind), kind) !== undefined) {
       const usual = Math.min(Math.max(def.height, mn), hi);
       assert.equal(addedHeight(pieceFor(kind, limits), kind), usual, `${kind}: Add item`);
+    } else if (def.kitchen) {
+      const added = addedHeight(pieceFor(kind, limits), kind)!;
+      assert.ok(added >= mn - .01 && added <= hi + .01, `${kind}: Add item gives ${added}, outside ${mn}–${hi}`);
     }
     // One item at its lowest height in the first space: the drag, the height field and the checks.
     state.secs[0] = [{ k: kind, h: mn, purpose: def.purpose }];

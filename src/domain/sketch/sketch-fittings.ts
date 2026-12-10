@@ -94,7 +94,7 @@ export function fittingChoices(design: EditorDesign): { readonly kind: FittingKi
 
 /** A fitting put into a space, on top of what it holds; or why it does not fit. It fills the height left when it can be
  * that tall (a drawer in a 30 cm space is a 30 cm drawer, not a 22 cm one under a gap); otherwise it takes its usual
- * height, leaving room for more. */
+ * height inside the piece's lowest and highest for it, leaving room for more. */
 export function addFitting(design: EditorDesign, cell: SketchCell, size: { readonly w: number; readonly h: number }, kind: FittingKind): { cell: SketchCell } | { message: string } {
   const rules = sketchGeometry(design), def = fitting(kind);
   if (!def) return { message: 'That fitting is not in the catalogue.' };
@@ -105,7 +105,8 @@ export function addFitting(design: EditorDesign, cell: SketchCell, size: { reado
     const left = free > .05 ? `only ${free} cm is free here` : 'nothing is free here';
     return { message: `${def.name} needs ${least} cm of height and ${left}: choose Empty or take a fitting out first.` };
   }
-  const h = free <= def.max + 1e-6 ? free : Math.max(def.height, least);
+  const most = rules.effectiveMax(kind);
+  const h = free <= most + 1e-6 ? free : Math.min(Math.max(def.height, least), most);
   const added: SketchItem = { ...definedOnly(rules.newItem(kind, mm(h)) as EditorItem), y: top };
   return { cell: { ...cell, fill: 'fittings', count: undefined, items: [...items, added], ...(cell.fill === 'fittings' ? {} : { boards: undefined }) } };
 }

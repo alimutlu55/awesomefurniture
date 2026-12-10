@@ -20,7 +20,7 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run }
     const usualHeight = (k: ItemKind) => Math.min(Math.max(MODS[k].h, rules.effectiveMin(k)), rules.effectiveMax(k));
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (domain/kitchen/kitchen-fit.ts). */
     const addHeight = (k: ItemKind, free: number) => getDesign().product === 'kitchen'
-        ? kitchenFitHeight(k, getDesign().unit ?? 'base', free) : Math.min(usualHeight(k), free);
+        ? kitchenFitHeight(getDesign(), k, free) : Math.min(usualHeight(k), free);
     function applyItemEdgeSize(a: ItemResizeSession, target: ItemResizeTarget) {
         const sec = sectionAfterEdgeResize(a, target);
         if (!sec)
