@@ -579,7 +579,8 @@ own kitchen unit types are B73.
   drawings, Make and the engine. A saved design holding what is no longer offered opens, edits and saves as before.
   The fixed lists of per-kind rules (the planner's, `costing.js`, `ANGLE_CUT_KINDS`, the presets' `fittings`, the codecs'
   kind lists, the kitchen fittings' `units`) are the platform's (`scripts/closed-lists.json`): a fitting kind and a unit
-  type are code, which a business narrows but cannot add.
+  type are code, which a business narrows but cannot add. A business's own unit type (B73, below) is a platform unit
+  under its own name, so it adds no unit to these lists.
 - **Known limits.** Auto design narrows by dropping plans: a need that no offered fitting holds still drives the search,
   so a business offering few fittings can get no plan (a 300 cm wardrobe with only rails, shelves and drawers); recorded
   for B55.
@@ -614,6 +615,41 @@ B63. A business adds storage pieces of its own to `piece-presets` (`PIECE_PRESET
   the stamp's `storagePieceSize`). A starter link passes any preset id to the offer
   (`?starter=piece&preset=b:joinery:oak-chest`), which decides.
 - **Saved designs.** `piecePreset` stays the saved field, now a string; a platform design saves what it saved before.
+
+## Own kitchen unit types
+
+B73. A business adds kitchen unit types of its own to `kitchen-units` (`KITCHEN_UNITS_COLLECTION.ownItem`,
+`kitchen/kitchen-collections.ts`): kitchen-studio's "Base 45", code B45, a base unit 45 cm wide.
+
+- **What one is.** The collection holds `KitchenUnitType` (`kitchen/kitchen-unit-types.ts`): the platform's units, made
+  once from `KITCHEN_UNITS` (`KITCHEN_UNIT_TYPES`, `id === unit`), and a business's own: `id` (`b:<business>:<id>`),
+  `unit` (the platform unit it is based on), `name`, `code` (optional, a maker's catalogue code, 12 characters),
+  `description` (absent: the base unit's) and `ownSize` (the axes the business set). The fields are `name`, `code`,
+  `description`, `basedOn` (a fixed list of `KITCHEN_UNITS`, read from the registry, never copied) and `widthCm`,
+  `heightCm`, `depthCm` (optional, held by the fields to the widest unit range and by `check` to the base unit's `sizes`,
+  by path; a unit with no size kind, a filler, end panel, sink, hob or shelf, takes no own size). Own kitchen presets
+  with parts of their own are not offered.
+- **Saved designs.** `unit` stays the platform key (`KitchenUnitKey`), and the codec refuses any other id there by
+  path. A piece of an own type saves its id beside it as `unitType` (`collectionId(known, 'kitchen-units')`), refused by
+  path on anything but a kitchen, as a platform id, or under a `unit` other than its `basedOn`. Everything that builds,
+  fits, sizes or checks the piece (fittings, rules, drawings, Make, the engine) reads `unit`, so an own unit takes
+  exactly its base unit's fittings. A retired own type stays known, so its designs keep opening (D3).
+- **Names.** `unitTypeOf(design)` is the one reader of a piece's unit name and code: the own type among the installed
+  catalog's known items (`installed-items.ts`, retired included), else the platform unit (also when no catalog is
+  installed, as on the server). `unitTypeName` gives `<code> <name>`. `pieceName` (the drawings' schedule and sheet
+  titles, plan and appliance notes), the kitchen command's piece names and the Add item intent read it.
+- **The Cabinets panel.** `furnitureOffer(port).kitchenPresets` holds `CabinetPreset` entries: the offered platform
+  presets, then a card per offered own type whose base unit and that unit's plain preset are offered, made as a plain
+  preset of it (`ownUnitPreset`: `{ key: <own id>, unit: basedOn, name, parts: [], unitType, ownSize }`). The panel
+  draws it at its own size, described by its unit type. `addKitchenUnit` takes its key (the scene commands' `presetOf`:
+  a platform preset, else a card the offer holds): the piece is its base unit with `unitType` set, starts at the own
+  size through the stamp's `own` (`unitTypeStartingValues`, `catalog/starting-values.ts`: the base unit's starting-size
+  keys, not `presetSizeKeyOf`, which only a registered preset has) and is named by `unitTypeOf` ("B45 Base 45 1").
+- **`kitchenUnit()`** reads platform units only: no key is the first unit, and a key nothing defines throws
+  (`Unknown kitchen unit: <key>`) rather than becoming a base unit.
+- **Known limits.** No catalog check holds an own type's size to the business's limits for its base unit (as
+  `offeredStoragePresetsFitSizeLimits` does for own storage presets): the stamp skips a starting size outside them, so a
+  new unit of that type does not start at its own size on that axis.
 
 ## Own hinges and handles
 

@@ -170,6 +170,10 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
 - Storage pieces under a business (B53, B23, B63): a new chest, sideboard, TV unit or shoe cabinet starts at the
   business's size and keeps to its limits; the Add sheet shows the pieces the business offers, its own included, at the
   size they start at. A business's own preset has no layout of its own (B74) and is not in the Sketch catalogue (B75).
+- Kitchen unit types under a business (B73): a business can add its own unit types, each a platform unit under its own
+  name, code and starting size, with one card each in the Cabinets panel. A piece of one is its platform unit (`unit`)
+  with the type saved beside it (`unitType`), read only for its name; an own kitchen preset with parts of its own is
+  not offered ([business studios](business-studios.md#own-kitchen-unit-types)).
 - Corner units and worktops that turn a corner are not modelled: each straight run has its own.
 
 
