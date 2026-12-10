@@ -128,7 +128,7 @@ switches it on). B47 gives fridge dimensions to appliance models.
 - **The business profile** accepts entries with the `business` level automatically. The codec uses `numberField(parameter)` and declines out-of-range values.
 - **The saved file**: `parameterSchema(parameter)` gives the codec's rule for the value.
 - **The piece's construction**: `pieceConstruction(design)` includes it where `appliesTo` is true.
-- **The command that changes it** checks `parameterRange`, calls `assign` for the piece edit, and handles scene validation, reporting and undo.
+- **The command that changes it** asks `ParameterLimits.refusal(key, design, value)` (from its `CatalogPort`'s `limits`, B69) before it assigns, and reports the refusal's message: a value the piece cannot be built with, or one the business's range or list leaves out. Then it calls `assign` for the piece edit, and handles scene validation, reporting and undo. A command never reads `parameterRange` itself (the editor's fields still do until B76).
 
 `pieceConstruction` is not cached by design identity: editor states are changed in place, so build it where work on a
 piece starts and pass it down.

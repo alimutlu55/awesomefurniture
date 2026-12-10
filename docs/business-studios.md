@@ -27,7 +27,7 @@ another business. Methods and features gain sections when their registries arriv
 | Section | Source and choices |
 |---|---|
 | `studio` | `STUDIO_FIELDS` in `src/domain/catalog/business-profile.ts`. If supplied, it needs a name. The logo is an `asset:` reference. Accent colour, default length unit and default language are optional. Choices come from `LENGTH_UNITS` and `APP_LANGUAGES`. |
-| `parameters` | Parameters with the `business` level in `PARAMETERS`. A workshop standard can have one range and a default per kind whose new piece uses it. Values use the parameter's registered unit and must fit its platform range and step. |
+| `parameters` | Parameters with the `business` level in `PARAMETERS`. A workshop standard has one limit, a range (`min`, `max`) or a list of allowed values (`values`, rising, each once; never both; B69), and a default per kind whose new piece uses it. Values use the parameter's registered unit and must fit its platform range and step. |
 | `collections` | Entries in `COLLECTIONS`. Each uses `CollectionChoice` for selections, own item values, defaults by slot and kind, and retired IDs. |
 
 **The parameters a business fills in (B56).** Each parameter sits in one group of `PARAMETER_GROUPS`
@@ -85,15 +85,40 @@ at full paths such as `collections.materials.defaults.fronts.kitchen`. The profi
   the slot reads its platform default from a new piece of that kind.
 - An own item's choice field may reference another collection. That collection resolves first. Lookups use known
   items, including retired ones, and enforce the target slot's acceptance rule when the field names a slot.
-- `catalog.parameters.get(key)` gives a parameter's chosen `range` and its buildable `rangeFor(design)`. For
-  business-level parameters, a profile may narrow either bound and set per-kind defaults. `defaultFor(kind)`
-  returns `undefined` when the piece should use the parameter's fallback. A range that leaves out what a new piece of a
-  kind starts at (8 cm plinth, 18 mm board) must give a default for every kind the parameter applies to, or a new piece
-  of that kind would start outside the studio's own range (`checkParameterChoice`).
+- `catalog.parameters.get(key)` gives a parameter's chosen `limit` and its buildable `limitFor(design)`, each a
+  `ParameterLimit` (`construction/parameter-limit.ts`): a range (`min`, `max`, the platform's `step`) or a list
+  (`values`). For business-level parameters, a profile may narrow either bound, or list the values it allows, and set
+  per-kind defaults. `defaultFor(kind)` returns `undefined` when the piece should use the parameter's fallback. A limit
+  that leaves out what a new piece of a kind starts at (8 cm plinth, 18 mm board) must give a default for every kind the
+  parameter applies to, or a new piece of that kind would start outside the studio's own limit (`checkParameterChoice`).
+  A list's defaults must be among its values; a value read at creation takes a range only.
+- `limitFor(design)` cuts a range to the piece's own range (its entry's rule and hardware) and keeps the listed values
+  inside it, naming the hardware at an end that removed one. With no choice it is `parameterRange` with `kind` and
+  `step`. `allows`, `limitValues` (a list's values, or a range's steps) and `limitText` ("10–16 cm", "1.8 or 2.5 cm")
+  read either form.
 - `platformCatalog()` resolves the version-only profile on first use and caches it under the public business ID `PUBLIC_BUSINESS` (`furnidraw`).
 
 The catalog freezes its studio copy, resolved parameter ranges and defaults, collection wrappers and lists, and the
 entries in those lists. Registry objects, platform items and the caller's profile retain their original mutability.
+
+## Limits bind clients' edits
+
+A business's limit binds every edit, not only the stamp of a new piece (B69). `ParameterLimits`
+(`catalog/parameter-limits-port.ts`, built by `parameterLimits(catalog)` and carried on `CatalogPort` as `limits`)
+answers `limitFor(key, design)` and `refusal(key, design, value)`: first the piece (no buildable value, or a value it
+cannot be built with: "Choose 1.8–2.6 cm here: anything else cannot be built with …"), then the business ("Atelier du
+Bois: Plinth height is 10–16 cm here."). Who asks it:
+- the kitchen unit's construction command (`setKitchenConstruction`), through its `CatalogPort`;
+- the Make commands (carcass, shelf and drawer thickness), `createMakeCommands(getScene, { checkpoint, limits, report })`;
+- the reveal: `setFrontReveal` and the door-style picker (`frontRevealChoices`, `gapChoices`), through the required
+  `DesignCommandOptions.limits`; the picker still shows a saved reveal the business no longer allows;
+- the stamp (`limitFor` and `allows`), the spec (`SpecOffer.limits`: a `fronts.reveal` the business does not allow is
+  refused at `wardrobes[i].fronts.reveal`) and the agent guide (it lists the business's reveals).
+
+A saved value outside the limit opens and stays (D3); only an edit must land inside. A listed thickness of a stock-backed
+parameter must be a stock an offered material comes in for its zone (`listedStocksAreOffered` in `catalog-checks.ts`,
+D4); a range is not checked. Known gaps: the editor's number fields still offer the platform's range (B76), and choosing a
+material still reads the platform's thickness range (B77).
 
 ## Limits from the hardware
 
@@ -103,7 +128,7 @@ whose `mountsOn` overlaps those roles contributes its `boardThicknessMm`, conver
 `parameterRange` gives the hardware key for each narrowed bound in `limitedBy`. When the minimum exceeds the
 maximum, the piece has no buildable value and the editor disables the field. Glass fronts use their own fittings.
 
-A business's `rangeFor(design)` intersects its choice with the same piece range. The profile may offer a wider
+A business's `limitFor(design)` intersects its choice with the same piece range. The profile may offer a wider
 range than a particular piece can build. Resolution refuses a default outside the hardware range of the furniture
 kind's new design and gives the full setting path, value and limiting entry. Stamping checks the actual new design
 after materials have been applied, so a preset with tighter limits can skip a default approved for its kind.
