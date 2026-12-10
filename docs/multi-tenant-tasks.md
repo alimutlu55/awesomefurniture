@@ -1209,9 +1209,9 @@ the orchestrator at `f19522c9`, after running the rule over `src/presentation/` 
   making both throw needs the public app to install its own profile, which is B66.
 
 **Acceptance criteria.**
-- [ ] None of the defaults above is left; the rule covers every layer and fails on each form, and the boundary check
+- [x] None of the defaults above is left; the rule covers every layer and fails on each form, and the boundary check
       on an `activeCatalog()` in `src/presentation` or `src/application`.
-- [ ] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
+- [x] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
 
 **Verify.** `npm run check` (broad change).
 

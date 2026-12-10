@@ -161,11 +161,22 @@ hinged-leaf thickness finding keeps its identifier and wording.
 
 `installCatalog({ business, profile })` takes the caller's parsed and migrated profile. Resolution errors include the
 problem paths. A runtime keeps its first successful installation. Repeating the same business and profile is a no-op,
-and changing either throws. `activeCatalog()` falls back to `platformCatalog()` before installation.
+and changing either throws. `installCatalog` returns the installed catalog (on the same source again, the one already
+installed), the object `activeCatalog()` returns from then on. `activeCatalog()` falls back to `platformCatalog()` before
+installation.
 
 The editor installs the public catalog before startup creates any pieces. The planner and spec clients use
 `installedCatalogSource()` to send the same business and profile in their first worker message. The workers refuse jobs
-until that installation completes. B35 supplies the business's profile at editor startup.
+until that installation completes. B35 supplies the business's profile at editor startup. The spec worker keeps the catalog
+`installCatalog` returns and builds each spec with `specOffer(catalog)`, as the page builds with its own spec offer, so
+both paths have the same inputs (B79); the planner worker installs for the id lookups only.
+
+The editor takes one spec offer (B79): `createDesignWorkspace` and `mountEditor` take `specOffer`, `features` and `studio`,
+all required, and the catalog the editor's lists read is `specOffer.port`, so the lists and the welcome never read two
+catalogs. `src/app/editor.ts` passes `appSpecOffer()`, `appFeatures(session)` and `appStudio()`. Nothing in `src/`
+hands the platform's ports to a caller that left them out: tests name `catalogPort(platformCatalog())`,
+`featuresPort(platformCatalog(), 'clients')`, `specOffer(platformCatalog())` and `PLATFORM_STUDIO`, and Playwright scripts
+that mount the editor spread `platformMount()` from `scripts/lib/platform-mount.mjs`.
 
 ## Stamping
 

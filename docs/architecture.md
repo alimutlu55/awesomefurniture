@@ -16,7 +16,10 @@ One frontend package, strict TypeScript for the typed layers, checked JavaScript
 for the migrated editor, Vite, and explicit dependency injection.
 `npm run check:boundaries` checks JavaScript and TypeScript imports, including
 re-exports, type imports, dynamic imports, and require calls. Domain and application
-code cannot import external packages; presentation cannot import infrastructure.
+code cannot import external packages; presentation cannot import infrastructure. It also reports a call to
+`activeCatalog` in any `src/` file outside `src/app/` and `src/domain/catalog/` (`activeCatalogIssues` in
+`scripts/architecture/catalog-boundary.mjs`, B79): the app installs the catalog and hands it on, everything else takes it
+as a parameter. The server Worker's import graph may not reach `active-catalog.ts` at all (`workerCatalogIssues`).
 
 ## Migrated editor
 
@@ -168,12 +171,12 @@ guard presentation against direct writes to design fields. No platform default
 (`scripts/architecture/platform-defaults.mjs`, run by `check:architecture`): a parameter
 default, destructuring default or right side of `??`, `??=`, `||` or `||=` must not name the platform's
 configuration (`activeCatalog`, `platformCatalog`, `platformKnownItems`,
-`defaultCatalogPort`, `defaultFeaturesPort`, `PLATFORM_STUDIO`, `decorCatalog`, `kitchenPreset`), so a caller
+`PLATFORM_STUDIO`, `decorCatalog`, `kitchenPreset`), so a caller
 that forgets the business's catalog, items or ports fails to compile instead of getting the
-public app's. It covers the folders in `PLATFORM_DEFAULT_FOLDERS`: `src/infrastructure/` and
-`src/app/` (B70), `src/domain/` and `src/application/` (B78); B79 adds `src/presentation/`. The body of the function
-that defines a platform name (the memoized `activeCatalog`, `defaultCatalogPort`, `platformKnownItems`,
-`defaultFeaturesPort`) or of a B19 id lookup (`knownDecors`, `findDecor`) is the framework and is
+public app's. It covers every layer: `PLATFORM_DEFAULT_FOLDERS` is `['src/']` (B70 began with `src/infrastructure/`
+and `src/app/`, B78 added `src/domain/` and `src/application/`, B79 `src/presentation/`, and deleted the platform's
+default ports `defaultCatalogPort` and `defaultFeaturesPort`). The body of the function
+that defines a platform name (the memoized `activeCatalog`, `platformCatalog`, `platformKnownItems`) or of a B19 id lookup (`knownDecors`, `findDecor`) is the framework and is
 not reported, in the file that defines it only (`PLATFORM_DEFINITIONS`). `typecheck:editor` runs
 TypeScript's JavaScript checker across the remaining geometry, catalog and
 presentation modules without filtering diagnostics. JavaScript checking is currently
