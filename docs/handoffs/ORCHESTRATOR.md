@@ -384,5 +384,9 @@ the owner in one line.
   `presentation/editor/parameter-display.ts` (`parameterDisplay`, `toShown`, `fromShown`) is for B42's forms; the
   editor's fields still use `length-inputs.ts`. Not verified: the D13 Vite routing test fails in cloud sandboxes on the
   base too (network).
+- **B24 handoff written** (2026-12-10): kinds, categories, rooms and a new `wardrobe-shapes` collection are read through
+  one `furnitureOffer(port)` by the places that create a piece only (Add sheet, `new` action, starter links, an empty
+  session's first piece, the welcome); a generic **rename** operation (`renamable`, `labels`) for categories, rooms and
+  shapes; size S → M. The codecs' `template`/`shape` stay compiled (no own shapes). The spec reading the offer moved to B23.
 - **Next, in the Order of work:** B24, then B23, B47, B33, B20, B48, B26, B28, B32, B37, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

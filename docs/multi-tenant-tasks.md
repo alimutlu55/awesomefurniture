@@ -304,7 +304,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
 | B23 | Interior fittings, unit types and presets | 3 | B18, B24 | L | — |
-| B24 | Furniture kinds and categories | 3 | B18 | S | — |
+| B24 | Furniture kinds and categories | 3 | B18 | M | — |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
@@ -1949,7 +1949,7 @@ label no other parameter uses, and shows in the studio's length unit.
   the **known** items of the lookup it is given (`knownItems(catalog)`, passed in from `src/app`; infrastructure never
   calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
   fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B49; `joints`, `back` B58; `template`,
-  `shape` B24; `basketStyle` B48).
+  `shape` (compiled until own shapes exist, B24); `basketStyle` B48).
 - Businesses are isolated (D13): a design only ever opens under the business it was made with (B38 stores `business_id`,
   lists and shares per host), so the design file records no catalog and nothing handles another business's design.
 - **Retire.** Retired items stay known and load, render and draw, but are not offered. A profile cannot drop an item an
@@ -2165,6 +2165,8 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
   piece starts at under the business, and the Sketch catalogue's storage templates should take it (both read the
   registry sizes after B53).
 - Own unit types: a platform unit type with the business's name, code and default sizes and fittings.
+- **The design spec reads the offer** (from B24, decided by the orchestrator, 2026-12-10): `buildFromSpec` and the agent
+  API refuse a kind, shape or preset the business does not offer, through the spec's options (B24's `furnitureOffer`).
 - **Own presets in categories** (moved from B24 (decided by the owner for the First customer milestone, 2026-12-10)): an own preset names one of the offered categories
   (B24), and the Add sheet shows it there.
 - **The Sketch catalogue** (`SKETCH_CATALOG`, `sketch/sketch-catalog.ts`: ready-made sketches such as "Two-door wardrobe ·
@@ -2180,25 +2182,40 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
 
 ### B24 Furniture kinds and categories
 
-**Size** S · **Depends on** B18 (it comes before B23 (decided by the owner for the First customer milestone, 2026-12-10); placing own presets in categories moved
-to B23)
+**Size** M (was S; the rename operation, the shapes collection and the first piece of a session make it one PR's worth,
+decided by the orchestrator, 2026-12-10) · **Depends on** B18 (it comes before B23 (decided by the owner for the First
+customer milestone, 2026-12-10); placing own presets in categories moved to B23) ·
+**Handoff** [B24-furniture-kinds-categories.md](handoffs/B24-furniture-kinds-categories.md)
 
-**Do.** Furniture kinds (`FURNITURE`) and categories (`FURNITURE_CATEGORIES`, `ROOMS`) as collections: the business
-offers kinds and categories and renames categories. The Add sheet
-(`furniture-catalog.ts`) hides empty categories. `furnitureModule` and the furniture taxonomy look up known items through
-`activeCatalog()`. Only the Add sheet and the starter links read the **offered** kinds: `contextual-actions.js` keeps a
-toolbar for every **known** kind, so a saved design of a kind no longer offered still edits, and tools are switched by
-B45's features, not here.
-Wardrobe shapes (`SHAPE_TEMPLATES`: regular, sloped, stepped, under-stairs, recessed, attic, around a window, custom) are a
-collection too: a business that does not build attic or under-stairs pieces does not offer them, and the starter links
-(`STARTER_WARDROBE_SHAPES`, `project/starter-design.ts`) offer only offered shapes. A saved shaped design still opens.
+**Do.** Furniture kinds (`FURNITURE`), categories (`FURNITURE_CATEGORIES`), rooms (`ROOMS`) and wardrobe shapes
+(`SHAPE_TEMPLATES`, a new `wardrobe-shapes` collection) are offered by the business:
+- **Rename** is one generic collection operation (`renamable: true`, `CollectionChoice.labels`), set on categories,
+  rooms and shapes, so a business names them in its own words (decided by the orchestrator, 2026-12-10: renaming is
+  not code for categories).
+- One domain answer, `furnitureOffer(port)` (`furniture/furniture-offer.ts`): offered kinds, categories, rooms and
+  shapes with the business's labels. A category is a tile when it is offered and holds an offered kind's module or a
+  preset of an offered kind.
+- Only places that create a piece read it: the Add sheet (`add-menu-presenter.js`, `furniture-catalog.ts`), the
+  toolbar's `new` action (Add furniture when the piece's kind is not offered), the starter links
+  (`starterDesignFromUrl(url, offer)`), the first piece of an empty session (the first offered kind), and the welcome
+  (only when wardrobes are offered, since it builds wardrobes).
+- `contextual-actions.js` keeps a toolbar for every **known** kind, so a saved design of a kind or shape no longer
+  offered still opens and edits; tools are switched by B45's features, not here. Known kinds, categories and shapes
+  are the registries (no own items yet), so `furnitureModule` and the taxonomy lookups stay as they are (lookups read
+  `installed-items.ts` since B19 where own items exist). The codecs' `template` and `shape` stay compiled enums until a
+  task adds own shapes (`room` is the code's own shape) (decided by the orchestrator, 2026-12-10).
 
 **Acceptance criteria.**
-- [ ] `kitchen-studio` offers kitchens only; `minimal` dressings only; `joinery` uses its own category names.
-- [ ] `minimal` offers only the regular shape; a design saved as sloped still opens and shows its shape.
-- [ ] `furniture-taxonomy.test.ts` passes for every fixture.
+- [ ] `kitchen-studio` offers kitchens only: one Add furniture tile, no wardrobe starter, an empty session starts with
+      a base unit; a saved wardrobe still opens.
+- [ ] `minimal` offers no kitchen and only the regular shape; a design saved as sloped still opens and shows its shape.
+- [ ] `joinery` uses its own category and room names.
+- [ ] `furniture-taxonomy.test.ts` passes, and every tile a fixture offers holds a card of an offered kind.
 
-**Verify.** `furniture-taxonomy.test.ts`, `scripts/check-add-item-flow.cjs`.
+**Known limits.** The design spec and the agent API still build any kind and shape (for B23, which touches the spec);
+the marketing pages' starter buttons are the platform's.
+
+**Verify.** `furniture-taxonomy.test.ts`, `furniture-offer.test.ts`, `collections.test.ts`, `scripts/check-add-item-flow.cjs`.
 
 ### B25 Spreadsheet import and export for every collection
 
