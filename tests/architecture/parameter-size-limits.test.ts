@@ -6,13 +6,13 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import type { ParameterAssignRejectReason } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/domain/construction/parameters';
-import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf, type SizeKind } from '../../src/domain/furniture/size-kinds';
 import { SIZE_LIMIT_PARAMETERS, sizeLimitKeys, sizeLimitParameters } from '../../src/domain/furniture/size-limit-parameters';
 import { narrowSizes, savedSizeLimitMm } from '../../src/domain/furniture/size-limit-values';
-import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, type KitchenUnitDef } from '../../src/domain/kitchen/kitchen-units';
+import { createKitchenCover, createKitchenDesign, isCoverUnit, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitDef } from '../../src/domain/kitchen/kitchen-units';
 import { constructionOf } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../../src/domain/wardrobe/cabinet-limits';
@@ -218,4 +218,38 @@ test('size limits · the saved record round-trips; a file without one re-saves b
   assert.deepEqual(given, { kind: 'baseUnit', w: { min: 900, max: 300 }, h: { min: 800 } });
   assert.equal(constructionOf({ construction: { sizeLimitsMm: { kind: 'baseUnit', w: { min: 900, max: 300 } } } as never }).sizeLimitsMm, undefined);
   assert.equal(constructionOf({ construction: { sizeLimitsMm: { kind: ' ', w: { min: 300 } } } as never }).sizeLimitsMm, undefined);
+});
+
+test('size limits · the modules narrow today\'s ranges by the saved limits; with none, every range is today\'s', () => {
+  const sizes = (design: EditorDesign) => {
+    const { w, h, d } = furnitureModule(design).sizes(design);
+    return { w, h, d };
+  };
+  // The public app: the table under "What exists today" (docs/handoffs/B15-unit-size-limits.md).
+  assert.deepEqual(sizes(createInitialDesign()), { w: [20, 600], h: [180, 300], d: [15, 90] });
+  assert.deepEqual(sizes(createKitchenDesign('base')), { w: [15, 150], h: [70, 100], d: [30, 80] });
+  assert.deepEqual(sizes(createKitchenDesign('upper')), { w: [30, 150], h: [35, 130], d: [25, 70] });
+  assert.deepEqual(sizes(createKitchenDesign('tall')), { w: [30, 100], h: [150, 270], d: [30, 80] });
+  for (const preset of KITCHEN_PRESETS) {
+    const design = createKitchenDesign(preset.unit, preset.key);
+    assert.deepEqual(sizes(design), isCoverUnit(design) ? { ...kitchenUnit(preset.unit).sizes, w: [5, kitchenUnit(preset.unit).sizes.w[1]] }
+      : kitchenUnit(preset.unit).sizes, preset.key);
+  }
+  // With a saved record, its own kind narrows; the other axes stay.
+  const base = withLimits(createKitchenDesign('base'), { kind: 'baseUnit', w: { min: 300, max: 900 }, d: { max: 600 } });
+  assert.deepEqual(sizes(base), { w: [30, 90], h: [70, 100], d: [30, 60] });
+  const wardrobe = withLimits(createInitialDesign(), { kind: 'wardrobe', w: { max: 3000 }, h: { max: 2600 } });
+  assert.deepEqual(sizes(wardrobe), { w: [20, 300], h: [180, 260], d: [15, 90] });
+  // A saved lowest height under the resize's own minimum never widens it.
+  assert.deepEqual(sizes(withLimits(createInitialDesign(), { kind: 'wardrobe', h: { min: 600 } })).h, [180, 300]);
+  // A cover unit keeps its 5 cm and takes the saved widest width.
+  const cover = createKitchenCover(base, 10);
+  assert.ok(isCoverUnit(cover));
+  assert.deepEqual(sizes(cover).w, [5, 90]);
+  assert.deepEqual(sizes(createKitchenCover(createKitchenDesign('base'), 10)).w, [5, 150]);
+  // A storage piece keeps today's limits under a wardrobe record.
+  const chest = withLimits({ ...createInitialDesign(), ...PIECE_PRESETS[0]!.size, piecePreset: PIECE_PRESETS[0]!.id } as EditorDesign,
+    { kind: 'wardrobe', w: { max: 3000 }, h: { max: 2600 } });
+  assert.deepEqual(sizes(chest).w, [20, 600]);
+  assert.equal(sizes(chest).h[1], 300);
 });

@@ -26,6 +26,8 @@ import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { sketchProblems } from '../../domain/sketch/sketch-rules';
+import { narrowSizes } from '../../domain/furniture/size-limit-values';
+import { createEditorState } from '../projects/editor-state';
 
 export type SpecBuild = { ok: true; project: ProjectDocument; report: SceneReport } | { ok: false; problems: SpecProblem[] };
 
@@ -81,10 +83,14 @@ export function buildFromSpec(
   });
   if (problems.length) return { ok: false, problems };
 
-  // The wardrobes, one by one, each against its wall or beside the others.
+  // The wardrobes, one by one, each against its wall or beside the others, inside the sizes a new one may take: the
+  // platform's, narrowed by the size limits it is stamped with (B15).
+  const { width, height, depth } = WARDROBE_SPEC_DIMENSIONS;
+  const narrowed = narrowSizes(createEditorState(), { w: width, h: height, d: depth });
+  const dimensions = { width: narrowed.w, height: narrowed.h, depth: narrowed.d };
   spec.wardrobes?.forEach((w, k) => {
     const path = `wardrobes[${k}]`;
-    for (const [key, [lo, hi]] of Object.entries(WARDROBE_SPEC_DIMENSIONS)) {
+    for (const [key, [lo, hi]] of Object.entries(dimensions)) {
       const v = w[key as keyof typeof WARDROBE_SPEC_DIMENSIONS];
       if (v !== undefined && (v < lo || v > hi)) problems.push({ path: `${path}.${key}`, message: `A wardrobe's ${key} must be ${lo}–${hi} cm.` });
     }

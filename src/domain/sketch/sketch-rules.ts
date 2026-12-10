@@ -4,6 +4,7 @@ import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { DOOR_LIMITS } from '../wardrobe/door-layout';
 import { plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import { narrowSizes } from '../furniture/size-limit-values';
 import { SKETCH_BOARD, keptReach, sketchGeometry, layoutSketch, sketchBays, type Sketch, type SketchCell, type SketchFill, type SketchPath, type SketchRect } from './sketch';
 
 /**
@@ -65,8 +66,10 @@ const range = (r: [number, number]) => r[0] === r[1] ? String(r[0]) : `${r[0]}â€
  * built (sketch-design.ts), for the rules that read a whole design. */
 export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly SketchLeaf[] = []): SketchProblem[] {
   const out: SketchProblem[] = [];
+  // The frame's sizes, narrowed by the piece's saved size limits (B15).
+  const frame = narrowSizes(design, SKETCH_FRAME);
   for (const key of ['w', 'h', 'd'] as const) {
-    const [lo, hi] = SKETCH_FRAME[key], name = { w: 'width', h: 'height', d: 'depth' }[key];
+    const [lo, hi] = frame[key], name = { w: 'width', h: 'height', d: 'depth' }[key];
     if (s[key] < lo || s[key] > hi) out.push({ path: 'frame', message: `The ${name} must be ${lo}â€“${hi} cm.` });
   }
   const panel = wardrobePanelThickness(design), shelf = wardrobeShelfThickness(design);

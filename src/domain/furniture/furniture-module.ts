@@ -1,11 +1,13 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
 import type { FittingKind } from '../wardrobe/fittings';
+import type { SizeLimitDesign } from './size-limit-values';
 
 export type FurnitureKind = 'wardrobe' | 'kitchen';
 export type SizeRange = readonly [number, number];
-/** The parts of a design a module reads to decide its rules. */
-export type FurnitureDesign = Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape' | 'product' | 'unit' | 'piecePreset'>;
+/** The parts of a design a module reads to decide its rules (its construction holds its saved size limits, B15). */
+export type FurnitureDesign = Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' | 'shape' | 'product' | 'unit' | 'piecePreset'>
+  & Pick<SizeLimitDesign, 'construction'>;
 
 /** What kind of furniture a design is. Older projects have no product: they are wardrobes. */
 export const furnitureKind = (design: Pick<FurnitureDesign, 'product'>): FurnitureKind => design.product ?? 'wardrobe';
@@ -35,7 +37,8 @@ export interface FurnitureModule {
   readonly shaped: boolean;
   /** It can be drawn from the front and redrawn with the Sketch tool (domain/sketch; wardrobes and storage pieces). */
   readonly sketch: boolean;
-  /** Outer width, height and depth limits in centimetres. */
+  /** Outer width, height and depth limits in centimetres: today's range narrowed by the piece's saved size limits
+   * (furniture/size-limit-values.ts). */
   sizes(design: FurnitureDesign): { readonly w: SizeRange; readonly h: SizeRange; readonly d: SizeRange };
   /** Whether a fitting kind can go inside it. */
   allows(kind: string, design: FurnitureDesign): boolean;

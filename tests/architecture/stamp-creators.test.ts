@@ -20,6 +20,7 @@ const sites: Record<string, Creation> = {
   'application/commands/kitchen-commands.ts:const id = getScene().nextWardrobeId, state = copyOf(original);': 'copy',
   'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId + copies.length, state = copyOf(original);': 'copy',
   'application/commands/kitchen-commands.ts:const id = scene.nextWardrobeId, state = copyOf(original);': 'copy',
+  'application/spec/build-from-spec.ts:const narrowed = narrowSizes(createEditorState(), { w: width, h: height, d: depth });': 'check only',
   'application/commands/sketch-commands.ts:const { design, leaves } = sketchToDesign(sketch, base ?? stampNewPiece(createInitialDesign()).design, materials);': 'check only',
   'presentation/editor/wardrobe-shelf-thickness.ts:const { min, max } = limits(inspector, createInitialDesign());': 'check only',
   "presentation/sketch/sketch-wiring.ts:const base = mode === 'redraw' ? active().state : stampNewPiece(createInitialDesign()).design;": 'check only',
