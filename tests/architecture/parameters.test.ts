@@ -31,17 +31,19 @@ const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) <
 const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Parameters'),
   { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
 
-test('parameters · the registry holds the twenty-three settings, once each, in a stable order', () => {
+test('parameters · the registry holds the twenty-eight settings, once each, in a stable order', () => {
   assert.deepEqual(PARAMETERS.map(p => p.key), ['plinthHeight', 'plinthSetback', 'cornerStrip', 'leftPanelThickness', 'rightPanelThickness', 'endPanelThickness',
     'frontThickness', 'worktopThickness', 'ventilationWidth', 'ventilationHeight', 'fridgeSplit', 'carcassThickness', 'shelfThickness', 'drawerThickness',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
-    'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight']);
+    'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
+    'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap']);
   assert.equal(parameter('plinthHeight').key, 'plinthHeight');
   assert.throws(() => parameter('nothing' as never), /Unknown parameter/);
   assert.throws(() => parameterRegistry([PARAMETERS[0], PARAMETERS[0]] as const), /share a key/);
   const business = ['plinthHeight', 'plinthSetback', 'cornerStrip', 'frontThickness', 'worktopThickness', 'carcassThickness', 'shelfThickness', 'drawerThickness',
     'backThickness', 'backGrooveLip', 'partitionSetback', 'fittingSetback',
-    'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight'];
+    'frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSideGap', 'handleHeight',
+    'railDrop', 'minHangingDepth', 'kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap'];
   for (const p of PARAMETERS) {
     const levels = [...(business.includes(p.key) ? ['business'] : []), 'piece', ...(p.key === 'shelfThickness' ? ['part'] : [])];
     assert.deepEqual(p.levels, levels, p.key);

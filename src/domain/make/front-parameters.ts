@@ -1,10 +1,9 @@
 import { defineParameter, type ParameterDesign } from '../construction/parameter-registry';
-import { isKitchen } from '../furniture/furniture-module';
 import { HANDLE_HEIGHT_MM } from '../hardware/handles-hardware';
 import {
   FRONT_REVEAL_MM, frontRevealFallbackMm, innerFrontFitMm, savedFrontRevealMm, type InnerFrontFit,
 } from '../wardrobe/front-values';
-import { hasCarcass, hasFronts } from './board-values';
+import { hasFronts, isCabinetPiece } from './board-values';
 import { FRONT_CONSTRUCTION_MM, type Construction, constructionOf } from './make-construction';
 
 /**
@@ -17,7 +16,7 @@ import { FRONT_CONSTRUCTION_MM, type Construction, constructionOf } from './make
 /** Every piece with fronts (board-values.ts hasFronts), an old whole-piece stock included: its reveal is its own. */
 const hasRevealFronts = (d: ParameterDesign) => hasFronts(d, { legacy: true });
 /** A wardrobe or storage piece: its inner drawer fronts and its door handles. Kitchen units keep their own. */
-const cabinetPiece = (d: ParameterDesign) => !isKitchen(d) && hasCarcass(d);
+const cabinetPiece = isCabinetPiece;
 
 type SavedField = 'innerFrontGapMm' | 'innerFrontRevealMm' | 'innerFrontSideGapMm' | 'handleHeightMm';
 const saveField = (field: SavedField) => (design: ParameterDesign, mm: number): ParameterDesign | null => {

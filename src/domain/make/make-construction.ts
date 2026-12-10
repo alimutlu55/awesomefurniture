@@ -73,7 +73,17 @@ export const FRONT_CONSTRUCTION_MM = {
   innerFrontSideGapMm: { min: 1, max: 5, step: 1 },
   handleHeightMm: { min: 800, max: 1200, step: 10 },
 } as const;
-const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM } as const;
+/** What the saved format accepts for the inside of a piece, in whole millimetres: a hanging rail's drop and the depth a
+ * side-facing rail needs (wardrobes and storage pieces), and a kitchen shelf's insets. The platform ranges of the
+ * parameters that set them (interior-parameters.ts). */
+export const INTERIOR_CONSTRUCTION_MM = {
+  railDropMm: { min: 40, max: 100, step: 5 },
+  minHangingDepthMm: { min: 450, max: 600, step: 10 },
+  kitchenShelfBackGapMm: { min: 0, max: 50, step: 1 },
+  kitchenShelfFrontInsetMm: { min: 0, max: 80, step: 1 },
+  kitchenShelfSideGapMm: { min: 0, max: 10, step: 1 },
+} as const;
+const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM } as const;
 type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {

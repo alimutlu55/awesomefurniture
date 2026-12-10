@@ -36,6 +36,10 @@ export function hasDrawers(design: { n?: number | undefined; secs?: readonly (re
 /** Whether a piece has a structural carcass (wardrobes, storage pieces, and kitchen cabinets — not fixtures or slabs). */
 export const hasCarcass = (design: Pick<PanelStockDesign, 'product' | 'unit'>): boolean =>
   !isKitchen(design) || (!isFixture(design) && !installationKind(design));
+/** A wardrobe or storage piece with a carcass: its inner drawer fronts, door handles and hanging rails. */
+export const isCabinetPiece = (design: Pick<PanelStockDesign, 'product' | 'unit'>): boolean => !isKitchen(design) && hasCarcass(design);
+/** A kitchen unit with a carcass: not a fixture (sink, hob) or an installation (filler, end panel, strip). */
+export const isKitchenCarcass = (design: Pick<PanelStockDesign, 'product' | 'unit'>): boolean => isKitchen(design) && hasCarcass(design);
 
 /** Whether a specific board role explicitly opted into stock-backed selection. */
 export const hasStockBackedRole = (design: PanelStockDesign, role: BoardStockRole): boolean =>

@@ -1,0 +1,105 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { param, parameter, parameterRange } from '../../src/domain/construction/parameters';
+import { pieceConstruction } from '../../src/domain/construction/piece-construction';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { kitchenShelfFit } from '../../src/domain/kitchen/kitchen-shelves';
+import { constructionOf, isDefaultConstruction } from '../../src/domain/make/make-construction';
+import { createProject } from '../../src/domain/project/project';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { minHangingDepthOf, railDropOf } from '../../src/domain/wardrobe/interior-values';
+import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+
+/** B14: a hanging rail's drop, the depth a side-facing rail needs and a kitchen shelf's insets as parameters
+ * (make/interior-parameters.ts), read through the piece (interior-values.ts, kitchen-shelves.ts). */
+
+const RAIL_KEYS = ['railDrop', 'minHangingDepth'] as const;
+const SHELF_KEYS = ['kitchenShelfBackGap', 'kitchenShelfFrontInset', 'kitchenShelfSideGap'] as const;
+type Key = typeof RAIL_KEYS[number] | typeof SHELF_KEYS[number];
+const kitchen = (unit = 'base') => Object.assign(createEditorState(), createKitchenDesign(unit as never)) as EditorState;
+const scene = (state: EditorState): EditorScene =>
+  ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
+const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
+const reopen = (json: string) => projectToScene(deserializeProject(json))!.wardrobes[0]!.state;
+const assign = (design: EditorDesign, key: Key, value: number) => {
+  const next = parameter(key).assign!(design, value);
+  assert.ok(next, `${key} ${value}`);
+  return next as EditorDesign;
+};
+
+test('interior · the platform ranges, every one a saved setting in mm without a field, at today\'s values', () => {
+  const wardrobe = createEditorState(), unit = kitchen();
+  assert.deepEqual(Object.fromEntries(RAIL_KEYS.map(key => [key, parameterRange(wardrobe, key)])),
+    { railDrop: { min: 40, max: 100 }, minHangingDepth: { min: 450, max: 600 } });
+  assert.deepEqual(Object.fromEntries(SHELF_KEYS.map(key => [key, parameterRange(unit, key)])),
+    { kitchenShelfBackGap: { min: 0, max: 50 }, kitchenShelfFrontInset: { min: 0, max: 80 }, kitchenShelfSideGap: { min: 0, max: 10 } });
+  assert.deepEqual([parameter('railDrop').platform.step, parameter('minHangingDepth').platform.step], [5, 10]);
+  for (const key of [...RAIL_KEYS, ...SHELF_KEYS]) {
+    const p = parameter(key);
+    assert.equal(p.unit, 'mm', key);
+    assert.equal(p.field, false, key);
+    assert.equal(p.group, 'boards', key);
+    assert.deepEqual(p.levels, ['business', 'piece'], key);
+  }
+  assert.deepEqual(RAIL_KEYS.map(key => pieceConstruction(wardrobe)[key]), [60, 530]);
+  assert.deepEqual(SHELF_KEYS.map(key => pieceConstruction(unit)[key]), [14, 40, 5]);
+});
+
+test('interior · rails belong to wardrobes and storage pieces, shelf insets to kitchen units with a carcass', () => {
+  const wardrobe = createEditorState(), unit = kitchen();
+  for (const key of RAIL_KEYS) {
+    assert.equal(parameter(key).appliesTo(unit), false, key);
+    assert.equal(parameter(key).assign!(unit, parameter(key).platform.min), null, key);
+  }
+  for (const key of SHELF_KEYS) {
+    assert.equal(parameter(key).appliesTo(wardrobe), false, key);
+    assert.equal(parameter(key).assign!(wardrobe, parameter(key).platform.min), null, key);
+    for (const u of ['sink-top', 'hob-top', 'filler', 'end-panel']) assert.equal(parameter(key).appliesTo(kitchen(u)), false, `${key} ${u}`);
+    for (const u of ['base', 'upper', 'tall']) assert.equal(parameter(key).appliesTo(kitchen(u)), true, `${key} ${u}`);
+  }
+});
+
+test('interior · assign writes the piece, constructionOf keeps whole millimetres on the steps', () => {
+  let design: EditorDesign = createEditorState();
+  design = assign(design, 'railDrop', 80);
+  design = assign(design, 'minHangingDepth', 500);
+  assert.equal(railDropOf(design), 8);
+  assert.equal(minHangingDepthOf(design), 50);
+  assert.deepEqual(RAIL_KEYS.map(key => param(design, key)), [80, 500]);
+  assert.equal(isDefaultConstruction(constructionOf(design)), false);
+  let unit: EditorDesign = kitchen();
+  unit = assign(unit, 'kitchenShelfBackGap', 0);
+  unit = assign(unit, 'kitchenShelfFrontInset', 80);
+  unit = assign(unit, 'kitchenShelfSideGap', 10);
+  assert.deepEqual(kitchenShelfFit(unit), { backGap: 0, frontInset: 8, sideGap: 1 });
+  const odd = constructionOf({ construction: { railDropMm: 62, minHangingDepthMm: 535, kitchenShelfBackGapMm: 51, kitchenShelfFrontInsetMm: 1.5, kitchenShelfSideGapMm: -1 } });
+  assert.deepEqual([odd.railDropMm, odd.minHangingDepthMm, odd.kitchenShelfBackGapMm, odd.kitchenShelfFrontInsetMm, odd.kitchenShelfSideGapMm],
+    [undefined, undefined, undefined, undefined, undefined]);
+  assert.equal(isDefaultConstruction(odd), true);
+});
+
+test('interior · the five values save and reopen; the codec refuses values off the range or step', () => {
+  const state = createEditorState();
+  state.construction = { ...constructionOf(state), railDropMm: 75, minHangingDepthMm: 560 };
+  const json = save(state), back = reopen(json);
+  assert.equal(railDropOf(back), 7.5);
+  assert.equal(minHangingDepthOf(back), 56);
+  assert.equal(save(back), json, 'stable after a second save');
+  const unit = kitchen();
+  unit.construction = { ...constructionOf(unit), kitchenShelfBackGapMm: 20, kitchenShelfFrontInsetMm: 30, kitchenShelfSideGapMm: 2 };
+  const unitJson = save(unit);
+  assert.deepEqual(kitchenShelfFit(reopen(unitJson)), { backGap: 2, frontInset: 3, sideGap: .2 });
+  for (const [field, value] of [['railDropMm', 62], ['railDropMm', 105], ['minHangingDepthMm', 535], ['minHangingDepthMm', 440]] as const) {
+    const doc = JSON.parse(json);
+    doc.wardrobes[0].construction[field] = value;
+    assert.throws(() => deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
+  }
+  for (const [field, value] of [['kitchenShelfBackGapMm', 51], ['kitchenShelfFrontInsetMm', 2.5], ['kitchenShelfSideGapMm', 11]] as const) {
+    const doc = JSON.parse(unitJson);
+    doc.wardrobes[0].construction[field] = value;
+    assert.throws(() => deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
+  }
+});

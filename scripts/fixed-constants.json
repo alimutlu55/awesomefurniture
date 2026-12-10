@@ -130,6 +130,12 @@
         "parameter": "innerFrontGap"
       },
       "note": "The saved format's range for the inner front and handle height parameters (their platform ranges: innerFrontGap, innerFrontReveal, innerFrontSideGap, handleHeight)."
+    },
+    "INTERIOR_CONSTRUCTION_MM": {
+      "reason": {
+        "parameter": "railDrop"
+      },
+      "note": "The saved format's range for the interior parameters (their platform ranges: railDrop, minHangingDepth, kitchenShelfBackGap, kitchenShelfFrontInset, kitchenShelfSideGap)."
     }
   },
   "src/domain/make/make-fixing.ts": {

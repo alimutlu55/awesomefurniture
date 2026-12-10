@@ -1,7 +1,7 @@
 import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
 import { resolveBoardStock } from '../make/board-stock-selection';
 import { withFrontStock, withoutFrontStock } from '../make/front-stock';
-import { hasFronts, hasLegacyWholePieceStock } from '../make/board-values';
+import { hasFronts, hasLegacyWholePieceStock, isKitchenCarcass } from '../make/board-values';
 import { resolveMaterials } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import { FRONT_THICKNESS_CM, frontThicknessFallback, savedFrontThickness } from '../wardrobe/front-values';
@@ -11,7 +11,7 @@ import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { cornerStripWidth } from './corner-widths';
 import { endPanelThickness, sidePanelThickness } from './end-panels';
 import { worktopThickness } from '../materials/configured-materials';
-import { installationKind, isFixture, kitchenUnit } from './kitchen-units';
+import { isFixture, kitchenUnit } from './kitchen-units';
 
 /**
  * The kitchen construction settings as parameters, in centimetres, saved on the unit's own state. Each says what the
@@ -77,7 +77,7 @@ export const CORNER_STRIP = defineParameter({
   assign: (design, cornerStrip) => ({ ...design, cornerStrip }),
   saved: d => d.cornerStrip && d.cornerStrip > 0 ? d.cornerStrip : undefined,
   fallback: () => cornerStripWidth({}),
-  appliesTo: d => cabinet(d) && !installationKind(d),
+  appliesTo: isKitchenCarcass,
 });
 
 /** End panels: 0 is none; 10 cm is a thick decorative or mitred panel. */
@@ -87,14 +87,14 @@ export const LEFT_PANEL_THICKNESS = defineParameter({
   key: 'leftPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Left panel', belowMin: 'raise', platform: END_PANEL,
   saved: d => d.leftPanelThickness,
   fallback: d => sidePanelThickness({ ...d, leftPanelThickness: undefined }, -1),
-  appliesTo: d => cabinet(d) && !installationKind(d),
+  appliesTo: isKitchenCarcass,
 });
 
 export const RIGHT_PANEL_THICKNESS = defineParameter({
   key: 'rightPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'Right panel', belowMin: 'raise', platform: END_PANEL,
   saved: d => d.rightPanelThickness,
   fallback: d => sidePanelThickness({ ...d, rightPanelThickness: undefined }, 1),
-  appliesTo: d => cabinet(d) && !installationKind(d),
+  appliesTo: isKitchenCarcass,
 });
 
 /** The older "both sides" panel: still saved, loaded and accepted by the command, but the Size panel has no field for it. */
@@ -102,7 +102,7 @@ export const END_PANEL_THICKNESS = defineParameter({
   key: 'endPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchen', label: 'End panels', belowMin: 'raise', platform: END_PANEL, field: false,
   saved: d => d.endPanelThickness,
   fallback: d => endPanelThickness({ ...d, endPanelThickness: undefined }),
-  appliesTo: d => cabinet(d) && !installationKind(d),
+  appliesTo: isKitchenCarcass,
 });
 
 /** Every piece with fronts (board-values.ts hasFronts), not an old whole-piece stock, whose doors follow its carcass. */
