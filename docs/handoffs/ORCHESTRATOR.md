@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-09)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -222,5 +222,16 @@ the owner in one line.
   the glass material for its finish (recorded in the plan for B20).
 - **B14 split** (2026-12-10): B14 is the rail drop, hanging depth, cargo frames and kitchen shelves (handoff written);
   **B50** is each fitting kind's size limits as generated parameters, after B14. B17 now depends on B50 too.
-- **Next, in the Overview order:** B14, B50, B15 and B16, then B17.
+- **B14 merged** (2026-12-10, `8105570`): `railDrop`, `minHangingDepth` (wardrobes and storage pieces) and
+  `kitchenShelfBackGap`, `kitchenShelfFrontInset`, `kitchenShelfSideGap` (kitchen units with a carcass), whole mm on
+  `Construction` (`INTERIOR_CONSTRUCTION_MM`), registered in `make/interior-parameters.ts`, read through
+  `wardrobe/interior-values.ts` and `kitchen/kitchen-shelves.ts` (`kitchenShelfSpan`, one span for drawings and 3D). The
+  rail's front-facing needs (`RAIL_ENTRY.rules.frontFacingMm`) and the cargo frame's numbers
+  (`CARGO_MECHANISM_ENTRY.rules.cargo`, `isTallCargo`) are entry data; hardware rule types live in
+  `hardware/hardware-rules.ts`. Add item faces a new rail by the clear depth (`railFacesFront`); a rail already in the
+  piece is faced by `railFacing` / `faceRails` (front only where its bay is 55 cm wide; never removed). Behind sliding
+  doors Add item now hangs front-facing rails from 55 to about 65 cm deep (the check failed the side-facing ones). The
+  planner still uses 6 cm and outer depth 55 (B17). Known gap: the B12 back and setback parameters do not re-face rails
+  (recorded for B42). `isCabinetPiece` / `isKitchenCarcass` in `make/board-values.ts` are the shared predicates.
+- **Next, in the Overview order:** B50, B15 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

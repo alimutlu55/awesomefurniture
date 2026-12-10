@@ -267,7 +267,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B13 | Fronts: thickness and hinge choice | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B14 | Interior: rail drop, hanging depth, cargo frames, kitchen shelves | 2 | B07 | M | In progress (worker `session_01AfDXVjBRC28ptHLn3N8B51`) |
+| B14 | Interior: rail drop, hanging depth, cargo frames, kitchen shelves | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B50 | Fitting size limits from the fitting entries | 2 | B14 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
@@ -2100,6 +2100,12 @@ to the admin.
 - [ ] A value outside the limits cannot be saved, and the message names what limits it.
 
 **Verify.** New admin tests; a Playwright run of the scenario.
+
+**Rails after a change of depth** (decided by the orchestrator, 2026-12-10). After B14, a parameter that changes a
+piece's clear fitting depth (`backThickness`, `backGrooveLip`, the back type, `fittingSetback`) does not re-face its
+fixed rails; only a resize and `minHangingDepth` do (`interior-values.ts` `faceRails`). Today no editor field sets them
+on a piece that already has rails. When the admin or a piece's settings can, the change runs `faceRails` over the piece,
+as `minHangingDepth`'s assign does, so the rails and the manufacturing check agree.
 
 ### B43 Pictures and textures
 
