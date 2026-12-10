@@ -40,7 +40,7 @@ const profile = {
     backThickness: { min: 6, max: 8 },
   },
   collections: { materials: {
-    own, allow: ['egger-f416-*', 'egger-h3157-*'],
+    own, allow: ['egger-f416-*', 'egger-h3157-*', 'agc-glass-planibel-grey-float'],
     defaults: { fronts: { wardrobe: 'b:bench:oak', kitchen: 'b:bench:oak' }, carcass: { wardrobe: 'b:bench:birch', kitchen: 'b:bench:birch' } },
   } },
 } as const;
@@ -166,4 +166,19 @@ test('material limits · setOwnDecor keeps to the limit too', () => {
   assert.equal(commands(state, said).setOwnDecor('fronts', 'b:bench:oak-25'), false);
   assert.deepEqual(said, [FRONTS]);
   assert.equal(state.frontThickness, 1.8);
+});
+
+test('material limits · glass keeps its own thickness: a glass front is taken on fronts that follow their material', () => {
+  // Saved with no front thickness of its own: the fronts are as thick as their material.
+  const plain = () => ({ ...wardrobe(), frontThickness: undefined, construction: undefined }) as EditorState;
+  const state = plain(), said: string[] = [];
+  assert.equal(param(state, 'frontThickness'), 1.8);
+  assert.equal(commands(state, said).setDecor('fronts', 'agc-glass-planibel-grey-float'), true, said.at(-1));
+  assert.equal(param(state, 'frontThickness'), 0.6, 'the glass\'s own 6 mm, outside the board limit and not asked');
+  assert.deepEqual(said, []);
+  // A board front is still asked.
+  const board = plain();
+  assert.equal(commands(board, said).setDecor('fronts', 'b:bench:oak-25'), false);
+  assert.deepEqual(said, [FRONTS]);
+  assert.equal(param(board, 'frontThickness'), 1.8);
 });

@@ -1,6 +1,7 @@
 import type { LimitRefusal, ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import type { ParameterDesign } from '../../domain/construction/parameter-registry';
 import { applies, param, PARAMETERS } from '../../domain/construction/parameters';
+import { cutFromBoardStock } from '../../domain/make/stock-role-material';
 
 const TOLERANCE = 1e-9;
 
@@ -9,8 +10,9 @@ const STOCK_THICKNESSES = PARAMETERS.filter(entry => entry.stock);
 
 /**
  * Why choosing a material that turns `before` into `after` is refused by the business (B77): the first parameter with a
- * material `stock` role that applies to `after` and whose value changed (or that applies to `after` and not to `before`),
- * refused by `limits.refusal(key, after, value)`. Undefined when every changed stock thickness is allowed.
+ * material `stock` role that applies to `after`, whose boards there are cut from board stock (not glass, which keeps its
+ * own thickness: `cutFromBoardStock`) and whose value changed (or that applies to `after` and not to `before`), refused
+ * by `limits.refusal(key, after, value)`. Undefined when every changed stock thickness is allowed.
  *
  * Only the business's refusal counts (`not-offered`): a value the piece cannot be built with is the stock selection's to
  * refuse, with its own messages (`applyBoardMaterial`, `keepFrontStock`), so the public app, whose limit is the piece's
@@ -20,8 +22,8 @@ const STOCK_THICKNESSES = PARAMETERS.filter(entry => entry.stock);
 export function stockLimitRefusal(
   limits: Pick<ParameterLimits, 'refusal'>, before: ParameterDesign, after: ParameterDesign,
 ): LimitRefusal | undefined {
-  for (const { key } of STOCK_THICKNESSES) {
-    if (!applies(after, key)) continue;
+  for (const { key, stock } of STOCK_THICKNESSES) {
+    if (!applies(after, key) || !cutFromBoardStock(after, stock!)) continue;
     const value = param(after, key);
     if (applies(before, key) && Math.abs(value - param(before, key)) <= TOLERANCE) continue;
     const refusal = limits.refusal(key, after, value);

@@ -119,7 +119,8 @@ Bois: Plinth height is 10–16 cm here."). Who asks it:
   palette (`applyDesignerPalette`, asked once on its whole result) and adding a drawer (`resolveDrawerStockForFitting`,
   whose drawer sibling can be 18 mm) ask `stockLimitRefusal` (`application/commands/stock-limits.ts`). It compares the
   piece before and after the choice and asks `refusal` for each parameter with a material `stock` role whose value
-  changed. Only the business's refusal counts ("Bench and Board: Front thickness is 1.8–2.2 cm here."): a thickness the
+  changed, unless the role's material is glass, which keeps its own thickness (`cutFromBoardStock`,
+  `make/stock-role-material.ts`). A palette writes the front thickness its stock selection cut the fronts at. Only the business's refusal counts ("Bench and Board: Front thickness is 1.8–2.2 cm here."): a thickness the
   piece cannot be built with stays the stock selection's to refuse, with its own messages, so the public app takes every
   material it took before. A refinish that keeps every thickness is never refused, so a piece saved outside the limit
   still takes a new finish.
