@@ -319,7 +319,7 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   const reopened = deserializeProject(original);
   const scene = projectToScene(reopened);
   assert.ok(scene && scene.studio && scene.wardrobes[0]);
-  assert.equal(designToSketch(scene.wardrobes[0].state).ok, true);
+  assert.equal(designToSketch(scene.wardrobes[0].state, PLATFORM_OFFER.offersFitting).ok, true);
   const resaved = serializeProject(sceneToProject(reopened, scene));
   assert.equal(resaved, original);
 });

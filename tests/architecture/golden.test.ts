@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createEditorState } from '../../src/application/projects/editor-state';
@@ -84,7 +85,7 @@ for (const [name, c] of Object.entries(CASES)) {
       n: state.n, wt: state.wt, secs: state.secs, dividers: state.dividers,
       layout: sections.map(i => geometry.computeLayout(i)),
       cost: geometry.cost(), stats: geometry.stats(),
-      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(() => state, geometry).addSuggestions(); }),
+      suggestions: sections.map(i => { state.sel = i; state.space = null; return createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions(); }),
     });
   });
 }

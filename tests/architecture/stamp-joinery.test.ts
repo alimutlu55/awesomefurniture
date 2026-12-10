@@ -65,7 +65,7 @@ test('Sketch checks and adds a piece with joinery stock', () => {
   const sketch = SKETCH_CATALOG.find(template => template.id === 'rail-shelf')!.sketch;
   const piece = createSceneCommands(() => scene).addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d });
   assert.ok(piece);
-  const commands = createSketchCommands({ active: () => piece, checkpoint: () => {} });
+  const commands = createSketchCommands({ offersFitting: furnitureOffer(catalogPort(activeCatalog())).offersFitting, active: () => piece, checkpoint: () => {} });
   const preview = commands.check(sketch);
   assert.equal(preview.design.construction?.panelThicknessMm, 19);
   assert.deepEqual(preview.problems, []);

@@ -1,4 +1,5 @@
 import { FITTINGS, fitting, hasTrait, type FittingDef, type FittingKind } from '../wardrobe/fittings';
+import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { MAX_CABINET_DEPTH, MAX_WARDROBE_WIDTH, MIN_CABINET_DEPTH, MIN_WARDROBE_WIDTH } from '../wardrobe/cabinet-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { DOOR_LIMITS } from '../wardrobe/door-layout';
@@ -51,8 +52,8 @@ export function defaultCount(fill: SketchFill, h: number, shelfThickness = SKETC
 }
 
 /** The hanging rail a space takes: the tallest fixed-rail kind whose least height it has, wide and deep enough, of those
- * `offersFitting` (every kind by default; the space menu asks the business's offer, B23). */
-export function railKind(design: EditorDesign, rect: SketchRect, offersFitting: (kind: string) => boolean = () => true): FittingKind | undefined {
+ * the business offers (`offersFitting`, B23): a Hanging space is built with that rail, and is a problem when none fits. */
+export function railKind(design: EditorDesign, rect: SketchRect, offersFitting: OffersFitting): FittingKind | undefined {
   const rules = sketchGeometry(design), h = rect.y1 - rect.y0, w = rect.x1 - rect.x0;
   return (FITTINGS as readonly FittingDef[])
     .filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key) && rules.effectiveMin(f.key) <= h + 1e-9 && rules.itemFeasible(f.key, w))
@@ -65,7 +66,7 @@ const range = (r: [number, number]) => r[0] === r[1] ? String(r[0]) : `${r[0]}â€
 
 /** Every problem of a sketch, each with the space (or the frame) it is in and what to do. `design` is the sketch as
  * built (sketch-design.ts), for the rules that read a whole design. */
-export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly SketchLeaf[] = []): SketchProblem[] {
+export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: OffersFitting, leaves: readonly SketchLeaf[] = []): SketchProblem[] {
   const out: SketchProblem[] = [];
   // The frame's sizes, narrowed by the piece's saved size limits (B15).
   const frame = narrowSizes(design, SKETCH_FRAME);
@@ -90,7 +91,7 @@ export function sketchProblems(s: Sketch, design: EditorDesign, leaves: readonly
       else if (!cell.count || cell.count < fits[0] || cell.count > fits[1]) out.push({ path, message: `${range(fits)} ${noun} fit this space, not ${cell.count ?? 0}.` });
     }
     if (cell.fill === 'fittings') out.push(...fittingProblems(rules, cell, w, h, panel, shelf).map(message => ({ path, message })));
-    if (cell.fill === 'rail' && !railKind(design, rect)) {
+    if (cell.fill === 'rail' && !railKind(design, rect, offersFitting)) {
       const least = Math.min(...(FITTINGS as readonly FittingDef[]).filter(f => hasTrait(f.key, 'fixedRail')).map(f => rules.effectiveMin(f.key)));
       out.push({ path, message: h < least ? `A rail needs ${least} cm of height; this space has ${Math.round(h)} cm.` : 'This space is too narrow or the piece too shallow for a rail.' });
     }

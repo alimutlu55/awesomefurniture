@@ -3,10 +3,10 @@ import { addPanel, boardOf, emptyDrawing, endsNear, markSpace, movePanel, panelE
 import { drawingFromSketch, recognize, tidyFrame, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
-import { addFitting, fittingChoices, quickFills } from '../../domain/sketch/sketch-fittings';
+import { addFitting, fittingChoices, quickFills, type QuickFills } from '../../domain/sketch/sketch-fittings';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
-import { SKETCH_CATALOG, sketchCatalog, sketchTemplate, type SketchCatalogGroup, type SketchTemplate } from '../../domain/sketch/sketch-catalog';
+import { sketchCatalog, sketchTemplate, type SketchCatalogGroup, type SketchTemplate } from '../../domain/sketch/sketch-catalog';
 import { offeredSketchTemplates } from '../../domain/sketch/sketch-catalog-offer';
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
@@ -15,6 +15,9 @@ import { catalogMarkup } from './sketch-catalog-bar';
 import { createSketchView } from './sketch-view';
 import { SHEET_MARKUP } from './sketch-sheet-markup';
 import type { SketchSheetPorts } from './sketch-sheet.ports';
+
+/** No quick fill while the drawing is not yet a piece: nothing could be built into it. */
+const NO_FILLS: QuickFills = { shelves: false, drawers: false, rail: false };
 
 type Gesture =
   | { kind: 'draw'; start: { x: number; y: number }; touch: boolean; ends: ReturnType<typeof endsNear> }
@@ -42,10 +45,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
   const svg = q<SVGSVGElement>('.sk-svg'), stage = q<HTMLElement>('.sk-stage'), pop = q<HTMLElement>('.sk-pop'), shelf = q<HTMLElement>('.sk-catalog');
   const view = createSketchView(svg, fn => lifetime.frame(fn));
-  const offersFitting = (kind: string) => !offer || offer.offersFitting(kind);
+  const { offersFitting } = offer;
   /** The ready pieces the business shows, at its sizes: built when the catalogue first opens. */
   let shownTemplates: readonly SketchTemplate[] | undefined;
-  const templates = () => shownTemplates ??= ((all: readonly SketchTemplate[]) => offer ? offeredSketchTemplates(offer, all) : all)(startOf ? sketchCatalog(startOf) : SKETCH_CATALOG);
+  const templates = () => shownTemplates ??= offeredSketchTemplates(offer, sketchCatalog(startOf));
 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let seen: Recognition = recognize(drawing), problems: readonly SketchProblem[] = [], picked: { panel?: string; cell?: string } = {};
@@ -116,7 +119,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     pop.hidden = !cell && !board;
     if (pop.hidden) { popMarkup = ''; return; }
     const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design, offersFitting) : [], more,
-      design ? quickFills(design, cell.rect, offersFitting) : undefined)
+      design ? quickFills(design, cell.rect, offersFitting) : NO_FILLS)
       : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id));
     // Rewritten only when it changes, so a button pressed is still there when its click lands, and a field being typed in
     // keeps its text.
@@ -192,7 +195,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   function putIn(kind: FittingKind) {
     const c = picked.cell !== undefined ? seen.cells.find(x => x.path === picked.cell) : undefined;
     if (!c || !design) return;
-    const added = addFitting(design, c.cell, { w: c.rect.x1 - c.rect.x0, h: c.rect.y1 - c.rect.y0 }, kind);
+    const added = addFitting(design, c.cell, { w: c.rect.x1 - c.rect.x0, h: c.rect.y1 - c.rect.y0 }, kind, offersFitting);
     if ('message' in added) { say(added.message); return; }
     setCell(c.path, { fill: 'fittings', count: undefined, items: added.cell.items });
   }

@@ -56,7 +56,7 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
   const { commands } = room();
   const wardrobe = commands.addCabinet();
   assert.ok(wardrobe);
-  const sketches = createSketchCommands({ active: () => wardrobe, checkpoint: () => {} });
+  const sketches = createSketchCommands({ offersFitting: furnitureOffer(catalogPort(activeCatalog())).offersFitting, active: () => wardrobe, checkpoint: () => {} });
   const wide = sketches.check(newSketch(320, 230, 60));
   assert.ok(wide.problems.some(problem => problem.path === 'frame' && problem.message === 'The width must be 20–300 cm.'),
     JSON.stringify(wide.problems));

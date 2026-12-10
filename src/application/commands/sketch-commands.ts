@@ -1,4 +1,5 @@
 import { stampNewPiece } from '../../domain/catalog/stamp';
+import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import type { EditorCabinet } from '../projects/editor-scene';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
@@ -17,15 +18,17 @@ export interface SketchCheck { readonly design: EditorDesign; readonly problems:
  * a piece as one undo step. The piece keeps its name, place, materials, front style and what it holds; its size, boards,
  * fittings and doors become the sketch's.
  */
-export function createSketchCommands({ active, checkpoint, materials = decorCatalog }: {
+export function createSketchCommands({ active, checkpoint, materials = decorCatalog, offersFitting }: {
   active(): EditorCabinet;
   checkpoint(): void;
   materials?: readonly BoardDecorSKU[];
+  /** What the business offers (B23): a sketch builds and reads its spaces with the fittings it offers. */
+  offersFitting: OffersFitting;
 }) {
   /** The design a sketch makes, from the piece it redraws (or a fresh one), and every problem to put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {
-    const { design, leaves } = sketchToDesign(sketch, base ?? stampNewPiece(createInitialDesign()).design, materials);
-    return { design, problems: sketchProblems(sketch, design, leaves) };
+    const { design, leaves } = sketchToDesign(sketch, offersFitting, base ?? stampNewPiece(createInitialDesign()).design, materials);
+    return { design, problems: sketchProblems(sketch, design, offersFitting, leaves) };
   }
   /** The sketch into a piece, as it stands: no undo step of its own (a new piece's is the one adding it). */
   function apply(cabinet: EditorCabinet, sketch: Sketch): SketchCheck {
@@ -42,7 +45,7 @@ export function createSketchCommands({ active, checkpoint, materials = decorCata
     /** The selected piece as a sketch, or why it cannot be one. */
     read(): SketchRead {
       const state = active().state;
-      return furnitureModule(state).sketch ? designToSketch(state) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
+      return furnitureModule(state).sketch ? designToSketch(state, offersFitting) : { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
     },
     /** The selected piece redrawn from a sketch, as one undo step. Returns its problems; none means it was redrawn. */
     redraw(sketch: Sketch): readonly SketchProblem[] {

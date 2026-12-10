@@ -1,5 +1,6 @@
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { EditorState } from '../../application/projects/editor-scene';
+import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 
 /**
  * Whether the selected fitting's type menu offers a kind: the furniture takes it (kitchen fittings in a kitchen cabinet,
@@ -8,7 +9,7 @@ import type { EditorState } from '../../application/projects/editor-scene';
  * replacements (`mount-editor-bindings.js`).
  */
 export function offersItemType(state: Pick<EditorState, 'sel' | 'item' | 'secs'> & Parameters<typeof furnitureModule>[0],
-  kind: string, offersFitting: (kind: string) => boolean = () => true): boolean {
+  kind: string, offersFitting: OffersFitting): boolean {
   if (!furnitureModule(state).allows(kind, state as never)) return false;
   return kind === state.secs[state.sel]?.[state.item]?.k || offersFitting(kind);
 }

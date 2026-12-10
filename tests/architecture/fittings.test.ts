@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { FITTINGS, FITTING_KINDS, MENU_KINDS, plannerLimits, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { GENERAL_PURPOSES, PURPOSES, ALL_PURPOSES } from '../../src/domain/wardrobe/purposes';
@@ -74,7 +75,7 @@ test('fittings · Add item menu: order is unique and every menu kind is suggeste
   assert.deepEqual([...ADD_ORDER], [...MENU_KINDS]);
   const state = createEditorState();
   Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
-  const listed = new Set(createAddSuggestions(() => state, createWardrobeGeometry(() => state)).addSuggestions().list.map((x: { k: string }) => x.k));
+  const listed = new Set(createAddSuggestions(() => state, createWardrobeGeometry(() => state), PLATFORM_OFFER.offersFitting).addSuggestions().list.map((x: { k: string }) => x.k));
   for (const k of MENU_KINDS) assert.ok(listed.has(k), `${k}: missing from Add item`);
 });
 
@@ -208,7 +209,7 @@ test('fitting heights · a kind whose lowest is above its highest on the piece c
   assert.equal(reports.at(-1), 'Long hang needs 168 cm, more than this piece\'s highest, 150 cm');
   // Sketch refuses it with the reason.
   const design = { ...createInitialDesign(), construction: constructionOf({ construction: { fittingHeightsMm: { long: { max: 1500 } } } }) };
-  const sketched = addFitting(design, { fill: 'empty', front: 'open' }, { w: 60, h: 200 }, 'long');
+  const sketched = addFitting(design, { fill: 'empty', front: 'open' }, { w: 60, h: 200 }, 'long', PLATFORM_OFFER.offersFitting);
   assert.deepEqual(sketched, { message: 'Long hang needs 168 cm of height, more than this piece\'s highest, 150 cm.' });
   // The public app is unchanged: a long hang is added at 168 cm (its usual 160 raised to the long-garment minimum).
   assert.equal(addedHeight(pieceFor('long'), 'long'), 168);

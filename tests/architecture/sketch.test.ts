@@ -38,7 +38,7 @@ const SIDEBOARD: Sketch = { ...newSketch(180, 75, 45), root: { axis: 'v', at: 58
 const FIXTURES: [string, Sketch][] = [['wardrobe', WARDROBE], ['sideboard', SIDEBOARD], ['empty frame', newSketch(80, 90, 45)]];
 
 test('a sketch becomes the carcass it shows: its bays close exactly on the width, its boards are the dividers', () => {
-  const { design } = sketchToDesign(WARDROBE);
+  const { design } = sketchToDesign(WARDROBE, PLATFORM_OFFER.offersFitting);
   assert.equal(design.n, 2);
   const widths = sectionWidths(design);
   assert.deepEqual(widths, [52.3, 52.3]);
@@ -51,33 +51,33 @@ test('a sketch becomes the carcass it shows: its bays close exactly on the width
 });
 
 test('each space closes as drawn: one leaf hinged as drawn, a pair, or left open with no door', () => {
-  const { design } = sketchToDesign(WARDROBE);
+  const { design } = sketchToDesign(WARDROBE, PLATFORM_OFFER.offersFitting);
   assert.equal(design.doors, 'hinged');
   assert.deepEqual(design.fronts?.leaves, { '0.0': { leaves: 1, hinge: 'left' }, '0.1': { leaves: 1 }, '1.0': { leaves: 0 }, '1.1': { leaves: 1 } });
   const hung = cabinetDoorLeaves(design, sectionWidths(design));
   assert.deepEqual(hung.map(l => `${l.bay}.${l.row}`), ['0.0', '0.1', '1.1'], 'no leaf on the open drawers');
   assert.equal(hung[0]!.hinge, 'left');
-  const side = sketchToDesign(SIDEBOARD).design;
+  const side = sketchToDesign(SIDEBOARD, PLATFORM_OFFER.offersFitting).design;
   assert.equal(cabinetDoorLeaves(side, sectionWidths(side)).filter(l => l.bay === 1).length, 2, 'a pair');
-  assert.equal(sketchToDesign(newSketch(80, 90, 45)).design.doors, 'none', 'nothing closes: no doors at all');
+  assert.equal(sketchToDesign(newSketch(80, 90, 45), PLATFORM_OFFER.offersFitting).design.doors, 'none', 'nothing closes: no doors at all');
 });
 
 test('a sketch reads back from its design unchanged, and a design a sketch cannot draw says why', () => {
   for (const [name, sketch] of FIXTURES) {
-    const read = designToSketch(sketchToDesign(sketch).design);
+    const read = designToSketch(sketchToDesign(sketch, PLATFORM_OFFER.offersFitting).design, PLATFORM_OFFER.offersFitting);
     assert.ok(read.ok, name + ': ' + (!read.ok && read.message));
     assert.deepEqual(read.sketch, sketch, name);
   }
   for (const [name, design] of goldenWardrobes()) {
-    const read = designToSketch(design);
+    const read = designToSketch(design, PLATFORM_OFFER.offersFitting);
     if (!read.ok) assert.match(read.message, /sketch cannot draw|cannot be redrawn/, name);
   }
 });
 
 test('a sketch keeps the rest of the piece it redraws: materials, front style, glass doors', () => {
-  const { design: before } = sketchToDesign(WARDROBE);
+  const { design: before } = sketchToDesign(WARDROBE, PLATFORM_OFFER.offersFitting);
   const styled: EditorDesign = { ...before, doors: 'glass', fronts: { style: 'shaker', leaves: { '0.0': { leaves: 2 } } } };
-  const { design } = sketchToDesign(WARDROBE, styled);
+  const { design } = sketchToDesign(WARDROBE, PLATFORM_OFFER.offersFitting, styled);
   assert.equal(design.doors, 'glass');
   assert.equal(design.fronts?.style, 'shaker');
   assert.deepEqual(design.materials, before.materials);
@@ -85,7 +85,7 @@ test('a sketch keeps the rest of the piece it redraws: materials, front style, g
 });
 
 for (const [name, sketch] of FIXTURES) test(`buildable as set out: the ${name} sketch, in every joint system`, () => {
-  const { design } = sketchToDesign(sketch);
+  const { design } = sketchToDesign(sketch, PLATFORM_OFFER.offersFitting);
   for (const joints of JOINT_SYSTEMS) for (const back of BACK_FIXINGS) {
     const mp = makePiece(alone({ ...design, construction: { joints, back } }), 1);
     assert.ok(mp, `${joints}, ${back}`);
@@ -99,33 +99,33 @@ test('the frame resizes with its boards in proportion; a narrow space is allowed
   assert.ok(Math.abs((s.root as { at: number }).at - 53.2 * (200 - 2 * PANEL) / (110 - 2 * PANEL)) < .06);
   const narrow = must(resizeFrame(WARDROBE, { w: 50 }));
   assert.equal(sketchBays(narrow).length, 2, 'two bays of 22 cm: a real cabinet can have them');
-  const { design, leaves } = sketchToDesign(narrow);
-  assert.ok(sketchProblems(narrow, design, leaves).some(p => /rail/.test(p.message)), 'the rail in a 22 cm bay is what does not fit');
+  const { design, leaves } = sketchToDesign(narrow, PLATFORM_OFFER.offersFitting);
+  assert.ok(sketchProblems(narrow, design, PLATFORM_OFFER.offersFitting, leaves).some(p => /rail/.test(p.message)), 'the rail in a 22 cm bay is what does not fit');
   assert.ok(!resizeFrame(WARDROBE, { w: 5000 }).ok);
   // Empty spaces of any size: 22, 10, 5 cm, nothing to put right.
   for (const gap of [22, 10, 5]) {
     const empty: Sketch = { ...newSketch(96, 150, 60), root: { axis: 'v', at: 96 - 3.6 - gap - PANEL / 2, a: { fill: 'empty', front: 'open' }, b: { fill: 'empty', front: 'open' } } };
-    const built = sketchToDesign(empty);
-    assert.deepEqual(sketchProblems(empty, built.design, built.leaves), [], `${gap} cm`);
+    const built = sketchToDesign(empty, PLATFORM_OFFER.offersFitting);
+    assert.deepEqual(sketchProblems(empty, built.design, PLATFORM_OFFER.offersFitting, built.leaves), [], `${gap} cm`);
   }
 });
 
 test('a sketch that cannot be built says what to put right, space by space', () => {
   const s: Sketch = { ...newSketch(150, 220, 60), root: { axis: 'h', at: 40,
     a: { fill: 'drawers', count: 9, front: 'door' }, b: { fill: 'rail', front: 'pair' } } };
-  const { design, leaves } = sketchToDesign(s), problems = sketchProblems(s, design, leaves);
+  const { design, leaves } = sketchToDesign(s, PLATFORM_OFFER.offersFitting), problems = sketchProblems(s, design, PLATFORM_OFFER.offersFitting, leaves);
   assert.ok(problems.some(p => p.path === 'a' && /drawers fit this space, not 9/.test(p.message)), JSON.stringify(problems));
   assert.ok(problems.some(p => p.path === 'a' && /door leaf is at most/.test(p.message)), 'a 146 cm single leaf');
-  const drawn = sketchToDesign(WARDROBE);
-  assert.deepEqual(sketchProblems(WARDROBE, drawn.design, drawn.leaves), [], 'the wardrobe as drawn builds: every single leaf within the limit');
+  const drawn = sketchToDesign(WARDROBE, PLATFORM_OFFER.offersFitting);
+  assert.deepEqual(sketchProblems(WARDROBE, drawn.design, PLATFORM_OFFER.offersFitting, drawn.leaves), [], 'the wardrobe as drawn builds: every single leaf within the limit');
   const low: Sketch = { ...newSketch(100, 100, 60), root: { fill: 'rail', front: 'open' } };
-  assert.match(sketchProblems(low, sketchToDesign(low).design)[0]!.message, /rail needs/);
+  assert.match(sketchProblems(low, sketchToDesign(low, PLATFORM_OFFER.offersFitting).design, PLATFORM_OFFER.offersFitting)[0]!.message, /rail needs/);
   let many = newSketch(600, 200, 60);
   // Ten full-height uprights: eleven bays.
   let root: Sketch['root'] = { fill: 'empty', front: 'open' };
   for (let x = 580; x >= 40; x -= 60) root = { axis: 'v', at: x, a: { fill: 'empty', front: 'open' }, b: root };
   many = { ...many, root };
-  assert.ok(sketchProblems(many, sketchToDesign(many).design).some(p => /At most 6 bays/.test(p.message)));
+  assert.ok(sketchProblems(many, sketchToDesign(many, PLATFORM_OFFER.offersFitting).design, PLATFORM_OFFER.offersFitting).some(p => /At most 6 bays/.test(p.message)));
 });
 
 test('a design spec can carry the front as drawn: built by the same code, problems at their place in the spec', () => {
@@ -133,7 +133,7 @@ test('a design spec can carry the front as drawn: built by the same code, proble
   const built = buildFromSpec(spec, 'drawn', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const design = projectToScene(built.project)!.wardrobes[0]!.state;
-  assert.deepEqual(designToSketch(design).ok && (designToSketch(design) as { sketch: Sketch }).sketch, WARDROBE, 'it reads back as the sketch it was given');
+  assert.deepEqual(designToSketch(design, PLATFORM_OFFER.offersFitting).ok && (designToSketch(design, PLATFORM_OFFER.offersFitting) as { sketch: Sketch }).sketch, WARDROBE, 'it reads back as the sketch it was given');
   assert.equal(design.fronts?.style, 'shaker', 'the fronts keep their style; the openings follow the drawing');
   const bad = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 150, height: 220, depth: 60,
     layout: { axis: 'h', at: 40, a: { fill: 'drawers', count: 9, front: 'open' }, b: { fill: 'empty', front: 'open' } } }] }), 'bad', { offer: PLATFORM_OFFER });

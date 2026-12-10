@@ -12,8 +12,8 @@ import { measureNumber, unitSuffix } from './editor-format.js';
  * sizing rules it asks come from the wardrobe rules (domain/geometry/wardrobe-rules).
  * @param {import('../../domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
  * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules
- * @param {(kind: string) => boolean} [offersFitting] Whether the business offers a fitting (`FurnitureOffer.offersFitting`); every one by default. */
-export function createAddSuggestions(getDesign, rules, offersFitting = () => true) {
+ * @param {(kind: string) => boolean} offersFitting Whether the business offers a fitting (`FurnitureOffer.offersFitting`). */
+export function createAddSuggestions(getDesign, rules, offersFitting) {
     const { edgeGap, effectiveMin, itemFeasible, fitShortfall, sectionSpaceMeasurements, spaceSpan } = rules;
     function addSuggestions() {
         // A kitchen unit offers kitchen fittings, ranked by the registry.

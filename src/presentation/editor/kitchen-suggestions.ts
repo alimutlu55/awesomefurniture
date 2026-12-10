@@ -7,6 +7,7 @@ import { wardrobePanelThickness, type PanelStockDesign } from '../../domain/ward
 import type { EditorState } from '../../application/projects/editor-scene';
 import type { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { measureNumber, unitSuffix } from './editor-format.js';
+import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 
 type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'itemFeasible' | 'sectionSpaceMeasurements' | 'spaceSpan'>;
 
@@ -14,7 +15,7 @@ type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'i
  * (`kitchen.score`), with the reason it gives and a hint when one does not fit. A unit's sink or hob is
  * suggested once: a second one goes last. Same shape as the wardrobe suggestions (add-suggestions.js). */
 export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'unit' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign, rules: Rules,
-  offersFitting: (kind: string) => boolean = () => true) {
+  offersFitting: OffersFitting) {
   const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, H = sp.h, unit = kitchenUnit(design.unit);
   const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
   const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { FITTINGS, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
@@ -101,7 +102,7 @@ test('kitchen fit · Add item cards say why a fitting does not fit', () => {
     const { state, commands } = unitScene(unitKey, w);
     for (const k of before) commands.design.addMod(k);
     const geometry = createWardrobeGeometry(() => state as never, () => 0);
-    return createAddSuggestions(() => state as never, geometry as never).addSuggestions().list.find(x => x.k === kind)!;
+    return createAddSuggestions(() => state as never, geometry as never, PLATFORM_OFFER.offersFitting).addSuggestions().list.find(x => x.k === kind)!;
   };
   assert.deepEqual([card('base', 60, 'corner').fit, card('base', 60, 'corner').hint], [false, 'Needs 86 cm width']);
   assert.deepEqual([card('base', 100, 'oven').fit, card('base', 100, 'oven').hint], [false, 'Made up to 57 cm wide']);

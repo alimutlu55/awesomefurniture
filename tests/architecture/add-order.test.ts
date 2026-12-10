@@ -14,7 +14,7 @@ function sheetFor(cuts: number[]) {
   assert.ok(built.ok);
   const state: any = projectToScene(built.project)!.wardrobes[0]!.state;
   state.dividers = cuts.map(y => ({ i: 0, orientation: 'horizontal', y }));
-  const geometry: any = createWardrobeGeometry(() => state), add = createAddSuggestions(() => state, geometry);
+  const geometry: any = createWardrobeGeometry(() => state), add = createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting);
   return geometry.sectionSpaces(0).map((q: any) => {
     state.sel = 0; state.space = { i: 0, x: (q.x0 + q.x1) / 2, y: (q.y0 + q.y1) / 2 };
     const ordered = orderForSpace(add.addSuggestions().list);

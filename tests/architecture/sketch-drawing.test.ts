@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { addPanel, emptyDrawing, endsNear, markSpace, movePanel, panelEndNear, panelGaps, panelNear, readDrag, removePanel, setPanelGap, stretchPanel, T, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';
 import { drawingFromSketch, recognize, tidyFrame } from '../../src/domain/sketch/sketch-recognize';
@@ -86,9 +87,9 @@ test('a space is set to how it closes; the mark stays with its space as boards c
   const upper = recognize(d).cells.filter(c => c.rect.y0 > 50);
   d = markSpace(d, upper[0]!.rect, { front: 'door', hinge: 'left' });
   d = markSpace(d, upper[1]!.rect, { front: 'door', glass: 'glass' });
-  const r = recognize(d), { design, leaves } = sketchToDesign(r.sketch!);
+  const r = recognize(d), { design, leaves } = sketchToDesign(r.sketch!, PLATFORM_OFFER.offersFitting);
   assert.deepEqual(r.cells.map(c => [c.cell.fill, c.cell.front]), [['drawers', 'open'], ['empty', 'door'], ['empty', 'door']]);
-  assert.deepEqual(sketchProblems(r.sketch!, design, leaves), []);
+  assert.deepEqual(sketchProblems(r.sketch!, design, PLATFORM_OFFER.offersFitting, leaves), []);
   const hung = cabinetDoorLeaves(design, sectionWidths(design));
   assert.equal(hung.length, 2);
   assert.ok(hung.some(l => l.decorId), 'the glass door hangs in a glass decor');
@@ -142,8 +143,8 @@ test('every ready sketch in the catalog builds, passes its rules and is buildabl
   const { SKETCH_CATALOG } = await import('../../src/domain/sketch/sketch-catalog');
   assert.ok(SKETCH_CATALOG.length >= 10);
   for (const t of SKETCH_CATALOG) {
-    const { design, leaves } = sketchToDesign(t.sketch);
-    assert.deepEqual(sketchProblems(t.sketch, design, leaves), [], t.name);
+    const { design, leaves } = sketchToDesign(t.sketch, PLATFORM_OFFER.offersFitting);
+    assert.deepEqual(sketchProblems(t.sketch, design, PLATFORM_OFFER.offersFitting, leaves), [], t.name);
     const mp = makePiece(alone(design), 1);
     assert.deepEqual(mp && verifyPiece(mp).map(f => f.kind + ': ' + f.what), [], t.name);
     assert.deepEqual(recognize(drawingFromSketch(t.sketch)).sketch, t.sketch, t.name + ' reads back');

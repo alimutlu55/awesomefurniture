@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { parameter, parameterRange, param } from '../../src/domain/construction/parameters';
 import { pieceConstruction } from '../../src/domain/construction/piece-construction';
@@ -82,9 +83,9 @@ for (const cm of [10, 15]) test(`plinth · a wardrobe on a ${cm * 10} mm plinth 
   const widths = sectionWidths(design);
   for (const area of cabinetDoorAreas(design, widths)) assert.ok(area.y0 > cm && area.y0 < cm + 1, `door starts at ${area.y0}, above the plinth`);
   for (const leaf of cabinetDoorLeaves(design, widths)) assert.ok(leaf.y0 > cm, 'leaf above the plinth');
-  const read = designToSketch(design);
+  const read = designToSketch(design, PLATFORM_OFFER.offersFitting);
   assert.ok(read.ok);
-  const back = sketchToDesign(read.sketch, design).design;
+  const back = sketchToDesign(read.sketch, PLATFORM_OFFER.offersFitting, design).design;
   assert.equal(back.h, design.h);
   assert.equal(back.plinthHeight, cm);
   assert.deepEqual(back.secs, design.secs, 'the sketch rebuilds the same fittings');

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { POSSESSIONS, SHELF_POSSESSIONS, POSSESSION_KEYS, defaultNeeds, unitsOnShelf } from '../../src/domain/wardrobe/possessions';
@@ -136,7 +137,7 @@ for (const p of SHELF_POSSESSIONS) {
     const state = createEditorState();
     Object.assign(state, { n: 1, wt: [100, 100, 100, 100, 100, 100], sel: 0 });
     const rules = createWardrobeGeometry(() => state);
-    const entry = createAddSuggestions(() => state, rules).addSuggestions().list.find((x: any) => x.possession === p.key);
+    const entry = createAddSuggestions(() => state, rules, PLATFORM_OFFER.offersFitting).addSuggestions().list.find((x: any) => x.possession === p.key);
     assert.ok(entry, 'listed in Add item');
     assert.equal(entry.fit, true);
     assert.equal(entry.why, p.menu.why);

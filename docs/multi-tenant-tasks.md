@@ -2400,12 +2400,18 @@ for B55 (recorded by the orchestrator, 2026-12-10).
 - The Cabinets panel (`offer` port) and `addKitchenUnit` (`scene-commands.ts`, "<name> is not offered here").
 - Sketch: `SKETCH_TEMPLATES_COLLECTION`, the seventeenth; `sketchCatalog(startOf)` with `preset` on each storage template;
   `storagePieceSize` (`catalog/stamp.ts`, over `storageStartingSize` in `starting-values.ts`); `catalogPicture` takes the
-  template; the sheet's ports gain `offer` and `startOf`; `quickFills` and `railKind(design, rect, offersFitting)` for
-  the space menu.
-- The spec: `buildFromSpec(spec, id, { offer })`; `checkSpec` and `spec-worker.ts` pass it.
+  template; the sheet's and the wiring's ports require `offer` and `startOf`. The sketch is built, checked and read with
+  the offer's `offersFitting` (`sketchToDesign(s, offersFitting, …)`, `sketchProblems`, `designToSketch`,
+  `railKind`, `spaceItems`, `fittingsIn`, `addFitting`, `createSketchCommands`), so a Hanging space takes an offered
+  rail; `quickFills` and `fittingChoices` for the space menu. The marketing site's wardrobe designer
+  (`startMarketing`, `mountWardrobePlanner`) takes the site's `offersFitting` from `src/app/main.ts`.
+- The spec: `buildFromSpec(spec, id, { offer })`, the offer **required** (replacing the handoff's "Absent: everything is
+  offered", decided by the orchestrator, 2026-12-10); `checkSpec`, `spec-worker.ts`, `buildStarterDesign`, the welcome
+  (`ExperiencePorts.offer`) and the home page's figure (`homeBody(copy, offer)`) pass the offer they hold.
+- No reader falls back to everything offered: Add item, the type menu, the kitchen suggestions, the Sketch functions and
+  ports and `MountEditorBindingsPorts.offer` all require it. One rule, `fittingOffered(limit, kind)`
+  (`wardrobe/fitting-offer.ts`), serves `furnitureOffer.offersFitting`, `plannerTakes` and the add command.
 - The 35 `opens: "B23"` entries in `scripts/closed-lists.json` are `platform`.
-- Known limit beyond the one above: a sketched Hanging space is built with the tallest rail it takes (`railKind` without
-  the offer), which can be a rail kind the business does not offer when it offers only one.
 
 **Verify.** `furniture-offer.test.ts`, `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`,
 `sketch-fittings.test.ts`, `golden.test.ts`, `scripts/check-add-item-flow.cjs`.

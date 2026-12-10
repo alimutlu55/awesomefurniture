@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fittingProduct, type FittingDef } from '../../src/domain/wardrobe/fittings';
 import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
@@ -131,7 +132,7 @@ test('kitchen Add item · every kitchen fitting is offered inside a unit it fits
     // The plain unit of each kind starts empty (its preset has the unit's key).
     const design = { ...createKitchenDesign(unit, unit), w, sel: 0, item: -1, divider: -1, space: null, open: false };
     assert.equal(design.secs[0]!.length, 0);
-    const { list, intent } = kitchenSuggestions(design, createWardrobeGeometry(() => design));
+    const { list, intent } = kitchenSuggestions(design, createWardrobeGeometry(() => design), PLATFORM_OFFER.offersFitting);
     assert.match(intent, /Inside the/);
     for (const card of list) {
       if (card.k === 'divider') continue;

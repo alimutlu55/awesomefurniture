@@ -479,7 +479,13 @@ and own unit types are B63.
   is not drawn, and with none at all the bar says "Nothing ready-made here: draw your own." Storage templates start at
   the size a new piece of their preset starts at under the business (`sketchCatalog(startOf)`, wired from
   `storagePieceSize`, `catalog/stamp.ts`). A space's Inside shows only offered fittings (`fittingChoices(design,
-  offersFitting)`, `quickFills`; Hanging when `railKind` can pick an offered rail); a space keeps the fill it has.
+  offersFitting)`, `quickFills`; Hanging when `railKind` can pick an offered rail); a space keeps the fill it has. The
+  sketch is built and read with the offer too (`sketchToDesign(s, offersFitting)`, `sketchProblems`, `designToSketch`):
+  a Hanging space takes the tallest offered rail it fits, and a saved rail it would not build again reads as kept
+  fittings, so redrawing a piece keeps what it holds.
+- **No fallback.** Every reader takes the offer, or its `offersFitting`, as a required parameter or port; there is no
+  "absent: everything is offered". The one rule for a fitting is `fittingOffered(limit, kind)`
+  (`wardrobe/fitting-offer.ts`), which the offer, `plannerTakes` and the add command ask.
 - **What a profile must offer.** With kitchens, the preset a kitchen starts from (`STARTING_KITCHEN_PRESET`,
   `kitchen/kitchen-design.ts`: the first plain preset of the first unit type, `base`), its unit and its fittings
   (`offeredFurnitureCanStart`, at `collections.kitchen-presets`).
@@ -491,9 +497,7 @@ and own unit types are B63.
   type are code, which a business narrows but cannot add.
 - **Known limits.** Auto design narrows by dropping plans: a need that no offered fitting holds still drives the search,
   so a business offering few fittings can get no plan (a 300 cm wardrobe with only rails, shelves and drawers); recorded
-  for B55. A sketched
-  rail is built as the tallest rail the space takes (`railKind` without the offer), so a business offering only one rail
-  kind can still get the other from a tall Hanging space.
+  for B55.
 
 ## Own hinges and handles
 

@@ -1,5 +1,5 @@
 import type { SketchCell, SketchRect } from '../../domain/sketch/sketch';
-import { boardName, itemName, takeOut } from '../../domain/sketch/sketch-fittings';
+import { boardName, itemName, takeOut, type QuickFills } from '../../domain/sketch/sketch-fittings';
 import { esc, measureNumber, unitSuffix } from '../editor/editor-format.js';
 
 /**
@@ -29,8 +29,9 @@ const ICON = {
 /** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it: the quick
  * fills, and More, which opens every other fitting the piece takes (`choices`) to put in; then what it keeps, each to take
  * out. */
-export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: string, choices: readonly { kind: string; name: string; icon: string }[] = [], more = false,
-  fills: Readonly<Record<'shelves' | 'drawers' | 'rail', boolean>> = { shelves: true, drawers: true, rail: true }): string {
+/** `fills`: the quick fills the business offers here (sketch-fittings.ts `quickFills`). */
+export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem: string | undefined, choices: readonly { kind: string; name: string; icon: string }[], more: boolean,
+  fills: QuickFills): string {
   const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
   const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
     `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;

@@ -5,10 +5,12 @@ import { mountThemeToggle } from './theme-toggle';
 import { mountLanguagePicker } from './language-picker';
 import { mountWardrobeStudy } from './wardrobe-study';
 import type { TrackEvent } from '../../application/analytics/analytics-port';
+import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 
 /** The marketing site's pages come alive: theme, language, films, the studies and the wardrobe designer's Sketch. Returns
  * false when the address belongs to the editor and the page is on its way there. */
-export function startMarketing({ track }: { track: TrackEvent }): boolean {
+/** `offersFitting`: what the site offers, which the wardrobe designer's Sketch builds with (B23). */
+export function startMarketing({ track, offersFitting }: { track: TrackEvent; offersFitting: OffersFitting }): boolean {
   mountThemeToggle();
   mountLanguagePicker();
   mountWardrobeStudy(document);
@@ -62,7 +64,7 @@ export function startMarketing({ track }: { track: TrackEvent }): boolean {
   });
   const wardrobePlanner = document.querySelector<HTMLElement>('[data-wardrobe-planner]');
   if (wardrobePlanner) {
-    void import('./wardrobe-planner').then(({ mountWardrobePlanner }) => mountWardrobePlanner(wardrobePlanner, track)).catch(() => {
+    void import('./wardrobe-planner').then(({ mountWardrobePlanner }) => mountWardrobePlanner(wardrobePlanner, offersFitting, track)).catch(() => {
       wardrobePlanner.querySelector<HTMLElement>('.wardrobe-planner-status')!.textContent = 'The live drawing could not load. Build it in 3D opens this wardrobe in the editor.';
     });
   }

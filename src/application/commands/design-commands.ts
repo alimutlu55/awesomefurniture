@@ -18,6 +18,7 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { furnitureModule } from '../../domain/furniture/furniture';
 import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
+import { fittingOffered } from '../../domain/wardrobe/fitting-offer';
 import { AUTO_ALIGN_CM } from '../../domain/geometry/alignment';
 /** What a business offers that the commands read (B23). Absent: everything is offered. */
 export interface DesignCommandOptions {
@@ -64,8 +65,6 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         layouts.autofill(i, bayHeight(i));
         sizing.fitToShape();
     };
-    /** Whether the business offers a fitting (B23). Free space is never refused: it is not a choice. */
-    const offered = (k: ItemKind) => k === 'void' || !options.fittings || (options.fittings as readonly string[]).includes(k);
     /** A fitting goes only in the furniture it belongs to (no rail in a kitchen cabinet, no sink in a wardrobe), and only
      * when the business offers it; a fitting keeps its own kind (`current`), offered or not, so a saved design edits. */
     const refused = (k: ItemKind, current?: string) => {
@@ -77,7 +76,7 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         return notOffered(k, current);
     };
     const notOffered = (k: ItemKind, current?: string) => {
-        if (k === current || offered(k)) return false;
+        if (k === current || fittingOffered(options.fittings, k)) return false;
         effects.report(MODS[k].n + ' is not offered here');
         return true;
     };

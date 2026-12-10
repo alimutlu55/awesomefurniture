@@ -1,4 +1,5 @@
 import { horizontalDividerOrdinate, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { decorCatalog, findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../wardrobe/door-layout';
@@ -16,6 +17,7 @@ import { sketchGeometry, isSplit, layoutSketch, mm, sketchBays, sketchInterior, 
  */
 export function sketchToDesign(
   s: Sketch,
+  offersFitting: OffersFitting,
   base: EditorDesign = createInitialDesign(),
   materials: readonly BoardDecorSKU[] = decorCatalog,
 ): { design: EditorDesign; leaves: SketchLeaf[] } {
@@ -35,7 +37,7 @@ export function sketchToDesign(
     const visit = (node: SketchNode, rect: SketchRect) => {
       const local = { x0: at(rect.x0), x1: at(rect.x1), y0: rect.y0, y1: rect.y1 };
       if (!isSplit(node)) {
-        design.secs[i]!.push(...spaceItems(design, rules, node, rect, local));
+        design.secs[i]!.push(...spaceItems(design, rules, node, rect, local, offersFitting));
         if (node.fill === 'fittings') design.dividers.push(...(node.boards ?? []).map(b => placedBoard(b, i, local)));
         return;
       }

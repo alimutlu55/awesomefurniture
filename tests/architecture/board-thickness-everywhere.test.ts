@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { PLATFORM_OFFER } from './platform-offer';
 import test from 'node:test';
 import * as THREE from 'three';
 import baseline from '../../scripts/architecture-baseline.json';
@@ -165,14 +166,14 @@ test('19 mm Sketch round-trip has zero 0.5 mm horizontal-divider drift and passe
   near(bays.reduce((s, b) => s + (b.x1 - b.x0), 0) + 3 * 1.9, 120, 1e-4, '19 mm bays + 3 boards = 120 cm');
 
   // sketchToDesign -> designToSketch round-trips with zero horizontal-divider drift
-  const { design } = sketchToDesign(sketch, base);
+  const { design } = sketchToDesign(sketch, PLATFORM_OFFER.offersFitting, base);
   const hDiv = design.dividers.find(d => d.orientation === 'horizontal');
   assert.ok(hDiv, 'horizontal divider created');
   const rect = dividerBoardRect(design, hDiv);
   near((rect.y0 + rect.y1) / 2, 100, 1e-4, 'dividerBoardRect centre equals sketch split node.at (100 cm)');
   near(rect.y1 - rect.y0, 1.9, 1e-4, 'horizontal divider is 19 mm thick');
 
-  const read = designToSketch(design);
+  const read = designToSketch(design, PLATFORM_OFFER.offersFitting);
   assert.equal(read.ok, true);
   if (read.ok) {
     assert.ok('axis' in read.sketch.root && read.sketch.root.axis === 'v');

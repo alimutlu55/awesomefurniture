@@ -6,14 +6,18 @@ import { sketchToDesign } from './sketch-design';
 /** What Sketch's "Start from" asks of a business's offer. */
 export type SketchOffer = Pick<FurnitureOffer, 'offersKind' | 'offersPreset' | 'offersFitting' | 'offersSketchTemplate'>;
 
-/** The piece a template builds, once per template: its kind of furniture and the fittings it holds. */
-const built = new WeakMap<SketchTemplate, { readonly kind: string; readonly fittings: readonly string[] }>();
-function pieceOf(template: SketchTemplate) {
-  const known = built.get(template);
+type Piece = { readonly kind: string; readonly fittings: readonly string[] };
+/** The piece a template builds under an offer (its rails are the offered ones), once per offer and template: its kind of
+ * furniture and the fittings it holds. */
+const built = new WeakMap<SketchOffer, WeakMap<SketchTemplate, Piece>>();
+function pieceOf(template: SketchTemplate, offer: SketchOffer): Piece {
+  const pieces = built.get(offer) ?? new WeakMap<SketchTemplate, Piece>();
+  built.set(offer, pieces);
+  const known = pieces.get(template);
   if (known) return known;
-  const { design } = sketchToDesign(template.sketch);
+  const { design } = sketchToDesign(template.sketch, offer.offersFitting);
   const piece = { kind: furnitureKind(design), fittings: [...new Set(design.secs.slice(0, design.n).flat().map(item => item.k))] };
-  built.set(template, piece);
+  pieces.set(template, piece);
   return piece;
 }
 
@@ -25,7 +29,7 @@ function pieceOf(template: SketchTemplate) {
 export function offeredSketchTemplates(offer: SketchOffer, templates: readonly SketchTemplate[]): readonly SketchTemplate[] {
   return templates.filter(template => {
     if (!offer.offersSketchTemplate(template.id) || (template.preset && !offer.offersPreset(template.preset))) return false;
-    const piece = pieceOf(template);
+    const piece = pieceOf(template, offer);
     return offer.offersKind(piece.kind) && piece.fittings.every(kind => offer.offersFitting(kind));
   });
 }

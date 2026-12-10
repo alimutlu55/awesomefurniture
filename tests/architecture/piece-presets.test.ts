@@ -33,7 +33,7 @@ for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts 
   assert.equal(piece.state.proposal, null);
   for (const k of POSSESSION_KEYS) assert.equal(piece.state.profile.needs[k], (preset.holds as Record<string, number>)[k] ?? 0, k);
   const geometry = createWardrobeGeometry(() => piece.state);
-  const suggestions = createAddSuggestions(() => piece.state, geometry).addSuggestions().list;
+  const suggestions = createAddSuggestions(() => piece.state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
   assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings].sort());
   const designCommands = createDesignCommands(() => piece.state);
   designCommands.addMod('short');

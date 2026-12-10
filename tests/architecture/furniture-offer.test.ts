@@ -1,5 +1,6 @@
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
+import { fittingOffered } from '../../src/domain/wardrobe/fitting-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
@@ -286,7 +287,7 @@ test('the platform offers every fitting, kitchen preset and storage piece, and n
   assert.deepEqual(offer.kitchenPresets.map(entry => entry.item), KITCHEN_PRESETS);
   for (const preset of KITCHEN_PRESETS) assert.ok(offer.offersKitchenPreset(preset.key), preset.key);
   assert.ok(!offer.offersKitchenPreset('no-such-preset'));
-  assert.ok(!offer.offersFitting('no-such-fitting'));
+  assert.equal(offer.offersFitting('no-such-fitting'), fittingOffered(undefined, 'no-such-fitting'), 'an unnarrowed offer answers as an absent limit');
 });
 
 test('kitchen-studio: its four kitchen presets, every fitting', () => {
@@ -353,9 +354,20 @@ test('Add item in a kitchen unit keeps to the offered fittings; the Divider stay
   const offer = offerOf({ collections: { fittings: { retired: ['pan', 'cutlery'] } } });
   const state = { ...createEditorState(), ...createKitchenDesign('base'), sel: 0, item: -1, space: null } as never;
   const geometry = createWardrobeGeometry(() => state);
-  const all = createAddSuggestions(() => state, geometry).addSuggestions().list.map(card => card.k);
+  const all = createAddSuggestions(() => state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
   const offered = createAddSuggestions(() => state, geometry, offer.offersFitting).addSuggestions().list.map(card => card.k);
   assert.ok(all.includes('pan') && all.includes('cutlery'));
   assert.deepEqual(offered, all.filter(k => k !== 'pan' && k !== 'cutlery'));
   assert.ok(offered.includes('divider'));
+});
+
+test('one rule for an offered fitting: the offer, Auto design and the add command answer alike', () => {
+  const limit = ['shelf', 'drawer'] as const;
+  for (const kind of [...FITTINGS.map(f => f.key), 'no-such-fitting']) {
+    assert.equal(plannerTakes({ fittings: limit }, kind), fittingOffered(limit, kind), kind);
+    assert.equal(plannerTakes({}, kind), fittingOffered(undefined, kind), kind);
+  }
+  const offer = offerOf({ collections: { fittings: { allow: [...limit] } } });
+  for (const f of FITTINGS) assert.equal(offer.offersFitting(f.key), fittingOffered(offer.fittingLimit, f.key), f.key);
+  assert.ok(fittingOffered(limit, 'void') && !fittingOffered(limit, 'pants'));
 });

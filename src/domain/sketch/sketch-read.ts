@@ -1,4 +1,5 @@
 import { dividerBoardRect, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { cabinetDoorAreas, autoLeafCount, doorFit } from '../wardrobe/door-layout';
 import { leafKey, resolveFronts } from '../wardrobe/front-styles';
 import { hasTrait } from '../wardrobe/fittings';
@@ -19,7 +20,9 @@ export type SketchRead = { ok: true; sketch: Sketch } | { ok: false; message: st
 
 const E = .05;
 
-export function designToSketch(design: EditorDesign): SketchRead {
+/** `offersFitting`: what the business offers, so a space reads as a Hanging fill only when that fill would build its rail
+ * again (B23); otherwise it keeps its fittings as they are. */
+export function designToSketch(design: EditorDesign, offersFitting: OffersFitting): SketchRead {
   if (design.product || design.unit) return { ok: false, message: 'Only wardrobes and storage pieces can be redrawn as a sketch.' };
   if (!isRegularShape(design.shape)) return { ok: false, message: 'A shaped wardrobe cannot be redrawn as a sketch yet.' };
   const panel = wardrobePanelThickness(design), shelf = wardrobeShelfThickness(design);
@@ -27,7 +30,7 @@ export function designToSketch(design: EditorDesign): SketchRead {
   const bays: SketchNode[] = [];
   let origin = 0;
   for (let i = 0; i < design.n; i++) {
-    bays.push(readBay(design, rules, { i, width: widths[i]!, origin, H }));
+    bays.push(readBay(design, rules, { i, width: widths[i]!, origin, H }, offersFitting));
     origin = mm(origin + widths[i]! + panel);
   }
   // The bays as a run of full-height uprights, left to right.
@@ -42,7 +45,7 @@ export function designToSketch(design: EditorDesign): SketchRead {
 
 type Rules = ReturnType<typeof sketchGeometry>;
 
-function readBay(design: EditorDesign, rules: Rules, bay: { i: number; width: number; origin: number; H: number }): SketchNode {
+function readBay(design: EditorDesign, rules: Rules, bay: { i: number; width: number; origin: number; H: number }, offersFitting: OffersFitting): SketchNode {
   const { i, width, origin, H } = bay, layout = rules.computeLayout(i), items = design.secs[i] ?? [];
   const visit = (rect: SketchRect, boards: readonly EditorDivider[]): SketchNode => {
     const spans = (d: EditorDivider) => {
@@ -55,7 +58,7 @@ function readBay(design: EditorDesign, rules: Rules, bay: { i: number; width: nu
     };
     const k = boards.findIndex(spans);
     // No board crosses the whole space: it is one space, keeping any boards that stand in it as they are.
-    if (k < 0) return readCell(design, rules, { items, layout, boards: boards.filter(d => inRect(design, d, rect)) }, rect);
+    if (k < 0) return readCell(design, rules, { items, layout, boards: boards.filter(d => inRect(design, d, rect)) }, rect, offersFitting);
     const d = boards[k]!, rest = boards.filter((_, n) => n !== k), r = dividerBoardRect(design, d);
     const axis = d.orientation === 'horizontal' ? 'h' : 'v', at = axis === 'h' ? (r.y0 + r.y1) / 2 : d.x!;
     const [ra, rb] = axis === 'h' ? [{ ...rect, y1: r.y0 }, { ...rect, y0: r.y1 }] : [{ ...rect, x1: r.x0 }, { ...rect, x0: r.x1 }];
@@ -77,7 +80,7 @@ const inRect = (design: EditorDesign, d: EditorDivider, r: SketchRect) => {
 /** What one space holds, from the fittings and boards standing in it: shelves, drawers or a rail when they are exactly
  * what that fill makes, and otherwise each fitting and board kept where it is. */
 type BayContents = { items: EditorDesign['secs'][number]; layout: ReturnType<Rules['computeLayout']>; boards: readonly EditorDivider[] };
-function readCell(design: EditorDesign, rules: Rules, { items, layout, boards }: BayContents, rect: SketchRect): SketchCell {
+function readCell(design: EditorDesign, rules: Rules, { items, layout, boards }: BayContents, rect: SketchRect, offersFitting: OffersFitting): SketchCell {
   const kept = boards.map(d => keptBoard(d, rect)), withBoards = kept.length ? { boards: kept } : {};
   const here = items.flatMap((it, k) => {
     const p = layout[k];
@@ -89,7 +92,7 @@ function readCell(design: EditorDesign, rules: Rules, { items, layout, boards }:
   const quick: SketchCell | undefined = kinds.length === 1 && kinds[0] === FILL_KIND.shelves ? { fill: 'shelves', count: here.length, front: 'open' }
     : kinds.length === 1 && kinds[0] === FILL_KIND.drawers ? { fill: 'drawers', count: here.length, front: 'open' }
       : here.length === 1 && hasTrait(kinds[0], 'fixedRail') ? { fill: 'rail', front: 'open' } : undefined;
-  const made = quick && spaceItems(design, rules, quick, rect, rect).map(it => keptItem(it, { x0: it.x!, x1: it.x! + it.w!, y0: it.y! }, rect));
+  const made = quick && spaceItems(design, rules, quick, rect, rect, offersFitting).map(it => keptItem(it, { x0: it.x!, x1: it.x! + it.w!, y0: it.y! }, rect));
   return quick && made && !kept.length && sameItems(made, here) ? quick : { fill: 'fittings', items: here, ...withBoards, front: 'open' };
 }
 

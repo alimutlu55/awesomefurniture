@@ -141,3 +141,17 @@ test('spec · the offer is required: there is no build without one', () => {
   // @ts-expect-error nor with other options alone.
   assert.throws(() => buildFromSpec(spec, 's', { sketch: true }));
 });
+
+test('spec · a drawn Hanging space takes the rail the business offers: no long hang, a short rail and no problem', () => {
+  const noLong = specOffer(null, { fittings: { retired: ['long'] } });
+  const spec = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 100, height: 240, depth: 60, layout: { fill: 'rail', front: 'open' } }] } as never;
+  const built = buildFromSpec(spec, 's', { offer: noLong });
+  assert.ok(built.ok, built.ok ? '' : JSON.stringify(built.problems));
+  assert.deepEqual(projectToScene(built.project)!.wardrobes[0]!.state.secs[0]!.map(it => it.k), ['short']);
+  const platform = buildFromSpec(spec, 's', { offer: PLATFORM_OFFER });
+  assert.ok(platform.ok);
+  assert.deepEqual(projectToScene(platform.project)!.wardrobes[0]!.state.secs[0]!.map(it => it.k), ['long'], 'the platform hangs a long rail there');
+  // No rail offered at all: the Hanging space is a problem, at its layout.
+  const noRails = buildFromSpec(spec, 's', { offer: specOffer(null, { fittings: { retired: ['long', 'short'] } }) });
+  assert.deepEqual(noRails.ok ? [] : noRails.problems.map(p => p.path), ['wardrobes[0].layout']);
+});

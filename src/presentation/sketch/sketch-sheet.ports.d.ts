@@ -12,9 +12,8 @@ export interface SketchSheetPorts {
   finish(sketch: Sketch): readonly SketchProblem[];
   /** The sheet opened or closed (the editor hides its own panels behind it). */
   shown?(open: boolean): void;
-  /** What the business offers: the ready-made sketches shown and the fittings a space can take (B23). Absent: everything. */
-  readonly offer?: import('../../domain/sketch/sketch-catalog-offer').SketchOffer;
-  /** The size a new storage piece of a preset starts at under the business (B53): the storage templates' sizes. Absent:
-   * the presets' own. */
-  readonly startOf?: import('../../domain/sketch/sketch-catalog').StartOf;
+  /** What the business offers: the ready-made sketches shown and the fittings a space can take (B23). */
+  readonly offer: import('../../domain/sketch/sketch-catalog-offer').SketchOffer;
+  /** The size a new storage piece of a preset starts at under the business (B53): the storage templates' sizes. */
+  readonly startOf: import('../../domain/sketch/sketch-catalog').StartOf;
 }

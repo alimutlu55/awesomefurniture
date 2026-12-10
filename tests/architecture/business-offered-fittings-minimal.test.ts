@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { PLATFORM_OFFER } from './platform-offer';
 import { checkSpec } from '../../src/app/agent-api';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -79,7 +80,7 @@ test('minimal · Add item for the first bay of a new 200 cm wardrobe: its eight 
   assert.deepEqual([...cards].sort(), [...EIGHT, 'Divider'].sort());
   for (const name of ['Trouser pull-out', 'Pull-out basket', 'Pull-down rail']) assert.ok(!cards.includes(name), name);
   // On the platform the same space offers them.
-  const platform = createAddSuggestions(() => state, createWardrobeGeometry(() => state)).addSuggestions().list.map(card => card.k);
+  const platform = createAddSuggestions(() => state, createWardrobeGeometry(() => state), PLATFORM_OFFER.offersFitting).addSuggestions().list.map(card => card.k);
   for (const kind of LEFT_OUT) assert.ok(platform.includes(kind), kind);
 });
 
