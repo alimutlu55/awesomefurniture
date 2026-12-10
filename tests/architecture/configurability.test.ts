@@ -108,10 +108,34 @@ test('infrastructure and the app take no platform default', () => {
       assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
     }
   }
-  assert.deepEqual(issues('src/domain/catalog/stamp.ts', 'function stamp(catalog = activeCatalog()) {}'), []);
+  assert.deepEqual(issues('src/presentation/editor/decor-picker.ts', 'function pick(catalog = defaultCatalogPort()) {}'), []);
   assert.deepEqual(issues('src/app/main.ts', 'const offer = furnitureOffer(catalogPort(platformCatalog()));'), []);
   assert.deepEqual(issues(link, 'function link(known: KnownItems, name = "Shared design") {}'), []);
-  assert.deepEqual(PLATFORM_DEFAULT_FOLDERS, ['src/infrastructure/', 'src/app/']);
+  assert.deepEqual(PLATFORM_DEFAULT_FOLDERS, ['src/infrastructure/', 'src/app/', 'src/domain/', 'src/application/']);
+});
+
+test('the domain and the application take no platform default (B78)', () => {
+  const stamp = 'src/domain/catalog/stamp.ts';
+  const scene = 'src/application/commands/scene-commands.ts';
+  const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
+  for (const [file, text, name] of [
+    [stamp, 'export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()) {}', 'activeCatalog'],
+    [scene, 'function createSceneCommands(getScene: () => Scene, { catalog = defaultCatalogPort() } = {}) {}', 'defaultCatalogPort'],
+    ['src/domain/sketch/sketch-design.ts', 'function sketchToDesign(sketch: Sketch, materials = decorCatalog) {}', 'decorCatalog'],
+    ['src/application/commands/kitchen-commands.ts', 'function createKitchenCommands({ presetOf = kitchenPreset }: Options) {}', 'kitchenPreset'],
+    ['src/domain/kitchen/kitchen-design.ts', 'const preset = given ?? kitchenPreset;', 'kitchenPreset'],
+  ] as const) {
+    const found = issues(file, text);
+    assert.equal(found.length, 1, text);
+    assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
+  }
+  // The catalog's singletons and the B19 lookups are definitions, and a value that names the platform is not a default.
+  assert.deepEqual(issues('src/domain/catalog/active-catalog.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }'), []);
+  assert.deepEqual(issues('src/domain/catalog/catalog-port.ts', 'export function defaultCatalogPort() { return (port ??= catalogPort(platformCatalog())); }'), []);
+  assert.deepEqual(issues('src/domain/materials/decor-catalog.ts', 'export const findDecor = (id: string) => installedItems()?.get("materials", id)?.item ?? decorCatalog.find(d => d.id === id);'), []);
+  assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors() { return installedItems()?.all("materials") ?? decorCatalog; }').length, 1);
+  assert.deepEqual(issues(scene, 'const platform = catalogPort(platformCatalog());'), []);
+  assert.deepEqual(issues(stamp, 'export function stampNewPiece(design: EditorDesign, catalog: StampCatalog) {}'), []);
 });
 
 test('the constant ratchet counts distinct identifier lines and excludes comments, strings and import/export declarations', () => {
