@@ -174,7 +174,8 @@ The one intended change is `wardrobe-planner.js`'s baseline hash. Refresh it in 
    - `business-studios.md`: a B17 entry, and the line 199 note ("retired in B17") made true.
    - The planner README, if it names `PANEL`.
    - `CLAUDE.md` "Known gaps" if it mentions the plinth.
-   - The plan's B17 *As built*, and B11's and ORCHESTRATOR's "until B17" notes.
+   - The plan's B17 *As built*, and the plan's and `business-studios.md`'s "until B17" plinth notes (leave
+     `ORCHESTRATOR.md` and the Overview table to the orchestrator).
 
 ## Acceptance criteria
 
