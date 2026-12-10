@@ -10,7 +10,12 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { KITCHEN_PRESETS, createKitchenDesign, unitAppliance } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
-import { hasTrait } from '../../src/domain/wardrobe/fittings';
+import { FITTINGS, fitting, hasTrait, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { fittingLimitOf, fittingOffered } from '../../src/domain/wardrobe/fitting-offer';
+import { FITTINGS_COLLECTION } from '../../src/domain/wardrobe/front-collections';
+import { COLLECTIONS } from '../../src/domain/catalog/collections';
+import { defineCollection } from '../../src/domain/catalog/collection-registry';
+import { kitchenPresetOffered } from '../../src/domain/kitchen/kitchen-preset-offer';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
@@ -114,4 +119,47 @@ test('Add item\'s intent line names the worktop appliances the unit allows and t
   assert.equal(intentOf('base', ['sink', 'hob']), '<b>Inside the base cabinet.</b> Drawers, doors and shelves.');
   assert.equal(intentOf('upper', []), '<b>Inside the wall cabinet.</b> Drawers, doors and shelves.', 'a wall unit takes neither');
   assert.equal(intentOf('tall', []), '<b>Inside the tall cabinet.</b> Drawers, doors and shelves.');
+});
+
+/** A test-only appliance: a fitting definition with the `appliance` trait that `FITTINGS` does not hold, carried by the
+ * `fittings` collection through `resolveCatalog`'s `registries` option. */
+const TOASTER: FittingDef = { ...fitting('microwave')!, key: 'toaster' as never, name: 'Built-in toaster', code: 'Q', traits: ['front', 'appliance'] };
+const WITH_TOASTER = COLLECTIONS.map(c => c.key === 'fittings' ? defineCollection({ ...FITTINGS_COLLECTION, items: () => [...FITTINGS, TOASTER] }) : c);
+const withToaster = (fittings: object) => {
+  const result = resolveCatalog({ schemaVersion: 1, collections: { fittings } } as never, { business: 'fixture', registries: { collections: WITH_TOASTER } });
+  assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
+  return { catalog: result.catalog, offer: furnitureOffer(catalogPort(result.catalog)) };
+};
+/** A kitchen preset whose new unit holds the toaster. */
+const TOASTER_UNIT = { key: 'toaster-unit', unit: 'upper', name: 'Toaster wall unit', parts: [['toaster', 1]] } as never;
+const presetOffered = (offer: ReturnType<typeof furnitureOffer>) =>
+  kitchenPresetOffered(TOASTER_UNIT, { presets: () => true, units: () => true, fittings: offer.offersFitting, appliance: unitAppliance });
+const appliances = (offer: ReturnType<typeof furnitureOffer>) => offer.fittings.filter(entry => entry.item.traits.includes('appliance')).map(entry => entry.id);
+
+test('a test-only appliance is offered, retired and counted by the preset rule with no other code', () => {
+  // Offered beside the platform's appliances, in a business that narrows its fittings (here: no microwave).
+  const offered = withToaster({ retired: ['microwave'] });
+  assert.deepEqual(appliances(offered.offer), ['sink', 'hob', 'oven', 'fridge', 'dishwasher', 'hood', 'toaster']);
+  assert.ok(offered.offer.offersFitting('toaster') && offered.offer.fittingLimit!.includes('toaster' as never));
+  assert.ok(presetOffered(offered.offer), 'a preset holding it is offered');
+  // Retired: not offered, not in a preset, but still known, so a saved design holding one opens.
+  const retired = withToaster({ retired: ['toaster'] });
+  assert.ok(!appliances(retired.offer).includes('toaster') && !retired.offer.offersFitting('toaster'));
+  assert.ok(!presetOffered(retired.offer), 'a preset holding it is not');
+  assert.ok(knownItems(retired.catalog).has('fittings', 'toaster'), 'known');
+  // Allowed alone among the appliances: the pure rule answers the same from the offered and known entries.
+  const alone = withToaster({ allow: [...FITTINGS.filter(f => !hasTrait(f.key, 'appliance')).map(f => f.key), 'toaster'] });
+  assert.deepEqual(appliances(alone.offer), ['toaster']);
+  const port = catalogPort(alone.catalog), limit = fittingLimitOf(port.offered('fittings'), port.known('fittings'));
+  assert.deepEqual(limit, alone.offer.fittingLimit);
+  for (const kind of ['toaster', 'microwave', 'oven', 'drawer']) assert.equal(alone.offer.offersFitting(kind), fittingOffered(limit, kind), kind);
+  assert.ok(presetOffered(alone.offer));
+});
+
+test('a business that narrows nothing offers what FITTINGS holds: an appliance outside the registry is not offered', () => {
+  // No limit (every known fitting offered) falls back to the fittings registry, which a real appliance is an entry of.
+  const all = withToaster({});
+  assert.equal(all.offer.fittingLimit, undefined);
+  assert.ok(appliances(all.offer).includes('toaster'), 'listed among the offered entries');
+  assert.ok(!all.offer.offersFitting('toaster'), 'but not offered: it is not a FITTINGS entry');
 });
