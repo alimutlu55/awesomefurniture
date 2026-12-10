@@ -323,7 +323,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B73 | Own kitchen unit types | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B74 | Own presets carry a layout | 3 | B63 | M | In progress (worker `session_01AfDXVjTekVqQe8XxYDSTB8`) |
-| B75 | Own presets in Sketch | 3 | B63 | S | — |
+| B75 | Own presets in Sketch | 3 | B63, B74 | S | Handoff ready |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
@@ -2819,7 +2819,8 @@ kitchen-studio gains Base 45 (B45).
 
 ### B75 Own presets in Sketch
 
-**Size** S · **Depends on** B63 (split from B63, decided by the orchestrator, 2026-12-10)
+**Size** S · **Depends on** B63, B74 (split from B63, decided by the orchestrator, 2026-12-10; B74 added because an own
+preset's template is drawn with its B74 layout, decided by the orchestrator, 2026-12-10)
 
 **Do.**
 - First fix: a Sketch storage template makes a plain wardrobe, not a storage piece (`sketch-wiring.ts:61` adds by size
@@ -2832,6 +2833,12 @@ kitchen-studio gains Base 45 (B45).
 - [ ] Under joinery, the Oak chest is a Sketch template and makes an Oak chest at 100 cm.
 
 **Verify.** `sketch-*.test.ts`, the Sketch Playwright script.
+
+**Handoff:** [docs/handoffs/B75-own-presets-in-sketch.md](handoffs/B75-own-presets-in-sketch.md) (written by the orchestrator
+at `cf640408`). Decided by the orchestrator, 2026-12-10: `Sketch` and `SketchDrawing` carry the storage `preset`; a new
+piece is added with it (an asked size wins over the preset's stamped size in `addCabinet`); an own preset's template is
+drawn with its B74 layout, else its base preset's layout, and is offered with the preset (`sketch-templates` narrows only
+the platform's templates).
 
 ### B67 The spec and the agent API take a business's own items
 
