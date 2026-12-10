@@ -99,8 +99,8 @@ checked, not two silent copies).
 
 - `alter table public.design_sessions add column business_id text not null default 'furnidraw' references
   public.businesses(id)`. Existing rows take `furnidraw`.
-- Indexes lead with the business: replace `design_sessions_owner_updated` with `(business_id, owner_id, updated_at
-  desc, id)` and `design_sessions_public_updated` with `(business_id, id) where visibility = 'public' and deleted_at is
+- Indexes: replace `design_sessions_owner_updated` with `(owner_id, business_id, updated_at desc, id)` (corrected in
+  review: business first left today's owner-only list without an index) and `design_sessions_public_updated` with `(business_id, id) where visibility = 'public' and deleted_at is
   null` (the shared read is by id within a business).
 - Grant `insert (id, owner_id, business_id, document)` to `authenticated`, so B38 can send the business. `update`
   grants stay as they are: a client can never set `business_id` after insert.

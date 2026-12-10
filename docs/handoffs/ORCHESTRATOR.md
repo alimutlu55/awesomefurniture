@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -441,6 +441,13 @@ the owner in one line.
   through `security definer` helpers, and `npm run check:supabase-sql` on a local Postgres (the orchestrator's baseline:
   every migration applies with a small `auth` stub, the three SQL tests pass). B38 keeps saving the business, the
   library per business and the message.
-- **Next, in the Order of work:** B23 (in progress) with B37 beside it, then B65, B64, B67, B68, B69, B63, B71, B70,
+- **B37 merged** (2026-12-10, `85162f8`): `businesses` (id, status; `furnidraw`), `design_sessions.business_id`
+  (default `furnidraw`, fixed at insert), the check in `private.version_session()` through `public.business_status`,
+  owner-only `session_read`, `open_shared_session(id, business)` as the only read of someone else's design
+  (`loadPublicSession` asks as the installed business), follow helpers in `private`, and `npm run check:supabase-sql`
+  (local Postgres, not in CI). The owner's list index is `(owner_id, business_id, …)` (the handoff had it business-first;
+  corrected in review). B38 inherits: send `business_id` on insert, filter the library by it, and tell "another studio"
+  apart from "missing" for the message.
+- **Next, in the Order of work:** B23 (in progress), then B65, B64, B67, B68, B69, B63, B71, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
