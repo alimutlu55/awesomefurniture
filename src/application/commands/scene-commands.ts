@@ -26,9 +26,10 @@ import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemp
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
+import type { PiecePresetId } from '../../domain/furniture/piece-presets';
 export interface ShapeFrame { w: number; x: number; z: number }
 interface SceneCommandOptions {
-    initialDesign?: () => EditorState;
+    initialDesign?: (preset?: PiecePresetId) => EditorState;
     checkpoint?: () => void;
     discardCheckpoint?: () => void;
     report?: (message: string) => void;

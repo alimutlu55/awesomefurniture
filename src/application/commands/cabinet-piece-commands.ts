@@ -3,7 +3,7 @@ import type { EditorCabinet, EditorScene, EditorState } from '../projects/editor
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry';
 import { isKitchen } from '../../domain/furniture/furniture';
-import { piecePreset } from '../../domain/furniture/piece-presets';
+import { piecePreset, type PiecePresetId } from '../../domain/furniture/piece-presets';
 import type { Pose } from '../../domain/pieces/piece-model';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
 import { sectionsUnder } from '../../domain/studio/studio-fit';
@@ -11,7 +11,7 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { applyMaxReach } from '../../domain/wardrobe/max-reach';
 import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates';
 import { friendlyProblem, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
-import { applyPiecePreset } from './piece-preset-commands';
+import { namePiece } from './piece-preset-commands';
 import { resolveCabinetBoardDecor } from './board-finish-command';
 import { placeCreatedCabinet, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
@@ -22,7 +22,7 @@ interface CabinetCommandOptions {
   discardCheckpoint(): void;
   report(message: string): void;
   active(): EditorCabinet;
-  initialDesign(): EditorState;
+  initialDesign(preset?: PiecePresetId): EditorState;
   collision: ReturnType<typeof createCabinetGeometry>;
   ceilings: ReturnType<typeof createCeilingCommands>;
   geometry: ReturnType<typeof createWardrobeGeometry>;
@@ -67,16 +67,18 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         // A kitchen unit is copied along its run, without its appliances.
         if (copy && isKitchen(source.state)) return duplicateKitchenUnit(source.id);
         const scene = getScene(), original = source, bounds = collision.sceneBounds(), id = scene.nextWardrobeId;
-        const state = copy ? structuredClone(original.state) : initialDesign();
+        const state = copy ? structuredClone(original.state) : initialDesign(size.preset);
+        // A storage piece's stamped size is exact, as an asked size is: never shrunk to the room.
+        const asked: CreationSize = !copy && state.piecePreset ? { ...size, w: state.w, h: state.h, d: state.d } : size;
         // A size asked for (a design spec): set before the shape and the place are worked out.
-        if (!copy) for (const k of ['w', 'h', 'd'] as const) if (size[k] !== undefined) state[k] = size[k]!;
+        if (!copy) for (const k of ['w', 'h', 'd'] as const) if (asked[k] !== undefined) state[k] = asked[k]!;
         if (!copy && template && template !== 'regular') {
             const start = createFromTemplate(template, { w: state.w, h: state.h, maxN: 6, thickness: wardrobePanelThickness(state), plinth: plinthOf(state) });
             Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
         }
         let cabinet: EditorCabinet = { id, name: 'Wardrobe ' + id, x: 0, y: copy ? (original.y || 0) : 0, z: original.z, angle: copy ? original.angle : 0, state };
         if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
-        const placed = placeCreatedCabinet(scene, cabinet, copy, wall, size);
+        const placed = placeCreatedCabinet(scene, cabinet, copy, wall, asked);
         if (!placed) {
             const label = copy ? original.name : piecePreset(size.preset)?.name ?? 'Wardrobe';
             report(wall || (size.placementWall && !size.fallbackToRoom) ? label + ' does not fit on the selected wall.'
@@ -89,7 +91,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(cabinet.state)));
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
-        createDesignCommands(() => cabinet.state, { report }).fitToShape(); if (!copy && size.preset) applyPiecePreset(cabinet, size.preset);
+        createDesignCommands(() => cabinet.state, { report }).fitToShape(); if (!copy && size.preset) namePiece(cabinet, size.preset);
         checkpoint();
         applyMaxReach(cabinet.state, scene.maxReach);
         scene.wardrobes.push(cabinet);

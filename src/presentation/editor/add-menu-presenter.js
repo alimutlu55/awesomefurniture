@@ -14,7 +14,7 @@ import { shapeTemplates, templateArt } from './shape-art';
 import { piecePresetButtons } from './piece-preset-art';
 import { renderFurnitureCatalog } from './furniture-catalog';
 import { leafCategories } from '../../domain/furniture/furniture-taxonomy';
-import { presetSize } from '../../domain/furniture/piece-presets';
+import { presetChoice } from '../../domain/furniture/piece-presets';
 /** Phone catalogue categories that add to the scene (the room, a wardrobe, kitchen cabinets) rather than into the selected space. */
 const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', 'fixtures', 'furnishings', ...leafCategories().map(c => c.id)];
 /** The Add item panel: suggestion cards for the selected space, the More items list and the phone
@@ -23,7 +23,7 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  *   model: Pick<ReturnType<typeof import('../../application/projects/editor-model.js').createEditorModel>, 'activeCabinet'>;
  *   selectionState: { addKey: number | null };
  *   geometry: Parameters<typeof createAddSuggestions>[1];
- *   addCabinet: (copy?: boolean, template?: string, wall?: string, size?: ReturnType<typeof presetSize>) => unknown;
+ *   addCabinet: (copy?: boolean, template?: string, wall?: string, size?: ReturnType<typeof presetChoice>) => unknown;
  *   roomProducts?: () => string;
  *   allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
  *   allowSketch?: boolean;
@@ -67,7 +67,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
         // Wardrobe templates add a new wardrobe that starts from that skeleton.
         (/** @type {NodeListOf<HTMLButtonElement>} */ ($('#pop2').querySelectorAll('[data-add-shape]'))).forEach(button => { button.onclick = () => addCabinet(false, button.dataset.addShape); });
         // These pieces start empty with their own fitting and inventory context (piece-presets.ts).
-        (/** @type {NodeListOf<HTMLButtonElement>} */ ($('#pop2').querySelectorAll('[data-add-piece]'))).forEach(button => { button.onclick = () => addCabinet(false, 'regular', undefined, presetSize(button.dataset.addPiece)); });
+        (/** @type {NodeListOf<HTMLButtonElement>} */ ($('#pop2').querySelectorAll('[data-add-piece]'))).forEach(button => { button.onclick = () => addCabinet(false, 'regular', undefined, presetChoice(button.dataset.addPiece)); });
         (/** @type {HTMLButtonElement | null} */ (categories.querySelector('[data-auto-design]')))?.addEventListener('click', () => $('#launch-wizard').click());
         const show = category => {
             categories.querySelectorAll('[data-category]').forEach(tab => tab.setAttribute('aria-pressed', String(tab.getAttribute('data-category') === category)));

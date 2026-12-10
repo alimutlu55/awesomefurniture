@@ -11,7 +11,7 @@ import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import type { ParameterAssignRejectReason } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, param, parameter, parameterRange, type ParameterKey } from '../../src/domain/construction/parameters';
 import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESETS, presetSize } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf, type SizeKind } from '../../src/domain/furniture/size-kinds';
 import { SIZE_LIMIT_PARAMETERS, sizeLimitKeys, sizeLimitParameters } from '../../src/domain/furniture/size-limit-parameters';
 import { narrowSizes, savedSizeLimitMm } from '../../src/domain/furniture/size-limit-values';
@@ -306,16 +306,17 @@ test('size limits · the public app fills an 80 cm base unit to 110 cm between w
   assert.equal(unit.state.w, 110);
 });
 
-test('size limits · a storage piece is placed as itself, not held to the wardrobe limits it was stamped with', () => {
+test('size limits · a storage piece is placed as itself, never held to the wardrobe limits', () => {
   const resolved = resolveCatalog({ schemaVersion: 1, parameters: { wardrobeMinWidth: { defaults: { wardrobe: 1000 } } } } as never, { business: 'probe' });
   assert.ok(resolved.ok);
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
   const commands = createSceneCommands(() => scene, {
-    report: message => said.push(message), initialDesign: () => ({ ...createEditorState(), ...stampNewPiece(createEditorState(), resolved.catalog).design }),
+    report: message => said.push(message), initialDesign: preset => ({ ...createEditorState(preset), ...stampNewPiece(createEditorState(preset), resolved.catalog).design }),
   });
-  // Before B15 placed it, an 80 cm chest was checked against the stamped wardrobe's 100 cm narrowest width and refused.
-  const chest = commands.addCabinet(false, 'regular', undefined, presetSize('chest'));
+  // Before B15, an 80 cm chest was checked against the stamped wardrobe's 100 cm narrowest width and refused. Since B53
+  // it is a chest before it is stamped, so the wardrobe's limits are never stamped on it.
+  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'));
   assert.ok(chest, said.join(' '));
   assert.equal(chest.state.w, 80);
   assert.deepEqual(furnitureModule(chest.state).sizes(chest.state).w, [20, 600]);

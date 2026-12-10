@@ -4,7 +4,7 @@ import type { createKitchenCommands } from './kitchen-commands';
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { furnitureKind } from '../../domain/furniture/furniture';
-import { presetSize } from '../../domain/furniture/piece-presets';
+import { presetChoice } from '../../domain/furniture/piece-presets';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
 import { snapTurn } from '../../domain/pieces/piece-motion';
 import { PIECE_KINDS, cabinetPiece, fixturePiece, furnishingPiece, newFixturePiece, newFurnishingPiece, roomOf, studioPiece } from '../../domain/pieces/pieces';
@@ -315,7 +315,7 @@ export function createPieceCommands(getScene: () => EditorScene, { checkpoint, r
       ...(hint.near === undefined ? {} : { placementAlong: hint.near }),
       ...(hint.beside === undefined ? {} : { beside: hint.beside }),
     }) : addCabinet(false, undefined, undefined, {
-      ...presetSize(id), fallbackToRoom: true,
+      ...presetChoice(id), fallbackToRoom: true,
       ...(hint.wallId === undefined ? {} : { placementWall: hint.wallId }), ...(hint.near === undefined ? {} : { placementAlong: hint.near }),
     });
     return added ? { family, id: String(added.id) } : null;

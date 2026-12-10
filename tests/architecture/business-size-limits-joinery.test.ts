@@ -7,7 +7,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { presetSize } from '../../src/domain/furniture/piece-presets';
+import { presetChoice } from '../../src/domain/furniture/piece-presets';
 import { newSketch } from '../../src/domain/sketch/sketch';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -62,9 +62,10 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
 
 test('joinery · a new chest keeps today\'s limits', () => {
   const { commands } = room();
-  const chest = commands.addCabinet(false, 'regular', undefined, presetSize('chest'));
+  const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'));
   assert.ok(chest);
   assert.equal(chest.state.piecePreset, 'chest');
-  assert.equal(chest.state.h, 90);
+  // Made a chest before the stamp (B53), it is raised by joinery's 12 cm plinth like any new piece.
+  assert.equal(chest.state.h, 94);
   assert.deepEqual(sizes(chest.state), { w: [20, 600], h: [60, 300], d: [15, 90] });
 });

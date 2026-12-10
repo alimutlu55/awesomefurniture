@@ -68,8 +68,8 @@ export function allowsPresetFitting(preset: PiecePreset | undefined, kind: strin
   return !preset || kind === 'void' || preset.fittings.some(fitting => fitting === kind);
 }
 
-/** The size to add a piece at, with the preset named so the new piece is made that kind; empty for no preset. */
-export function presetSize(id: string | undefined): { w?: number; h?: number; d?: number; preset?: string } {
+/** The preset to add a piece from, so the new piece is made that kind at its own starting size; empty for no preset. */
+export function presetChoice(id: string | undefined): { preset?: PiecePresetId } {
   const preset = id ? piecePreset(id) : undefined;
-  return preset ? { ...preset.size, preset: preset.id } : {};
+  return preset ? { preset: preset.id } : {};
 }

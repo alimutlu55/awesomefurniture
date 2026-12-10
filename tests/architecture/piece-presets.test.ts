@@ -6,7 +6,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { PIECE_PRESETS, allowsPresetFitting, presetSize } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, allowsPresetFitting, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
@@ -19,7 +19,7 @@ import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts empty and offers compatible fittings and plans`, () => {
   const scene = startingScene(), undo: number[] = [];
   const commands = createSceneCommands(() => scene, { checkpoint: () => { undo.push(1); } });
-  const piece = commands.addCabinet(false, 'regular', undefined, presetSize(preset.id));
+  const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id));
   assert.ok(piece, 'added');
   assert.equal(undo.length, 1, 'one undo step');
   assert.equal(piece.name, `${preset.name} ${piece.id}`);
@@ -63,6 +63,6 @@ test('a shoe cabinet starter stays empty and carries its fitting context through
 });
 
 test('piece presets · an unknown preset adds nothing special', () => {
-  assert.deepEqual(presetSize('no-such-piece'), {});
-  assert.deepEqual(presetSize(undefined), {});
+  assert.deepEqual(presetChoice('no-such-piece'), {});
+  assert.deepEqual(presetChoice(undefined), {});
 });
