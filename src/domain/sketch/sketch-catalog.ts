@@ -47,10 +47,22 @@ const across = (y: number, below: SketchNode, above: SketchNode): SketchNode => 
 /** A wardrobe bay: a top box of `box` cm under the top, and below it `low`. */
 const topBox = (H: number, box: number, low: SketchNode, front: SketchCell['front']): SketchNode => across(H - box - T, low, cell('empty', front));
 
-/** A storage template: a piece of the preset at the size it starts at, its layout drawn by `inside`. */
-const storage = (startOf: StartOf, id: PiecePresetId, inside: (W: number, H: number) => SketchNode): SketchTemplate => {
+/** What a storage piece holds as a template, by platform preset id: its layout drawn across the clear interior W × H. */
+export const STORAGE_LAYOUTS: Readonly<Record<PiecePresetId, (W: number, H: number) => SketchNode>> = {
+  chest: () => cell('drawers', 'open', { count: 4 }),
+  sideboard: W => bays(W, [
+    cell('drawers', 'open', { count: 3 }), cell('shelves', 'pair', { count: 1 }), cell('shelves', 'pair', { count: 1 }),
+  ]),
+  'tv-unit': W => bays(W, [
+    cell('drawers', 'open', { count: 2 }), cell('empty'), cell('drawers', 'open', { count: 2 }),
+  ]),
+  'shoe-cabinet': () => cell('shelves', 'pair', { count: 3 }),
+};
+
+/** A storage template: a piece of the preset at the size it starts at, its layout drawn by `STORAGE_LAYOUTS`. */
+const storage = (startOf: StartOf, id: PiecePresetId): SketchTemplate => {
   const { w, h, d } = startOf(id);
-  return { id, group: 'storage', name: piecePreset(id)!.name, preset: id, sketch: piece(w, h, d, inside) };
+  return { id, group: 'storage', name: piecePreset(id)!.name, preset: id, sketch: piece(w, h, d, STORAGE_LAYOUTS[id]) };
 };
 
 /** The ready pieces, each storage piece at `startOf(its preset)`. Ids and names never change: a business offers them by id. */
@@ -77,14 +89,7 @@ export const sketchCatalog = (startOf: StartOf): readonly SketchTemplate[] => [
     sketch: piece(100, 240, 60, (_W, H) => across(mm((H - T) / 2), cell('rail'), cell('rail'))) },
   { id: 'shelves', group: 'sections', name: 'Shelf tower · 60 cm',
     sketch: piece(60, 230, 60, () => cell('shelves', 'open', { count: 6 })) },
-  storage(startOf, 'chest', () => cell('drawers', 'open', { count: 4 })),
-  storage(startOf, 'sideboard', W => bays(W, [
-    cell('drawers', 'open', { count: 3 }), cell('shelves', 'pair', { count: 1 }), cell('shelves', 'pair', { count: 1 }),
-  ])),
-  storage(startOf, 'tv-unit', W => bays(W, [
-    cell('drawers', 'open', { count: 2 }), cell('empty'), cell('drawers', 'open', { count: 2 }),
-  ])),
-  storage(startOf, 'shoe-cabinet', () => cell('shelves', 'pair', { count: 3 })),
+  ...(Object.keys(STORAGE_LAYOUTS) as PiecePresetId[]).map(id => storage(startOf, id)),
 ];
 
 /** The platform's catalogue: storage pieces at their presets' own sizes. The collection's items, the marketing page's. */
