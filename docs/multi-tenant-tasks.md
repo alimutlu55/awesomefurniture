@@ -1259,8 +1259,12 @@ own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
   narrowed: both ends of each give `verifyPiece` `[]` and an open assembly gate (`parameter-interior.test.ts`).
 - Leaf readers: `wardrobe/interior-values.ts` (`railDropOf`, `minHangingDepthOf`, `railRadius` from the rail's model,
   `frontRailNeeds` from the rail entry's new `rules.frontFacingMm`, `railFacesFront`, `fittingDepthNeed`) and
-  `kitchen/kitchen-shelves.ts` (`kitchenShelfFit`, `kitchenShelfSpan`). `railFacesFront` lives in the leaf: `door-layout`
-  and `fittings` reach neither `parameters.ts` nor `active-catalog.ts`, so no cycle.
+  `kitchen/kitchen-shelves.ts` (`kitchenShelfFit`, `kitchenShelfSpan`). `railFacesFront` and `railFacing` live in the leaf.
+  This makes an import cycle (`interior-values` → `door-layout` → `front-styles` → … → `business-profile` → `parameters`
+  → `interior-parameters` → `interior-values`, and `interior-parameters` → `wardrobe-geometry.js` → … the same way), as
+  every parameter module already has on the base (`front-parameters` → `parameter-registry` → `piece-hardware` →
+  `front-styles` → … → `parameters`). It is safe: each of these modules loads first in a fresh process, and `PARAMETERS`
+  has its 28 entries. `active-catalog.ts` stays out of the Worker graph.
 - Gone: `RAIL_DROP`, `MIN_HANGING_DEPTH`, `RAIL_RADIUS` (carcass.ts), `CARGO_TIERS`, `TALL_CARGO_HEIGHT`, `KITCHEN_SHELF`;
   every `planned: "B14"` entry; `constant-uses.mjs` counts the planner's `RAIL_DROP` for B17. The 3D rail is 1.25 cm (was
   1.2, the entry's side clearance). The rules types moved to `hardware/hardware-rules.ts` (hardware-types.ts was at its
@@ -1269,8 +1273,11 @@ own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
 - Bugs fixed, by test: Add item faces a fixed rail by the clear depth (`rail-facing.test.ts`); a kitchen shelf's back gap
   is from the back's face (`kitchen-shelves.test.ts`, 25 mm back: z 3.9–54); the cargo picker marks `cargoTierCount`
   (`cargo-tiers.test.ts`). Found while building: the short and long hangs' entry `minDepth` (55 cm) is the old outer-depth
-  rule again, so a side-facing rail needs the hanging depth instead (`fittingDepthNeed`); and `minHangingDepth`'s assign
-  re-faces the piece's fixed rails, as a resize does.
+  rule again, so a side-facing rail with enough clear depth needs nothing more (`fittingDepthNeed`). Review round 1: Add
+  item faces a new rail by `railFacesFront`; a rail already in the piece (a resize, `minHangingDepth`'s assign) is faced
+  by `railFacing` / `faceRails`, front only where it is at least `frontRailNeeds().width` wide, else side-facing (the
+  check reports it). Re-facing never removes a rail, and a side-facing rail short on clear depth needs the entry's 55 cm,
+  as before B14 (`rail-refit.test.ts`).
 - Differences from the handoff: behind sliding doors the tracks take ~10 cm of depth, so the facing is not the same as
   "outer depth < 55" there: from 55 to 65 cm Add item now hangs a front-facing rail where it hung a side-facing one the
   manufacturing check failed (critical). Open and hinged public pieces are unchanged at 53–57 cm. Add item's reach rule

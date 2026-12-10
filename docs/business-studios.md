@@ -235,10 +235,13 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   `make/interior-parameters.ts` with no editor field. Wardrobes and storage pieces (`isCabinetPiece`): `railDropMm`
   (`railDrop`, 40–100 in 5 mm steps, unsaved the rail entry's 60) and `minHangingDepthMm` (`minHangingDepth`, 450–600 in
   10 mm steps, unsaved the rail entry's 530), read through `src/domain/wardrobe/interior-values.ts` (`railDropOf`,
-  `minHangingDepthOf`). A fixed rail faces front where the clear fitting depth is short of the hanging depth
-  (`railFacesFront`), in Add item, resizing, the move checks and the manufacturing check alike; what a front-facing rail
+  `minHangingDepthOf`). Add item faces a new fixed rail front where the clear fitting depth is short of the hanging
+  depth (`railFacesFront`). A rail already in the piece (a resize, a new `minHangingDepth`) is faced by `railFacing` /
+  `faceRails`: front only where `railFacesFront` says so and it is at least `frontRailNeeds().width` wide; otherwise it
+  stays side-facing and the manufacturing check reports it. Re-facing never removes a rail; a side-facing rail short on
+  clear depth needs the fitting entry's own 55 cm, as before B14 (`fittingDepthNeed`). What a front-facing rail
   needs (55 cm wide, 35 cm deep) is the rail entry's `rules.frontFacingMm` (`frontRailNeeds`), and the 3D rail's radius is
-  its model's (`railRadius`). Setting `minHangingDepth` re-faces the piece's fixed rails. Kitchen units with a carcass
+  its model's (`railRadius`). Kitchen units with a carcass
   (`isKitchenCarcass`): `kitchenShelfBackGapMm` (0–50, unsaved 14, from the back's face), `kitchenShelfFrontInsetMm`
   (0–80, unsaved 40) and `kitchenShelfSideGapMm` (0–10, unsaved 5), read through `src/domain/kitchen/kitchen-shelves.ts`
   (`kitchenShelfSpan`, one span for the drawings and 3D). A cargo frame's tier counts, tall-frame height, tier pitch and
