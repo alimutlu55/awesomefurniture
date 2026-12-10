@@ -1,7 +1,7 @@
 import type { PlannerConfig } from './wardrobe-planner';
-import { PANEL, PLINTH } from '../wardrobe/catalog.js';
 import { RAIL_ENTRY } from '../hardware/rails-supports-hardware';
 import { shelfSpanFor } from '../wardrobe/carcass';
+import { carcassOf } from './planner-carcass';
 import { POSSESSIONS, defaultNeeds } from '../wardrobe/possessions';
 import type { PossessionKey } from '../wardrobe/possessions';
 const RAIL_SPANS = typeof RAIL_ENTRY.rules.maxSpanMm === 'object' ? RAIL_ENTRY.rules.maxSpanMm : { 18: 1200, 25: 900 };
@@ -14,9 +14,9 @@ export type Criterion = typeof CRITERIA[number];
 export type Criteria = Record<Criterion,number>;
 /** Millimetres inside selection; existing centimetre editor/catalog stay unchanged. */
 export const SELECTION_RULES = Object.freeze({
- proposalCount:8,candidateCount:24,beamWidth:32,conceptBeamQuota:4,maxSteps:48,maxParts:40,maxSections:6,grid:32,panel:PANEL*10,base:(PLINTH+PANEL)*10,
+ proposalCount:8,candidateCount:24,beamWidth:32,conceptBeamQuota:4,maxSteps:48,maxParts:40,maxSections:6,grid:32,
  minBay:250,minHeight:250,minDepth:350,widths:[400,500,600,800,1000],zones:[.2,.4,.8,1],rearDepth:450,
- railSpan:RAIL_SPANS[18] ?? 1200,coatSpan:RAIL_SPANS[25] ?? 900,shelfSpan:shelfSpanFor(PANEL)*10,hookAllowance:100,hemClearance:50,
+ railSpan:RAIL_SPANS[18] ?? 1200,coatSpan:RAIL_SPANS[25] ?? 900,hookAllowance:100,hemClearance:50,
  handGap:40,idealHandGap:[30,60],wasteHandGap:150,sliver:30,defaultSpare:15,
  foldThickness:30,stackLayers:{compact:8,comfort:6,spacious:5},drawerIdeal:260,smallDrawerIdeal:120,removalGap:20,
  normalisedWeights:{storage:{accessibility:.25,clearance:.15,utilisation:.30,grouping:.10,safety:.10,buildability:.10},
@@ -43,8 +43,10 @@ export function selectionContext(cfg:PlannerConfig) {
  return context;
 }
 function buildContext(cfg:PlannerConfig) {
- const reach=number(cfg.reach,185)*10,depth=number(cfg.d,60)*10,height=number(cfg.h,230)*10-SELECTION_RULES.base-SELECTION_RULES.panel;
- return Object.freeze({reach,depth,height,accessible:cfg.accessible===true,longDrop:number(cfg.longDrop,160)*10,spare:number(cfg.growth,15),demand:Object.freeze(buildDemand(cfg)),
+ // The piece's carcass (planner-carcass.ts), in millimetres: board thickness, interior floor and the widest shelf it spans.
+ const carcass=carcassOf(cfg),panel=carcass.panel*10,base=carcass.floor*10,shelfSpan=shelfSpanFor(carcass.panel)*10;
+ const reach=number(cfg.reach,185)*10,depth=number(cfg.d,60)*10,height=number(cfg.h,230)*10-base-panel;
+ return Object.freeze({panel,base,shelfSpan,reach,depth,height,accessible:cfg.accessible===true,longDrop:number(cfg.longDrop,160)*10,spare:number(cfg.growth,15),demand:Object.freeze(buildDemand(cfg)),
  weights:Object.freeze(cfg.composition==='storage'?R_STORAGE_WEIGHTS:({...SELECTION_RULES.weights}) as Criteria)});
 }
 export function bandFit(category:Category,interaction:number,reach:number) {

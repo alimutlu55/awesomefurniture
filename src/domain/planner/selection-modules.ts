@@ -21,7 +21,7 @@ export function clearanceFit(it:EditorItem,cfg:PlannerConfig):number {
  }
  if(it.k==='folded'||(it.k==='shelf'&&['folded','pants'].includes(it.purpose??''))){
   const density=cfg.density==='compact'?'compact':cfg.density==='spacious'?'spacious':'comfort';
-  const layers=Math.min(R.stackLayers[density],Math.floor((h-R.panel-R.idealHandGap[0])/R.foldThickness)),slack=h-R.panel-layers*R.foldThickness;
+  const layers=Math.min(R.stackLayers[density],Math.floor((h-c.panel-R.idealHandGap[0])/R.foldThickness)),slack=h-c.panel-layers*R.foldThickness;
   return slack<R.idealHandGap[0]?0:slack<=R.idealHandGap[1]?1:clamp(1-(slack-R.idealHandGap[1])/(R.wasteHandGap-R.idealHandGap[1]));
  }
  return 1;
@@ -31,7 +31,7 @@ export function additionalGate(it:EditorItem,width:number,bottom:number,cfg:Plan
  if(it.purpose==='reserve'&&kind!=='shelf')return 'Adjustable storage requires a shelf.';
  const limits=storageHeightLimits(it,cfg);
  if(kind!=='void'&&(it.h<limits.min-.03||it.h>limits.max+.03))return 'Storage purpose or fitting height exceeds its limits.';
- if(width>R.shelfSpan+.1&&kind!=='void')return 'Shelf span requires a supporting divider.';
+ if(width>c.shelfSpan+.1&&kind!=='void')return 'Shelf span requires a supporting divider.';
  if(hasTrait(kind, 'hanging')){
   if(!it.front&&c.depth<500)return 'Hanging depth is insufficient.';
   if(width>(kind==='long'&&Number(cfg.coats)>0?R.coatSpan:R.railSpan)+.1)return 'Rail span requires support.';
@@ -39,7 +39,7 @@ export function additionalGate(it:EditorItem,width:number,bottom:number,cfg:Plan
   if(kind==='lift'&&cfg.allowLift!==true)return 'Pull-down rails are opt-in.';
  }
  // Use the same centimetre-based reach rule as capacity analysis and manual layouts.
- if(hasTrait(kind, 'drawerBox')&&!planner.accessInfo(it,(bottom+R.base)/10,cfg).withinReach)return 'Drawer top exceeds the visible reach band.';
+ if(hasTrait(kind, 'drawerBox')&&!planner.accessInfo(it,(bottom+c.base)/10,cfg).withinReach)return 'Drawer top exceeds the visible reach band.';
  return null;
 }
 export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:PlannerConfig,seasonalRemaining:number,compact=true):ModuleCandidate[] {
@@ -54,7 +54,7 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
   const items=specs.map(it=>{const next={...it,x:space.x/10,y:y/10,w:space.w/10};y+=it.h*10;return next;});
   y=space.y;
   for(const it of items){if(additionalGate(it,space.w,y,cfg))return;y+=it.h*10;}
-  const metrics=planner.analyze([{width:space.w/10,items:items.map(it=>({...it,x:0}))}],{...cfg,w:space.w/10+R.panel/5});
+  const metrics=planner.analyze([{width:space.w/10,items:items.map(it=>({...it,x:0}))}],{...cfg,w:space.w/10+c.panel/5});
   if(!metrics.valid)return;
   const capacity=Object.fromEntries(CATEGORIES.map(k=>[k,metrics.capacities[k]??0])) as Demand;
   // Every daily fitting in a bank must serve remaining demand. A partly used final
@@ -78,7 +78,7 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
   if(unmet[cat]<=0)continue;
   if(cat==='short'||cat==='long'){
    const minimum=cat==='long'?Math.max(MODS.long.mn*10,c.longDrop+R.hookAllowance+R.hemClearance):plannerMin('short')*10;
-   const heights=[snapUp(minimum),minimum,Math.min(MODS[cat].mx*10,Math.max(minimum,c.reach-R.base-space.y))];
+   const heights=[snapUp(minimum),minimum,Math.min(MODS[cat].mx*10,Math.max(minimum,c.reach-c.base-space.y))];
    for(const h of new Set(heights))add([spec(cat,cat,h)],`${cat==='long'?'Long garments':'Shirts and jackets'} fit the rail clearance and reachable hanging band.`);
    if(cat==='short')add([spec('short','short',snapUp(minimum)),spec('short','short',snapUp(minimum))],'Two existing short-hang fittings use the available height; both rails remain reachable.');
    if(cat==='short'&&cfg.allowLift===true)add([spec('lift','short',snapUp(minimum))],'An enabled pull-down rail provides access through its reachable handle.');
@@ -88,7 +88,7 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
    // stack needs 228 mm, whereas 224 mm loses a layer and 288 mm wastes height.
    const layers=cat==='pants'?6:R.stackLayers[cfg.density==='compact'?'compact':cfg.density==='spacious'?'spacious':'comfort'];
    const thickness=cat==='pants'?40:R.foldThickness;
-   const shelfHeight=Math.max(MODS.folded.mn*10,R.panel+R.idealHandGap[0]+layers*thickness);
+   const shelfHeight=Math.max(MODS.folded.mn*10,c.panel+R.idealHandGap[0]+layers*thickness);
    const drawerHeight=Math.max(MODS.drawer.mn*10,50+layers*thickness);
    for(const h of new Set([snapUp(MODS.folded.mn*10),snapUp(MODS.folded.h*10),300,...(compact?[shelfHeight]:[])]))add([spec('folded',cat,h)],`${cat==='pants'?'Folded trousers':'Folded clothing'} use this shelf with hand clearance; rear-depth access is included in the score.`);
    if(cfg.drawers!=='none')for(const h of new Set([snapUp(R.drawerIdeal),...(compact?[drawerHeight]:[])]))for(const n of [1,2,3])add(Array.from({length:n},()=>spec('drawer',cat,h)),'A grouped drawer bank makes folded clothing visible and accessible.');
@@ -106,9 +106,9 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
   }
  }
  if(cfg.upper!=='none'&&seasonalRemaining>0){
-  const h=Math.max(MODS.seasonal.mn*10,(size.height*10)+R.panel+R.removalGap),start=Math.max(space.y,upperShelfHeight(cfg)??(c.reach-R.base));
+  const h=Math.max(MODS.seasonal.mn*10,(size.height*10)+c.panel+R.removalGap),start=Math.max(space.y,upperShelfHeight(cfg)??(c.reach-c.base));
   const gap=start-space.y,room=space.h-gap;
-  if(room>=h-.1&&space.w<=R.shelfSpan+.1){
+  if(room>=h-.1&&space.w<=c.shelfSpan+.1){
    const boxes=Math.min(seasonalRemaining,packStorageBoxes(space.w/10,c.depth/10,0,size).capacity);
    if(boxes>0){const padding:EditorItem[]=gap>.1?[spec('void','free',gap)]:[];
     add([...padding,{k:'seasonal',purpose:'seasonal',h:Math.min(MODS.seasonal.mx*10,room)/10,boxes}], 'Seasonal boxes occupy space above daily reach, with measured box removal clearance.');
@@ -118,11 +118,10 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
  return out.sort((a,b)=>b.value-a.value||a.items.length-b.items.length||JSON.stringify(a.items).localeCompare(JSON.stringify(b.items)));
 }
 export function interactionHeight(it:EditorItem,cfg:PlannerConfig):number {
- const bottom=R.base+(it.y??0)*10,h=it.h*10;
- void cfg;
+ const c=selectionContext(cfg),bottom=c.base+(it.y??0)*10,h=it.h*10;
  if(hasTrait(it.k, 'fixedRail'))return bottom+h-60;
  if(it.k==='lift')return bottom+h-60-650;
  if(hasTrait(it.k, 'pullout'))return bottom+h;
  if(it.k==='seasonal')return bottom+h/2;
- return bottom+Math.min(h-R.panel,180)/2;
+ return bottom+Math.min(h-c.panel,180)/2;
 }

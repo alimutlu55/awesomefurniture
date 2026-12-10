@@ -1,8 +1,8 @@
 import { WardrobePlanner as planner } from './wardrobe-planner.js';
 import type { PlannerConfig, PlannerSection } from './wardrobe-planner';
-import { PANEL, PLINTH, purposeName } from '../wardrobe/catalog.js';
+import { purposeName } from '../wardrobe/catalog.js';
+import { carcassOf } from './planner-carcass';
 import { hasTrait } from '../wardrobe/fittings';
-const base = PLINTH + PANEL;
 const drawer = (kind: string) => kind === 'drawer' || kind === 'sdrawer';
 const clone = (sections: readonly PlannerSection[]) => sections.map(s => ({ ...s, items: s.items.map(it => ({ ...it })) }));
 const capacityKeys = ['short', 'long', 'pants', 'folded', 'shoes', 'small', 'seasonalBoxes'];
@@ -10,6 +10,8 @@ const capacityKeys = ['short', 'long', 'pants', 'folded', 'shoes', 'small', 'sea
 export function dailyStorageQuality(sections: readonly PlannerSection[], cfg: PlannerConfig) {
     const width = sections.reduce((n, s) => n + s.width, 0) || 1;
     const seated = cfg.accessible === true, primeLow = seated ? 38 : 60;
+    // Heights from the floor: the planner's stacks start on the configuration's base board (planner-carcass.ts).
+    const base = carcassOf(cfg).floor;
     let fillerHeight = 0, lowFoldedHeight = 0, smallAccessCost = 0, drawerGroups = 0;
     for (const section of sections) {
         const weight = section.width / width, positions = planner.layoutSection(section.items, section.width);

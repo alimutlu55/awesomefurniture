@@ -1,6 +1,6 @@
 import type { PlannerConfig,PlannerSection } from './wardrobe-planner';
 import type { EditorDivider } from '../wardrobe/editor-design';
-import { CATEGORIES,buildDemand,SELECTION_RULES as R } from './selection-config';
+import { CATEGORIES,buildDemand,selectionContext,SELECTION_RULES as R } from './selection-config';
 import type { Demand } from './selection-config';
 import { createSpaceModel,mergeAdjacentSpaces } from './selection-spaces';
 import { upperShelfSpaces } from './upper-shelf';
@@ -14,7 +14,7 @@ export function recoverStorageSpace(input:readonly PlannerSection[],boards:reado
  if(cfg.fixedSections)return {sections,dividers};
  // Search's early seasonal decisions must not lock daily space inside a void spacer.
  sections.forEach(s=>{s.items=s.items.filter(it=>it.k!=='void'&&it.k!=='seasonal');});
- const demand=buildDemand(cfg);
+ const demand=buildDemand(cfg),c=selectionContext(cfg);
  for(let step=0;step<R.maxParts;step++){
   const parts=sections.reduce((n,s)=>n+s.items.length,0)+dividers.length;
   if(parts>=R.maxParts)break;
@@ -36,10 +36,10 @@ export function recoverStorageSpace(input:readonly PlannerSection[],boards:reado
   }
   if(filled)continue;
   // Wide leftover rectangles need support before an existing shelf fitting can fit.
-  const wide=spaces.find(sp=>sp.w>R.shelfSpan&&sp.h>=220&&sp.w>=2*R.minBay+R.panel&&sp.y+R.base<Number(cfg.reach??185)*10);
+  const wide=spaces.find(sp=>sp.w>c.shelfSpan&&sp.h>=220&&sp.w>=2*R.minBay+c.panel&&sp.y+c.base<Number(cfg.reach??185)*10);
   if(!wide||dividers.length>=R.maxSections)break;
-  const cut=Math.min(R.shelfSpan,Math.max(R.minBay,(wide.w-R.panel)/2));
-  const trial:EditorDivider={i:wide.bay,orientation:'vertical',x:(wide.x+cut+R.panel/2)/10,y0:wide.y/10,y1:(wide.y+wide.h)/10};
+  const cut=Math.min(c.shelfSpan,Math.max(R.minBay,(wide.w-c.panel)/2));
+  const trial:EditorDivider={i:wide.bay,orientation:'vertical',x:(wide.x+cut+c.panel/2)/10,y0:wide.y/10,y1:(wide.y+wide.h)/10};
   dividers.push(trial);
   if(!scoreLayout(sections,cfg,dividers).metrics.valid){dividers.pop();break;}
  }

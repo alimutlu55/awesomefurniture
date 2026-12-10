@@ -21,7 +21,7 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
   return section.items.flatMap((source,item)=>{
    if(source.k==='void')return[];
    const pos=layout[item]!,it={...source,x:pos.x0,y:pos.y0,w:pos.w},category=it.purpose as Category;
-   const local=planner.analyze([{width:pos.w,items:[{...it,x:0}]}],{...cfg,w:pos.w+R.panel/5});
+   const local=planner.analyze([{width:pos.w,items:[{...it,x:0}]}],{...cfg,w:pos.w+c.panel/5});
    const access=interactionHeight(it,cfg);
    let band=CATEGORIES.includes(category)?bandFit(category,access,c.reach):0;
    if(hasTrait(it.k, 'openShelf')&&c.depth>R.rearDepth)band*=.75;
@@ -44,14 +44,14 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
    const gate=additionalGate(it,pos.w*10,pos.y0*10,cfg);if(gate)errors.push(`Bay ${bay+1}, item ${i+1}: ${gate}`);
    if(pos.x0<-.01||pos.x1>section.width+.01||pos.y0<-.01)errors.push(`Bay ${bay+1}: fitting outside its clear space.`);
    if(rectangles.some((other,j)=>j<i&&overlaps(rect,other)))errors.push(`Bay ${bay+1}: fittings overlap.`);
-   if(dividers.some(d=>d.i===bay&&overlaps(rect,boardRect(d))))errors.push(`Bay ${bay+1}: fitting overlaps a board.`);
+   if(dividers.some(d=>d.i===bay&&overlaps(rect,boardRect(d,c.panel))))errors.push(`Bay ${bay+1}: fitting overlaps a board.`);
    if(it.k==='void')return;
    const category=it.purpose as Category,access=interactionHeight(it,cfg),cat=CATEGORIES.includes(category)?category:null;
    const local=evidence.get(bay+':'+i)!.local;
    const count=allocation.get(bay+':'+i)??0,weight=cat?count*R.frequency[cat]:.1;
    let band=cat?bandFit(cat,access,c.reach):access>=c.reach*.8?1:.4;
    if(hasTrait(it.k, 'openShelf')&&c.depth>R.rearDepth)band*=.75;
-   const clear=clearanceFit(it,cfg),spanSafety=clamp((R.shelfSpan-pos.w*10)/R.shelfSpan+.25);
+   const clear=clearanceFit(it,cfg),spanSafety=clamp((c.shelfSpan-pos.w*10)/c.shelfSpan+.25);
    const ergonomicSafety=cat&&['pants','folded'].includes(cat)&&access>c.reach*.8?.3:1;
    const safe=(spanSafety+ergonomicSafety)/2;
    accessibility+=cat?band*weight:0;clearance+=clear*weight;safety+=safe*weight;weighted+=weight;
@@ -64,14 +64,14 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
    parts.add(`${Math.round(pos.w*10)},${Math.round(it.h*10)}`);
    if(cat){const list=bands.get(cat)??[];list.push({bay,y:pos.y0*10,top:pos.y1*10});bands.set(cat,list);}
    const criteria:Criteria={accessibility:rounded(band),clearance:rounded(clear),utilisation:1,grouping:1,safety:rounded(safe),buildability:Math.abs(pos.y0*10/R.grid-Math.round(pos.y0*10/R.grid))<.01?1:.5};
-   placements.push({bay,item:i,kind:it.k,position:{x:pos.x0,y:pos.y0+R.base/10,z:0},size:{w:pos.w,h:it.h,d:c.depth/10},criteria,
-    reason:it.purpose==='reserve'?`Adjustable ${Math.round(it.h)} cm compartment for additional belongings${pos.y1*10+R.base>c.reach?'; occasional storage above daily reach':'; within daily reach'}. No clothing or box inventory is assumed.`:cat?`${category} storage uses the ${access<=c.reach*.2?'floor':access<=c.reach*.4?'low':access<=c.reach*.8?'prime':access<=c.reach?'high':'above-reach'} band; capacity ${Math.floor(local.capacities[category]??0)} with checked clearance.`:it.purpose==='accessories'?'Open accessory storage uses a shelf compartment with checked height and reach; it adds no clothing inventory capacity.':'Seasonal storage stays above daily reach with box clearance.'});
+   placements.push({bay,item:i,kind:it.k,position:{x:pos.x0,y:pos.y0+c.base/10,z:0},size:{w:pos.w,h:it.h,d:c.depth/10},criteria,
+    reason:it.purpose==='reserve'?`Adjustable ${Math.round(it.h)} cm compartment for additional belongings${pos.y1*10+c.base>c.reach?'; occasional storage above daily reach':'; within daily reach'}. No clothing or box inventory is assumed.`:cat?`${category} storage uses the ${access<=c.reach*.2?'floor':access<=c.reach*.4?'low':access<=c.reach*.8?'prime':access<=c.reach?'high':'above-reach'} band; capacity ${Math.floor(local.capacities[category]??0)} with checked clearance.`:it.purpose==='accessories'?'Open accessory storage uses a shelf compartment with checked height and reach; it adds no clothing inventory capacity.':'Seasonal storage stays above daily reach with box clearance.'});
   });
  });
  dividers.forEach((d,i)=>{
-  const r=boardRect(d),s=sections[d.i];
+  const r=boardRect(d,c.panel),s=sections[d.i];
   if(!s||![r.x,r.y,r.w,r.h].every(Number.isFinite)||r.w<=0||r.h<=0||r.x<-.1||r.y<-.1||r.x+r.w>(s?.width??0)*10+.1||r.y+r.h>c.height+.1)errors.push(`Board ${i+1}: outside clear geometry.`);
-  if(dividers.some((o,j)=>j<i&&o.i===d.i&&overlaps(r,boardRect(o))))errors.push(`Board ${i+1}: boards overlap.`);
+  if(dividers.some((o,j)=>j<i&&o.i===d.i&&overlaps(r,boardRect(o,c.panel))))errors.push(`Board ${i+1}: boards overlap.`);
  });
  const complete=!errors.length&&CATEGORIES.every(k=>(metrics.capacities[k]??0)>=c.demand[k]-.001);
  let groupCost=0;

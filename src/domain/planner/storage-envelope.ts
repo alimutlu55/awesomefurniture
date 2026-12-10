@@ -12,10 +12,11 @@ import { finishStorageCompartments } from './storage-compartments';
 export function completeStorageEnvelope(input:readonly PlannerSection[],boards:readonly EditorDivider[],cfg:PlannerConfig) {
  const sections=input.map(s=>({...s,items:s.items.map(it=>({...it}))}));
  let dividers=structuredClone([...boards]);
+ const c=selectionContext(cfg);
  if(cfg.fixedSections||!CATEGORIES.some(k=>buildDemand(cfg)[k]>0))return {sections,dividers};
  // Remove abandoned search cuts only when they support no fitting edge.
  dividers=dividers.filter(d=>{
-  const r=boardRect(d);
+  const r=boardRect(d,c.panel);
   return sections[d.i]?.items.some(it=>{
    const x=(it.x??0)*10,y=(it.y??0)*10,w=(it.w??sections[d.i]!.width)*10,h=it.h*10;
    return d.orientation==='vertical'
@@ -26,8 +27,8 @@ export function completeStorageEnvelope(input:readonly PlannerSection[],boards:r
  const gaps=upperShelfSpaces(mergeAdjacentSpaces(createSpaceModel({...cfg,fixedSections:sections,fixedDividers:dividers}).spaces),cfg);
  for(const gap of gaps){
   if(gap.w<R.minBay-.1||gap.h<150-.1)continue;
-  const columns=Math.ceil((gap.w+R.panel)/(R.shelfSpan+R.panel));
-  const width=(gap.w-(columns-1)*R.panel)/columns;
+  const columns=Math.ceil((gap.w+c.panel)/(c.shelfSpan+c.panel));
+  const width=(gap.w-(columns-1)*c.panel)/columns;
   if(width<R.minBay-.1)continue;
   // Approximately 32 cm compartments, bounded to 15–40 cm, not tall empty shafts.
   const rows=Math.max(Math.ceil(gap.h/400),Math.round(gap.h/320),1),height=gap.h/rows;
@@ -38,15 +39,15 @@ export function completeStorageEnvelope(input:readonly PlannerSection[],boards:r
   if(count+columns*rows+columns-1>128)continue;
   const items=sections[gap.bay]!.items,previous=items.length,boardCount=dividers.length;
   for(let col=0;col<columns;col++){
-   const x=gap.x+col*(width+R.panel);
-   if(col)dividers.push({i:gap.bay,orientation:'vertical',x:(x-R.panel/2)/10,y0:gap.y/10,y1:(gap.y+gap.h)/10});
+   const x=gap.x+col*(width+c.panel);
+   if(col)dividers.push({i:gap.bay,orientation:'vertical',x:(x-c.panel/2)/10,y0:gap.y/10,y1:(gap.y+gap.h)/10});
    for(let row=0;row<rows;row++)items.push({k:'shelf',purpose:'reserve',x:x/10,y:(gap.y+row*height)/10,w:width/10,h:height/10});
   }
   if(!scoreLayout(sections,cfg,dividers).metrics.valid){items.splice(previous);dividers.splice(boardCount);}
  }
  // Reorder adjacent compartments, rather than strand daily clothing at the
  // floor while the newly assigned storage occupies the best access band.
- const reach=selectionContext(cfg).reach,datum=upperShelfHeight(cfg);
+ const reach=c.reach,datum=upperShelfHeight(cfg);
  let current=scoreLayout(sections,cfg,dividers),moves=0;
  for(let pass=0;pass<8&&moves<24;pass++){
   let changed=false;
@@ -84,8 +85,8 @@ export function completeStorageEnvelope(input:readonly PlannerSection[],boards:r
  if(datum!==undefined){
   const clear=mergeAdjacentSpaces(createSpaceModel({...cfg,fixedSections:sections,fixedDividers:dividers}).spaces);
   for(const gap of clear){
-   if(gap.y>datum-R.panel+.1||gap.y+gap.h<datum-.1||gap.w>R.shelfSpan+.1)continue;
-   dividers.push({i:gap.bay,orientation:'horizontal',x0:gap.x/10,x1:(gap.x+gap.w)/10,y:(datum-R.panel/2)/10});
+   if(gap.y>datum-c.panel+.1||gap.y+gap.h<datum-.1||gap.w>c.shelfSpan+.1)continue;
+   dividers.push({i:gap.bay,orientation:'horizontal',x0:gap.x/10,x1:(gap.x+gap.w)/10,y:(datum-c.panel/2)/10});
   }
  }
  // Support boards change the actual remaining clearance. Close the resulting

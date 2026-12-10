@@ -11,15 +11,15 @@ import { WardrobePlanner as physical } from './wardrobe-planner.js';
 export function finalizeSelection(input:readonly PlannerSection[],dividers:readonly EditorDivider[],cfg:PlannerConfig):PlannerSection[] {
  let result=input.map(s=>({...s,items:s.items.map(it=>({...it}))}));
  if(cfg.fixedSections)return result;
- const c=selectionContext(cfg),size=storageBoxSize(cfg),minimum=Math.ceil(size.height+R.panel/10+2)*10;
+ const c=selectionContext(cfg),size=storageBoxSize(cfg),minimum=Math.ceil(size.height+c.panel/10+2)*10;
  let boxes=physical.analyze(result,cfg).capacities.seasonalBoxes??0;
  if(cfg.upper!=='none'){
   const spaces=upperShelfSpaces(createSpaceModel({...cfg,fixedSections:result,fixedDividers:dividers}).spaces,cfg);
   for(const sp of spaces.sort((a,b)=>b.y-a.y||a.bay-b.bay)){
    if(result.reduce((n,s)=>n+s.items.length,0)+2>R.maxParts)break;
-   const start=Math.max(sp.y,upperShelfHeight(cfg)??(c.reach-R.base)),room=sp.y+sp.h-start;
+   const start=Math.max(sp.y,upperShelfHeight(cfg)??(c.reach-c.base)),room=sp.y+sp.h-start;
    const count=Math.min(physical.seasonalAllowance(cfg)-boxes,packStorageBoxes(sp.w/10,c.depth/10,0,size).capacity);
-   if(sp.w>R.shelfSpan||room<minimum||count<1)continue;
+   if(sp.w>c.shelfSpan||room<minimum||count<1)continue;
    const section=result[sp.bay]!;
    if(section.items.some(it=>it.k==='seasonal'&&(it.y??0)*10>=sp.y&&(it.x??0)*10<sp.x+sp.w-.1&&sp.x<((it.x??0)+(it.w??section.width))*10-.1))continue;
    const gap=start-sp.y;

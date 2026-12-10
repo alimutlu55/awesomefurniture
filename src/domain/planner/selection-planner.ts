@@ -112,6 +112,6 @@ export function noPlanExplanation(cfg:PlannerConfig):string {
  if(c.height<R.minHeight)return `This piece leaves ${Math.round(Math.max(0,c.height)/10)} cm inside, too low for a drawer. Make it taller, or fill it with Add item.`;
  const longMinimum=c.longDrop+R.hookAllowance+R.hemClearance;
  if(c.demand.long>0&&longMinimum>MODS.long.mx*10)return `Your saved longest garments need ${longMinimum/10} cm of clear hanging height. The existing long-hang fitting supports up to ${MODS.long.mx} cm.`;
- if(c.demand.long>0&&longMinimum+R.base-60>c.reach)return `A rail for your saved longest garments would be above your ${c.reach/10} cm reach. This setup needs a different long-hanging solution.`;
+ if(c.demand.long>0&&longMinimum+c.base-60>c.reach)return `A rail for your saved longest garments would be above your ${c.reach/10} cm reach. This setup needs a different long-hanging solution.`;
  return 'The search found no storage arrangement that meets the current fitting, reach and quality requirements for your listed clothing. Review cabinet dimensions or clothing quantities to explore alternatives.';
 }

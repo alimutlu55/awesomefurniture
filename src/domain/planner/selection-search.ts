@@ -51,14 +51,14 @@ export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype
   const coverage=requested.reduce((n,k)=>n+Math.min(1,s.capacity[k]/c.demand[k]),0)/Math.max(1,requested.length);
   const possible=(k:typeof CATEGORIES[number])=>s.spaces.reduce((n,sp)=>{
    const minimum=k==='short'?1000:k==='long'?c.longDrop+R.hookAllowance+R.hemClearance:k==='pants'?224:k==='folded'?224:k==='small'?128:shelfPossession(k)?shelfPossession(k)!.holder.height*10:192;
-   if(sp.h<minimum||sp.w<(k==='short'||k==='long'?450:250)||sp.y+minimum+R.base-(k==='short'||k==='long'?60:0)>c.reach)return n;
+   if(sp.h<minimum||sp.w<(k==='short'||k==='long'?450:250)||sp.y+minimum+c.base-(k==='short'||k==='long'?60:0)>c.reach)return n;
    const w=sp.w/10;
    const cap=k==='short'||k==='long'?physical.geo.hangCount(w,c.depth<550,c.depth/10,k):k==='pants'?Math.max(1,Math.floor((w-3)/physical.geo.foldW()))*6:k==='folded'?physical.geo.foldStacks(w,true)*6:k==='small'?physical.geo.smallCount(w,c.depth/10,12.8):shelfPossession(k)?unitsOnShelf(shelfPossession(k)!.holder,w):physical.geo.shoePairs(w);
    return n+cap*Math.max(1,Math.floor(sp.h/minimum));
   },0);
   const optimistic=requested.reduce((n,k)=>n+Math.min(1,(s.capacity[k]+possible(k))/c.demand[k]),0)/Math.max(1,requested.length);
   const railDemand=Math.max(0,c.demand.short-s.capacity.short)*physical.geo.spacing('short')+Math.max(0,c.demand.long-s.capacity.long)*physical.geo.spacing('long');
-  const railWidth=s.spaces.filter(sp=>sp.h>=1000&&sp.w>=450&&sp.y+1000+R.base-60<=c.reach).reduce((n,sp)=>n+Math.max(0,sp.w/10-3),0);
+  const railWidth=s.spaces.filter(sp=>sp.h>=1000&&sp.w>=450&&sp.y+1000+c.base-60<=c.reach).reduce((n,sp)=>n+Math.max(0,sp.w/10-3),0);
   const railFeasibility=railDemand?Math.min(1,railWidth/railDemand):1;
   const regular=s.sections.reduce((n,b)=>n+Math.max(...R.widths.map(w=>clamp(1-Math.abs(w-b.width*10)/300))),0)/s.sections.length;
   const totalArea=s.sections.reduce((n,b)=>n+b.width*10*c.height,0);
@@ -87,14 +87,14 @@ export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype
    // Natural vertical and horizontal board cuts use the existing divider model.
    const sp=choice.sp;
    for(const cut of R.widths){
-    if(cut<R.minBay||sp.w-cut-R.panel<R.minBay||state.dividers.length>=R.maxSections)continue;
-    expanded.push({...state,dividers:[...state.dividers,{i:sp.bay,orientation:'vertical',x:(sp.x+cut+R.panel/2)/10,y0:sp.y/10,y1:(sp.y+sp.h)/10}],
-     spaces:[...remaining,{...sp,w:cut},{...sp,x:sp.x+cut+R.panel,w:sp.w-cut-R.panel}],parts:state.parts+1,id:state.id+'v'+cut});
+    if(cut<R.minBay||sp.w-cut-c.panel<R.minBay||state.dividers.length>=R.maxSections)continue;
+    expanded.push({...state,dividers:[...state.dividers,{i:sp.bay,orientation:'vertical',x:(sp.x+cut+c.panel/2)/10,y0:sp.y/10,y1:(sp.y+sp.h)/10}],
+     spaces:[...remaining,{...sp,w:cut},{...sp,x:sp.x+cut+c.panel,w:sp.w-cut-c.panel}],parts:state.parts+1,id:state.id+'v'+cut});
    }
-   if(sp.w<=R.shelfSpan)for(const pitch of [R.grid*Math.ceil(c.reach*.2/R.grid),R.grid*Math.ceil(c.reach*.4/R.grid)]){
-    if(pitch<=sp.y+R.minBay||pitch+R.panel>=sp.y+sp.h-R.minBay||state.dividers.length>=R.maxSections)continue;
-    expanded.push({...state,dividers:[...state.dividers,{i:sp.bay,orientation:'horizontal',x0:sp.x/10,x1:(sp.x+sp.w)/10,y:(pitch+R.panel/2)/10}],
-     spaces:[...remaining,{...sp,h:pitch-sp.y},{...sp,y:pitch+R.panel,h:sp.y+sp.h-pitch-R.panel}],parts:state.parts+1,id:state.id+'h'+pitch});
+   if(sp.w<=c.shelfSpan)for(const pitch of [R.grid*Math.ceil(c.reach*.2/R.grid),R.grid*Math.ceil(c.reach*.4/R.grid)]){
+    if(pitch<=sp.y+R.minBay||pitch+c.panel>=sp.y+sp.h-R.minBay||state.dividers.length>=R.maxSections)continue;
+    expanded.push({...state,dividers:[...state.dividers,{i:sp.bay,orientation:'horizontal',x0:sp.x/10,x1:(sp.x+sp.w)/10,y:(pitch+c.panel/2)/10}],
+     spaces:[...remaining,{...sp,h:pitch-sp.y},{...sp,y:pitch+c.panel,h:sp.y+sp.h-pitch-c.panel}],parts:state.parts+1,id:state.id+'h'+pitch});
    }
    for(const module of choice.modules){
   const sections=state.sections.map(s=>({...s,items:[...s.items]}));

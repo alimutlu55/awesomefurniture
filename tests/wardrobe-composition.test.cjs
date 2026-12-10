@@ -85,7 +85,7 @@ test('composition detects mismatched tops even when box shelf bottoms align',()=
  const {compositionOf}=require('../src/domain/planner/wardrobe-composer.ts');
  const aligned=sections.map(s=>({...s,items:[{k:'long',purpose:'long',h:175.2},{k:'seasonal',purpose:'seasonal',h:43.2,boxes:1}]}));
  const orphan=structuredClone(aligned);orphan[0].items.at(-1).h=34;
- assert.ok(compositionOf(orphan).score<compositionOf(aligned).score,'a matching bottom edge must not conceal a mismatched upper cap');
+ assert.ok(compositionOf(orphan,{}).score<compositionOf(aligned,{}).score,'a matching bottom edge must not conceal a mismatched upper cap');
 });
 test('daily composition penalizes unrequested filler shelves and scattered drawers',()=>{
  const {dailyStorageQuality}=require('../src/domain/planner/daily-storage-composer.ts');

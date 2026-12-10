@@ -6,7 +6,7 @@ import { shelfSpan } from '../../src/domain/drawings/manufacturing-rules/shelf-s
 import { SHELF_SPAN, shelfSpanFor } from '../../src/domain/wardrobe/carcass';
 import { assemblyGate, findingRule } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
-import { SELECTION_RULES } from '../../src/domain/planner/selection-config';
+import { selectionContext } from '../../src/domain/planner/selection-config';
 import { PANEL } from '../../src/domain/wardrobe/catalog.js';
 import type { EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
@@ -57,7 +57,7 @@ test('the limits come from carcass.ts, and the planner reads the same 800 mm', (
   assert.deepEqual(SHELF_SPAN, { 18: 80, 25: 100 });
   assert.equal(shelfSpanFor(PANEL), 80);
   assert.equal(shelfSpanFor(2.5), 100);
-  assert.equal(SELECTION_RULES.shelfSpan, 800);
+  assert.equal(selectionContext({}).shelfSpan, 800);
   assert.ok(RULES.includes(shelfSpan));
 });
 

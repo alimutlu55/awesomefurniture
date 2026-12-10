@@ -18,7 +18,7 @@ export function finishStorageCompartments(input:readonly PlannerSection[],boards
  if(cfg.fixedSections)return result;
  result.forEach(s=>{s.items=s.items.filter(it=>it.k!=='void');});
  const c=selectionContext(cfg),box=storageBoxSize(cfg);
- const boxMinimum=Math.max(MODS.seasonal.mn,Math.ceil(box.height+R.panel/10+R.removalGap/10));
+ const boxMinimum=Math.max(MODS.seasonal.mn,Math.ceil(box.height+c.panel/10+R.removalGap/10));
  // Preserve the shared upper boundary; never lower individual bays independently.
  // Take up short slits by distributing height through their contiguous storage stack.
  for(let pass=0;pass<4;pass++){
@@ -33,7 +33,7 @@ export function finishStorageCompartments(input:readonly PlannerSection[],boards
     boundary=(source.y??0)*10;
     const shifted=chain.filter(it=>(it.y??0)>=(source.y??0));
     let extra=Math.min(gap.h,(storageHeightLimits(source,cfg).max-source.h)*10);
-    for(const it of shifted){const access=physical.accessInfo(it,R.base/10+(it.y??0),cfg);
+    for(const it of shifted){const access=physical.accessInfo(it,c.base/10+(it.y??0),cfg);
      if(access.type!=='occasional')extra=Math.min(extra,((access.limit||c.reach/10)-access.height)*10);
     }
     while(extra>.1&&clearanceFit({...source,h:source.h+extra/10},cfg)<=0)extra-=10;
@@ -50,7 +50,7 @@ export function finishStorageCompartments(input:readonly PlannerSection[],boards
  // Complete upper storage too: a tall band may need multiple bounded box shelves.
  // Rebalance the adjoining band instead of leaving a sub-minimum top remainder.
  if(cfg.upper!=='none')for(const gap of createSpaceModel({...cfg,fixedSections:result,fixedDividers:boards}).spaces){
-  if(gap.y<(upperShelfHeight(cfg)??(c.reach-R.base))-.1||gap.w>R.shelfSpan)continue;
+  if(gap.y<(upperShelfHeight(cfg)??(c.reach-c.base))-.1||gap.w>c.shelfSpan)continue;
   const bay=result[gap.bay]!,below=bay.items.find(it=>it.k==='seasonal'&&equal((it.x??0)*10,gap.x)&&equal((it.w??bay.width)*10,gap.w)&&equal(((it.y??0)+it.h)*10,gap.y));
   const height=gap.h/10+(below?.h??0),count=Math.ceil(height/MODS.seasonal.mx),each=height/count;
   if(each<boxMinimum||bay.items.length+count-(below?1:0)+result.reduce((n,s)=>n+s.items.length,0)-bay.items.length>R.maxParts)continue;
@@ -72,6 +72,7 @@ export function finishStorageCompartments(input:readonly PlannerSection[],boards
 }
 export function unassignedSpaceWarnings(sections:readonly PlannerSection[],boards:readonly EditorDivider[],cfg:PlannerConfig):string[] {
  if(cfg.fixedSections)return[];
+ const c=selectionContext(cfg);
  return createSpaceModel({...cfg,fixedSections:sections,fixedDividers:boards}).spaces.filter(sp=>sp.h>R.sliver&&sp.w>R.sliver).map(sp=>
-  `Unused cabinet space in section ${sp.bay+1}: ${(sp.w/10).toFixed(1)} × ${(sp.h/10).toFixed(1)} cm at ${(sp.y/10+R.base/10).toFixed(1)} cm. Unassigned clearance is not counted as storage; review the fitting and structural limits.`);
+  `Unused cabinet space in section ${sp.bay+1}: ${(sp.w/10).toFixed(1)} × ${(sp.h/10).toFixed(1)} cm at ${(sp.y/10+c.base/10).toFixed(1)} cm. Unassigned clearance is not counted as storage; review the fitting and structural limits.`);
 }

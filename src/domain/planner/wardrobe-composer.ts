@@ -3,7 +3,8 @@ import type { PlannerConfig,PlannerSection,PlannerProposal } from './wardrobe-pl
 import { selectStorageLayouts } from './selection-planner';
 import { dailyStorageQuality } from './daily-storage-composer';
 import { reportShelfPossessions } from './possession-report';
-import { MODS, PANEL, PLINTH } from '../wardrobe/catalog.js';
+import { MODS } from '../wardrobe/catalog.js';
+import { carcassOf, interiorHeightOf } from './planner-carcass';
 import { hasTrait, plannerMin } from '../wardrobe/fittings';
 const round=(n:number)=>Math.round(n*100)/100;
 const copy=(sections:readonly PlannerSection[])=>sections.map(s=>({...s,items:s.items.map(it=>({...it}))}));
@@ -37,7 +38,7 @@ export function coordinateUpperStorage(sections:readonly PlannerSection[],cfg:Pl
   }
   // Changing the lower stack must also resize the final upper compartment.
   // Otherwise its top board becomes an orphan shelf below the cabinet ceiling.
-  const ceiling=Number(cfg.h??230)-PLINTH-2*PANEL;
+  const ceiling=interiorHeightOf(cfg);
   if(possible) for(const section of result){
    const last=section.items.at(-1);
    if(last?.k!=='seasonal')continue;
@@ -53,7 +54,8 @@ export function coordinateUpperStorage(sections:readonly PlannerSection[],cfg:Pl
  }
  return original;
 }
-export function compositionOf(sections:readonly PlannerSection[]) {
+/** How well the bays line up; the upper shelf height is measured from the floor, on the configuration's carcass. */
+export function compositionOf(sections:readonly PlannerSection[],cfg:PlannerConfig) {
  const levels=sections.map(upperBottom).filter((x):x is number=>x!==null);
  const spread=levels.length?Math.max(...levels)-Math.min(...levels):0;
  const tops=sections.filter(s=>upper(s)>=0).map(s=>planner.layoutSection(s.items,s.width).at(-1)!.y1);
@@ -68,9 +70,9 @@ export function compositionOf(sections:readonly PlannerSection[]) {
  }
  const upperAligned=levels.length>=2&&spread<.05&&topSpread<.05;
  const score=(levels.length>=2?Math.max(0,1-Math.max(spread,topSpread)/30):.5)*.65+(pairs?balance/pairs:.5)*.35;
- return {upperAligned,upperBayCount:levels.length,upperShelfHeight:levels.length?round(Math.min(...levels)+PLINTH+PANEL):null,alignmentSpread:round(spread),upperTopSpread:round(topSpread),balance:pairs?round(balance/pairs):1,score:round(score)};
+ return {upperAligned,upperBayCount:levels.length,upperShelfHeight:levels.length?round(Math.min(...levels)+carcassOf(cfg).floor):null,alignmentSpread:round(spread),upperTopSpread:round(topSpread),balance:pairs?round(balance/pairs):1,score:round(score)};
 }
 /** Compatibility facade; Auto design now uses the space-selection beam and shared score. */
 export function generateDesignedLayouts(cfg:PlannerConfig):PlannerProposal[] {
- return selectStorageLayouts(cfg).map(p=>reportShelfPossessions(p,cfg)).map(p=>({...p,composition:{...compositionOf(p.sections),dailyQuality:dailyStorageQuality(p.sections,cfg)}}));
+ return selectStorageLayouts(cfg).map(p=>reportShelfPossessions(p,cfg)).map(p=>({...p,composition:{...compositionOf(p.sections,cfg),dailyQuality:dailyStorageQuality(p.sections,cfg)}}));
 }

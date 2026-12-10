@@ -76,7 +76,7 @@ export function conceptRoleOptions(widths:readonly number[],strategy:DesignArche
  // Keep a long-garment sketch alive instead of letting short-hang/folding siblings
  // consume every beam slot. The unconstrained sketch remains available as well.
  if(!cfg.fixedSections&&!cfg.bayWidths&&strategy?.id==='balanced'&&widths.length>1&&c.demand.long>0&&suitable>=0&&
-  minimum<=MODS.long.mx*10&&minimum<=c.height&&minimum+R.base-60<=c.reach){
+  minimum<=MODS.long.mx*10&&minimum<=c.height&&minimum+c.base-60<=c.reach){
   const long=[...roles];long[suitable]='long';options.push(long);
  }
  return options;
