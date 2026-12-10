@@ -320,7 +320,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | — |
+| B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | In progress (worker `session_01AfDXVjicAaPKzwJ2yAURGf`) |
 | B73 | Own kitchen unit types | 3 | B63 | M | — |
 | B74 | Own presets carry a layout | 3 | B63 | M | — |
 | B75 | Own presets in Sketch | 3 | B63 | S | — |
@@ -2932,6 +2932,12 @@ included, in catalog order.
 - [ ] Public designs and golden output unchanged.
 
 **Verify.** The drawer and drawings tests, a joinery fixture test.
+
+**Handoff:** [docs/handoffs/B72-saved-stocks.md](handoffs/B72-saved-stocks.md) (written by the orchestrator at
+`6226d0b4`, after tracing every writer of `backingDecorId` and of a part's `thicknessMm`). Decided by the orchestrator,
+2026-12-10: a new `materials.drawerBottomDecorId`, written with the backing by one `withBacking` (a source test keeps
+it the only writer); a part's stock saved when `CARCASS_THICKNESS` / `SHELF_THICKNESS` make its role stock-backed; the
+read-time picks stay as named legacy functions for designs saved before.
 
 ---
 
