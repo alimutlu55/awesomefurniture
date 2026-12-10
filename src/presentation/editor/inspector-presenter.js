@@ -18,7 +18,6 @@ import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { measureNumber, capWord, esc, icon, ICONP, RANKS, unitSuffix } from './editor-format.js';
 import { scoreLayout } from '../../domain/planner/layout-score';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
-import { shapeTemplates, templateArt } from './shape-art';
 import { updateCargoUI } from './cargo-presenter';
 /** Presentation behavior with explicit subsystem dependencies. */
 /** @param {import('./inspector-presenter.ports').CreateInspectorPresenterPorts} ports */

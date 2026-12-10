@@ -10,7 +10,7 @@ registers something the plan expects a fixture to exercise, add its values to th
   (`furniture-categories.labels`, `rooms.labels`, B24), and client-off / staff-on feature switches
   (`make`, `assembly`, `drawings`, `ai-images`).
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
-  offers only kitchens (Add furniture shows one tile, Kitchen cabinets; an empty session starts with a base unit;
+  offers only kitchens (an empty session opens an empty room and Add furniture shows Kitchen cabinets alone;
   wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries, changes the plinth height, keeps base units
   30–90 cm wide (`baseUnitMinWidth` 300 and `baseUnitMaxWidth` 900 mm defaults, B15; every offered preset fits),
   offers a small choice of materials and handles, and switches `credits` (disabling `ai-images` and `drawings`),
