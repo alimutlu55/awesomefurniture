@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -525,6 +525,8 @@ the owner in one line.
   before it applies, so `limitSaid` is gone.
 - **B77 merged** (2026-12-10, `becffd7b`, PR #83): choosing a material, a palette or a new drawer keeps to the business's
   limit on every stock thickness it changes (`stockLimitRefusal`); glass keeps its own thickness.
-- **Next, in the Order of work:** B73 (in progress), then B74, B75, B70,
+- **B73 merged** (2026-12-10, `19c6078c`, PR #84): a business's own kitchen unit types; `unit` stays the platform key and
+  the own type is saved beside it as `unitType`, read only for names and codes.
+- **Next, in the Order of work:** B74 (handoff written), then B75, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

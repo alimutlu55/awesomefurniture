@@ -321,7 +321,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B73 | Own kitchen unit types | 3 | B63 | M | In progress (worker `session_01AfDXVkEV1KtDtyZRGzZGJj`) |
+| B73 | Own kitchen unit types | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B74 | Own presets carry a layout | 3 | B63 | M | Handoff ready |
 | B75 | Own presets in Sketch | 3 | B63 | S | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
@@ -2782,6 +2782,16 @@ types (B73).
 `a5e23479`). Decided by the orchestrator, 2026-12-10: `unit` stays the platform key and an own unit is saved beside it
 as `unitType` (only names and codes read it), not the own id in `unit`; `kitchenUnit()` throws for an unknown key; each
 own unit gets one Cabinets card as a plain preset of it, sized through the stamp's `own`.
+
+**As built** (`19c6078c`, PR #84, two review rounds): `kitchen-units` holds `KitchenUnitType` (`kitchen/kitchen-unit-types.ts`;
+platform types mapped once from `KITCHEN_UNITS`, `id === unit`) with an `ownItem` (name, code, description, `basedOn`,
+own size inside the base unit's range; a unit with no size kind takes none). A piece saves `unitType` beside its platform
+`unit`; the codec now also holds `unit` to platform keys (it accepted any known id). `unitTypeOf` / `unitTypeName`
+(`<code> <name>`) feed `pieceName`, the piece names and the Cabinets card. `furnitureOffer.kitchenPresets` holds
+`CabinetPreset`s: an own type's card (`ownUnitPreset`) when its base unit and plain preset are offered; it starts at its
+own size through the base unit's starting-size keys. `kitchenUnit()` throws for an unknown key. Added in review: a
+catalog check holds an own type's size to the business's limits, sharing one helper with the storage preset check.
+kitchen-studio gains Base 45 (B45).
 
 ### B74 Own presets carry a layout
 
