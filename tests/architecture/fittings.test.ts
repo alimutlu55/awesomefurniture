@@ -187,3 +187,37 @@ test('fitting heights · the public app offers each entry\'s heights, as before 
   });
   assert.equal(smallestFront(base), 10);
 });
+
+test('fitting heights · a kind whose lowest is above its highest on the piece cannot be added (review round 1)', async () => {
+  const { addFitting } = await import('../../src/domain/sketch/sketch-fittings');
+  const { createInitialDesign } = await import('../../src/domain/wardrobe/default-design');
+  // A business's long maximum of 150 cm under the planner's 168 cm long-garment minimum.
+  const state = pieceFor('long', { max: 1500 }), { rules, commands, reports } = editorOn(state);
+  assert.deepEqual([rules.effectiveMin('long'), rules.effectiveMax('long')], [168, 150]);
+  assert.equal(rules.itemFeasible('long', 60), false);
+  assert.deepEqual(rules.fitShortfall('long', 60, 200), { what: 'limits', need: 168, have: 150 });
+  Object.assign(state, { sel: 0, item: -1, space: null });
+  commands.addMod('long');
+  assert.deepEqual(state.secs[0], [], 'Add item adds nothing');
+  assert.deepEqual(reports, ['Long hang needs 168 cm, more than this piece\'s highest, 150 cm']);
+  // Changing a short hang into a long hang is refused the same way.
+  state.secs[0] = [{ k: 'short', h: 106, purpose: 'short' }];
+  assert.equal(commands.editItem(0, 0, { kind: 'long' }), false);
+  assert.equal(state.secs[0]![0]!.k, 'short');
+  assert.equal(reports.at(-1), 'Long hang needs 168 cm, more than this piece\'s highest, 150 cm');
+  // Sketch refuses it with the reason.
+  const design = { ...createInitialDesign(), construction: { fittingHeightsMm: { long: { max: 1500 } } } };
+  const sketched = addFitting(design, { fill: 'empty', front: 'open' }, { w: 60, h: 200 }, 'long');
+  assert.deepEqual(sketched, { message: 'Long hang needs 168 cm of height, more than this piece\'s highest, 150 cm.' });
+  // The public app is unchanged: a long hang is added at 168 cm (its usual 160 raised to the long-garment minimum).
+  assert.equal(addedHeight(pieceFor('long'), 'long'), 168);
+  assert.ok(editorOn(pieceFor('long')).rules.itemFeasible('long', 60));
+});
+
+test('fitting heights · one usual height for Add item, Sketch, kitchen fit and the Add item tooltip', () => {
+  const plain = editorOn(pieceFor('drawer')).rules, narrow = editorOn(pieceFor('drawer', { min: 150, max: 200 })).rules;
+  assert.equal(plain.usualHeight('drawer'), 22);
+  assert.equal(narrow.usualHeight('drawer'), 20, 'the tooltip reads "Drawer · 20 cm tall" under drawers of 15–20 cm');
+  assert.equal(editorOn(pieceFor('drawer', { min: 240, max: 280 })).rules.usualHeight('drawer'), 24);
+  assert.equal(editorOn(pieceFor('long')).rules.usualHeight('long'), 168, 'the planner\'s long-garment minimum');
+});

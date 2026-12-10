@@ -187,7 +187,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             const m = b.dataset.m, bad = (geometry.effectiveMin(m) > effF && !geometry.edgeGap(m)) || !geometry.itemFeasible(m, ws[model.activeCabinet().state.sel]);
             b.classList.toggle('no', bad);
             b.setAttribute('aria-disabled', String(bad));
-            b.title = MODS[m].n + ' · ' + measureNumber(MODS[m].h) + unitSuffix() + ' tall · shortcut ' + MODS[m].k + (bad ? ' · no room in this section' : '');
+            b.title = MODS[m].n + ' · ' + measureNumber(geometry.usualHeight(m)) + unitSuffix() + ' tall · shortcut ' + MODS[m].k + (bad ? ' · no room in this section' : '');
         });
         const eng = model.activeCabinet().state.profile.engaged, rating = scoreLayout(geometry.currentLayout().sections, geometry.planCfg(), model.activeCabinet().state.dividers), assessment = rating.metrics;
         const score = s.mods ? Math.round(rating.score) : 0;

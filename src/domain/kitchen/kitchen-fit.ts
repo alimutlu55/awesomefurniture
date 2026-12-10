@@ -1,5 +1,5 @@
 import { FITTINGS, fitting, type FittingDef } from '../wardrobe/fittings';
-import { fittingHeightsOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
+import { fittingHeightsOf, fittingUsualHeightOf, type FittingSizeDesign } from '../wardrobe/fitting-size-values';
 import type { KitchenUnitKey } from './kitchen-units';
 
 /**
@@ -39,9 +39,9 @@ const round = (cm: number) => Math.round(cm * 100) / 100;
 export function kitchenFitHeight(design: KitchenFitDesign, kind: string, free: number): number {
   const def = fitting(kind);
   if (!def) return free;
-  const { min, max } = fittingHeightsOf(design, kind), most = Math.min(max, free);
+  const most = Math.min(fittingHeightsOf(design, kind).max, free);
   if (takesWholeFront(kind, unitOf(design))) return round(most);
-  const usual = Math.min(Math.max(def.height, min), most);
+  const usual = Math.min(fittingUsualHeightOf(design, kind), most);
   return round(free - usual < smallestFront(design) - .01 ? most : usual);
 }
 

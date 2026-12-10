@@ -32,3 +32,9 @@ export function fittingHeightsOf(d: FittingSizeDesign, kind: string): { readonly
 }
 export const fittingMinHeightOf = (d: FittingSizeDesign, kind: string): number => fittingHeightsOf(d, kind).min;
 export const fittingMaxHeightOf = (d: FittingSizeDesign, kind: string): number => fittingHeightsOf(d, kind).max;
+/** The height a new fitting of `kind` takes when there is room: its entry's usual height inside the piece's lowest (or
+ * `least`, where a rule asks more) and highest. The one clamp for Add item, Sketch and kitchen fit. Centimetres. */
+export function fittingUsualHeightOf(d: FittingSizeDesign, kind: string, least?: number): number {
+  const { min, max } = fittingHeightsOf(d, kind);
+  return Math.min(Math.max(fitting(kind)!.height, least ?? min), max);
+}

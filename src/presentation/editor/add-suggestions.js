@@ -39,7 +39,8 @@ export function createAddSuggestions(getDesign, rules) {
                     const needs = (cm, what) => 'Needs ' + measureNumber(cm) + unitSuffix() + ' ' + what;
                     const short = fitShortfall(k, w, Infinity);
                     hint = short?.what === 'off' ? 'Pull-down is off' : short?.what === 'width' || short?.what === 'depth' ? needs(short.need, short.what)
-                        : short?.what === 'wide' ? 'Up to ' + measureNumber(short.need) + unitSuffix() + ' wide' : needs(mn, 'height');
+                        : short?.what === 'wide' ? 'Up to ' + measureNumber(short.need) + unitSuffix() + ' wide'
+                        : short?.what === 'limits' ? needs(mn, 'height, above this piece\'s highest') : needs(mn, 'height');
                 }
                 else {
                     const top = b + mn, ok = k === 'seasonal' || k === 'shelf' || k === 'void' ? true : hasTrait(k, 'fixedRail') ? top - railDrop <= reach + .03 : k === 'lift' ? top - railDrop - 65 <= reach + .03 : hasTrait(k, 'drawerBox') ? top <= Math.min(reach, dMax) + .03 : top <= reach + .03;

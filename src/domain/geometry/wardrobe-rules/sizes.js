@@ -3,7 +3,7 @@ import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
 import { wardrobePanelThickness } from '../../wardrobe/carcass';
 import { hasTrait } from '../../wardrobe/fittings';
-import { fittingMaxHeightOf, fittingMinHeightOf } from '../../wardrobe/fitting-size-values';
+import { fittingMaxHeightOf, fittingMinHeightOf, fittingUsualHeightOf } from '../../wardrobe/fitting-size-values';
 import { fittingDepthNeed, frontRailNeeds, itemWidthIn, railFacesFront, railFacing } from '../../wardrobe/interior-values';
 import { MIN_WARDROBE_WIDTH } from '../../wardrobe/cabinet-limits';
 /** Fitting size rules: minimum widths and heights, feasibility, new items, bay counts.
@@ -24,16 +24,22 @@ export function createSizesRules(ctx, deps) {
         return k === 'long' ? Math.max(mn, WardrobePlanner.longMin(getDesign().profile.longDrop)) : mn;
     }
     const effectiveMax = k => fittingMaxHeightOf(getDesign(), k);
+    /** The height a new fitting takes where there is room: its usual height inside [effectiveMin, effectiveMax]. */
+    const usualHeight = k => fittingUsualHeightOf(getDesign(), k, effectiveMin(k));
+    /** Whether a kind's lowest height on this piece is above its highest (a long hang needs the planner's long-garment
+     * drop, which can exceed a business's highest): then it cannot be added at all. */
+    const heightsClash = k => effectiveMin(k) > effectiveMax(k) + .01;
     function itemFeasible(k, w) {
         const m = MODS[k], front = railFacesFront(getDesign(), k), needs = frontRailNeeds();
         // An appliance or mechanism made in set widths (an oven, a corner pull-out) fits only bays up to its widest.
-        return getDesign().d >= fittingDepthNeed(getDesign(), k, m.d, front) && w >= (front ? needs.width : m.w) && w <= m.mw + .01 && !(k === 'lift' && !getDesign().profile.allowLift);
+        return getDesign().d >= fittingDepthNeed(getDesign(), k, m.d, front) && w >= (front ? needs.width : m.w) && w <= m.mw + .01 && !(k === 'lift' && !getDesign().profile.allowLift) && !heightsClash(k);
     }
     /** What stops fitting `k` going in a space `w` wide and `h` tall (cm), or null when nothing does: switched off, or
      * too narrow, too wide, too shallow or too low, with what it needs. The same checks as itemFeasible and effectiveMin. */
     function fitShortfall(k, w, h) {
         const m = MODS[k], front = railFacesFront(getDesign(), k), needW = front ? frontRailNeeds().width : m.w, needD = fittingDepthNeed(getDesign(), k, m.d, front), mn = effectiveMin(k);
         if (k === 'lift' && !getDesign().profile.allowLift) return { what: 'off', need: 0, have: 0 };
+        if (heightsClash(k)) return { what: 'limits', need: mn, have: effectiveMax(k) };
         if (w < needW - .01) return { what: 'width', need: needW, have: w };
         if (w > m.mw + .01) return { what: 'wide', need: m.mw, have: w };
         if (getDesign().d < needD) return { what: 'depth', need: needD, have: getDesign().d };
@@ -79,5 +85,5 @@ export function createSizesRules(ctx, deps) {
         const w = itemWidthIn(it, bw), front = railFacing(getDesign(), it.k, w), m = MODS[it.k], needs = frontRailNeeds();
         return getDesign().d >= fittingDepthNeed(getDesign(), it.k, m.d, front) && w >= (front ? needs.width : m.w) - .01 && !(it.k === 'lift' && !getDesign().profile.allowLift);
     };
-    return { itemMinW, effectiveMin, effectiveMax, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
+    return { itemMinW, effectiveMin, effectiveMax, usualHeight, itemFeasible, fitShortfall, newItem, splitFor, okItem, bayMinW, minTotal, maxN };
 }

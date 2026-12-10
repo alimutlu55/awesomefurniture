@@ -98,6 +98,8 @@ export function fittingChoices(design: EditorDesign): { readonly kind: FittingKi
 export function addFitting(design: EditorDesign, cell: SketchCell, size: { readonly w: number; readonly h: number }, kind: FittingKind): { cell: SketchCell } | { message: string } {
   const rules = sketchGeometry(design), def = fitting(kind);
   if (!def) return { message: 'That fitting is not in the catalogue.' };
+  const short = rules.fitShortfall(kind, size.w, size.h);
+  if (short?.what === 'limits') return { message: `${def.name} needs ${short.need} cm of height, more than this piece's highest, ${short.have} cm.` };
   if (!rules.itemFeasible(kind, size.w)) return { message: `${def.name} needs ${def.minWidth} cm of width and ${def.minDepth} cm of depth.` };
   const items = fittingsIn(design, cell, size), top = Math.max(keptReach({ ...cell, items }, wardrobePanelThickness(design), wardrobeShelfThickness(design)).top, 0);
   const free = mm(size.h - top), least = rules.effectiveMin(kind);
@@ -105,8 +107,7 @@ export function addFitting(design: EditorDesign, cell: SketchCell, size: { reado
     const left = free > .05 ? `only ${free} cm is free here` : 'nothing is free here';
     return { message: `${def.name} needs ${least} cm of height and ${left}: choose Empty or take a fitting out first.` };
   }
-  const most = rules.effectiveMax(kind);
-  const h = free <= most + 1e-6 ? free : Math.min(Math.max(def.height, least), most);
+  const h = free <= rules.effectiveMax(kind) + 1e-6 ? free : rules.usualHeight(kind);
   const added: SketchItem = { ...definedOnly(rules.newItem(kind, mm(h)) as EditorItem), y: top };
   return { cell: { ...cell, fill: 'fittings', count: undefined, items: [...items, added], ...(cell.fill === 'fittings' ? {} : { boards: undefined }) } };
 }
