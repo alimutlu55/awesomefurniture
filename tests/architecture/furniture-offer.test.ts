@@ -77,18 +77,26 @@ test('kitchen-studio: kitchens only, one tile, the four rooms, a base unit first
   for (const preset of PIECE_PRESETS) assert.ok(!offer.offersPreset(preset.id), `${preset.id} is a piece of the wardrobe module`);
 });
 
-test('minimal: wardrobes and storage pieces, no kitchen', () => {
+test('minimal: wardrobes and storage pieces, no kitchen, and the regular shape alone', () => {
   const offer = fixture('minimal');
   assert.deepEqual(ids(offer.kinds), ['wardrobe']);
   assert.deepEqual(labels(offer.tiles), ['Wardrobes', 'Chests of drawers', 'Sideboards and TV units', 'Shoe cabinets']);
+  assert.deepEqual(labels(offer.shapes), ['Regular']);
   assert.equal(offer.firstKind, 'wardrobe');
   assert.ok(!offer.offersKind('kitchen'));
+  assert.equal(starter('starter=wardrobe&width=240&shape=alcove', offer), null, '?shape=alcove is refused');
+  const sheet = addSheet(offer);
+  assert.deepEqual([sheet.wardrobe, sheet.kitchen, sheet.shapes, sheet.padShapes], [true, false, ['regular'], ['regular']]);
 });
 
-test('joinery: every kind, category and room', () => {
+test('joinery: every kind, its own category and room names', () => {
   const offer = fixture('joinery');
   assert.deepEqual(ids(offer.kinds), ['wardrobe', 'kitchen']);
   assert.deepEqual(ids(offer.tiles), leafCategories().map(c => c.id));
+  assert.deepEqual(labels(offer.tiles), ['Armoires', 'Commodes', 'Buffets et meubles TV', 'Meubles à chaussures', 'Cuisines']);
+  assert.deepEqual(labels(offer.rooms), ['Chambre', 'Salon', 'Entrée', 'Cuisine']);
+  assert.deepEqual(offer.categoryPath('wardrobe'), ['Furniture', 'Cabinets and storage'], 'the parents keep the registry\'s names');
+  assert.equal(offer.shapes.length, SHAPE_TEMPLATES.length);
 });
 
 test('every tile a fixture offers holds at least one card of an offered kind', () => {

@@ -1949,7 +1949,8 @@ label no other parameter uses, and shows in the studio's length unit.
   the **known** items of the lookup it is given (`knownItems(catalog)`, passed in from `src/app`; infrastructure never
   calls `activeCatalog()`). Ids the code owns stay compiled: fitting kinds, `product`, legacy finish names, and the
   fields later tasks move (`frontProfile`, `carriage`, `build` B20; `reveal` B49; `joints`, `back` B58; `template`,
-  `shape` (compiled until own shapes exist, B24); `basketStyle` B48).
+  `shape` (B24 registered `wardrobe-shapes` and kept them compiled: shapes have no own items, so the known shapes are
+  always the registry; they move to `collectionId` with the task that adds own shapes); `basketStyle` B48).
 - Businesses are isolated (D13): a design only ever opens under the business it was made with (B38 stores `business_id`,
   lists and shares per host), so the design file records no catalog and nothing handles another business's design.
 - **Retire.** Retired items stay known and load, render and draw, but are not offered. A profile cannot drop an item an
@@ -2212,8 +2213,33 @@ customer milestone, 2026-12-10); placing own presets in categories moved to B23)
 - [ ] `joinery` uses its own category and room names.
 - [ ] `furniture-taxonomy.test.ts` passes, and every tile a fixture offers holds a card of an offered kind.
 
-**Known limits.** The design spec and the agent API still build any kind and shape (for B23, which touches the spec);
-the marketing pages' starter buttons are the platform's.
+**As built.**
+- `renamable` and `CollectionChoice.labels` in `collection-registry.ts` / `resolve-collection.ts` (`LABEL_FIELD`, beside
+  `OWN_ID_FIELD`); `checkCollectionTypes` and the profile codec take `labels` only on a renamable collection, and
+  `checkCollectionShape` checks a name's text at parse time (whether its id is an item is the resolver's, as for `allow`).
+- `WARDROBE_SHAPES_COLLECTION` (`wardrobe/shape/shape-collections.ts`), the sixteenth collection, after `rooms`.
+  Registering it made `STARTER_WARDROBE_SHAPES` a list of a collection's ids: classified `platform` in
+  `scripts/closed-lists.json` (the marketing pages' starter choice), and the `wardrobe-shapes` migration owner dropped.
+- `furnitureOffer(port)` (`furniture/furniture-offer.ts`) adds, beyond the handoff's interface, `tiles`, `tilesIn(room)`,
+  `firstKind`, `offersPreset(id)` and `categoryPath(id)` (each ancestor named through `categoryLabel`;
+  `categoryAncestors` in `furniture-taxonomy.ts` gives the ids), so `furniture-catalog.ts` imports no registry list.
+- Readers: the Add sheet, the toolbar's `new`, `starterDesignFromUrl(url, offer)` from `app/editor.ts` and
+  `app/design-workspace.ts`, `createEditorModel(scene, newId, firstKind)` (a kitchen first piece is
+  `kitchenStartingScene()`, which `buildStarterDesign` uses too), and the welcome (`features.on('welcome')` and
+  wardrobes offered, in `editor-runtime.ts`). To make room in `editor-runtime.ts` (400 lines) the reporting undo
+  history moved to `presentation/editor/reporting-history.ts`; `emptyCabinet` moved to `editor-state.ts` so the editor
+  model reaches the scene commands without an import cycle.
+- Not readers (decided by the orchestrator, 2026-12-10): `contextual-actions.js` toolbars, duplication, Reset,
+  `furnitureModule` and the taxonomy lookups work on every **known** kind, which equals the registry while there are no
+  own kinds or categories, so they stay as they are. The plan line about `activeCatalog()` lookups predates B19, which
+  made lookups read `installed-items.ts`.
+- `joinery` names its categories and rooms in French; `minimal` offers the regular shape alone.
+
+**Known limits.** The design spec and the agent API still build any kind and shape (for B23, which touches the spec:
+under `minimal`, a spec with `shape: 'attic'` builds an attic wardrobe); the marketing pages' starter buttons are the
+platform's. The Shape tool on an existing wardrobe still lists every shape. The offer reads only offered items through
+`CatalogPort`, so a parent category the business does not offer is named with the registry's label even when the
+profile renames it.
 
 **Verify.** `furniture-taxonomy.test.ts`, `furniture-offer.test.ts`, `collections.test.ts`, `scripts/check-add-item-flow.cjs`.
 

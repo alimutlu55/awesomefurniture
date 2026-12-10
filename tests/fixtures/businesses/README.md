@@ -6,15 +6,18 @@ registers something the plan expects a fixture to exercise, add its values to th
 - `joinery.json` exercises studio branding (name, logo, accent, support email), units and language, different workshop ranges and defaults, a material
   glob mixed with exact IDs, own plywood oak materials in four stock thicknesses (18 mm, 19 mm, 22 mm fronts and 8 mm backing) with
   `asset:` textures, 22 mm kitchen fronts and 18 mm wardrobe fronts stamped from the front material's stock (B13), a 2 mm reveal round kitchen fronts (`frontReveal`, B49; wardrobes keep the platform's 2 mm), a 30 mm worktop overhang (`worktopOverhang`, B52: a drawer unit's worktop is 61 deep and a sink or hob added over it stands at 96 cm), 22 mm end panels and 600 × 80 mm vent grilles (`endPanelDefaultThickness` 22, `ventGrilleWidth` 600 and `ventGrilleHeight` 80 mm, B54: an End/Separator pane added beside a base unit is 2.2 cm, and a grille switched on by typing its width 45 on a fridge unit is 8 cm high), a 500 mm hanging depth for slim hangers (`minHangingDepth` 500–560 mm, B14: a 53 cm hinged wardrobe keeps side-facing rails), 18–25 cm wardrobe drawers and 12–18 cm kitchen cutlery drawers (`drawerMinHeight` 180 and `drawerMaxHeight` 250, `cutleryMinHeight` 120 and `cutleryMaxHeight` 180 mm defaults, B50), wardrobes at most 300 cm wide and 260 cm tall (`wardrobeMaxWidth` 3000 and `wardrobeMaxHeight` 2600 mm defaults, B15), chests of drawers that start 100 cm wide and are held to 120 and TV units that start 55 cm high (`chestPieceDefaultWidth` 1000, `chestPieceMaxWidth` 1200 and `tvUnitPieceDefaultHeight` 550 mm defaults, B53; a sideboard and a shoe cabinet keep their own sizes and the platform's limits), new wardrobes 240 × 240 cm, base units 92 cm high with their contents laid out for it, corner units 90 cm wide and wall units hung at 150 cm (`wardrobeDefaultWidth` 2400, `wardrobeDefaultHeight` 2400, `baseUnitDefaultHeight` 920, `cornerPresetWidth` 900 and `upperUnitElevation` 1500 mm defaults, B51; a lift-up unit keeps its own 80 × 40, a wall shelf its 142 cm), own hinges (`blum-110`, 40 mm cup, 16–22 mm doors; `thick-23`, a thick-door hinge for 23–28 mm doors, offered without a default) and an own handle (`oak-bar`) with pictures,
-  per-kind material defaults, retirement, and client-off / staff-on feature switches
+  per-kind material defaults, retirement, its own names for the Add furniture categories and rooms in French
+  (`furniture-categories.labels`, `rooms.labels`, B24), and client-off / staff-on feature switches
   (`make`, `assembly`, `drawings`, `ai-images`).
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
-  offers only kitchens, narrows the kitchen unit and preset libraries, changes the plinth height, keeps base units
+  offers only kitchens (Add furniture shows one tile, Kitchen cabinets; an empty session starts with a base unit;
+  wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries, changes the plinth height, keeps base units
   30–90 cm wide (`baseUnitMinWidth` 300 and `baseUnitMaxWidth` 900 mm defaults, B15; every offered preset fits),
   offers a small choice of materials and handles, and switches `credits` (disabling `ai-images` and `drawings`),
   `auto-design` and `sketch` off.
 - `minimal.json` sets a studio name and uses wardrobes as the current stand-in for dressings. It offers one material per wardrobe zone,
-  one handle, one handle finish and one front style, with explicit defaults, and switches `auto-design`, `sketch`,
+  one handle, one handle finish and one front style, with explicit defaults, the regular wardrobe shape alone
+  (`wardrobe-shapes`, B24), and switches `auto-design`, `sketch`,
   `ai-images`, `studio` and `welcome` off. The material for the carcass also serves the fronts and drawers.
 
 B02 resolves slot defaults against every registered kind. Where a fixture removes the platform default from an

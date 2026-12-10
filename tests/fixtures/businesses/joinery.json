@@ -308,6 +308,23 @@
           "wardrobe": "b:joinery:blum-110"
         }
       }
+    },
+    "furniture-categories": {
+      "labels": {
+        "wardrobe": "Armoires",
+        "chests": "Commodes",
+        "sideboards": "Buffets et meubles TV",
+        "shoe-cabinets": "Meubles à chaussures",
+        "kitchen": "Cuisines"
+      }
+    },
+    "rooms": {
+      "labels": {
+        "bedroom": "Chambre",
+        "living": "Salon",
+        "hallway": "Entrée",
+        "kitchen": "Cuisine"
+      }
     }
   },
   "features": {

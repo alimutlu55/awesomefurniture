@@ -13,7 +13,7 @@ The profile follows the registries and field descriptors in code. The admin will
 | What differs between businesses | Framework | Built |
 |---|---|---|
 | A number: board, back, front and shelf thickness, plinth or leg height, setbacks, reveals, rail drop, worktop thickness, unit sizes, size limits | **Parameter registry** (`src/domain/construction/`, [adding-a-parameter.md](adding-a-parameter.md)) | B01 (the ten kitchen settings and the two board stocks; more in B08–B17) |
-| A library: materials, finishes, hardware, handles, interior fittings, unit types, presets, furniture kinds | **Collection registry** (`src/domain/catalog/`, [adding-a-collection.md](adding-a-collection.md)) | B02 (fifteen libraries registered; own items and the other hardware in B19–B24) |
+| A library: materials, finishes, hardware, handles, interior fittings, unit types, presets, furniture kinds | **Collection registry** (`src/domain/catalog/`, [adding-a-collection.md](adding-a-collection.md)) | B02 (fifteen libraries registered; B24 adds wardrobe shapes; own items and the other hardware in B19–B24) |
 | A way of building: joint method, back fixing, base, edge banding, drawer system, carcass layout | **Method registry** | Not yet (B26–B31) |
 | A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check | **Feature registry** | Not yet (B45; the server in B38) |
 | Who the studio is: name, logo, accent colour, default units, language, support email | **Profile `studio` section** | B03, B35 |
@@ -415,6 +415,35 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   `installCatalog` sets (enforced by `scripts/architecture/business-code.mjs`). Because the server Worker never calls
   `installCatalog` and may not reach `active-catalog.ts`, server-side material lookups see only the platform's items
   until B38 threads the request's lookup in.
+
+## Furniture kinds, categories, rooms and shapes
+
+B24. A business offers furniture kinds (`furniture-kinds`), categories (`furniture-categories`), rooms (`rooms`) and
+wardrobe shapes (`wardrobe-shapes`, `wardrobe/shape/shape-collections.ts`, reading `SHAPE_TEMPLATES`; `room`, the shape
+that follows a ceiling, is the code's own and not an item).
+
+- **Rename.** A collection declared `renamable: true` takes `labels: { [id]: name }` (plain text, at most 40 characters,
+  `LABEL_FIELD`). Categories, rooms and shapes are renamable; nothing else. The resolved entries carry the name in
+  `known` and `offered`; `item` stays the registry's. `joinery` names its categories and rooms in French.
+- **One answer.** `furnitureOffer(port)` (`furniture/furniture-offer.ts`) gives the offered kinds, categories, rooms and
+  shapes with their names, the tiles (an offered category that holds an offered kind's module or a preset of an offered
+  kind), `tilesIn(room)`, `firstKind`, `offersKind`, `offersShape`, `offersPreset`, `categoryLabel` and `categoryPath`.
+  `editor-runtime.ts` builds it once from its `CatalogPort`; `src/app` builds it from `appCatalog()`.
+- **Only creating reads it.** The Add sheet (`add-menu-presenter.js`, `furniture-catalog.ts`): the wardrobe and shape
+  cards and `#padd-shapes` only when wardrobes are offered, with the offered shapes; piece preset cards where their kind
+  is offered; kitchen cards where kitchens are. The toolbar's `new` opens the piece's own kind while it is offered,
+  else Add furniture. Starter links (`starterDesignFromUrl(url, offer)`) refuse a kind, shape or preset's kind not
+  offered, and the session opens as if there were no starter. An empty session starts with one new piece of
+  `offer.firstKind` (`createEditorModel(scene, newId, firstKind)`: a wardrobe as today, or the base unit a kitchen
+  starter link makes). The welcome runs only where wardrobes are offered.
+- **Everything else works on known items.** `contextual-actions.js` toolbars, duplication, Reset, `furnitureModule` and
+  the taxonomy lookups serve every known kind, so a saved design of a kind or shape no longer offered opens, edits,
+  duplicates and saves. Known equals the registries while there are no own kinds, categories or shapes. The project and
+  design-spec codecs keep `template` and `shape` as compiled enums for the same reason.
+- **Known limits.** The design spec and the agent API still build any kind and shape (B23 makes the spec read the offer);
+  the marketing pages' starter buttons are the platform's; the Shape tool on an existing wardrobe still lists every
+  shape; `categoryLabel` sees only offered categories, so a parent category the business does not offer is named with
+  the registry's label even when the profile renames it.
 
 ## Own hinges and handles
 
