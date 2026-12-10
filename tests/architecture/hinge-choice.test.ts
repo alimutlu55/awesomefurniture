@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
@@ -30,7 +31,7 @@ test('a bay with a basket hangs its door on zero-protrusion hinges', () => {
 });
 
 test('a door hinged against a wall opens on 155° hinges; one in open floor on 110°', () => {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 60, depth: 300 }, wardrobes: [{ against: 1, fill: true }] }), 'p');
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 60, depth: 300 }, wardrobes: [{ against: 1, fill: true }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const scene = projectToScene(built.project)!, c = scene.wardrobes[0]!;
   c.state.doors = 'hinged';

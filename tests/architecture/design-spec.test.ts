@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { readFileSync } from 'node:fs';
@@ -26,7 +27,7 @@ const underStairs = parseDesignSpec({
 });
 
 test('the photographed space under the stairs is built from its description', () => {
-  const built = buildFromSpec(underStairs, 'p1');
+  const built = buildFromSpec(underStairs, 'p1', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const { report, project } = built;
   assert.equal(project.name, 'Under the stairs');
@@ -44,20 +45,20 @@ test('the photographed space under the stairs is built from its description', ()
 });
 
 test('a design built from a spec saves and reopens as the same design: a backend stores ordinary projects', () => {
-  const built = buildFromSpec(underStairs, 'p1');
+  const built = buildFromSpec(underStairs, 'p1', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const reopened = projectToScene(deserializeProject(serializeProject(built.project)))!;
   assert.deepEqual(describeScene(reopened), built.report, 'the same report after saving and loading');
-  const again = buildFromSpec(underStairs, 'p1');
+  const again = buildFromSpec(underStairs, 'p1', { offer: PLATFORM_OFFER });
   assert.ok(again.ok);
   assert.deepEqual(again.report, built.report, 'the same spec builds the same design');
 });
 
 test('a spec that cannot be built returns every problem with where it is, and nothing half-built', () => {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 300, depth: 200 }, ceilings: [{ wall: 9, shape: 'stairs' }], wardrobes: [{ against: 1, width: 700 }] }), 'p');
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 300, depth: 200 }, ceilings: [{ wall: 9, shape: 'stairs' }], wardrobes: [{ against: 1, width: 700 }] }), 'p', { offer: PLATFORM_OFFER });
   assert.equal(built.ok, false);
   assert.deepEqual(!built.ok && built.problems.map(p => p.path), ['ceilings[0].wall']);
-  const wardrobes = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 300, depth: 200 }, wardrobes: [{ against: 7 }, { against: 1, width: 700 }, { against: 1, width: 250, from: 100 }] }), 'p');
+  const wardrobes = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 300, depth: 200 }, wardrobes: [{ against: 7 }, { against: 1, width: 700 }, { against: 1, width: 250, from: 100 }] }), 'p', { offer: PLATFORM_OFFER });
   assert.equal(wardrobes.ok, false);
   assert.deepEqual(!wardrobes.ok && wardrobes.problems.map(p => p.path), ['wardrobes[0].against', 'wardrobes[1].width', 'wardrobes[2]']);
   assert.match(!wardrobes.ok ? wardrobes.problems[0]!.message : '', /walls are 1 to 4/);
@@ -66,10 +67,10 @@ test('a spec that cannot be built returns every problem with where it is, and no
 });
 
 test('without a room, wardrobes stand side by side; a placed wardrobe goes exactly where it is asked', () => {
-  const loose = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 120 }, { width: 160, height: 240 }] }), 'p');
+  const loose = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 120 }, { width: 160, height: 240 }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(loose.ok);
   assert.deepEqual(loose.report.wardrobes.map(w => [w.width, w.height, w.against]), [[120, 230, null], [160, 240, null]]);
-  const placed = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 2, width: 100, from: 30 }] }), 'p');
+  const placed = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { template: 'bedroom' }, wardrobes: [{ against: 2, width: 100, from: 30 }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(placed.ok, JSON.stringify(!placed.ok && placed.problems));
   assert.deepEqual([placed.report.wardrobes[0]!.against, placed.report.wardrobes[0]!.from, placed.report.wardrobes[0]!.width], [2, 30, 100]);
 });
@@ -77,14 +78,14 @@ test('without a room, wardrobes stand side by side; a placed wardrobe goes exact
 // Every allowed name comes from a registry: each one builds.
 for (const t of STUDIO_TEMPLATES) {
   test(`spec · built-in room ${t.id} with a wardrobe on wall 1`, () => {
-    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { template: t.id }, wardrobes: [{ against: 1, width: 100 }] }), 'p');
+    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { template: t.id }, wardrobes: [{ against: 1, width: 100 }] }), 'p', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
     assert.equal(built.report.wardrobes[0]!.against, 1);
   });
 }
 for (const c of CEILING_SHAPES) {
   test(`spec · ceiling shape ${c.id} over a fitted wardrobe`, () => {
-    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 300, depth: 250 }, ceilings: [{ wall: 1, shape: c.id }], wardrobes: [{ against: 1 }] }), 'p');
+    const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: 300, depth: 250 }, ceilings: [{ wall: 1, shape: c.id }], wardrobes: [{ against: 1 }] }), 'p', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
     assert.equal(built.report.ceilings[0]!.run, c.id === 'slope' ? 'across' : 'along');
   });
@@ -113,13 +114,13 @@ test('spec · a shape, a kind or a drawn fitting the business does not offer is 
   const attic = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'attic' }] }, 's', { offer: minimal });
   assert.deepEqual(pathsOf(attic), ['wardrobes[0].shape']);
   assert.ok(!attic.ok && /Attic shape is not offered here/.test(attic.problems[0]!.message));
-  assert.ok(buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'attic' }] }, 's').ok, 'the platform builds it');
+  assert.ok(buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'attic' }] }, 's', { offer: PLATFORM_OFFER }).ok, 'the platform builds it');
   const kitchen = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200 }] }, 's', { offer: specOffer('kitchen-studio') });
   assert.deepEqual(kitchen.ok ? [] : kitchen.problems, [{ path: 'wardrobes[0]', message: 'Wardrobes are not offered here.' }]);
   const drawn = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 100, height: 220, depth: 60, layout: { fill: 'shelves', count: 4, front: 'open' } }] } as never;
   const noShelf = buildFromSpec(drawn, 's', { offer: specOffer(null, { fittings: { retired: ['shelf'] } }) });
   assert.deepEqual(noShelf.ok ? [] : noShelf.problems, [{ path: 'wardrobes[0].layout', message: 'Shelf is not offered here.' }]);
-  assert.ok(buildFromSpec(drawn, 's').ok, 'the platform builds the drawn layout');
+  assert.ok(buildFromSpec(drawn, 's', { offer: PLATFORM_OFFER }).ok, 'the platform builds the drawn layout');
 });
 
 test('spec · under minimal, Auto design for a spec with `for` places no trouser pull-out, basket or pull-down rail', () => {
@@ -131,4 +132,12 @@ test('spec · under minimal, Auto design for a spec with `for` places no trouser
   for (const kind of ['pants', 'basket', 'lift']) assert.ok(!kinds.has(kind), kind);
   // The planner was told the eight offered kinds.
   assert.deepEqual([...kinds].filter(kind => !specOffer('minimal').offersFitting(kind)), []);
+});
+
+test('spec · the offer is required: there is no build without one', () => {
+  const spec = { specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 120 }] } as const;
+  // @ts-expect-error buildFromSpec takes the offer it is held to; there is no fallback to the platform's.
+  assert.throws(() => buildFromSpec(spec, 's'));
+  // @ts-expect-error nor with other options alone.
+  assert.throws(() => buildFromSpec(spec, 's', { sketch: true }));
 });

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { editorEntry } from '../../src/presentation/marketing/entry-route';
@@ -62,7 +63,7 @@ test('the sitemap includes only public pages and preview builds are excluded fro
 
 test('every illustrative size and shape opens a valid cabinet in the actual design engine', () => {
   for (const width of [140, 240, 320]) for (const shape of ['regular', 'alcove', 'under-stairs'] as const) {
-    const result = buildFromSpec({ specVersion: 1, wardrobes: [{ width, height: 240, depth: 60, shape, autoDesign: false }] }, 'marketing-preview');
+    const result = buildFromSpec({ specVersion: 1, wardrobes: [{ width, height: 240, depth: 60, shape, autoDesign: false }] }, 'marketing-preview', { offer: PLATFORM_OFFER });
     assert.equal(result.ok, true, `${width} / ${shape}`);
   }
 });

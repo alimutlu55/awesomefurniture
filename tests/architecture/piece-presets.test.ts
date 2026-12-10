@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { alone } from './rule-fixtures';
 import { startingScene } from '../../src/application/projects/editor-mapper';
@@ -49,7 +50,7 @@ for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts 
 });
 
 test('a shoe cabinet starter stays empty and carries its fitting context through saved projects and Reset', () => {
-  const starter = buildStarterDesign({ kind: 'piece', preset: 'shoe-cabinet' }, 'shoe-starter');
+  const starter = buildStarterDesign({ kind: 'piece', preset: 'shoe-cabinet' }, 'shoe-starter', PLATFORM_OFFER);
   assert.ok(starter);
   const scene = projectToScene(deserializeProject(serializeProject(starter)));
   assert.ok(scene);

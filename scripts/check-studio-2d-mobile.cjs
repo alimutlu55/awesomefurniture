@@ -5,6 +5,10 @@ const { chromium, webkit } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const { buildFromSpec } = require('../src/application/spec/build-from-spec.ts');
+const { furnitureOffer } = require('../src/domain/furniture/furniture-offer.ts');
+const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+/** The platform's offer: buildFromSpec holds a spec to the offer it is given (B23). */
+const offer = furnitureOffer(defaultCatalogPort());
 const { projectToScene, sceneToProject } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
 const { addOpening, moveOpening } = require('../src/domain/studio/studio-edit.ts');
@@ -15,7 +19,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 const shots = path.join(__dirname, '../docs/verification/studio-2d-mobile');
 const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 500, openings: [
   { wall: 2, kind: 'door', width: 80, height: 205, from: 220 }, { wall: 4, kind: 'window', width: 140, height: 100, from: 200 },
-] }, wardrobes: [{ against: 1, width: 140, height: 180, autoDesign: false }] }, 'mobile-studio');
+] }, wardrobes: [{ against: 1, width: 140, height: 180, autoDesign: false }] }, 'mobile-studio', { offer });
 assert.ok(built.ok);
 const scene = projectToScene(built.project);
 scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind);

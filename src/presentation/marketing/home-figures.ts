@@ -1,4 +1,4 @@
-import { buildFromSpec } from '../../application/spec/build-from-spec';
+import { buildFromSpec, type SpecOffer } from '../../application/spec/build-from-spec';
 import { projectToScene } from '../../application/projects/editor-mapper';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { placePieces, type PlacedPiece } from '../../domain/drawings/room-pieces';
@@ -21,14 +21,16 @@ export const FIGURE_SPEC: DesignSpec = {
   wardrobes: [{ width: 120, height: 220, depth: 60, for: { short: 14, folded: 12, shoes: 4 } }],
 };
 
-let placed: PlacedPiece | null | undefined;
-/** The figure's wardrobe as the drawings place it; built once per process. */
-function figurePiece(): PlacedPiece | null {
-  if (placed !== undefined) return placed;
-  const built = buildFromSpec(FIGURE_SPEC, 'marketing-figure');
+const placed = new WeakMap<SpecOffer, PlacedPiece | null>();
+/** The figure's wardrobe as the drawings place it, under `offer` (the site's: B23); built once per offer. */
+function figurePiece(offer: SpecOffer): PlacedPiece | null {
+  const known = placed.get(offer);
+  if (known !== undefined) return known;
+  const built = buildFromSpec(FIGURE_SPEC, 'marketing-figure', { offer });
   const scene = built.ok ? projectToScene(built.project) : undefined;
-  placed = scene ? placePieces(drawingInputOf(scene))[0] ?? null : null;
-  return placed;
+  const piece = scene ? placePieces(drawingInputOf(scene))[0] ?? null : null;
+  placed.set(offer, piece);
+  return piece;
 }
 
 const mmOf = (cm: number) => Math.round(cm * 10);
@@ -73,8 +75,8 @@ function marker(at: P, to: P, code: string): string {
 }
 
 /** Fig. 02: the figure wardrobe's front elevation with its sizes and the facts it states marked. Empty if it cannot be built. */
-export function elevationSvg(label: string): string {
-  const piece = figurePiece();
+export function elevationSvg(label: string, offer: SpecOffer): string {
+  const piece = figurePiece(offer);
   if (!piece) return '';
   const items = pieceFront(piece, 0).filter((item): item is Line => item.kind === 'line');
   const W = mmOf(piece.design.w), H = mmOf(piece.design.h), plinth = mmOf(plinthOf(piece.design)), board = mmOf(wardrobePanelThickness(piece.design));
@@ -107,8 +109,8 @@ export function elevationSvg(label: string): string {
 }
 
 /** The figure's outer size, as the elevation states it: W × H × D in centimetres. */
-export function figureSize(): string {
-  const p = figurePiece();
+export function figureSize(offer: SpecOffer): string {
+  const p = figurePiece(offer);
   return p ? `${p.design.w} × ${p.design.h} × ${p.design.d} cm` : '';
 }
 

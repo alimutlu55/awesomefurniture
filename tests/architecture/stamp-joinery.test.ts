@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -71,11 +74,11 @@ test('Sketch checks and adds a piece with joinery stock', () => {
 });
 
 test('preset and starter pieces stamp, while a copy retains the source’s stock', () => {
-  const preset = buildStarterDesign({ kind: 'piece', preset: 'chest' }, 'preset');
+  const preset = buildStarterDesign({ kind: 'piece', preset: 'chest' }, 'preset', furnitureOffer(catalogPort(activeCatalog())));
   assert.equal(preset?.wardrobes[0]?.construction?.panelThicknessMm, 19);
-  const wardrobe = buildStarterDesign({ kind: 'wardrobe', width: 200, shape: 'regular' }, 'starter');
+  const wardrobe = buildStarterDesign({ kind: 'wardrobe', width: 200, shape: 'regular' }, 'starter', furnitureOffer(catalogPort(activeCatalog())));
   assert.equal(wardrobe?.wardrobes[0]?.construction?.panelThicknessMm, 19);
-  const kitchen = buildStarterDesign({ kind: 'kitchen' }, 'kitchen');
+  const kitchen = buildStarterDesign({ kind: 'kitchen' }, 'kitchen', furnitureOffer(catalogPort(activeCatalog())));
   assert.equal(kitchen?.wardrobes[0]?.plinthHeight, 12);
 
   const model = createEditorModel();

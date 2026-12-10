@@ -1,4 +1,5 @@
 import { createEditorState } from '../../src/application/projects/editor-state';
+import { PLATFORM_OFFER } from './platform-offer';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
@@ -52,7 +53,7 @@ export function goldenWardrobes(): [string, EditorDesign][] {
 
 export function welcomeSpaces(): [string, DrawingInput][] {
   return SPACES.map(s => {
-    const built = buildFromSpec(spaceSpec(s, personaBelongings('everyday')), 'welcome-' + s.id);
+    const built = buildFromSpec(spaceSpec(s, personaBelongings('everyday')), 'welcome-' + s.id, { offer: PLATFORM_OFFER });
     if (!built.ok) throw new Error(s.id + ': ' + JSON.stringify(built.problems));
     const scene = projectToScene(built.project)!;
     return [s.name, { studio: scene.studio, pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y || 0, z: c.z, angle: c.angle, design: c.state })) }];

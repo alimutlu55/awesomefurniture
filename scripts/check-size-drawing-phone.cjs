@@ -15,9 +15,11 @@ const base=process.env.MOBILE_TEST_URL||'http://127.0.0.1:5173';
    await page.evaluate(async room=>{
     const {mountEditor}=await import('/src/presentation/editor/mount-editor.ts');
     const {buildFromSpec}=await import('/src/application/spec/build-from-spec.ts');
+    const {furnitureOffer}=await import('/src/domain/furniture/furniture-offer.ts');
+    const {defaultCatalogPort}=await import('/src/domain/catalog/catalog-port.ts');
     const {projectToScene}=await import('/src/application/projects/editor-mapper.ts');
     const wardrobes=room?[{against:1,from:0,width:88,height:272,depth:40},{against:4,from:20,width:88,height:272,depth:40}]:[{width:88,height:272,depth:40}];
-    const built=buildFromSpec({specVersion:1,...(room?{room:{width:160,depth:160,height:280}}:{}),wardrobes},'size-phone-test');
+    const built=buildFromSpec({specVersion:1,...(room?{room:{width:160,depth:160,height:280}}:{}),wardrobes},'size-phone-test',{offer:furnitureOffer(defaultCatalogPort())});
     if(!built.ok)throw Error(JSON.stringify(built.problems));
     window.phoneEditor=mountEditor({root:document.querySelector('#editor'),initialScene:projectToScene(built.project)});
    },room);

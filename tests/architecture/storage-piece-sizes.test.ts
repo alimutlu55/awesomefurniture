@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { PLATFORM_OFFER } from './platform-offer';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
@@ -54,7 +55,7 @@ const fromAddPiece = (id: PiecePresetId) => {
 };
 /** A starter is a saved project: read back as JSON, without the keys the mapper leaves undefined. */
 const fromStarter = (id: PiecePresetId) => {
-  const project = buildStarterDesign({ kind: 'piece', preset: id }, 'starter'), piece = project && projectToScene(project)?.wardrobes[0];
+  const project = buildStarterDesign({ kind: 'piece', preset: id }, 'starter', PLATFORM_OFFER), piece = project && projectToScene(project)?.wardrobes[0];
   return piece && JSON.parse(JSON.stringify(piece)) as EditorCabinet;
 };
 

@@ -296,7 +296,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             design: { preview: project => showDesign(project), replace: project => showDesign(project, history.checkpoint), snapshot: model.snapshot, restore: snapshot => showScene(snapshot, true) },
             ...(drawingsOn ? { drawings: () => drawings?.open() } : {}),
             ...(autoDesignOn ? { autoDesign: (cabinetId?: number) => { if (cabinetId !== undefined && model.select(cabinetId)) inspector.update(false); planner.openWizard(); } } : {}),
-            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track });
+            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer });
         // Coming back: the design they left, the one step that moves it on, and for a guest an account to keep it in.
         const startStep = (step: NextStep) => {
             if (step === 'add-furniture') dom.$('#add-furniture-btn').click();

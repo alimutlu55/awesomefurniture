@@ -2,18 +2,19 @@ import { createProject } from '../../domain/project/project';
 import type { StarterDesign } from '../../domain/project/starter-design';
 import { DESIGN_SPEC_VERSION } from '../../domain/spec/design-spec';
 import { createSceneCommands } from '../commands/scene-commands';
-import { buildFromSpec } from '../spec/build-from-spec';
+import { buildFromSpec, type SpecOffer } from '../spec/build-from-spec';
 import { sceneToProject, startingScene } from './editor-mapper';
 import { piecePreset, presetChoice } from '../../domain/furniture/piece-presets';
 import type { EditorScene } from './editor-scene';
 import { STARTING_KITCHEN_PRESET } from '../../domain/kitchen/kitchen-design';
 
-export function buildStarterDesign(starter: StarterDesign, id: string) {
+/** `offer`: what the business offers (B23), which the wardrobe's spec is held to. */
+export function buildStarterDesign(starter: StarterDesign, id: string, offer: SpecOffer) {
   if (starter.kind === 'wardrobe') {
     const result = buildFromSpec({
       specVersion: DESIGN_SPEC_VERSION, name: 'My wardrobe',
       wardrobes: [{ width: starter.width, shape: starter.shape }],
-    }, id);
+    }, id, { offer });
     return result.ok ? result.project : null;
   }
   const scene = startingScene();

@@ -64,8 +64,9 @@ async function main(): Promise<void> {
  const url=new URL(location.href);
  preloadOakTextures(document);
  // A starter the business does not offer is refused: the session opens as if there were none (B24).
- const requestedStarter = starterDesignFromUrl(url, furnitureOffer(appCatalog()));
- const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID());
+ const offer = furnitureOffer(appCatalog());
+ const requestedStarter = starterDesignFromUrl(url, offer);
+ const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), offer);
  const initialFeatures = appFeatures(null);
  platform=await prepareSession(url, starter, initialFeatures.link('design'), !businessSource);
  const session=platform;

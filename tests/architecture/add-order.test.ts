@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
@@ -9,7 +10,7 @@ import { categoriesForSpace, createAddSuggestions, orderForSpace } from '../../s
 /** The phone Add item sheet follows the selected space: products and category pills in the order that suits it. */
 
 function sheetFor(cuts: number[]) {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, height: 230 }] }), 'p');
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, height: 230 }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const state: any = projectToScene(built.project)!.wardrobes[0]!.state;
   state.dividers = cuts.map(y => ({ i: 0, orientation: 'horizontal', y }));

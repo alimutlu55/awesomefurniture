@@ -5,6 +5,10 @@ const { deflateRawSync } = require('node:zlib');
 const fs = require('node:fs');
 const path = require('node:path');
 const { buildFromSpec } = require('../src/application/spec/build-from-spec.ts');
+const { furnitureOffer } = require('../src/domain/furniture/furniture-offer.ts');
+const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+/** The platform's offer: buildFromSpec holds a spec to the offer it is given (B23). */
+const offer = furnitureOffer(defaultCatalogPort());
 const { projectToScene, sceneToProject } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
 const { addOpening, moveOpening } = require('../src/domain/studio/studio-edit.ts');
@@ -12,7 +16,7 @@ const { addFixture } = require('../src/domain/studio/fixtures/fixture-edit.ts');
 const { WALL_UTILITIES } = require('../src/domain/studio/wall-utilities.ts');
 const { FIXTURES } = require('../src/domain/studio/fixtures/fixture-kinds.ts');
 const built = buildFromSpec({ specVersion: 1, room: { width: 600, depth: 400 },
-  wardrobes: [{ against: 1, from: 114, width: 100, depth: 60, height: 180, autoDesign: false }] }, 'wall-items');
+  wardrobes: [{ against: 1, from: 114, width: 100, depth: 60, height: 180, autoDesign: false }] }, 'wall-items', { offer });
 assert.ok(built.ok);
 const scene = projectToScene(built.project);
 for (const offset of [300, 170]) {

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
@@ -225,13 +226,13 @@ test('the first piece of an empty session: today\'s wardrobe on the platform, a 
   assert.equal(furnitureKind(kitchen.wardrobes[0]!.state), 'kitchen');
   assert.equal(kitchen.wardrobes[0]!.state.unit, 'base');
   assert.deepEqual(kitchen, createEditorModel(kitchenStartingScene()!).scene, 'the base unit a kitchen starter link makes');
-  const link = buildStarterDesign({ kind: 'kitchen' }, 'first');
+  const link = buildStarterDesign({ kind: 'kitchen' }, 'first', PLATFORM_OFFER);
   assert.deepEqual(projectToScene(link!)!.wardrobes, projectToScene(sceneToProject(link!, kitchen))!.wardrobes,
     'the same unit as buildStarterDesign({ kind: \'kitchen\' })');
 });
 
 test('saved designs open whatever the business offers: a wardrobe under kitchen-studio, a sloped wardrobe under minimal', () => {
-  const built = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'sloped' }] }, 'saved');
+  const built = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'sloped' }] }, 'saved', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, built.ok ? '' : JSON.stringify(built.problems));
   const json = serializeProject(built.project);
   for (const business of ['kitchen-studio', 'minimal']) {

@@ -33,7 +33,7 @@ import { furnitureModule } from '../../domain/furniture/furniture';
 import { fitting } from '../../domain/wardrobe/fittings';
 import { SHAPE_TEMPLATES } from '../../domain/wardrobe/shape/shape-templates';
 
-/** What a business offers that a spec is held to (B23). Absent: everything is offered. */
+/** What a business offers that a spec is held to (B23): every caller passes the offer it holds. */
 export type SpecOffer = Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' | 'fittingLimit'>;
 
 export type SpecBuild = { ok: true; project: ProjectDocument; report: SceneReport } | { ok: false; problems: SpecProblem[] };
@@ -55,9 +55,9 @@ export const WARDROBE_SPEC_DIMENSIONS = {
 export function buildFromSpec(
   spec: DesignSpec,
   id: string,
-  options: { readonly sketch?: boolean; readonly materials?: readonly BoardDecorSKU[]; readonly offer?: SpecOffer } = {},
+  options: { readonly sketch?: boolean; readonly materials?: readonly BoardDecorSKU[]; readonly offer: SpecOffer },
 ): SpecBuild {
-  const { offer } = options, fittings = { fittings: offer?.fittingLimit };
+  const { offer } = options, fittings = { fittings: offer.fittingLimit };
   const problems: SpecProblem[] = [];
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
@@ -100,8 +100,8 @@ export function buildFromSpec(
   spec.wardrobes?.forEach((w, k) => {
     const path = `wardrobes[${k}]`;
     // What the business offers: wardrobes and the shape asked for (B23).
-    if (offer && !offer.offersKind(wardrobeModule.key)) return problems.push({ path, message: `${wardrobeModule.noun[0]!.toUpperCase() + wardrobeModule.noun.slice(1)}s are not offered here.` });
-    if (offer && w.shape !== undefined && !offer.offersShape(w.shape)) {
+    if (!offer.offersKind(wardrobeModule.key)) return problems.push({ path, message: `${wardrobeModule.noun[0]!.toUpperCase() + wardrobeModule.noun.slice(1)}s are not offered here.` });
+    if (w.shape !== undefined && !offer.offersShape(w.shape)) {
       return problems.push({ path: path + '.shape', message: `The ${SHAPE_TEMPLATES.find(t => t.id === w.shape)?.name ?? w.shape} shape is not offered here.` });
     }
     for (const [key, [lo, hi]] of Object.entries(dimensions)) {
@@ -130,7 +130,7 @@ export function buildFromSpec(
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
       const { design, leaves } = sketchToDesign(sketch, cabinet.state, options.materials), wrong = sketchProblems(sketch, design, leaves);
       if (wrong.length) return problems.push(...wrong.map(p => ({ path: path + '.layout' + (p.path === 'frame' ? '' : [...p.path].map(step => '.' + step).join('')), message: p.message })));
-      const unoffered = offer && design.secs.slice(0, design.n).flat().find(item => !offer.offersFitting(item.k));
+      const unoffered = design.secs.slice(0, design.n).flat().find(item => !offer.offersFitting(item.k));
       if (unoffered) return problems.push({ path: path + '.layout', message: `${fitting(unoffered.k)?.name ?? unoffered.k} is not offered here.` });
       Object.assign(cabinet.state, design);
     } else if (w.autoDesign ?? !!w.for) {

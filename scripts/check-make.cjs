@@ -8,9 +8,11 @@ const BASE=process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
 // top edge), sent to the editor as a share link built by the app's own code.
 const findingLink=()=>execFileSync(process.execPath,['--import','tsx','--input-type=module','-e',`
  import { buildFromSpec } from './src/application/spec/build-from-spec.ts';
+ import { furnitureOffer } from './src/domain/furniture/furniture-offer.ts';
+ import { defaultCatalogPort } from './src/domain/catalog/catalog-port.ts';
  import { projectToScene } from './src/application/projects/editor-mapper.ts';
  import { designLink } from './src/app/design-link.ts';
- const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 154, height: 230, depth: 56, autoDesign: false }] }, 'drilling');
+ const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 154, height: 230, depth: 56, autoDesign: false }] }, 'drilling', { offer: furnitureOffer(defaultCatalogPort()) });
  const scene = projectToScene(built.project), w = scene.wardrobes[0];
  Object.assign(w.state, { n: 2, wt: [1, 1, 1, 1, 1, 1], doors: 'none', construction: { joints: 'dowel', back: 'grooved' },
   // The divider stops where the board over the basket is dowelled into it: its holes run out at its top edge. (A drawer

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -91,12 +92,12 @@ test('fronts · a design saved before styles keeps the style its materials name'
 
 test('fronts · a spec accepts, validates and builds them', () => {
   const spec = parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 200, fronts: { style: 'profiled', reveal: 4, leaves: { '0.0': { hinge: 'right' } } } }] });
-  const built = buildFromSpec(spec, 'p');
+  const built = buildFromSpec(spec, 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   assert.deepEqual(built.project.wardrobes[0]!.fronts, { style: 'profiled', reveal: 4, leaves: { '0.0': { hinge: 'right' } } });
   assert.throws(() => parseDesignSpec({ specVersion: 1, wardrobes: [{ fronts: { style: 'gothic' } }] }), /wardrobes\.0\.fronts\.style: Unknown front style "gothic"/);
   assert.throws(() => parseDesignSpec({ specVersion: 1, wardrobes: [{ fronts: { style: 'rail', overlay: 'inset' } }] }), /wardrobes\.0\.fronts: A handle rail front cannot be hung inset/);
-  const far = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, fronts: { leaves: { '5.0': { leaves: 2 } } } }] }), 'p');
+  const far = buildFromSpec(parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, fronts: { leaves: { '5.0': { leaves: 2 } } } }] }), 'p', { offer: PLATFORM_OFFER });
   assert.equal(far.ok, false);
   assert.deepEqual(!far.ok && far.problems.map(p => p.path), ['wardrobes[0].fronts']);
   const schema = JSON.stringify(designSpecJsonSchema());

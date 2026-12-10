@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -43,10 +46,10 @@ test('joinery · a new wardrobe is at most 300 cm wide and 260 cm tall; typing 3
 });
 
 test('joinery · the design spec refuses a 320 cm wardrobe with today\'s message and the business numbers', () => {
-  const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 320 }] }, 'joinery-spec');
+  const built = buildFromSpec({ specVersion: 1, wardrobes: [{ width: 320 }] }, 'joinery-spec', { offer: furnitureOffer(catalogPort(activeCatalog())) });
   assert.equal(built.ok, false);
   assert.deepEqual(!built.ok && built.problems, [{ path: 'wardrobes[0].width', message: 'A wardrobe\'s width must be 20–300 cm.' }]);
-  assert.ok(buildFromSpec({ specVersion: 1, wardrobes: [{ width: 280 }] }, 'joinery-spec').ok);
+  assert.ok(buildFromSpec({ specVersion: 1, wardrobes: [{ width: 280 }] }, 'joinery-spec', { offer: furnitureOffer(catalogPort(activeCatalog())) }).ok);
 });
 
 test('joinery · a sketch 320 cm wide has the problem with the business numbers', () => {

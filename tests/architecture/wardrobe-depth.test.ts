@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -28,10 +29,10 @@ test('shallow depth previews never leave incompatible fittings and cancellation/
 });
 test('15 cm depth imports and round trips; undersized specs are rejected', () => {
     const spec = (depth: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width: 100, depth }] });
-    const built = buildFromSpec(spec(15), 'shallow'); assert.ok(built.ok);
+    const built = buildFromSpec(spec(15), 'shallow', { offer: PLATFORM_OFFER }); assert.ok(built.ok);
     const reopened = projectToScene(deserializeProject(serializeProject(built.project)));
     assert.ok(reopened); assert.equal(reopened.wardrobes[0]!.state.d, 15);
-    assert.equal(buildFromSpec(spec(14.9), 'too-shallow').ok, false);
+    assert.equal(buildFromSpec(spec(14.9), 'too-shallow', { offer: PLATFORM_OFFER }).ok, false);
 });
 test('Studio creation accepts an explicit 15 cm cabinet and searches below the former 35 cm floor', () => {
     for (const explicit of [true, false]) {

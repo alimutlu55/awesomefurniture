@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
@@ -17,9 +18,9 @@ import { projectToScene } from '../../src/application/projects/editor-mapper';
 test('every space in the welcome builds, previewed empty and planned for everyday belongings', () => {
   const belongings = personaBelongings('everyday');
   for (const space of SPACES) {
-    const preview = buildFromSpec(spaceSpec(space), 'preview');
+    const preview = buildFromSpec(spaceSpec(space), 'preview', { offer: PLATFORM_OFFER });
     assert.ok(preview.ok, `${space.id} previews: ${JSON.stringify(!preview.ok && preview.problems)}`);
-    const built = buildFromSpec(spaceSpec(space, belongings), 'built');
+    const built = buildFromSpec(spaceSpec(space, belongings), 'built', { offer: PLATFORM_OFFER });
     assert.ok(built.ok, `${space.id} builds: ${JSON.stringify(!built.ok && built.problems)}`);
     assert.equal(built.report.wardrobes.length, space.wardrobes.length);
     const held = built.report.wardrobes.reduce((sum, w) => sum + Object.values(w.holds).reduce((s, h) => s + Math.min(h.asked, h.holds), 0), 0);
@@ -133,7 +134,7 @@ test('looks change surfaces in place and put every one back exactly', () => {
 test('the day starts from the editor’s own light, and each section gets a light under its top', () => {
   assert.equal(TIMES_OF_DAY[0].light, MIDDAY_LIGHT);
   assert.equal(new Set(TIMES_OF_DAY.map(t => t.id)).size, TIMES_OF_DAY.length);
-  const built = buildFromSpec(spaceSpec(SPACES.find(s => s.id === 'attic')!), 'lamps');
+  const built = buildFromSpec(spaceSpec(SPACES.find(s => s.id === 'attic')!), 'lamps', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const scene = projectToScene(built.ok ? built.project : null as never)!;
   for (const cabinet of scene.wardrobes) {

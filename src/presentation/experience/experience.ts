@@ -54,6 +54,8 @@ export interface ExperiencePorts {
   moods?: boolean;
   autoDesignOn?: boolean;
   drawingsOn?: boolean;
+  /** What the business offers: the welcome's spec is held to it (B23). */
+  readonly offer: import('../../application/spec/build-from-spec').SpecOffer;
 }
 
 const KNOCKS: Record<AssemblyPhase, 'board' | 'fitting' | 'door'> = { base: 'board', side: 'board', back: 'board', top: 'board', fitting: 'fitting', door: 'door' };
@@ -158,7 +160,7 @@ export function mountExperience(ports: ExperiencePorts) {
 
   // The welcome: the room previews behind it; Build plans in the background, then the wardrobe assembles.
   let before: string | null = null, shown: EditorScene | null = null, building = false;
-  const projectOf = (spec: ReturnType<typeof spaceSpec>) => { const built = buildFromSpec(spec, 'preview'); return built.ok ? built.project : null; };
+  const projectOf = (spec: ReturnType<typeof spaceSpec>) => { const built = buildFromSpec(spec, 'preview', { offer: ports.offer }); return built.ok ? built.project : null; };
   const welcome = welcomeOn ? createWelcome({
     container: dom.$('#app'), document: doc, lifetime, view: view as (Window & typeof globalThis) | null, docked, track,
     preview(space: Space) {
@@ -168,11 +170,11 @@ export function mountExperience(ports: ExperiencePorts) {
       ports.design.preview(project);
       shown = ports.scene();
     },
-    prepare: (space: Space, belongings: Belongings) => { if (countBelongings(belongings)) void buildInBackground(spaceSpec(space, belongings)); },
+    prepare: (space: Space, belongings: Belongings) => { if (countBelongings(belongings)) void buildInBackground(spaceSpec(space, belongings), ports.offer); },
     async build(space: Space, belongings: Belongings) {
       building = true;
       try {
-        const built = await buildInBackground(spaceSpec(space, belongings));
+        const built = await buildInBackground(spaceSpec(space, belongings), ports.offer);
         if (!built) return { ok: false as const, message: 'The design could not be built here. Try again, or start empty.' };
         if (!built.ok) return { ok: false as const, message: friendly(built.problems.map(p => p.message)) };
         if (before !== null) ports.design.restore(before);

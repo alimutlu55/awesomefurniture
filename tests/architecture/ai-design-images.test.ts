@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
@@ -23,7 +24,7 @@ import { decorSwatchInputs } from '../../src/infrastructure/gemini/decor-swatch-
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJxkAAAAASUVORK5CYII=';
 function fixture(): DesignImageRequest {
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 220, height: 260 },
-    wardrobes: [{ against: 1, width: 180, height: 220, depth: 60, shape: 'sloped' }] }, 'private-project-id');
+    wardrobes: [{ against: 1, width: 180, height: 220, depth: 60, shape: 'sloped' }] }, 'private-project-id', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const scene = projectToScene(built.project)!;
   return { specification: imageDesignSpecification(scene), references: IMAGE_VIEWS.map(view => ({
@@ -253,7 +254,7 @@ test('category defaults follow furniture, and invalid render options or manifest
 test('selected per-wing finishes, overrides, box counts and module geometry survive serialization into the final text block', async () => {
   const built = buildFromSpec({ specVersion: 1, wardrobes: [
     { width: 180, height: 220, depth: 60 }, { width: 120, height: 220, depth: 60 },
-  ] }, 'manifest-private-id');
+  ] }, 'manifest-private-id', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const scene = projectToScene(built.project)!;
   const [left, right] = scene.wardrobes;
@@ -523,7 +524,7 @@ test('debugging mode mock respects request cancellation during the wait', async 
 
 test('front style, handle kind and size, leaf decors, fixtures and furnishings reach the final text block from the registries', async () => {
   const built = buildFromSpec({ specVersion: 1, room: { width: 360, depth: 300, height: 260 },
-    wardrobes: [{ against: 1, width: 120, height: 220, depth: 60 }, { against: 1, width: 100, height: 220, depth: 60 }] }, 'room-items-id');
+    wardrobes: [{ against: 1, width: 120, height: 220, depth: 60 }, { against: 1, width: 100, height: 220, depth: 60 }] }, 'room-items-id', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const scene = projectToScene(built.project)!;
   const [shaker, rail] = scene.wardrobes, wall = scene.studio!.walls[0]!.id;

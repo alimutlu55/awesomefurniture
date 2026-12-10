@@ -16,13 +16,16 @@ await writeFile(fixture, `<!doctype html><html><head><meta name="viewport" conte
 <main id="fixture" style="height:100dvh;width:100%"></main><script type="module">
 import { mountEditor } from '/src/presentation/editor/mount-editor.ts';
 import { buildFromSpec } from '/src/application/spec/build-from-spec.ts';
+import { furnitureOffer } from '/src/domain/furniture/furniture-offer.ts';
+import { defaultCatalogPort } from '/src/domain/catalog/catalog-port.ts';
+const offer = furnitureOffer(defaultCatalogPort());
 import { projectToScene } from '/src/application/projects/editor-mapper.ts';
 import { verifyNeutralReferenceCapture } from '/scripts/verify-neutral-reference-capture.mjs';
 window.referenceColorCheck = await verifyNeutralReferenceCapture();
 localStorage.setItem('debug', 'true');
-const built = buildFromSpec({specVersion:1,room:{width:360,depth:240,height:260},wardrobes:[{against:1,width:180,height:220,depth:60,shape:'sloped',for:{short:12,pants:8,folded:20}}]},'preview');
+const built = buildFromSpec({specVersion:1,room:{width:360,depth:240,height:260},wardrobes:[{against:1,width:180,height:220,depth:60,shape:'sloped',for:{short:12,pants:8,folded:20}}]},'preview',{offer});
 const wardrobe = projectToScene(built.project); wardrobe.wardrobes[0].state.open=true;
-const stairs = buildFromSpec({specVersion:1,room:{template:'under-stairs'},wardrobes:[{against:1,fill:true,depth:60}]},'stairs-preview');
+const stairs = buildFromSpec({specVersion:1,room:{template:'under-stairs'},wardrobes:[{against:1,fill:true,depth:60}]},'stairs-preview',{offer});
 if (!stairs.ok) throw new Error(JSON.stringify(stairs.problems));
 const query = new URLSearchParams(location.search);
 const scene = query.has('kitchen') ? ${JSON.stringify(drawingFixture('l'))} : query.has('under-stairs') ? projectToScene(stairs.project) : wardrobe;

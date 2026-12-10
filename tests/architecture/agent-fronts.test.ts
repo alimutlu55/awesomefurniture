@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { agentGuide, createAgentApi } from '../../src/app/agent-api';
@@ -20,7 +21,7 @@ test('check accepts doors, a style, leaves, hinges and handles, and builds them'
     handle: { kind: 'edge', size: 192, finish: 'matte_black' } };
   const result = api.check(spec(wardrobe));
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
-  const built = buildFromSpec(parseDesignSpec(spec(wardrobe)), 'p');
+  const built = buildFromSpec(parseDesignSpec(spec(wardrobe)), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const state = projectToScene(built.project)!.wardrobes[0]!.state;
   assert.equal(state.doors, 'hinged');

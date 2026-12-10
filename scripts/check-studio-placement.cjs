@@ -3,6 +3,10 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {buildFromSpec}=require('../src/application/spec/build-from-spec.ts');
+const { furnitureOffer } = require('../src/domain/furniture/furniture-offer.ts');
+const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
+/** The platform's offer: buildFromSpec holds a spec to the offer it is given (B23). */
+const offer = furnitureOffer(defaultCatalogPort());
 const {projectToScene}=require('../src/application/projects/editor-mapper.ts');
 const {flushAgainst}=require('../src/domain/studio/studio-placement.ts');
 const {studioPlacementObstacles}=require('../src/domain/studio/studio-obstacles.ts');
@@ -22,7 +26,7 @@ const roomSpec={specVersion:1,room:{width:150,depth:115,height:270,openings:[{wa
    // The smallest, lowest room: a new wardrobe takes the ceiling's shape (down to 40 cm) and widths go down to 20 cm,
    // so it is built to fit, inside the walls and under the ceiling, rather than refused.
    const spec=tiny?{specVersion:1,room:{width:70,depth:60,height:150},wardrobes:[]}:withDoor?roomSpec:{...roomSpec,room:{...roomSpec.room,openings:[]}};
-   const built=buildFromSpec(spec,'studio-regression');assert.ok(built.ok);
+   const built=buildFromSpec(spec,'studio-regression',{offer});assert.ok(built.ok);
    const studio=projectToScene(built.project).studio;
    await page.goto(baseURL+'/#spec='+encodeURIComponent(JSON.stringify(spec)));
    const el=id=>page.locator(`[data-editor-id="${id}"]`),report=()=>page.evaluate(()=>window.furnidraw.describe());

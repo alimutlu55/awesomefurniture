@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { PLATFORM_OFFER } from './platform-offer';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createAgentApi, registerWebMcpTools } from '../../src/app/agent-api';
@@ -234,12 +235,12 @@ test('every surface filters disabled features through featuresPort and the regis
     specVersion: 1,
     wardrobes: [{ width: 110, height: 220, depth: 60, layout: { fill: 'empty', front: 'open' } }],
   } as const;
-  const refused = buildFromSpec(layoutSpec, 'preview', { sketch: port.on('sketch') });
+  const refused = buildFromSpec(layoutSpec, 'preview', { offer: PLATFORM_OFFER, sketch: port.on('sketch') });
   assert.equal(refused.ok, false);
   if (!refused.ok) {
     assert.deepEqual(refused.problems, [{ path: 'wardrobes[0].layout', message: 'Sketch is not available here.' }]);
   }
-  assert.equal(buildFromSpec(layoutSpec, 'preview', { sketch: true }).ok, true);
+  assert.equal(buildFromSpec(layoutSpec, 'preview', { offer: PLATFORM_OFFER, sketch: true }).ok, true);
 
   const noSteps = nextStep({ wardrobes: [{ id: 1, state: FURNITURE[0]!.newDesign() }] } as never, () => 2, s => s === 'add-furniture');
   assert.equal(noSteps, 'add-furniture');
@@ -304,7 +305,7 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
     specVersion: 1,
     room: { template: 'bedroom' },
     wardrobes: [{ width: 110, height: 220, depth: 60, layout: { fill: 'empty', front: 'open' } }],
-  }, 'drawn');
+  }, 'drawn', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   const original = serializeProject(built.project);
 

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { designFromLink, designLink, hasDesign } from '../../src/app/design-link';
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
@@ -10,7 +11,7 @@ import { EXAMPLE_SPEC } from '../../src/app/agent-api';
 /** Share links: the whole design in the link, so it reopens exactly as it was shared, on any device. */
 
 const scene = () => {
-  const built = buildFromSpec(parseDesignSpec(EXAMPLE_SPEC), 'p');
+  const built = buildFromSpec(parseDesignSpec(EXAMPLE_SPEC), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
   return projectToScene(built.project)!;
 };

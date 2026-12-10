@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { RULES } from '../../src/domain/drawings/manufacturing-rules/index';
@@ -16,7 +17,7 @@ import { alone, wardrobe } from './rule-fixtures';
 const swings = (input: DrawingInput) => validateForManufacture(input).findings.filter(f => f.id.startsWith('swing:'));
 /** One wardrobe against the back wall of a room `room` cm wide, `from` its left end, with hinged doors. */
 function inRoom(room: number, width: number, from?: number): DrawingInput {
-  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: room, depth: 300 }, wardrobes: [{ against: 1, width, ...(from === undefined ? {} : { from }), doors: 'hinged' }] }), 'p');
+  const built = buildFromSpec(parseDesignSpec({ specVersion: 1, room: { width: room, depth: 300 }, wardrobes: [{ against: 1, width, ...(from === undefined ? {} : { from }), doors: 'hinged' }] }), 'p', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, JSON.stringify(!built.ok && built.problems));
   const scene = projectToScene(built.project)!;
   return { studio: scene.studio, pieces: scene.wardrobes.map(c => ({ id: c.id, name: c.name, x: c.x, y: c.y, z: c.z, angle: c.angle, design: c.state })) };

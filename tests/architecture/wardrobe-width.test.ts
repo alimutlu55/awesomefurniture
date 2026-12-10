@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
@@ -38,10 +39,10 @@ test('existing fittings keep their minimum clear width when the carcass minimum 
 
 test('20 cm specifications import and survive save/reload; undersized specifications are rejected', () => {
     const spec = (width: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width }] });
-    const built = buildFromSpec(spec(20), 'narrow'); assert.ok(built.ok);
+    const built = buildFromSpec(spec(20), 'narrow', { offer: PLATFORM_OFFER }); assert.ok(built.ok);
     const reopened = projectToScene(deserializeProject(serializeProject(built.project)));
     assert.ok(reopened); assert.equal(reopened.wardrobes[0]!.state.w, 20); assert.equal(reopened.wardrobes[0]!.state.n, 1);
-    assert.equal(buildFromSpec(spec(19.9), 'too-narrow').ok, false);
+    assert.equal(buildFromSpec(spec(19.9), 'too-narrow', { offer: PLATFORM_OFFER }).ok, false);
 });
 
 test('creation on an open floor enforces 20 cm without consuming an identity on failure', () => {
