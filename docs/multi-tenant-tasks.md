@@ -1520,8 +1520,8 @@ range follows the unit), and the worktop with the sink fix is one PR's worth on 
   `business`/`piece`, `field: false`, saved as `Construction.worktopOverhangMm` (`KITCHEN_CONSTRUCTION_MM` in
   `MM_RANGES`, in the codec beside the kitchen shelf insets), fallback `WORKTOP.overhang * 10`. It and
   `worktopThickness` share one predicate, `hasWorktop` (a cabinet, not a sink or hob, whose unit has a worktop, so
-  fillers and end panels too). B14's `saveField` / `savedField` moved to `make/construction-fields.ts` (a move commit;
-  `back-parameters.ts` and `front-parameters.ts` keep their own narrower copies). `KitchenConstructionKey` leaves the
+  fillers and end panels too). B14's `saveField` / `savedField` moved to `make/construction-fields.ts` (a move commit);
+  `back-parameters.ts` and `front-parameters.ts` call it too (review round 1, a move). `KitchenConstructionKey` leaves the
   overhang out: `setKitchenConstruction` sets the Size panel's cm values on the unit's state.
 - Leaf reader `kitchen/worktop-values.ts` (`worktopOverhangOf`, cm; imports only `kitchen-units.ts`). Every
   `WORKTOP.overhang` reader goes through it (the table in the handoff); the run renderer's rebuild key reads it too, so
