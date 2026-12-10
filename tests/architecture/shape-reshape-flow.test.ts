@@ -172,7 +172,7 @@ test('dividers follow the slope like items: tops are cut, heights are limited an
   const sloped = createFromTemplate('sloped', { w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
   const messages: string[] = [];
-  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   const rules = geometry(() => state);
   state.space = null;
   commands.addSpaceDivider();
@@ -208,7 +208,7 @@ test('a divider moved under a lower part of the slope takes its top with it', as
   const state = createEditorState(platformPort);
   const sloped = createFromTemplate('sloped', { w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
-  const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   const rules = geometry(() => state);
   state.space = null;
   commands.addSpaceDivider();
@@ -225,7 +225,7 @@ test('a divider adapts to the height: it is cut when the slope drops and grows b
   const state = createEditorState(platformPort);
   const sloped = createFromTemplate('sloped', { w: W, h: H, maxN: 6 });
   Object.assign(state, { shape: sloped.shape, h: H, n: 1, wt: sloped.wt, sel: 0 });
-  const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   const rules = geometry(() => state);
   state.space = null;
   commands.addSpaceDivider();
@@ -256,7 +256,7 @@ test('a shelf uses another open space in its section when the selected one is to
   // A narrow tall item on the left leaves a thin strip above it, and a wide open area on the right.
   state.secs[0] = [{ k: 'folded', h: 190, w: 25, x: 0, y: 0, ax: 'l' } as never];
   const messages: string[] = [];
-  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   // The selected point is in the thin strip above the item.
   state.space = { i: 0, x: 10, y: 205 };
   commands.addMod('shelf');
@@ -272,7 +272,7 @@ test('four shelves added in a row stay in the open area they were started in', a
   // A narrow tall item on the left leaves a thin strip above it and a wide open area beside it.
   state.secs[0] = [{ k: 'folded', h: 190, w: 25, x: 0, y: 0, ax: 'l' } as never];
   const messages: string[] = [];
-  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   state.space = { i: 0, x: 10, y: 205 };
   for (let n = 0; n < 4; n++) commands.addMod('shelf');
   assert.equal(state.dividers.length, 4, 'all four shelves are placed');

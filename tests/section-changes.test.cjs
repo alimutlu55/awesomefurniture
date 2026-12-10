@@ -10,7 +10,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 const platform = catalogPort(platformCatalog());
 const need={short:0,long:0,pants:0,folded:12,shoes:0,small:0};
 function setup(state){const history=[],reports=[];let changes=0;
- const commands=createDesignCommands(()=>state,{checkpoint:()=>history.push(structuredClone(state)),changed:()=>changes++,report:(message,action)=>reports.push({message,action}),requestUndo:()=>Object.assign(state,history.pop())}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+ const commands=createDesignCommands(()=>state,{checkpoint:()=>history.push(structuredClone(state)),changed:()=>changes++,report:(message,action)=>reports.push({message,action}),requestUndo:()=>Object.assign(state,history.pop())}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
  return {commands,history,reports,getChanges:()=>changes};
 }
 test('adding splits the selected designed section immediately and one Undo restores it',()=>{

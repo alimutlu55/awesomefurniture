@@ -27,7 +27,7 @@ for(const [name,cfg] of cases){
   if(JSON.stringify(mirrorScore.breakdown)!==JSON.stringify(p.breakdown))finding('error',name,p.title,'mirroring changes the shared score');
   // Check rendered/application geometry, rather than merely trusting the planner scorer.
   const state=createEditorState(platform);state.w=cfg.w;state.h=cfg.h;state.d=cfg.d;state.profile={...state.profile,...cfg};
-  createDesignCommands(()=>state).applyProposal(p);
+  createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p);
   const geometry=createWardrobeGeometry(()=>state);
   for(let i=0;i<state.n;i++)if(!geometry.sectionLayoutValid(i))finding('error',name,p.title,'applied geometry invalid in bay '+i);
   const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*carcassOf(cfg).panel;

@@ -324,7 +324,7 @@ test('19 mm commands & interactions: section split/merge, accordion shelves, div
 
   // Divider commands at 19 mm + canonical reload without editorDivider has 0 mm drift
   const divState = { ...createEditorState(platformPort), ...make19mmWardrobe({ w: 100, n: 1 }) };
-  const cmds = createDesignCommands(() => divState, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const cmds = createDesignCommands(() => divState, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   cmds.addShelfBoard();
   assert.equal(divState.dividers.length, 1);
   const beforeRect = dividerBoardRect(divState, divState.dividers[0]!);

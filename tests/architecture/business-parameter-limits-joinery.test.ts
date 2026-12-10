@@ -74,7 +74,7 @@ test('joinery · the reveal keeps to 2–4 mm: 5 is refused, 3 taken', () => {
   const wardrobe = createSceneCommands(() => scene, { catalog }).addCabinet()!;
   wardrobe.state.doors = 'hinged';
   const said: string[] = [];
-  const design = createDesignCommands(() => wardrobe.state, { report: message => { said.push(message); } }, { items: catalog, limits: catalog.limits });
+  const design = createDesignCommands(() => wardrobe.state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.equal(design.setFrontReveal(5), false);
   assert.match(said.at(-1)!, /^Choose 2–4 mm here: anything else cannot be built\.$/);
   assert.equal(design.setFrontReveal(3), true);

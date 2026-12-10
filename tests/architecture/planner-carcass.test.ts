@@ -51,7 +51,7 @@ function firstProposal(make: () => Blank): { design: Blank; count: number } | un
   const proposals = generateDesignedLayouts(config(make()));
   if (!proposals.length) return undefined;
   const design = make();
-  createDesignCommands(() => design, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(proposals[0] as never);
+  createDesignCommands(() => design, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(proposals[0] as never);
   return { design, count: proposals.length };
 }
 

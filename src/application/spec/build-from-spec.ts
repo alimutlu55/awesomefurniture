@@ -165,7 +165,7 @@ export function buildFromSpec(
     }
     // Doors and handles with the editor's own commands, then the fronts' settings. A handle, finish, style, overlay,
     // hinge or decor the business knows but does not offer is refused at its path (B68), as the commands refuse it.
-    const design = createDesignCommands(() => cabinet.state, {}, { items: offer.known, limits: offer.limits });
+    const design = createDesignCommands(() => cabinet.state, {}, { ...fittings, items: offer.known, limits: offer.limits });
     const wrongFronts = w.fronts ? frontsProblems(w.fronts, cabinet.state.n, offer.known) : [];
     const unoffered = [
       ...(w.handle?.kind ? [{ at: '.handle.kind', collection: 'handles' as const, id: w.handle.kind }] : []),

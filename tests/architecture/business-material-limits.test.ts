@@ -52,7 +52,7 @@ const DRAWERS = 'Bench and Board: Drawer box thickness is 19–22 mm here.';
 const BACKS = 'Bench and Board: Back thickness is 6–8 mm here.';
 
 const commands = (state: EditorState, said: string[]) =>
-  createDesignCommands(() => state, { report: message => { said.push(message); } }, { items: catalog, limits: catalog.limits });
+  createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
 /** A new wardrobe under the studio (stamped: its fronts are cut from the 18 mm oak), with hinged doors. */
 const wardrobe = () => ({ ...createEditorState(installedPort()), doors: 'hinged' }) as EditorState;
 /** A wardrobe saved before the business limited its drawer boxes: no saved construction, two drawers, 18 mm boxes. */

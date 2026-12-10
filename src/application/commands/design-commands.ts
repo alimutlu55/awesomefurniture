@@ -24,9 +24,10 @@ import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
 import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 /** What a business offers that the commands read (B23, B68). */
 export interface DesignCommandOptions {
-    /** The fitting kinds Auto design may place, and a fitting may be added as (`FurnitureOffer.fittingLimit`). Absent:
-     * every fitting. */
-    readonly fittings?: readonly FittingKind[] | undefined;
+    /** The fitting kinds Auto design may place, and a fitting may be added as (`FurnitureOffer.fittingLimit`): always
+     * given (B78). A business that offers every fitting passes `undefined` through its offer's `fittingLimit`, never by
+     * leaving the key out. */
+    readonly fittings: readonly FittingKind[] | undefined;
     /** The items of the catalog the commands work for: every command that sets an item id (a decor, front style,
      * overlay, handle, handle or accessory finish) keeps to `offeredItem` over them. Required: never "absent: all". */
     readonly items: ItemOffer;

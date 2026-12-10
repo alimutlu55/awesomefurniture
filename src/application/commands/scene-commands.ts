@@ -44,21 +44,21 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(catalog);
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)
         throw new Error('Active wardrobe is missing.'); return cabinet; };
+    const offer = furnitureOffer(catalog), fittings = offer.fittingLimit;
     const collision = createCabinetGeometry(() => getScene().wardrobes, () => studioObstacles(getScene().studio));
-    const geometry = createWardrobeGeometry(() => active().state);
-    const design = createDesignCommands(() => active().state, { report }, { items: catalog, limits: catalog.limits });
+    const geometry = createWardrobeGeometry(() => active().state, undefined, { fittings });
+    const design = createDesignCommands(() => active().state, { report }, { fittings, items: catalog, limits: catalog.limits });
     const studio = createStudioCommands(getScene, { checkpoint, discardCheckpoint, report });
-    const ceilings = createCeilingCommands(getScene, report, { items: catalog, limits: catalog.limits });
+    const ceilings = createCeilingCommands(getScene, report, { fittings, items: catalog, limits: catalog.limits });
     /** A cabinet with nothing to stand beside goes where a new wardrobe would: beside the others, or against a free
      * wall (the wall in view, from the point in view, when `placement` names them). */
     const placeAlone = (cabinet: EditorCabinet, placement: CreationSize = {}) => {
         const scene = getScene(), bounds = collision.sceneBounds();
         if (scene.wardrobes.length) cabinet.x = Math.round((bounds.x + bounds.w / 2 + collision.cabinetBounds(cabinet).hw + 15) * 10) / 10;
         const placed = placeCreatedCabinet(scene, cabinet, false, undefined, placement);
-        if (placed) createDesignCommands(() => placed.state, { report }, { items: catalog, limits: catalog.limits }).fitToShape();
+        if (placed) createDesignCommands(() => placed.state, { report }, { fittings, items: catalog, limits: catalog.limits }).fitToShape();
         return placed;
     };
-    const offer = furnitureOffer(catalog);
     /** A platform preset, else a card of a business's own unit type it offers (B73); an own one it does not offer is none. */
     const presetOf = (key: string) => kitchenPreset(key) ?? offer.kitchenPresets.find(entry => entry.id === key)?.item;
     const kitchen = createKitchenCommands(getScene, { checkpoint, report, placeAlone, presetOf, catalog });
@@ -94,7 +94,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
     };
     const pieces = createPieceCommands(getScene, { checkpoint, report, track, cabinet: {
         active, initialDesign, collision, ceilings, geometry, design, blockedMessage, growFrontShape: growCabinetFront, discardCheckpoint,
-        duplicateKitchenUnit: kitchen.duplicateKitchenUnit, items: catalog, limits: catalog.limits,
+        duplicateKitchenUnit: kitchen.duplicateKitchenUnit, fittings, items: catalog, limits: catalog.limits,
     }, addKitchenUnit });
     const align = createAlignCommands(getScene, collision);
     const late = { resize: (_width: number) => false };
@@ -121,7 +121,7 @@ export function createSceneCommands(getScene: () => EditorScene, { catalog, init
         ...align,
         ...fill,
         ...createReachCommands(getScene, { checkpoint, report }),
-        ...createPaintCommands(getScene, { checkpoint, discardCheckpoint, report, items: catalog, limits: catalog.limits }),
+        ...createPaintCommands(getScene, { checkpoint, discardCheckpoint, report, fittings, items: catalog, limits: catalog.limits }),
         /** Room edits reshape the wardrobes under any ceiling they move. */
         placeStudio(id: Parameters<typeof studio.placeStudio>[0]) {
             const ok = studio.placeStudio(id);

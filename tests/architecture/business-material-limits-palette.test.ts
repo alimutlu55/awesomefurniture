@@ -38,7 +38,7 @@ const palette = (limits: ParameterLimits) => {
   assert.ok(state.construction?.stockBacked?.includes('front'), 'the fronts are cut from the 22 mm oak');
   assert.equal(state.frontThickness, 2.2);
   const before = JSON.stringify(state);
-  const taken = createDesignCommands(() => state, { report: message => { said.push(message); } }, { items: catalog, limits })
+  const taken = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits })
     .applyDesignerPalette('warm-japandi');
   return { state, said, taken, before };
 };

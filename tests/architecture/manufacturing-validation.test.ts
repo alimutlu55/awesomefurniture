@@ -60,7 +60,7 @@ test('a piece taller than its room, or with no real size, blocks the export', ()
 
 test('assembly: fittings that overlap or bays that do not add up to the width block the export', () => {
   const state = createEditorState(platform);
-  createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  createDesignCommands(() => state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   state.secs[0] = [{ k: 'drawer', h: 40, y: 0 }, { k: 'drawer', h: 40, y: 20 }] as typeof state.secs[0];
   const overlap = critical(validateForManufacture({ pieces: [wardrobe(1, 0, state)] }));
   assert.ok(overlap.some(f => f.id === 'fit:W1:0'), JSON.stringify(overlap));

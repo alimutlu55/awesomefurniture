@@ -10,7 +10,7 @@ import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 function wardrobeWithSpace(above: number) {
   const design: any = { w: 120, h: 230, d: 60, n: 1, wt: [100, 100, 100, 100, 100, 100], secs: [[], [], [], [], [], []], dividers: [], sel: 0, item: -1, fin: 'Oak', doors: 'none',
     profile: { longDrop: 160, reach: 185, allowLift: false, needs: {}, upper: 'auto', drawers: 'auto', density: 'comfort', growth: 15, accessible: false } };
-  const events: string[] = [], commands: any = createDesignCommands(() => design, { report: (m: string) => events.push(m) } as any, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const events: string[] = [], commands: any = createDesignCommands(() => design, { report: (m: string) => events.push(m) } as any, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   commands.addShelfBoard();
   design.dividers[0].y = 218.4 - above - .9;
   const space = createWardrobeGeometry(() => design).sectionSpaces(0).at(-1)!;

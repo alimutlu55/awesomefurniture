@@ -36,7 +36,7 @@ export function placeCreatedCabinet(scene: EditorScene, original: EditorCabinet,
   const obstacles = studioObstacles(studio);
   const wallsOnly = createCabinetGeometry(() => [], () => obstacles);
   // follow(…, false) never refits, so no command here sets an item id or a setting.
-  const ceilings = createCeilingCommands(() => scene, () => {}, { items: NOTHING_OFFERED, limits: NOTHING_ALLOWED });
+  const ceilings = createCeilingCommands(() => scene, () => {}, { fittings: [], items: NOTHING_OFFERED, limits: NOTHING_ALLOWED });
   function prepare(pose: Pose, w: number, d: number): EditorCabinet | null {
     if (w < minW || w > maxW || d < minD || d > maxD) return null;
     const footprint = { ...original, x: pose.x, z: pose.z, angle: pose.angle, state: { ...original.state, w, d } };

@@ -92,7 +92,7 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
   assert.deepEqual(ids(html, 'data-leaf-decor-id').sort(), [FRONT, NOT_OFFERED].sort());
   assert.deepEqual(chosen(html, 'data-leaf-decor-id'), [NOT_OFFERED]);
   // Setting it again is refused; clearing it is not.
-  const said: string[] = [], commands = createDesignCommands(() => state, { report: m => { said.push(m); } }, { items: catalog, limits: catalog.limits });
+  const said: string[] = [], commands = createDesignCommands(() => state, { report: m => { said.push(m); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.equal(commands.setLeafDecor('0.0.1', NOT_OFFERED), false);
   assert.match(said.at(-1) ?? '', / is not offered here\.$/);
   assert.ok(commands.setLeafDecor('0.0.0', null));

@@ -220,7 +220,7 @@ test('door and handle side · wardrobe doorHang and kitchen item hinge control 2
   const THREE = await import('three');
   const wardrobe = createEditorState(platformPort);
   wardrobe.w = 60; wardrobe.n = 1; wardrobe.doors = 'hinged';
-  const wCmd = createDesignCommands(() => wardrobe, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const wCmd = createDesignCommands(() => wardrobe, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.equal(piecefronts(wardrobe).fronts[0]!.hinge, 'left', 'single wardrobe door defaults to left hinge');
   wCmd.setDoorHang('right');
   assert.equal(wardrobe.doorHang, 'right');
@@ -237,7 +237,7 @@ test('door and handle side · wardrobe doorHang and kitchen item hinge control 2
 
   // Kitchen cabinet and item-level hinge override:
   const base = { ...createKitchenDesign('base'), sel: 0, item: 0, divider: -1, space: null, open: false };
-  const kCmd = createDesignCommands(() => base, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const kCmd = createDesignCommands(() => base, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.equal(piecefronts(base).fronts[0]!.hinge, 'left', 'a 60 cm base door hinges on the left by default');
   kCmd.setDoorHang('right');
   assert.equal(piecefronts(base).fronts[0]!.hinge, 'right', 'cabinet doorHang sets the default hinge side');

@@ -69,7 +69,7 @@ const PALETTE_BACKING = 'egger-f416-st10-backing-6';
 const drawers = { w: 160, h: 220, n: 2, secs: [[{ k: 'drawer', h: 20 }, { k: 'drawer', h: 20 }], [{ k: 'shelf', h: 40 }], [], [], [], []] };
 const commands = (state: EditorState) => {
   const items = catalogPort(activeCatalog());
-  return createDesignCommands(() => state, { report: message => assert.fail(message) }, { items, limits: items.limits });
+  return createDesignCommands(() => state, { report: message => assert.fail(message) }, { fittings: undefined, items, limits: items.limits });
 };
 const bottoms = (design: EditorState) => makePiece(alone(design), 1)!.boards.filter(b => b.name === 'Box bottom').map(b => b.decorId);
 /** Saved under the first profile, reopened under `profile` (installed), as a later visit opens it. */

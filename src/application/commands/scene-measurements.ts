@@ -1,3 +1,4 @@
+import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from './scene-commands';
 import { createDesignCommands } from './design-commands';
@@ -24,7 +25,7 @@ export type SceneMeasurement =
  * its caller owns preview rollback and the single gesture checkpoint. */
 export function createSceneMeasurements(scene: () => EditorScene, catalog: CatalogPort) {
     const state = () => scene().wardrobes.find(c => c.id === scene().activeWardrobe)!.state;
-    const geometry = createWardrobeGeometry(state), design = createDesignCommands(state, {}, { items: catalog, limits: catalog.limits }), commands = createSceneCommands(scene, { catalog });
+    const geometry = createWardrobeGeometry(state), design = createDesignCommands(state, {}, { fittings: furnitureOffer(catalog).fittingLimit, items: catalog, limits: catalog.limits }), commands = createSceneCommands(scene, { catalog });
     function read(ref: SceneMeasurement): number | null {
         if (ref.kind === 'studio') {
             const room = scene().studio;

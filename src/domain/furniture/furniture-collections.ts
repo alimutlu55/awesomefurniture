@@ -1,3 +1,4 @@
+import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { defineCollection } from '../catalog/collection-registry';
 import { FURNITURE } from './furniture';
 import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
@@ -57,8 +58,13 @@ function checkOwnPreset(preset: PiecePreset): FieldProblem[] {
     return cm === undefined || (cm >= min && cm <= max) ? []
       : [{ path: SIZE_FIELDS[axis][0], message: `must be between ${min} and ${max} for a ${kind.name}` }];
   });
-  return sizes.length ? sizes : presetLayoutProblems(preset);
+  return sizes.length ? sizes : presetLayoutProblems(preset, registryOffersAll);
 }
+
+/** The registry's own check of an own preset, before any business: every fitting is offered, so its layout is held only
+ * to the fittings its base takes (presetLayoutDesign keeps to those). A business's offer is checked by its catalog
+ * (catalog-checks.ts), which passes the business's `offersFitting`. */
+const registryOffersAll: OffersFitting = () => true;
 
 export const PIECE_PRESETS_COLLECTION = defineCollection<PiecePreset, 'piece-presets'>({
   key: 'piece-presets', label: 'Storage pieces',

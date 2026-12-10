@@ -40,7 +40,7 @@ function fixture(width=375,context) {
 }
 
 for(const kind of ['drawer','short','shelf'])test(`mobile: adding ${kind} and closing the catalogue retains the camera pose`,()=>{
- const f=fixture(),commands=createDesignCommands(()=>f.state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }),before=f.camera.camNow();
+ const f=fixture(),commands=createDesignCommands(()=>f.state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }),before=f.camera.camNow();
  commands.addMod(kind);
  assert.ok(f.state.secs.flat().length||f.state.dividers.length,'The fitting was placed');
  f.close();

@@ -32,7 +32,7 @@ const catalog = catalogPort(activeCatalog());
 
 test('material limits · list: fronts 1.8 or 2.5 cm refuse a 22 mm front material and take a 25 mm one', () => {
   const state = { ...createEditorState(installedPort()), doors: 'hinged' } as EditorState, said: string[] = [];
-  const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { items: catalog, limits: catalog.limits });
+  const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('front'));
   assert.equal(commands.setDecor('fronts', 'b:listed:oak-22'), false);
   assert.deepEqual(said, ['Listed Joinery: Front thickness is 1.8 or 2.5 cm here.']);

@@ -293,7 +293,7 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
   const state = { ...createEditorState(installedPort()), ...stamped };
   const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const makeCommands = createMakeCommands(() => scene, { materials: installedPort().offered('materials').map(entry => entry.item), checkpoint: () => {}, limits: catalogPort(activeCatalog()).limits, report: () => {} });
-  const designCommands = createDesignCommands(() => state, {}, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
+  const designCommands = createDesignCommands(() => state, {}, { fittings: undefined, items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   const sceneCommands = createSceneCommands(() => scene, { catalog: installedPort() });
 
   // Generic cabinet finish command (setCabinetFinish) rejects 18 mm-only SKU on 19 mm carcass so shelf never splits families.
@@ -354,7 +354,7 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
 
   // Retired SKU is rejected as a new choice even on a plain piece with no thickness settings.
   const plain = createEditorState(installedPort());
-  const plainCommands = createDesignCommands(() => plain, {}, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
+  const plainCommands = createDesignCommands(() => plain, {}, { fittings: undefined, items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   const prevDecor = plain.materials?.carcassDecorId;
   assert.equal(plainCommands.setOwnDecor('carcass', 'b:board-studio:retired-19'), false);
   assert.equal(plainCommands.setDecor('carcass', 'b:board-studio:retired-19'), false);
@@ -651,7 +651,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // Command path also rejects 16 mm drawer stock.
   const cmdDrawerState = { ...createEditorState(installedPort()), ...coW.design };
   let reported = '';
-  const cmdDrawer = createDesignCommands(() => cmdDrawerState, { report: msg => { reported = msg; } }, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
+  const cmdDrawer = createDesignCommands(() => cmdDrawerState, { report: msg => { reported = msg; } }, { fittings: undefined, items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   assert.equal(cmdDrawer.setOwnDecor('drawers', 'b:board-studio:oak-16'), false);
   assert.match(reported, /outside/i);
   assert.equal(cmdDrawerState.materials?.drawerDecorId, 'b:board-studio:oak-18-co');
@@ -687,7 +687,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   existingWithDrawer.construction = { ...soloBaseConst, stockBacked: ['carcass'] };
   const beforeSolo = structuredClone(existingWithDrawer);
   let soloReport = '';
-  const soloCmd = createDesignCommands(() => existingWithDrawer, { report: msg => { soloReport = msg; } }, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
+  const soloCmd = createDesignCommands(() => existingWithDrawer, { report: msg => { soloReport = msg; } }, { fittings: undefined, items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   assert.equal(soloCmd.setOwnDecor('carcass', 'b:board-studio:solo-19-carcass'), false);
   assert.match(soloReport, /not eligible for drawers/i);
   assert.deepEqual(existingWithDrawer, beforeSolo);
@@ -738,7 +738,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
       linkedDecors: false,
     },
   };
-  const twoSkuCmd = createDesignCommands(() => twoSkuState, {}, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
+  const twoSkuCmd = createDesignCommands(() => twoSkuState, {}, { fittings: undefined, items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   assert.equal(twoSkuCmd.setOwnDecor('carcass', 'b:board-studio:oak-18-alt'), true);
   assert.equal(twoSkuState.materials?.carcassDecorId, 'b:board-studio:oak-18-alt');
   const twoSkuJson = serializeProject(sceneToProject(createProject('two', 'Two'), {
@@ -752,7 +752,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // Known non-retired platform SKU outside the studio's offered list is rejected even on a legacy piece.
   const legacyPiece = createEditorState(installedPort());
   const prevLegacyCarcass = legacyPiece.materials?.carcassDecorId;
-  const legacyCmd = createDesignCommands(() => legacyPiece, {}, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
+  const legacyCmd = createDesignCommands(() => legacyPiece, {}, { fittings: undefined, items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   assert.equal(legacyCmd.setOwnDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(legacyCmd.setDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(legacyPiece.materials?.carcassDecorId, prevLegacyCarcass);
@@ -766,7 +766,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
     }, soloRes.catalog).design,
   };
   let convertReport = '';
-  const convertCmd = createDesignCommands(() => noDrawerSolo, { report: msg => { convertReport = msg; } }, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
+  const convertCmd = createDesignCommands(() => noDrawerSolo, { report: msg => { convertReport = msg; } }, { fittings: undefined, items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   assert.equal(convertCmd.editItem(0, 0, { kind: 'drawer' }), false);
   assert.match(convertReport, /not eligible for drawers/i);
   assert.equal(noDrawerSolo.secs[0]![0]!.k, 'shelf');
@@ -781,7 +781,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   };
   assert.equal(coNoDrawer.materials?.carcassDecorId, 'b:board-studio:oak-19-carcass-only');
   assert.equal(coNoDrawer.materials?.drawerDecorId, undefined);
-  const coConvertCmd = createDesignCommands(() => coNoDrawer, {}, { items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
+  const coConvertCmd = createDesignCommands(() => coNoDrawer, {}, { fittings: undefined, items: catalogPort(activeCatalog()), limits: catalogPort(activeCatalog()).limits });
   assert.equal(coConvertCmd.editItem(0, 0, { kind: 'drawer' }), true);
   assert.equal(coNoDrawer.secs[0]![0]!.k, 'drawer');
   assert.equal(coNoDrawer.materials?.drawerDecorId, 'b:board-studio:oak-18-co');

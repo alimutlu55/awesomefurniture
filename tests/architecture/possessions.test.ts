@@ -147,7 +147,7 @@ for (const p of SHELF_POSSESSIONS) {
     assert.equal(entry.fit, true);
     assert.equal(entry.why, p.menu.why);
     const messages: string[] = [];
-    const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+    const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
     commands.addPossessionShelf(p.key);
     const added = state.secs[0]!.at(-1)!;
     assert.equal(added.purpose, p.key);

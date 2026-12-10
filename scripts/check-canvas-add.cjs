@@ -17,7 +17,7 @@ const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
   const page=await browser.newPage({viewport:{width,height:812},hasTouch:true,isMobile:width===375,reducedMotion:'reduce'}),errors=[];
   page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://*.supabase.co/**',r=>r.fulfill({status:400,body:'{}'}));
-  const state={...createEditorState(platform),w:315.6,h:167,d:80};createDesignCommands(()=>state).addSpaceDivider();state.divider=-1;state.space=null;
+  const state={...createEditorState(platform),w:315.6,h:167,d:80};createDesignCommands(()=>state, {}, { fittings: undefined, items: platform, limits: platform.limits }).addSpaceDivider();state.divider=-1;state.space=null;
   const scene={wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
   const project=sceneToProject(createProject('canvas-add','Canvas Add'),scene);
   const packed=deflateRawSync(serializeProject(project, platformKnownItems())).toString('base64url');

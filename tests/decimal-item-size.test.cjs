@@ -15,7 +15,7 @@ function fixture(){
   secs:[[{k:'cupboard',h:38}]],dividers:[]};
  const model={activeCabinet:()=>({state}),snapshot:()=>JSON.stringify(state),restore:s=>{state=JSON.parse(s);}};
  const geometry=createWardrobeGeometry(()=>state);
- const commands=createDesignCommands(()=>state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+ const commands=createDesignCommands(()=>state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
  const history=createSceneHistory(model.snapshot,model.restore);
  const resize=createItemResize({model,geometry,commands,history,shellState:{G:{}},inspector:{itemUI(){},histUI(){}}});
  return {model,geometry,commands,history,resize,item:()=>state.secs[0][0]};

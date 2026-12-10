@@ -17,8 +17,6 @@ import { PIECE_PRESETS, type PiecePreset } from './piece-presets';
  * layout the checks let through always applies. Applied once, when a piece is created (D3).
  */
 
-const everyFitting: OffersFitting = () => true;
-
 /** Where a layout is wrong: the place a sketch rule names (`layout.a.b`; the frame at `layout`). */
 const layoutPath = (path: SketchPath | 'frame') => path === 'frame' ? 'layout' : ['layout', ...path].join('.');
 
@@ -30,7 +28,7 @@ export const presetLayoutSketch = (layout: SketchNode, size: { readonly w: numbe
 
 /** The layout built on `base` (a new piece of the preset, at its size), with what is wrong with it: each problem at
  * the space it is in. A fitting is taken when the preset takes it and `offersFitting` (the business's offer) offers it. */
-export function presetLayoutDesign(preset: PiecePreset, layout: SketchNode, base: EditorDesign, offersFitting: OffersFitting = everyFitting): { design: EditorDesign; problems: FieldProblem[] } {
+export function presetLayoutDesign(preset: PiecePreset, layout: SketchNode, base: EditorDesign, offersFitting: OffersFitting): { design: EditorDesign; problems: FieldProblem[] } {
   const takes = (kind: string) => preset.fittings.some(k => k === kind) && offersFitting(kind);
   const refusal = (kind: string) => preset.fittings.some(k => k === kind)
     ? `${fitting(kind)?.name ?? kind} is not offered here` : `${fitting(kind)?.name ?? kind} is not a fitting a ${baseName(preset)} takes`;
@@ -47,7 +45,7 @@ export function presetLayoutDesign(preset: PiecePreset, layout: SketchNode, base
 /** What is wrong with an own preset's layout on `base`, a new piece of it: by default its base preset's design at the own
  * starting size (what the preset alone shows); the catalog checks give the piece as the business stamps it. None without
  * a layout. */
-export function presetLayoutProblems(preset: PiecePreset, offersFitting: OffersFitting = everyFitting, base: EditorDesign = presetDesign(preset)): FieldProblem[] {
+export function presetLayoutProblems(preset: PiecePreset, offersFitting: OffersFitting, base: EditorDesign = presetDesign(preset)): FieldProblem[] {
   return preset.layout ? presetLayoutDesign(preset, preset.layout, base, offersFitting).problems : [];
 }
 

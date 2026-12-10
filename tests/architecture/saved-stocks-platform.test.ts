@@ -24,7 +24,7 @@ import { alone } from './rule-fixtures';
  */
 const items = catalogPort(platformCatalog());
 const offered = items.offered('materials').map(entry => entry.item);
-const commands = (state: EditorState) => createDesignCommands(() => state, {}, { items, limits: items.limits });
+const commands = (state: EditorState) => createDesignCommands(() => state, {}, { fittings: undefined, items, limits: items.limits });
 /** Every board's decor: Make's parts (drawer boxes included) and the drawings' boards. */
 const ids = (design: EditorDesign) => [
   ...(makePiece(alone(design), 1)?.boards ?? []).map(b => `${b.name}:${b.decorId}`),

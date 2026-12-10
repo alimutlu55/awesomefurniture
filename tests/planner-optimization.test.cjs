@@ -53,7 +53,7 @@ test('shoe-heavy inventory fits completely without filler and still applies vali
  const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
  const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
  const state=createEditorState(platform);Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,...cfg};
- createDesignCommands(()=>state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(p);
+ createDesignCommands(()=>state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(p);
  const geometry=createWardrobeGeometry(()=>state);
  for(let i=0;i<state.n;i++)assert.ok(geometry.sectionLayoutValid(i));
 });

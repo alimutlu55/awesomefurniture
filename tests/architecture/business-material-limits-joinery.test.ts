@@ -27,7 +27,7 @@ const catalog = catalogPort(activeCatalog());
 
 const chooseCarcass = (id: string) => {
   const state = createEditorState(installedPort()), said: string[] = [];
-  const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { items: catalog, limits: catalog.limits });
+  const commands = createDesignCommands(() => state, { report: message => { said.push(message); } }, { fittings: undefined, items: catalog, limits: catalog.limits });
   assert.ok(state.construction?.stockBacked?.includes('carcass'), 'joinery stamps a stock-backed carcass');
   const before = wardrobePanelThickness(state);
   const taken = commands.setDecor('carcass', id);

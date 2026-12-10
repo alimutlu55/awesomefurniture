@@ -34,6 +34,8 @@ interface CabinetCommandOptions {
   duplicateKitchenUnit(id?: number): EditorCabinet | null;
   /** What the studio offers: a piece's finish and every design command keep to it (B68). */
   items: ItemOffer;
+  /** The fittings the studio offers (`FurnitureOffer.fittingLimit`, B23): the design commands keep to them (B78). */
+  fittings: readonly import('../../domain/wardrobe/fittings').FittingKind[] | undefined;
   /** What the studio allows each setting to be: every design command keeps to it (B69). */
   limits: ParameterLimits;
 }
@@ -41,7 +43,7 @@ interface CabinetCommandOptions {
 /** Cabinet construction and installation adapters for the shared piece commands. */
 export function createCabinetPieceCommands(getScene: () => EditorScene, options: CabinetCommandOptions) {
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
-    checkpoint, discardCheckpoint, report, items, limits } = options;
+    checkpoint, discardCheckpoint, report, items, limits, fittings } = options;
   const room = () => roomOf(getScene().studio, getScene().wardrobes);
 
   function commitPose(cabinet: EditorCabinet, pose: Pose) {
@@ -99,7 +101,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(cabinet.state)));
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
-        createDesignCommands(() => cabinet.state, { report }, { items, limits }).fitToShape(); if (!copy && size.preset) namePiece(cabinet, size.preset);
+        createDesignCommands(() => cabinet.state, { report }, { fittings, items, limits }).fitToShape(); if (!copy && size.preset) namePiece(cabinet, size.preset);
         checkpoint();
         applyMaxReach(cabinet.state, scene.maxReach);
         scene.wardrobes.push(cabinet);
@@ -175,7 +177,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
     setCabinetSize(key: string, value: number, recordHistory = true, cabinet = active()) {
         const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
         const geometry = selected ? options.geometry : createWardrobeGeometry(() => state);
-        const design = selected ? options.design : createDesignCommands(() => state, { report }, { items, limits });
+        const design = selected ? options.design : createDesignCommands(() => state, { report }, { fittings, items, limits });
         const piece = pieceOf(cabinet), axis = key === 'w' ? 'width' : key === 'd' ? 'depth' : key === 'h' ? 'height' : null;
         const range = axis && piece.limits()[axis];
         if (!axis || !range || !Number.isFinite(value)) {

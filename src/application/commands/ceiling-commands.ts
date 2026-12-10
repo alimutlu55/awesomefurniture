@@ -36,7 +36,7 @@ export function risesAbove(top: Top, ceiling: Top, w: number) {
  * takes its shape (studio-fit.ts), and one leaving it stands regular again at its tallest point. A shape
  * someone chose themselves stays as long as it keeps under the ceiling. */
 export function createCeilingCommands(getScene: () => EditorScene, report: (message: string) => void,
-  { items, limits }: { readonly items: ItemOffer; readonly limits: ParameterLimits }) {
+  { items, limits, fittings }: { readonly items: ItemOffer; readonly limits: ParameterLimits; readonly fittings: readonly import('../../domain/wardrobe/fittings').FittingKind[] | undefined }) {
   const current = (c: EditorCabinet): WardrobeShape => c.state.shape ? resolveShape(c.state) : regularShape(c.state.w, c.state.h);
 
   /** Brings one wardrobe in line with the ceiling over it. `refit` false is a live preview: fittings are
@@ -55,7 +55,7 @@ export function createCeilingCommands(getScene: () => EditorScene, report: (mess
       state.proposal = null;
     }
     // A commit after live previews refits what the previews reshaped (a no-op when everything fits).
-    if (refit && (changed || state.shape?.template === 'room')) createDesignCommands(() => cabinet.state, { report }, { items, limits }).fitToShape();
+    if (refit && (changed || state.shape?.template === 'room')) createDesignCommands(() => cabinet.state, { report }, { fittings, items, limits }).fitToShape();
     return null;
   }
   /** Every wardrobe in the room, after the room or its ceilings changed. */

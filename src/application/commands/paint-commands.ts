@@ -14,6 +14,8 @@ interface PaintOptions {
   checkpoint(): void; discardCheckpoint(): void; report(message: string): void;
   /** What the studio offers: each piece's appearance commands keep to it (B68). */
   items: ItemOffer;
+  /** The fittings the studio offers (`FurnitureOffer.fittingLimit`, B23): each piece's design commands keep to them (B78). */
+  fittings: readonly import('../../domain/wardrobe/fittings').FittingKind[] | undefined;
   /** What the studio allows each setting to be: every piece's design commands keep to it (B69). */
   limits: ParameterLimits;
 }
@@ -47,7 +49,7 @@ function put(piece: PieceCommands, change: PaintChange) {
  * so it keeps its own rules: a wardrobe has no worktop, a decor a piece cannot take (glass for a carcass) leaves that
  * piece as it was. Returns how many pieces changed.
  */
-export function createPaintCommands(getScene: () => EditorScene, { checkpoint, discardCheckpoint, report, items, limits }: PaintOptions) {
+export function createPaintCommands(getScene: () => EditorScene, { checkpoint, discardCheckpoint, report, items, limits, fittings }: PaintOptions) {
   /** Whether the studio does not offer `id` (offeredItem), said once for all the pieces rather than by each. */
   const refuses = (collection: CollectionKey, id: string) => {
     const offer = offeredItem(items, collection, id);
@@ -80,7 +82,7 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     const before = pieces.map(look);
     checkpoint();
     for (const cabinet of pieces) {
-      try { paint(createDesignCommands(() => cabinet.state, {}, { items, limits })); } catch { /* This piece cannot take this decor: it stays as it was. */ }
+      try { paint(createDesignCommands(() => cabinet.state, {}, { fittings, items, limits })); } catch { /* This piece cannot take this decor: it stays as it was. */ }
     }
     const changed = pieces.filter((p, i) => look(p) !== before[i]).length;
     if (!changed) discardCheckpoint();

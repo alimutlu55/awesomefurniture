@@ -35,7 +35,7 @@ function fixtures(): EditorState[] {
     const state = createEditorState(platformPort), start = createFromTemplate(t.id, { w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
     const best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
-    if (best) createDesignCommands(() => state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(best as never);
+    if (best) createDesignCommands(() => state, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(best as never);
     return state;
   });
   const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(platformPort), createKitchenDesign(p.unit as never, p.key)) as EditorState);

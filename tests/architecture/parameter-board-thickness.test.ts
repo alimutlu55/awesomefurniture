@@ -387,7 +387,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
     ...createEditorState(platform),
     ...parameter('carcassThickness').assign!(createInitialDesign(), 25)!,
   };
-  const legacyCommands = createDesignCommands(() => legacy25, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const legacyCommands = createDesignCommands(() => legacy25, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.equal(legacyCommands.setOwnDecor('carcass', 'egger-w1100-st9'), true);
   assert.equal(legacy25.materials?.carcassDecorId, 'egger-w1100-st9');
   assert.equal(legacy25.construction?.panelThicknessMm, 25);
@@ -399,7 +399,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
   };
   const before = structuredClone(stockBacked19);
   const reports: string[] = [];
-  const commands = createDesignCommands(() => stockBacked19, { report: msg => reports.push(msg) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => stockBacked19, { report: msg => reports.push(msg) }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.equal(commands.setOwnDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.setDecor('carcass', 'egger-w1100-st9'), false);
   assert.equal(commands.applyDesignerPalette('warm-japandi'), false);
@@ -418,7 +418,7 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
       frontProfile: 'micro_shaker', integratedLed: true, linkedDecors: true,
     },
   };
-  const paletteCommands = createDesignCommands(() => stockBacked18, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const paletteCommands = createDesignCommands(() => stockBacked18, {}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   assert.equal(paletteCommands.applyDesignerPalette('warm-japandi'), true);
   assert.equal(stockBacked18.materials?.carcassDecorId, 'egger-f416-st10');
   assert.equal(stockBacked18.materials?.frontDecorId, 'egger-h3157-st12');

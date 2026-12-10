@@ -4,7 +4,7 @@ const {createDesignCommands}=require('../../src/application/commands/design-comm
 const {createEditorGestures}=require('../../src/presentation/editor/editor-gestures.js');
 const { defaultCatalogPort } = require('../../src/domain/catalog/catalog-port.ts');
 function designFixture(c){
- Object.assign(c,createWardrobeGeometry(()=>c.S),createDesignCommands(()=>c.S,{changed:()=>c.update?.(),report:()=>{},selectionChanged:v=>Object.assign(c,v)}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }));
+ Object.assign(c,createWardrobeGeometry(()=>c.S),createDesignCommands(()=>c.S,{changed:()=>c.update?.(),report:()=>{},selectionChanged:v=>Object.assign(c,v)}, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits }));
  return c;
 }
 function dependencies(c){return {

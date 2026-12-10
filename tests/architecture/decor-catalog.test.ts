@@ -60,7 +60,7 @@ test('catalog contains verified distinct brands/structures with explicit stock a
 
 test('commands update linked or contrasting IDs atomically, refresh immediately and preserve selections in validated persistence', () => {
   const model = createEditorModel(platform); let changed = 0, checkpoints = 0;
-  const commands = createDesignCommands(() => model.activeCabinet().state, { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
+  const commands = createDesignCommands(() => model.activeCabinet().state, { changed: () => { changed++; }, checkpoint: () => { checkpoints++; } }, { fittings: undefined, items: defaultCatalogPort(), limits: defaultCatalogPort().limits });
   commands.setDecor('carcass', 'egger-h3170-st12');
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-h3170-st12');
   commands.setLinkedDecors(false);
