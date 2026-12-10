@@ -1,6 +1,7 @@
 import { DEFAULT_BOARD_MM, validBoardMillimetres } from './board-stock';
 import { HEIGHT_SET_KINDS, fittingHeightPlatformMm, type FittingKind } from '../wardrobe/fittings';
 import { VENT_GRILLE_ENTRY } from '../hardware/kitchen-hardware';
+import { onStep } from '../construction/step-grid';
 
 /**
  * How a piece is put together, chosen per piece in Make and saved with the design. Outside size stays fixed;
@@ -129,7 +130,7 @@ export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {
   const { min, max, step } = MM_RANGES[field];
-  return typeof mm === 'number' && Number.isInteger(mm) && mm >= min && mm <= max && (mm - min) % step === 0;
+  return typeof mm === 'number' && Number.isFinite(mm) && mm >= min && mm <= max && onStep(mm, min, step);
 };
 
 /** A saved height on its kind's platform: whole millimetres, on the step, inside the entry's heights. */

@@ -1,5 +1,8 @@
 import { rangeForParameter, type LimitedParameterRange } from './parameter-limits';
 import type { Parameter, ParameterDesign, ParameterUnit } from './parameter-registry';
+import { onStep } from './step-grid';
+
+export { onStep };
 
 /** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
 export type FieldUnit = ParameterUnit | 'deg' | 'kg';
@@ -89,7 +92,7 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
       if (typeof value !== 'number' || !Number.isFinite(value)) return problem('must be a number');
       if (value < descriptor.min || value > descriptor.max) return problem(`must be between ${descriptor.min} and ${descriptor.max}`);
       // On the step's grid from the minimum, with room for the rounding of 0.1 cm steps.
-      return Math.abs((value - descriptor.min) / descriptor.step - Math.round((value - descriptor.min) / descriptor.step)) > 1e-6
+      return !onStep(value, descriptor.min, descriptor.step)
         ? problem(`must be a multiple of ${descriptor.step} from ${descriptor.min}`) : [];
     case 'text':
       if (typeof value !== 'string') return problem('must be text');
