@@ -1,18 +1,13 @@
-import { CORNER_MECHANISM_ENTRY, HINGE_ENTRY } from '../hardware/hardware-registry';
+import { CORNER_MECHANISM_ENTRY } from '../hardware/hardware-registry';
 import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { autoLeafCount } from '../wardrobe/door-layout';
-import type { DesignFronts, FrontRevealMm } from '../wardrobe/front-styles';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
-/** Kitchen fronts read the front registries (front-styles.ts, hinges.ts, handles.ts) as wardrobes do. Their reveal, the
- * gap between fronts, is 3 mm unless the cabinet's fronts set another. */
-export const KITCHEN_REVEAL_MM = (HINGE_ENTRY.rules.clearanceMm.reveal ?? 3) as FrontRevealMm;
-/** The gap between the fronts of two units standing side by side, by default. Centimetres. */
-export const FRONT_GAP = KITCHEN_REVEAL_MM / 10;
-/** A kitchen cabinet's front gap: its fronts' reveal, else KITCHEN_REVEAL_MM. Centimetres. */
-export const kitchenReveal = (design: { readonly fronts?: DesignFronts | undefined }) => (design.fronts?.reveal ?? KITCHEN_REVEAL_MM) / 10;
+/* Kitchen fronts read the front registries (front-styles.ts, hinges.ts, handles.ts) as wardrobes do. Their reveal, the
+ * gap between fronts, is the piece's own: front-values.ts frontRevealOf (the hinge entry's 3 mm unless the fronts set
+ * another). */
 /** A fridge on its own has matching fronts up to the housing's top. Its appliance height stays independent.
  * Extra storage, a divider or a deliberately offset/narrow appliance defines a separate front opening. */
 export function fullHeightFridgeHousing(design: EditorDesign): boolean {

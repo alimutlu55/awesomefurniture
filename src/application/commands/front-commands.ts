@@ -2,8 +2,10 @@ import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { addDoor, joinDoors, removeDoor, separateDoor, type DoorShapeResult } from '../../domain/wardrobe/door-shaping';
 import type { DoorSide } from '../../domain/wardrobe/door-groups';
 import { doorOver, layDoors, type DoorLayoutId } from '../../domain/wardrobe/door-plans';
-import { frontStyle, isFrontReveal, leafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
-    type FrontOverlay, type FrontRevealMm, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
+import { parameter, parameterRange } from '../../domain/construction/parameters';
+import { frontStyle, leafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
+    type FrontOverlay, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
+import { isFrontRevealIn } from '../../domain/wardrobe/front-values';
 import type { EditorState } from '../projects/editor-scene';
 
 type Ports = {
@@ -84,9 +86,10 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     function setFrontOverlay(overlay: FrontOverlay) {
         return editFronts(design => withFrontOverlay(design, overlay));
     }
-    /** The gap round each door, one of the offered reveals. */
-    function setFrontReveal(reveal: FrontRevealMm) {
-        return isFrontReveal(reveal) && editFronts(design => withFrontSettings(design, { reveal }));
+    /** The gap round each door, one of the reveals the frontReveal parameter offers this piece (mm). */
+    function setFrontReveal(reveal: number) {
+        const range = { ...parameterRange(getDesign(), 'frontReveal'), step: parameter('frontReveal').platform.step };
+        return isFrontRevealIn(reveal, range) && editFronts(design => withFrontSettings(design, { reveal }));
     }
     /** Sets or clears (null) one door leaf's own style (Slab, Shaker, Profiled edge, Handle rail). */
     function setLeafStyle(key: string, style: FrontStyle | null) {

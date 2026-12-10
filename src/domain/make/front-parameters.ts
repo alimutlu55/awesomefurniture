@@ -5,7 +5,6 @@ import { installationKind, isFixture } from '../kitchen/kitchen-units';
 import {
   FRONT_REVEAL_MM, frontRevealFallbackMm, innerFrontFitMm, savedFrontRevealMm, type InnerFrontFit,
 } from '../wardrobe/front-values';
-import type { FrontRevealMm } from '../wardrobe/front-styles';
 import { hasCarcass } from './board-values';
 import { FRONT_CONSTRUCTION_MM, type Construction, constructionOf } from './make-construction';
 
@@ -40,7 +39,7 @@ export const FRONT_REVEAL = defineParameter({
   group: 'boards', label: 'Front reveal', field: false,
   saved: design => hasFronts(design) ? savedFrontRevealMm(design) : undefined,
   fallback: frontRevealFallbackMm,
-  assign: (design, reveal) => hasFronts(design) ? { ...structuredClone(design), fronts: { ...design.fronts, reveal: reveal as FrontRevealMm } } : null,
+  assign: (design, reveal) => hasFronts(design) ? { ...structuredClone(design), fronts: { ...design.fronts, reveal } } : null,
   appliesTo: hasFronts,
 });
 

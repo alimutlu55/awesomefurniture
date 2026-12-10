@@ -1,4 +1,5 @@
-import { FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, frontStyle, resolveFronts, type FrontOverlay, type FrontRevealMm, type FrontStyle } from '../../domain/wardrobe/front-styles';
+import { FRONT_OVERLAYS, FRONT_STYLES, frontStyle, resolveFronts, type FrontOverlay, type FrontStyle } from '../../domain/wardrobe/front-styles';
+import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -30,10 +31,10 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands) {
     + `<div class="door-grid door-styles" role="group" aria-label="Door style">${FRONT_STYLES.map(s => `<button type="button" data-front-style="${s.key}">`
       + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${ART[s.key]}</svg></span><span>${s.name}</span></button>`).join('')}</div>`
     + '<p class="door-style-note" hidden></p>'
-    + seg('Gap', 'front-reveal', FRONT_REVEALS_MM.map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each door' })))
+    + seg('Gap', 'front-reveal', frontRevealSteps().map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each door' })))
     + seg('Overlay', 'front-overlay', FRONT_OVERLAYS.map(o => ({ value: o.key, text: o.key === 'full' ? 'Full' : o.key === 'half' ? 'Half' : 'Inset', title: o.name })));
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle as FrontStyle);
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-reveal]')) b.onclick = () => commands.setFrontReveal(Number(b.dataset.frontReveal) as FrontRevealMm);
+  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-reveal]')) b.onclick = () => commands.setFrontReveal(Number(b.dataset.frontReveal));
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-overlay]')) b.onclick = () => commands.setFrontOverlay(b.dataset.frontOverlay as FrontOverlay);
   root.appendChild(section);
 }

@@ -2,7 +2,7 @@ import { unitDetailViews } from './unit-detail';
 import { kitchenUnit, installationKind } from '../kitchen/kitchen-units';
 import { kitchenFrontThickness } from '../kitchen/installation-parts';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
-import { DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, plinthOf, plinthSetbackOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
+import { DEFAULT_PLINTH_SETBACK_CM, plinthOf, plinthSetbackOf, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 import { worktopThickness } from '../materials/configured-materials';
 import { type DoorFit, doorFit, doorThickness } from '../wardrobe/door-layout';
 import { frontOverlay, resolveFronts } from '../wardrobe/front-styles';
@@ -10,7 +10,7 @@ import {
   backLipOf, DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, DEFAULT_PARTITION_SETBACK_MM, fittingSetbackOf, isGroovedBack, partitionSetbackFor,
   partitionSetbackOf, wardrobeBackThickness,
 } from '../wardrobe/carcass';
-import { FRONT_GAP } from '../kitchen/kitchen-fronts';
+import { frontRevealOf } from '../wardrobe/front-values';
 import { WORKTOP } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
 import { plinthBoardThickness } from './cutting-list';
@@ -19,26 +19,27 @@ import type { PlacedPiece } from './room-pieces';
 
 /** Centimetres to millimetres, to the half millimetre a detail is drawn to. */
 const h = (cm: number) => Math.round(cm * 20) / 2;
-const DEFAULT_T = DEFAULT_BOARD_MM / 10, GAP = h(FRONT_GAP);
+const DEFAULT_T = DEFAULT_BOARD_MM / 10;
 const cut = (x0: number, y0: number, x1: number, y1: number) => rect(x0, y0, x1, y1, 'cut', 'hatch');
 const dims = (x: number, y: number, dir: 'across' | 'up', values: readonly number[], side: 1 | -1, row = 0): Item =>
   ({ kind: 'dims', origin: { x, y }, dir: dir === 'across' ? { x: 1, y: 0 } : { x: 0, y: 1 }, side, clear: 0, row, stops: [...new Set(values)].sort((a, b) => a - b).map(v => v - (dir === 'across' ? x : y)) });
 
 /** D1, seen from above: two kitchen units side by side at their fronts. Each front reaches over its side panel but half
- * the gap, so the fronts of the two units meet with one gap between them. */
-function frontsAtJoint(frontThickness = DEFAULT_T, boardThickness = DEFAULT_T): Item[] {
-  const T = h(boardThickness), ft = h(frontThickness);
+ * the gap (the units' reveal, cm), so the fronts of the two units meet with one gap between them. */
+function frontsAtJoint(frontThickness: number, boardThickness: number, reveal: number): Item[] {
+  const T = h(boardThickness), ft = h(frontThickness), GAP = h(reveal);
   const reach = 100, depth = 80;
   return [cut(-T, -depth, 0, 0), cut(0, -depth, T, 0), cut(-reach, 0, -GAP / 2, ft), cut(GAP / 2, 0, reach, ft),
     dims(-T, T, 'across', [-T, -GAP / 2, GAP / 2, T], 1), dims(-T, T, 'across', [-T, 0, T], 1, 1), dims(reach, 0, 'up', [0, ft], -1),
     note({ x: -reach / 2, y: -depth / 2 }, 'Side'), note({ x: reach / 2, y: -depth / 2 }, 'Side')];
 }
 
-/** D2, a section at the foot of a kitchen floor unit: the base board on the sides above the plinth, the front over it,
- * and the plinth board set back on its legs. Depth runs left to right to the front. */
-function plinthAndBase(thickness = 1.6, plinthHeight = DEFAULT_PLINTH_CM, frontThickness = DEFAULT_T, boardThickness = DEFAULT_T,
-  plinthSetback = DEFAULT_PLINTH_SETBACK_CM, baseSetback = DEFAULT_PARTITION_SETBACK_MM / 10): Item[] {
-  const T = h(boardThickness), ft = h(frontThickness), bs = h(baseSetback);
+/** D2, a section at the foot of a kitchen floor unit: the base board on the sides above the plinth, the front over it
+ * (half the reveal, cm, above the base), and the plinth board set back on its legs. Depth runs left to right to the
+ * front. */
+function plinthAndBase(thickness: number, plinthHeight: number, frontThickness: number, boardThickness: number,
+  plinthSetback: number, baseSetback: number, reveal: number): Item[] {
+  const T = h(boardThickness), ft = h(frontThickness), bs = h(baseSetback), GAP = h(reveal);
   const front = 0, base = h(plinthHeight), plinth = front - h(plinthSetback), from = -140, pt = h(thickness);
   return [line({ x: from - 20, y: 0 }, { x: front + 60, y: 0 }, 'cut'),
     cut(from, base, front - bs, base + T), rect(from, 0, front, base + 120, 'thin'),
@@ -49,9 +50,10 @@ function plinthAndBase(thickness = 1.6, plinthHeight = DEFAULT_PLINTH_CM, frontT
     note({ x: plinth - 60, y: base / 2 }, 'Leg', 'end')];
 }
 
-/** D3, a section at the top front of a kitchen base unit: the worktop on the top board, overhanging the front. */
-function worktopEdge(thickness: number = WORKTOP.thickness, frontThickness = DEFAULT_T, boardThickness = DEFAULT_T): Item[] {
-  const T = h(boardThickness), ft = h(frontThickness);
+/** D3, a section at the top front of a kitchen base unit: the worktop on the top board, overhanging the front (half
+ * the reveal, cm, under the top). */
+function worktopEdge(thickness: number, frontThickness: number, boardThickness: number, reveal: number): Item[] {
+  const T = h(boardThickness), ft = h(frontThickness), GAP = h(reveal);
   const front = 0, top = 0, from = -120, wt = h(thickness), over = h(WORKTOP.overhang);
   return [cut(from, top - T, front, top), cut(from, top, front + over, top + wt), rect(from, top - 120, front, top, 'thin'),
     cut(front, top - 120, front + ft, top - GAP / 2),
@@ -95,22 +97,24 @@ export function constructionDetails(pieces: readonly PlacedPiece[]): View[][] {
   if (kitchen) {
     const kitchens = cabinets.filter(p => isKitchen(p.design));
     const stocks = [...new Map(kitchens.map(p => {
-      const s = [kitchenFrontThickness(p.design), wardrobePanelThickness(p.design)] as const;
+      const s = [kitchenFrontThickness(p.design), wardrobePanelThickness(p.design), frontRevealOf(p.design)] as const;
       return [JSON.stringify(s), s] as const;
     })).values()];
     const plinths = [...new Map(kitchens.filter(p => p.y < .5 && kitchenUnit(p.design.unit).plinth && plinthOf(p.design) > 0).map(p => {
       const s = [plinthBoardThickness(p.design), plinthOf(p.design), kitchenFrontThickness(p.design), wardrobePanelThickness(p.design),
-        plinthSetbackOf(p.design), partitionSetbackOf(p.design)] as const;
+        plinthSetbackOf(p.design), partitionSetbackOf(p.design), frontRevealOf(p.design)] as const;
       return [JSON.stringify(s), s] as const;
     })).values()];
     const tops = [...new Map(kitchens.filter(p => p.y < .5 && kitchenUnit(p.design.unit).worktop).map(p => {
-      const s = [worktopThickness(p.design), kitchenFrontThickness(p.design), wardrobePanelThickness(p.design)] as const;
+      const s = [worktopThickness(p.design), kitchenFrontThickness(p.design), wardrobePanelThickness(p.design), frontRevealOf(p.design)] as const;
       return [JSON.stringify(s), s] as const;
     })).values()];
-    sheets.push([...stocks.map(([t, board]) => ({ title: 'D1 Fronts at a joint · ' + h(t) + 'mm front', items: frontsAtJoint(t, board) })),
-      ...plinths.map(([t, plinth, front, board, setback, base]) => ({ title: 'D2 Plinth ' + h(plinth) + ' · ' + h(t) + 'mm board'
-        + (setback === DEFAULT_PLINTH_SETBACK_CM ? '' : ' · set back ' + h(setback)), items: plinthAndBase(t, plinth, front, board, setback, base) })),
-      ...tops.map(([top, front, board]) => ({ title: 'D3 Worktop ' + h(top) + ' · front ' + h(front), items: worktopEdge(top, front, board) }))]);
+    // D2 and D3 name the reveal only when the kitchens use more than one; D1 always does.
+    const reveals = new Set(kitchens.map(p => frontRevealOf(p.design))).size, revealNote = (reveal: number) => reveals > 1 ? ' · ' + h(reveal) + ' mm reveal' : '';
+    sheets.push([...stocks.map(([t, board, reveal]) => ({ title: 'D1 Fronts at a joint · ' + h(t) + 'mm front · ' + h(reveal) + ' mm reveal', items: frontsAtJoint(t, board, reveal) })),
+      ...plinths.map(([t, plinth, front, board, setback, base, reveal]) => ({ title: 'D2 Plinth ' + h(plinth) + ' · ' + h(t) + 'mm board'
+        + (setback === DEFAULT_PLINTH_SETBACK_CM ? '' : ' · set back ' + h(setback)) + revealNote(reveal), items: plinthAndBase(t, plinth, front, board, setback, base, reveal) })),
+      ...tops.map(([top, front, board, reveal]) => ({ title: 'D3 Worktop ' + h(top) + ' · front ' + h(front) + revealNote(reveal), items: worktopEdge(top, front, board, reveal) }))]);
   }
 
   const cabinet: View[] = [];

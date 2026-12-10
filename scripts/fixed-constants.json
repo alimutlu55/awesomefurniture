@@ -45,20 +45,6 @@
       "note": "The cutoff for the tall cargo mechanism belongs to the fitting rules."
     }
   },
-  "src/domain/kitchen/kitchen-fronts.ts": {
-    "FRONT_GAP": {
-      "reason": {
-        "planned": "B49"
-      },
-      "note": "Reads the kitchen front reveal through a fixed default today."
-    },
-    "KITCHEN_REVEAL_MM": {
-      "reason": {
-        "planned": "B49"
-      },
-      "note": "The default kitchen front reveal should come from the front settings."
-    }
-  },
   "src/domain/kitchen/kitchen-runs.ts": {
     "MAX_ARRAY_COPIES": {
       "reason": "not-construction",
@@ -335,12 +321,6 @@
     }
   },
   "src/domain/wardrobe/front-styles.ts": {
-    "FRONT_REVEALS_MM": {
-      "reason": {
-        "planned": "B49"
-      },
-      "note": "Front reveal becomes a parameter range and step."
-    },
     "MAX_LEAVES": {
       "reason": "platform-proven-limit",
       "note": "Hinged openings support one leaf per outer edge before requiring a partition."

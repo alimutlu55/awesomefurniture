@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { FRONT_GAP, KITCHEN_REVEAL_MM, hingedLeaves, kitchenReveal } from '../../src/domain/kitchen/kitchen-fronts';
+import { hingedLeaves } from '../../src/domain/kitchen/kitchen-fronts';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { makePiece } from '../../src/domain/make/make-parts';
-import { FRONT_REVEALS_MM, frontsProblems, resolveFronts } from '../../src/domain/wardrobe/front-styles';
+import { frontsProblems, resolveFronts } from '../../src/domain/wardrobe/front-styles';
+import { frontRevealFallbackMm, frontRevealOf, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
+import { HINGE_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
 import { hinge } from '../../src/domain/wardrobe/hinges';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
@@ -27,11 +29,12 @@ test('kitchen doors split by the one leaf rule (D1/D8)', () => {
 });
 
 test('the kitchen reveal is the registry\'s 3 mm, and the fronts can set another', () => {
-  assert.ok((FRONT_REVEALS_MM as readonly number[]).includes(KITCHEN_REVEAL_MM));
-  assert.equal(FRONT_GAP, .3);
   const plain = kitchen('base'), wide = kitchen('base');
+  assert.equal(frontRevealFallbackMm(plain), HINGE_ENTRY.rules.clearanceMm.reveal);
+  assert.ok(isFrontRevealIn(frontRevealFallbackMm(plain)));
   wide.fronts = { reveal: 4 };
-  assert.equal(kitchenReveal(plain), .3);
+  assert.equal(frontRevealOf(plain), .3);
+  assert.equal(frontRevealOf(wide), .4);
   const width = (s: EditorState) => { const pieces = placePieces(input(s)); const b = pieceBoards(pieces[0]!, pieces).find(x => x.stock === 'front')!; return b.x1 - b.x0; };
   assert.ok(Math.abs(width(plain) - width(wide) - .1) < 1e-9, 'a 4 mm reveal cuts the front 1 mm narrower');
 });

@@ -16,6 +16,7 @@ import type { Motion } from '../make/make-hardware';
 import type { MakePiece } from '../make/make-parts';
 import { frontSolids, type MovingFront, solveFrontTravel } from './front-travel';
 import { hingeFixedBox } from './hinge-kinematics';
+import { frontRevealMmOf } from './front-values';
 
 export interface BlockedPullout {
   readonly boardIndex: number;
@@ -148,7 +149,7 @@ export function analyzeFrontClearance(
       const db = piece.boards[blockedByDoor]!, nb = piece.boards[neighborDoor]!;
       const t1 = Math.round((db.z1 - db.z0) * 10), t2 = Math.round((nb.z1 - nb.z0) * 10);
       const dm = parts[blockedByPart]!.motion, nm = parts[neighborPart]!.motion;
-      const revealMm = dm.kind === 'swing' && dm.hinge ? Math.round(dm.hinge.revealMm) : 2;
+      const revealMm = dm.kind === 'swing' && dm.hinge ? Math.round(dm.hinge.revealMm) : frontRevealMmOf(piece.piece.design);
       const h1 = handleProjectionMm(db, parts[blockedByPart]!.boxes);
       const h2 = handleProjectionMm(nb, parts[neighborPart]!.boxes);
       const currentPartitionMm = dm.kind === 'swing' && nm.kind === 'swing' && dm.hinge && nm.hinge

@@ -14,7 +14,7 @@ import type { DecorCategory } from '../materials/decor-types';
 import type { KnownItems } from '../catalog/known-items';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { HINGE_KINDS, HINGE_RULES, findHinge, type HingeRole } from './hinges';
-import { frontRevealFallbackMm, type RevealDesign } from './front-values';
+import { frontRevealFallbackMm, frontRevealMmOf, frontRevealSteps, isFrontRevealIn, type RevealDesign } from './front-values';
 import type { HandleFinish } from '../materials/configured-materials';
 import type { HandleKind, HandleSize } from './handles';
 
@@ -36,10 +36,6 @@ export const FRONT_OVERLAYS = [
   { key: 'inset', name: 'Inset', cover: 0, inset: true },
 ] as const satisfies readonly FrontOverlayDef[];
 export type FrontOverlay = typeof FRONT_OVERLAYS[number]['key'];
-
-/** The gap between neighbouring leaves, and between a leaf and the top of the wardrobe. Millimetres. */
-export const FRONT_REVEALS_MM = [2, 3, 4] as const;
-export type FrontRevealMm = typeof FRONT_REVEALS_MM[number];
 
 export interface FrontStyleDef {
   readonly key: string;
@@ -76,11 +72,11 @@ export type FrontStyle = typeof FRONT_STYLES[number]['key'];
 
 export const frontStyle = (key: string | undefined): FrontStyleDef | undefined => (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === key);
 export const frontOverlay = (key: string | undefined): FrontOverlayDef | undefined => (FRONT_OVERLAYS as readonly FrontOverlayDef[]).find(o => o.key === key);
-export const isFrontReveal = (mm: unknown): mm is FrontRevealMm => (FRONT_REVEALS_MM as readonly unknown[]).includes(mm);
 
-/** What a design has when it says nothing about its fronts: today's slab leaves, full overlay, 2 mm reveal. */
-export const DEFAULT_FRONT = Object.freeze({ style: 'slab', overlay: 'full', revealMm: 2 } as const satisfies {
-  style: FrontStyle; overlay: FrontOverlay; revealMm: FrontRevealMm });
+/** What a design has when it says nothing about its fronts: today's slab leaves, full overlay. Its reveal is the
+ * piece's own (front-values.ts frontRevealMmOf: 2 mm on a wardrobe, 3 mm on a kitchen unit). */
+export const DEFAULT_FRONT = Object.freeze({ style: 'slab', overlay: 'full' } as const satisfies {
+  style: FrontStyle; overlay: FrontOverlay });
 
 /** The most leaves one door opening can be split into: one hinged on each side, so every leaf hangs on a board. */
 export const MAX_LEAVES = 2;
@@ -149,7 +145,7 @@ export interface DesignFronts {
   readonly style?: FrontStyle | undefined;
   readonly overlay?: FrontOverlay | undefined;
   /** Millimetres. */
-  readonly reveal?: FrontRevealMm | undefined;
+  readonly reveal?: number | undefined;
   /** Keyed by `leafKey`: bay index from the left, door opening from the bottom, and optionally the leaf from the left. */
   readonly leaves?: Readonly<Record<string, LeafSettings>> | undefined;
   /** An opening with no leaf count of its own has no door: the person puts doors where they want them. Absent: every
@@ -192,7 +188,7 @@ export function frontsProblems(fronts: DesignFronts, bays?: number, known?: Know
   else if (style && fronts.overlay !== undefined && !(known && !frontOverlay(fronts.overlay)) && !(style.overlays as readonly string[]).includes(fronts.overlay)) {
     problems.push(`A ${style.name.toLowerCase()} front cannot be hung ${fronts.overlay}: use ${list(style.overlays)}.`);
   }
-  if (fronts.reveal !== undefined && !isFrontReveal(fronts.reveal)) problems.push(`A reveal of ${fronts.reveal} mm is not offered: use ${list(FRONT_REVEALS_MM)} mm.`);
+  if (fronts.reveal !== undefined && !isFrontRevealIn(fronts.reveal)) problems.push(`A reveal of ${fronts.reveal} mm is not offered: use ${list(frontRevealSteps())} mm.`);
   for (const [key, leaf] of Object.entries(fronts.leaves ?? {})) {
     const at = parseLeafKey(key);
     if (!at) { problems.push(`"${key}" is not a door opening: write bay.row (0.0 is the bottom opening of the left bay), or bay.row.leaf.`); continue; }
@@ -295,10 +291,10 @@ function savedSliding(sliding: SlidingFronts): SlidingFronts {
 }
 
 /** A design's fronts with every default filled in. A design saved before styles keeps the style its materials name. */
-export function resolveFronts(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined }) {
+export function resolveFronts(design: RevealDesign & { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined }) {
   const fronts = design.fronts ?? {}, profile = design.materials?.frontProfile;
   const style = fronts.style ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => profile && s.materialProfile === profile)?.key as FrontStyle | undefined ?? DEFAULT_FRONT.style;
-  return { style, overlay: fronts.overlay ?? frontStyle(style)!.overlays[0]! as FrontOverlay, reveal: fronts.reveal ?? DEFAULT_FRONT.revealMm as FrontRevealMm, leaves: fronts.leaves ?? {},
+  return { style, overlay: fronts.overlay ?? frontStyle(style)!.overlays[0]! as FrontOverlay, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
     openByDefault: !!fronts.openByDefault, ...(fronts.sliding ? { sliding: fronts.sliding } : {}) };
 }
 

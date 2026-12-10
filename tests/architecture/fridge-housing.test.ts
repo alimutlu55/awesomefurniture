@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
-import { fullHeightFridgeHousing, kitchenReveal } from '../../src/domain/kitchen/kitchen-fronts';
+import { fullHeightFridgeHousing } from '../../src/domain/kitchen/kitchen-fronts';
+import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
 import { PANEL } from '../../src/domain/wardrobe/catalog.js';
 import { piecefronts } from '../../src/domain/drawings/fronts';
@@ -30,7 +31,7 @@ test('resizing either fridge housing keeps the fronts at its top in drawings and
       assert.equal(Math.max(...piecefronts(state).fronts.map(f => f.y1)), h);
       const pieces = placePieces({ pieces: [{ id: 1, name: 'Fridge', x: 0, y: 0, z: 0, angle: 0, design: state }] });
       const fronts = pieceBoards(pieces[0]!, pieces).filter(b => b.stock === 'front');
-      assert.ok(Math.abs(Math.max(...fronts.map(f => f.y1)) - (h - kitchenReveal(state) / 2)) < .001);
+      assert.ok(Math.abs(Math.max(...fronts.map(f => f.y1)) - (h - frontRevealOf(state) / 2)) < .001);
       if (h > 215) assert.equal(state.secs[0]![0]!.h, applianceHeight, 'the appliance retains its own height');
     }
   }
@@ -46,13 +47,13 @@ test('the 3D fridge front follows the same housing top and reveal as its cutting
     return mesh;
   };
   const renderer = createKitchenFittingRenderer({
-    box, group, d: state.d, rearFace: .6, unit: state.unit, fridgeFrontToTop: fullHeightFridgeHousing(state), reveal: kitchenReveal(state),
+    box, group, d: state.d, rearFace: .6, unit: state.unit, fridgeFrontToTop: fullHeightFridgeHousing(state), reveal: frontRevealOf(state),
     materials: { front: material, inside: material, M: color => new THREE.MeshStandardMaterial({ color }) },
   });
   renderer.kitchenFitting(state.secs[0]![0]!, 0, interiorFloorOf(state), state.w - 2 * PANEL,
     { bottom: interiorFloorOf(state), top: state.h - PANEL }, { left: -state.w / 2 + PANEL, right: state.w / 2 - PANEL });
   assert.equal(panels.length, 2);
-  assert.ok(Math.abs(Math.max(...panels.map(p => p.y + p.h / 2)) - (state.h - kitchenReveal(state) / 2)) < .001);
+  assert.ok(Math.abs(Math.max(...panels.map(p => p.y + p.h / 2)) - (state.h - frontRevealOf(state) / 2)) < .001);
   group.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose(); });
   material.dispose(); renderer.owned.forEach(m => m.dispose());
 });

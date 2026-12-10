@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, frontOverlay, frontStyle, isFrontReveal,
+import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle,
   type FrontOverlayDef, type FrontStyleDef } from '../../src/domain/wardrobe/front-styles';
+import { FRONT_REVEAL_MM, frontRevealMmOf, frontRevealSteps, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
 import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
 import { PLINTH } from '../../src/domain/wardrobe/catalog.js';
 import { MATERIAL_FAMILIES } from '../../src/domain/materials/decor-types';
@@ -55,9 +56,11 @@ test('front styles · overlays and reveals are consistent', () => {
     assert.ok(o.cover >= 0 && o.cover <= 1, `${o.key}: cover is a share between 0 and 1`);
     assert.equal(o.inset, o.cover === 0, `${o.key}: only an inset leaf leaves the board showing`);
   }
-  assert.deepEqual([...FRONT_REVEALS_MM].sort((a, b) => a - b), [...FRONT_REVEALS_MM], 'reveals are listed smallest first');
-  for (const r of FRONT_REVEALS_MM) assert.ok(Number.isInteger(r) && r > 0 && isFrontReveal(r), `${r} mm: whole positive millimetres`);
-  assert.ok(!isFrontReveal(5));
+  assert.deepEqual(frontRevealSteps(), [2, 3, 4], 'the platform offers 2, 3 and 4 mm, smallest first (FRONT_REVEAL_MM)');
+  for (const r of frontRevealSteps()) assert.ok(Number.isInteger(r) && r > 0 && isFrontRevealIn(r), `${r} mm: whole positive millimetres`);
+  assert.ok(!isFrontRevealIn(5) && !isFrontRevealIn(2.5));
+  assert.deepEqual(frontRevealSteps({ min: 3, max: 4 }), [3, 4], 'a narrower range offers its own steps');
+  assert.deepEqual({ ...FRONT_REVEAL_MM }, { min: 2, max: 4, step: 1 });
 });
 
 test('front styles · the materials profile maps to one style each', () => {
@@ -66,8 +69,9 @@ test('front styles · the materials profile maps to one style each', () => {
   assert.ok(profiles.includes('slab') && profiles.includes('micro_shaker'), 'both saved profiles have a style');
 });
 
-test('front styles · the default is slab, full overlay, 2 mm: equal to today\'s door geometry', () => {
-  assert.deepEqual({ ...DEFAULT_FRONT }, { style: 'slab', overlay: 'full', revealMm: 2 });
+test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equal to today\'s door geometry', () => {
+  assert.deepEqual({ ...DEFAULT_FRONT }, { style: 'slab', overlay: 'full' });
+  assert.equal(frontRevealMmOf(createEditorState()), 2);
   const style = frontStyle(DEFAULT_FRONT.style)!, overlay = frontOverlay(DEFAULT_FRONT.overlay)!;
   assert.ok((style.overlays as readonly string[]).includes(overlay.key), 'the default style takes the default overlay');
   assert.equal(overlay.cover, 1);
@@ -75,7 +79,7 @@ test('front styles · the default is slab, full overlay, 2 mm: equal to today\'s
   // Today's leaves: half a reveal inside the left outer face, one reveal apart where they meet, one reveal above the plinth.
   const state = createEditorState();
   Object.assign(state, { n: 2, wt: [60, 60], dividers: [] });
-  const half = DEFAULT_FRONT.revealMm / 20, [a, b] = cabinetDoorAreas(state as never, [60, 60]);
+  const half = frontRevealMmOf(state) / 20, [a, b] = cabinetDoorAreas(state as never, [60, 60]);
   assert.ok(Math.abs(a!.x0 - half) < 1e-9, 'left edge sits half a reveal inside the outer face');
   assert.ok(Math.abs(b!.x0 - a!.x1 - 2 * half) < 1e-9, 'leaves meet one reveal apart');
   assert.ok(Math.abs(a!.y0 - (PLINTH + 2 * half)) < 1e-9, 'bottom sits one reveal above the plinth');

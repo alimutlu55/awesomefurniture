@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
-import { DOOR_JOINS, FRONT_OVERLAYS, FRONT_REVEALS_MM, FRONT_STYLES, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts } from '../../domain/wardrobe/front-styles';
+import { DOOR_JOINS, FRONT_OVERLAYS, FRONT_STYLES, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts } from '../../domain/wardrobe/front-styles';
+import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { HINGES, HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinges';
 import { HANDLES, HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
@@ -55,8 +56,8 @@ export function frontsSchemaFor(known: KnownItems): z.ZodType<DesignFronts> {
       .describe('How the fronts are made: ' + FRONT_STYLES.map(s => `"${s.key}" (${s.name})`).join(', ')).optional(),
     overlay: collectionId(known, 'front-overlays', { message: oneOfMessage('front overlay', FRONT_OVERLAYS.map(o => o.key)) })
       .describe('How the fronts sit on the carcass: ' + FRONT_OVERLAYS.map(o => `"${o.key}" (${o.name})`).join(', ')).optional(),
-    reveal: z.union(FRONT_REVEALS_MM.map(r => z.literal(r)) as unknown as [z.ZodLiteral<number>, z.ZodLiteral<number>], oneOf('reveal (mm)', FRONT_REVEALS_MM))
-      .describe('The gap round each leaf, in millimetres: ' + FRONT_REVEALS_MM.join(', ')).optional(),
+    reveal: z.union(frontRevealSteps().map(r => z.literal(r)) as unknown as [z.ZodLiteral<number>, z.ZodLiteral<number>], oneOf('reveal (mm)', frontRevealSteps()))
+      .describe('The gap round each leaf, in millimetres: ' + frontRevealSteps().join(', ')).optional(),
     leaves: z.record(z.string(), leaf).describe('Settings per door opening, keyed "bay.row" (bays from 0 on the left, rows from 0 at the bottom), or per leaf "bay.row.leaf"').optional(),
     openByDefault: z.boolean().describe('true: an opening without its own "leaves" has no door, so doors go only where set; left out, every opening has doors').optional(),
     hinges: z.strictObject(Object.fromEntries(

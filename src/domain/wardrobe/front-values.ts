@@ -68,6 +68,15 @@ const INNER_FRONT_SIDE_GAP_MM = 2;
 /** What the saved format and the domain accept for the reveal round each front: 2 to 4 mm. Mm. */
 export const FRONT_REVEAL_MM = { min: 2, max: 4, step: 1 } as const;
 
+/** The reveals a range offers, smallest first: its minimum to its maximum by its step. Mm. */
+export const frontRevealSteps = (range: { readonly min: number; readonly max: number; readonly step?: number } = FRONT_REVEAL_MM): number[] => {
+  const step = range.step ?? FRONT_REVEAL_MM.step;
+  return Array.from({ length: Math.floor((range.max - range.min) / step + 1e-9) + 1 }, (_, i) => range.min + i * step);
+};
+/** Whether a reveal is one the range offers. Mm. */
+export const isFrontRevealIn = (mm: unknown, range?: { readonly min: number; readonly max: number; readonly step?: number }): mm is number =>
+  frontRevealSteps(range).includes(mm as number);
+
 /** The narrowest design the reveal depends on. */
 export type RevealDesign = Pick<PanelStockDesign, 'product' | 'unit'> & {
   readonly fronts?: { readonly reveal?: number | undefined } | undefined;
