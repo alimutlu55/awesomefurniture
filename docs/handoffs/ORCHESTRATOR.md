@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -481,6 +481,9 @@ the owner in one line.
   written, runs beside B67); **B72** is saving the drawer bottom's and parts' stocks (after B71, alone). **B68 runs after
   B67**, not beside it: its commands take the items through `DesignCommandOptions`, and `build-from-spec.ts` (B67's
   file) creates design commands with B67's `SpecOffer.known`. Its handoff is drafted and is published once B67 merges.
-- **Next, in the Order of work:** B67 and B71 (in progress), then B68, B69, B63, B72, B70,
+- **B71 merged** (2026-12-10, `0cc62064`): `checkRetirement` also refuses an own item whose written values changed under
+  its id (own entries carry `values`, the written fields without assets; platform and supplier items compare `item`).
+  Labels, pictures, textures and the asset host may change. Nothing in `src/` calls it yet (B41).
+- **Next, in the Order of work:** B67 (in progress), then B68, B69, B63, B72, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
