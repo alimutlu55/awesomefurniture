@@ -43,10 +43,11 @@ export function selectionContext(cfg:PlannerConfig) {
  return context;
 }
 function buildContext(cfg:PlannerConfig) {
- // The piece's carcass (planner-carcass.ts), in millimetres: board thickness, interior floor and the widest shelf it spans.
- const carcass=carcassOf(cfg),panel=carcass.panel*10,base=carcass.floor*10,shelfSpan=shelfSpanFor(carcass.panel)*10;
+ // The piece's carcass (planner-carcass.ts), in millimetres: carcass board (sides, partitions, base, top), shelf board
+ // (every horizontal board placed inside, and the widest span it bridges) and interior floor.
+ const carcass=carcassOf(cfg),panel=carcass.panel*10,shelf=carcass.shelf*10,base=carcass.floor*10,shelfSpan=shelfSpanFor(carcass.shelf)*10;
  const reach=number(cfg.reach,185)*10,depth=number(cfg.d,60)*10,height=number(cfg.h,230)*10-base-panel;
- return Object.freeze({panel,base,shelfSpan,reach,depth,height,accessible:cfg.accessible===true,longDrop:number(cfg.longDrop,160)*10,spare:number(cfg.growth,15),demand:Object.freeze(buildDemand(cfg)),
+ return Object.freeze({panel,shelf,base,shelfSpan,reach,depth,height,accessible:cfg.accessible===true,longDrop:number(cfg.longDrop,160)*10,spare:number(cfg.growth,15),demand:Object.freeze(buildDemand(cfg)),
  weights:Object.freeze(cfg.composition==='storage'?R_STORAGE_WEIGHTS:({...SELECTION_RULES.weights}) as Criteria)});
 }
 export function bandFit(category:Category,interaction:number,reach:number) {

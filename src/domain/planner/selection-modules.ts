@@ -21,7 +21,7 @@ export function clearanceFit(it:EditorItem,cfg:PlannerConfig):number {
  }
  if(it.k==='folded'||(it.k==='shelf'&&['folded','pants'].includes(it.purpose??''))){
   const density=cfg.density==='compact'?'compact':cfg.density==='spacious'?'spacious':'comfort';
-  const layers=Math.min(R.stackLayers[density],Math.floor((h-c.panel-R.idealHandGap[0])/R.foldThickness)),slack=h-c.panel-layers*R.foldThickness;
+  const layers=Math.min(R.stackLayers[density],Math.floor((h-c.shelf-R.idealHandGap[0])/R.foldThickness)),slack=h-c.shelf-layers*R.foldThickness;
   return slack<R.idealHandGap[0]?0:slack<=R.idealHandGap[1]?1:clamp(1-(slack-R.idealHandGap[1])/(R.wasteHandGap-R.idealHandGap[1]));
  }
  return 1;
@@ -88,7 +88,7 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
    // stack needs 228 mm, whereas 224 mm loses a layer and 288 mm wastes height.
    const layers=cat==='pants'?6:R.stackLayers[cfg.density==='compact'?'compact':cfg.density==='spacious'?'spacious':'comfort'];
    const thickness=cat==='pants'?40:R.foldThickness;
-   const shelfHeight=Math.max(MODS.folded.mn*10,c.panel+R.idealHandGap[0]+layers*thickness);
+   const shelfHeight=Math.max(MODS.folded.mn*10,c.shelf+R.idealHandGap[0]+layers*thickness);
    const drawerHeight=Math.max(MODS.drawer.mn*10,50+layers*thickness);
    for(const h of new Set([snapUp(MODS.folded.mn*10),snapUp(MODS.folded.h*10),300,...(compact?[shelfHeight]:[])]))add([spec('folded',cat,h)],`${cat==='pants'?'Folded trousers':'Folded clothing'} use this shelf with hand clearance; rear-depth access is included in the score.`);
    if(cfg.drawers!=='none')for(const h of new Set([snapUp(R.drawerIdeal),...(compact?[drawerHeight]:[])]))for(const n of [1,2,3])add(Array.from({length:n},()=>spec('drawer',cat,h)),'A grouped drawer bank makes folded clothing visible and accessible.');
@@ -106,7 +106,7 @@ export function modulesFor(space:OpenSpace,unmetDemand:Partial<Demand>,cfg:Plann
   }
  }
  if(cfg.upper!=='none'&&seasonalRemaining>0){
-  const h=Math.max(MODS.seasonal.mn*10,(size.height*10)+c.panel+R.removalGap),start=Math.max(space.y,upperShelfHeight(cfg)??(c.reach-c.base));
+  const h=Math.max(MODS.seasonal.mn*10,(size.height*10)+c.shelf+R.removalGap),start=Math.max(space.y,upperShelfHeight(cfg)??(c.reach-c.base));
   const gap=start-space.y,room=space.h-gap;
   if(room>=h-.1&&space.w<=c.shelfSpan+.1){
    const boxes=Math.min(seasonalRemaining,packStorageBoxes(space.w/10,c.depth/10,0,size).capacity);
@@ -123,5 +123,5 @@ export function interactionHeight(it:EditorItem,cfg:PlannerConfig):number {
  if(it.k==='lift')return bottom+h-60-650;
  if(hasTrait(it.k, 'pullout'))return bottom+h;
  if(it.k==='seasonal')return bottom+h/2;
- return bottom+Math.min(h-c.panel,180)/2;
+ return bottom+Math.min(h-c.shelf,180)/2;
 }

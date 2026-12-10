@@ -4,7 +4,7 @@ import { WardrobePlanner } from './wardrobe-planner.js';
 import { number,selectionContext,SELECTION_RULES as R } from './selection-config';
 import { bayClearHeights } from './bay-ceilings';
 import { shareMillimetres } from '../geometry/millimetres';
-import { horizontalDividerOrdinate } from '../make/board-values';
+import { horizontalDividerOrdinate } from '../wardrobe/carcass';
 export interface OpenSpace {bay:number;x:number;y:number;w:number;h:number;depth:number}
 export interface Rect {x:number;y:number;w:number;h:number}
 /** Millimetres from a horizontal board's underside to its saved ordinate (`EditorDivider.y`, board-values.ts). The editor
@@ -12,9 +12,10 @@ export interface Rect {x:number;y:number;w:number;h:number}
 const DATUM=horizontalDividerOrdinate(0)*10;
 /** The saved ordinate (cm) of a horizontal board whose underside is `underside` mm above the interior floor. */
 export const horizontalBoardAt=(underside:number)=>(underside+DATUM)/10;
-/** A board's rectangle (mm), `panel` thick: the carcass board of the piece being planned (selectionContext). */
-export function boardRect(board:EditorDivider,panel:number):Rect {
- return board.orientation==='horizontal'?{x:number(board.x0,0)*10,y:number(board.y,0)*10-DATUM,w:(number(board.x1,0)-number(board.x0,0))*10,h:panel}
+/** A board's rectangle (mm) as the editor makes it: a horizontal board `shelf` thick, a vertical one `panel` thick
+ * (wardrobeDividerThickness), from the piece being planned (selectionContext). */
+export function boardRect(board:EditorDivider,{panel,shelf}:{readonly panel:number;readonly shelf:number}):Rect {
+ return board.orientation==='horizontal'?{x:number(board.x0,0)*10,y:number(board.y,0)*10-DATUM,w:(number(board.x1,0)-number(board.x0,0))*10,h:shelf}
  :{x:number(board.x,0)*10-panel/2,y:number(board.y0,0)*10,w:panel,h:(number(board.y1,0)-number(board.y0,0))*10};
 }
 export function overlaps(a:Rect,b:Rect) {return a.x<b.x+b.w-.1&&b.x<a.x+a.w-.1&&a.y<b.y+b.h-.1&&b.y<a.y+a.h-.1;}
@@ -35,7 +36,7 @@ export function createSpaceModel(cfg:PlannerConfig) {
  let spaces:OpenSpace[]=sections.map((s,bay)=>({bay,x:0,y:0,w:s.width*10,h:Math.min(c.height,ceilings?.[bay]??c.height),depth:c.depth}));
  sections.forEach((s,bay)=>{
   const obstacles:Rect[]=WardrobePlanner.layoutSection(s.items,s.width).map(p=>({x:p.x0*10,y:p.y0*10,w:p.w*10,h:p.h*10}));
-  obstacles.push(...dividers.filter(d=>d.i===bay).map(d=>boardRect(d,c.panel)));
+  obstacles.push(...dividers.filter(d=>d.i===bay).map(d=>boardRect(d,c)));
   for(const obstacle of obstacles)spaces=spaces.flatMap(sp=>sp.bay===bay?subtract(sp,obstacle):[sp]);
  });
  return {sections,dividers,spaces};

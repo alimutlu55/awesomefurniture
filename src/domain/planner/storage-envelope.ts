@@ -16,7 +16,7 @@ export function completeStorageEnvelope(input:readonly PlannerSection[],boards:r
  if(cfg.fixedSections||!CATEGORIES.some(k=>buildDemand(cfg)[k]>0))return {sections,dividers};
  // Remove abandoned search cuts only when they support no fitting edge.
  dividers=dividers.filter(d=>{
-  const r=boardRect(d,c.panel);
+  const r=boardRect(d,c);
   return sections[d.i]?.items.some(it=>{
    const x=(it.x??0)*10,y=(it.y??0)*10,w=(it.w??sections[d.i]!.width)*10,h=it.h*10;
    return d.orientation==='vertical'
@@ -85,8 +85,8 @@ export function completeStorageEnvelope(input:readonly PlannerSection[],boards:r
  if(datum!==undefined){
   const clear=mergeAdjacentSpaces(createSpaceModel({...cfg,fixedSections:sections,fixedDividers:dividers}).spaces);
   for(const gap of clear){
-   if(gap.y>datum-c.panel+.1||gap.y+gap.h<datum-.1||gap.w>c.shelfSpan+.1)continue;
-   dividers.push({i:gap.bay,orientation:'horizontal',x0:gap.x/10,x1:(gap.x+gap.w)/10,y:horizontalBoardAt(datum-c.panel)});
+   if(gap.y>datum-c.shelf+.1||gap.y+gap.h<datum-.1||gap.w>c.shelfSpan+.1)continue;
+   dividers.push({i:gap.bay,orientation:'horizontal',x0:gap.x/10,x1:(gap.x+gap.w)/10,y:horizontalBoardAt(datum-c.shelf)});
   }
  }
  // Support boards change the actual remaining clearance. Close the resulting

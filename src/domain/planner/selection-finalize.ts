@@ -11,7 +11,7 @@ import { WardrobePlanner as physical } from './wardrobe-planner.js';
 export function finalizeSelection(input:readonly PlannerSection[],dividers:readonly EditorDivider[],cfg:PlannerConfig):PlannerSection[] {
  let result=input.map(s=>({...s,items:s.items.map(it=>({...it}))}));
  if(cfg.fixedSections)return result;
- const c=selectionContext(cfg),size=storageBoxSize(cfg),minimum=Math.ceil(size.height+c.panel/10+2)*10;
+ const c=selectionContext(cfg),size=storageBoxSize(cfg),minimum=Math.ceil(size.height+c.shelf/10+2)*10;
  let boxes=physical.analyze(result,cfg).capacities.seasonalBoxes??0;
  if(cfg.upper!=='none'){
   const spaces=upperShelfSpaces(createSpaceModel({...cfg,fixedSections:result,fixedDividers:dividers}).spaces,cfg);

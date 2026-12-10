@@ -92,9 +92,9 @@ export function searchStorageLayouts(cfg:PlannerConfig,strategy?:DesignArchetype
      spaces:[...remaining,{...sp,w:cut},{...sp,x:sp.x+cut+c.panel,w:sp.w-cut-c.panel}],parts:state.parts+1,id:state.id+'v'+cut});
    }
    if(sp.w<=c.shelfSpan)for(const pitch of [R.grid*Math.ceil(c.reach*.2/R.grid),R.grid*Math.ceil(c.reach*.4/R.grid)]){
-    if(pitch<=sp.y+R.minBay||pitch+c.panel>=sp.y+sp.h-R.minBay||state.dividers.length>=R.maxSections)continue;
+    if(pitch<=sp.y+R.minBay||pitch+c.shelf>=sp.y+sp.h-R.minBay||state.dividers.length>=R.maxSections)continue;
     expanded.push({...state,dividers:[...state.dividers,{i:sp.bay,orientation:'horizontal',x0:sp.x/10,x1:(sp.x+sp.w)/10,y:horizontalBoardAt(pitch)}],
-     spaces:[...remaining,{...sp,h:pitch-sp.y},{...sp,y:pitch+c.panel,h:sp.y+sp.h-pitch-c.panel}],parts:state.parts+1,id:state.id+'h'+pitch});
+     spaces:[...remaining,{...sp,h:pitch-sp.y},{...sp,y:pitch+c.shelf,h:sp.y+sp.h-pitch-c.shelf}],parts:state.parts+1,id:state.id+'h'+pitch});
    }
    for(const module of choice.modules){
   const sections=state.sections.map(s=>({...s,items:[...s.items]}));

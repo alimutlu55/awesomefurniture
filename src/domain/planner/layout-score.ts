@@ -44,7 +44,7 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
    const gate=additionalGate(it,pos.w*10,pos.y0*10,cfg);if(gate)errors.push(`Bay ${bay+1}, item ${i+1}: ${gate}`);
    if(pos.x0<-.01||pos.x1>section.width+.01||pos.y0<-.01)errors.push(`Bay ${bay+1}: fitting outside its clear space.`);
    if(rectangles.some((other,j)=>j<i&&overlaps(rect,other)))errors.push(`Bay ${bay+1}: fittings overlap.`);
-   if(dividers.some(d=>d.i===bay&&overlaps(rect,boardRect(d,c.panel))))errors.push(`Bay ${bay+1}: fitting overlaps a board.`);
+   if(dividers.some(d=>d.i===bay&&overlaps(rect,boardRect(d,c))))errors.push(`Bay ${bay+1}: fitting overlaps a board.`);
    if(it.k==='void')return;
    const category=it.purpose as Category,access=interactionHeight(it,cfg),cat=CATEGORIES.includes(category)?category:null;
    const local=evidence.get(bay+':'+i)!.local;
@@ -69,9 +69,9 @@ export function scoreLayout(sections:readonly PlannerSection[],cfg:PlannerConfig
   });
  });
  dividers.forEach((d,i)=>{
-  const r=boardRect(d,c.panel),s=sections[d.i];
+  const r=boardRect(d,c),s=sections[d.i];
   if(!s||![r.x,r.y,r.w,r.h].every(Number.isFinite)||r.w<=0||r.h<=0||r.x<-.1||r.y<-.1||r.x+r.w>(s?.width??0)*10+.1||r.y+r.h>c.height+.1)errors.push(`Board ${i+1}: outside clear geometry.`);
-  if(dividers.some((o,j)=>j<i&&o.i===d.i&&overlaps(r,boardRect(o,c.panel))))errors.push(`Board ${i+1}: boards overlap.`);
+  if(dividers.some((o,j)=>j<i&&o.i===d.i&&overlaps(r,boardRect(o,c))))errors.push(`Board ${i+1}: boards overlap.`);
  });
  const complete=!errors.length&&CATEGORIES.every(k=>(metrics.capacities[k]??0)>=c.demand[k]-.001);
  let groupCost=0;

@@ -18,7 +18,7 @@ export function finishStorageCompartments(input:readonly PlannerSection[],boards
  if(cfg.fixedSections)return result;
  result.forEach(s=>{s.items=s.items.filter(it=>it.k!=='void');});
  const c=selectionContext(cfg),box=storageBoxSize(cfg);
- const boxMinimum=Math.max(MODS.seasonal.mn,Math.ceil(box.height+c.panel/10+R.removalGap/10));
+ const boxMinimum=Math.max(MODS.seasonal.mn,Math.ceil(box.height+c.shelf/10+R.removalGap/10));
  // Preserve the shared upper boundary; never lower individual bays independently.
  // Take up short slits by distributing height through their contiguous storage stack.
  for(let pass=0;pass<4;pass++){

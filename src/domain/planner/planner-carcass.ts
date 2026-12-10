@@ -1,16 +1,17 @@
-import { interiorFloorOf, type PanelStockDesign, wardrobePanelThickness } from '../wardrobe/carcass';
+import { interiorFloorOf, type PanelStockDesign, wardrobePanelThickness, wardrobeShelfThickness } from '../wardrobe/carcass';
 
 /** The carcass Auto design plans on, in centimetres: the board thickness of the sides, partitions, base and top
- * (`panel`) and the height of the base board's top face, where the clear interior starts (`floor`: plinth + base
- * board). Both planners read it from their configuration, never from a design or the catalog, so they stay pure
- * functions of the configuration and their per-configuration caches stay correct. */
-export interface PlannerCarcass { readonly panel: number; readonly floor: number }
+ * (`panel`), of the horizontal boards it places inside (shelves, fittings' boards, horizontal dividers: `shelf`, which
+ * sets the widest shelf span too) and the height of the base board's top face, where the clear interior starts
+ * (`floor`: plinth + base board). Both planners read it from their configuration, never from a design or the catalog,
+ * so they stay pure functions of the configuration and their per-configuration caches stay correct. */
+export interface PlannerCarcass { readonly panel: number; readonly shelf: number; readonly floor: number }
 
 type CarcassDesign = PanelStockDesign & { plinthHeight?: number | undefined };
 
-/** The piece's board thickness and interior floor (plinth + base board), read through carcass.ts. */
+/** The piece's carcass and shelf board thicknesses and interior floor (plinth + base board), read through carcass.ts. */
 export const plannerCarcass = (design: CarcassDesign): PlannerCarcass =>
-  Object.freeze({ panel: wardrobePanelThickness(design), floor: interiorFloorOf(design) });
+  Object.freeze({ panel: wardrobePanelThickness(design), shelf: wardrobeShelfThickness(design), floor: interiorFloorOf(design) });
 
 /** The platform's carcass: the one a configuration without a piece plans on. */
 export const PLATFORM_CARCASS: PlannerCarcass = plannerCarcass({});

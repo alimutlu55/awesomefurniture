@@ -9,7 +9,7 @@ import { MODS } from '../wardrobe/catalog.js';
 export function upperShelfHeight(cfg:PlannerConfig):number|undefined {
  const c=selectionContext(cfg);
  if(cfg.fixedSections||cfg.upper==='none'||!CATEGORIES.some(k=>c.demand[k]>0))return undefined;
- const minimum=Math.max(MODS.seasonal.mn*10,Math.ceil(storageBoxSize(cfg).height+c.panel/10+R.removalGap/10)*10);
+ const minimum=Math.max(MODS.seasonal.mn*10,Math.ceil(storageBoxSize(cfg).height+c.shelf/10+R.removalGap/10)*10);
  const longMinimum=Math.max(MODS.long.mn*10,c.longDrop+R.hookAllowance+R.hemClearance);
  const reachableLong=c.demand.long>0&&longMinimum<=MODS.long.mx*10&&longMinimum+c.base-60<=c.reach;
  const lowest=Math.max(c.reach-c.base,reachableLong?longMinimum:0),highest=c.height-minimum;
