@@ -85,6 +85,11 @@ export interface CollectionEntry<T> {
   readonly picture?: ItemPicture | undefined;
   readonly layer: CollectionLayer;
   readonly item: T;
+  /**
+   * Own items only: the field values the business wrote, without `id` and without the asset fields (pictures,
+   * textures, swatches), which resolve to URLs on the business's asset host. What `checkRetirement` compares (B71).
+   */
+  readonly values?: Readonly<Record<string, unknown>> | undefined;
 }
 
 const KEY_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;

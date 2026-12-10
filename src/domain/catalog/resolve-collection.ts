@@ -85,6 +85,12 @@ function deepFreeze<V>(value: V): V {
   return value;
 }
 
+/** An own item's field values without `id` and without its asset fields: what is built, wherever its files live. */
+function ownValues<T>(collection: Collection<T>, record: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const assets = new Set((collection.ownItem?.fields ?? []).filter(f => f.kind === 'asset').map(f => f.key));
+  return Object.freeze(Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'id' && !assets.has(key))));
+}
+
 function freezeEntry<T>(entry: CollectionEntry<T>): CollectionEntry<T> {
   const picture = entry.picture && Object.freeze({ ...entry.picture });
   return Object.freeze({ ...entry, picture });
@@ -188,7 +194,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       }
       if (problems.length === before) {
         own.push(freezeEntry({ id: checked.id, label: collection.labelOf(checked.item), picture: collection.pictureOf?.(checked.item),
-          layer: 'own', item: Object.freeze(checked.item) }));
+          layer: 'own', item: Object.freeze(checked.item), values: ownValues(collection, values as Readonly<Record<string, unknown>>) }));
       }
     });
   }

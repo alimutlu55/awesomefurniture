@@ -1,4 +1,5 @@
 import type { FieldProblem } from '../construction/field-descriptors';
+import type { CollectionEntry } from './collection-registry';
 import type { ResolvedCollections } from './collections-section';
 import type { CatalogForKnownItems } from './known-items';
 
@@ -12,7 +13,9 @@ export interface RetirementProblem extends FieldProblem {
  * Every item that `previous` offered (or already retired) must stay offered or retired in `next`,
  * so saved designs made under `previous` keep opening. An item `next` still knows must keep its values (B71):
  * a saved design keeps only the item's id, so new values take a new id and the old one is retired.
- * The entry's `label` and `picture` may change (renaming does not change what is built).
+ * For an own item that is the field values the business wrote (`entry.values`), except its asset fields (pictures,
+ * textures, swatches), so a new picture or asset host passes; for a platform or supplier item, the item itself.
+ * The entry's `label` (a rename through `labels`) is never compared.
  */
 export function checkRetirement(
   previous: CatalogForKnownItems,
@@ -47,7 +50,7 @@ export function checkRetirement(
     }
     for (const entry of [...prev.offered, ...prev.retired]) {
       const now = curr.get(entry.id);
-      if (now && !sameValues(entry.item, now.item)) {
+      if (now && !sameValues(valuesOf(entry), valuesOf(now))) {
         problems.push({
           path: `collections.${key}.own`,
           collection: key,
@@ -60,6 +63,9 @@ export function checkRetirement(
 
   return Object.freeze(problems);
 }
+
+/** What a saved design depends on: an own item's written values, else the item. */
+const valuesOf = (entry: CollectionEntry<unknown>): unknown => entry.values ?? entry.item;
 
 /** Two items hold the same values: compared as data, whatever the order of their keys. */
 function sameValues(a: unknown, b: unknown): boolean {
