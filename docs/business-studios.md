@@ -218,16 +218,19 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   sets the thickness alone, as before. A door at least as thick as the piece's thick-door hinge takes hangs on it
   unless it is over a pull-out or at a wall (`HINGE_RULES`, slot `thick-doors`, after zero and wide): 26 mm on the platform's, the minimum of a business's own thick-door hinge otherwise.
   A business whose range starts above 1.6 cm gives wardrobes a default, as a new wardrobe without materials starts there.
-- **Reveals, inner fronts and handle height (B49).** `frontReveal` (mm, 2–4) applies to every piece with fronts, old
-  whole-piece stocks included, and stays saved at `fronts.reveal` (D10); its fallback is 2 mm, or the hinge entry's 3 mm
-  on a kitchen unit. `innerFrontGap` (1–10 mm), `innerFrontReveal` (2–6 mm), `innerFrontSideGap` (1–5 mm) and
-  `handleHeight` (800–1200 mm, step 10) apply to wardrobes and storage pieces and are saved in whole millimetres on
-  `Construction` (`innerFrontGapMm`, `innerFrontRevealMm`, `innerFrontSideGapMm`, `handleHeightMm`, ranges in
-  `FRONT_CONSTRUCTION_MM`). All five are `make/front-parameters.ts`, with no editor field, read through
-  `src/domain/wardrobe/front-values.ts` (`frontRevealMmOf`, `innerFrontFit`, `handleHeightOf`). `savedFronts` leaves out a
-  reveal only when it is the piece's own fallback, so a business's 2 mm kitchen reveal survives a save; a front style
-  alone never writes a reveal. A drawer's own front has one thickness (`innerFrontThickness`) in drawings, Make and 3D.
-  The joinery sample studio stamps kitchens at 2 mm.
+- **Front fit (B49).** `frontReveal` (mm, 2–4, step 1) is saved at `fronts.reveal` (D10); unsaved it is the hinge entry's
+  3 mm on a kitchen unit and 2 mm on any other piece. It applies to every piece with fronts, old whole-piece stocks
+  included (`hasFronts(d, { legacy: true })` in `make/board-values.ts`; `frontThickness` uses `legacy: false`, since such a
+  piece's doors follow its carcass while its reveal is its own). `savedFronts` leaves out a reveal only when it is the
+  piece's own fallback, so a business's 2 mm kitchen reveal survives a save, and a front style alone never writes one.
+  The door-style picker and `setFrontReveal` offer `frontRevealChoices(design)` (`construction/front-reveal-choices.ts`).
+  Wardrobes and storage pieces also take four whole-millimetre `Construction` fields (ranges in `FRONT_CONSTRUCTION_MM`):
+  `innerFrontGapMm` (`innerFrontGap`, 1–10, unsaved 3), `innerFrontRevealMm` (`innerFrontReveal`, 2–6, unsaved the
+  hinge's 3), `innerFrontSideGapMm` (`innerFrontSideGap`, 1–5, unsaved 2) and `handleHeightMm` (`handleHeight`, 800–1200
+  in 10 mm steps, unsaved `HANDLE_HEIGHT_MM`, 1000). Kitchen units always take the 1000 mm handle height. All five are
+  `make/front-parameters.ts`, with no editor field, and are read through `src/domain/wardrobe/front-values.ts`
+  (`frontRevealOf`, `innerFrontFit`, `handleHeightOf`, `innerFrontThickness`: a drawer's own front behind the doors has
+  one thickness in drawings, Make and 3D, never glass). The joinery sample studio stamps kitchens at 2 mm.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

@@ -1,6 +1,6 @@
 import { FRONT_OVERLAYS, FRONT_STYLES, frontStyle, resolveFronts, type FrontOverlay, type FrontStyle } from '../../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
-import { parameter, parameterRange } from '../../domain/construction/parameters';
+import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -56,7 +56,7 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign) {
   section.hidden = design.doors === 'none' || design.product === 'kitchen' || slides(design);
   const fronts = resolveFronts(design), style = frontStyle(fronts.style)!;
   // The reveals the frontReveal parameter offers this piece (2, 3, 4 mm on the platform).
-  const reveals = frontRevealSteps({ ...parameterRange(design, 'frontReveal'), step: parameter('frontReveal').platform.step });
+  const reveals = frontRevealChoices(design);
   const gap = section.querySelector<HTMLElement>('[data-front-reveal]')?.parentElement;
   if (gap && [...gap.querySelectorAll<HTMLElement>('[data-front-reveal]')].map(b => b.dataset.frontReveal).join() !== reveals.join()) {
     gap.innerHTML = revealChoices(reveals).map(v => `<button type="button" data-front-reveal="${v.value}" title="${v.title}">${v.text}</button>`).join('');

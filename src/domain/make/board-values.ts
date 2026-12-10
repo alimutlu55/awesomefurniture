@@ -174,6 +174,18 @@ export function hasLegacyWholePieceStock(design: PanelStockDesign): boolean {
 /** Carcass board thickness in centimetres. */
 export const wardrobePanelThickness = (design: PanelStockDesign) => carcassThicknessMm(design) / 10;
 
+/**
+ * Every piece with fronts: a kitchen unit (an installation strip too, not a fixture or an end panel), and a wardrobe or
+ * storage piece with a carcass, doors or not (its drawer fronts and flaps are fronts, and a business default must reach it
+ * before its doors go on). `legacy` says whether an old whole-piece stock counts: its fronts' thickness follows its carcass,
+ * so `frontThickness` leaves it out (`legacy: false`), but its reveal is its own as on any piece, so `frontReveal`
+ * includes it (`legacy: true`).
+ */
+export function hasFronts(design: PanelStockDesign, { legacy }: { readonly legacy: boolean }): boolean {
+  if (isKitchen(design)) return !isFixture(design) && installationKind(design) !== 'end-panel';
+  return hasCarcass(design) && (legacy || !hasLegacyWholePieceStock(design));
+}
+
 /** An item's own board thickness override, else the piece's carcass thickness. Centimetres. */
 export const wardrobeItemThickness = (design: PanelStockDesign, part?: { thicknessMm?: number | undefined }) =>
   !isKitchen(design) && part?.thicknessMm !== undefined && validShelfThickness(part.thicknessMm)

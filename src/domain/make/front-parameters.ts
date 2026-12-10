@@ -1,11 +1,10 @@
 import { defineParameter, type ParameterDesign } from '../construction/parameter-registry';
 import { isKitchen } from '../furniture/furniture-module';
 import { HANDLE_HEIGHT_MM } from '../hardware/handles-hardware';
-import { installationKind, isFixture } from '../kitchen/kitchen-units';
 import {
   FRONT_REVEAL_MM, frontRevealFallbackMm, innerFrontFitMm, savedFrontRevealMm, type InnerFrontFit,
 } from '../wardrobe/front-values';
-import { hasCarcass } from './board-values';
+import { hasCarcass, hasFronts } from './board-values';
 import { FRONT_CONSTRUCTION_MM, type Construction, constructionOf } from './make-construction';
 
 /**
@@ -15,9 +14,8 @@ import { FRONT_CONSTRUCTION_MM, type Construction, constructionOf } from './make
  * a business sets the rest (B42's admin) and new pieces are stamped with them.
  */
 
-/** A piece with fronts: a kitchen cabinet (not a fixture or an end panel) and every wardrobe or storage piece, an old
- * whole-piece stock included. */
-const hasFronts = (d: ParameterDesign) => isKitchen(d) ? !isFixture(d) && installationKind(d) !== 'end-panel' : hasCarcass(d);
+/** Every piece with fronts (board-values.ts hasFronts), an old whole-piece stock included: its reveal is its own. */
+const hasRevealFronts = (d: ParameterDesign) => hasFronts(d, { legacy: true });
 /** A wardrobe or storage piece: its inner drawer fronts and its door handles. Kitchen units keep their own. */
 const cabinetPiece = (d: ParameterDesign) => !isKitchen(d) && hasCarcass(d);
 
@@ -37,10 +35,10 @@ const innerFallback = (key: keyof InnerFrontFit) => (design: ParameterDesign) =>
 export const FRONT_REVEAL_PARAMETER = defineParameter({
   key: 'frontReveal', unit: 'mm', platform: FRONT_REVEAL_MM, levels: ['business', 'piece'],
   group: 'boards', label: 'Front reveal', field: false,
-  saved: design => hasFronts(design) ? savedFrontRevealMm(design) : undefined,
+  saved: design => hasRevealFronts(design) ? savedFrontRevealMm(design) : undefined,
   fallback: frontRevealFallbackMm,
-  assign: (design, reveal) => hasFronts(design) ? { ...structuredClone(design), fronts: { ...design.fronts, reveal } } : null,
-  appliesTo: hasFronts,
+  assign: (design, reveal) => hasRevealFronts(design) ? { ...structuredClone(design), fronts: { ...design.fronts, reveal } } : null,
+  appliesTo: hasRevealFronts,
 });
 
 /** How far a drawer's own front inside the carcass stands behind the front edge. */

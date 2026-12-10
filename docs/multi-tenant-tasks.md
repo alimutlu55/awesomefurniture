@@ -1202,6 +1202,10 @@ takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry a
   checks the reveal as a number on the parameter's steps, keeping its message; the agent JSON schema now says `number`
   with the values in its description (was an enum).
 - Joinery fixture: `frontReveal` 2–4 with `defaults.kitchen: 2`.
+- One `hasFronts(d, { legacy })` (`make/board-values.ts`) serves `frontThickness` (`legacy: false`: an old whole-piece
+  stock's doors follow its carcass) and `frontReveal` (`legacy: true`: its reveal is its own). The picker and
+  `setFrontReveal` share `frontRevealChoices(design)` (`construction/front-reveal-choices.ts`, outside
+  `front-parameters.ts`, which `parameters.ts` imports).
 
 ### B14 Interior: rail drop, fitting sizes, kitchen shelves
 

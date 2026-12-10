@@ -5,6 +5,8 @@ import { sceneToProject, projectToScene } from '../../src/application/projects/e
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { param, parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { pieceConstruction } from '../../src/domain/construction/piece-construction';
+import { frontRevealChoices } from '../../src/domain/construction/front-reveal-choices';
+import { hasFronts } from '../../src/domain/make/board-values';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { constructionOf, isDefaultConstruction } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
@@ -106,4 +108,16 @@ test('front fit · both ends of every inner front range and of the handle height
   const doors = makePiece(alone(low), 1)!.fittings.filter(f => f.kind === 'handle' && f.at[1] > 60);
   assert.ok(doors.length > 0);
   assert.deepEqual([...new Set(doors.map(f => f.at[1]))], [90], 'a full-height door\'s handle is at 90 cm (100 before)');
+});
+
+test('front fit · the reveal choices are the range\'s steps; the reveal reaches an old whole-piece stock, the thickness does not', () => {
+  assert.deepEqual(frontRevealChoices(createEditorState()), [2, 3, 4]);
+  assert.deepEqual(frontRevealChoices(kitchen()), [2, 3, 4]);
+  const legacy = createEditorState();
+  legacy.construction = { joints: 'confirmat', back: 'nailed', panelThicknessMm: 24 };
+  assert.equal(hasFronts(legacy, { legacy: true }), true);
+  assert.equal(hasFronts(legacy, { legacy: false }), false);
+  assert.equal(parameter('frontReveal').appliesTo(legacy), true);
+  assert.equal(parameter('frontThickness').appliesTo(legacy), false);
+  assert.equal(hasFronts(kitchen(), { legacy: false }), true);
 });

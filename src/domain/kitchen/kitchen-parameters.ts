@@ -1,8 +1,7 @@
 import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
-import { isKitchen } from '../furniture/furniture-module';
 import { resolveBoardStock } from '../make/board-stock-selection';
 import { withFrontStock, withoutFrontStock } from '../make/front-stock';
-import { hasCarcass, hasLegacyWholePieceStock } from '../make/board-values';
+import { hasFronts, hasLegacyWholePieceStock } from '../make/board-values';
 import { resolveMaterials } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import { FRONT_THICKNESS_CM, frontThicknessFallback, savedFrontThickness } from '../wardrobe/front-values';
@@ -106,11 +105,8 @@ export const END_PANEL_THICKNESS = defineParameter({
   appliesTo: d => cabinet(d) && !installationKind(d),
 });
 
-/** Every piece with fronts: a kitchen unit (an installation strip too, not an end panel), and a wardrobe or storage piece
- * with a carcass, doors or not (its drawer fronts and flaps are fronts, and a business default must reach it before its
- * doors go on). Not an old whole-piece stock, whose doors follow its carcass. */
-const hasFronts = (d: ParameterDesign) =>
-  (cabinet(d) && installationKind(d) !== 'end-panel') || (!isKitchen(d) && hasCarcass(d) && !hasLegacyWholePieceStock(d));
+/** Every piece with fronts (board-values.ts hasFronts), not an old whole-piece stock, whose doors follow its carcass. */
+const hasThickFronts = (d: ParameterDesign) => hasFronts(d, { legacy: false });
 
 /** The fronts' thickness is the front material's stock (D4). With offered materials (stamping, a business's choice) it
  * picks the front material of the same board at that thickness and marks the fronts stock-backed; without them (the
@@ -142,7 +138,7 @@ export const FRONT_THICKNESS = defineParameter({
   },
   saved: savedFrontThickness,
   fallback: frontThicknessFallback,
-  appliesTo: hasFronts,
+  appliesTo: hasThickFronts,
 });
 
 export const WORKTOP_THICKNESS = defineParameter({
