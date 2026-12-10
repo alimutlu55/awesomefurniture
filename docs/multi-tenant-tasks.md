@@ -274,7 +274,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B52 | Kitchen worktop overhang, and sinks and hobs on the worktop | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B54 | Kitchen end panel thickness and vent grille | 2 | B52 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B53 | Storage piece sizes and limits | 2 | B51 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B16 | Stock sheet | 2 | B06 | S | — |
+| B16 | Stock sheet | 2 | B06 | S | In progress (worker `session_01AfDXVmPEPsJFqesBTg4VJJ`) |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49, B50 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
