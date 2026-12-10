@@ -20,6 +20,7 @@ import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { FURNITURE_CATEGORIES, ROOMS } from '../../src/domain/furniture/furniture-taxonomy';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
 
 /**
  * The collection registry (docs/adding-a-collection.md): the libraries a business could narrow or extend, each reading
@@ -43,6 +44,7 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
   'furniture-kinds': { items: FURNITURE, id: 'key' },
   'furniture-categories': { items: FURNITURE_CATEGORIES, id: 'id' },
   'rooms': { items: ROOMS, id: 'key' },
+  'wardrobe-shapes': { items: SHAPE_TEMPLATES, id: 'id' },
 };
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,7 +54,7 @@ const resolved = (c: AnyCollection, choice: CollectionChoice = {}, business = 'a
   return result.collection;
 };
 
-test('the fifteen collections are registered in order, with unique keys', () => {
+test('the sixteen collections are registered in order, with unique keys', () => {
   assert.deepEqual(COLLECTIONS.map(c => c.key), Object.keys(REGISTRIES));
   assert.equal(new Set(COLLECTIONS.map(c => c.key)).size, COLLECTIONS.length);
   assert.equal(collection('hinges').label, 'Hinges');
@@ -345,7 +347,8 @@ test('rename: every failure names its path', () => {
 });
 
 test('rename: only categories, rooms and wardrobe shapes are renamable', () => {
-  assert.deepEqual(COLLECTIONS.filter(c => c.renamable).map(c => c.key), ['furniture-categories', 'rooms']);
+  assert.deepEqual(COLLECTIONS.filter(c => c.renamable).map(c => c.key), ['furniture-categories', 'rooms', 'wardrobe-shapes']);
+  assert.ok(!resolved(collection('wardrobe-shapes')).known.some(e => e.id === 'room'), 'room is the code\'s own shape, never a template');
 });
 
 // ----- Field descriptors. ------------------------------------------------------------------------------------------------

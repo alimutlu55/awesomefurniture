@@ -23,7 +23,7 @@ collection, the codec checks the field's type and the resolver checks the refere
 | `src/domain/catalog/collection-registry.ts` | The types, `defineCollection`, `collectionRegistry`. No entries. |
 | `src/domain/catalog/resolve-collection.ts` | `resolveCollection(collection, choice, { business })`: the operations on one collection. |
 | `src/domain/catalog/collections.ts` | Gathers the entries into `COLLECTIONS`; exports `collection(key)`. Registry modules never import it. |
-| `src/domain/materials/material-collections.ts`, `wardrobe/front-collections.ts`, `kitchen/kitchen-collections.ts`, `furniture/furniture-collections.ts` | The entries, next to what they describe. |
+| `src/domain/materials/material-collections.ts`, `wardrobe/front-collections.ts`, `kitchen/kitchen-collections.ts`, `furniture/furniture-collections.ts`, `wardrobe/shape/shape-collections.ts` | The entries, next to what they describe. |
 | `src/domain/construction/field-descriptors.ts` | The field kinds (number, text, code, choice, colour, asset) and `checkField`, the only place their rules live. |
 
 ## Declaring one
