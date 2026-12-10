@@ -1,4 +1,4 @@
-import type { Parameter, ParameterAssignContext, ParameterDefinition, ParameterDesign } from './parameter-types';
+import type { Parameter, ParameterAssignContext, ParameterDefinition, ParameterDesign, ParameterMeasure } from './parameter-types';
 export { toMillimetres, fromMillimetres, type ParameterUnit } from './parameter-units';
 import type { HardwareEntry } from '../hardware/hardware-types';
 import type { HardwareThicknessRecord } from '../hardware/piece-hardware';
@@ -6,7 +6,7 @@ import { rangeForParameter } from './parameter-limits';
 import { checkFormerKeys } from './former-keys';
 export type {
   Parameter, ParameterAssignContext, ParameterAssignRejectReason, ParameterDefinition, ParameterDesign,
-  ParameterLevel, ParameterRange, PlatformRange,
+  ParameterLevel, ParameterMeasure, ParameterRange, PlatformRange,
 } from './parameter-types';
 
 /**
@@ -33,8 +33,13 @@ export function defineParameter<const Key extends string>(definition: ParameterD
     }
     return assign(design, value, context);
   } : assign;
-  return Object.freeze({ ...definition, ...(checkedAssign ? { assign: checkedAssign } : {}), field: definition.field ?? true, belowMin: definition.belowMin ?? 'reject' });
+  return Object.freeze({ ...definition, ...(checkedAssign ? { assign: checkedAssign } : {}), field: definition.field ?? true, measure: measureOf(definition), belowMin: definition.belowMin ?? 'reject' });
 }
+
+/** A board stock thickness saved in whole millimetres is shown in whole millimetres in every unit; everything else is a
+ * length in the studio's unit. */
+const measureOf = (definition: ParameterDefinition): ParameterMeasure =>
+  definition.measure ?? (definition.stock && definition.unit === 'mm' ? 'stock' : 'length');
 
 /** A value read at creation is a business's only: no other level, nothing to assign, no editor field. */
 function checkReadAtCreation(definition: ParameterDefinition) {

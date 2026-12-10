@@ -21,7 +21,7 @@ import { BACK_CONSTRUCTION_MM, constructionOf } from './make-construction';
  * follows the carcass, as before, and may be thicker than a nail allows (wardrobeBackThickness still reads it). */
 export const BACK_THICKNESS = defineParameter({
   key: 'backThickness', unit: 'mm', platform: BACK_CONSTRUCTION_MM.backThicknessMm, levels: ['business', 'piece'],
-  group: 'boards', label: 'Back thickness', field: false, boards: ['back'],
+  group: 'boards', label: 'Back thickness', field: false, boards: ['back'], stock: 'back',
   saved: savedBackThicknessMm,
   fallback: () => DEFAULT_BACK_MM,
   assign: (design, backThicknessMm, context?: ParameterAssignContext) => {

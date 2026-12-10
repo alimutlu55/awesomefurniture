@@ -135,12 +135,13 @@ test('parameters · values, visibility and non-hardware ranges match the pre-reg
 });
 
 test('parameters · the Size panel offers the same nine fields, and the old "both sides" panel has none', () => {
-  const fields = PARAMETERS.filter(p => p.group === 'kitchen' && p.field);
+  // The kitchen Size panel's own filter (kitchen-construction-fields.ts): the length fields; the stock rows are the wardrobe's.
+  const fields = PARAMETERS.filter(p => p.field && p.measure === 'length');
   assert.deepEqual(fields.map(p => p.label), ['Plinth height', 'Corner allowance', 'Left panel', 'Right panel', 'Front thickness', 'Worktop thickness',
     'Vent grille width', 'Vent grille height', 'Lower fridge door height']);
   assert.equal(parameter('endPanelThickness').field, false);
   const base = createKitchenDesign('base');
-  assert.deepEqual(numberField(parameter('frontThickness')), { kind: 'number', key: 'frontThickness', label: 'Front thickness', unit: 'cm', min: .4, max: 5, step: .1, help: parameter('frontThickness').help });
+  assert.deepEqual(numberField(parameter('frontThickness')), { kind: 'number', key: 'frontThickness', label: 'Front thickness', unit: 'cm', min: .4, max: 5, step: .1, help: parameter('frontThickness').help, measure: 'length' });
   assert.equal(pieceNumberField(parameter('plinthHeight'), base).max, parameterRange(base, 'plinthHeight').max);
 });
 
@@ -205,7 +206,7 @@ test('a new parameter costs one declaration: a field, a range, a value, a place 
   const registry = parameterRegistry([...PARAMETERS, wallGap] as const);
   const wardrobe = { ...createEditorState(), w: 50 } as EditorDesign & { wallGapMm?: number };
   assert.equal(registry.PARAMETERS.length, PARAMETERS.length + 1);
-  assert.deepEqual(numberField(wallGap), { kind: 'number', key: 'wallGap', label: 'Gap to the wall', unit: 'mm', min: 2, max: 10, step: 1, help: undefined });
+  assert.deepEqual(numberField(wallGap), { kind: 'number', key: 'wallGap', label: 'Gap to the wall', unit: 'mm', min: 2, max: 10, step: 1, help: undefined, measure: 'length' });
   assert.equal(registry.param(wardrobe, 'wallGap'), 4);
   wardrobe.wallGapMm = 6;
   assert.equal(registry.param(wardrobe, 'wallGap'), 6);

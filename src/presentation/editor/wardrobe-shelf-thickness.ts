@@ -3,6 +3,7 @@ import type { ThicknessTarget } from '../../domain/make/panel-thickness';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { validShelfThickness } from '../../domain/make/make-construction';
 import { parameter, parameterRange } from '../../domain/construction/parameters';
+import { numberField } from '../../domain/construction/field-descriptors';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import { wardrobeDividerThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
@@ -30,10 +31,12 @@ export function bindWardrobePanelThickness({ dom, model, lifetime, apply, change
       const { min, max } = limits(inspector, createInitialDesign());
       if (inspector) row.className = 'item-size-pair';
       row.hidden = true;
-      const label = inspector ? parameter('shelfThickness').label : parameter('carcassThickness').label;
+      const { label, unit, measure } = numberField(parameter(inspector ? 'shelfThickness' : 'carcassThickness'));
+      // Board stock stays in its own whole millimetres in every length unit (D4); the length inputs leave it alone.
+      const fixedUnit = measure === 'stock' ? ` data-fixed-unit="${unit}"` : '';
       const [rowClass, fieldClass] = inspector ? ['item-size-label', 'item-size-field'] : ['size-row', 'size-field'];
       row.innerHTML = `<label class="${rowClass}"><span>${label}</span><span class="${fieldClass}">`
-        + `<input type="number" data-fixed-unit="mm" step="1" min="${min}" max="${max}" inputmode="numeric" aria-label="${label} (mm)"><small>mm</small></span></label>`;
+        + `<input type="number"${fixedUnit} step="1" min="${min}" max="${max}" inputmode="numeric" aria-label="${label} (${unit})"><small>${unit}</small></span></label>`;
       anchor.after(row);
       const input = row.querySelector('input')!;
       const commit = (value: number) => {

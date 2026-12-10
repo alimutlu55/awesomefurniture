@@ -11,8 +11,9 @@ import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parame
 
 const mounted = new WeakMap<BindCabinetDimensionsPorts['dom'], { root: HTMLElement; model: BindCabinetDimensionsPorts['model'] }>();
 
-/** The Size panel's kitchen fields: one for each kitchen parameter that has a field, in the registry's order. */
-const FIELDS = PARAMETERS.filter(p => p.group === 'kitchen' && p.field);
+/** The Size panel's kitchen fields: one for each length parameter that has a field, in the registry's order (the board
+ * stock rows are the wardrobe's own, `wardrobe-shelf-thickness.ts`). */
+const FIELDS = PARAMETERS.filter(p => p.field && p.measure === 'length');
 const keyOf = (p: typeof FIELDS[number]) => p.key as KitchenConstructionKey;
 
 export function bindKitchenConstruction({ dom, model, sceneCommands, inspector, history, lifetime }: BindCabinetDimensionsPorts) {

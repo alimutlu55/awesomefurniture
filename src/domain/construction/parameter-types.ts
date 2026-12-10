@@ -1,5 +1,6 @@
 import type { MountTarget } from '../hardware/hardware-types';
 import type { BoardDecorSKU } from '../materials/decor-types';
+import type { BoardStockRole } from '../make/make-construction';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { ParameterUnit } from './parameter-units';
 
@@ -16,6 +17,10 @@ export interface ParameterAssignContext {
   /** Optional callback invoked with the specific rejection reason when assignment returns null. */
   readonly onReject?: ((reason: ParameterAssignRejectReason, message: string) => void) | undefined;
 }
+
+/** How a value is shown and typed: a `length` follows the studio's length unit; a `stock` thickness is a material's
+ * board stock (D4) and stays in whole millimetres in every unit. */
+export type ParameterMeasure = 'length' | 'stock';
 
 export interface ParameterDefinition<Key extends string = string> {
   readonly key: Key;
@@ -47,6 +52,11 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly label: string;
   /** False for a saved setting that has no editor field. */
   readonly field?: boolean;
+  /** The board-stock role whose material stock this value is (D4): the carcass, shelf, drawer, back or front board. */
+  readonly stock?: BoardStockRole;
+  /** How the value is shown. Default: `stock` for a stock thickness saved in whole millimetres, else `length` (a stock
+   * thickness saved in centimetres, the kitchen front, is a length field today). */
+  readonly measure?: ParameterMeasure;
   readonly help?: string;
   /** The saved format raises an older value below the platform minimum to it ('raise'), or refuses the file ('reject', the default). */
   readonly belowMin?: 'reject' | 'raise';
@@ -54,5 +64,5 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly zeroMeansUnset?: boolean;
 }
 
-export type Parameter<Key extends string = string> = Readonly<Omit<ParameterDefinition<Key>, 'field' | 'belowMin'>>
-  & { readonly field: boolean; readonly belowMin: 'reject' | 'raise' };
+export type Parameter<Key extends string = string> = Readonly<Omit<ParameterDefinition<Key>, 'field' | 'belowMin' | 'measure'>>
+  & { readonly field: boolean; readonly belowMin: 'reject' | 'raise'; readonly measure: ParameterMeasure };

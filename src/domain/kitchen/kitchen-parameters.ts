@@ -126,6 +126,8 @@ const savedEndPanelMm = savedField('endPanelThicknessMm', isKitchenCarcass);
 export const END_PANEL_DEFAULT_THICKNESS = defineParameter({
   key: 'endPanelDefaultThickness', unit: 'mm', platform: KITCHEN_CONSTRUCTION_MM.endPanelThicknessMm, levels: ['business', 'piece'],
   group: 'kitchen', label: 'End panel thickness', field: false,
+  /** An end panel is cut from the carcass board: it falls back to the carcass's stock. */
+  stock: 'carcass',
   saved: d => isEndPane(d) ? Math.round(d.w * 10) : savedEndPanelMm(d),
   fallback: d => Math.round(wardrobePanelThickness(d) * 10),
   assign: (design, mm) => isEndPane(design) ? { ...structuredClone(design), w: mm / 10 } : saveEndPanelMm(design, mm),
@@ -144,7 +146,7 @@ export const FRONT_THICKNESS = defineParameter({
   help: 'Doors, drawer fronts and flaps. Glass keeps its own thickness.',
   /** The thinnest front is 4 mm glass; 5 cm is a framed or solid-wood door. */
   platform: FRONT_THICKNESS_CM,
-  boards: ['front', 'door'],
+  boards: ['front', 'door'], stock: 'front',
   assign: (design, frontThickness, context?: ParameterAssignContext) => {
     if (hasLegacyWholePieceStock(design)) {
       context?.onReject?.('does-not-fit', 'frontThickness follows the carcass stock on this piece');
