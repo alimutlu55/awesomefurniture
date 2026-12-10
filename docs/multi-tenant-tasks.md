@@ -1082,10 +1082,10 @@ platform's configuration:
   making both throw needs the public app to install its own profile, which is B66.
 
 **Acceptance criteria** (B70's part; B78's and B79's are in their sections).
-- [ ] No platform default is left in `src/infrastructure` or `src/app`; the rule `platform-defaults.mjs` covers both and
+- [x] No platform default is left in `src/infrastructure` or `src/app`; the rule `platform-defaults.mjs` covers both and
       fails on each form.
-- [ ] The agent API's `schema` and WebMCP tools name the business's items.
-- [ ] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
+- [x] The agent API's `schema` and WebMCP tools name the business's items.
+- [x] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
 
 **Verify.** The changed tests, `configurability.test.ts`, golden, `check:architecture`; CI runs the rest.
 

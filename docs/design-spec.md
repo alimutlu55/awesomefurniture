@@ -6,7 +6,7 @@ reports back what it built. No clicking, no coordinates.
 | Part | File | What it does |
 |---|---|---|
 | Spec | `src/domain/spec/design-spec.ts` | The description's types: room, ceilings, wardrobes. Versioned (`specVersion: 1`). |
-| Codec | `src/infrastructure/serialization/design-spec-codec.ts` | `parseDesignSpec` checks a spec (every problem with its path); `designSpecJsonSchema()` publishes its JSON Schema, generated from the same definition. |
+| Codec | `src/infrastructure/serialization/design-spec-codec.ts` | `parseDesignSpec` checks a spec (every problem with its path); `designSpecJsonSchema(known)` publishes its JSON Schema for the items a business knows, generated from the same definition. |
 | Interpreter | `src/application/spec/build-from-spec.ts` | `buildFromSpec(spec, id)` builds it: `{ ok, project, report }` or `{ ok: false, problems }`. Nothing half-built. |
 | Report | `src/application/spec/describe-scene.ts` | `describeScene(scene)`: the design as a carpenter describes it, in the spec's terms. Versioned (`reportVersion: 1`). |
 
@@ -53,6 +53,10 @@ reports back what it built. No clicking, no coordinates.
   role. The guide lists the offered front decors only when there are 40 or fewer. On the platform the offered lists
   are the registries' in their order, so the schema and `public/llms.txt` are unchanged. A known item the business
   does not offer is still accepted here; refusing it is B68's check.
+- The schema an agent is given is the business's too (B70): `schema()` and the WebMCP tools that take a spec publish
+  `designSpecJsonSchema(knownItems(activeCatalog()))`, the same items `help()` names, so on a business's host it names
+  its own hinges, styles and materials. The codec and the schema take `known` with no default; tests that want the
+  platform's call `designSpecSchemaFor(platformKnownItems())`.
 
 ## The report
 

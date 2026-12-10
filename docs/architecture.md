@@ -164,7 +164,14 @@ Immutable SHA-256 baselines guard the original planner, controls and styles with
 retaining the standalone HTML. A retirement guard asserts that the file is absent.
 
 Architecture checks enforce import direction across JavaScript and TypeScript and
-guard presentation against direct writes to design fields. `typecheck:editor` runs
+guard presentation against direct writes to design fields. No platform default
+(`scripts/architecture/platform-defaults.mjs`, run by `check:architecture`): a parameter
+default, destructuring default or right side of `??` must not name the platform's
+configuration (`activeCatalog`, `platformCatalog`, `platformKnownItems`,
+`defaultCatalogPort`, `defaultFeaturesPort`, `PLATFORM_STUDIO`, `decorCatalog`), so a caller
+that forgets the business's catalog, items or ports fails to compile instead of getting the
+public app's. It covers the folders in `PLATFORM_DEFAULT_FOLDERS`: `src/infrastructure/` and
+`src/app/` (B70); B78 adds `src/domain/` and `src/application/`, B79 `src/presentation/`. `typecheck:editor` runs
 TypeScript's JavaScript checker across the remaining geometry, catalog and
 presentation modules without filtering diagnostics. JavaScript checking is currently
 non-strict; this is not a full strict-TypeScript conversion. The preserved numerical
