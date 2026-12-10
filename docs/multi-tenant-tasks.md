@@ -1151,9 +1151,9 @@ contract names its platform front-decor test as a module constant until B38.
 - The rule's folders gain `src/domain/` and `src/application/` (`src/domain/catalog/` keeps its singletons).
 
 **Acceptance criteria.**
-- [ ] The rule passes with `src/domain/` and `src/application/` listed; no `activeCatalog()` call is left in
+- [x] The rule passes with `src/domain/` and `src/application/` listed; no `activeCatalog()` call is left in
       `src/application`.
-- [ ] The public app is unchanged: goldens, baseline hashes, the welcome.
+- [x] The public app is unchanged: goldens, baseline hashes, the welcome.
 
 **Verify.** `npm run check` (broad change).
 

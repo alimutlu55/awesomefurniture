@@ -169,9 +169,18 @@ until that installation completes. B35 supplies the business's profile at editor
 
 ## Stamping
 
-`stampNewPiece(design)` applies the active business's explicit defaults to new wardrobes and kitchen units. Presets,
+`stampNewPiece(design, catalog)` applies the business's explicit defaults to new wardrobes and kitchen units. Presets,
 starter links, design specs and new Sketch pieces use these creation paths. Reset reapplies the defaults to these pieces
 while keeping the existing envelope and shape.
+
+The port gives the stamp (B78): `CatalogPort.stamp` holds the catalog's `parameters` and `collections`
+(`StampCatalog`), built by `catalogPort(catalog)`, so one object reaches every factory. The four stamp functions
+(`stampNewPiece`, `kitchenUnitStart`, `storagePieceStart`, `storagePieceSize`) take it with no default;
+`createEditorState(catalog, preset?)`, `emptyCabinet(catalog)`, `resetCabinetState(current, initialDesign, catalog)`,
+`createEditorModel(catalog, …)`, the scene commands (`options.catalog`, required; their kitchen, design, piece, paint and
+ceiling commands get the same catalog and its `fittingLimit`), the sketch commands and `newSketchPiece(catalog, preset?)`
+take the port from their caller. `buildFromSpec` reads it from `SpecOffer.port`. No function in `src/domain` or
+`src/application` falls back to the platform's catalog (the platform-defaults rule, docs/architecture.md).
 
 1. The collection slots apply explicit business defaults for the piece's kind. Materials are set before thickness
    parameters so a parameter can depend on the material.
@@ -372,7 +381,7 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   - `<preset>PresetWidth|Height` for each axis a kitchen preset declares its own size on (10: `liftPresetWidth`,
     `cargoTallPresetWidth`, `fridgeTallPresetHeight`…) and `upperUnitElevation` (1000–2000 mm, today 1420) are
     **read at creation** (`readAtCreation`: business level only, no `assign`, no field). The kitchen command reads them
-    through `kitchenUnitStart` (`catalog/stamp.ts`, the active catalog) and `catalog/starting-values.ts`
+    through `kitchenUnitStart` (`catalog/stamp.ts`, the scene commands' catalog) and `catalog/starting-values.ts`
     (`presetStartingValues`, `startingElevation`, `presetStartingSize`): a new wall unit hangs at the business height, and
     a preset's own size goes to the stamp as the piece's own value for its unit's starting size (`stampNewPiece`'s third
     argument, `own`), so it wins over the unit's. A wall shelf keeps its own 142 cm.
@@ -389,7 +398,7 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   wardrobe's from the lower of 60 cm and the preset's own height, so a TV unit (made 50 cm high) may be resized back
   down to 50; a storage piece over 180 cm keeps 180 as its lowest, as a wardrobe does (`lowestHeightOf`, read by
   `WARDROBE_MODULE.sizes` and the limits' fallback). One creation path: `createPresetDesign(id)` makes the piece a
-  storage piece before the one stamp (`createEditorState(preset)`, the scene commands' `initialDesign(preset)`), the
+  storage piece before the one stamp (`createEditorState(catalog, preset)`, the scene commands' `initialDesign(preset)`), the
   creators pass only the preset (`presetChoice`), the stamped size is the size placement keeps exact, and Reset stamps
   the piece as itself. A new storage piece starts at its kind's starting size (the business's, else the preset's), given
   to the stamp as its own values (`storagePieceStart` in `catalog/stamp.ts`, `storageStartingValues` in
