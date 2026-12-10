@@ -12,7 +12,7 @@
 //   6. The domain layer has no HTML or UI copy markup. Build markup in src/presentation.
 //   7. No business comparisons or own-ID literals outside the catalog. Install only at entry points.
 //   8. Uses of legacy construction constants stay at or below their per-file baselines.
-//   9. No platform default (a parameter, destructuring or `??` default that names the platform's catalog, items,
+//   9. No platform default (a parameter, destructuring, `??` or `||` default that names the platform's catalog, items,
 //      ports or studio) in the folders platform-defaults.mjs lists. Pass it in.
 //   The same baseline tracks planned numeric exports and closed collection lists in configurability.test.ts.
 //

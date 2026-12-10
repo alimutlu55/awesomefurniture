@@ -1,7 +1,7 @@
 // No platform default: a caller that leaves an argument out must not get the public app's configuration.
 //
-// Reports each parameter default, destructuring default and right side of `??` (or `??=`) that refers to the
-// platform's catalog, items, ports or studio, called or named. The caller holds the business's: pass it in.
+// Reports each parameter default, destructuring default and right side of `??`, `??=`, `||` or `||=` that refers to
+// the platform's catalog, items, ports or studio, called or named (`||` falls back just as `??` does). The caller holds the business's: pass it in.
 //
 // The rule covers the folders in PLATFORM_DEFAULT_FOLDERS. B70 starts it with src/infrastructure/ and src/app/;
 // B78 adds src/domain/ and src/application/, and B79 adds src/presentation/.
@@ -15,10 +15,13 @@ export const PLATFORM_NAMES = new Set([
   'PLATFORM_STUDIO', 'decorCatalog',
 ]);
 
+const FALLBACK_OPERATORS = new Set([
+  ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.QuestionQuestionEqualsToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.BarBarEqualsToken,
+]);
+
 function defaultedExpression(node) {
   if ((ts.isParameter(node) || ts.isBindingElement(node)) && node.initializer) return node.initializer;
-  if (ts.isBinaryExpression(node) && (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
-      node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionEqualsToken)) return node.right;
+  if (ts.isBinaryExpression(node) && FALLBACK_OPERATORS.has(node.operatorToken.kind)) return node.right;
   return undefined;
 }
 

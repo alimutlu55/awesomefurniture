@@ -95,6 +95,8 @@ test('infrastructure and the app take no platform default', () => {
     ['function link({ known = knownItems(activeCatalog()) }: Options) {}', 'activeCatalog'],
     ['const ports = given ?? defaultFeaturesPort();', 'defaultFeaturesPort'],
     ['const studio = given ?? PLATFORM_STUDIO;', 'PLATFORM_STUDIO'],
+    ['const ports = given || defaultFeaturesPort();', 'defaultFeaturesPort'],
+    ['let catalog; catalog ||= activeCatalog();', 'activeCatalog'],
     ['function offer(materials = decorCatalog) {}', 'decorCatalog'],
     ['class Repo { constructor(private readonly catalog = defaultCatalogPort()) {} }', 'defaultCatalogPort'],
     ['const run = (catalog = platformCatalog) => catalog;', 'platformCatalog'],
