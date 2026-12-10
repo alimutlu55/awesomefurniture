@@ -76,7 +76,7 @@ export const PARTITION_SETBACK_PARAMETER = defineParameter({
   appliesTo: hasCarcass,
 });
 
-/** How far shelves and fitting boards stop behind the front. Kitchen shelves keep KITCHEN_SHELF (B14). */
+/** How far shelves and fitting boards stop behind the front. Kitchen shelves have their own insets (kitchen-shelves.ts). */
 export const FITTING_SETBACK_PARAMETER = defineParameter({
   key: 'fittingSetback', unit: 'mm', platform: BACK_CONSTRUCTION_MM.fittingSetbackMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Fitting setback', field: false,

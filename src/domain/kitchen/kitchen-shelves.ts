@@ -9,7 +9,7 @@ import { backFaceOf, type BackDesign } from '../wardrobe/back-values';
  */
 
 /** A kitchen shelf's insets when the piece saves none. Millimetres. */
-const KITCHEN_SHELF_FALLBACK_MM = {
+const SHELF_FIT_FALLBACK_MM = {
   /** From the back's face: 14 mm in front of today's 6 mm nailed back puts the shelf 2 cm from the carcass's rear. */
   backGap: 14,
   /** From the carcass's front edge, so the shelf clears the door's hinges and bumpers. */
@@ -32,9 +32,9 @@ export interface KitchenShelfFit {
 export function kitchenShelfFitMm(d: BackDesign): KitchenShelfFit {
   const c = constructionOf(d);
   return {
-    backGap: c.kitchenShelfBackGapMm ?? KITCHEN_SHELF_FALLBACK_MM.backGap,
-    frontInset: c.kitchenShelfFrontInsetMm ?? KITCHEN_SHELF_FALLBACK_MM.frontInset,
-    sideGap: c.kitchenShelfSideGapMm ?? KITCHEN_SHELF_FALLBACK_MM.sideGap,
+    backGap: c.kitchenShelfBackGapMm ?? SHELF_FIT_FALLBACK_MM.backGap,
+    frontInset: c.kitchenShelfFrontInsetMm ?? SHELF_FIT_FALLBACK_MM.frontInset,
+    sideGap: c.kitchenShelfSideGapMm ?? SHELF_FIT_FALLBACK_MM.sideGap,
   };
 }
 

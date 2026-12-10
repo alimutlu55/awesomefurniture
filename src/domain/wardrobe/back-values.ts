@@ -41,7 +41,7 @@ export const partitionSetbackOf = (d: BackDesign) => (constructionOf(d).partitio
 /** Hinged and glass doors clip onto partitions on the 37 mm line, so door-bearing partitions stay flush (unchanged rule). */
 export const partitionSetbackFor = (d: DoorsDesign) =>
   d.doors && d.doors !== 'none' && d.fronts?.style !== 'sliding' ? 0 : partitionSetbackOf(d);
-/** How far shelves and fitting boards stop behind the front. Kitchen shelves follow KITCHEN_SHELF (B14), so a kitchen
- * unit keeps the platform value. Centimetres. */
+/** How far shelves and fitting boards stop behind the front. Kitchen cupboard shelves have their own insets
+ * (kitchen-shelves.ts), so a kitchen unit keeps the platform value. Centimetres. */
 export const fittingSetbackOf = (d: BackDesign) =>
   isKitchen(d) ? DEFAULT_FITTING_SETBACK_MM / 10 : (constructionOf(d).fittingSetbackMm ?? DEFAULT_FITTING_SETBACK_MM) / 10;

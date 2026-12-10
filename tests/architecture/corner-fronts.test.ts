@@ -14,6 +14,7 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { pieceOperations } from '../../src/domain/drawings/plan-operations';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
+import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 
 const design = { ...createKitchenDesign('base'), w: 117.9 };
 const subject = { id: 1, x: 0, y: 0, z: 0, angle: 0, state: design };
@@ -30,7 +31,7 @@ function render(d: EditorDesign, neighbours: Neighbours, handleless = false) {
   };
   const widths = cornerCabinetWidths({ ...subject, state: d }, neighbours);
   const renderer = createKitchenFittingRenderer({ box, group, d: d.d, rearFace: .6, unit: d.unit, faceWidths: widths, cabinetWidth: d.w, handleless, reveal: frontRevealOf(d),
-    materials: { front: material, inside: material, M: () => material } });
+    shelfSpan: (x0, x1) => kitchenShelfSpan(d, x0, x1), materials: { front: material, inside: material, M: () => material } });
   const geometry = createWardrobeGeometry(() => ({ ...d, sel: 0, item: -1, divider: -1, space: null }));
   for (const [j, pos] of geometry.computeLayout(0).entries()) renderer.kitchenFitting(d.secs[0]![j]!, -d.w / 2 + PANEL + pos.off + pos.w / 2,
     pos.y0, pos.w, { bottom: interiorFloorOf(d), top: d.h - PANEL }, { left: -d.w / 2 + PANEL, right: d.w / 2 - PANEL });

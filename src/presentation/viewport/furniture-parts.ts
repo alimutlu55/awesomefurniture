@@ -34,10 +34,13 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 /** Overlay fronts on a carcass whose front face is at `face`: panels, hinged doors, drawer boxes, shelves, pulls. */
 export function createFrontParts({ box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, fixedFront = () => false,
-  handle = resolveHandle(undefined), reveal }: {
+  handle = resolveHandle(undefined), reveal, shelfSpan }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
   handle?: ReturnType<typeof resolveHandle>; reveal: number;
+  /** A shelf's extent across x0..x1 and its depth from the carcass's rear (z = 0), as the drawings cut it
+   * (kitchen-shelves.ts kitchenShelfSpan). Cm. */
+  shelfSpan(x0: number, x1: number): { x0: number; x1: number; z0: number; z1: number };
   box: BoxBuilder; group: THREE.Object3D; face: number; depth: number; front: THREE.Material; inside: THREE.Material; metal: THREE.Material;
   /** The back's face, from the rear of the carcass (backFaceOf): where a drawer box's runners end. */
   rearFace: number;
@@ -69,9 +72,10 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
       pull(y1 - y0, leaf.hinge === 'left' ? leaf.x1 - 4 : leaf.x0 + 4, py, true);
     }
   };
-  /** Adjustable shelves inside a cupboard, about one every 34 cm. */
+  /** Adjustable shelves inside a cupboard, about one every 34 cm, each across the span the drawings cut it to. */
   const shelves = (x0: number, x1: number, y0: number, y1: number) => {
-    for (const y of shelfHeights(y0, y1)) box(x1 - x0 - 1, shelfThickness, depth - 6, (x0 + x1) / 2, y, -1, inside);
+    const s = shelfSpan(x0, x1);
+    for (const y of shelfHeights(y0, y1)) box(s.x1 - s.x0, shelfThickness, s.z1 - s.z0, (s.x0 + s.x1) / 2, y, (s.z0 + s.z1) / 2 - depth / 2, inside);
   };
   /** A drawer behind its applied front as it is built and hung (drawer-mechanism.ts): its own box front, open box and
    * runners. Returns the part that travels, for the front and its pull to go on. */

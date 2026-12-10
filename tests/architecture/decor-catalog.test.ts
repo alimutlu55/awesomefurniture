@@ -24,6 +24,7 @@ import { IMAGE_VIEWS } from '../../src/application/projects/design-image';
 import { paginateDrawingSheets } from '../../src/presentation/drawings/table-marks';
 import { loadDecorSwatches } from '../../src/presentation/ai/decor-swatch-references';
 import { boardUVs } from '../../src/presentation/viewport/board-geometry';
+import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) =>
   new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), ...options });
@@ -91,7 +92,8 @@ test('two-tone viewport uses separate SKU colors and roughness, and removes ward
     assert.equal(panel.material, materials.front); assert.ok(Math.abs(panel.geometry.parameters.depth - 1.8) < .001);
   }
   const fronts = new THREE.Group();
-  const parts = createFrontParts({ box, group: fronts, face: 32, depth: 60, rearFace: .6, front: materials.front, inside: materials.panel, metal: materials.hardware, handleless: true, reveal: .3 });
+  const parts = createFrontParts({ box, group: fronts, face: 32, depth: 60, rearFace: .6, front: materials.front, inside: materials.panel, metal: materials.hardware, handleless: true, reveal: .3,
+    shelfSpan: (x0, x1) => kitchenShelfSpan({ d: 60 }, x0, x1) });
   parts.pull(16, 0, 40); assert.equal(fronts.children.length, 0);
   materials.owned.forEach(m => m.dispose());
 });

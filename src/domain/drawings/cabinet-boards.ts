@@ -20,6 +20,7 @@ import { fitting, hasTrait, type FittingKind } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../geometry/shared-board-spans';
 import { shelfHeights } from '../kitchen/kitchen-fronts';
+import { kitchenShelfSpan } from '../kitchen/kitchen-shelves';
 import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../wardrobe/front-values';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
@@ -29,8 +30,6 @@ import type { P } from './drawing';
 
 /** What a board is cut from. */
 export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth';
-/** Kitchen shelf setbacks from the carcass edges (furniture-parts.ts). Centimetres. */
-const KITCHEN_SHELF = { back: 2, front: 4, side: .5 } as const;
 
 /**
  * One board of a cabinet as it is built, centimetres: across its width from the left face (`x`), up from its bottom
@@ -180,8 +179,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       lay.forEach((pos, j) => {
         const it = items[j]!;
         if (!hasTrait(it.k, 'appliance') && fitting(it.k)?.opens === 'side' && it.k !== 'corner') for (const y of shelfHeights(pos.y0, pos.y0 + it.h)) {
-          out.push(board('Shelf', 'shelf', 'shelf', { x0: bayL + pos.off + KITCHEN_SHELF.side, x1: bayL + pos.off + pos.w - KITCHEN_SHELF.side, y0: y - shelfThickness / 2,
-            y1: y + shelfThickness / 2, z0: KITCHEN_SHELF.back, z1: d - KITCHEN_SHELF.front }, 'L1', 'x', { note: 'adjustable', ...(shelfDecor ? { decorId: shelfDecor } : {}) }));
+          const span = kitchenShelfSpan(design, bayL + pos.off, bayL + pos.off + pos.w);
+          out.push(board('Shelf', 'shelf', 'shelf', { x0: span.x0, x1: span.x1, y0: y - shelfThickness / 2,
+            y1: y + shelfThickness / 2, z0: span.z0, z1: span.z1 }, 'L1', 'x', { note: 'adjustable', ...(shelfDecor ? { decorId: shelfDecor } : {}) }));
         }
       });
     } else {

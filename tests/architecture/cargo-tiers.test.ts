@@ -11,6 +11,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { updateCargoUI } from '../../src/presentation/editor/cargo-presenter';
 import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
+import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 
 /** B14: the cargo frame's numbers are the mechanism's (CARGO_MECHANISM_ENTRY.rules.cargo), and the picker marks the
  * basket count that is built (bug 3: it marked 4 where 3 or 5 were built). */
@@ -46,7 +47,8 @@ function drawnBaskets(design: EditorDesign): number {
   };
   const item = design.secs[0]![0]!;
   const renderer = createKitchenFittingRenderer({ box, group: new THREE.Group(), d: design.d, rearFace: .6, unit: design.unit as never,
-    materials: { front: M('#fff'), inside: M('#eee'), M }, reveal: .3 });
+    materials: { front: M('#fff'), inside: M('#eee'), M }, reveal: .3,
+    shelfSpan: (x0, x1) => kitchenShelfSpan(design, x0, x1) });
   renderer.kitchenFitting(item, 0, 10, 40, { bottom: 10, top: design.h - 2 });
   return wires;
 }

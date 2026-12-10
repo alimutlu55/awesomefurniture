@@ -14,6 +14,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
 import type { BoxBuilder } from '../../src/presentation/viewport/frame-geometry';
+import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 
 const fridge = (preset = 'fridge') => Object.assign(createEditorState(), createKitchenDesign('tall', preset));
 const sceneOf = (state: EditorState): EditorScene => ({
@@ -48,6 +49,7 @@ test('the 3D fridge front follows the same housing top and reveal as its cutting
   };
   const renderer = createKitchenFittingRenderer({
     box, group, d: state.d, rearFace: .6, unit: state.unit, fridgeFrontToTop: fullHeightFridgeHousing(state), reveal: frontRevealOf(state),
+    shelfSpan: (x0, x1) => kitchenShelfSpan(state, x0, x1),
     materials: { front: material, inside: material, M: color => new THREE.MeshStandardMaterial({ color }) },
   });
   renderer.kitchenFitting(state.secs[0]![0]!, 0, interiorFloorOf(state), state.w - 2 * PANEL,
