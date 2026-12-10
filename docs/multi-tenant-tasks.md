@@ -894,7 +894,7 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 **Do.** A mechanical move once B08 has the source. One commit per layer, so each is reviewed on its own.
 - Domain and application: migrate the remaining `PANEL` readers (and `PANEL as T` aliases, `SKETCH_BOARD = PANEL`, and literal `1.8` board thicknesses) in `src/domain/make/`, `src/domain/wardrobe/`, `src/domain/geometry/`, `src/domain/kitchen/`, `src/domain/engine/`, `src/domain/drawings/`, `src/domain/sketch/`, `src/domain/studio/`, `src/application/` (commands, projects, spec), and `src/infrastructure/serialization/`.
   `plinthAndBase` and the other details in `drawings/construction-details.ts` take the piece's values.
-- Presentation: move `PANEL` out of `src/presentation/` (viewport builders, dimensions, overlays, resize, Sketch, editor gestures/guides, and the marketing page's preview). Keep `PANEL` in `wardrobe/catalog.js` for `src/domain/planner/*` only until B17 removes the planner's reads and refreshes `wardrobe-planner.js`'s hash.
+- Presentation: move `PANEL` out of `src/presentation/` (viewport builders, dimensions, overlays, resize, Sketch, editor gestures/guides, and the marketing page's preview). Keep `PANEL` in `wardrobe/catalog.js` for `src/domain/planner/*` only until B17 removes the planner's reads and refreshes `wardrobe-planner.js`'s hash (done: B17 retired it).
 - Tighten `scripts/architecture/constant-uses.mjs` so aliased imports (`import { PANEL as T }`) are counted too. `constantUses` lists 50 non-planner files (113 lines) plus 4 aliased files at `b2c9a22e`.
 
 **Acceptance criteria.**
@@ -937,7 +937,8 @@ in `scripts/fixed-constants.json`. A task removes every `planned:<its id>` entry
 **Do.** One `plinthHeight` for every kind (today `PLINTH` from the leg entry's `bottomGap` for wardrobes, and the
 kitchen setting: one parameter, not two) and `plinthSetback` (today `KITCHEN_PLINTH_SETBACK`, `kitchen-units.ts`, from
 the leg entry's `frontSetback`). `plinthOf` (`carcass.ts`, backed by leaf `plinth-values.ts`) reads the piece's saved
-value. Keep `PLINTH` in `wardrobe/catalog.js` for `src/domain/planner/*` only until B17 removes the planner's reads.
+value. Keep `PLINTH` in `wardrobe/catalog.js` for `src/domain/planner/*` only until B17 removes the planner's reads (done: B17
+retired it).
 The run-wide edit stays a command writing every unit of the run (D1).
 
 **Acceptance criteria.**
@@ -960,10 +961,11 @@ The run-wide edit stays a command writing every unit of the run (D1).
   the image specification and the marketing elevation read the piece's plinth. Kitchen runs join a plinth only across
   equal finish, height and setback; the run plinth, vent grille, unit section, cutting list note and D2 detail use the
   unit's setback (D2 names a setback other than 60 mm in its title). The run renderer's cache key includes it.
-- Wardrobe plinth rails keep their 4 cm setback (base methods are B28). Auto design still plans on `PLINTH` until B17.
-  **What that breaks:** `assign` raises the piece by the plinth's rise, so Auto design on a 15 cm plinth plans for the
-  8 cm one and every fitting stands that much too high: the sections overflow their clear interior by 7 cm at 15 cm and
-  by 17 cm at 25 cm (the plinth minus 8 cm), and Make's check reports nothing. Until B17, Auto design is only right on an 8 cm plinth.
+- Wardrobe plinth rails keep their 4 cm setback (base methods are B28). Auto design still planned on `PLINTH` after B11.
+  **What that broke:** `assign` raises the piece by the plinth's rise, so Auto design on a 15 cm plinth planned for the
+  8 cm one and every fitting stood that much too high: the sections overflowed their clear interior by 7 cm at 15 cm and
+  by 17 cm at 25 cm (the plinth minus 8 cm), and Make's check reported nothing. Fixed in B17: Auto design plans on the
+  piece's own plinth and board.
 - A plinth at 0.5 cm cannot be built (Make flags the drilling); the lowest real plinth height belongs to B28.
 - A business range that leaves out the platform default now needs a default for each kind it applies to
   (`checkParameterChoice`); `joinery.json` gains the wardrobe plinth (12 cm) and kitchen board (19 mm) defaults.
@@ -1754,16 +1756,43 @@ more than one PR's worth, and the carcass half also fixes B11's raised-plinth ov
 - **Refresh the `wardrobe-planner.js` hash** in `editor-baseline.json` in the same commit, with the reason.
 
 **Acceptance criteria.**
-- [ ] Goldens unchanged at the defaults; a configuration with no `carcass` plans as the platform.
-- [ ] Auto design at 19 mm and a 120 mm base plans every wardrobe from 60 to 300 cm, and each result passes the live
+- [x] Goldens unchanged at the defaults; a configuration with no `carcass` plans as the platform.
+- [x] Auto design at 19 mm and a 120 mm base plans every wardrobe from 60 to 300 cm, and each result passes the live
       check and `verifyPiece`.
-- [ ] On a raised plinth (15 cm and 25 cm), no fitting rises above the clear interior of its section. Assert the
+- [x] On a raised plinth (15 cm and 25 cm), no fitting rises above the clear interior of its section. Assert the
       geometry itself (the tallest fitting top against the section's ceiling), not only the live check, which did not
       catch the B11 overflow. Show that the same assertion fails on the base.
-- [ ] Ratchet zero for `PANEL` and `PLINTH`. Their `constant-uses` tasks, baseline entries and fixed-constants entries
+- [x] Ratchet zero for `PANEL` and `PLINTH`. Their `constant-uses` tasks, baseline entries and fixed-constants entries
       are gone.
 
 **Verify.** `npm run check`.
+
+**As built.**
+- `planner/planner-carcass.ts` (cm): `PlannerCarcass { panel, floor }`, `plannerCarcass(design)` (through
+  `wardrobePanelThickness` and `interiorFloorOf`), `PLATFORM_CARCASS` (1.8, 9.8), `carcassOf(cfg)` and
+  `interiorHeightOf(cfg)` (`h - floor - panel`: the planners assume a top board as thick as the carcass board; 218.4 at
+  230 cm, today's `h - 11.6`). `PlannerConfig.carcass` is optional; `plannerConfig()` carries the piece's, so every Auto
+  design call from the editor plans on it, and the planner service's cache key (the configuration's JSON) includes it.
+  Neither planner reads a design or the catalog.
+- `wardrobe-planner.js`: `normalize` sets `c.panel` and `c.base` (the floor); every former `PANEL` / `BASE` reads them,
+  and the interior height is `interiorHeightOf(c)`. Its hash is refreshed in `editor-baseline.json`. The planner's own
+  graph grows from 18 to 36 modules (`carcass.ts` and its readers), with no cycle.
+- Selection planner: `SELECTION_RULES` loses `panel`, `base` and `shelfSpan`; `selectionContext(cfg)` has them (mm). Its
+  readers are more than the handoff listed: also `selection-spaces`, `selection-recovery`, `selection-search`,
+  `selection-modules`, `storage-compartments`, `storage-envelope`, `storage-fitting-limits`, `upper-shelf` and
+  `selection-planner`. `boardRect` takes the board's thickness, and `compositionOf` the configuration.
+- **Horizontal boards.** The editor saves a horizontal divider's ordinate as its underside + 0.9 cm whatever its
+  thickness (`horizontalDividerOrdinate`); the selection planner wrote and read the board's centre. Equal at 18 mm; at
+  19 mm every planned horizontal board sat 0.05 cm high and failed the live check. The planner now uses the same datum
+  (`horizontalBoardAt`), identical in millimetres on the platform. It plans horizontal boards at the carcass thickness;
+  the editor makes them at the shelf thickness (`wardrobeDividerThickness`), which follows the carcass board unless the
+  piece saves its own shelf thickness or shelf stock (not covered; the planner's interior is B55).
+- `PANEL` and `PLINTH` leave `catalog.js` (with `LEG_ENTRY`); ratchet zero, their task, baseline and fixed-constants
+  entries are gone. Tests read `tests/fixtures/platform-carcass.ts`; `configurability.test.ts` exercises the ratchet on
+  `RAIL_DROP`; `scripts/planner-review.mjs` reads `carcassOf` / `interiorHeightOf`.
+- Measured (`planner-carcass.test.ts`, 19 mm board): at 200 × 230 × 60 on a 15 cm and a 25 cm plinth, both bays of the
+  first proposal end exactly under the top board (margin 0.00 cm); the same proposal on the base rose 7.2 and 17.2 cm
+  above it. Every width from 60 to 300 cm on a 12 cm plinth passes the live check and `verifyPiece`.
 
 ### B55 Auto design reads the piece's interior
 
