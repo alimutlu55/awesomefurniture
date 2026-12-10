@@ -11,7 +11,8 @@ import { cornerCabinetWidths, cornerReturnJoints } from '../../domain/kitchen/co
 import { fullHeightFridgeHousing, kitchenFrontRect } from '../../domain/kitchen/kitchen-fronts';
 import { automaticInstallationParts } from '../../domain/kitchen/automatic-installation';
 import { installationCollisionSolids } from '../../domain/kitchen/installation-collision';
-import { automaticEndPanels, rememberEndPanels, sidePanelThickness } from '../../domain/kitchen/end-panels';
+import { automaticEndPanels, rememberEndPanels } from '../../domain/kitchen/end-panels';
+import { sidePanelThickness } from '../../domain/kitchen/panel-values';
 import { sharedEndPanels } from '../../domain/kitchen/shared-panels';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { parameter, parameterRange } from '../../domain/construction/parameters';

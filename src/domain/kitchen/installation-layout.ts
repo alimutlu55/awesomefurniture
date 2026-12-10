@@ -1,7 +1,8 @@
 import { expandedEndPanels } from './explicit-panel-fit';
 import { resolvePanelJoints } from './panel-joints';
 import { automaticInstallationParts } from './automatic-installation';
-import { sidePanelThickness, type PanelPose } from './end-panels';
+import type { PanelPose } from './end-panels';
+import { sidePanelThickness } from './panel-values';
 import { matchingPanelLine, samePanelBack, flatPanel } from './shared-panels';
 import { installationSolid, localSolid } from './installation-parts';
 import { unitAxes, RUN_TOLERANCE } from './kitchen-runs';

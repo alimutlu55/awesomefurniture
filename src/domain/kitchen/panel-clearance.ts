@@ -1,6 +1,7 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { cornerReturnJoints, cornerStripWidth } from './corner-widths';
-import { panelAtSide, type PanelPose } from './end-panels';
+import type { PanelPose } from './end-panels';
+import { panelAtSide } from './panel-values';
 import { kitchenFrontThickness } from './installation-parts';
 import { unitAxes } from './kitchen-runs';
 import { installationKind, isFixture } from './kitchen-units';

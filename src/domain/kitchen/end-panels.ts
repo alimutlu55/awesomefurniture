@@ -2,6 +2,7 @@ import { wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carca
 import { isCoverUnit } from './kitchen-design';
 import { installationKind, isFixture } from './kitchen-units';
 import { unitAxes, RUN_TOLERANCE } from './kitchen-runs';
+import { sidePanelThickness } from './panel-values';
 import { cornerCabinetWidths, cornerReturnSides } from './corner-widths';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import type { WardrobeShape } from '../wardrobe/shape/wardrobe-shape';
@@ -17,21 +18,6 @@ export interface PanelPose<S extends PanelState = PanelState> {
   id: number | string; x: number; y?: number | undefined; z: number; angle: number; state: S;
 }
 const EPS = 1e-7;
-export const sidePanelThickness = (d: PanelState, side: -1 | 1) =>
-  (side < 0 ? d.leftPanelThickness : d.rightPanelThickness)
-  ?? (d.endPanelSides ? (d.endPanelSides.includes(side) ? d.endPanelThickness ?? wardrobePanelThickness(d) : 0) : d.endPanelThickness ?? 0);
-export const endPanelThickness = (d: PanelState) =>
-  d.endPanelThickness ?? Math.max(d.leftPanelThickness ?? 0, d.rightPanelThickness ?? 0);
-type PanelSideConfig = Pick<PanelState, 'leftPanelThickness' | 'rightPanelThickness' | 'endPanelThickness'>
-  & PanelStockDesign
-  & { readonly endPanelSides?: readonly (-1 | 1)[] | undefined };
-export function panelAtSide(d: PanelSideConfig, side: -1 | 1) {
-  const explicit = side < 0 ? d.leftPanelThickness : d.rightPanelThickness;
-  if (explicit !== undefined) return { width: explicit, configured: explicit > 0 };
-  const has = Boolean(d.endPanelSides?.includes(side));
-  const width = has ? d.endPanelThickness ?? wardrobePanelThickness(d) : 0;
-  return { width, configured: has && width > 0 && d.endPanelThickness !== undefined };
-}
 const solid = (p: PanelPose) => !isFixture(p.state);
 
 function cornerClosed(box: PanelPose, others: readonly PanelPose[], side: -1 | 1) {

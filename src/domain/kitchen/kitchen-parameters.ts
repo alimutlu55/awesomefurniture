@@ -9,7 +9,7 @@ import { hasPlinth, hasPlinthSetback, plinthOf, plinthSetbackOf, savedPlinthHeig
 import { resizeHeightMinimum } from '../wardrobe/cabinet-size-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { cornerStripWidth } from './corner-widths';
-import { endPanelThickness, sidePanelThickness } from './end-panels';
+import { endPanelThickness, sidePanelThickness } from './panel-values';
 import { worktopThickness } from '../materials/configured-materials';
 import { isFixture, kitchenUnit, WORKTOP } from './kitchen-units';
 import { saveField, savedField } from '../make/construction-fields';

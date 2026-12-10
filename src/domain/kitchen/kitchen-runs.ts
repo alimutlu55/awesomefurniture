@@ -1,8 +1,9 @@
-import { plinthOf, plinthSetbackOf, wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
+import { plinthOf, plinthSetbackOf, type PanelStockDesign } from '../wardrobe/carcass';
 import { worktopThickness, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 import { kitchenUnit, installationKind } from './kitchen-units';
 import { worktopOverhangOf } from './worktop-values';
+import { panelAtSide } from './panel-values';
 import type { KitchenUnitKey } from './kitchen-units';
 
 /**
@@ -53,16 +54,9 @@ const onFloor = (c: UnitPose) => Math.abs(c.y || 0) < .5;
 /** Where a unit's back is, measured towards the front of units at `angle`. */
 const backLine = (c: UnitPose, angle: number) => across(c, angle) - c.state.d / 2;
 
-function sidePanel(s: UnitPose['state'], side: -1 | 1) {
-  const explicit = side < 0 ? s.leftPanelThickness : s.rightPanelThickness;
-  if (explicit !== undefined) return { w: explicit, cfg: explicit > 0 };
-  const has = Boolean(s.endPanelSides?.includes(side)), w = has ? s.endPanelThickness ?? wardrobePanelThickness(s) : 0;
-  return { w, cfg: has && w > 0 && s.endPanelThickness !== undefined };
-}
-
 function jointReserve(a: UnitPose, b: UnitPose, side: -1 | 1) {
-  const pA = sidePanel(a.state, side), pB = sidePanel(b.state, side === 1 ? -1 : 1);
-  return pA.cfg !== pB.cfg ? (pA.cfg ? pA.w : pB.w) : Math.max(pA.w, pB.w);
+  const pA = panelAtSide(a.state, side), pB = panelAtSide(b.state, side === 1 ? -1 : 1);
+  return pA.configured !== pB.configured ? (pA.configured ? pA.width : pB.width) : Math.max(pA.width, pB.width);
 }
 
 /** Groups of units that stand side by side, each sorted from left to right. */
