@@ -3,7 +3,7 @@ import { placePieces } from '../../domain/drawings/room-pieces';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import * as THREE from 'three';
 import { getDecor } from '../../domain/materials/decor-catalog';
-import { cutLayout, type CutLayout } from '../../domain/make/make-cut-layout';
+import { pieceCutLayout, type CutLayout } from '../../domain/make/make-cut-layout';
 import { makePiece, type MakePiece } from '../../domain/make/make-parts';
 import { findingHoles } from '../../domain/make/make-assembly';
 import { lengthText, onLengthUnitChange } from '../editor/length-unit-state';
@@ -133,7 +133,7 @@ export function createMakeView(ports: MakeViewPorts) {
     panel.querySelector<HTMLElement>('.make-back')!.hidden = !showPart && !gated;
     if (gated) { panel.querySelector('.make-body')!.innerHTML = gate.markup(st.piece, allowDesignCheck); filming(); return; }
     const piece = st.piece, shown = { piece, selected: st.selected, band, length, material, tab: st.tab, player,
-      cut: () => st.cut ??= cutLayout(piece.parts, undefined, band), estimate: () => ports.estimate?.(st.id) ?? [],
+      cut: () => st.cut ??= pieceCutLayout(piece, band), estimate: () => ports.estimate?.(st.id) ?? [],
       assembly: allowAssembly, drawings: allowDrawings, designCheck: allowDesignCheck };
     panel.querySelector('.make-body')!.innerHTML = showPart ? partDetail(shown) : pieceTabs(shown);
     filming();
@@ -367,7 +367,7 @@ export function createMakeView(ports: MakeViewPorts) {
       const piece = st.piece!;
       const shots = () => picturesFor(piece, player, { renderer: resources.R, scene: resources.scene, layer: MAKE_LAYER, document: doc, make3d, camera: ports.camera },
         st.pose, { look: st.look, filming: st.filming, paper: () => paper(st.filming), size: [view.clientWidth, view.clientHeight] });
-      void gate.save(saveKind, view.ownerDocument, band, material, () => st.cut ??= cutLayout(piece.parts, undefined, band), shots);
+      void gate.save(saveKind, view.ownerDocument, band, material, () => st.cut ??= pieceCutLayout(piece, band), shots);
     }
   });
   function construct(change: Parameters<MakeViewPorts['setConstruction']>[1]) {

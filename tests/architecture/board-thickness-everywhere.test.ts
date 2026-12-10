@@ -19,6 +19,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { constructionOf } from '../../src/domain/make/make-construction';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { defaultMaterials } from '../../src/domain/materials/configured-materials';
@@ -113,7 +114,7 @@ test('19 mm drawings & Make: cutting list, cut layout, D1–D5 details, applianc
   const makeK = makePlacedPiece(placed[1]!, placed)!;
   assert.equal(verifyPiece(makeW).length, 0, '19 mm wardrobe passes verifyPiece');
   assert.equal(verifyPiece(makeK).length, 0, '19 mm kitchen passes verifyPiece');
-  const layoutW = cutLayout(makeW.parts);
+  const layoutW = cutLayout(makeW.parts, PLATFORM_SHEET);
   assert.ok(layoutW.sheets.some(s => s.thickness === 19), 'cutLayout groups 19 mm sheets');
 
   // D1-D5 construction details draw 19 mm dimensions

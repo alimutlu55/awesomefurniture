@@ -28,7 +28,7 @@ for (const [name, design] of cases) test(`construction matrix: ${name}`, () => {
       Object.values(b.cut).map(v => v*10).sort((a,b) => a-b).forEach((v,i) => exact(v, extents[i]!, b.name));
     }
   }
-  const layout = cutLayout(mp.parts);
+  const layout = cutLayout(mp.parts, PLATFORM_SHEET);
   assert.deepEqual([...layout.sheets.flatMap(s => s.parts.map(p => p.n)), ...layout.oversize].sort((a,b) => a-b), mp.parts.flatMap(p => p.ids.map(() => p.n)).sort((a,b) => a-b));
   for (const sheet of layout.sheets) for (const p of sheet.parts) {
     const cut = mp.parts.find(q => q.n === p.n)!.cut;
@@ -102,7 +102,7 @@ for (const [name, design] of cases) test(`carcass and hardware inventory: ${name
   assert.equal(mp.buy.reduce((s,l) => s+l.qty,0),mp.fittings.length);
   assert.deepEqual(mp.steps.flatMap(s => s.boards).sort((a,b) => a-b),mp.boards.map((_,i) => i));
   for (const f of mp.fittings) for (const i of f.boards) assert.ok(mp.boards[i], 'hardware references a board');
-  for (const sheet of cutLayout(mp.parts).sheets) for (const [i,a] of sheet.parts.entries()) {
+  for (const sheet of cutLayout(mp.parts, PLATFORM_SHEET).sheets) for (const [i,a] of sheet.parts.entries()) {
     assert.ok(a.x >= PLATFORM_SHEET.trim && a.y >= PLATFORM_SHEET.trim && a.x+a.l <= PLATFORM_SHEET.length-PLATFORM_SHEET.trim && a.y+a.w <= PLATFORM_SHEET.width-PLATFORM_SHEET.trim);
     for (const b of sheet.parts.slice(i+1)) assert.ok(a.x+a.l+PLATFORM_SHEET.kerf <= b.x || b.x+b.l+PLATFORM_SHEET.kerf <= a.x || a.y+a.w+PLATFORM_SHEET.kerf <= b.y || b.y+b.w+PLATFORM_SHEET.kerf <= a.y,'saw kerf');
   }

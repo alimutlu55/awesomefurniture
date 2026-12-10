@@ -33,9 +33,9 @@ export function stockSheetOf(design: StockSheetDesign): StockSheetSize {
 /** A decor with a grain is cut along it: its parts may not turn on the sheet. An unknown decor is taken to have one. */
 export const hasGrain = (decorId: string) => { try { return getDecor(decorId).grainDirection !== 'none'; } catch { return true; } };
 
-/** Whether a part `length` along its grain by `width` fits a trimmed sheet: as it lies, or turned when the decor has
- * no grain. Millimetres. */
-export function fitsStock(length: number, width: number, decorId: string, stock: StockSheetSize = PLATFORM_SHEET): boolean {
+/** Whether a part `length` along its grain by `width` fits the piece's trimmed sheet (`stockSheetOf`): as it lies, or
+ * turned when the decor has no grain. Millimetres. */
+export function fitsStock(length: number, width: number, decorId: string, stock: StockSheetSize): boolean {
   const L = stock.length - 2 * stock.trim, W = stock.width - 2 * stock.trim;
   return length <= L && width <= W || !hasGrain(decorId) && width <= L && length <= W;
 }

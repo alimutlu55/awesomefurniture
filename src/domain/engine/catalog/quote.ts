@@ -1,5 +1,4 @@
 import type { CreditCurrency } from '../../credits/credit-catalog';
-import { PLATFORM_SHEET } from '../../make/make-cut-layout';
 import { getDecor } from '../../materials/decor-catalog';
 import type { BuildModel } from '../build-model';
 import { type Passport, passport } from '../passport';
@@ -37,7 +36,6 @@ export interface Quote {
   readonly passport: Passport;
 }
 
-const SHEET_M2 = PLATFORM_SHEET.length * PLATFORM_SHEET.width / 1e6;
 const money = (v: number) => Math.round(v * 100) / 100;
 /** A decor by its maker's name and code, or its id when the catalogue does not know it. */
 const decorName = (id: string) => { try { const d = getDecor(id); return d.name + ' (' + d.manufacturer + ' ' + d.code + ')'; } catch { return id; } };
@@ -46,7 +44,7 @@ function boardLines(p: Passport, fx: number): QuoteLine[] {
   const decors = new Map<string, { label: string; m2: number; sheets: number; unitPrice: number }>();
   for (const s of p.layout.sheets) {
     const key = s.decorId + '|' + s.thickness, line = decors.get(key);
-    const m2 = (s.used >= WHOLE_SHEET ? 1 : s.used * (1 + OFFCUT)) * SHEET_M2;
+    const m2 = (s.used >= WHOLE_SHEET ? 1 : s.used * (1 + OFFCUT)) * s.stock.length * s.stock.width / 1e6;
     decors.set(key, { label: decorName(s.decorId) + ', ' + s.thickness + ' mm', m2: (line?.m2 ?? 0) + m2, sheets: (line?.sheets ?? 0) + 1,
       unitPrice: money(boardEurM2(s.decorId, s.thickness / 10) * fx) });
   }

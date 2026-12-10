@@ -5,6 +5,7 @@ import type { CutLayout } from '../../domain/make/make-cut-layout';
 import { cutWithBand, type MakePiece } from '../../domain/make/make-parts';
 import type { LengthText } from './make-marks';
 import type { MakePlayer } from './make-player';
+import { stockSheetOf } from '../../domain/make/stock-sheet';
 import { cuttingTab, hardwareDisplay, hardwareTab, fittingIcon, type PanelTab, tabsHtml } from './make-panel-tabs';
 import { paxKitPicker } from './pax-assembly-studio';
 import { drillingSummary, partDrilling, partSheetSvg, partTileSvg } from './make-sheet';
@@ -35,7 +36,7 @@ export interface PanelView {
 export function pieceTabs(view: PanelView) {
   const allowAssembly = view.assembly !== false, allowDrawings = view.drawings !== false;
   const body = view.tab === 'hardware' ? hardwareTab(view.piece, allowAssembly)
-    : view.tab === 'cutting' ? cuttingTab(view.cut(), view.material, allowDrawings) : partsList(view);
+    : view.tab === 'cutting' ? cuttingTab(view.cut(), stockSheetOf(view.piece.piece.design), view.material, allowDrawings) : partsList(view);
   const studioShortcut = allowAssembly
     ? '<button type="button" class="make-studio-shortcut" data-assembly><span class="make-studio-symbol">▷</span>'
       + '<span><b>Assembly Studio</b><small>Watch and explore, step by step.</small></span><span>›</span></button>'

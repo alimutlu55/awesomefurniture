@@ -1,7 +1,7 @@
 import { CARGO_MECHANISM_ENTRY, hardware } from '../../domain/hardware/hardware-registry';
 import type { FittingKind } from '../../domain/make/make-joints';
 import type { CutLayout } from '../../domain/make/make-cut-layout';
-import { PLATFORM_SHEET } from '../../domain/make/make-cut-layout';
+import type { StockSheetSize } from '../../domain/make/stock-sheet';
 import { JOINT_SYSTEMS, BACK_FIXINGS } from '../../domain/make/make-construction';
 import type { MakePiece } from '../../domain/make/make-parts';
 import type { Stage } from '../../domain/make/make-assembly';
@@ -111,10 +111,12 @@ export const STAGE_NAMES: Record<Stage, string> = {
   'sliding-tracks': 'Fit sliding tracks', 'sliding-leaves': 'Assemble sliding leaves', 'sliding-hang': 'Seat sliding leaves',
   'sliding-adjust': 'Align sliding leaves', 'sliding-test': 'Test sliding travel',
 };
-/** Every stock sheet, its parts drawn on it to scale and numbered, how much of it is used; then the banding to buy. */
-export function cuttingTab(layout: CutLayout, material: (decorId: string) => string, allowDrawings = true) {
-  const W = 360, s = W / PLATFORM_SHEET.length, H = PLATFORM_SHEET.width * s, count = new Map<string, number>();
+/** Every stock sheet, its parts drawn on it to scale and numbered, how much of it is used; then the banding to buy. The
+ * caption names the piece's sheet (`stockSheetOf`); each sheet is drawn by its own size. */
+export function cuttingTab(layout: CutLayout, stock: StockSheetSize, material: (decorId: string) => string, allowDrawings = true) {
+  const W = 360, count = new Map<string, number>();
   const sheets = layout.sheets.map(sheet => {
+    const s = W / sheet.stock.length, H = sheet.stock.width * s;
     const key = sheet.decorId + sheet.thickness, k = (count.get(key) ?? 0) + 1, of = layout.sheets.filter(x => x.decorId + x.thickness === key).length;
     count.set(key, k);
     let g = `<svg class="make-stock" viewBox="0 0 ${W} ${H.toFixed(1)}" role="img" aria-label="${esc(material(sheet.decorId))}, ${sheet.thickness} mm, sheet ${k} of ${of}">`
@@ -131,5 +133,5 @@ export function cuttingTab(layout: CutLayout, material: (decorId: string) => str
   const exportButtons = allowDrawings
     ? '<div class="make-line make-steps"><button type="button" data-save="csv">Cut list</button><button type="button" data-save="pdf">Drawings</button></div>'
     : '';
-  return `<p class="make-sub" translate="no">${PLATFORM_SHEET.length} × ${PLATFORM_SHEET.width} mm · ✂ ${PLATFORM_SHEET.kerf} mm</p>${sheets}${oversize}${band}${exportButtons}`;
+  return `<p class="make-sub" translate="no">${stock.length} × ${stock.width} mm · ✂ ${stock.kerf} mm</p>${sheets}${oversize}${band}${exportButtons}`;
 }

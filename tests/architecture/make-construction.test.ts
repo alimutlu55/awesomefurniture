@@ -288,7 +288,7 @@ import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 
 test('the cut layout puts every board on a stock sheet once, inside the trim and a kerf apart, grain along the sheet', () => {
   for (const [name, design] of Object.entries(designs)) {
-    const mp = make(design), layout = cutLayout(mp.parts);
+    const mp = make(design), layout = cutLayout(mp.parts, PLATFORM_SHEET);
     const placed = layout.sheets.flatMap(s => s.parts.map(p => p.n)).concat(layout.oversize).sort((a, b) => a - b);
     assert.deepEqual(placed, mp.parts.flatMap(p => p.boards.map(() => p.n)).sort((a, b) => a - b), `${name}: every board once`);
     for (const sheet of layout.sheets) {
@@ -309,9 +309,9 @@ test('the cut layout puts every board on a stock sheet once, inside the trim and
   }
   // A grained decor keeps its grain along the sheet; a plain one may turn; a part longer than the sheet is set aside.
   const part = make(wardrobe).parts[0]!, wide = { length: 50, width: 120, thickness: 1.8 };
-  assert.equal(cutLayout([{ ...part, decorId: 'egger-h1318-st10', cut: wide }]).sheets[0]!.parts[0]!.turned, false);
-  assert.equal(cutLayout([{ ...part, decorId: 'egger-u702-st9', cut: wide }]).sheets[0]!.parts[0]!.turned, true);
-  assert.deepEqual(cutLayout([{ ...part, decorId: 'egger-h1318-st10', cut: { length: 300, width: 60, thickness: 1.8 } }]).oversize, [part.n]);
+  assert.equal(cutLayout([{ ...part, decorId: 'egger-h1318-st10', cut: wide }], PLATFORM_SHEET).sheets[0]!.parts[0]!.turned, false);
+  assert.equal(cutLayout([{ ...part, decorId: 'egger-u702-st9', cut: wide }], PLATFORM_SHEET).sheets[0]!.parts[0]!.turned, true);
+  assert.deepEqual(cutLayout([{ ...part, decorId: 'egger-h1318-st10', cut: { length: 300, width: 60, thickness: 1.8 } }], PLATFORM_SHEET).oversize, [part.n]);
 });
 
 // Saving: the drawings as an A3 PDF, the cut list as CSV.
@@ -324,11 +324,11 @@ test('the cut list has a line a part in millimetres and the drawings are one PDF
   const side = mp.parts.find(p => p.name === 'Side')!, row = csv.find(r => r.startsWith(side.n + ',Side,'))!;
   assert.ok(row.includes(',"Oak, natural",'), 'a comma in a value is quoted');
   assert.ok(row.includes(',' + String(Math.round(side.cut.length * 100) / 10) + ','));
-  const pdf = new TextDecoder().decode(makePdf(mp, { title: 'Wardrobe', material: () => 'Oak', band: 1, cut: cutLayout(mp.parts) }));
+  const pdf = new TextDecoder().decode(makePdf(mp, { title: 'Wardrobe', material: () => 'Oak', band: 1, cut: cutLayout(mp.parts, PLATFORM_SHEET) }));
   assert.ok(pdf.startsWith('%PDF-1.4') && pdf.trimEnd().endsWith('%%EOF'));
   const pages = Number(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/.exec(pdf)![1]);
   // Parts six to a page, stock sheets two to a page, the hardware, the steps two to a page, then the assembly plan written out.
-  const before = Math.ceil(mp.parts.length / 6) + Math.ceil(cutLayout(mp.parts).sheets.length / 2) + 1 + Math.ceil(mp.steps.length / 2);
+  const before = Math.ceil(mp.parts.length / 6) + Math.ceil(cutLayout(mp.parts, PLATFORM_SHEET).sheets.length / 2) + 1 + Math.ceil(mp.steps.length / 2);
   assert.ok(pages > before && pages <= before + 6, `${pages} pages, ${before} before the assembly plan`);
 });
 

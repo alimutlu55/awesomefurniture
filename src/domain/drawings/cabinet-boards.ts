@@ -7,7 +7,7 @@ import { defaultMaterials, resolveMaterials } from '../materials/configured-mate
 import { findDecor, knownDecors } from '../materials/decor-catalog';
 import { stocksOf } from '../materials/material-stocks';
 import { hasStockBackedRole } from '../make/board-values';
-import { fitsStock } from '../make/stock-sheet';
+import { fitsStock, stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import {
   backFaceOf, baseDepthOf, besideInnerFrontDepth, boardDepth, innerFront, partitionSetbackFor, plinthOf, wardrobeBackThickness,
@@ -87,7 +87,8 @@ function partitionLines(widths: readonly number[], thickness: number): number[] 
 /**
  * A board across the piece from `x0` to `x1` (`make` builds it): one board, or, when that is larger than a stock sheet
  * (D9), split over the partition nearest the middle of the span, and again, until each piece fits. A span with no
- * partition left to split over stays whole (the manufacturing check refuses it).
+ * partition left to split over stays whole (the manufacturing check refuses it). `sheet` is the piece's own
+ * (`stockSheetOf`).
  *
  * `gap` is how far each piece stops short of the partition's centre line. The back and the plinth rails meet on it
  * (0): the back is nailed or grooved into the partition as into the sides, and each rail end has its own bearer. The
@@ -95,11 +96,11 @@ function partitionLines(widths: readonly number[], thickness: number): number[] 
  * piece is joined into its face like a shelf, with connectors on the centre line of its own thickness. Two boards
  * sharing the 18 mm edge of one partition would leave 9 mm for each, and a connector 1 mm from a face.
  */
-function overPartitions(x0: number, x1: number, lines: readonly number[], decor: string, make: (x0: number, x1: number) => MountedBoard, gap = 0): MountedBoard[] {
+function overPartitions(x0: number, x1: number, lines: readonly number[], decor: string, sheet: StockSheetSize, make: (x0: number, x1: number) => MountedBoard, gap = 0): MountedBoard[] {
   const whole = make(x0, x1), inside = lines.filter(x => x > x0 + .5 && x < x1 - .5);
-  if (!inside.length || fitsStock(Math.round(whole.cut.length * 10), Math.round(whole.cut.width * 10), decor)) return [whole];
+  if (!inside.length || fitsStock(Math.round(whole.cut.length * 10), Math.round(whole.cut.width * 10), decor, sheet)) return [whole];
   const middle = (x0 + x1) / 2, at = inside.reduce((a, b) => Math.abs(b - middle) < Math.abs(a - middle) ? b : a);
-  return [...overPartitions(x0, at - gap, lines, decor, make, gap), ...overPartitions(at + gap, x1, lines, decor, make, gap)];
+  return [...overPartitions(x0, at - gap, lines, decor, sheet, make, gap), ...overPartitions(at + gap, x1, lines, decor, sheet, make, gap)];
 }
 /** The partition lines a run of split boards meets at: between each board and the next. */
 const seamsOf = (boards: readonly Board[]) => boards.slice(0, -1).map((b, i) => (b.x1 + boards[i + 1]!.x0) / 2);
@@ -121,7 +122,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
   const sidesFrom = kitchen ? (kitchenUnit(design.unit).plinth ? plinthOf(design) : 0) : 0, part = baseDepthOf(design), inside = frontInside(design), fit = fittingDepthOf(design);
   const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), widths = geometry.widths(), iy = lift + stock;
   const lines = partitionLines(widths, stock), materials = resolveMaterials(design), carcass = materials.carcassDecorId, shelfDecor = materials.shelfDecorId;
-  const innerFit = innerFrontFit(design);
+  const innerFit = innerFrontFit(design), sheet = stockSheetOf(design);
   const stockBackedCarcassOrShelf = hasStockBackedRole(design, 'carcass') || hasStockBackedRole(design, 'shelf');
   const partStockDecorId = (part: { thicknessMm?: number | undefined; decorId?: string | undefined }, fallbackDecor?: string): string | undefined => {
     if (part.decorId) return part.decorId;
@@ -141,24 +142,24 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
       cut: { length: run, width: d, thickness: stock } });
     else if (b.kind === 'riser') out.push(board(name, 'carcass', 'partition', { x0, x1, y0, y1, z0: 0, z1: d }, 'L1', 'x'));
     else {
-      const pieces = overPartitions(x0, x1, lines, carcass, (a, z) => board(name, 'carcass', 'top', { x0: a, x1: z, y0, y1, z0: 0, z1: d }, 'L1', 'x'), stock / 2);
+      const pieces = overPartitions(x0, x1, lines, carcass, sheet, (a, z) => board(name, 'carcass', 'top', { x0: a, x1: z, y0, y1, z0: 0, z1: d }, 'L1', 'x'), stock / 2);
       for (const x of seamsOf(pieces)) topSeams.set(Math.round(x * 100), y1);
       out.push(...pieces);
     }
   }
   out.push(upright('Side', 'carcass', 'side', design, 0, stock, sidesFrom, 0, d, 'L1'), upright('Side', 'carcass', 'side', design, w - stock, w, sidesFrom, 0, d, 'L1'));
-  const bases = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
+  const bases = overPartitions(stock, w - stock, lines, carcass, sheet, (x0, x1) => board('Base', 'carcass', 'base', { x0, x1, y0: lift, y1: lift + stock, z0: part.z0, z1: part.z1 }, 'L1', 'x'), stock / 2);
   const baseSeams = seamsOf(bases);
   out.push(...bases);
-  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, (x0, x1) => upright('Back', 'back', 'back', design, x0, x1, lift, 0, back, '—')));
+  out.push(...overPartitions(stock, w - stock, lines, materials.backingDecorId ?? carcass, sheet, (x0, x1) => upright('Back', 'back', 'back', design, x0, x1, lift, 0, back, '—')));
   if (!kitchen && lift > 0) {
     // The plinth: a frame of a front and a back rail with a bearer between them at each end and one under each rail end
     // where rails are split to fit the sheet, set back as the 3D plinth.
     // Keep the plinth screws behind the routed track grooves with custom stock.
     const setback = slides(design) && design.construction?.panelThicknessMm !== undefined ? Math.max(4, inside) : 4;
     const z0 = 2, z1 = d - setback, inner = { y0: 0, y1: lift };
-    const front = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0: z1 - stock, z1 }, 'L1', 'x'));
-    const rear = overPartitions(stock, w - stock, lines, carcass, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0, z1: z0 + stock }, '—', 'x'));
+    const front = overPartitions(stock, w - stock, lines, carcass, sheet, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0: z1 - stock, z1 }, 'L1', 'x'));
+    const rear = overPartitions(stock, w - stock, lines, carcass, sheet, (x0, x1) => board('Plinth rail', 'plinth', 'plinth', { x0, x1, ...inner, z0, z1: z0 + stock }, '—', 'x'));
     const bearer = (x0: number) => board('Plinth bearer', 'plinth', 'plinth', { x0, x1: x0 + stock, ...inner, z0: z0 + stock, z1: z1 - stock }, '—', 'z');
     // Where the rails are split, a bearer stands under each end of the base beside the partition that runs through it,
     // so the base, the rails and the bearers are all screwed through the middle of a board.

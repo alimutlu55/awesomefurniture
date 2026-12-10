@@ -217,7 +217,7 @@ test('a back larger than a stock sheet is split over the partition nearest the m
     if (back === 'nailed') for (const id of ids) assert.ok(mp.fittings.some(f => f.kind === 'nail' && f.boards[0] === id && f.boards[1] === partition), 'each piece nailed to the partition');
     else assert.equal(mp.grooves.filter(g => g.board === partition).length, 2, 'the partition is grooved for both pieces');
   }
-  assert.deepEqual(cutLayout(piece(wide).parts).oversize, [], 'the cut layout places both backs');
+  assert.deepEqual(cutLayout(piece(wide).parts, PLATFORM_SHEET).oversize, [], 'the cut layout places both backs');
   assert.equal(cabinetBoards({ ...createInitialDesign(), w: 100 }).filter(b => b.stock === 'back').length, 1, 'a 100 cm wardrobe keeps one back');
 });
 

@@ -1,7 +1,7 @@
 import { type AssemblyPlan, assemblyPlan } from '../../domain/make/assembly-plan';
 import { partOperations } from '../../domain/make/part-operations';
 import { flatOutline } from '../../domain/make/make-assembly';
-import { type CutLayout, PLATFORM_SHEET } from '../../domain/make/make-cut-layout';
+import type { CutLayout } from '../../domain/make/make-cut-layout';
 import { cutWithBand, type MakePart, type MakePiece } from '../../domain/make/make-parts';
 import { thinAxis } from '../../domain/make/make-measures';
 import { box, type Mark, type Pt, shape, words } from '../drawings/paper-marks';
@@ -143,13 +143,14 @@ export function makePdf(piece: MakePiece, info: ExportInfo): Uint8Array {
     const marks = piece.parts.slice(k, k + cols * rows).flatMap((part, i) => partCell(piece, part, info, M + 4 + (i % cols) * cw, M + 4 + Math.floor(i / cols) * ch, cw - 6, ch - 4));
     pages.push({ heading: 'Parts', marks });
   }
-  const sw = (PW - 2 * M - 16) / 2, s = sw / PLATFORM_SHEET.length;
+  // Each sheet drawn by its own size (`sheet.stock`), across the same column width.
+  const sw = (PW - 2 * M - 16) / 2, scale = (sheet: CutLayout['sheets'][number]) => sw / sheet.stock.length;
   for (let k = 0; k < info.cut.sheets.length; k += 2) {
-    const marks: Mark[] = [];
-    info.cut.sheets.slice(k, k + 2).forEach((sheet, i) => {
-      const x0 = M + 4 + i * (sw + 8), y0 = M + 16;
-      marks.push(words(P(x0, y0 - 4), `${info.material(sheet.decorId)} · ${sheet.thickness} mm · ${PLATFORM_SHEET.length} × ${PLATFORM_SHEET.width} · ${Math.round(sheet.used * 100)}%`, 'caption'),
-        box(x0, y0, x0 + sw, y0 + PLATFORM_SHEET.width * s, 'outline', 'laminated'));
+    const marks: Mark[] = [], page = info.cut.sheets.slice(k, k + 2);
+    page.forEach((sheet, i) => {
+      const x0 = M + 4 + i * (sw + 8), y0 = M + 16, s = scale(sheet);
+      marks.push(words(P(x0, y0 - 4), `${info.material(sheet.decorId)} · ${sheet.thickness} mm · ${sheet.stock.length} × ${sheet.stock.width} · ${Math.round(sheet.used * 100)}%`, 'caption'),
+        box(x0, y0, x0 + sw, y0 + sheet.stock.width * s, 'outline', 'laminated'));
       for (const p of sheet.parts) {
         const x = x0 + p.x * s, y = y0 + p.y * s;
         marks.push(box(x, y, x + p.l * s, y + p.w * s, 'thin', 'white'));
@@ -158,7 +159,8 @@ export function makePdf(piece: MakePiece, info: ExportInfo): Uint8Array {
       }
     });
     if (k + 2 >= info.cut.sheets.length) {
-      const y = M + 24 + PLATFORM_SHEET.width * s;
+      // Under the tallest sheet on the page.
+      const y = M + 24 + Math.max(...page.map(sheet => sheet.stock.width * scale(sheet)));
       info.cut.band.forEach((b, i) => marks.push(words(P(M + 4, y + 6 * i), `Edge banding · ${info.material(b.decorId)}: ${b.metres} m`, 'note')));
       if (info.cut.oversize.length) marks.push(words(P(M + 4, y + 6 * info.cut.band.length), `Longer than a sheet: ${[...new Set(info.cut.oversize)].join(', ')}`, 'check'));
     }

@@ -12,6 +12,7 @@ import { stocksOf } from '../../src/domain/materials/material-stocks';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { substrateOf } from '../../src/domain/engine/physics/substrate';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { boardEurM2 } from '../../src/domain/engine/catalog/price-list';
@@ -80,7 +81,7 @@ test('joinery own oak is offered, loads its texture from assets, keeps grain in 
 
   const piece = makePiece(alone(state), 1);
   assert.ok(piece);
-  const layout = cutLayout(piece.parts);
+  const layout = cutLayout(piece.parts, PLATFORM_SHEET);
   const oakSheets = layout.sheets.filter(sheet => sheet.decorId === oakId);
   assert.ok(oakSheets.length > 0, 'oak parts placed on stock sheets');
   for (const sheet of oakSheets) {

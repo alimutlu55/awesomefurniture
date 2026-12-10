@@ -1,6 +1,7 @@
 import { BOARD_MINUTES, FIT_MINUTES, fitMinutes } from '../hardware/fit-time';
 import { hardware } from '../hardware/hardware-registry';
-import { type CutLayout, PLATFORM_SHEET, cutLayout } from '../make/make-cut-layout';
+import { type CutLayout, cutLayout, joinLayouts } from '../make/make-cut-layout';
+import { stockSheetOf, type StockSheetSize } from '../make/stock-sheet';
 import type { MakePart } from '../make/make-parts';
 import type { BuildModel } from './build-model';
 import type { LoadCheck } from './physics/structure';
@@ -62,10 +63,24 @@ export function assemblyMinutes(model: BuildModel): number {
   return Math.round(minutes);
 }
 
+/** The scene's cut layout: the parts numbered once across the scene (as `allParts`), laid out in groups of pieces with an
+ * equal sheet (`stockSheetOf`), in model order, and joined. With one sheet size it is one layout of every part. */
+export function sceneLayout(model: BuildModel): CutLayout {
+  const groups = new Map<string, { sheet: StockSheetSize; parts: MakePart[] }>();
+  let n = 0;
+  for (const p of model.pieces) {
+    const sheet = stockSheetOf(p.piece.design), key = [sheet.length, sheet.width, sheet.kerf, sheet.trim].join('|');
+    const group = groups.get(key) ?? { sheet, parts: [] };
+    group.parts.push(...p.make.parts.map(part => ({ ...part, n: ++n })));
+    groups.set(key, group);
+  }
+  return joinLayouts([...groups.values()].map(g => cutLayout(g.parts, g.sheet)));
+}
+
 export function passport(model: BuildModel): Passport {
-  const parts = allParts(model), layout = cutLayout(parts), lines = hardwareLines(model);
+  const parts = allParts(model), layout = sceneLayout(model), lines = hardwareLines(model);
   const partArea = parts.reduce((s, p) => s + p.boards.length * p.cut.length * p.cut.width * 100, 0);
-  const sheetArea = layout.sheets.length * PLATFORM_SHEET.length * PLATFORM_SHEET.width;
+  const sheetArea = layout.sheets.reduce((s, sheet) => s + sheet.stock.length * sheet.stock.width, 0);
   const loads = model.pieces.flatMap(p => p.loads);
   return {
     pieces: model.pieces.length, parts: parts.length, boards: parts.reduce((s, p) => s + p.boards.length, 0),

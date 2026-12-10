@@ -14,6 +14,7 @@ import { fitMinutes } from '../../src/domain/engine/passport';
 import { checkLine, duration, fixName, fixParts, fixSetOut, stepLines } from '../../src/presentation/make/assembly-plan-text';
 import { makePdf } from '../../src/presentation/make/make-export';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 
 /**
@@ -136,7 +137,7 @@ test('time and hands are counted from the piece: a lock plate is half a minute, 
 
 test('the drawings print the plan: how it is built, then every step with its set-out', () => {
   const mp = make(wardrobe), plan = assemblyPlan(mp, { ceiling: 260 });
-  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(mp.parts), plan }), text = new TextDecoder('latin1').decode(pdf);
+  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(mp.parts, PLATFORM_SHEET), plan }), text = new TextDecoder('latin1').decode(pdf);
   assert.ok(text.startsWith('%PDF'));
   assert.ok((text.match(/\/Type\s*\/Page\b/g) ?? []).length >= 4, 'parts, cut layout, hardware and steps, assembly');
 });

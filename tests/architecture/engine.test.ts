@@ -14,6 +14,7 @@ import { placePieces, type DrawingInput } from '../../src/domain/drawings/room-p
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { passport, allParts } from '../../src/domain/engine/passport';
 import { shelfSag, SAG_LIMIT } from '../../src/domain/engine/physics/structure';
@@ -133,7 +134,7 @@ test('passport · counts what Make builds and lays out', () => {
   assert.equal(p.parts, model.pieces.reduce((s, q) => s + q.make.parts.length, 0));
   assert.equal(p.boards, model.pieces.reduce((s, q) => s + q.make.boards.length, 0));
   assert.equal(p.holes, model.pieces[0]!.make.holes.length);
-  assert.equal(p.sheets, cutLayout(parts).sheets.length);
+  assert.equal(p.sheets, cutLayout(parts, PLATFORM_SHEET).sheets.length);
   assert.ok(p.yield > 0 && p.yield <= 1);
   assert.ok(p.kg > 20 && p.assemblyMinutes > 30);
   assert.equal(p.hardwareCount, model.pieces[0]!.make.buy.reduce((s, b) => s + b.qty, 0));

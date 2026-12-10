@@ -1,17 +1,19 @@
 import { cutWithBand, bandedEdges, type MakePart } from './make-parts';
-import { hasGrain, PLATFORM_SHEET } from './stock-sheet';
+import { hasGrain, stockSheetOf, type StockSheetSize, type StockSheetDesign } from './stock-sheet';
 
 /**
  * The cut layout: every part placed on stock boards, as a panel saw cuts them. Boards of one decor and thickness share
- * stock sheets 2800 × 2070 mm, trimmed 10 mm all round, with a 4 mm saw kerf between parts. Parts are laid in strips
+ * stock sheets of the piece's size (`stockSheetOf`: 2800 × 2070 mm, trimmed 10 mm all round, with a 4 mm saw kerf
+ * between parts on the platform). Parts are laid in strips
  * across the sheet (guillotine cuts: rip the strip, then cross-cut its parts), longest grain along the sheet's length;
  * a part may turn only when its decor has no grain. Millimetres throughout.
  */
 
-export { PLATFORM_SHEET };
-
 export interface Placed { readonly n: number; readonly x: number; readonly y: number; readonly l: number; readonly w: number; readonly turned: boolean }
-export interface StockSheet { readonly decorId: string; readonly thickness: number; readonly parts: readonly Placed[]; readonly used: number }
+/** One laid sheet: its decor and thickness, the parts on it, the share of it they use, and the sheet it is. */
+export interface StockSheet {
+  readonly decorId: string; readonly thickness: number; readonly parts: readonly Placed[]; readonly used: number; readonly stock: StockSheetSize;
+}
 export interface CutLayout {
   readonly sheets: readonly StockSheet[];
   /** Parts larger than a stock sheet: to be ordered cut to size or joined. */
@@ -24,7 +26,7 @@ interface Piece { n: number; l: number; w: number; grain: boolean }
 interface Strip { y: number; h: number; x: number }
 interface Open { decorId: string; thickness: number; strips: Strip[]; parts: Placed[]; y: number }
 
-export function cutLayout(parts: readonly MakePart[], stock = PLATFORM_SHEET, bandMm = 0): CutLayout {
+export function cutLayout(parts: readonly MakePart[], stock: StockSheetSize, bandMm = 0): CutLayout {
   const L = stock.length - 2 * stock.trim, W = stock.width - 2 * stock.trim, k = stock.kerf, sheets: Open[] = [], oversize: number[] = [];
   const groups = new Map<string, { decorId: string; thickness: number; pieces: Piece[] }>();
   for (const p of parts) {
@@ -62,7 +64,23 @@ export function cutLayout(parts: readonly MakePart[], stock = PLATFORM_SHEET, ba
   }
   return {
     sheets: sheets.map(s => ({ decorId: s.decorId, thickness: s.thickness, parts: s.parts.map(p => ({ ...p, x: p.x + stock.trim, y: p.y + stock.trim })),
-      used: s.parts.reduce((a, p) => a + p.l * p.w, 0) / (stock.length * stock.width) })),
+      used: s.parts.reduce((a, p) => a + p.l * p.w, 0) / (stock.length * stock.width), stock })),
     oversize, band: [...band].map(([decorId, metres]) => ({ decorId, metres: Math.round(metres * 10) / 10 })),
+  };
+}
+
+/** One piece's parts laid on its own sheet (`stockSheetOf`), as Make's Cutting tab and saved files show them. */
+export const pieceCutLayout = (piece: { readonly parts: readonly MakePart[]; readonly piece: { readonly design: StockSheetDesign } }, bandMm = 0) =>
+  cutLayout(piece.parts, stockSheetOf(piece.piece.design), bandMm);
+
+/** Layouts of several sheet sizes as one: their sheets and oversize parts in order, the banding summed per decor (in the
+ * order each decor first appears). One layout comes back as it is. */
+export function joinLayouts(layouts: readonly CutLayout[]): CutLayout {
+  if (layouts.length === 1) return layouts[0]!;
+  const band = new Map<string, number>();
+  for (const l of layouts) for (const b of l.band) band.set(b.decorId, (band.get(b.decorId) ?? 0) + b.metres);
+  return {
+    sheets: layouts.flatMap(l => l.sheets), oversize: layouts.flatMap(l => l.oversize),
+    band: [...band].map(([decorId, metres]) => ({ decorId, metres: Math.round(metres * 10) / 10 })),
   };
 }
