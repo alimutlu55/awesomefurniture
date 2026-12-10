@@ -2649,6 +2649,13 @@ standard, wide, widest, zero, thick, glass, corner". This hits the agent API and
 
 **Verify.** The spec and agent API tests, a new joinery test file, `npm run typecheck:editor`.
 
+**Handoff:** [docs/handoffs/B67-spec-own-items.md](handoffs/B67-spec-own-items.md). Decided by the orchestrator
+(2026-12-10): `KnownItems` gains `offered(collection)`, so every text lists what is offered from the object the checks
+already take; `SpecOffer` carries `known`, made by one `specOffer(catalog)`, so the offer and the items come from one
+catalog and the places that only pass an offer along do not change; the agent guide lists front decors only when at
+most 40 are offered (the platform's 207 stay out, `llms.txt` unchanged). A spec still accepts known items that are not
+offered: refusing them is B68's check.
+
 ### B68 Per-door pickers and item-setting commands keep to the offer
 
 **Size** M · **Depends on** B19, B21 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). B20 reuses its check for styles, overlays and finishes.
@@ -2665,6 +2672,9 @@ own handles never appear. B19 and B21 missed this file.
   `resolveCabinetBoardDecor`). Name it so B20 reuses it for styles, overlays and finishes (`door-style-picker.ts`,
   `handles-panel.ts`, `sliding-doors-panel.ts`).
 - A test that walks every item-setting command and checks that it refuses an id that is not offered.
+- The design spec uses the same check (from B67, decided by the orchestrator, 2026-12-10): `buildFromSpec` refuses a
+  front style, overlay, hinge, handle, handle finish or front decor the business knows but does not offer (or has
+  retired), through `SpecOffer.known` (B67), naming the offered ones with `offeredIds`.
 
 **Acceptance criteria.**
 - [ ] Under minimal the per-door popover shows 1 front material and 1 handle; under joinery its own handle shows.

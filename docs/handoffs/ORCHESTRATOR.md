@@ -473,6 +473,10 @@ the owner in one line.
   (`front-motion-state.ts`, `toolbar.sync`), a hinge that barely moves keeps Open. The `open-doors` toolbar action and
   `bindDoorsOpenToggle` are gone. The keyboard help lives in `presentation/editor/keyboard-help.js`; `mount-editor-bindings.js`
   is 394 lines. `origin/main` is now an ancestor of the branch.
+- **B67 handoff written** (2026-12-10): `buildFromSpec` checks fronts without the business's items, so under joinery
+  a leaf on `b:joinery:blum-110` is refused (`HINGE_KINDS`). `KnownItems.offered`, required items on `frontsProblems` /
+  `hingeRoleProblem`, `SpecOffer.known` through one `specOffer(catalog)`, and every "use …" list, codec text and the
+  agent guide from what is offered. B68 now also applies its check to the spec.
 - **Next, in the Order of work:** B67, B68, B69, B63, B71, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
