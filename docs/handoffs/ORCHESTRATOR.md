@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -332,5 +332,14 @@ the owner in one line.
   boards (not a sink or hob), saved on `Construction`, read by one leaf `stockSheetOf(design)` in `make/stock-sheet.ts`
   (`STOCK` renamed `PLATFORM_SHEET`, ratchet zero); each laid sheet carries its `stock`; the passport groups pieces by
   sheet; one `onStep` rule lets the kerf take 0.1 mm. Sheet sizes per material are left for later (D4).
-- **Next, in the Overview order:** B16, then B17.
+- **B16 merged** (2026-12-10, `7272256`): `stockLength`, `stockWidth`, `sawKerf` (0.1 mm steps), `stockTrim` are
+  business/piece values saved on `Construction` (`STOCK_CONSTRUCTION_MM`), stamped on every piece with sheet parts
+  (`hasSheetParts`, not `isWorktopFixture`, in `kitchen/kitchen-units.ts`); 159 parameters. One reader:
+  `stockSheetOf(design)` in the leaf `make/stock-sheet.ts` (`PLATFORM_SHEET` is the fallback; `STOCK` gone, ratchet
+  zero). `fitsStock` and `cutLayout` take a sheet with no default; each laid `StockSheet` carries its `stock`;
+  `pieceCutLayout(piece, band)` for Make; the passport's `sceneLayout` groups pieces by sheet and `joinLayouts` joins
+  them. One step rule `onStep` (`construction/step-grid.ts`): exact for whole steps, 1e-6 tolerance for fractional ones.
+  Only `parameters.test.ts` pins the registry's total; other tests check their own entries. Later: sheet sizes per
+  material (D4).
+- **Next, in the Overview order:** B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
