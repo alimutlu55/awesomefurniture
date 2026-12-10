@@ -22,8 +22,8 @@ Read first, in this order:
 
 - Branch: `claude/biz-B75-own-presets-in-sketch`, made from `origin/feature/business-studios`. The PR targets
   `feature/business-studios`.
-- Base check before you start: the commit "Mark B74 done" is an ancestor of `HEAD`
-  (`git log --oneline origin/feature/business-studios | grep "Mark B74 done"`). B75 builds on B74's `layout` field.
+- Base check before you start: `git merge-base --is-ancestor 4e38e6d3 HEAD` succeeds (`4e38e6d3` is "Mark B74 done").
+  B75 builds on B74's `layout` field.
 - This task runs alone. If the orchestrator tells you the base moved, merge `origin/feature/business-studios` in before
   your next push.
 
@@ -39,7 +39,7 @@ Read first, in this order:
 - Add furniture, starter links and the spec: a piece added with a preset and no asked size is stamped at the preset's
   starting size, as today.
 
-## What exists today (verified by the orchestrator at `cf640408`)
+## What exists today (verified by the orchestrator at `cf640408`; B74's lines rechecked at `4e38e6d3`)
 
 - **The catalogue.** `src/domain/sketch/sketch-catalog.ts`.
   - `SketchTemplate` (`:10–17`) has `id`, `group`, `name`, `sketch` and an optional `preset`.
@@ -85,7 +85,7 @@ Read first, in this order:
     with `w`, `h` or `d`. The callers are Add furniture (`add-menu-presenter.js:79`), `addPiece`
     (`piece-commands.ts:317`) and starter links (`build-starter-design.ts:22`), and each passes `presetChoice(id)` only.
 - **A preset's new design.** `presetDesign(preset)` (`domain/wardrobe/default-design.ts:20–23`) and
-  `createEditorState(preset)` (`application/projects/editor-state.ts:15–19`). After B74, the latter also applies an own
+  `createEditorState(preset)` (`application/projects/editor-state.ts:20–29`). Since B74, the latter also applies an own
   preset's `layout`.
 
 ## Decisions (decided by the orchestrator, 2026-12-10)
