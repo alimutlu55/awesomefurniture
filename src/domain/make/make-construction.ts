@@ -102,7 +102,7 @@ export const INTERIOR_CONSTRUCTION_MM = {
   kitchenShelfSideGapMm: { min: 0, max: 10, step: 1 },
 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM } as const;
-type MmConstructionField = keyof typeof MM_RANGES;
+export type MmConstructionField = keyof typeof MM_RANGES;
 const MM_FIELDS = Object.keys(MM_RANGES) as MmConstructionField[];
 const validMmField = (field: MmConstructionField, mm: unknown): mm is number => {
   const { min, max, step } = MM_RANGES[field];

@@ -3,7 +3,8 @@ import { kitchenShelfFitMm, type KitchenShelfFit } from '../kitchen/kitchen-shel
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { faceRails, minHangingDepthFallbackMm, railDropFallbackMm } from '../wardrobe/interior-values';
 import { isCabinetPiece, isKitchenCarcass } from './board-values';
-import { INTERIOR_CONSTRUCTION_MM, type Construction, constructionOf } from './make-construction';
+import { saveField, savedField } from './construction-fields';
+import { INTERIOR_CONSTRUCTION_MM } from './make-construction';
 
 /**
  * The inside of a piece as parameters (B14): a hanging rail's drop and the depth a side-facing rail needs (wardrobes and
@@ -12,14 +13,6 @@ import { INTERIOR_CONSTRUCTION_MM, type Construction, constructionOf } from './m
  * and new pieces are stamped with them.
  */
 
-type SavedField = keyof typeof INTERIOR_CONSTRUCTION_MM;
-const saveField = (field: SavedField, applies: (d: ParameterDesign) => boolean) => (design: ParameterDesign, mm: number): ParameterDesign | null => {
-  if (!applies(design)) return null;
-  const construction: Construction = constructionOf({ construction: { ...constructionOf(design), [field]: mm } });
-  return { ...structuredClone(design), construction };
-};
-const savedField = (field: SavedField, applies: (d: ParameterDesign) => boolean) => (design: ParameterDesign) =>
-  applies(design) ? constructionOf(design)[field] : undefined;
 /** The piece with each fixed rail faced as its new hanging depth asks, as a resize faces them (interior-values.ts
  * faceRails: front only where the clear depth is short and the rail is wide enough; never removed). */
 function withRailsFaced(design: ParameterDesign): ParameterDesign {
