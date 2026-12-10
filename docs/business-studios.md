@@ -470,8 +470,8 @@ that follows a ceiling, is the code's own and not an item).
 
 B23. A business offers interior fittings (`fittings`), kitchen unit types (`kitchen-units`), kitchen presets
 (`kitchen-presets`), storage pieces (`piece-presets`) and ready-made sketches (`sketch-templates`,
-`sketch/sketch-collections.ts`, reading `SKETCH_CATALOG`, the seventeenth collection). None has own items yet: own presets
-and own unit types are B63.
+`sketch/sketch-collections.ts`, reading `SKETCH_CATALOG`, the seventeenth collection). Own storage presets are B63 (below);
+own kitchen unit types are B73.
 
 - **One answer.** `furnitureOffer(port)` grows: `fittings`, `offersFitting` (free space, `void`, is never refused),
   `fittingLimit` (the offered kinds only when the business narrows them, else undefined), `kitchenPresets` /
@@ -515,6 +515,37 @@ and own unit types are B63.
 - **Known limits.** Auto design narrows by dropping plans: a need that no offered fitting holds still drives the search,
   so a business offering few fittings can get no plan (a 300 cm wardrobe with only rails, shelves and drawers); recorded
   for B55.
+
+## Own storage presets
+
+B63. A business adds storage pieces of its own to `piece-presets` (`PIECE_PRESETS_COLLECTION.ownItem`,
+`furniture/furniture-collections.ts`): its "Oak chest", a chest of drawers 100 cm wide that it files under Chests.
+
+- **What one is.** A platform preset (`basedOn`) under the business's own id (`b:<business>:<id>`), name, description
+  (absent: the base's), category (a choice of `furniture-categories`) and starting size (`widthCm`, `heightCm`,
+  `depthCm`, each optional, whole cm). It keeps its base's holds, fittings, doors and look. `basedOn` is a fixed list of
+  the platform's presets read from `PIECE_PRESETS`, not a collection reference: a piece-preset field cannot point at its
+  own collection, and an own preset is never a base. `build` gives `{ ...base, id, name, description, category, basedOn,
+  size, ownSize }`, `ownSize` holding the axes the business set. A layout (fittings by bay, fronts) on an own preset is
+  B74; own presets in Sketch are B75.
+- **Lookups.** `piecePreset(id)` reads the registry, else the installed catalog's known items (`installed-items.ts`),
+  retired ones included, so a saved design of an own preset keeps opening after the business retires it (D3).
+  `createPresetDesign(id)` returns `undefined` for an id nothing knows: Reset then resets the piece as a plain design and
+  keeps its preset, size and kind; `presetChoice` gives `{}`.
+- **Sizes.** An own preset has no size kind or parameter of its own: `sizeKindOf` gives it its base's
+  (`basePresetOf`, `storageKindOf`). It starts, on each axis, at the size the business gave it, else the base kind's
+  business starting size, else the base's size (`storageStartingValues`, `catalog/starting-values.ts`), so its own size
+  wins over the business's starting size for its base, as a kitchen preset's does.
+- **Catalog checks.** `offeredStoragePresetsFitSizeLimits` holds every offered own preset's starting size inside its
+  base kind's business limits, and `ownStoragePresetsAreFiled` refuses one filed under a category the business does
+  not offer; both at `collections.piece-presets`. The fields hold a size to the widest storage range
+  (`STORAGE_PLATFORM`, `furniture/size-kinds.ts`) and `check` to its base kind's (a chest no lower than 60 cm).
+- **Who reads it.** `furnitureOffer(port).storagePresets`: the offered `piece-presets` entries whose kind is offered,
+  in collection order (the platform's, then the business's own); `offersPreset` and the Add sheet's tiles read it. The
+  Add sheet draws a card per entry at the size it starts at (`piecePresetButtons(presets, startOf)`, `startOf` being
+  the stamp's `storagePieceSize`). A starter link passes any preset id to the offer
+  (`?starter=piece&preset=b:joinery:oak-chest`), which decides.
+- **Saved designs.** `piecePreset` stays the saved field, now a string; a platform design saves what it saved before.
 
 ## Own hinges and handles
 

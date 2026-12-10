@@ -167,10 +167,9 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
 - A vent grille can be set on any kitchen cabinet through the command, though the Size panel shows its fields only on
   fridge units. A business's grille size (B54) only sizes a grille a person switches on.
 - Design specs (`#spec=`, the agent API) build wardrobes only.
-- Storage pieces under a business (B53): a new chest, sideboard, TV unit or shoe cabinet starts at the business's size
-  and keeps to its limits, but the Add sheet lists every `PIECE_PRESETS` entry whatever the business offers, its cards
-  do not show the size a piece starts at, and the Sketch catalogue draws its storage templates at the registry's preset
-  sizes (`sketch-catalog.ts`). All three are B23's.
+- Storage pieces under a business (B53, B23, B63): a new chest, sideboard, TV unit or shoe cabinet starts at the
+  business's size and keeps to its limits; the Add sheet shows the pieces the business offers, its own included, at the
+  size they start at. A business's own preset has no layout of its own (B74) and is not in the Sketch catalogue (B75).
 - Corner units and worktops that turn a corner are not modelled: each straight run has its own.
 
 
@@ -179,7 +178,11 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
 `PIECE_PRESETS` (`src/domain/furniture/piece-presets.ts`) lists the chest of drawers, sideboard, TV unit and shoe cabinet:
 a size, fitting options, inventory defaults and fronts. A preset starts empty when added from the catalogue or opened
 through a starter link (`/editor/?starter=piece&preset=chest`), made by `createPresetDesign` and stamped as itself. Each
-preset is a size kind of its own (B53, `furniture/size-kinds.ts`), so a business can set its starting size and limits. Its preset is saved with the design. The selected piece
+preset is a size kind of its own (B53, `furniture/size-kinds.ts`), so a business can set its starting size and limits.
+A business may add presets of its own (B63): each names the platform preset it is (`basedOn`) and keeps that preset's
+fittings, holds, fronts and look under its own name, category and starting size (`ownSize`), sized through its base's
+kind (`basePresetOf`). It is a profile entry, not a code entry; see
+[business-studios.md](business-studios.md#own-storage-presets). Its preset is saved with the design. The selected piece
 determines the fittings offered in Add and the inventory shown in Auto design. Sections and fittings use the
 selected space's dimensions. Auto design builds a layout when requested. The preset tests check that the resulting
 layouts are buildable in every joint system.
