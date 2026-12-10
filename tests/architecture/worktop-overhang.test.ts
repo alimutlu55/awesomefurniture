@@ -14,6 +14,7 @@ import { worktopThickness } from '../../src/domain/materials/configured-material
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B52 in the public app: the worktop overhang is 2 cm wherever no unit saves one, units with different overhangs are two
  * worktops, a saved overhang survives save and load, and a sink stands on the worktop under it. */
@@ -54,7 +55,7 @@ test('worktop overhang · units with different overhangs are two worktops; equal
 test('worktop overhang · a saved overhang survives save and load; a project with none reads 2 cm', () => {
   const roundTrip = (design: EditorDesign) => {
     const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
-    return projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Worktop'), scene))))!.wardrobes[0]!.state;
+    return projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Worktop'), scene), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!.state;
   };
   const saved = roundTrip(withOverhang(createKitchenDesign('base'), 25));
   assert.equal(saved.construction?.worktopOverhangMm, 25);

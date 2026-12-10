@@ -18,6 +18,7 @@ import { addFurnishing, moveFurnishing, removeFurnishing, setFurnishingLook, set
 import { furnishingPoint, steadyGap } from '../../src/domain/studio/furnishings/furnishing-place';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** A 400 × 350 cm room; its back wall w1 runs along x with the room in front of it. */
 const room = () => rectangleStudio(400, 350);
@@ -144,14 +145,14 @@ test('every kind, type and finish can be added to a room, saved and read back un
     for (const group of k.finishes) for (const finish of FURNISHING_FINISHES[group]) next = setFurnishingLook(next, next.furnishings![0]!.id, { [group]: finish.id })!;
     assert.deepEqual(studioProblems(next), [], `${k.key} ${t.id}`);
     const project = { ...createProject('furnished', 'Furnished'), studio: next };
-    const read = deserializeProject(serializeProject(project));
+    const read = deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems());
     assert.deepEqual(read.studio?.furnishings, next.furnishings, `${k.key} ${t.id} saved`);
   }
 });
 
 test('a project without furnishings saves no furnishings field', () => {
   const project = { ...createProject('plain', 'Plain'), studio: room() };
-  assert.equal(serializeProject(project).includes('furnishings'), false);
+  assert.equal(serializeProject(project, platformKnownItems()).includes('furnishings'), false);
 });
 
 test('a furnishing\'s gap lines start from the middle of each side, so they slide with it rather than jump', () => {

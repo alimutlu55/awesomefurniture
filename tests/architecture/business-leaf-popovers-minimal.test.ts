@@ -7,7 +7,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { resolveMaterials } from '../../src/domain/materials/configured-materials';
@@ -83,7 +83,7 @@ test('minimal · a saved door holding a material it does not offer opens, draws,
   // Saved before the studio narrowed its fronts: slab doors (a shaker front is not made in this oak).
   saved.fronts = { leaves: { '0.0.0': { decor: NOT_OFFERED } } };
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: saved }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), scene as never));
+  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), scene as never), platformKnownItems());
   const opened = projectToScene(deserializeProject(json, knownItems(activeCatalog())))!, state = opened.wardrobes[0]!.state as EditorState;
   assert.equal(state.fronts?.leaves?.['0.0.0']?.decor, NOT_OFFERED, 'it opens with its own material');
   assert.ok(JSON.stringify(placePieces(alone(state))).includes(NOT_OFFERED), 'and draws in it');

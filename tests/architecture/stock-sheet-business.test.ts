@@ -22,6 +22,7 @@ import { parameterSchema } from '../../src/infrastructure/serialization/paramete
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { cuttingTab } from '../../src/presentation/make/make-panel-tabs';
 import { editorState } from '../fixtures/parameter-designs';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /**
  * B16 with a workshop that buys 3050 × 1300 sheets and cuts with a 3.2 mm blade: new wardrobes are stamped with its sheet,
@@ -143,10 +144,10 @@ test('stock sheet · a 3.2 mm kerf is accepted by the profile, the stamp and the
   assert.equal(kerf.assign!(createInitialDesign(), 3.25)?.construction?.sawKerfMm, undefined, 'the saved format keeps no value off the step');
   assert.equal(constructionOf({ construction: { sawKerfMm: 3.25 } }).sawKerfMm, undefined);
 
-  const doc = JSON.parse(serializeProject(documentOf(stamped()))) as Record<string, any>;
-  assert.equal(parseProject(doc).wardrobes[0]!.construction?.sawKerfMm, 3.2);
+  const doc = JSON.parse(serializeProject(documentOf(stamped()), platformKnownItems())) as Record<string, any>;
+  assert.equal(parseProject(doc, platformKnownItems()).wardrobes[0]!.construction?.sawKerfMm, 3.2);
   doc.wardrobes[0].construction.sawKerfMm = 3.25;
-  assert.throws(() => parseProject(doc), stepMessage);
+  assert.throws(() => parseProject(doc, platformKnownItems()), stepMessage);
 });
 
 test('stock sheet · a whole step is unchanged: a handle height of 805 is refused, 800 accepted', () => {
@@ -155,23 +156,23 @@ test('stock sheet · a whole step is unchanged: a handle height of 805 is refuse
   assert.ok(!profile(805).ok);
   assert.equal(constructionOf({ construction: { handleHeightMm: 805 } }).handleHeightMm, undefined);
   assert.equal(constructionOf({ construction: { handleHeightMm: 800 } }).handleHeightMm, 800);
-  const doc = JSON.parse(serializeProject(documentOf(createInitialDesign()))) as Record<string, any>;
+  const doc = JSON.parse(serializeProject(documentOf(createInitialDesign()), platformKnownItems())) as Record<string, any>;
   doc.wardrobes[0].construction = { joints: 'confirmat', back: 'nailed', handleHeightMm: 800 };
-  assert.equal(parseProject(doc).wardrobes[0]!.construction?.handleHeightMm, 800);
+  assert.equal(parseProject(doc, platformKnownItems()).wardrobes[0]!.construction?.handleHeightMm, 800);
   doc.wardrobes[0].construction.handleHeightMm = 805;
-  assert.throws(() => parseProject(doc), /Use a multiple of 10 mm from 800 mm\./);
+  assert.throws(() => parseProject(doc, platformKnownItems()), /Use a multiple of 10 mm from 800 mm\./);
 });
 
 test('stock sheet · a wardrobe with all four saves, opens and saves again byte for byte; one with none lays out as today', () => {
   const four = { ...createInitialDesign(), construction: { joints: 'confirmat', back: 'nailed', stockLengthMm: 4100, stockWidthMm: 2070, sawKerfMm: 3.2, stockTrimMm: 15 } } as EditorDesign;
-  const text = serializeProject(documentOf(four));
-  const reopened = parseProject(JSON.parse(text)).wardrobes[0]!;
+  const text = serializeProject(documentOf(four), platformKnownItems());
+  const reopened = parseProject(JSON.parse(text), platformKnownItems()).wardrobes[0]!;
   assert.deepEqual(stockSheetOf(reopened), { length: 4100, width: 2070, kerf: 3.2, trim: 15 });
-  assert.equal(serializeProject(deserializeProject(text)), text);
+  assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text);
 
-  const none = publicWardrobe({ w: 120, h: 200, d: 60 }), plainText = serializeProject(documentOf(none));
+  const none = publicWardrobe({ w: 120, h: 200, d: 60 }), plainText = serializeProject(documentOf(none), platformKnownItems());
   assert.doesNotMatch(plainText, /stockLengthMm|stockWidthMm|sawKerfMm|stockTrimMm/);
-  const opened = parseProject(JSON.parse(plainText)).wardrobes[0]!;
+  const opened = parseProject(JSON.parse(plainText), platformKnownItems()).wardrobes[0]!;
   assert.deepEqual(stockSheetOf(opened), PLATFORM_SHEET);
   const parts = make(none).parts;
   assert.deepEqual(pieceCutLayout(make(none)), cutLayout(parts, PLATFORM_SHEET));

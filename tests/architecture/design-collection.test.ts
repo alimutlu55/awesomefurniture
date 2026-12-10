@@ -5,6 +5,7 @@ import { createBrowserDrafts } from '../../src/infrastructure/persistence/browse
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import { createProject } from '../../src/domain/project/project';
 import { ProjectConflictError } from '../../src/application/ports/project-repository';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 function setup() {
   const data = new Map<string, string>();
@@ -13,8 +14,8 @@ function setup() {
     getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); },
     removeItem: key => { data.delete(key); }, clear: () => data.clear(),
   };
-  const drafts = createBrowserDrafts(storage, 'owner');
-  const repository = new MemoryProjectRepository();
+  const drafts = createBrowserDrafts(storage, 'owner', platformKnownItems());
+  const repository = new MemoryProjectRepository(platformKnownItems());
   let counter = 0;
   const create = (remote = true) => createDesignCollection(remote ? repository : null, drafts, () => `new-${++counter}`);
   return { drafts, repository, create, storage };
@@ -81,7 +82,7 @@ test('deletion requires the revision shown in the list and retains local data on
 
 test('a tombstone blocks writes from another tab and clears the active pointer and thumbnail', async () => {
   const { drafts, storage } = setup();
-  const otherTab = createBrowserDrafts(storage, 'owner');
+  const otherTab = createBrowserDrafts(storage, 'owner', platformKnownItems());
   const draft = { document: createProject('one', 'Bedroom'), expectedRevision: 1 };
   await drafts.write(draft); drafts.preview('one', 'data:image/jpeg;base64,example');
   drafts.remove('one');

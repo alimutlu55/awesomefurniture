@@ -11,6 +11,7 @@ import { moveShapeHandle, type ShapeSide } from '../../src/domain/wardrobe/shape
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 function fixture(angle = 0) {
   const model = createEditorModel(), cabinet = model.activeCabinet();
@@ -68,7 +69,7 @@ for (const side of ['front', 'rear'] as const) for (const angle of [0, 37, 90]) 
     f.point(dx, 200); f.inspector.moveHandleDrag(f.e); f.inspector.endHandleDrag(true);
     assert.equal(f.model.snapshot(), saved, 'cancel restores width, both profiles, fittings and pose');
     const project = sceneToProject(createProject('shape-edit', 'Shape'), f.model.scene);
-    const restored = projectToScene(deserializeProject(serializeProject(project)))!;
+    const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()))!;
     assert.deepEqual(restored.wardrobes[0]!.state.shape, c.state.shape);
     assert.equal(restored.wardrobes[0]!.state.w, c.state.w);
     assert.equal(restored.wardrobes[0]!.x, c.x);

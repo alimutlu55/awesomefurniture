@@ -14,6 +14,7 @@ import { designerPalettes } from '../../src/domain/materials/designer-palettes';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** The handle catalogue: every kind and finish walked through, old designs keeping their 128 mm bar in their finish, and
  * Make drilling the chosen handle's centres. */
@@ -39,18 +40,18 @@ test('handles · kinds, sizes and finishes are complete', () => {
 });
 
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s));
+const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s), platformKnownItems());
 
 test('handles · every design saved before handle kinds keeps a 128 mm bar in its own finish', () => {
   const fixtures: EditorState[] = [createEditorState(),
     ...designerPalettes.map(p => Object.assign(createEditorState(), { materials: structuredClone(p.materials) })),
     ...KITCHEN_PRESETS.map(p => Object.assign(createEditorState(), createKitchenDesign(p.unit as never, p.key)) as EditorState)];
   for (const state of fixtures) {
-    const json = save(scene(state)), back = projectToScene(deserializeProject(json))!.wardrobes[0]!.state;
+    const json = save(scene(state)), back = projectToScene(deserializeProject(json, platformKnownItems()))!.wardrobes[0]!.state;
     const handle = resolveHandle(back.materials);
     assert.deepEqual([handle.kind.key, handle.size, handle.finish], [DEFAULT_HANDLE.kind, DEFAULT_HANDLE.size, state.materials!.handleFinish]);
     assert.ok(!json.includes('handleKind') && !json.includes('handleSize'), 'nothing new is written');
-    assert.equal(save(projectToScene(deserializeProject(json))!), json, 'same bytes after load and save');
+    assert.equal(save(projectToScene(deserializeProject(json, platformKnownItems()))!), json, 'same bytes after load and save');
   }
 });
 
@@ -74,7 +75,7 @@ test('handles · choosing one is one undo step, saves, and the 128 mm bar is nev
   assert.ok(!('handleKind' in state.materials!) && !('handleSize' in state.materials!));
   const project = JSON.parse(json);
   project.wardrobes[0].materials.handleSize = 100;
-  assert.throws(() => deserializeProject(JSON.stringify(project)), /does not come in that size/);
+  assert.throws(() => deserializeProject(JSON.stringify(project), platformKnownItems()), /does not come in that size/);
 });
 
 function holes(kind: string, size?: HandleSize) {

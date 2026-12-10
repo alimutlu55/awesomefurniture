@@ -18,6 +18,7 @@ import {
 } from '../../src/domain/wardrobe/fittings';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { editorState, parameterDesigns } from '../fixtures/parameter-designs';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Heights'),
   { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
@@ -96,29 +97,29 @@ test('fitting heights · each range at the defaults is the platform, and narrows
 test('fitting heights · the saved record round-trips in FITTINGS order and refuses a reversed pair or an unknown kind', () => {
   const design = withHeights(createInitialDesign(), { long: { max: 1900 }, drawer: { max: 250, min: 180 } });
   assert.deepEqual(JSON.stringify(constructionOf(design).fittingHeightsMm), '{"drawer":{"min":180,"max":250},"long":{"max":1900}}');
-  const text = serializeProject(documentOf({ ...design, construction: constructionOf(design) }));
-  assert.equal(serializeProject(deserializeProject(text)), text);
+  const text = serializeProject(documentOf({ ...design, construction: constructionOf(design) }), platformKnownItems());
+  assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text);
   assert.equal(JSON.stringify(JSON.parse(text).wardrobes[0].construction.fittingHeightsMm), '{"drawer":{"min":180,"max":250},"long":{"max":1900}}');
   // A file written in another order opens in FITTINGS order, min before max.
   const reordered = JSON.parse(text);
   reordered.wardrobes[0].construction.fittingHeightsMm = { long: { max: 1900 }, drawer: { max: 250, min: 180 } };
-  assert.equal(serializeProject(deserializeProject(JSON.stringify(reordered))), text);
-  const plain = serializeProject(documentOf(createInitialDesign()));
+  assert.equal(serializeProject(deserializeProject(JSON.stringify(reordered), platformKnownItems()), platformKnownItems()), text);
+  const plain = serializeProject(documentOf(createInitialDesign()), platformKnownItems());
   assert.ok(!plain.includes('fittingHeightsMm'));
-  assert.equal(serializeProject(deserializeProject(plain)), plain);
+  assert.equal(serializeProject(deserializeProject(plain, platformKnownItems()), platformKnownItems()), plain);
   const edit = (heights: unknown) => {
     const doc = JSON.parse(text);
     doc.wardrobes[0].construction.fittingHeightsMm = heights;
     return doc;
   };
-  assert.doesNotThrow(() => parseProject(edit({ cutlery: { min: 120 } })));
-  assert.throws(() => parseProject(edit({ drawer: { min: 300, max: 200 } })));
-  assert.throws(() => parseProject(edit({ drawer: { min: 310 } })), 'outside the platform');
-  assert.throws(() => parseProject(edit({ drawer: { min: 152 } })), 'off the 5 mm step');
-  assert.throws(() => parseProject(edit({ oven: { min: 580 } })), 'an appliance');
-  assert.throws(() => parseProject(edit({ void: { min: 100 } })), 'free space');
-  assert.throws(() => parseProject(edit({ chest: { min: 200 } })), 'an unknown kind');
-  assert.throws(() => parseProject(edit({ drawer: { least: 200 } })), 'an unknown side');
+  assert.doesNotThrow(() => parseProject(edit({ cutlery: { min: 120 } }), platformKnownItems()));
+  assert.throws(() => parseProject(edit({ drawer: { min: 300, max: 200 } }), platformKnownItems()));
+  assert.throws(() => parseProject(edit({ drawer: { min: 310 } }), platformKnownItems()), 'outside the platform');
+  assert.throws(() => parseProject(edit({ drawer: { min: 152 } }), platformKnownItems()), 'off the 5 mm step');
+  assert.throws(() => parseProject(edit({ oven: { min: 580 } }), platformKnownItems()), 'an appliance');
+  assert.throws(() => parseProject(edit({ void: { min: 100 } }), platformKnownItems()), 'free space');
+  assert.throws(() => parseProject(edit({ chest: { min: 200 } }), platformKnownItems()), 'an unknown kind');
+  assert.throws(() => parseProject(edit({ drawer: { least: 200 } }), platformKnownItems()), 'an unknown side');
   // The domain keeps only what the codec accepts, and never writes into the record it was given.
   const given = { drawer: { min: 300, max: 200 }, shelf: { min: 200 } };
   assert.deepEqual(constructionOf({ construction: { fittingHeightsMm: given } as never }).fittingHeightsMm, { shelf: { min: 200 } });

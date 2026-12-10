@@ -28,7 +28,7 @@ const kitchen = (unit = 'base') => Object.assign(createEditorState(), createKitc
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
 const reload = (state: EditorState) =>
-  projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene(state)))))!.wardrobes[0]!.state;
+  projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene(state)), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!.state;
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
 
 test('a kitchen at a 2 mm reveal saves and reloads at 2 mm (was 3 mm)', () => {

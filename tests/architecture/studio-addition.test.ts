@@ -10,6 +10,7 @@ import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometr
 import { ceilingClearance } from '../../src/domain/studio/studio-clearance';
 import { resolveShape } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { Studio } from '../../src/domain/studio/studio';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 function fixture(studio: Studio) {
   const model = createEditorModel({ wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
@@ -159,7 +160,7 @@ test('room-fit results survive save/reload and one undo restores the original em
   const { createProject } = await import('../../src/domain/project/project');
   const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
   const f = fixture(rectangleStudio(150, 115)); assert.ok(f.commands.addCabinet());
-  const restored = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('studio-test', 'Studio'), f.model.scene))));
+  const restored = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('studio-test', 'Studio'), f.model.scene), platformKnownItems()), platformKnownItems()));
   assert.ok(restored); const checked = fixture(restored.studio!); checked.model.restore(JSON.stringify(restored)); assertPhysics(checked);
   assert.equal(f.history.length, 1); f.model.restore(f.history[0]!);
   assert.equal(f.model.scene.wardrobes.length, 0); assert.equal(f.model.scene.nextWardrobeId, 1); assert.equal(f.model.scene.activeWardrobe, 0);

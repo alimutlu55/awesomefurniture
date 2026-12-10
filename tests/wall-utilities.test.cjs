@@ -13,6 +13,7 @@ const { createEditorModel } = require('../src/application/projects/editor-model.
 const { createProject } = require('../src/domain/project/project.ts');
 const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 
 test('all wall utility kinds can be added, stacked vertically at the same horizontal offset, and persisted', () => {
@@ -40,7 +41,7 @@ test('all wall utility kinds can be added, stacked vertically at the same horizo
     const model = createEditorModel();
     model.scene.studio = room;
     const project = sceneToProject(createProject('util', 'Utilities'), model.scene);
-    const reopened = projectToScene(deserializeProject(serializeProject(project)));
+    const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()));
     assert.deepEqual(reopened.studio.openings, room.openings);
 });
 

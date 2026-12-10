@@ -20,6 +20,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { drawersBehindDoors } from './inner-front-probe';
 import { alone } from './rule-fixtures';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B49: the reveal, a drawer's own front behind the doors and the door handle's height as parameters
  * (make/front-parameters.ts), read through the piece (front-values.ts). */
@@ -28,8 +29,8 @@ const KEYS = ['frontReveal', 'innerFrontGap', 'innerFrontReveal', 'innerFrontSid
 const kitchen = () => Object.assign(createEditorState(), createKitchenDesign('base')) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
-const reopen = (json: string) => projectToScene(deserializeProject(json))!.wardrobes[0]!.state;
+const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state)), platformKnownItems());
+const reopen = (json: string) => projectToScene(deserializeProject(json, platformKnownItems()))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: typeof KEYS[number], value: number) => {
   const next = parameter(key).assign!(design, value);
   assert.ok(next, `${key} ${value}`);
@@ -90,7 +91,7 @@ test('front fit · the four construction values save and reopen; the codec refus
   for (const [field, value] of [['handleHeightMm', 1155], ['handleHeightMm', 1210], ['innerFrontGapMm', 0], ['innerFrontRevealMm', 3.5]] as const) {
     const doc = JSON.parse(json);
     doc.wardrobes[0].construction[field] = value;
-    assert.throws(() => deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
+    assert.throws(() => deserializeProject(JSON.stringify(doc), platformKnownItems()), Error, `${field} ${value}`);
   }
 });
 

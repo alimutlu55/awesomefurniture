@@ -7,6 +7,7 @@ import { currentSetup } from '../../src/domain/studio/fixtures/fixture-setup';
 import { studioProblems } from '../../src/domain/studio/studio-validation';
 import { deserializeProject, parseStoredProject } from '../../src/infrastructure/serialization/project-codec';
 import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** A design as the reverted fixtures build saved it: version 3, an enclosure on the back wall with a wall-hung toilet
  * on it, a vanity with a vessel basin on it, and a tap and a mirror, which this editor has no fixture for. */
@@ -26,7 +27,7 @@ function retired() {
 }
 
 test('a design saved by the reverted fixtures build opens, keeping its toilet, boxing and basin', () => {
-  const document = deserializeProject(JSON.stringify(retired())), studio = document.studio!;
+  const document = deserializeProject(JSON.stringify(retired()), platformKnownItems()), studio = document.studio!;
   assert.equal(document.schemaVersion, 1);
   assert.equal('enclosures' in studio, false);
   assert.deepEqual(studioProblems(studio), []);
@@ -41,7 +42,7 @@ test('a design saved by the reverted fixtures build opens, keeping its toilet, b
 });
 
 test('the same design opens from a cloud or stored record', () => {
-  const stored = parseStoredProject({ document: retired(), revision: 4, updatedAt: new Date(0).toISOString() });
+  const stored = parseStoredProject({ document: retired(), revision: 4, updatedAt: new Date(0).toISOString() }, platformKnownItems());
   assert.equal(stored.document.schemaVersion, 1);
   assert.equal(stored.document.studio!.fixtures!.length, 2);
 });
@@ -52,7 +53,7 @@ test('a retired draft is replaced by what opens, and its original is kept beside
     key: (i: number) => [...data.keys()][i] ?? null, removeItem: (k: string) => { data.delete(k); }, setItem: (k: string, v: string) => { data.set(k, v); } } as Storage;
   const raw = JSON.stringify({ document: retired(), expectedRevision: 2 });
   disk.setItem('wardrobe:draft:owner:bath', raw); disk.setItem('wardrobe:active:owner', 'bath');
-  const draft = createBrowserDrafts(disk, 'owner').read();
+  const draft = createBrowserDrafts(disk, 'owner', platformKnownItems()).read();
   assert.equal(draft?.document.schemaVersion, 1);
   assert.equal(disk.getItem('wardrobe:recovery:owner:bath:before-fixture-rollback'), raw);
   assert.equal(JSON.parse(disk.getItem('wardrobe:draft:owner:bath')!).document.schemaVersion, 1);
@@ -62,8 +63,8 @@ test('a retired part that no longer fits is left out, and other versions are sti
   const clash = retired();
   // A second toilet on top of the first: the room stays buildable without it.
   clash.studio.fixtures.push({ ...clash.studio.fixtures[0]!, id: 'fx9' });
-  const studio = deserializeProject(JSON.stringify(clash)).studio!;
+  const studio = deserializeProject(JSON.stringify(clash), platformKnownItems()).studio!;
   assert.equal(studio.fixtures!.filter(f => f.kind === 'toilet').length, 1);
   assert.deepEqual(studioProblems(studio), []);
-  assert.throws(() => deserializeProject(JSON.stringify({ ...createProject('x', 'Future'), schemaVersion: 4 })));
+  assert.throws(() => deserializeProject(JSON.stringify({ ...createProject('x', 'Future'), schemaVersion: 4 }), platformKnownItems()));
 });

@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { hasDesignWork } from '../../application/account/guest-work';
 import type { MergeResult } from '../../application/account/account-merge';
-import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import type { KnownItems } from '../../domain/catalog/known-items';
 import { adoptDrafts, forgetDrafts } from '../persistence/browser-drafts';
 import { parseProject } from '../serialization/project-codec';
 
@@ -98,8 +98,8 @@ export async function handOver(
   client: SupabaseClient,
   project: Project,
   storage: Storage,
+  known: KnownItems,
   fetcher: typeof fetch = fetch,
-  known: KnownItems = platformKnownItems(),
 ): Promise<Handover> {
   const guest = read(storage);
   if (!guest) return { status: 'none' };

@@ -18,6 +18,7 @@ import { drawingFixture, drawingInput } from '../../scripts/professional-drawing
 import { createProject } from '../../src/domain/project/project';
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const unit = (id: number, x: number, z: number, angle = 0): DrawingPiece => ({ id, name: 'Unit', x, y: 0, z, angle, design: createKitchenDesign('base', 'drawers') });
 const input = (kind: string) => drawingInput(drawingFixture(kind)) as DrawingInput;
@@ -88,7 +89,7 @@ test('unknown room-door handing produces a review, confirmed handing controls th
   const drawn = technicalDrawings({ studio: confirmed, pieces: [] });
   assert.ok(items(drawn[0]!).some(i => i.kind === 'line' && i.stroke === 'swing'));
   const scene = { wardrobes: [], activeWardrobe: -1, nextWardrobeId: 1, studio: confirmed };
-  const restored = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('doors', 'Doors'), scene))))!;
+  const restored = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('doors', 'Doors'), scene), platformKnownItems()), platformKnownItems()))!;
   assert.equal(restored.studio!.openings[0]!.hinge, 'right'); assert.equal(restored.studio!.openings[0]!.swing, 'out');
   assert.ok(!planClearances(confirmed, []).issues.some(i => i.kind === 'unconfirmed'));
 });

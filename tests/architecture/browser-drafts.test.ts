@@ -7,6 +7,7 @@ import { sceneToProject } from '../../src/application/projects/editor-mapper';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
 import { addCeiling } from '../../src/domain/studio/studio-ceiling';
 import { parseProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 function storage(): Storage {
   const data = new Map<string, string>();
@@ -21,8 +22,8 @@ function storage(): Storage {
 
 test('recovery drafts and active session pointers remain isolated between accounts and guests', async () => {
   const disk = storage();
-  const owner = createBrowserDrafts(disk, 'owner'); const other = createBrowserDrafts(disk, 'other');
-  const guest = createBrowserDrafts(disk, 'guest');
+  const owner = createBrowserDrafts(disk, 'owner', platformKnownItems()); const other = createBrowserDrafts(disk, 'other', platformKnownItems());
+  const guest = createBrowserDrafts(disk, 'guest', platformKnownItems());
   const document = createProject('one', 'Private design');
   await owner.write({ document, expectedRevision: 7 });
   assert.deepEqual(owner.read(), { document, expectedRevision: 7 });
@@ -35,14 +36,14 @@ test('recovery drafts and active session pointers remain isolated between accoun
 test('unreadable future-version drafts stay on disk rather than being reset', () => {
   const disk = storage(); const raw = JSON.stringify({ document: { ...createProject('future', 'Future'), schemaVersion: 99 }, expectedRevision: 1 });
   disk.setItem('wardrobe:draft:owner:future', raw); disk.setItem('wardrobe:active:owner', 'future');
-  const drafts = createBrowserDrafts(disk, 'owner');
+  const drafts = createBrowserDrafts(disk, 'owner', platformKnownItems());
   assert.throws(() => drafts.read()); assert.deepEqual(drafts.list(), []);
   assert.equal(disk.getItem('wardrobe:draft:owner:future'), raw);
 });
 
 test('storage failures surface synchronously so leaving the page can warn instead of discarding a design', () => {
   const disk = storage(); disk.setItem = () => { throw new Error('Quota exceeded'); };
-  const drafts = createBrowserDrafts(disk, 'owner');
+  const drafts = createBrowserDrafts(disk, 'owner', platformKnownItems());
   assert.throws(() => drafts.write({ document: createProject('one', 'Design'), expectedRevision: null }), /Quota/);
 });
 
@@ -72,8 +73,8 @@ for (const entry of ['active', 'requested', 'library'] as const) {
     const disk = storage(), value = rolledBackDraft(), raw = JSON.stringify(value);
     const key = 'wardrobe:draft:owner:kitchen';
     disk.setItem(key, raw); disk.setItem('wardrobe:active:owner', 'kitchen');
-    assert.throws(() => parseProject(value.document), /Unrecognized key/);
-    const drafts = createBrowserDrafts(disk, 'owner');
+    assert.throws(() => parseProject(value.document, platformKnownItems()), /Unrecognized key/);
+    const drafts = createBrowserDrafts(disk, 'owner', platformKnownItems());
     if (entry === 'library') assert.equal(drafts.list()[0]?.name, 'Kitchen');
     const recovered = entry === 'active' ? drafts.read() : drafts.read('kitchen');
     const document = { ...value.document, studio: { ...value.document.studio, ceilings: [value.document.studio.ceilings[2]] } };
@@ -82,9 +83,9 @@ for (const entry of ['active', 'requested', 'library'] as const) {
     const backup = 'wardrobe:recovery:owner:kitchen:before-ceiling-rollback';
     assert.equal(disk.getItem(backup), raw);
     assert.equal(drafts.list().length, 1, 'the backup never appears as another design');
-    assert.deepEqual(createBrowserDrafts(disk, 'owner').read(), recovered);
+    assert.deepEqual(createBrowserDrafts(disk, 'owner', platformKnownItems()).read(), recovered);
     assert.equal(disk.getItem(backup), raw, 'reopening keeps the original backup');
-    assert.equal(createBrowserDrafts(disk, 'other').read('kitchen'), null);
+    assert.equal(createBrowserDrafts(disk, 'other', platformKnownItems()).read('kitchen'), null);
   });
 }
 
@@ -93,7 +94,7 @@ test('a draft with shaped ceilings (outlines) reopens with every shape kept', ()
   const document = { ...createProject('shaped', 'Shaped'), studio: room };
   const disk = storage(), key = 'wardrobe:draft:owner:shaped';
   disk.setItem(key, JSON.stringify({ document, expectedRevision: 3 }));
-  const read = createBrowserDrafts(disk, 'owner').read('shaped')!;
+  const read = createBrowserDrafts(disk, 'owner', platformKnownItems()).read('shaped')!;
   assert.equal(read.document.studio?.ceilings?.length, 2);
   assert.ok(read.document.studio?.ceilings?.every(c => c.outline));
   assert.equal(disk.getItem('wardrobe:recovery:owner:shaped:before-ceiling-rollback'), null, 'nothing to recover');
@@ -104,7 +105,7 @@ test('ceiling recovery never hides other invalid fields or rewrites future forma
     const disk = storage(), value = rolledBackDraft();
     const raw = JSON.stringify({ ...value, document: { ...value.document, ...change } });
     const key = 'wardrobe:draft:owner:kitchen'; disk.setItem(key, raw);
-    const drafts = createBrowserDrafts(disk, 'owner');
+    const drafts = createBrowserDrafts(disk, 'owner', platformKnownItems());
     assert.throws(() => drafts.read('kitchen')); assert.deepEqual(drafts.list(), []);
     assert.equal(disk.getItem(key), raw); assert.equal(disk.length, 1);
   }
@@ -114,7 +115,7 @@ test('ceiling recovery retains the original if storing its backup fails', () => 
   const disk = storage(), raw = JSON.stringify(rolledBackDraft());
   const key = 'wardrobe:draft:owner:kitchen'; disk.setItem(key, raw);
   disk.setItem = () => { throw new Error('Quota exceeded'); };
-  assert.throws(() => createBrowserDrafts(disk, 'owner').read('kitchen'), /Quota/);
+  assert.throws(() => createBrowserDrafts(disk, 'owner', platformKnownItems()).read('kitchen'), /Quota/);
   assert.equal(disk.getItem(key), raw);
 });
 
@@ -128,7 +129,7 @@ test('version 2 ceiling-shape drafts reopen from browser storage after the datab
   const raw = JSON.stringify({ document: incompatible, expectedRevision: 306 });
   const key = 'wardrobe:draft:owner:recovered';
   disk.setItem(key, raw); disk.setItem('wardrobe:active:owner', 'recovered');
-  const drafts = createBrowserDrafts(disk, 'owner');
+  const drafts = createBrowserDrafts(disk, 'owner', platformKnownItems());
   assert.deepEqual(drafts.read(), { document, expectedRevision: 306 });
   assert.deepEqual(drafts.read('recovered'), { document, expectedRevision: 306 });
   assert.equal(disk.getItem('wardrobe:recovery:owner:recovered:before-ceiling-shape-rollback'), raw);

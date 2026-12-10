@@ -7,7 +7,7 @@ import { projectToScene, sceneToProject } from '../../src/application/projects/e
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -54,7 +54,7 @@ test('kitchen-studio · addKitchenUnit refuses the oven tower with a message and
 test('kitchen-studio · a saved kitchen with an oven tower opens and edits', () => {
   const platform: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   assert.ok(createSceneCommands(() => platform).addKitchenUnit('oven-tower'));
-  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), platform));
+  const json = serializeProject(sceneToProject(createProject('saved', 'Saved'), platform), platformKnownItems());
   const scene = projectToScene(deserializeProject(json, knownItems(activeCatalog())))!;
   const tower = scene.wardrobes[0]!.state as EditorState;
   assert.equal(tower.unit, 'tall');

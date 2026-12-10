@@ -25,6 +25,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { MAX_OUTER_HEIGHT } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { editorState } from '../fixtures/parameter-designs';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B15: each size kind's limits as generated parameters, saved as one `sizeLimitsMm` record and read by `narrowSizes`. */
 
@@ -215,27 +216,27 @@ test('size limits · stamping skips a limit the new piece does not fit, and alwa
 test('size limits · the saved record round-trips; a file without one re-saves byte for byte; a reversed pair is refused', () => {
   const design = withLimits(createKitchenDesign('base'), { d: { max: 600 }, w: { max: 900, min: 300 }, kind: 'baseUnit' });
   assert.equal(JSON.stringify(constructionOf(design).sizeLimitsMm), '{"kind":"baseUnit","w":{"min":300,"max":900},"d":{"max":600}}');
-  const text = serializeProject(documentOf({ ...design, construction: constructionOf(design) }));
-  assert.equal(serializeProject(deserializeProject(text)), text);
+  const text = serializeProject(documentOf({ ...design, construction: constructionOf(design) }), platformKnownItems());
+  assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text);
   assert.equal(JSON.stringify(JSON.parse(text).wardrobes[0].construction.sizeLimitsMm), '{"kind":"baseUnit","w":{"min":300,"max":900},"d":{"max":600}}');
   for (const plainDesign of [createInitialDesign(), createKitchenDesign('base')]) {
-    const plain = serializeProject(documentOf(plainDesign));
+    const plain = serializeProject(documentOf(plainDesign), platformKnownItems());
     assert.ok(!plain.includes('sizeLimitsMm'));
-    assert.equal(serializeProject(deserializeProject(plain)), plain);
+    assert.equal(serializeProject(deserializeProject(plain, platformKnownItems()), platformKnownItems()), plain);
   }
   const edit = (limits: unknown) => {
     const doc = JSON.parse(text);
     doc.wardrobes[0].construction.sizeLimitsMm = limits;
     return doc;
   };
-  assert.doesNotThrow(() => parseProject(edit({ kind: 'baseUnit', h: { min: 800 } })));
-  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 900, max: 300 } })), 'min above max');
-  assert.throws(() => parseProject(edit({ kind: '', w: { min: 300 } })), 'no kind');
-  assert.throws(() => parseProject(edit({ w: { min: 300 } })), 'no kind');
-  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 300.5 } })), 'not whole mm');
-  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 0 } })), 'not positive');
-  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { least: 300 } })), 'an unknown side');
-  assert.throws(() => parseProject(edit({ kind: 'baseUnit', x: { min: 300 } })), 'an unknown axis');
+  assert.doesNotThrow(() => parseProject(edit({ kind: 'baseUnit', h: { min: 800 } }), platformKnownItems()));
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 900, max: 300 } }), platformKnownItems()), 'min above max');
+  assert.throws(() => parseProject(edit({ kind: '', w: { min: 300 } }), platformKnownItems()), 'no kind');
+  assert.throws(() => parseProject(edit({ w: { min: 300 } }), platformKnownItems()), 'no kind');
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 300.5 } }), platformKnownItems()), 'not whole mm');
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { min: 0 } }), platformKnownItems()), 'not positive');
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', w: { least: 300 } }), platformKnownItems()), 'an unknown side');
+  assert.throws(() => parseProject(edit({ kind: 'baseUnit', x: { min: 300 } }), platformKnownItems()), 'an unknown axis');
   // The domain keeps only what the codec accepts, and never writes into the record it was given.
   const given = { kind: 'baseUnit', w: { min: 900, max: 300 }, h: { min: 800 } };
   assert.deepEqual(constructionOf({ construction: { sizeLimitsMm: given } as never }).sizeLimitsMm, { kind: 'baseUnit', h: { min: 800 } });

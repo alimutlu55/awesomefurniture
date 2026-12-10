@@ -6,6 +6,7 @@ import { loadPublicSession } from '../../src/infrastructure/supabase/project-rep
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { PUBLIC_BUSINESS } from '../../src/domain/catalog/platform-catalog';
 import { createProject } from '../../src/domain/project/project';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 interface Call { readonly method: string; readonly path: string; readonly body: unknown }
 
@@ -26,7 +27,7 @@ function recordingClient(rows: unknown, status = 200) {
 test('a shared design is read through open_shared_session, asking as the given business', async () => {
   const document = createProject('shared-design', 'Shared wardrobe');
   const { client, calls } = recordingClient([{ document, revision: 4, updated_at: '2026-12-10T12:00:00Z', owner_id: 'owner-1' }]);
-  const shared = await loadPublicSession(client, 'shared-design', 'b-one');
+  const shared = await loadPublicSession(client, 'shared-design', 'b-one', platformKnownItems());
   assert.deepEqual(calls, [{ method: 'POST', path: '/rest/v1/rpc/open_shared_session', body: { p_id: 'shared-design', p_business: 'b-one' } }]);
   assert.equal(shared.ownerId, 'owner-1');
   assert.equal(shared.revision, 4);
@@ -37,12 +38,12 @@ test('a shared design is read through open_shared_session, asking as the given b
 
 test('another business\'s, a private, a removed or an unknown design reads as unavailable', async () => {
   const { client } = recordingClient([]);
-  await assert.rejects(loadPublicSession(client, 'elsewhere', 'b-one'), /This shared session is private, removed, or unavailable\./);
+  await assert.rejects(loadPublicSession(client, 'elsewhere', 'b-one', platformKnownItems()), /This shared session is private, removed, or unavailable\./);
 });
 
 test('a failed read keeps the server\'s message', async () => {
   const { client } = recordingClient({ message: 'permission denied for function open_shared_session', code: '42501' }, 403);
-  await assert.rejects(loadPublicSession(client, 'shared-design', 'b-one'), /permission denied for function open_shared_session/);
+  await assert.rejects(loadPublicSession(client, 'shared-design', 'b-one', platformKnownItems()), /permission denied for function open_shared_session/);
 });
 
 test('the public app asks as its own business, so its shared links open as before', () => {

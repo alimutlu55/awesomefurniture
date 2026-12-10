@@ -5,7 +5,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { param } from '../../src/domain/construction/parameters';
@@ -97,7 +97,7 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
   assert.deepEqual(added.state.secs, base.secs);
   // No carcass stock: the construction holds only the studio's base unit widths (B15).
   assert.deepEqual(added.state.construction, baseUnitLimits);
-  const json = serializeProject(sceneToProject(createProject('kitchen', 'Kitchen'), scene));
+  const json = serializeProject(sceneToProject(createProject('kitchen', 'Kitchen'), scene), platformKnownItems());
   assert.equal(JSON.parse(json).wardrobes[0].plinthHeight, 10);
 
   assert.equal(commands.setKitchenConstruction('plinthHeight', 13), true);

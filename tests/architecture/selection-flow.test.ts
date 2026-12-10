@@ -9,6 +9,7 @@ import {createProject} from '../../src/domain/project/project';
 import {sceneToProject,projectToScene} from '../../src/application/projects/editor-mapper';
 import {serializeProject,deserializeProject} from '../../src/infrastructure/serialization/project-codec';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 test('selection preview applies existing items and divider cuts and persists with equal manual score',()=>{
  const state=createEditorState(),geometry=createWardrobeGeometry(()=>state),before=structuredClone(state);
@@ -20,7 +21,7 @@ test('selection preview applies existing items and divider cuts and persists wit
  const rating=scoreLayout(geometry.currentLayout().sections,geometry.plannerConfig(),state.dividers);
  assert.equal(rating.metrics.valid,true);assert.equal(rating.score,p.score);
  const scene={wardrobes:[{id:1,name:'Selection',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
- const restored=projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('selection','Selection'),scene))))!;
+ const restored=projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('selection','Selection'),scene), platformKnownItems()), platformKnownItems()))!;
  assert.deepEqual(restored.wardrobes[0]!.state.dividers,state.dividers);
  assert.deepEqual(restored.wardrobes[0]!.state.secs,state.secs);
 });

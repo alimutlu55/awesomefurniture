@@ -13,6 +13,7 @@ import { serializeProject, deserializeProject } from '../../src/infrastructure/s
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import type { PrismBuilder } from '../../src/presentation/viewport/frame-geometry';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 function fixture(room = true) {
   const studio = room ? { ...rectangleStudio(400, 150), ceilings: [{ id: 'k1', wall: 'w1', run: 'across' as const, depth: 150,
@@ -115,7 +116,7 @@ test('the independent rear survives topology edits and saving', () => {
   assert.deepEqual(split.back, [100, 100, 100]); assert.deepEqual(shapeProblems(split, 160), []);
   assert.deepEqual(removePoint(split, 1).back, [100, 100]);
   const document = sceneToProject(createProject('front-shape', 'Front shape'), f.model.scene);
-  const restored = projectToScene(deserializeProject(serializeProject(document)))!;
+  const restored = projectToScene(deserializeProject(serializeProject(document, platformKnownItems()), platformKnownItems()))!;
   assert.deepEqual(restored.wardrobes[0]!.state.shape, f.state().shape);
 });
 

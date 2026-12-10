@@ -1,5 +1,5 @@
 import type { ProjectRepository, StoredProject } from '../../../application/ports/project-repository';
-import { platformKnownItems, type KnownItems } from '../../../domain/catalog/known-items';
+import type { KnownItems } from '../../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../../domain/project/project';
 import { assertRevision, newestFirst, nextRecord, summarize } from '../records';
 
@@ -8,8 +8,8 @@ export class MemoryProjectRepository implements ProjectRepository {
   private readonly records = new Map<string, StoredProject>();
 
   constructor(
+    private readonly known: KnownItems,
     private readonly now = () => new Date().toISOString(),
-    private readonly known: KnownItems = platformKnownItems(),
   ) {}
 
   async list() { return [...this.records.values()].map(summarize).sort(newestFirst); }

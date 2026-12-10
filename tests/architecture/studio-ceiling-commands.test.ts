@@ -11,6 +11,7 @@ import { addCeiling, moveCeilingPoint } from '../../src/domain/studio/studio-cei
 import { moveWall } from '../../src/domain/studio/studio-edit';
 import { maxHeight, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Wardrobes follow the room's ceilings, fill walls, and go with the wall they stand against. */
 
@@ -235,11 +236,11 @@ test('ceilings and fitted wardrobes save with the project; a broken ceiling is r
   const { deserializeProject, serializeProject } = await import('../../src/infrastructure/serialization/project-codec');
   const s = scene();
   s.commands.placeStudio('under-stairs');
-  const json = serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never));
-  const back = projectToScene(deserializeProject(json))!;
+  const json = serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never), platformKnownItems());
+  const back = projectToScene(deserializeProject(json, platformKnownItems()))!;
   assert.deepEqual(back.studio, s.model.scene.studio);
   assert.deepEqual(back.wardrobes[0]!.state.shape, s.w().state.shape);
   const broken = JSON.parse(json);
   broken.studio.ceilings[0].profile[0].y = 10;
-  assert.throws(() => deserializeProject(JSON.stringify(broken)), /at least 40 cm/);
+  assert.throws(() => deserializeProject(JSON.stringify(broken), platformKnownItems()), /at least 40 cm/);
 });

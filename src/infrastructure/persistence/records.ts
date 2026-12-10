@@ -1,5 +1,5 @@
 import { ProjectConflictError, type StoredProject, type ProjectSummary } from '../../application/ports/project-repository';
-import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import type { KnownItems } from '../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../domain/project/project';
 import { parseProject, parseStoredProject } from '../serialization/project-codec';
 
@@ -12,7 +12,7 @@ export function nextRecord(
   current: StoredProject | null,
   expected: number | null,
   now: () => string,
-  known: KnownItems = platformKnownItems(),
+  known: KnownItems,
 ): StoredProject {
   assertRevision(current, expected);
   return parseStoredProject({

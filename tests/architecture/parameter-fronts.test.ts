@@ -26,6 +26,7 @@ import { doorStandoff, frontThicknessOf } from '../../src/domain/wardrobe/front-
 import { hinge, hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B13: one frontThickness for every piece with fronts (front-values.ts), and the thick-door hinge rule. */
 
@@ -49,7 +50,7 @@ const boughtHinges = (design: EditorDesign) => make(design).buy.filter(b => b.ki
 const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
 const roundTrip = (design: EditorDesign) => {
   const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
-  return projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Fronts'), scene))))!.wardrobes[0]!.state;
+  return projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Fronts'), scene), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!.state;
 };
 
 test('fronts · defaults: a new wardrobe 16 mm, one with materials 18 mm, a kitchen unit 18 mm', () => {

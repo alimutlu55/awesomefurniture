@@ -28,6 +28,7 @@ import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastru
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const publicSurfaces = JSON.parse(readFileSync('tests/fixtures/public-surfaces.json', 'utf8'));
 
@@ -309,7 +310,7 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
     wardrobes: [{ width: 110, height: 220, depth: 60, layout: { fill: 'empty', front: 'open' } }],
   }, 'drawn', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const original = serializeProject(built.project);
+  const original = serializeProject(built.project, platformKnownItems());
 
   const minimalProfile = parseBusinessProfile(JSON.parse(readFileSync('tests/fixtures/businesses/minimal.json', 'utf8')));
   const resolved = resolveCatalog(minimalProfile, { business: 'minimal' });
@@ -318,11 +319,11 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   assert.equal(port.on('sketch'), false);
   assert.equal(port.on('studio'), false);
 
-  const reopened = deserializeProject(original);
+  const reopened = deserializeProject(original, platformKnownItems());
   const scene = projectToScene(reopened);
   assert.ok(scene && scene.studio && scene.wardrobes[0]);
   assert.equal(designToSketch(scene.wardrobes[0].state, PLATFORM_OFFER.offersFitting).ok, true);
-  const resaved = serializeProject(sceneToProject(reopened, scene));
+  const resaved = serializeProject(sceneToProject(reopened, scene), platformKnownItems());
   assert.equal(resaved, original);
 });
 

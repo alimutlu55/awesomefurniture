@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../../src/infrastructure/supabase/database.types';
 import { SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 // Exercise the real client query builder against a deterministic transport, not a live user's records.
 test('cloud design listing pages beyond 100 records and scopes every query to the owner', async () => {
@@ -22,7 +23,7 @@ test('cloud design listing pages beyond 100 records and scopes every query to th
       return new Response(JSON.stringify(all.slice(offset, offset + limit)), { status: 200, headers: { 'Content-Type': 'application/json' } });
     } },
   });
-  const rows = await new SupabaseProjectRepository(client, 'owner').list();
+  const rows = await new SupabaseProjectRepository(client, 'owner', platformKnownItems()).list();
   assert.equal(rows.length, 205); assert.equal(rows.at(-1)?.id, 'design-204');
   assert.deepEqual(requests.map(url => url.searchParams.get('offset')), ['0', '100', '200']);
 });

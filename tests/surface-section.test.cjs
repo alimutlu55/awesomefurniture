@@ -12,9 +12,10 @@ const { ceilingClearance } = require('../src/domain/studio/studio-clearance.ts')
 const { regularShape } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
 const { createProject } = require('../src/domain/project/project.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 
 const close = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
-const roundTrip = s => deserializeProject(serializeProject({ ...createProject('p', 'Sides'), studio: s })).studio;
+const roundTrip = s => deserializeProject(serializeProject({ ...createProject('p', 'Sides'), studio: s }, platformKnownItems()), platformKnownItems()).studio;
 const beam = () => addCeiling(rectangleStudio(400, 300), 'w1', 'box'); // 220 high, 60 deep, along the back wall
 const ref = { kind: 'ceiling', id: 'k1' };
 

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, Json } from './database.types';
 import { ProjectConflictError } from '../../application/ports/project-repository';
 import type { ProjectRepository, StoredProject } from '../../application/ports/project-repository';
-import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import type { KnownItems } from '../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../domain/project/project';
 import { parseProject, parseStoredProject } from '../serialization/project-codec';
 
@@ -19,7 +19,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
   constructor(
     private readonly client: SupabaseClient<Database>,
     private readonly ownerId: string,
-    private readonly known: KnownItems = platformKnownItems(),
+    private readonly known: KnownItems,
   ) {}
 
   async list() {
@@ -72,7 +72,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
  * design reads as missing, like a private, removed or unknown one.
  */
 export async function loadPublicSession(
-  client: SupabaseClient<Database>, id: string, business: string, known: KnownItems = platformKnownItems(),
+  client: SupabaseClient<Database>, id: string, business: string, known: KnownItems,
 ) {
   const { data, error } = await client.rpc('open_shared_session', { p_id: id, p_business: business }).maybeSingle();
   if (error) throw new Error(error.message);

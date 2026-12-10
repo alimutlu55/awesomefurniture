@@ -18,6 +18,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { railsBehindDoors } from './interior-probe';
 import { alone } from './rule-fixtures';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B14: a hanging rail's drop, the depth a side-facing rail needs and a kitchen shelf's insets as parameters
  * (make/interior-parameters.ts), read through the piece (interior-values.ts, kitchen-shelves.ts). */
@@ -28,8 +29,8 @@ type Key = typeof RAIL_KEYS[number] | typeof SHELF_KEYS[number];
 const kitchen = (unit = 'base') => Object.assign(createEditorState(), createKitchenDesign(unit as never)) as EditorState;
 const scene = (state: EditorState): EditorScene =>
   ({ wardrobes: [{ id: 1, name: 'P', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state)));
-const reopen = (json: string) => projectToScene(deserializeProject(json))!.wardrobes[0]!.state;
+const save = (state: EditorState) => serializeProject(sceneToProject(createProject('p', 'P'), scene(state)), platformKnownItems());
+const reopen = (json: string) => projectToScene(deserializeProject(json, platformKnownItems()))!.wardrobes[0]!.state;
 const assign = (design: EditorDesign, key: Key, value: number) => {
   const next = parameter(key).assign!(design, value);
   assert.ok(next, `${key} ${value}`);
@@ -101,12 +102,12 @@ test('interior · the five values save and reopen; the codec refuses values off 
   for (const [field, value] of [['railDropMm', 62], ['railDropMm', 105], ['minHangingDepthMm', 535], ['minHangingDepthMm', 440]] as const) {
     const doc = JSON.parse(json);
     doc.wardrobes[0].construction[field] = value;
-    assert.throws(() => deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
+    assert.throws(() => deserializeProject(JSON.stringify(doc), platformKnownItems()), Error, `${field} ${value}`);
   }
   for (const [field, value] of [['kitchenShelfBackGapMm', 51], ['kitchenShelfFrontInsetMm', 2.5], ['kitchenShelfSideGapMm', 11]] as const) {
     const doc = JSON.parse(unitJson);
     doc.wardrobes[0].construction[field] = value;
-    assert.throws(() => deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
+    assert.throws(() => deserializeProject(JSON.stringify(doc), platformKnownItems()), Error, `${field} ${value}`);
   }
 });
 

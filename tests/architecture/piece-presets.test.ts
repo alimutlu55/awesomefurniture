@@ -20,6 +20,7 @@ import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts empty and offers compatible fittings and plans`, () => {
   const scene = startingScene(), undo: number[] = [];
@@ -56,7 +57,7 @@ for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts 
 test('a shoe cabinet starter stays empty and carries its fitting context through saved projects and Reset', () => {
   const starter = buildStarterDesign({ kind: 'piece', preset: 'shoe-cabinet' }, 'shoe-starter', PLATFORM_OFFER);
   assert.ok(starter);
-  const scene = projectToScene(deserializeProject(serializeProject(starter)));
+  const scene = projectToScene(deserializeProject(serializeProject(starter, platformKnownItems()), platformKnownItems()));
   assert.ok(scene);
   const state = scene.wardrobes[0]!.state;
   assert.equal(state.piecePreset, 'shoe-cabinet');

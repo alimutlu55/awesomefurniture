@@ -22,6 +22,7 @@ import { sceneToProject, projectToScene } from '../../src/application/projects/e
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B12: the back's thickness, the groove lip and the two setbacks are the piece's own (back-values.ts), saved in mm. */
 
@@ -45,7 +46,7 @@ const make = (design: EditorDesign) => {
 const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
 const roundTrip = (design: EditorDesign) => {
   const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
-  return projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Backs'), scene))))!.wardrobes[0]!.state;
+  return projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Backs'), scene), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!.state;
 };
 const dimsOf = (view: View) => view.items.filter((i): i is Dimensions => i.kind === 'dims');
 

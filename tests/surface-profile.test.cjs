@@ -9,6 +9,7 @@ const { studioProblems } = require('../src/domain/studio/studio-validation.ts');
 const { signedArea, slideEdge, addPoint } = require('../src/domain/geometry/profile-polygon.ts');
 const { createProject } = require('../src/domain/project/project.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 
 const close = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 const room = shape => addCeiling(rectangleStudio(400, 250), 'w1', shape);
@@ -17,7 +18,7 @@ const sample = (before, after, c) => {
   const fr = ceilingFrame(before, c);
   for (const t of [20, 120, 220, 320]) for (const d of [5, 30]) close(ceilingAt(after, fr.at(t, d)), ceilingAt(before, fr.at(t, d)), 1e-3);
 };
-const roundTrip = s => deserializeProject(serializeProject({ ...createProject('p', 'Shapes'), studio: s })).studio;
+const roundTrip = s => deserializeProject(serializeProject({ ...createProject('p', 'Shapes'), studio: s }, platformKnownItems()), platformKnownItems()).studio;
 
 for (const shape of CEILING_SHAPES) test(`${shape.name}: read as a profile and written back unchanged, it saves and keeps the same clear heights`, () => {
   const s = room(shape.id), p = surfaceProfile(s, ref(s));

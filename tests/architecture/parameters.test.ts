@@ -21,6 +21,7 @@ import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-pa
 import { SIZE_LIMIT_PARAMETERS } from '../../src/domain/furniture/size-limit-parameters';
 import { STARTING_PARAMETERS } from '../../src/domain/furniture/starting-size-parameters';
 import { CODEC_CASES, editorState, parameterDesigns } from '../fixtures/parameter-designs';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /**
  * The parameter registry (docs/adding-a-parameter.md). `parameter-baseline.json` and `parameter-saved.json` were recorded
@@ -178,9 +179,9 @@ test('saved designs · written byte for byte as before, and reopened and written
   for (const [name, design] of Object.entries(designs)) {
     const was = savedBaseline.saved[name];
     let text: string;
-    try { text = serializeProject(documentOf(design)); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
+    try { text = serializeProject(documentOf(design), platformKnownItems()); } catch { assert.equal(was, 'rejected', `${name}: the file was accepted before`); continue; }
     assert.equal(createHash('sha256').update(text).digest('hex'), was, `${name}: the saved file changed`);
-    assert.equal(serializeProject(deserializeProject(text)), text, `${name}: a reopened file is written the same`);
+    assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text, `${name}: a reopened file is written the same`);
   }
 });
 
@@ -190,7 +191,7 @@ test('saved designs · old values open as before: below the minimum is raised, a
     const [head, tail] = c.field.split('.');
     if (tail) (doc.wardrobes[0].construction ??= { joints: 'confirmat', back: 'nailed' })[tail] = c.value; else doc.wardrobes[0][head!] = c.value;
     let result: unknown;
-    try { const parsed = parseProject(doc).wardrobes[0] as Record<string, any>; result = { value: tail ? parsed.construction?.[tail] : parsed[head!] }; } catch { result = 'rejected'; }
+    try { const parsed = parseProject(doc, platformKnownItems()).wardrobes[0] as Record<string, any>; result = { value: tail ? parsed.construction?.[tail] : parsed[head!] }; } catch { result = 'rejected'; }
     assert.deepEqual(result, savedBaseline.cases[c.name], c.name);
   }
 });

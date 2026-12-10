@@ -8,6 +8,7 @@ import { studioObstacles } from '../../src/domain/studio/studio-obstacles';
 import { moveWall, moveCorner } from '../../src/domain/studio/studio-edit';
 import { studioBounds } from '../../src/domain/studio/studio';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Walls are solid: wardrobes are moved, turned, resized and placed as if the room were real. */
 
@@ -129,15 +130,15 @@ test('the room saves with the project; projects without one still open', async (
   const s = scene();
   s.commands.placeStudio('bedroom');
   s.commands.editStudio(room => moveWall(room, 'w2', -50));
-  const json = serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never));
-  const back = projectToScene(deserializeProject(json))!;
+  const json = serializeProject(sceneToProject(createProject('p', 'P'), s.model.scene as never), platformKnownItems());
+  const back = projectToScene(deserializeProject(json, platformKnownItems()))!;
   assert.deepEqual(back.studio, s.model.scene.studio);
   const plain = scene();
-  const old = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), plain.model.scene as never))))!;
+  const old = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), plain.model.scene as never), platformKnownItems()), platformKnownItems()))!;
   assert.equal(old.studio, undefined);
-  assert.equal('studio' in JSON.parse(serializeProject(sceneToProject(createProject('p', 'P'), plain.model.scene as never))), false, 'no room, no field');
+  assert.equal('studio' in JSON.parse(serializeProject(sceneToProject(createProject('p', 'P'), plain.model.scene as never), platformKnownItems())), false, 'no room, no field');
   const broken = JSON.parse(json);
   const doc = broken.document ?? broken;
   doc.studio.corners[1].x = doc.studio.corners[0].x;
-  assert.throws(() => deserializeProject(JSON.stringify(broken)), /Studio/, 'a broken room is rejected with the reason');
+  assert.throws(() => deserializeProject(JSON.stringify(broken), platformKnownItems()), /Studio/, 'a broken room is rejected with the reason');
 });

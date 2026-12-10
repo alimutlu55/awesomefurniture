@@ -1,7 +1,7 @@
 import { SERVICE_STATUSES } from '../../domain/studio/service-status';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { z } from 'zod';
-import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import type { KnownItems } from '../../domain/catalog/known-items';
 import { materialsSchemaFor } from './materials-schema';
 import { collectionId } from './collection-id';
 import { fixtureSchema, furnishingSchema } from './fixture-schema';
@@ -368,20 +368,20 @@ function schemasFor(known: KnownItems) {
  * Unknown versions are rejected, never silently reset or written over.
  * This validates persisted shape; geometry rules belong in the domain layer.
  */
-export function parseProject(value: unknown, known: KnownItems = platformKnownItems()): ProjectDocument {
+export function parseProject(value: unknown, known: KnownItems): ProjectDocument {
   // Designs saved by the reverted fixtures build (version 3) open with what this editor can build of them.
   return schemasFor(known).project.parse(withoutRetiredFixtures(value));
 }
 
-export function parseStoredProject(value: unknown, known: KnownItems = platformKnownItems()): StoredProject {
+export function parseStoredProject(value: unknown, known: KnownItems): StoredProject {
   const stored = value !== null && typeof value === 'object' && 'document' in value ? { ...value, document: withoutRetiredFixtures(value.document) } : value;
   return schemasFor(known).stored.parse(stored);
 }
 
-export function serializeProject(project: ProjectDocument, known: KnownItems = platformKnownItems()): string {
+export function serializeProject(project: ProjectDocument, known: KnownItems): string {
   return JSON.stringify(parseProject(project, known), null, 2);
 }
 
-export function deserializeProject(json: string, known: KnownItems = platformKnownItems()): ProjectDocument {
+export function deserializeProject(json: string, known: KnownItems): ProjectDocument {
   return parseProject(JSON.parse(json) as unknown, known);
 }

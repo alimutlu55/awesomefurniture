@@ -14,6 +14,7 @@ import { createProject } from '../../src/domain/project/project';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const unit = (id: number, x = 0, z = 0, angle = 0, preset = 'cargo') => ({ id, name: 'Cabinet', x, y: 0, z, angle,
   state: { ...createEditorState(), ...createKitchenDesign('base', preset) } });
@@ -65,7 +66,7 @@ test('strip and panel defaults, custom values and construction settings survive 
   assert.equal(commands.setKitchenConstruction('rightPanelThickness', 2.2), true);
   assert.equal(undo, 2);
   const project = sceneToProject(createProject('construction', 'Construction'), scene);
-  const restored = projectToScene(deserializeProject(serializeProject(project)))!;
+  const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()))!;
   const parts = automaticInstallationParts(restored.wardrobes).filter(p => p.ownerId === 2);
   assert.equal(parts.find(p => p.state.unit === 'filler')!.state.w, .7, '25 mm allocation less 18 mm overlap');
   assert.equal(parts.find(p => p.state.unit === 'end-panel')!.state.w, 2.2);

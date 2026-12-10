@@ -11,6 +11,7 @@ import { parseDesignSpec } from '../../src/infrastructure/serialization/design-s
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { rectangleStudio } from '../../src/domain/studio/studio-templates';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 test('an empty wardrobe resizes to 20 cm and clamps smaller requests, with a 600 cm maximum', () => {
     const model = createEditorModel(), commands = createSceneCommands(() => model.scene);
@@ -40,7 +41,7 @@ test('existing fittings keep their minimum clear width when the carcass minimum 
 test('20 cm specifications import and survive save/reload; undersized specifications are rejected', () => {
     const spec = (width: number) => parseDesignSpec({ specVersion: 1, wardrobes: [{ width }] });
     const built = buildFromSpec(spec(20), 'narrow', { offer: PLATFORM_OFFER }); assert.ok(built.ok);
-    const reopened = projectToScene(deserializeProject(serializeProject(built.project)));
+    const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()));
     assert.ok(reopened); assert.equal(reopened.wardrobes[0]!.state.w, 20); assert.equal(reopened.wardrobes[0]!.state.n, 1);
     assert.equal(buildFromSpec(spec(19.9), 'too-narrow', { offer: PLATFORM_OFFER }).ok, false);
 });

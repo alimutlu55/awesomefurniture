@@ -13,6 +13,7 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
 import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Design specs: a design described by its result, built with the editor's own commands, reported back in the
  * same terms, and stored as an ordinary project. */
@@ -45,7 +46,7 @@ test('the photographed space under the stairs is built from its description', ()
 test('a design built from a spec saves and reopens as the same design: a backend stores ordinary projects', () => {
   const built = buildFromSpec(underStairs, 'p1', { offer: PLATFORM_OFFER });
   assert.ok(built.ok);
-  const reopened = projectToScene(deserializeProject(serializeProject(built.project)))!;
+  const reopened = projectToScene(deserializeProject(serializeProject(built.project, platformKnownItems()), platformKnownItems()))!;
   assert.deepEqual(describeScene(reopened), built.report, 'the same report after saving and loading');
   const again = buildFromSpec(underStairs, 'p1', { offer: PLATFORM_OFFER });
   assert.ok(again.ok);

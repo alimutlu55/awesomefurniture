@@ -13,6 +13,7 @@ import { createProject } from '../../src/domain/project/project';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import { translateStudio } from '../../src/domain/studio/studio-edit';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Millimetre precision through the whole life of a design: derived sizes, saving, undo and snapping. */
 
@@ -40,7 +41,7 @@ test('saving and reopening keeps every size and pose to the last digit', () => {
     const state = { ...createEditorState(), w: Math.round((120 + rand() * 200) * 10) / 10, h: Math.round((200 + rand() * 60) * 10) / 10, d: Math.round((40 + rand() * 30) * 10) / 10 };
     const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'W1',
       x: Math.round((rand() * 400 - 200) * 100) / 100, y: 0, z: Math.round((rand() * 300) * 100) / 100, angle: Math.round(rand() * 3600) / 10, state }] };
-    const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p' + k, 'P'), scene))))!.wardrobes[0]!;
+    const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p' + k, 'P'), scene), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!;
     const before = scene.wardrobes[0]!;
     assert.deepEqual([back.x, back.z, back.angle, back.state.w, back.state.h, back.state.d], [before.x, before.z, before.angle, state.w, state.h, state.d]);
   }

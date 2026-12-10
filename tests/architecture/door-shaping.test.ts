@@ -31,7 +31,7 @@ function grid(doors: EditorState['doors'] = 'hinged'): EditorState {
 const doors = (s: EditorState) => cabinetDoors(s, widths(s)).filter(d => d.of > 0)
   .map(d => d.openings.map(o => leafKey(o.bay, o.row)).join('+') + ': ' + d.of);
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const reload = (s: EditorState) => projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene(s)))))!.wardrobes[0]!.state;
+const reload = (s: EditorState) => projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene(s)), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!.state;
 
 test('a piece saved with doors keeps one door per space: nothing it had changes', () => {
   assert.deepEqual(doors(grid()), ['0.0: 1', '0.1: 1', '0.2: 1', '0.3: 1', '1.0: 1', '1.1: 1', '1.2: 1', '1.3: 1']);

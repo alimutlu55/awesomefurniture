@@ -18,6 +18,7 @@ import { projectToScene, sceneDesignKey, sceneToProject } from '../../src/applic
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const BASE = PLINTH + PANEL;
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps, `${a} ≈ ${b}`);
@@ -273,8 +274,8 @@ test('shapes survive saving, reopening and dirty comparison; old projects stay r
   const start = createFromTemplate('alcove', { w: 200, h: 230, maxN: 6 });
   const s = scene(design(start.shape, { n: start.n, wt: start.wt }));
   const project = sceneToProject(createProject('p1', 'Shapes'), s.model.scene);
-  const json = serializeProject(project);
-  const reopened = projectToScene(deserializeProject(json))!;
+  const json = serializeProject(project, platformKnownItems());
+  const reopened = projectToScene(deserializeProject(json, platformKnownItems()))!;
   assert.deepEqual(reopened.wardrobes[0]!.state.shape, s.state().shape);
   assert.equal(sceneDesignKey(reopened), sceneDesignKey(s.model.scene));
   // Changing only the skeleton marks the design as changed.
@@ -284,7 +285,7 @@ test('shapes survive saving, reopening and dirty comparison; old projects stay r
   // Projects saved before shapes existed have none and open as regular wardrobes.
   const legacy = sceneToProject(createProject('p2', 'Legacy'), scene(design()).model.scene);
   assert.equal('shape' in legacy.wardrobes[0]!, false);
-  assert.equal(projectToScene(parseProject(JSON.parse(serializeProject(legacy))))!.wardrobes[0]!.state.shape, undefined);
+  assert.equal(projectToScene(parseProject(JSON.parse(serializeProject(legacy, platformKnownItems())), platformKnownItems()))!.wardrobes[0]!.state.shape, undefined);
 });
 
 test('saved shapes are validated against the editor rules', () => {
@@ -292,8 +293,8 @@ test('saved shapes are validated against the editor rules', () => {
   const project = sceneToProject(createProject('p1', 'Shapes'), s.model.scene);
   const broken = structuredClone(project) as unknown as { wardrobes: { shape: WardrobeShape; dimensions: { height: number } }[] };
   broken.wardrobes[0]!.shape.top[0]!.y = 10;
-  assert.throws(() => parseProject(broken), /Invalid wardrobe shape/);
+  assert.throws(() => parseProject(broken, platformKnownItems()), /Invalid wardrobe shape/);
   const mismatched = structuredClone(project) as unknown as typeof broken;
   mismatched.wardrobes[0]!.dimensions.height = 240;
-  assert.throws(() => parseProject(mismatched), /height disagrees/);
+  assert.throws(() => parseProject(mismatched, platformKnownItems()), /height disagrees/);
 });

@@ -18,7 +18,7 @@ import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 const hinged = (): EditorState => ({ ...createEditorState(), w: 50, doors: 'hinged' });
 const leaves = (state: EditorState) => cabinetDoorLeaves(state, createWardrobeGeometry(() => state).widths()).map(l => [leafKey(l.bay, l.row, l.leaf), l.hinge]);
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s));
+const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s), platformKnownItems());
 
 test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
   const state = hinged();
@@ -33,7 +33,7 @@ test('a leaf hangs on its other side, one undo step, saved and loaded', () => {
   assert.deepEqual(leaves(state), [[key, side]], 'and back');
   assert.equal(commands.flipLeafHinge('9.0.0'), false, 'a leaf that is not there');
   commands.flipLeafHinge(key);
-  const loaded = projectToScene(deserializeProject(save(scene(state))))!.wardrobes[0]!.state;
+  const loaded = projectToScene(deserializeProject(save(scene(state)), platformKnownItems()))!.wardrobes[0]!.state;
   assert.deepEqual(leaves(loaded), leaves(state));
   assert.deepEqual(frontsProblems(state.fronts!, undefined, platformKnownItems()), []);
 });
@@ -82,6 +82,6 @@ test('the cabinet\'s door style, gap and overlay: one undo step each, an overlay
   assert.equal(commands.setFrontStyle('shaker'), false, 'no change, no undo step');
   assert.equal(steps, 3);
   assert.deepEqual(frontsProblems(state.fronts!, undefined, platformKnownItems()), []);
-  const loaded = projectToScene(deserializeProject(save(scene(state))))!.wardrobes[0]!.state;
+  const loaded = projectToScene(deserializeProject(save(scene(state)), platformKnownItems()))!.wardrobes[0]!.state;
   assert.deepEqual(resolveFronts(loaded), resolveFronts(state), 'saved and loaded');
 });

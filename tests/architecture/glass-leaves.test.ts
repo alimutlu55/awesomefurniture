@@ -23,7 +23,7 @@ import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const MIRROR = 'agc-glass-mirox-silver-mnge';
 const scene = (state: EditorState): EditorScene => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 });
-const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s));
+const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s), platformKnownItems());
 const input = (design: EditorState): DrawingInput => ({ pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] });
 function wardrobe(change: Partial<EditorState> = {}) {
   const s = createEditorState();
@@ -35,9 +35,9 @@ test('designs with glass doors open and save unchanged', () => {
   const glassPalette = designerPalettes.find(p => getDecor(p.materials.frontDecorId).category === 'glass_mirror');
   const states = [wardrobe({ doors: 'glass' }), ...(glassPalette ? [wardrobe({ doors: 'glass', materials: structuredClone(glassPalette.materials) })] : [])];
   for (const state of states) {
-    const json = save(scene(state)), back = projectToScene(deserializeProject(json))!.wardrobes[0]!.state;
+    const json = save(scene(state)), back = projectToScene(deserializeProject(json, platformKnownItems()))!.wardrobes[0]!.state;
     assert.equal(back.doors, 'glass');
-    assert.equal(save(projectToScene(deserializeProject(json))!), json);
+    assert.equal(save(projectToScene(deserializeProject(json, platformKnownItems()))!), json);
     // Every leaf of a glass-door cabinet is glass: clamp hinges, nothing drilled.
     const rows = hardwareList(placePieces(input(back))).flatMap(t => t.rows).filter(r => /hinge/i.test(r[0]!));
     assert.deepEqual(rows.map(r => r[0]), [hinge('glass').name]);

@@ -11,6 +11,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { HEIGHT_SET_KINDS, fitting } from '../../src/domain/wardrobe/fittings';
 import { addedHeight, editorOn, editorPaths, narrowed, pieceFor } from './fitting-heights-probe';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /**
  * Adding a fitting kind or a general purpose means adding one entry to fittings.ts or purposes.ts.
@@ -111,7 +112,7 @@ test('saved projects · every fitting kind with every purpose it offers survives
   const items = defs.flatMap(f => compatiblePurposes(f.key).map(purpose => ({ k: f.key, purpose, h: f.height })));
   state.secs[0] = items as never;
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene as never))))!;
+  const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene as never), platformKnownItems()), platformKnownItems()))!;
   const saved = back.wardrobes[0]!.state.secs[0]!.map(it => [it.k, it.purpose]);
   assert.deepEqual(saved, items.map(it => [it.k, it.purpose]));
 });

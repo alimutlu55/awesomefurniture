@@ -21,6 +21,7 @@ import { applySetup, currentSetup, placeFromEnd, slideFixture } from '../../src/
 import { boxingBehind, fixturePlace } from '../../src/domain/studio/fixtures/fixture-place';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** A 300 × 250 cm room; its back wall w1 has its inside face from 6 to 306 along it (12 cm walls). */
 const room = () => rectangleStudio(300, 250);
@@ -180,15 +181,15 @@ test('fixtures are saved and read back exactly; unknown kinds and finishes are r
   studio = applySetup(studio, 'f1', 'wall-hung')!.studio;
   studio = setFixtureLook(addFixture(studio, 'w1', 'basin', 260)!, 'f2', { tap: 'wall', ceramic: 'matt-black', metal: 'brushed-brass', front: 'oak' })!;
   const document = { ...createProject('bath', 'Bathroom'), studio };
-  const read = deserializeProject(serializeProject(document));
+  const read = deserializeProject(serializeProject(document, platformKnownItems()), platformKnownItems());
   assert.deepEqual(read.studio!.fixtures, studio.fixtures);
   assert.deepEqual(read.studio!.ceilings, studio.ceilings);
-  const bad = (change: Partial<StudioFixture>) => () => deserializeProject(JSON.stringify({ ...document, studio: { ...studio, fixtures: [{ ...studio.fixtures![0]!, ...change }] } }));
+  const bad = (change: Partial<StudioFixture>) => () => deserializeProject(JSON.stringify({ ...document, studio: { ...studio, fixtures: [{ ...studio.fixtures![0]!, ...change }] } }), platformKnownItems());
   assert.throws(bad({ kind: 'jacuzzi' }));
   assert.throws(bad({ ceramic: 'gold' }));
   assert.throws(bad({ type: 'flying' }), /Choose a fixture from the catalogue/);
   // A room without fixtures saves without the field, as before.
-  assert.equal('fixtures' in deserializeProject(serializeProject({ ...document, studio: room() })).studio!, false);
+  assert.equal('fixtures' in deserializeProject(serializeProject({ ...document, studio: room() }, platformKnownItems()), platformKnownItems()).studio!, false);
 });
 
 test('every fixture kind, type, setup, finish and tap is buildable in an ordinary room', () => {

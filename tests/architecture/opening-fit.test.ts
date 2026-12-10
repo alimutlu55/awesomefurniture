@@ -12,6 +12,7 @@ import { signedArea } from '../../src/domain/geometry/profile-polygon';
 import { wallExtent, wallLine, type Studio, type StudioOpening } from '../../src/domain/studio/studio';
 import { cleanStudio } from '../../src/domain/studio/studio-clean';
 import { parseProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const WALL = { kind: 'wall' as const, id: 'w1' };
 const door = (offset: number, extra: Partial<StudioOpening> = {}): StudioOpening => ({ id: 'o1', wall: 'w1', kind: 'door', offset, width: 80, height: 208, sill: 0, ...extra });
@@ -118,6 +119,6 @@ test('a room saved with a door through its wall\'s shape opens with the door bac
   const fine = slopedRoom([door(60, { height: 160 })]);
   assert.equal(cleanStudio(fine), fine);
   // Through the project codec, as a saved design is read.
-  const project = parseProject({ schemaVersion: 1, id: 'p1', name: 'Sloped wall', units: 'cm', wardrobes: [], studio: reported });
+  const project = parseProject({ schemaVersion: 1, id: 'p1', name: 'Sloped wall', units: 'cm', wardrobes: [], studio: reported }, platformKnownItems());
   assert.deepEqual(project.studio!.openings, lowered.openings);
 });

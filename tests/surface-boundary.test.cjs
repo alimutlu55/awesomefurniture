@@ -11,6 +11,7 @@ const { liftCeilingOuterEdge, liftWholeCeiling } = require('../src/domain/studio
 const { tiltedCeilingGeometry } = require('../src/presentation/viewport/tilted-ceiling-geometry.ts');
 const { createProject } = require('../src/domain/project/project.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, `${a} ≈ ${b}`);
 function room(shape = 'landing', rise = 0) {
@@ -35,7 +36,7 @@ test('top cuts remain visible, serialize, flip and keep their heights when depth
   const added = splitSurfaceBoundary(s, 'ceiling', id, { edge: e.key, fraction: .41 }), index = added.ceilings[0].boundaryControls.length - 1;
   const cut = setBoundaryControlHeight(added, 'ceiling', id, index, 240);
   assert.deepEqual(studioProblems(cut), []); assert.equal(boundaryControlHeight(cut, 'ceiling', id, index), 240);
-  const project = { ...createProject('p1', 'Cuts'), studio: cut }, decoded = deserializeProject(serializeProject(project));
+  const project = { ...createProject('p1', 'Cuts'), studio: cut }, decoded = deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems());
   assert.deepEqual(decoded.studio, cut);
   const deeper = setCeilingDepth(cut, id, 120); assert.equal(boundaryControlHeight(deeper, 'ceiling', id, index), 240);
   const flipped = flipCeiling(cut, id); assert.deepEqual(studioProblems(flipped), []);

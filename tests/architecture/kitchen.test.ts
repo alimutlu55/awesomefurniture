@@ -11,6 +11,7 @@ import { createProject } from '../../src/domain/project/project';
 import { parseProject, serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /**
  * Kitchen cabinets are a furniture module. These tests walk every kitchen unit, preset and fitting
@@ -112,14 +113,14 @@ test('a kitchen unit saves and reopens as the same unit; a wardrobe saves withou
   assert.equal('product' in document.wardrobes[0]!, false, 'wardrobes save as before');
   assert.equal(document.wardrobes[1]!.product, 'kitchen');
   assert.equal(document.wardrobes[1]!.unit, 'upper');
-  const reopened = projectToScene(deserializeProject(serializeProject(document)))!;
+  const reopened = projectToScene(deserializeProject(serializeProject(document, platformKnownItems()), platformKnownItems()))!;
   assert.equal(reopened.wardrobes[1]!.state.product, 'kitchen');
   assert.equal(reopened.wardrobes[1]!.state.unit, 'upper');
   assert.equal(reopened.wardrobes[1]!.y, 142);
   assert.equal(reopened.wardrobes[0]!.state.product, undefined);
   const broken = structuredClone(document) as unknown as { wardrobes: { unit?: string; product?: string }[] };
   delete broken.wardrobes[1]!.product;
-  assert.throws(() => parseProject(broken), /names its unit/);
+  assert.throws(() => parseProject(broken, platformKnownItems()), /names its unit/);
 });
 
 test('kitchen Add item · every kitchen fitting is offered inside a unit it fits, and nothing else is', async () => {
@@ -246,7 +247,7 @@ test('door and handle side · wardrobe doorHang and kitchen item hinge control 2
     { id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: wardrobe },
     { id: 2, name: 'Base 2', x: 150, y: 0, z: 0, angle: 0, state: base },
   ] };
-  const reopened = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Hinges'), scene))))!;
+  const reopened = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Hinges'), scene), platformKnownItems()), platformKnownItems()))!;
   assert.equal(reopened.wardrobes[0]!.state.doorHang, 'right');
   assert.equal(reopened.wardrobes[1]!.state.doorHang, 'right');
   assert.equal(reopened.wardrobes[1]!.state.secs[0]![0]!.hinge, 'left');

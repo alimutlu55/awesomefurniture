@@ -6,6 +6,7 @@ import { sceneToProject, projectToScene } from '../../src/application/projects/e
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 function scene(): EditorScene {
  const state=createInitialDesign();
@@ -19,8 +20,8 @@ function scene(): EditorScene {
 
 test('complete designs survive validated persistence with layout intent intact',async()=>{
  const initial=scene(); const project=sceneToProject(createProject('project-1','Bedroom'),initial);
- const repository=new MemoryProjectRepository();
- await repository.save(deserializeProject(serializeProject(project)),null);
+ const repository=new MemoryProjectRepository(platformKnownItems());
+ await repository.save(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()),null);
  const saved=await repository.load(project.id); assert.ok(saved);
  const restored=projectToScene(saved.document); assert.ok(restored);
  assert.equal(restored.wardrobes.length,2);
@@ -56,13 +57,13 @@ test('hinged doors map to the canonical solid-door model and reopen as hinged',(
  const initial=scene();initial.wardrobes[0]!.state.doors='hinged';
  const mapped=sceneToProject(createProject('p','Doors'),initial);
  assert.equal(mapped.wardrobes[0]!.doors,'solid');
- assert.equal(projectToScene(deserializeProject(serializeProject(mapped)))!.wardrobes[0]!.state.doors,'hinged');
+ assert.equal(projectToScene(deserializeProject(serializeProject(mapped, platformKnownItems()), platformKnownItems()))!.wardrobes[0]!.state.doors,'hinged');
 });
 
 test('per-item finish overrides survive persistence',()=>{
  const initial=scene();
  Object.assign(initial.wardrobes[0]!.state.secs[0]![0]!,{f:'Walnut'});
- const saved=deserializeProject(serializeProject(sceneToProject(createProject('finishes','Finishes'),initial)));
+ const saved=deserializeProject(serializeProject(sceneToProject(createProject('finishes','Finishes'),initial), platformKnownItems()), platformKnownItems());
  assert.equal((projectToScene(saved)!.wardrobes[0]!.state.secs[0]![0] as unknown as {f:string}).f,'Walnut');
 });
 
@@ -79,13 +80,13 @@ test('transient selection and open doors do not mark a design dirty', async()=>{
 test('metadata cannot override the validated canonical design on reopen',()=>{
  const mapped=sceneToProject(createProject('p','Invalid hints'),scene());
  mapped.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.h=999;
- assert.throws(()=>serializeProject(mapped));
+ assert.throws(()=>serializeProject(mapped, platformKnownItems()));
 });
 
 test('duplicate editor cabinet IDs are rejected before opening',()=>{
  const mapped=sceneToProject(createProject('p','IDs'),scene());
  mapped.wardrobes[1]!.editorLayout!.cabinetId=mapped.wardrobes[0]!.editorLayout!.cabinetId;
- assert.throws(()=>serializeProject(mapped));
+ assert.throws(()=>serializeProject(mapped, platformKnownItems()));
 });
 
 test('item and divider identities survive reordering and duplication',async()=>{
@@ -101,13 +102,13 @@ test('item and divider identities survive reordering and duplication',async()=>{
  const after=sceneToProject(project,initial);
  assert.equal(after.wardrobes[0]!.sections[0]!.items[1]!.id,first);
  assert.notEqual(after.wardrobes[0]!.sections[0]!.items[2]!.id,first);
- assert.doesNotThrow(()=>serializeProject(after));
+ assert.doesNotThrow(()=>serializeProject(after, platformKnownItems()));
 });
 
 test('save after undo uses the latest storage revision; stale saves preserve local design',async()=>{
  const {createProjectService}=await import('../../src/application/projects/project-service');
  const {createEditorProjectSession}=await import('../../src/application/projects/editor-project-session');
- const repository=new MemoryProjectRepository();
+ const repository=new MemoryProjectRepository(platformKnownItems());
  const projects=createProjectService(repository,()=> 'session');
  const initial=await projects.create('Session');
  const session=createEditorProjectSession(projects,initial);
@@ -129,7 +130,7 @@ test('save after undo uses the latest storage revision; stale saves preserve loc
 test('failed save can be retried and does not advance the session revision',async()=>{
  const {createProjectService}=await import('../../src/application/projects/project-service');
  const {createEditorProjectSession}=await import('../../src/application/projects/editor-project-session');
- const repository=new MemoryProjectRepository();
+ const repository=new MemoryProjectRepository(platformKnownItems());
  const projects=createProjectService(repository,()=> 'retry');
  const initial=await projects.create('Retry');
  let fail=true;
@@ -146,11 +147,11 @@ test('IndexedDB saves complete editor metadata across closed connections',async(
  const {IDBFactory}=await import('fake-indexeddb');
  const {IndexedDbProjectRepository}=await import('../../src/infrastructure/persistence/indexeddb/indexeddb-project-repository');
  const factory=new IDBFactory();
- const first=new IndexedDbProjectRepository(factory);
+ const first=new IndexedDbProjectRepository(factory, platformKnownItems());
  const project=sceneToProject(createProject('indexed-design','Indexed design'),scene());
  await first.save(project,null);
  await first.close();
- const second=new IndexedDbProjectRepository(factory);
+ const second=new IndexedDbProjectRepository(factory, platformKnownItems());
  const record=await second.load(project.id);assert.ok(record);
  assert.deepEqual(projectToScene(record.document),projectToScene(project));
  await second.close();
@@ -160,12 +161,12 @@ test('box dimensions and composition preference survive save and reopen',()=>{
  const initial=scene();
  Object.assign(initial.wardrobes[0]!.state.profile,{boxWidth:42,boxHeight:36,boxDepth:28,composition:'storage'});
  const project=sceneToProject(createProject('box-design','Measured boxes'),initial);
- const restored=projectToScene(deserializeProject(serializeProject(project)))!;
+ const restored=projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()))!;
  assert.equal(restored.wardrobes[0]!.state.profile.boxWidth,42);
  assert.equal(restored.wardrobes[0]!.state.profile.boxHeight,36);
  assert.equal(restored.wardrobes[0]!.state.profile.boxDepth,28);
  assert.equal(restored.wardrobes[0]!.state.profile.composition,'storage');
- const invalid=JSON.parse(serializeProject(project));
+ const invalid=JSON.parse(serializeProject(project, platformKnownItems()));
  invalid.wardrobes[0].preferences.boxHeight=-1;
- assert.throws(()=>deserializeProject(JSON.stringify(invalid)));
+ assert.throws(()=>deserializeProject(JSON.stringify(invalid), platformKnownItems()));
 });

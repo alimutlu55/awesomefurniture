@@ -13,6 +13,7 @@ import { VENT_GRILLE_ENTRY } from '../../src/domain/hardware/kitchen-hardware';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B54 in the public app: an end panel with no thickness of its own is the carcass board (1.8 cm), a grille switched on
  * sets only the size typed, the three new values fall back to 18, 600 and 100 mm, and a saved value survives save and load. */
@@ -100,7 +101,7 @@ test('end panels · a pane made beside a unit keeps none of the unit\'s panel or
 test('end panels and vent grille · saved values survive save and load; a project with none reads the fallbacks', () => {
   const roundTrip = (design: EditorDesign) => {
     const scene = { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: stateOf(design) }] };
-    return projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Panels'), scene))))!.wardrobes[0]!.state;
+    return projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Panels'), scene), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!.state;
   };
   const design = assigned(assigned(assigned(createKitchenDesign('base', 'fridge-under'), 'endPanelDefaultThickness', 25), 'ventGrilleWidth', 450), 'ventGrilleHeight', 80);
   const saved = roundTrip(design);

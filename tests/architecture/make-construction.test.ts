@@ -187,7 +187,7 @@ test('the joint system and back fixing are one undo step each, saved with the pr
   assert.equal(checkpoints, 2);
   assert.deepEqual(scene.wardrobes[0]!.state.construction, { joints: 'cam', back: 'grooved' });
   assert.equal(commands.setConstruction(9, { joints: 'dowel' }), false, 'no such piece');
-  const restored = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('make', 'Make'), { ...scene, nextWardrobeId: 2 }))))!;
+  const restored = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('make', 'Make'), { ...scene, nextWardrobeId: 2 }), platformKnownItems()), platformKnownItems()))!;
   assert.deepEqual(restored.wardrobes[0]!.state.construction, { joints: 'cam', back: 'grooved' });
   commands.setConstruction(1, { joints: 'confirmat', back: 'nailed' });
   assert.equal(scene.wardrobes[0]!.state.construction, undefined, 'the defaults are not written down');
@@ -209,7 +209,7 @@ test('custom shelves save and reset in one step, retaining support joints and th
   assert.equal(commands.setConstruction(1, { shelfThicknessMm: 25 }), false);
   assert.equal(checkpoints.length, 1);
   assert.equal(checkpoints[0]!.construction, undefined);
-  const saved = deserializeProject(serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene)));
+  const saved = deserializeProject(serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene), platformKnownItems()), platformKnownItems());
   assert.equal(saved.wardrobes[0]!.sections[0]!.dividers[0]!.thickness, 2.5);
   const restored = projectToScene(saved)!.wardrobes[0]!.state;
   assert.equal(restored.construction?.shelfThicknessMm, 25);
@@ -264,7 +264,7 @@ test('wardrobe stock applies throughout the piece and item stock only changes th
   assert.deepEqual(edited.filter(([name]) => name !== 'Shelf'), bulk.filter(([name]) => name !== 'Shelf'));
   const { evaluation } = inspect(input(state), { profiles: [] });
   assert.deepEqual(assemblyGate(evaluation, 7).blockers, [], 'custom sizes are accepted by normal Assembly');
-  const persisted = deserializeProject(serializeProject(sceneToProject(createProject('stock', 'Stock'), scene)));
+  const persisted = deserializeProject(serializeProject(sceneToProject(createProject('stock', 'Stock'), scene), platformKnownItems()), platformKnownItems());
   const restored = projectToScene(persisted)!.wardrobes[0]!.state;
   assert.equal(restored.dividers[0]!.thicknessMm, 22);
   assert.equal(restored.secs[0]![0]!.thicknessMm, 19);
@@ -317,6 +317,7 @@ test('the cut layout puts every board on a stock sheet once, inside the trim and
 
 // Saving: the drawings as an A3 PDF, the cut list as CSV.
 import { cutListCsv, makePdf } from '../../src/presentation/make/make-export';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 test('the cut list has a line a part in millimetres and the drawings are one PDF of A3 pages', () => {
   const mp = make(wardrobe), csv = cutListCsv(mp, () => 'Oak, natural', 1).trim().split('\r\n');
@@ -350,7 +351,7 @@ test('the editor saves and restores 18 mm shelves under thicker carcass stock', 
     const commands = createMakeCommands(() => scene, { checkpoint: () => {}, limits: defaultCatalogPort().limits, report: () => {} });
     assert.equal(commands.setPanelThickness(1, { kind: 'wardrobe' }, stock), true);
     assert.equal(commands.setConstruction(1, { shelfThicknessMm: 18 }), true);
-    const saved = deserializeProject(serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene)));
+    const saved = deserializeProject(serializeProject(sceneToProject(createProject('shelf', 'Shelf'), scene), platformKnownItems()), platformKnownItems());
     assert.equal(saved.wardrobes[0]!.construction?.shelfThicknessMm, 18);
     const restored = projectToScene(saved)!.wardrobes[0]!.state;
     assert.equal(constructionOf(restored).shelfThicknessMm, 18);

@@ -40,6 +40,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /**
  * Every piece of furniture hardware is declared once in `src/domain/hardware/` (in millimetres)
@@ -294,7 +295,7 @@ test('hardware registry · fittings, studio fixtures, planner limits, exclusions
     fronts: { overlay: 'full', reveal: 3, leaves: { '0.0': { hingeKind: 'wide' } } },
   });
   const scene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
-  const roundTripped = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('hw', 'HW'), scene as never))))!;
+  const roundTripped = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('hw', 'HW'), scene as never), platformKnownItems()), platformKnownItems()))!;
   const restored = roundTripped.wardrobes[0]!.state;
   assert.deepEqual(restored.construction, { joints: 'cam', back: 'grooved' }, 'save/load: construction round-trips');
   assert.equal(restored.materials?.handleSize, 160, 'save/load: handle size round-trips');

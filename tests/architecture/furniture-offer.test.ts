@@ -25,7 +25,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { plannerTakes } from '../../src/domain/planner/planner-fittings';
 import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
@@ -237,7 +237,7 @@ test('the first piece of an empty session: today\'s wardrobe on the platform, a 
 test('saved designs open whatever the business offers: a wardrobe under kitchen-studio, a sloped wardrobe under minimal', () => {
   const built = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'sloped' }] }, 'saved', { offer: PLATFORM_OFFER });
   assert.ok(built.ok, built.ok ? '' : JSON.stringify(built.problems));
-  const json = serializeProject(built.project);
+  const json = serializeProject(built.project, platformKnownItems());
   for (const business of ['kitchen-studio', 'minimal']) {
     const profile = deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8'));
     const result = resolveCatalog(profile, { business, assets: `/businesses/${business}/` });

@@ -8,6 +8,7 @@ const {createDesignCommands}=require('../src/application/commands/design-command
 const {sceneToProject}=require('../src/application/projects/editor-mapper.ts');
 const {createProject}=require('../src/domain/project/project.ts');
 const {serializeProject}=require('../src/infrastructure/serialization/project-codec.ts');
+const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});try{
  for(const width of [375,1440]){
   const page=await browser.newPage({viewport:{width,height:812},hasTouch:true,isMobile:width===375,reducedMotion:'reduce'}),errors=[];
@@ -16,7 +17,7 @@ const {serializeProject}=require('../src/infrastructure/serialization/project-co
   const state={...createEditorState(),w:315.6,h:167,d:80};createDesignCommands(()=>state).addSpaceDivider();state.divider=-1;state.space=null;
   const scene={wardrobes:[{id:1,name:'Wardrobe',x:0,y:0,z:0,angle:0,state}],activeWardrobe:1,nextWardrobeId:2};
   const project=sceneToProject(createProject('canvas-add','Canvas Add'),scene);
-  const packed=deflateRawSync(serializeProject(project)).toString('base64url');
+  const packed=deflateRawSync(serializeProject(project, platformKnownItems())).toString('base64url');
   await page.goto((process.env.MOBILE_TEST_URL||'http://127.0.0.1:4173')+'/#design='+packed);
   const el=id=>page.locator(`[data-editor-id="${id}"]`),bar=el('toolbar'),add=()=>page.locator('.lbl.add:visible');
   // A design opens with nothing chosen: a tap on the wardrobe chooses it.

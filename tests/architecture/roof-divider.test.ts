@@ -12,6 +12,7 @@ import { serializeProject, deserializeProject } from '../../src/infrastructure/s
 import { createProject } from '../../src/domain/project/project';
 import { dividerRoofPatches } from '../../src/domain/wardrobe/shape/roof-divider';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 function fixture() {
   const state = { ...createEditorState(), w: 200, h: 240, d: 80, n: 1, sel: 0,
@@ -41,7 +42,7 @@ test('shortened dividers retain a flat chosen height and automatic fitting survi
   const { state, commands } = fixture(); commands.addSpaceDivider();
   const scene = { wardrobes: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 };
   const project = sceneToProject(createProject('roof-divider', 'Roof divider'), scene);
-  const restored = projectToScene(deserializeProject(serializeProject(project)));
+  const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()));
   assert.ok(restored); assert.equal(restored.wardrobes[0]!.state.dividers[0]!.roofFit, true);
   commands.setDividerHeight(0, 80); assert.equal(state.dividers[0]!.roofFit, false);
   commands.moveDividerTo(0, 50); assert.equal(state.dividers[0]!.roofFit, false);

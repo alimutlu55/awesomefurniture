@@ -10,6 +10,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 const offer = specOffer(platformCatalog());
 const { projectToScene, sceneToProject } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 const { addOpening, moveOpening } = require('../src/domain/studio/studio-edit.ts');
 const { addFixture } = require('../src/domain/studio/fixtures/fixture-edit.ts');
 const { WALL_UTILITIES } = require('../src/domain/studio/wall-utilities.ts');
@@ -24,7 +25,7 @@ const scene = projectToScene(built.project);
 scene.studio = addOpening(scene.studio, 'w1', WALL_UTILITIES[0].kind);
 scene.studio = moveOpening(scene.studio, scene.studio.openings.at(-1).id, 500);
 scene.studio = addFixture(scene.studio, 'w3', FIXTURES[0].key, 200);
-const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene))).toString('base64url');
+const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene), platformKnownItems())).toString('base64url');
 (async () => {
   fs.mkdirSync(shots, { recursive: true });
   for (const [engine, browserType] of [['chromium', chromium], ['webkit', webkit]].filter(([name]) => !process.env.STUDIO_ENGINE || name === process.env.STUDIO_ENGINE)) {

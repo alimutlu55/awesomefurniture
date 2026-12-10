@@ -12,6 +12,7 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { createStudio } from '../../src/domain/studio/studio-templates';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const unit = (id: number, x = 0) => ({ id, name: 'Cabinet', x, y: 0, z: 0, angle: 0,
   state: { ...createEditorState(), ...createKitchenDesign('base') } });
@@ -41,7 +42,7 @@ test('left and right panel thicknesses (including zero) survive validated save a
   command.setKitchenConstruction('leftPanelThickness', 1.8);
   command.setKitchenConstruction('rightPanelThickness', 0);
   const project = sceneToProject(createProject('left-pane', 'Left pane'), model.scene);
-  const reopened = projectToScene(deserializeProject(serializeProject(project)))!;
+  const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()))!;
   assert.equal(reopened.wardrobes[0]!.state.leftPanelThickness, 1.8);
   assert.equal(reopened.wardrobes[0]!.state.rightPanelThickness, 0);
   assert.deepEqual(automaticInstallationParts(reopened.wardrobes).map(p => [p.ownerId, p.side, p.state.w]), [[1, -1, 1.8]]);

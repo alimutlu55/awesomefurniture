@@ -36,7 +36,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
       ? await navigator.locks.request('wardrobe-identity', identity) : await identity();
   } catch { warning = 'Cloud saving is unavailable. Your design can still be edited in this browser.'; }
   const known = knownItems(activeCatalog());
-  const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, fetch, known) : { status: 'none' };
+  const handover: Handover = client && user ? await handOver(client, { url: project.url, key: project.publishableKey }, localStorage, known, fetch) : { status: 'none' };
   // Another tab signed in or out: this one stops saving as the old identity and reloads (src/app/account-platform.ts).
   let switched = false;
   client?.auth.onAuthStateChange((event, session) => {

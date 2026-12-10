@@ -9,11 +9,12 @@ import { createProjectService } from '../../src/application/projects/project-ser
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import { IndexedDbProjectRepository } from '../../src/infrastructure/persistence/indexeddb/indexeddb-project-repository';
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const now = () => '2026-10-06T12:00:00.000Z';
 const factories: [string, () => ProjectRepository][] = [
-  ['memory', () => new MemoryProjectRepository(now)],
-  ['IndexedDB', () => new IndexedDbProjectRepository(new IDBFactory(), 'tests', now)],
+  ['memory', () => new MemoryProjectRepository(platformKnownItems(), now)],
+  ['IndexedDB', () => new IndexedDbProjectRepository(new IDBFactory(), platformKnownItems(), 'tests', now)],
 ];
 
 for (const [adapter, createRepository] of factories) {
@@ -74,18 +75,18 @@ for (const [adapter, createRepository] of factories) {
 
 test('IndexedDB: projects survive closing and reopening the adapter', async () => {
   const factory = new IDBFactory();
-  const first = new IndexedDbProjectRepository(factory, 'reopen', now);
+  const first = new IndexedDbProjectRepository(factory, platformKnownItems(), 'reopen', now);
   const saved = await first.save(createProject('one', 'Bedroom'), null);
   await first.close();
-  const second = new IndexedDbProjectRepository(factory, 'reopen', now);
+  const second = new IndexedDbProjectRepository(factory, platformKnownItems(), 'reopen', now);
   assert.deepEqual(await second.load('one'), saved);
   await second.close();
 });
 
 test('IndexedDB: separate connections enforce atomic revision checks', async () => {
   const factory = new IDBFactory();
-  const first = new IndexedDbProjectRepository(factory, 'shared', now);
-  const second = new IndexedDbProjectRepository(factory, 'shared', now);
+  const first = new IndexedDbProjectRepository(factory, platformKnownItems(), 'shared', now);
+  const second = new IndexedDbProjectRepository(factory, platformKnownItems(), 'shared', now);
   const project = createProject('one', 'Bedroom');
   await first.save(project, null);
   const results = await Promise.allSettled([
@@ -100,10 +101,10 @@ test('IndexedDB: separate connections enforce atomic revision checks', async () 
 
 test('document codec round-trips data and rejects future versions and runtime fields', () => {
   const project = createProject('one', 'Bedroom');
-  assert.deepEqual(deserializeProject(serializeProject(project)), project);
-  assert.throws(() => parseProject({ ...project, schemaVersion: 2 }));
-  assert.throws(() => parseProject({ ...project, selection: { itemId: 'transient' } }));
-  assert.throws(() => deserializeProject('{invalid'));
+  assert.deepEqual(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()), project);
+  assert.throws(() => parseProject({ ...project, schemaVersion: 2 }, platformKnownItems()));
+  assert.throws(() => parseProject({ ...project, selection: { itemId: 'transient' } }, platformKnownItems()));
+  assert.throws(() => deserializeProject('{invalid', platformKnownItems()));
 });
 
 test('history handles undo, redo, branching, limits and no-op commits', () => {

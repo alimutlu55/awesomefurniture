@@ -18,6 +18,7 @@ import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { planLevelRows } from '../../src/domain/drawings/plan-levels';
 import { sceneGeometryFingerprint, wardrobeDesignFingerprint } from '../../src/presentation/viewport/cabinet-build-cache.js';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const cabinet = (id: number, x: number, unit: 'base' | 'tall' | 'upper' | 'end-panel' = 'base', extra = {}) => ({
   id, name: 'Cabinet ' + id, x, y: 0, z: 29, angle: 0,
@@ -70,7 +71,7 @@ test('committed end boards stay present on add, precise moves, save/reopen and u
   assert.equal(commands.setCabinetPose('x', 62.3), true); near(next.x, 62.3);
   assert.equal(commands.setCabinetPose('x', 61.9), true); near(next.x, 61.9);
   const document = sceneToProject(createProject('retain', 'Retained panels'), model.scene);
-  const reopened = projectToScene(deserializeProject(serializeProject(document)))!;
+  const reopened = projectToScene(deserializeProject(serializeProject(document, platformKnownItems()), platformKnownItems()))!;
   assert.equal(automaticInstallationParts(reopened.wardrobes).length, 3); near(reopened.wardrobes[1]!.x, 61.9);
   assert.deepEqual(reopened.wardrobes.map(p => [p.state.leftPanelThickness, p.state.rightPanelThickness]),
     model.scene.wardrobes.map(p => [p.state.leftPanelThickness, p.state.rightPanelThickness]));

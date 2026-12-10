@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
-import { knownItems } from '../../src/domain/catalog/known-items';
+import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-items';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { param, parameter, parameterRange } from '../../src/domain/construction/parameters';
@@ -233,7 +233,7 @@ test('drawer-only construction survives constructionOf and save/load, and shelfD
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'K', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...drawerOnly } }],
   });
-  const roundTripped = projectToScene(deserializeProject(serializeProject(doc), known))!.wardrobes[0]!.state;
+  const roundTripped = projectToScene(deserializeProject(serializeProject(doc, platformKnownItems()), known))!.wardrobes[0]!.state;
   assert.equal(constructionOf(roundTripped).drawerThicknessMm, 19);
 
   // A shelfDecorId from a different material family is rejected by the codec.
@@ -430,15 +430,15 @@ test('material commands preserve legacy numeric-only finish edits while rejectin
     activeWardrobe: 1, nextWardrobeId: 2,
     wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: stockBacked18 }],
   });
-  assert.doesNotThrow(() => deserializeProject(serializeProject(paletteDoc)));
+  assert.doesNotThrow(() => deserializeProject(serializeProject(paletteDoc, platformKnownItems()), platformKnownItems()));
 
   // Project codec refuses a per-part shelf SKU whose thickness disagrees with or omits thicknessMm.
   const mismatchedDoc = structuredClone(paletteDoc);
   mismatchedDoc.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.thicknessMm = 22;
-  assert.throws(() => parseProject(mismatchedDoc), /Part stock thickness must match the saved part thickness/);
+  assert.throws(() => parseProject(mismatchedDoc, platformKnownItems()), /Part stock thickness must match the saved part thickness/);
   const omittedThicknessDoc = structuredClone(paletteDoc);
   delete omittedThicknessDoc.wardrobes[0]!.sections[0]!.items[0]!.editorItem!.thicknessMm;
-  assert.throws(() => parseProject(omittedThicknessDoc), /Part stock thickness must match the saved part thickness/);
+  assert.throws(() => parseProject(omittedThicknessDoc, platformKnownItems()), /Part stock thickness must match the saved part thickness/);
 });
 
 test('19 mm drawer box reaches Make and engine on kitchen applied fronts and wardrobe inner fronts', () => {

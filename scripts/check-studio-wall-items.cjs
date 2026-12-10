@@ -10,6 +10,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 const offer = specOffer(platformCatalog());
 const { projectToScene, sceneToProject } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 const { addOpening, moveOpening } = require('../src/domain/studio/studio-edit.ts');
 const { addFixture } = require('../src/domain/studio/fixtures/fixture-edit.ts');
 const { WALL_UTILITIES } = require('../src/domain/studio/wall-utilities.ts');
@@ -24,7 +25,7 @@ for (const offset of [300, 170]) {
 }
 scene.studio = addFixture(scene.studio, 'w1', FIXTURES[0].key, 400);
 const gap = 400 - scene.studio.fixtures[0].width / 2 - (300 + scene.studio.openings[0].width / 2);
-const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene))).toString('base64url');
+const packed = deflateRawSync(serializeProject(sceneToProject(built.project, scene), platformKnownItems())).toString('base64url');
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
 const shots = path.join(__dirname, '../docs/verification/studio-wall-items');
 (async () => {

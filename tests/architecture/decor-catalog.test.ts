@@ -26,6 +26,7 @@ import { loadDecorSwatches } from '../../src/presentation/ai/decor-swatch-refere
 import { boardUVs } from '../../src/presentation/viewport/board-geometry';
 import { kitchenShelfSpan } from '../../src/domain/kitchen/kitchen-shelves';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const M = (color: string, options?: THREE.MeshStandardMaterialParameters) =>
   new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), ...options });
@@ -65,10 +66,10 @@ test('commands update linked or contrasting IDs atomically, refresh immediately 
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-u702-st9');
   assert.equal(changed, 5); assert.equal(checkpoints, 5);
   const saved = sceneToProject(baseProject, model.scene);
-  const restored = projectToScene(deserializeProject(serializeProject(saved)))!;
+  const restored = projectToScene(deserializeProject(serializeProject(saved, platformKnownItems()), platformKnownItems()))!;
   assert.deepEqual(restored.wardrobes[0]!.state.materials, model.activeCabinet().state.materials);
   const bad = structuredClone(saved); bad.wardrobes[0]!.materials!.frontDecorId = 'invented-board';
-  assert.throws(() => parseProject(bad));
+  assert.throws(() => parseProject(bad, platformKnownItems()));
   assert.throws(() => commands.setDecor('carcass', 'egger-h1318-st10-worktop-38'));
   commands.setLinkedDecors(true);
   assert.equal(model.activeCabinet().state.materials!.frontDecorId, 'egger-h3170-st12');

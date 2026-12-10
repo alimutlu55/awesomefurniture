@@ -15,6 +15,7 @@ import { projectToScene, sceneToProject } from '../../src/application/projects/e
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createItemCommands } from '../../src/application/commands/item-commands';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const make = (design: any) => makePiece({
   pieces: [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, design }]
@@ -188,8 +189,8 @@ test('cargo serialization · round-trip preserves tiers, basketStyle, and cargoM
 
   const scene = { wardrobes: [{ id: 1, name: 'Cargo', x: 0, y: 0, z: 0, angle: 0, state: { ...createEditorState(), ...baseDesign } }], activeWardrobe: 1, nextWardrobeId: 2 };
   const project = sceneToProject(createProject('cargo', 'Cargo'), scene as any);
-  const json = serializeProject(project);
-  const parsed = deserializeProject(json);
+  const json = serializeProject(project, platformKnownItems());
+  const parsed = deserializeProject(json, platformKnownItems());
   const restored = projectToScene(parsed)!;
 
   const item = restored.wardrobes[0]!.state.secs[0]![0]!;

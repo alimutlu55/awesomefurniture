@@ -21,6 +21,7 @@ import { piecefronts } from '../../src/domain/drawings/fronts';
 import { ventilationGrille } from '../../src/domain/kitchen/ventilation';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import type { Dimensions, Item } from '../../src/domain/drawings/drawing';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const reference = () => installationDrawingFixture() as EditorScene;
 const sizes = (scene: EditorScene) => cornerCabinetWidths(scene.wardrobes[0]!, scene.wardrobes)
@@ -63,7 +64,7 @@ test('plan measures cabinets at their fronts; wall totals and shared millimetre 
 
 test('construction dimensions and service intent survive validated save/reopen', () => {
   const scene = reference(), project = sceneToProject(createProject('precision', 'Precision'), scene);
-  const restored = projectToScene(deserializeProject(serializeProject(project)))!;
+  const restored = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()))!;
   assert.deepEqual(sizes(restored), sizes(scene));
   assert.equal(restored.wardrobes[0]!.state.plinthHeight, 10);
   assert.equal(restored.wardrobes[0]!.state.frontThickness, 1.8);

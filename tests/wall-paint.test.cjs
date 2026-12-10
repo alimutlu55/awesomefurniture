@@ -12,6 +12,7 @@ const { createSceneCommands } = require('../src/application/commands/scene-comma
 const { createProject } = require('../src/domain/project/project.ts');
 const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 
 test('wall paint changes only the selected wall and preserves room geometry', () => {
     const room = createStudio('bedroom'), before = JSON.stringify(room);
@@ -43,11 +44,11 @@ test('paint survives save/reopen and legacy wall data still uses the existing de
     const model = createEditorModel();
     model.scene.studio = paintWalls(createStudio('bedroom'), 'w1', { color: '#9da995', finish: 'eggshell' });
     const project = sceneToProject(createProject('paint', 'Paint'), model.scene);
-    const reopened = projectToScene(deserializeProject(serializeProject(project)));
+    const reopened = projectToScene(deserializeProject(serializeProject(project, platformKnownItems()), platformKnownItems()));
     assert.deepEqual(reopened.studio, model.scene.studio);
     assert.deepEqual(wallAppearance(reopened.studio.walls[1]), { color: '#e2d9cc', finish: 'matte' });
     const invalid = structuredClone(project); invalid.studio.walls[0].color = 'invalid';
-    assert.throws(() => serializeProject(invalid));
+    assert.throws(() => serializeProject(invalid, platformKnownItems()));
 });
 
 test('painting supports Undo/Redo without changing wardrobe dimensions or contents', () => {

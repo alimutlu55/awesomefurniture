@@ -1,5 +1,5 @@
 import type { ProjectRepository, StoredProject } from '../../../application/ports/project-repository';
-import { platformKnownItems, type KnownItems } from '../../../domain/catalog/known-items';
+import type { KnownItems } from '../../../domain/catalog/known-items';
 import type { ProjectDocument } from '../../../domain/project/project';
 import { parseStoredProject } from '../../serialization/project-codec';
 import { assertRevision, newestFirst, nextRecord, summarize } from '../records';
@@ -16,9 +16,9 @@ export class IndexedDbProjectRepository implements ProjectRepository {
 
   constructor(
     private readonly factory: IDBFactory,
+    private readonly known: KnownItems,
     private readonly databaseName = 'wardrobe-projects',
     private readonly now = () => new Date().toISOString(),
-    private readonly known: KnownItems = platformKnownItems(),
   ) {}
 
   private open(): Promise<IDBDatabase> {

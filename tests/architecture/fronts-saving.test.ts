@@ -16,14 +16,15 @@ import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/k
 import { resolveFronts, type DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** Fronts (style, overlay, reveal, per-opening settings) save, load and travel in specs; defaults are never written,
  * and every design saved before fronts existed opens and saves to the same bytes. */
 
 const scene = (...states: EditorState[]): EditorScene =>
   ({ wardrobes: states.map((state, i) => ({ id: i + 1, name: `W${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state })), activeWardrobe: 1, nextWardrobeId: states.length + 1 });
-const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s));
-const reopen = (json: string) => projectToScene(deserializeProject(json))!;
+const save = (s: EditorScene) => serializeProject(sceneToProject(createProject('p', 'P'), s), platformKnownItems());
+const reopen = (json: string) => projectToScene(deserializeProject(json, platformKnownItems()))!;
 
 /** Designs as the editor makes them: every wardrobe shape, planned by Auto design, and every kitchen preset. */
 function fixtures(): EditorState[] {
@@ -69,7 +70,7 @@ test('fronts · unknown values are refused with a clear error', () => {
   const bad = (fronts: unknown) => {
     const project = JSON.parse(save(scene(createEditorState())));
     project.wardrobes[0].fronts = fronts;
-    try { deserializeProject(JSON.stringify(project)); } catch (e) { return (e as { issues: { message: string }[] }).issues.map(i => i.message).join('\n'); }
+    try { deserializeProject(JSON.stringify(project), platformKnownItems()); } catch (e) { return (e as { issues: { message: string }[] }).issues.map(i => i.message).join('\n'); }
     return 'accepted';
   };
   assert.match(bad({ style: 'gothic' }), /Unknown front style "gothic": use slab, shaker, profiled, rail/);

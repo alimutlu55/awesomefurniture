@@ -1,6 +1,6 @@
 import type { SessionDraft } from '../../application/projects/session-autosave';
 import type { ProjectSummary } from '../../application/ports/project-repository';
-import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import type { KnownItems } from '../../domain/catalog/known-items';
 import { parseProject } from '../serialization/project-codec';
 import { isRetiredFixtureDocument } from '../serialization/retired-fixtures';
 
@@ -62,7 +62,7 @@ export function forgetDrafts(storage: Storage, scope: string) {
 }
 
 /** Scoped to the identity. Drafts survive navigation, failures and cloud conflicts. */
-export function createBrowserDrafts(storage: Storage, scope: string, known: KnownItems = platformKnownItems()) {
+export function createBrowserDrafts(storage: Storage, scope: string, known: KnownItems) {
   const prefix = `wardrobe:draft:${scope}:`;
   const activeKey = `wardrobe:active:${scope}`;
   const deletedKey = (id: string) => `wardrobe:deleted:${scope}:${id}`;

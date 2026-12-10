@@ -16,6 +16,7 @@ import { constructionOf } from '../../src/domain/make/make-construction';
 import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 /** B53 in the public app: storage pieces (`PIECE_PRESETS`) made through the one creation path. */
 
@@ -135,16 +136,16 @@ test('storage pieces · a wardrobe is unchanged', () => {
 test('storage pieces · a chest\'s own record survives save and load; a project from before B53 loads with the storage range', () => {
   const chest = fromAddSheet('chest')!;
   chest.state.construction = constructionOf({ construction: { sizeLimitsMm: { kind: 'chestPiece', w: { max: 1200 } } } });
-  const text = serializeProject(sceneToProject(createProject('p', 'Chest'), scene(chest)));
-  const loaded = projectToScene(deserializeProject(text))!.wardrobes[0]!.state;
+  const text = serializeProject(sceneToProject(createProject('p', 'Chest'), scene(chest)), platformKnownItems());
+  const loaded = projectToScene(deserializeProject(text, platformKnownItems()))!.wardrobes[0]!.state;
   assert.deepEqual(loaded.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
   assert.deepEqual(sizes(loaded), { w: [20, 120], h: [60, 300], d: [15, 90] });
-  assert.equal(serializeProject(deserializeProject(text)), text);
+  assert.equal(serializeProject(deserializeProject(text, platformKnownItems()), platformKnownItems()), text);
   // Saved before B53: a chest stamped with a wardrobe's record, or with none. Both take the platform's storage range.
   for (const construction of [{ sizeLimitsMm: { kind: 'wardrobe', w: { min: 1000, max: 3000 } } }, undefined]) {
     const old = fromAddSheet('chest')!;
     if (construction) old.state.construction = constructionOf({ construction });
-    const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Old'), scene(old)))))!.wardrobes[0]!.state;
+    const back = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'Old'), scene(old)), platformKnownItems()), platformKnownItems()))!.wardrobes[0]!.state;
     assert.deepEqual(back.construction?.sizeLimitsMm, construction?.sizeLimitsMm);
     assert.deepEqual(sizes(back), { w: [20, 600], h: [60, 300], d: [15, 90] });
   }

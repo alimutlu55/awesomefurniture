@@ -11,6 +11,7 @@ import { connectSessions } from '../../src/app/session-platform';
 import { MemoryProjectRepository } from '../../src/infrastructure/persistence/memory/memory-project-repository';
 import { createProject } from '../../src/domain/project/project';
 import { createEditorModel } from '../../src/application/projects/editor-model';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 
 const guest: Identity = { id: 'a0000000-0000-4000-8000-000000000001', anonymous: true, email: null };
 const account: Identity = { id: 'a0000000-0000-4000-8000-000000000002', anonymous: false, email: 'person@example.test' };
@@ -117,14 +118,14 @@ test('after signing in, a guest with real work is offered to the person, and not
   const landing = { ...FRESH, id: 'landing-2' };
   const remember = async () => { await rememberGuest(fakeClient(sessionOf(guest.id, true)), storage); };
 
-  assert.deepEqual(await handOver(signedIn, project, storage, fetcher), { status: 'none' }, 'nothing remembered');
+  assert.deepEqual(await handOver(signedIn, project, storage, platformKnownItems(), fetcher), { status: 'none' }, 'nothing remembered');
   await remember();
-  assert.deepEqual(await handOver(fakeClient(sessionOf(guest.id, true)), project, storage, fetcher), { status: 'none' }, 'still the same guest: signing in is not finished');
+  assert.deepEqual(await handOver(fakeClient(sessionOf(guest.id, true)), project, storage, platformKnownItems(), fetcher), { status: 'none' }, 'still the same guest: signing in is not finished');
 
   // Only the default design the editor made on landing, no credits: forgotten, nothing asked.
   guestDesigns = [{ id: 'landing-2', name: 'Untitled design', document: landing }];
   storage.setItem(`wardrobe:draft:${guest.id}:landing-2`, 'draft');
-  assert.deepEqual(await handOver(signedIn, project, storage, fetcher), { status: 'none' });
+  assert.deepEqual(await handOver(signedIn, project, storage, platformKnownItems(), fetcher), { status: 'none' });
   assert.equal(storage.getItem('wardrobe:account:guest'), null, 'the empty guest is forgotten');
   assert.equal(storage.getItem(`wardrobe:draft:${guest.id}:landing-2`), null, 'with the default design this browser kept for it');
   assert.ok(!calls.some(c => c.url.includes('/api/account/merge')), 'asking nothing moves nothing');
@@ -133,7 +134,7 @@ test('after signing in, a guest with real work is offered to the person, and not
   await remember();
   guestDesigns = [{ id: 'worked', name: 'Bedroom wardrobe', document: worked }, { id: 'landing-2', name: 'Untitled design', document: landing }];
   storage.setItem(`wardrobe:draft:${guest.id}:worked`, 'worked draft');
-  assert.deepEqual(await handOver(signedIn, project, storage, fetcher), { status: 'offer', designs: [{ id: 'worked', name: 'Bedroom wardrobe' }], credits: 0 });
+  assert.deepEqual(await handOver(signedIn, project, storage, platformKnownItems(), fetcher), { status: 'offer', designs: [{ id: 'worked', name: 'Bedroom wardrobe' }], credits: 0 });
   assert.ok(calls.filter(c => c.url.includes('/rest/v1/')).every(c => c.auth === `Bearer token-${guest.id}`), 'read as the guest, never as the account');
   assert.ok(!calls.some(c => c.url.includes('/api/account/merge')), 'offered, not moved');
   assert.equal(storage.getItem(`wardrobe:draft:${account.id}:worked`), null);
@@ -141,7 +142,7 @@ test('after signing in, a guest with real work is offered to the person, and not
 
   // Credits alone are worth asking about too.
   guestDesigns = []; balance = 12;
-  assert.deepEqual(await handOver(signedIn, project, storage, fetcher), { status: 'offer', designs: [], credits: 12 });
+  assert.deepEqual(await handOver(signedIn, project, storage, platformKnownItems(), fetcher), { status: 'offer', designs: [], credits: 12 });
 
   // The person says yes: a failure keeps the offer, success moves the designs and the browser drafts.
   guestDesigns = [{ id: 'worked', name: 'Bedroom wardrobe', document: worked }]; balance = 0; merge = 503;
@@ -154,7 +155,7 @@ test('after signing in, a guest with real work is offered to the person, and not
   assert.equal(calls.at(-1)!.auth, `Bearer token-${account.id}`);
   assert.equal(storage.getItem(`wardrobe:draft:${account.id}:worked`), 'worked draft');
   assert.equal(storage.getItem('wardrobe:account:guest'), null);
-  assert.deepEqual(await handOver(signedIn, project, storage, fetcher), { status: 'none' }, 'asked once');
+  assert.deepEqual(await handOver(signedIn, project, storage, platformKnownItems(), fetcher), { status: 'none' }, 'asked once');
 
   // The person says no: the guest's work stays out of the account and out of this browser.
   await remember();
@@ -166,7 +167,7 @@ test('after signing in, a guest with real work is offered to the person, and not
 
   // An unreadable server answer is "ask later", a revoked guest is "lost", an account is never a guest.
   await remember();
-  assert.deepEqual(await handOver(signedIn, project, storage, async () => new Response('x', { status: 500 })), { status: 'pending' });
+  assert.deepEqual(await handOver(signedIn, project, storage, platformKnownItems(), async () => new Response('x', { status: 500 })), { status: 'pending' });
   assert.notEqual(storage.getItem('wardrobe:account:guest'), null, 'kept for the next start');
   await rememberGuest(fakeClient(sessionOf(account.id, false)), storage);
   assert.equal(JSON.parse(storage.getItem('wardrobe:account:guest')!).id, guest.id, 'an account never replaces the remembered guest');
@@ -206,13 +207,13 @@ test('the wallet reads every kind of ledger row the database can hold, a moved b
 
 test('signing out erases the account\'s designs from the browser and nothing else', () => {
   const storage = memoryStorage(), other = 'b0000000-0000-4000-8000-000000000009';
-  const mine = createBrowserDrafts(storage, account.id);
+  const mine = createBrowserDrafts(storage, account.id, platformKnownItems());
   void mine.write({ document: createProject('d1', 'One'), expectedRevision: 3 });
   mine.preview('d1', 'image');
   mine.remove('d2');
   storage.setItem(`wardrobe:recovery:${account.id}:d1:before-fixture-rollback`, 'copy');
-  void createBrowserDrafts(storage, guest.id).write({ document: createProject('g1', 'Guest'), expectedRevision: null });
-  void createBrowserDrafts(storage, other).write({ document: createProject('o1', 'Other'), expectedRevision: 1 });
+  void createBrowserDrafts(storage, guest.id, platformKnownItems()).write({ document: createProject('g1', 'Guest'), expectedRevision: null });
+  void createBrowserDrafts(storage, other, platformKnownItems()).write({ document: createProject('o1', 'Other'), expectedRevision: 1 });
   storage.setItem('wardrobe:length-unit', 'mm');
   assert.equal(forgetDrafts(storage, account.id), 5, 'draft, preview, deletion marker, recovery copy and the open-design pointer');
   const left = [...Array(storage.length)].map((_, i) => storage.key(i)!);
@@ -224,13 +225,13 @@ test('signing out erases the account\'s designs from the browser and nothing els
 test('saving before sign-out says whether the design reached the account; a failed save must not be reported as saved', async () => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   Object.defineProperty(globalThis, 'window', { configurable: true, value: { setInterval: () => 0, addEventListener: () => undefined, removeEventListener: () => undefined } });
-  const memory = new MemoryProjectRepository();
+  const memory = new MemoryProjectRepository(platformKnownItems());
   let offline = false;
   const repository = { list: memory.list.bind(memory), load: memory.load.bind(memory), delete: memory.delete.bind(memory),
     save: (...args: Parameters<typeof memory.save>) => offline ? Promise.reject(new Error('network down')) : memory.save(...args) };
   const storage = memoryStorage(), model = createEditorModel();
   const editor = { snapshot: model.snapshot, scene: () => model.scene, notify: () => undefined };
-  const connection = connectSessions({ repository, drafts: createBrowserDrafts(storage, account.id), client: null,
+  const connection = connectSessions({ repository, drafts: createBrowserDrafts(storage, account.id, platformKnownItems()), client: null,
     draft: { document: createProject('d1', 'One'), expectedRevision: null }, saved: false } as never, editor as never);
   try {
     await connection.ready;
