@@ -34,7 +34,7 @@ const innerFallback = (key: keyof InnerFrontFit) => (design: ParameterDesign) =>
   innerFrontFitMm({ product: design.product, unit: design.unit })[key];
 
 /** The gap round each front: between neighbouring leaves and drawer fronts, and a kitchen's between units. */
-export const FRONT_REVEAL = defineParameter({
+export const FRONT_REVEAL_PARAMETER = defineParameter({
   key: 'frontReveal', unit: 'mm', platform: FRONT_REVEAL_MM, levels: ['business', 'piece'],
   group: 'boards', label: 'Front reveal', field: false,
   saved: design => hasFronts(design) ? savedFrontRevealMm(design) : undefined,
@@ -74,7 +74,7 @@ export const INNER_FRONT_SIDE_GAP_PARAMETER = defineParameter({
 });
 
 /** The door handle's height from the floor, where a door spans it. Kitchen units place their handles by unit. */
-export const HANDLE_HEIGHT = defineParameter({
+export const HANDLE_HEIGHT_PARAMETER = defineParameter({
   key: 'handleHeight', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.handleHeightMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Handle height', field: false,
   saved: savedField('handleHeightMm'),
@@ -83,4 +83,4 @@ export const HANDLE_HEIGHT = defineParameter({
   appliesTo: cabinetPiece,
 });
 
-export const FRONT_PARAMETERS = [FRONT_REVEAL, INNER_FRONT_GAP_PARAMETER, INNER_FRONT_REVEAL_PARAMETER, INNER_FRONT_SIDE_GAP_PARAMETER, HANDLE_HEIGHT] as const;
+export const FRONT_PARAMETERS = [FRONT_REVEAL_PARAMETER, INNER_FRONT_GAP_PARAMETER, INNER_FRONT_REVEAL_PARAMETER, INNER_FRONT_SIDE_GAP_PARAMETER, HANDLE_HEIGHT_PARAMETER] as const;
