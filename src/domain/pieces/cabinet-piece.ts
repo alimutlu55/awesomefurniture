@@ -20,7 +20,7 @@ import { kitchenUnit } from '../kitchen/kitchen-units';
 import { wallAgainst } from '../studio/scene-gaps';
 import { FloorPiece } from './floor-piece';
 import { HangingPiece } from './wall-piece';
-import type { Aim, Body, Mobility, Obstruction, PieceKey, PieceTarget, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
+import type { Aim, Body, Mobility, MoveOptions, MoveOutcome, Obstruction, PieceKey, PieceTarget, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
 import { worktopTopAt } from '../kitchen/worktop-solids';
 
 /** A cabinet as the room sees it: the fields of the editor's cabinet that say where it is and how big. */
@@ -133,6 +133,25 @@ export class WorktopPiece extends KitchenUnit {
   override aim(room: Room, raw: Pose, lock: PieceTarget | null, free: boolean, tolerance?: number): Aim {
     const aimed = super.aim(room, raw, lock, free, tolerance), y = worktopTopAt(room.cabinets ?? [], aimed.pose);
     return y === undefined ? aimed : { ...aimed, pose: { ...aimed.pose, y } };
+  }
+  /** Onto a worktop at another height it goes over the edge, not through it: up first where the goal is higher, across
+   * at the higher height, down last where it is lower. Each leg is an ordinary move (resolveMove, its sweep and checks);
+   * where the climb is blocked it moves as any piece does. */
+  override move(room: Room, to: Pose, options: MoveOptions = {}): MoveOutcome {
+    const aimed = this.aim(room, to, options.lock ?? null, options.free ?? false, options.tolerance);
+    const body = this.body(room.studio), from: Pose = { ...body, ...options.from, y: options.from?.y ?? body.y };
+    const start = from.y ?? 0, goal = aimed.pose.y ?? start;
+    if (Math.abs(goal - start) < 1e-6) return this.resolveMove(room, aimed, options);
+    const leg = (pose: Pose, at: Pose, exact = true) => this.resolveMove(room, { pose, lock: aimed.lock, guides: aimed.guides }, { ...options, from: at, exact });
+    const reached = (o: MoveOutcome, p: Pose) => !!o.value && Math.hypot(o.value.x - p.x, (o.value.y ?? 0) - (p.y ?? 0), o.value.z - p.z) < 1e-6;
+    if (goal > start) {
+      const raised = { ...from, y: goal }, up = leg(raised, from);
+      return reached(up, raised) ? leg(aimed.pose, up.value!, options.exact) : this.resolveMove(room, aimed, options);
+    }
+    const level = { ...aimed.pose, y: start }, across = leg(level, from, options.exact);
+    if (!reached(across, level)) return across;
+    const down = leg(aimed.pose, across.value!);
+    return down.value ? down : across;
   }
 }
 

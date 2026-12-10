@@ -48,3 +48,14 @@ test('joinery · moving a sink along the run keeps it on the worktop; moving it 
   assert.ok(commands.commitCabinetMove(sink, { x: 60, z: sink.z, angle: sink.angle }));
   assert.deepEqual([sink.x, sink.y], [60, 96], 'back onto it');
 });
+
+test('joinery · a sink beside the raised run at 90 goes onto its worktop in one move, at 96', () => {
+  const { scene, commands } = room();
+  const drawers = commands.addKitchenUnit('drawers')!;
+  commands.addKitchenUnit('base');
+  scene.activeWardrobe = drawers.id;
+  const sink = commands.addKitchenUnit('sink-top')!;
+  Object.assign(sink, { x: 400, y: 90 });
+  assert.ok(commands.commitCabinetMove(sink, { x: 30, z: sink.z, angle: sink.angle }));
+  assert.deepEqual([sink.x, sink.y], [30, 96]);
+});
