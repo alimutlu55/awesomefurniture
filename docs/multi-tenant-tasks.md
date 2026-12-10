@@ -285,7 +285,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | In progress (worker `session_01AfDXVijJZDZB6vz61mF5ku`) |
+| B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -1163,6 +1163,21 @@ collections the stamp needs), so one object reaches every factory; `createEditor
 gains `port` and `buildFromSpec` loses its `materials` option; `createWardrobeGeometry`'s `fittings` stays optional (a
 geometry that only measures needs no offer) and the limit is required where a plan is made or the planner configured;
 tests pass `catalogPort(platformCatalog())` by name.
+
+**As built** (PR #88, `55250e71`, two review rounds): `CatalogPort.stamp` gives the stamp its parameters and collections;
+`stampNewPiece`, `kitchenUnitStart`, `storagePieceStart` and `storagePieceSize` take it with no default.
+`createEditorState(catalog, preset?)`, `emptyCabinet(catalog)`, `resetCabinetState(current, initialDesign, catalog)`,
+`createEditorModel(catalog, …)`, `kitchenStartingScene(catalog)`, `newSketchPiece(catalog, preset?)`;
+`createSceneCommands`' `catalog` and `createKitchenCommands`' `presetOf` and `catalog` are required. `SpecOffer.port`:
+`buildFromSpec` reads its scene commands, new pieces and materials from it (no `materials` option). The drawer stock and
+Make commands take the offered materials; `createDesignCommands`' `fittings` is a required key; `everyFitting` is gone
+(the registry's own preset check passes `registryOffersAll`). `createSketchCommands({ active, checkpoint, catalog })`
+reads its materials and fittings from the catalog; `mountWardrobePlanner` and `startMarketing` take the catalog only.
+`boardFinishZones(design)`; a cabinet piece's `finishGroups()` lists `knownDecors()`. The planner's draw-time
+`configure` keeps no limit (`planner-configure-limit.test.ts`). The rule covers `src/domain/` and `src/application/`,
+reports `kitchenPreset`, and exempts only the definitions in `PLATFORM_DEFINITIONS`, each in its own file. Presentation
+changed only where a signature forced it (the runtime, size sliders, tactile canvas, inspector, sketch wiring,
+marketing); B79 takes the rest.
 
 ### B79 No silent fallback, 3: the editor's ports, and the rule everywhere
 
