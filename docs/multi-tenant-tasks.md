@@ -2672,6 +2672,8 @@ own handles never appear. B19 and B21 missed this file.
   `resolveCabinetBoardDecor`). Name it so B20 reuses it for styles, overlays and finishes (`door-style-picker.ts`,
   `handles-panel.ts`, `sliding-doors-panel.ts`).
 - A test that walks every item-setting command and checks that it refuses an id that is not offered.
+- Runs after B67, not beside it (decided by the orchestrator, 2026-12-10): the commands take the items through
+  `DesignCommandOptions`, and `build-from-spec.ts` creates design commands with B67's `SpecOffer.known`.
 - The design spec uses the same check (from B67, decided by the orchestrator, 2026-12-10): `buildFromSpec` refuses a
   front style, overlay, hinge, handle, handle finish or front decor the business knows but does not offer (or has
   retired), through `SpecOffer.known` (B67), naming the offered ones with `offeredIds`.
