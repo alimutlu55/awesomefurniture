@@ -17,7 +17,9 @@ import { personaBelongings, SPACES, spaceSpec } from '../../src/presentation/exp
 export const alone = (design: EditorDesign): DrawingInput => ({ pieces: [{ id: 1, name: 'Wardrobe', x: 0, y: 0, z: 0, angle: 0, design }] });
 export const wardrobe = (over: Partial<EditorDesign>): EditorDesign => ({ ...createInitialDesign(), ...over });
 
-const GOLDEN: Record<string, { template?: 'sloped' | 'stepped'; w?: number; accessible?: boolean; needs?: Record<string, number> }> = {
+type GoldenCase = { template?: 'sloped' | 'stepped'; w?: number; accessible?: boolean; needs?: Record<string, number> };
+/** The six golden wardrobes' cases (golden.test.ts). */
+export const GOLDEN: Record<string, GoldenCase> = {
   'regular-default': {},
   'regular-modest-handbags': { needs: { short: 14, long: 4, pants: 8, folded: 20, shoes: 6, small: 20, handbags: 6 } },
   'regular-accessible': { accessible: true },
@@ -26,16 +28,22 @@ const GOLDEN: Record<string, { template?: 'sloped' | 'stepped'; w?: number; acce
   'stepped-default': { template: 'stepped' },
 };
 
+/** A golden case's wardrobe before Auto design: the editor state golden.test.ts plans. */
+export function goldenBlank(c: GoldenCase) {
+  const state = createEditorState();
+  if (c.w) state.w = c.w;
+  if (c.template) {
+    const start = createFromTemplate(c.template, { w: state.w, h: state.h, maxN: 6 });
+    Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
+  }
+  if (c.accessible) Object.assign(state.profile, { accessible: true, reach: 122 });
+  if (c.needs) state.profile.needs = { ...state.profile.needs, ...c.needs } as never;
+  return state;
+}
+
 export function goldenWardrobes(): [string, EditorDesign][] {
   return Object.entries(GOLDEN).map(([name, c]) => {
-    const state = createEditorState();
-    if (c.w) state.w = c.w;
-    if (c.template) {
-      const start = createFromTemplate(c.template, { w: state.w, h: state.h, maxN: 6 });
-      Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
-    }
-    if (c.accessible) Object.assign(state.profile, { accessible: true, reach: 122 });
-    if (c.needs) state.profile.needs = { ...state.profile.needs, ...c.needs } as never;
+    const state = goldenBlank(c);
     const commands = createDesignCommands(() => state), best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     return [name, state];
