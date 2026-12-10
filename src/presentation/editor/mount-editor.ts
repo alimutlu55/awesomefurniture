@@ -44,7 +44,7 @@ import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports'
 import type { StudioIdentity } from '../../domain/catalog/platform-catalog';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import type { FeaturesPort } from '../../domain/features/feature-on';
-interface MountEditorBase {
+export interface MountEditorOptions {
     root: HTMLElement;
     initialScene?: EditorScene | undefined;
     /** Makes a link that opens a design; given, the menu offers Share design. */
@@ -74,7 +74,6 @@ interface MountEditorBase {
      */
     specOffer: SpecOffer;
 }
-export type MountEditorOptions = MountEditorBase;
 const markup = withPossessionFields(rawMarkup);
 const mounted = new WeakSet<HTMLElement>();
 /** Each editor owns a separate DOM tree, controls, focus, working scene and lifetime. */

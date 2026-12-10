@@ -19,7 +19,7 @@ import type { StudioIdentity } from '../domain/catalog/platform-catalog';
 import type { FeaturesPort } from '../domain/features/feature-on';
 import type { SpecOffer } from '../application/spec/build-from-spec';
 
-interface WorkspaceBase {
+export interface WorkspaceOptions {
   root: HTMLElement;
   platform: SessionPlatform;
   changed(editor: ReturnType<typeof mountEditor> | null): void;
@@ -36,8 +36,6 @@ interface WorkspaceBase {
   /** What a spec is held to (B67); its `port` is the catalog the editor's lists read (B79). */
   specOffer: SpecOffer;
 }
-
-export type WorkspaceOptions = WorkspaceBase;
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
 export function createDesignWorkspace({
