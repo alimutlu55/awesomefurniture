@@ -15,6 +15,7 @@ import { createProject } from '../../src/domain/project/project';
 import type { PrismBuilder } from '../../src/presentation/viewport/frame-geometry';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
@@ -29,7 +30,7 @@ function fixture(room = true) {
   commands.followCeilings();
   let point = { x: -80, y: model.activeCabinet().state.h };
   const inspector = createShapeInspector({ dom: {} as never, model, sceneCommands: commands,
-    picking: { frontPoint: () => point }, selectionState: { focusOn: true }, callbacks: { rebuild() {}, refresh() {}, histUI() {} } });
+    picking: { frontPoint: () => point }, selectionState: { focusOn: true }, callbacks: { rebuild() {}, refresh() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const event = (pointerType: string) => ({ pointerId: 1, pointerType, preventDefault() {}, stopPropagation() {} }) as PointerEvent;
   return { model, commands, inspector, target, event, checkpoints, messages, move: (y: number) => { point = { ...point, y }; }, state: () => model.activeCabinet().state };

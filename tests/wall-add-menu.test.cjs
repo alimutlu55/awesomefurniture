@@ -9,6 +9,7 @@ const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geom
 
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const { furnitureOffer } = require('../src/domain/furniture/furniture-offer.ts');
 const platform = catalogPort(platformCatalog());
 test('Add to wall does not include the All tab or force wardrobe items', () => {
     // 1. Verify CSS does not force button[data-category="all"] to display:flex
@@ -71,6 +72,7 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
         geometry,
         addCabinet: () => {},
         roomProducts: () => '',
+        offer: furnitureOffer(platform),
         startOf: preset => storagePieceSize(preset, platform.stamp)
     });
 

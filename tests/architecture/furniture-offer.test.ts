@@ -263,7 +263,7 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
     const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
     const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
     const inspector = createShapeInspector({ dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), picking: {} as never,
-      selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, ...(offer ? { offer } : {}) });
+      selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: offer ?? furnitureOffer(platformPort) });
     if (template) inspector.chooseTemplate(template);
     inspector.render();
     const html = $('#shape-templates').innerHTML;

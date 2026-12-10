@@ -1,4 +1,4 @@
-import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { decorBadge, getDecor, type TargetZone } from '../../domain/materials/decor-catalog';
 import { materialZoneFields, resolveMaterials } from '../../domain/materials/configured-materials';
 import { offeredPalettes } from '../../domain/materials/designer-palettes';
@@ -30,7 +30,7 @@ const handlePanels = new WeakMap<HTMLElement, { panel: ReturnType<typeof createH
  * (handles-panel.ts) is mounted there: the doors' style, the handle, its colour and size, the fittings' metal. A finish
  * chosen goes on the selected piece; All puts it on every piece.
  */
-export function bindDecorPicker(root: HTMLElement, piece: Commands, all?: AllPorts, handles?: HTMLElement | null, catalog: CatalogPort = defaultCatalogPort()) {
+export function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPorts | undefined, handles: HTMLElement | null | undefined, catalog: CatalogPort) {
   const document = root.ownerDocument;
   root.classList.add('decor-picker');
   root.replaceChildren();

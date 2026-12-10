@@ -5,8 +5,7 @@ import {
     type ShapeTemplateId, type WardrobeShape,
 } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { shapeTemplates, templateArt } from './shape-art';
-import { defaultCatalogPort } from '../../domain/catalog/catalog-port';
-import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furniture-offer';
+import type { FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import { measureNumber, esc, unitSuffix } from './editor-format.js';
 import { createShapeHandleEditing, type ShapeHandlePorts } from './shape-handle-editing';
 import { editProfilePoint, profileAt } from '../../domain/wardrobe/shape/shape-handle-edit';
@@ -23,13 +22,13 @@ interface ShapeInspectorPorts {
     picking: ShapeHandlePorts['picking'];
     selectionState: { shapeEditing?: boolean; focusOn: boolean };
     callbacks: { refresh(): void; rebuild(): void; histUI(): void; frame?(): void; report?(message: string): void };
-    /** The shapes the business offers, under its names (B24). Absent: the platform's. */
-    offer?: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
+    /** The shapes the business offers, under its names (B24). */
+    offer: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
 }
 /** Wardrobe-level skeleton editing: template choice, a precise panel list and
  * draggable break points on the model. Every change goes through scene commands,
  * which validate the geometry and refit fittings. */
-export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, callbacks, offer = furnitureOffer(defaultCatalogPort()) }: ShapeInspectorPorts) {
+export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, callbacks, offer }: ShapeInspectorPorts) {
     const editing = createShapeHandleEditing({ model, sceneCommands, picking, callbacks });
     const state = () => model.activeCabinet().state;
     /** The chips: the offered shapes under the business's names, and the piece's own shape where it is no longer offered

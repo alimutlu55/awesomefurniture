@@ -1,4 +1,4 @@
-import { decorBadge, decorCatalog, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
+import { decorBadge, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../domain/materials/material-browser';
 import { bindLoadingImage } from '../components/loading-image';
 
@@ -8,7 +8,7 @@ export function appendDecorBrowser(
   zone: TargetZone,
   title: string,
   select: (zone: TargetZone, id: string) => void,
-  materials: readonly BoardDecorSKU[] = decorCatalog,
+  materials: readonly BoardDecorSKU[],
 ) {
   const doc = section.ownerDocument, search = doc.createElement('input');
   search.type = 'search'; search.className = 'decor-search'; search.placeholder = 'Search brand, code or colour: Egger, ST10, H1145, walnut';

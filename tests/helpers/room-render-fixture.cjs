@@ -14,6 +14,7 @@ const { createSceneHistory } = require('../../src/application/history/scene-hist
 const { createShapeSession } = require('../../src/presentation/editor/surface-shape-session.ts');
 const { surfaceProfile } = require('../../src/domain/studio/surface-profile.ts');
 const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
+const { furnitureOffer } = require('../../src/domain/furniture/furniture-offer.ts');
 const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
 const platform = catalogPort(platformCatalog());
 const platformPort = catalogPort(platformCatalog());
@@ -95,7 +96,7 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         history: { checkpoint }, callbacks: { selectionChanged() {}, openFields() {}, histUI() {}, report: m => messages.push(m),
             redraw: () => renderer.redrawStudio(), rebuild: () => renderer.build(), refresh: () => renderer.build() } });
     const inspector = { inside: () => false, updateItemBar() {}, crumbUI() {}, measurementUI() {} };
-    const shapeInspector = createShapeInspector({ dom, model, sceneCommands: commands, picking, selectionState,
+    const shapeInspector = createShapeInspector({ dom, model, sceneCommands: commands, picking, selectionState, offer: furnitureOffer(platformPort),
         callbacks: { rebuild: () => renderer.build(), refresh: () => renderer.build(), histUI() {} } });
     renderer = createCabinetRenderer({ dom, model, resources, renderState, interactionState, selectionState, cameraState,
         inspector, shapeInspector, picking, studioEditor: editor, settings: { budget: 900 }, lifetime, shellState: {}, commands: {} });

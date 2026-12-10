@@ -13,6 +13,7 @@ import { createProject } from '../../src/domain/project/project';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
@@ -25,7 +26,7 @@ function fixture(angle = 0) {
   let pointer = { x: 0, y: 230 };
   const inspector = createShapeInspector({ model, sceneCommands: commands, dom: {} as never,
     picking: { frontPoint: (_e, side = 'front') => { planes.push(side); return pointer; } },
-    selectionState: { shapeEditing: true, focusOn: true }, callbacks: { refresh() {}, rebuild() {}, histUI() {} } });
+    selectionState: { shapeEditing: true, focusOn: true }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
   const target = { setPointerCapture() {}, hasPointerCapture: () => false } as unknown as HTMLElement;
   const e = { pointerId: 1, preventDefault() {}, stopPropagation() {} } as PointerEvent;
   return { model, commands, inspector, target, e, checkpoints, reports, planes,

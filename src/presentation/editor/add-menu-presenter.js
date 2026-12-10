@@ -13,8 +13,6 @@ import { esc, icon } from './editor-format.js';
 import { templateArt } from './shape-art';
 import { piecePresetButtons } from './piece-preset-art';
 import { renderFurnitureCatalog } from './furniture-catalog';
-import { furnitureOffer } from '../../domain/furniture/furniture-offer';
-import { defaultCatalogPort } from '../../domain/catalog/catalog-port';
 import { leafCategories } from '../../domain/furniture/furniture-taxonomy';
 import { presetChoice } from '../../domain/furniture/piece-presets';
 /** Phone catalogue categories that add to the scene (the room, a wardrobe, kitchen cabinets) rather than into the selected space. */
@@ -28,12 +26,12 @@ const SCENE_CATEGORIES = ['room', 'wall', 'utilities', 'openings', 'ceilings', '
  *   addCabinet: (copy?: boolean, template?: string, wall?: string, size?: ReturnType<typeof presetChoice>) => unknown;
  *   roomProducts?: () => string;
  *   kitchenProducts?: () => string;
- *   offer?: import('../../domain/furniture/furniture-offer').FurnitureOffer;
+ *   offer: import('../../domain/furniture/furniture-offer').FurnitureOffer;
  *   startOf: import('./piece-preset-art').PresetStartOf;
  *   allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
  *   allowSketch?: boolean;
  *   allowStudio?: boolean }} ports */
-export function createAddMenuPresenter({ $, model, selectionState, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', offer = furnitureOffer(defaultCatalogPort()), startOf,
+export function createAddMenuPresenter({ $, model, selectionState, geometry, addCabinet, roomProducts = () => '', kitchenProducts = () => '', offer, startOf,
     allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true }) {
     /** Add furniture's place: the room filter kept while the editor is open, the category picked each time it opens. */
     const catalog = { room: /** @type {import('./furniture-catalog').CatalogState['room']} */ ('all'), category: null };

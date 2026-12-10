@@ -1,4 +1,4 @@
-import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { resolveMaterials, ACCESSORY_FINISH_CATALOG, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
 import { HANDLE_FINISH_DEFS, PUSH_TO_OPEN, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -20,7 +20,8 @@ export interface HandlesPanelPorts {
   /** Picks the pieces that take these handles (piece-picker.ts); absent or 1 piece: no Select. */
   pick?(handles: { finish: HandleFinish; handle: string; size?: HandleSize | undefined }): void;
   pieces(): number;
-  catalog?: CatalogPort;
+  /** The business's catalog: the handles it offers. */
+  catalog: CatalogPort;
 }
 
 /**
@@ -29,7 +30,7 @@ export interface HandlesPanelPorts {
  * bindings), and the metal of the fittings inside. A tap applies at once; All gives every piece these handles.
  */
 export function createHandlesPanel(document: Document, ports: HandlesPanelPorts) {
-  const offeredHandles = (ports.catalog ?? defaultCatalogPort()).offered('handles').map(entry => entry.item);
+  const offeredHandles = ports.catalog.offered('handles').map(entry => entry.item);
   const panel = document.createElement('div');
   panel.className = 'hp';
   const dot = (attr: string, key: string, colour: string, name: string) =>

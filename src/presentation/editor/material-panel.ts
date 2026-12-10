@@ -1,4 +1,4 @@
-import { decorCatalog, getDecor, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
+import { getDecor, type BoardDecorSKU, type TargetZone } from '../../domain/materials/decor-catalog';
 import { browseMaterials, materialFilters, type MaterialFilter } from '../../domain/materials/material-browser';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -27,8 +27,8 @@ export interface MaterialPanelPorts {
   /** Picks the pieces that take the shown part's finish (piece-picker.ts); absent or 1 piece: no Select. */
   pick?(part: { zone: TargetZone; id: string }): void;
   pieces(): number;
-  /** Offered materials from the active catalog; defaults to the platform catalog. */
-  materials?: readonly BoardDecorSKU[];
+  /** The materials the business offers (its catalog's `materials`). */
+  materials: readonly BoardDecorSKU[];
 }
 
 /**
@@ -111,7 +111,7 @@ export function createMaterialPanel(document: Document, ports: MaterialPanelPort
   /** One row of a zone's samples, its first ROW_PREVIEW until its count is opened. */
   const zoneRow = (key: string, title: string, zone: TargetZone, items: readonly BoardDecorSKU[]) =>
     row(key, title, (open.has(key) ? items : items.slice(0, ROW_PREVIEW)).map(s => card(s, zone)), items.length);
-  const materials = ports.materials ?? decorCatalog;
+  const materials = ports.materials;
   function decorRows(zone: TargetZone) {
     const q = search.value.trim();
     if (q) {

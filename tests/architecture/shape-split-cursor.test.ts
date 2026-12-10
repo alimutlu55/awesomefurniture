@@ -8,6 +8,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
@@ -17,7 +18,7 @@ test('the inspector converts its centred picking plane to profile coordinates be
     const inspector = createShapeInspector({ model, dom: {} as never,
         sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint() { checkpoints++; } }),
         picking: { frontPoint: () => ({ x: 30, y: 230 }) }, selectionState: { shapeEditing: true, focusOn: true },
-        callbacks: { refresh() {}, rebuild() {}, histUI() {} } });
+        callbacks: { refresh() {}, rebuild() {}, histUI() {} }, offer: furnitureOffer(platformPort) });
     inspector.moveSplitCursor({} as PointerEvent, 'front');
     assert.equal(inspector.splitMarkers()[0]!.at, 130); assert.equal(checkpoints, 0);
     inspector.insertSplitPoint('front');
