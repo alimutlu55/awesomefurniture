@@ -10,9 +10,12 @@ import { useInstalledItems } from '../../src/domain/catalog/installed-items';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { knownItems } from '../../src/domain/catalog/known-items';
+import { cabinetBoards, legacyPartStock } from '../../src/domain/drawings/cabinet-boards';
 import { BACK_THICKNESS } from '../../src/domain/make/back-parameters';
+import { CARCASS_THICKNESS, SHELF_THICKNESS } from '../../src/domain/make/board-parameters';
 import { legacyDrawerBottomStock } from '../../src/domain/make/drawer-box';
 import { makePiece } from '../../src/domain/make/make-parts';
+import { defaultMaterials } from '../../src/domain/materials/configured-materials';
 import { createProject } from '../../src/domain/project/project';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
@@ -30,6 +33,9 @@ const own = joinery.collections.materials.own as { id: string }[];
 const oakBacking = own.find(m => m.id === 'oak-backing')!;
 const backing6 = { ...oakBacking, id: 'oak-backing-6', name: 'Atelier Oak backing 6mm', thicknessMm: 6 };
 const backing6New = { ...oakBacking, id: 'oak-backing-6-new', name: 'Atelier Oak backing 6mm, new batch', thicknessMm: 6 };
+const oak = own.find(m => m.id === 'oak')!;
+const oak25 = { ...oak, id: 'oak-25', name: 'Atelier Oiled Oak 25mm', thicknessMm: 25, zones: ['carcass'] };
+const oak25New = { ...oak25, id: 'oak-25-new', name: 'Atelier Oiled Oak 25mm, new batch' };
 // Sized before they are stamped, so joinery's wardrobe starting sizes are left out (as parameter-backs-catalog does).
 const { wardrobeDefaultWidth: _w, wardrobeDefaultHeight: _h, ...parameters } = joinery.parameters;
 const profileWith = (materials: object): BusinessProfile => deserializeBusinessProfile(JSON.stringify({
@@ -39,9 +45,10 @@ const profileWith = (materials: object): BusinessProfile => deserializeBusinessP
     allow: [...joinery.collections.materials.allow, 'egger-f416-*', 'egger-h3157-*'], ...materials,
   } },
 }));
-const FIRST = profileWith({ own: [...own, backing6] });
-const ADDED = profileWith({ own: [...own, backing6New, backing6] });
-const RETIRED = profileWith({ own: [...own, backing6], retired: [...joinery.collections.materials.retired, 'b:joinery:oak-backing-6'] });
+const FIRST = profileWith({ own: [...own, backing6, oak25] });
+const ADDED = profileWith({ own: [...own, backing6New, backing6, oak25New, oak25] });
+const RETIRED = profileWith({ own: [...own, backing6, oak25],
+  retired: [...joinery.collections.materials.retired, 'b:joinery:oak-backing-6', 'b:joinery:oak-25'] });
 const ASSETS = 'https://assets.example/joinery/';
 installCatalog({ business: 'joinery', profile: FIRST, assets: ASSETS });
 /** A later version of the profile, as a later visit reads designs under it: its known items are the installed ones (what
@@ -102,7 +109,7 @@ test('saved stocks · a designer palette saves its backing’s bottom', () => {
 
   // A stock-backed piece takes the palette through applyBoardMaterial, and saves the bottom the same way.
   const backed = { ...createEditorState(), ...createInitialDesign(), ...drawers,
-    materials: { ...createInitialDesign().materials!, carcassDecorId: 'egger-f416-st10', frontDecorId: 'egger-h3157-st12', linkedDecors: false },
+    materials: { ...defaultMaterials(), carcassDecorId: 'egger-f416-st10', frontDecorId: 'egger-h3157-st12', linkedDecors: false },
     construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 18, stockBacked: ['carcass'] } } as EditorState;
   assert.equal(commands(backed).applyDesignerPalette('warm-japandi'), true);
   assert.equal(backed.materials?.backingDecorId, PALETTE_BACKING);
@@ -143,5 +150,55 @@ test('saved stocks · a saved bottom must be a stock of the backing’s family',
   assert.equal(commands(state).setDecor('backing', BACKING_8), true);
   const wrong = { ...state, materials: { ...state.materials!, drawerBottomDecorId: PALETTE_BACKING } };
   assert.throws(() => reopen(wrong, FIRST), /Drawer bottom stock must belong to the backing material family/);
+  install(FIRST);
+});
+
+const OAK = 'b:joinery:oak', OAK_25 = 'b:joinery:oak-25', OAK_25_NEW = 'b:joinery:oak-25-new';
+/** A wardrobe in joinery's 18 mm oak whose first shelf was set to 25 mm before the carcass was stock-backed. */
+const thickShelf = (): EditorState => {
+  const design = { ...createEditorState(), ...createInitialDesign(), w: 80, n: 1, construction: undefined,
+    secs: [[{ k: 'shelf', h: 30 }, { k: 'shelf', h: 30 }], [], [], [], [], []],
+    materials: { ...defaultMaterials(), carcassDecorId: OAK, frontDecorId: 'egger-h3170-st12', linkedDecors: false } } as EditorState;
+  design.secs[0]![0]!.thicknessMm = 25;
+  return design;
+};
+const shelf25 = (design: EditorState) => cabinetBoards(design).filter(b => Math.abs(b.cut.thickness - 2.5) < 1e-6).map(b => b.decorId);
+
+test('saved stocks · a part set before its role was stock-backed saves its stock, which no later stock moves', () => {
+  install(FIRST);
+  const offered = catalogPort(activeCatalog()).offered('materials').map(entry => entry.item);
+  const backed = CARCASS_THICKNESS.assign!(thickShelf(), 18, { materials: offered, onReject: (_, message) => assert.fail(message) }) as EditorState;
+  assert.ok(backed.construction?.stockBacked?.includes('carcass'));
+  assert.equal(backed.secs[0]![0]!.decorId, OAK_25, 'the shelf saves the oak’s 25 mm stock');
+  assert.equal(backed.secs[0]![1]!.decorId, undefined, 'a shelf at the carcass thickness saves nothing');
+  assert.deepEqual(shelf25(backed), [OAK_25]);
+  const shelves = SHELF_THICKNESS.assign!(thickShelf(), 18, { materials: offered, onReject: (_, message) => assert.fail(message) }) as EditorState;
+  assert.equal(shelves.secs[0]![0]!.decorId, OAK_25, 'the shelf thickness saves it too');
+  install(ADDED);
+  assert.equal(legacyPartStock(OAK, 25), OAK_25_NEW, 'today’s read-time pick would move');
+  for (const [name, profile] of [['added', ADDED], ['retired', RETIRED]] as const) {
+    const reopened = reopen(backed, profile);
+    assert.equal(reopened.secs[0]![0]!.decorId, OAK_25, `${name}: opens with the shelf's saved stock`);
+    assert.deepEqual(shelf25(reopened), [OAK_25], `${name}: its drawings board keeps it`);
+  }
+  install(FIRST);
+});
+
+test('saved stocks · a part with no stock to save refuses the assign', () => {
+  install(FIRST);
+  const offered = catalogPort(activeCatalog()).offered('materials').map(entry => entry.item).filter(item => item.id !== OAK_25);
+  let reason: string | undefined;
+  assert.equal(CARCASS_THICKNESS.assign!(thickShelf(), 18, { materials: offered, onReject: r => { reason = r; } }), null);
+  assert.equal(reason, 'missing-stock');
+});
+
+test('saved stocks · a part saved before B72 opens and keeps today’s pick (legacyPartStock)', () => {
+  install(FIRST);
+  const old = { ...thickShelf(), construction: { joints: 'confirmat', back: 'nailed', panelThicknessMm: 18, stockBacked: ['carcass'] } } as EditorState;
+  const reopened = reopen(old, FIRST);
+  assert.equal(reopened.secs[0]![0]!.decorId, undefined);
+  assert.equal(legacyPartStock(OAK, 25), OAK_25);
+  assert.deepEqual(shelf25(reopened), [OAK_25]);
+  assert.deepEqual(shelf25(reopen(old, ADDED)), [OAK_25_NEW], 'the legacy pick reads the installed catalog, as before B72');
   install(FIRST);
 });

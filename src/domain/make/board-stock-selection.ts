@@ -14,7 +14,7 @@ import { BACK_CONSTRUCTION_MM, constructionOf, type Construction, withStockBacke
 import { wardrobeBackThickness } from '../wardrobe/back-values';
 import { keepFrontStock } from './front-stock';
 import { withBacking } from './backing-stock';
-import { updatePartDecors } from './part-stocks';
+import { ownStock, unsavedStock, updatePartDecors, type StockPart } from './part-stocks';
 
 export type BoardStockResult<T> =
   | { readonly ok: true; readonly value: T }
@@ -242,18 +242,32 @@ function resolveCarcassFamilyUpdate(
   if (inheritedDrawer.ok === false) return inheritedDrawer;
   const { drawerDecorId, addDrawerRole } = inheritedDrawer.value;
 
-  const partDecorByMm = new Map<number, string>();
-  if (carcassStockBacked || shelfStockBacked) {
-    for (const part of [...design.dividers, ...design.secs.flat()]) {
-      if (part.thicknessMm === undefined && !part.decorId) continue;
-      const targetMm = part.thicknessMm ?? carcass.thicknessMm;
-      const partStock = resolveBoardStock(offered, decorId, targetMm, 'carcass');
-      if (partStock.ok === false) return partStock;
-      partDecorByMm.set(targetMm, partStock.value.id);
-    }
-  }
+  const parts = resolvePartStocks(design, part => (carcassStockBacked || shelfStockBacked) && ownStock(part), decorId, carcass.thicknessMm, offered);
+  if (parts.ok === false) return parts;
 
-  return { ok: true, value: { carcass, shelfDecorId, drawerDecorId, addDrawerRole, partDecorByMm } };
+  return { ok: true, value: { carcass, shelfDecorId, drawerDecorId, addDrawerRole, partDecorByMm: parts.value } };
+}
+
+/** The stock of the carcass family (`decorId`'s) at the thickness of each part `takes` (a part without one: `carcassMm`). */
+function resolvePartStocks(
+  design: EditorDesign, takes: (part: StockPart) => boolean, decorId: string, carcassMm: number, offered: readonly BoardDecorSKU[],
+): BoardStockResult<ReadonlyMap<number, string>> {
+  const byMm = new Map<number, string>();
+  for (const part of [...design.dividers, ...design.secs.flat()].filter(takes)) {
+    const targetMm = part.thicknessMm ?? carcassMm;
+    const partStock = resolveBoardStock(offered, decorId, targetMm, 'carcass');
+    if (partStock.ok === false) return partStock;
+    byMm.set(targetMm, partStock.value.id);
+  }
+  return { ok: true, value: byMm };
+}
+
+/** B72: a part given its own thickness before its role was stock-backed saves the carcass family's stock at that thickness
+ * among `offered`, as `setPanelThickness` does; a saved stock is kept. Refused when the family has none at that thickness. */
+export function withPartStocks<D extends EditorDesign>(design: D, offered: readonly BoardDecorSKU[]): BoardStockResult<D> {
+  const parts = resolvePartStocks(design, unsavedStock, resolveMaterials(design).carcassDecorId, 0, offered);
+  if (parts.ok === false) return parts;
+  return { ok: true, value: updatePartDecors(design, 0, parts.value, unsavedStock) };
 }
 
 /**
@@ -301,7 +315,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
         }),
       }
       : { ...design, materials };
-    return { ok: true, value: updatePartDecors(nextDesign, carcass, partDecorByMm) };
+    return { ok: true, value: updatePartDecors(nextDesign, carcass.thicknessMm, partDecorByMm) };
   }
 
   if (zone === 'drawers' && hasCarcass(design)) {
@@ -358,7 +372,7 @@ export function applyBoardMaterial<D extends EditorDesign>(
           }),
         }
         : next;
-      const updated = updatePartDecors(withDrawerRole, carcass, partDecorByMm);
+      const updated = updatePartDecors(withDrawerRole, carcass.thicknessMm, partDecorByMm);
       const glass = chosen.category === 'glass_mirror';
       if (design.doors !== 'none') updated.doors = glass ? 'glass' : 'hinged';
       if (glass) materials.frontProfile = 'slab';

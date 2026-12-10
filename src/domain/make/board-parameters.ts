@@ -5,7 +5,7 @@ import { plinthOf, supportsNailedBack } from '../wardrobe/carcass';
 import { fitting } from '../wardrobe/fittings';
 import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { BOARD_MM, validBoardMillimetres } from './board-stock';
-import { resolveBoardStock, resolveInheritedDrawerStock } from './board-stock-selection';
+import { resolveBoardStock, resolveInheritedDrawerStock, withPartStocks } from './board-stock-selection';
 import {
   carcassFallbackMm, carcassThicknessMm, drawerFallbackMm, hasCarcass, hasStockBackedRole, savedCarcassThicknessMm,
   savedDrawerThicknessMm, savedShelfThicknessMm, shelfFallbackMm,
@@ -70,7 +70,7 @@ export const CARCASS_THICKNESS = defineParameter({
   fallback: carcassFallbackMm,
   assign: (design, panelThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(panelThicknessMm)) return null;
-    const candidate = structuredClone(design);
+    let candidate = structuredClone(design);
     const now = constructionOf(design);
     const carcassStockBacked = !!context?.materials || hasStockBackedRole(design, 'carcass');
     const shelfStockBacked = hasStockBackedRole(design, 'shelf');
@@ -106,6 +106,13 @@ export const CARCASS_THICKNESS = defineParameter({
       addDrawerRole = drawerRes.value.addDrawerRole;
       if (materials.linkedDecors && materials.carcassDecorId !== materials.frontDecorId) materials.linkedDecors = false;
       candidate.materials = materials;
+      // Parts given their own thickness before the carcass was stock-backed save their stock now (B72).
+      const parts = withPartStocks(candidate, context.materials);
+      if (parts.ok === false) {
+        context.onReject?.(parts.reason, parts.message);
+        return null;
+      }
+      candidate = parts.value;
     } else if (preserveShelves && preservedShelfMm === undefined && candidate.materials?.shelfDecorId) {
       const materials = { ...candidate.materials };
       delete materials.shelfDecorId;
@@ -153,7 +160,7 @@ export const SHELF_THICKNESS = defineParameter({
     const now = constructionOf(design);
     const carcassMm = carcassThicknessMm(design);
     const shelfStockBacked = !!context?.materials || hasStockBackedRole(design, 'shelf');
-    const candidate = structuredClone(design);
+    let candidate = structuredClone(design);
     if (context?.materials) {
       const materials = { ...resolveMaterials(candidate) };
       const stock = resolveBoardStock(context.materials, materials.carcassDecorId, shelfThicknessMm, 'carcass');
@@ -164,6 +171,13 @@ export const SHELF_THICKNESS = defineParameter({
       if (stock.value.id === materials.carcassDecorId) delete materials.shelfDecorId;
       else materials.shelfDecorId = stock.value.id;
       candidate.materials = materials;
+      // Parts given their own thickness before the shelves were stock-backed save their stock now (B72).
+      const parts = withPartStocks(candidate, context.materials);
+      if (parts.ok === false) {
+        context.onReject?.(parts.reason, parts.message);
+        return null;
+      }
+      candidate = parts.value;
     }
     const nextStockBacked = shelfStockBacked ? withStockBackedRole(now.stockBacked, 'shelf') : now.stockBacked;
     const construction = constructionOf({

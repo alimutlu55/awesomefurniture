@@ -106,6 +106,13 @@ function overPartitions(x0: number, x1: number, lines: readonly number[], decor:
 const seamsOf = (boards: readonly Board[]) => boards.slice(0, -1).map((b, i) => (b.x1 + boards[i + 1]!.x0) / 2);
 const near = (lines: readonly number[], x: number) => lines.some(v => Math.abs(v - x) < .01);
 
+/** Designs saved before B72: a part whose thickness was set before its role was stock-backed has no saved stock, so it is
+ * picked as the design is read, the carcass family's first stock at that thickness among every known item (retired ones
+ * included, in catalog order). A stock a business adds or retires can move it; a part saved since keeps its `decorId`. */
+export function legacyPartStock(carcassDecorId: string, thicknessMm: number): string | undefined {
+  return stocksOf(knownDecors(), carcassDecorId, 'carcass').find(item => item.thicknessMm === thicknessMm)?.id;
+}
+
 /**
  * Every board of a piece as the 3D view builds it (frame-geometry.ts, fitting-renderer.ts, kitchen fronts): the top
  * boards over the sides, the sides standing under them, the base board between the sides from the back board's face
@@ -130,7 +137,7 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (!stockBackedCarcassOrShelf) return undefined;
     if (shelfDecor && findDecor(shelfDecor)?.thicknessMm === part.thicknessMm) return shelfDecor;
     if (findDecor(carcass)?.thicknessMm === part.thicknessMm) return carcass;
-    return stocksOf(knownDecors(), carcass, 'carcass').find(item => item.thicknessMm === part.thicknessMm)?.id;
+    return legacyPartStock(carcass, part.thicknessMm);
   };
   // Where a split top or base stops either side of a partition, that partition runs through it (overPartitions).
   const topSeams = new Map<number, number>();
