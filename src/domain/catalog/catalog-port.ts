@@ -9,6 +9,9 @@ import { platformCatalog } from './platform-catalog';
 export interface CatalogPort {
   offered<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItem<K>>[];
   offered(collection: string): readonly CollectionEntry<unknown>[];
+  /** Every known item, offered or not, with the business's names: for naming what is no longer offered. */
+  known<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItem<K>>[];
+  known(collection: string): readonly CollectionEntry<unknown>[];
 }
 
 export interface CatalogForPort {
@@ -20,6 +23,9 @@ export function catalogPort(catalog: CatalogForPort): CatalogPort {
   return Object.freeze({
     offered(collection: string) {
       return collections.get(collection).offered;
+    },
+    known(collection: string) {
+      return collections.get(collection).known;
     },
   }) as CatalogPort;
 }

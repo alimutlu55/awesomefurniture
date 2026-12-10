@@ -428,23 +428,25 @@ that follows a ceiling, is the code's own and not an item).
 - **One answer.** `furnitureOffer(port)` (`furniture/furniture-offer.ts`) gives the offered kinds, categories, rooms and
   shapes with their names, the tiles (an offered category that holds an offered kind's module or a preset of an offered
   kind), `tilesIn(room)`, `firstKind`, `offersKind`, `offersShape`, `offersPreset`, `categoryLabel` and `categoryPath`.
-  `editor-runtime.ts` builds it once from its `CatalogPort`; `src/app` builds it from `appCatalog()`.
+  `editor-runtime.ts` builds it once from its `CatalogPort` (`offered`, and `known` so a renamed category the business
+  does not offer keeps its name in a path); `src/app` builds it from `appCatalog()`.
 - **Only creating reads it.** The Add sheet (`add-menu-presenter.js`, `furniture-catalog.ts`): the wardrobe and shape
   cards and `#padd-shapes` only when wardrobes are offered, with the offered shapes; piece preset cards where their kind
-  is offered; kitchen cards where kitchens are. The toolbar's `new` opens the piece's own kind while it is offered,
+  is offered; kitchen cards where kitchens are. The Shape tool's chips are the offered shapes, plus the piece's own
+  shape where it is no longer offered (shown as on, under the registry's name). The toolbar's `new` opens the piece's own kind while it is offered,
   else Add furniture. Starter links (`starterDesignFromUrl(url, offer)`) refuse a kind, shape or preset's kind not
   offered, and the session opens as if there were no starter. Where the editor builds a scene itself (no scene given,
   or a design replaced by nothing) it starts with one new piece of `offer.firstKind` (`createEditorModel(scene, newId,
   firstKind)`: a wardrobe as today, or the base unit a kitchen starter link makes); an empty draft still opens an empty
   room, as on the platform. The welcome runs only where wardrobes are offered.
+- **What a profile must offer.** At least one kind of furniture, and with wardrobes the regular shape they all start
+  from (`offeredFurnitureCanStart`, `catalog-checks.ts`).
 - **Everything else works on known items.** `contextual-actions.js` toolbars, duplication, Reset, `furnitureModule` and
   the taxonomy lookups serve every known kind, so a saved design of a kind or shape no longer offered opens, edits,
   duplicates and saves. Known equals the registries while there are no own kinds, categories or shapes. The project and
   design-spec codecs keep `template` and `shape` as compiled enums for the same reason.
 - **Known limits.** The design spec and the agent API still build any kind and shape (B23 makes the spec read the offer);
-  the marketing pages' starter buttons are the platform's; the Shape tool on an existing wardrobe still lists every
-  shape; `categoryLabel` sees only offered categories, so a parent category the business does not offer is named with
-  the registry's label even when the profile renames it.
+  the marketing pages' starter buttons are the platform's.
 
 ## Own hinges and handles
 

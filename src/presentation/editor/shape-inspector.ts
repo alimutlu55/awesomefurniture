@@ -5,6 +5,8 @@ import {
     type ShapeTemplateId, type WardrobeShape,
 } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { shapeTemplates, templateArt } from './shape-art';
+import { defaultCatalogPort } from '../../domain/catalog/catalog-port';
+import { furnitureOffer, type FurnitureOffer } from '../../domain/furniture/furniture-offer';
 import { measureNumber, esc, unitSuffix } from './editor-format.js';
 import { createShapeHandleEditing, type ShapeHandlePorts } from './shape-handle-editing';
 import { editProfilePoint, profileAt } from '../../domain/wardrobe/shape/shape-handle-edit';
@@ -21,13 +23,22 @@ interface ShapeInspectorPorts {
     picking: ShapeHandlePorts['picking'];
     selectionState: { shapeEditing?: boolean; focusOn: boolean };
     callbacks: { refresh(): void; rebuild(): void; histUI(): void; frame?(): void; report?(message: string): void };
+    /** The shapes the business offers, under its names (B24). Absent: the platform's. */
+    offer?: Pick<FurnitureOffer, 'shapes' | 'offersShape'>;
 }
 /** Wardrobe-level skeleton editing: template choice, a precise panel list and
  * draggable break points on the model. Every change goes through scene commands,
  * which validate the geometry and refit fittings. */
-export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, callbacks }: ShapeInspectorPorts) {
+export function createShapeInspector({ dom, model, sceneCommands, picking, selectionState, callbacks, offer = furnitureOffer(defaultCatalogPort()) }: ShapeInspectorPorts) {
     const editing = createShapeHandleEditing({ model, sceneCommands, picking, callbacks });
     const state = () => model.activeCabinet().state;
+    /** The chips: the offered shapes under the business's names, and the piece's own shape where it is no longer offered
+     * (a saved sloped wardrobe keeps its chip, under the registry's name), in the registry's order. */
+    const shapeChoices = () => {
+        const active = state().shape?.template ?? 'regular';
+        return shapeTemplates().filter(t => offer.offersShape(t.id) || t.id === active)
+            .map(t => ({ ...t, name: offer.shapes.find(entry => entry.id === t.id)?.label ?? t.name }));
+    };
     /** Editable skeleton; a regular wardrobe becomes a custom one once edited. */
     const current = (): WardrobeShape => resolveShape(state());
     const cursor = createShapeSplitCursor({ current: () => ({ id: model.activeCabinet().id, w: state().w, d: state().d, shape: current() }),
@@ -72,9 +83,9 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
     function render() {
         const templates = dom.$('#shape-templates'), panels = dom.$('#shape-panels'), fold = dom.$<HTMLDetailsElement>('#shape-fold');
         const active = state().shape?.template ?? 'regular';
-        const current0 = shapeTemplates().find(t => t.id === active);
+        const current0 = shapeChoices().find(t => t.id === active);
         dom.$('#shape-caption').textContent = current0 ? current0.name + ': ' + current0.description : '';
-        templates.innerHTML = shapeTemplates().map(t => '<button type="button" class="shape-chip' + (t.id === active ? ' on' : '') + '" data-template="' + t.id + '" aria-pressed="' + (t.id === active) + '" title="' + esc(t.name + ' · ' + t.description) + '">' + templateArt(t.id, true) + '<span>' + esc(t.name) + '</span></button>').join('');
+        templates.innerHTML = shapeChoices().map(t => '<button type="button" class="shape-chip' + (t.id === active ? ' on' : '') + '" data-template="' + t.id + '" aria-pressed="' + (t.id === active) + '" title="' + esc(t.name + ' · ' + t.description) + '">' + templateArt(t.id, true) + '<span>' + esc(t.name) + '</span></button>').join('');
         fold.open = !!selectionState.shapeEditing;
         const shape = current(), pts = shape.top, rows: string[] = [], panelsList = shapePanels(shape);
         const point = (k: number, label: string, withX: boolean) => {
@@ -165,19 +176,19 @@ export function createShapeInspector({ dom, model, sceneCommands, picking, selec
         const caption = (text: string) => { dom.$('#shape-caption').textContent = text; };
         listen(dom.$('#shape-templates'), 'pointerover', e => {
             const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
-            const t = shapeTemplates().find(x => x.id === button?.dataset.template);
+            const t = shapeChoices().find(x => x.id === button?.dataset.template);
             if (t) caption(t.name + ': ' + t.description);
         });
         listen(dom.$('#shape-templates'), 'focusin', e => {
             const button = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-template]');
-            const t = shapeTemplates().find(x => x.id === button?.dataset.template);
+            const t = shapeChoices().find(x => x.id === button?.dataset.template);
             if (t) caption(t.name + ': ' + t.description);
         });
         // Leaving a chip only restores the caption. The chips themselves must not be redrawn
         // here: a touch tap ends with pointerleave before its click, and a redrawn chip would
         // swallow that click.
         const restoreCaption = () => {
-            const active = state().shape?.template ?? 'regular', t = shapeTemplates().find(x => x.id === active);
+            const active = state().shape?.template ?? 'regular', t = shapeChoices().find(x => x.id === active);
             caption(t ? t.name + ': ' + t.description : '');
         };
         listen(dom.$('#shape-templates'), 'pointerleave', restoreCaption);

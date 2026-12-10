@@ -28,7 +28,7 @@ export interface FurnitureOffer {
   offersPreset(id: string): boolean;
   /** The tiles shown under a room filter: every tile for `all`, else those filed in that room. */
   tilesIn(room: string): readonly CollectionEntry<FurnitureCategory>[];
-  /** The label a category is shown with: the business's name, else the registry's. */
+  /** The label a category is shown with, offered or not: the business's name, else the registry's. */
   categoryLabel(id: string): string;
   /** Where a category sits, root first, each named through `categoryLabel`. */
   categoryPath(id: string): readonly string[];
@@ -39,7 +39,7 @@ const presetKind = (id: string): FurnitureKind | undefined => {
   return preset ? furnitureKind(createPresetDesign(preset.id)) : undefined;
 };
 
-export function furnitureOffer(port: Pick<CatalogPort, 'offered'>): FurnitureOffer {
+export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): FurnitureOffer {
   const kinds = port.offered('furniture-kinds'), categories = port.offered('furniture-categories');
   const rooms = port.offered('rooms'), shapes = port.offered('wardrobe-shapes');
   const kindIds = new Set<string>(kinds.map(entry => entry.id)), shapeIds = new Set(shapes.map(entry => entry.id));
@@ -50,7 +50,8 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered'>): FurnitureOff
     ...PIECE_PRESETS.filter(preset => offersPreset(preset.id)).map(preset => preset.category),
   ]);
   const tiles = Object.freeze(categories.filter(entry => held.has(entry.id)));
-  const labels = new Map(categories.map(entry => [entry.id, entry.label] as const));
+  // Known, not offered: a parent the business does not offer still carries its name.
+  const labels = new Map(port.known('furniture-categories').map(entry => [entry.id, entry.label] as const));
   const categoryLabel = (id: string) => labels.get(id) ?? furnitureCategory(id)?.label ?? id;
   return Object.freeze({
     kinds, categories, rooms, shapes, tiles,

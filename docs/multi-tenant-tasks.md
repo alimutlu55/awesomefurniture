@@ -2223,8 +2223,11 @@ customer milestone, 2026-12-10); placing own presets in categories moved to B23)
 - `furnitureOffer(port)` (`furniture/furniture-offer.ts`) adds, beyond the handoff's interface, `tiles`, `tilesIn(room)`,
   `firstKind`, `offersPreset(id)` and `categoryPath(id)` (each ancestor named through `categoryLabel`;
   `categoryAncestors` in `furniture-taxonomy.ts` gives the ids), so `furniture-catalog.ts` imports no registry list.
+  It reads `CatalogPort.offered` and the new `CatalogPort.known`, so a category the business renames but does not offer
+  (a parent) still carries its name.
 - Readers: the Add sheet, the toolbar's `new`, `starterDesignFromUrl(url, offer)` from `app/editor.ts` and
-  `app/design-workspace.ts`, `createEditorModel(scene, newId, firstKind)` (a kitchen first piece is
+  `app/design-workspace.ts`, the Shape tool's chips (`shape-inspector.ts`: the offered shapes under their names, and the
+  piece's own shape where it is no longer offered), `createEditorModel(scene, newId, firstKind)` (a kitchen first piece is
   `kitchenStartingScene()`, which `buildStarterDesign` uses too), and the welcome (`features.on('welcome')` and
   wardrobes offered, in `editor-runtime.ts`). To make room in `editor-runtime.ts` (400 lines) the reporting undo
   history moved to `presentation/editor/reporting-history.ts`; `emptyCabinet` moved to `editor-state.ts` so the editor
@@ -2234,6 +2237,10 @@ customer milestone, 2026-12-10); placing own presets in categories moved to B23)
   own kinds or categories, so they stay as they are. The plan line about `activeCatalog()` lookups predates B19, which
   made lookups read `installed-items.ts`.
 - `joinery` names its categories and rooms in French; `minimal` offers the regular shape alone.
+- `offeredFurnitureCanStart` in `CATALOG_CHECKS` refuses a profile that offers no kind of furniture
+  (`collections.furniture-kinds.allow`), or a shaped kind (wardrobes) without the shape its new piece starts from,
+  regular (`collections.wardrobe-shapes`): the plain Wardrobe card, the first piece and the welcome all start regular
+  (decided by the orchestrator, 2026-12-10).
 - The handoff assumed an empty session starts with a wardrobe. In the app it starts with no piece, on the platform and
   under every business: the workspace always passes a scene (`projectToScene` gives `startingScene()`, an empty room,
   for an empty draft). `createEditorModel`'s default scene, now of `firstKind`, serves only the runtime's fallbacks
@@ -2242,9 +2249,7 @@ customer milestone, 2026-12-10); placing own presets in categories moved to B23)
 
 **Known limits.** The design spec and the agent API still build any kind and shape (for B23, which touches the spec:
 under `minimal`, a spec with `shape: 'attic'` builds an attic wardrobe); the marketing pages' starter buttons are the
-platform's. The Shape tool on an existing wardrobe still lists every shape. The offer reads only offered items through
-`CatalogPort`, so a parent category the business does not offer is named with the registry's label even when the
-profile renames it.
+platform's.
 
 **Verify.** `furniture-taxonomy.test.ts`, `furniture-offer.test.ts`, `collections.test.ts`, `scripts/check-add-item-flow.cjs`.
 

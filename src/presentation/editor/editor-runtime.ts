@@ -206,7 +206,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             callbacks: { rebuild: () => rendering.build(), finished: () => { inspector.update(true); inspector.histUI(); },
                 added: count => { framing.frame(); track('kitchen_array_committed', { copies_added: count }); }, toast: message => shell.toast(message), tick: count => arrayFeedback.tick(count) } });
         lifetime.cleanup(() => kitchenArray.dispose());
-        const shapeInspector = createShapeInspector({ dom, model, sceneCommands, picking, selectionState, callbacks: {
+        const shapeInspector = createShapeInspector({ dom, model, sceneCommands, picking, selectionState, offer, callbacks: {
             refresh: () => inspector.update(true), rebuild: () => rendering.build(), histUI: () => inspector.histUI(),
             frame: () => camera.frameMobileInspector(true), report: message => shell.toast(message) } });
         const sizeDrawing = createWardrobeSizeEditor({ dom, model, sceneCommands, history,

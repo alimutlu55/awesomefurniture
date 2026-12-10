@@ -13,6 +13,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createAddMenuPresenter } from '../../src/presentation/editor/add-menu-presenter.js';
+import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
 import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { buildStarterDesign, kitchenStartingScene } from '../../src/application/projects/build-starter-design';
@@ -112,7 +113,7 @@ test('every tile a fixture offers holds at least one card of an offered kind', (
   }
 });
 
-test('a business\'s names: tiles, rooms, shapes and the path use them; unoffered parents keep the registry\'s', () => {
+test('a business\'s names: tiles, rooms, shapes and the path use them, a parent it does not offer included', () => {
   const offer = offerOf({ collections: {
     'furniture-categories': { allow: ['wardrobe', 'kitchen'], labels: { wardrobe: 'Armoires', furniture: 'Mobilier' } },
     rooms: { labels: { bedroom: 'Chambre' } },
@@ -120,8 +121,10 @@ test('a business\'s names: tiles, rooms, shapes and the path use them; unoffered
   } });
   assert.deepEqual(labels(offer.tiles), ['Armoires', 'Kitchen cabinets']);
   assert.equal(offer.categoryLabel('wardrobe'), 'Armoires');
-  assert.deepEqual(offer.categoryPath('wardrobe'), ['Furniture', 'Cabinets and storage'],
-    'a parent the business does not offer still names the path; the port carries offered items only');
+  assert.ok(!offer.categories.some(c => c.id === 'furniture'), 'the root is not offered');
+  assert.deepEqual(offer.categoryPath('wardrobe'), ['Mobilier', 'Cabinets and storage'],
+    'a parent the business does not offer still names the path, under the business\'s name');
+  assert.equal(offer.categoryLabel('furniture'), 'Mobilier');
   assert.equal(labels(offer.rooms)[0], 'Chambre');
   assert.deepEqual(labels(offer.shapes), ['Regular', 'Mansardé']);
   assert.ok(offer.offersShape('sloped') && !offer.offersShape('attic'));
@@ -239,4 +242,30 @@ test('saved designs open whatever the business offers: a wardrobe under kitchen-
     assert.equal(model.scene.wardrobes.length, 2);
     assert.equal(model.scene.wardrobes[1]!.state.shape?.template, 'sloped');
   }
+});
+
+// ----- The Shape tool offers the business's shapes, and a piece's own (shape-inspector.ts). ----------------------------
+
+test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps its own chip', () => {
+  const chipsOf = (offer: ReturnType<typeof furnitureOffer> | undefined, template?: 'sloped') => {
+    const model = createEditorModel();
+    const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
+    const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
+    const inspector = createShapeInspector({ dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene), picking: {} as never,
+      selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, ...(offer ? { offer } : {}) });
+    if (template) inspector.chooseTemplate(template);
+    inspector.render();
+    const html = $('#shape-templates').innerHTML;
+    return { ids: [...html.matchAll(/data-template="([^"]*)"/g)].map(m => m[1]), on: [...html.matchAll(/shape-chip on" data-template="([^"]*)"/g)].map(m => m[1]),
+      names: [...html.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]) };
+  };
+  const minimal = fixture('minimal');
+  assert.deepEqual(chipsOf(minimal).ids, ['regular']);
+  const sloped = chipsOf(minimal, 'sloped');
+  assert.deepEqual(sloped.ids, ['regular', 'sloped']);
+  assert.deepEqual(sloped.on, ['sloped'], 'its own shape is shown as on');
+  assert.deepEqual(sloped.names, ['Regular', 'Sloped'], 'under the registry\'s name');
+  assert.deepEqual(chipsOf(undefined).ids, SHAPE_TEMPLATES.map(t => t.id), 'the platform: every shape');
+  const named = chipsOf(offerOf({ collections: { 'wardrobe-shapes': { labels: { sloped: 'Mansardé' } } } }));
+  assert.ok(named.names.includes('Mansardé') && !named.names.includes('Sloped'), 'the business\'s names');
 });
