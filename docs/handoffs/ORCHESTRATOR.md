@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -317,5 +317,16 @@ the owner in one line.
   36 new parameters, 155 in all); one creation path (`createPresetDesign`, stamped as itself; reset too); the TV unit's
   platform starts at 50 cm; the size words leave the preset descriptions. B23 inherits own presets' kinds, offered
   presets and the Sketch catalogue's storage sizes.
-- **Next, in the Overview order:** B53, then B16, then B17.
+- **B53 merged** (2026-12-10, `1b0d8f6`): each `PIECE_PRESETS` entry is a size kind (`chestPiece`, `sideboardPiece`,
+  `tvUnitPiece`, `shoeCabinetPiece`; `SizeKind.preset`), so B15 and B51 generate six limits and three starting sizes for
+  each (36 parameters, 155 in all), set under `defaults.wardrobe`. Platform: the wardrobe's, height from
+  `min(60, preset h)` (a TV unit may go back down to 50); `lowestHeightOf` is read by `WARDROBE_MODULE.sizes` and the
+  limits' fallback. One creation path: `createPresetDesign(id)` (`wardrobe/default-design.ts`), stamped once by
+  `createEditorState(preset)` / the scene commands' `initialDesign(preset)`; the creators pass only `presetChoice(id)`;
+  Reset stamps the piece as itself; `applyPiecePreset` is now `namePiece` (naming only). A new storage piece's starting
+  sizes go to the stamp as its own values (`storagePieceStart`, `storageStartingValues`), as a kitchen preset's do, so a
+  business's plinth does not raise it. `WARDROBE_MODULE.newDesigns()` holds one design per preset, so the catalog and
+  profile checks cover them. Public designs are deep-equal to before. Joinery: chest 100 wide (max 120), TV unit 55
+  high. B23 inherits offered presets, own presets' kinds, the Add cards' sizes and the Sketch catalogue's storage sizes.
+- **Next, in the Overview order:** B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
