@@ -69,6 +69,19 @@ test('kitchen-studio · an own unit is offered only when its base unit and that 
   assert.ok(!offerWith({ 'kitchen-units': { allow: ['base', 'upper', 'tall'], own, retired: [OWN_ID] } }).offersKitchenPreset(OWN_ID), 'retired');
 });
 
+test('kitchen-studio · an own unit type outside the business\'s limits for its base unit is refused', () => {
+  const withWidth = (widthCm: number) => resolveCatalog({ ...profile, collections: { ...profile.collections,
+    'kitchen-units': { ...profile.collections!['kitchen-units'], own: [{ id: 'b45', name: 'Base 45', code: 'B45', basedOn: 'base', widthCm }] } } },
+  { business: 'kitchen-studio' });
+  const refused = withWidth(95);
+  assert.ok(!refused.ok);
+  assert.deepEqual(refused.problems.map(p => `${p.path}: ${p.message}`), [
+    'collections.kitchen-units: offers Base 45 at 95 cm wide, outside Base cabinet widths 30–90 cm (parameters.baseUnitMaxWidth): leave it out or widen the limit',
+  ]);
+  assert.ok(withWidth(45).ok, 'inside 30–90 cm');
+  assert.ok(withWidth(60).ok, 'the base unit\'s own start is checked once, by startingSizesFitSizeLimits');
+});
+
 test('kitchen-studio · adding Base 45 makes a base unit 45 cm wide with unitType set, named by its code', () => {
   const { added, state } = addB45();
   assert.equal(state.product, 'kitchen');

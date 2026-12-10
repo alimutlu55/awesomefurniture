@@ -7,6 +7,7 @@ import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
 import { createKitchenDesign, STARTING_KITCHEN_PRESET, type KitchenPreset } from '../kitchen/kitchen-design';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { kitchenUnit } from '../kitchen/kitchen-units';
+import type { KitchenUnitType } from '../kitchen/kitchen-unit-types';
 import type { ProfileRegistries } from './profile-sections';
 import type { ResolvedCollections } from './collections-section';
 import type { ResolvedParameter, ResolvedParameters } from './parameters-section';
@@ -137,6 +138,33 @@ export const offeredStoragePresetsFitSizeLimits: CatalogCheck = ({ parameters, c
   });
 };
 
+/** Every offered own kitchen unit type (B73) lies inside its base unit's size kind's business limits, at its own size.
+ * Reported only on an axis it sets to other than its base unit's starting size: that start is reported once, by
+ * `startingSizesFitSizeLimits`. Otherwise the stamp would skip the limit a new one does not fit. */
+export const offeredUnitTypesFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries) => {
+  if (!parameters || !collections || !registries.collections.some(collection => collection.key === 'kitchen-units')) return [];
+  const known = knownParameters(parameters, registries);
+  const offered = collections.get('kitchen-units').offered.map(entry => entry.item as KitchenUnitType).filter(type => type.id !== type.unit);
+  return offered.flatMap(type => {
+    const kind = SIZE_KINDS.find(kind => kind.unit === type.unit), start = kind && newPieceOf(kind, registries);
+    if (!kind || !start) return [];
+    return SIZE_AXES.flatMap(axis => {
+      const cm = type.ownSize?.[axis];
+      if (cm === undefined) return [];
+      const kindStart = known.get(startingSizeKeyOf(kind.key, axis)).defaultFor(start.furniture) ?? Math.round(start.piece[axis] * 10);
+      const mm = Math.round(cm * 10);
+      if (mm === kindStart) return [];
+      const { outside, range } = limitsOf(known, kind, axis, start.furniture), key = outside(mm);
+      if (!key) return [];
+      const [word, plural] = AXIS_WORDS[axis];
+      return [{
+        path: 'collections.kitchen-units',
+        message: `offers ${type.name} at ${cm} cm ${word}, outside ${kind.name} ${plural} ${range} cm (parameters.${key}): leave it out or widen the limit`,
+      }];
+    });
+  });
+};
+
 /** Every offered own storage preset (B63) is filed under a category the business offers: the Add sheet shows a piece only
  * under its category's tile, so one filed elsewhere could never be added. */
 export const ownStoragePresetsAreFiled: CatalogCheck = ({ collections }, registries) => {
@@ -210,4 +238,7 @@ export const listedStocksAreOffered: CatalogCheck = ({ parameters, collections }
   });
 };
 
-export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, ownStoragePresetsAreFiled, offeredFurnitureCanStart, listedStocksAreOffered];
+export const CATALOG_CHECKS: readonly CatalogCheck[] = [
+  startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, offeredUnitTypesFitSizeLimits,
+  ownStoragePresetsAreFiled, offeredFurnitureCanStart, listedStocksAreOffered,
+];

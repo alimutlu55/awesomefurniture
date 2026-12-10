@@ -647,9 +647,9 @@ B73. A business adds kitchen unit types of its own to `kitchen-units` (`KITCHEN_
   keys, not `presetSizeKeyOf`, which only a registered preset has) and is named by `unitTypeOf` ("B45 Base 45 1").
 - **`kitchenUnit()`** reads platform units only: no key is the first unit, and a key nothing defines throws
   (`Unknown kitchen unit: <key>`) rather than becoming a base unit.
-- **Known limits.** No catalog check holds an own type's size to the business's limits for its base unit (as
-  `offeredStoragePresetsFitSizeLimits` does for own storage presets): the stamp skips a starting size outside them, so a
-  new unit of that type does not start at its own size on that axis.
+- **Catalog check.** `offeredUnitTypesFitSizeLimits` holds every offered own type's own size inside its base unit's
+  business limits (at `collections.kitchen-units`), on each axis it sets to other than the base unit's starting size, as
+  `offeredStoragePresetsFitSizeLimits` does for own storage presets.
 
 ## Own hinges and handles
 
