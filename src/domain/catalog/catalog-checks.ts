@@ -3,7 +3,7 @@ import { furnitureModule } from '../furniture/furniture';
 import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind } from '../furniture/size-kinds';
 import { sizeLimitKeys } from '../furniture/size-limit-parameters';
 import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
-import { createKitchenDesign, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
+import { createKitchenDesign, type KitchenPreset } from '../kitchen/kitchen-design';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import type { ProfileRegistries } from './profile-sections';
 import type { ResolvedCollections } from './collections-section';
@@ -24,7 +24,6 @@ export interface CatalogSections {
 export type CatalogCheck = (catalog: CatalogSections, registries: Required<ProfileRegistries>) => FieldProblem[];
 
 const AXIS_WORDS = { w: ['wide', 'widths'], h: ['high', 'heights'], d: ['deep', 'depths'] } as const satisfies Record<SizeAxis, readonly [string, string]>;
-type KitchenPreset = typeof KITCHEN_PRESETS[number];
 
 /** The resolved parameters a registry knows; one it does not know (a test's own registry) has no business default. */
 function knownParameters(parameters: ResolvedParameters, registries: Required<ProfileRegistries>): ResolvedParameters {
