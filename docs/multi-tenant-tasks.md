@@ -376,7 +376,9 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
 - **B37** with any task: a Supabase migration and `database.types.ts`, no editor code.
 - **B65** with B64: B65 is one merge of `main` and nothing else (rule 9); B64's test and Vite config are not on `main`.
 - **B64** with B67.
-- **B67** with B68, and with B71: the spec and front problems, against the per-door pickers and against stock SKUs.
+- **B67** with B71: the spec and front problems, against the retirement check. Not with B68: B68's commands take the
+  items through `DesignCommandOptions`, which `build-from-spec.ts` fills from B67's `SpecOffer.known` (decided by the
+  orchestrator, 2026-12-10).
 - **B68** with B63; **B63** with B71; **B69** with B71.
 - **B47** with B26; **B33** with B28; **B32** with B66.
 - **Alone:** B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
