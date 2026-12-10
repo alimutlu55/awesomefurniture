@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -371,5 +371,18 @@ the owner in one line.
   ratchet 62. Fixed B11's raised-plinth overflow (7.2 / 17.2 cm on 15 / 25 cm plinths, now 0) and 25–30 mm shelves
   failing the live check (also on the base). Public output byte-identical. Not covered: a part's own shelf thickness;
   stock-backed shelf thickness untested. The interior (rail drop, depth rules, fitting heights) is B55, Conditional.
-- **Next, in the Order of work:** B56, then B24, B23, B47, B33, B20, B48, B26, B28, B32, B37, B38.
+- **B56 merged** (2026-12-10, `f032454`): every parameter is admin-ready. Groups are a registry
+  (`construction/parameter-groups.ts`: `defineParameterGroup`, `PARAMETER_GROUPS` sorted by `order`, `ParameterGroupKey`,
+  `parameterGroup(key)`): carcass 3, backs 4, base 2, fronts 6, interior 5, kitchenUnits 10, worktop 2, stockSheet 4,
+  fittingHeights 40, startingSizes 35, sizeLimits 48 (159); `'boards'`/`'kitchen'` are gone; generators set theirs once.
+  Labels are unique (`shelfThickness` is "Shelf and divider thickness"; `parameter-labels.test.ts`). `help` is required
+  (one sentence; generators use article-free templates with `nameInSentence`). A parameter names its board-stock role
+  (`stock`, exactly one per role); `measure` is `'stock'` for a role saved in whole mm, else `'length'`, or set
+  explicitly (`endPanelDefaultThickness` is `'stock'` with no role: not yet checked against stocks). `numberField`
+  carries `measure`; the kitchen Size panel is `p.field && p.measure === 'length'`. `ResolvedParameters.list` (registry
+  order) is what the stamp applies, so a test registry's own parameter is stamped with no other code.
+  `presentation/editor/parameter-display.ts` (`parameterDisplay`, `toShown`, `fromShown`) is for B42's forms; the
+  editor's fields still use `length-inputs.ts`. Not verified: the D13 Vite routing test fails in cloud sandboxes on the
+  base too (network).
+- **Next, in the Order of work:** B24, then B23, B47, B33, B20, B48, B26, B28, B32, B37, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

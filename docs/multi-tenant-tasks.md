@@ -296,7 +296,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B16 | Stock sheet | 2 | B06 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B17 | Auto design reads the piece's carcass: board thickness and base | 2 | B09, B11 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B55 | Auto design reads the piece's interior | 2 | B17, B12, B14, B50 | M | Conditional (after the call) |
-| B56 | Registry finish-off: parameter groups, unique labels, values in the studio's unit | 2 | B16 | M | In progress (worker `session_01AfDXVjHyLF12yu6sSeujFk`) |
+| B56 | Registry finish-off: parameter groups, unique labels, values in the studio's unit | 2 | B16 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
