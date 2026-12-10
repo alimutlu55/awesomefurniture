@@ -17,12 +17,14 @@ insert into public.businesses (id) values ('furnidraw');
 alter table public.businesses enable row level security;
 revoke all on public.businesses from anon, authenticated;
 
--- 2. Every design belongs to a business. Existing rows take `furnidraw`. Indexes lead with the business.
+-- 2. Every design belongs to a business. Existing rows take `furnidraw`. The owner's list leads with the owner, so
+-- today's owner-only list keeps its index and B38's owner-and-business list uses it fully; the shared read by id
+-- leads with the business.
 alter table public.design_sessions
   add column business_id text not null default 'furnidraw' references public.businesses(id);
 drop index public.design_sessions_owner_updated;
 drop index public.design_sessions_public_updated;
-create index design_sessions_owner_updated on public.design_sessions(business_id, owner_id, updated_at desc, id);
+create index design_sessions_owner_updated on public.design_sessions(owner_id, business_id, updated_at desc, id);
 create index design_sessions_public_updated on public.design_sessions(business_id, id)
   where visibility = 'public' and deleted_at is null;
 -- A client may name the business on insert (B38 sends it); the update grants stay as they were, so never after.
