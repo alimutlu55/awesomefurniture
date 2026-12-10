@@ -226,13 +226,11 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         cameraPort.connect(createCameraController({ dom, inspector, picking, cameraState, interactionState, renderState, geometry, cabinetGeometry, resources, model, viewport }));
         renderingPort.connect(createCabinetRenderer({ dom, camera, interactions, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, resources, model, commands, settings, lifetime, shapeInspector, ...(room ? { studioEditor: room.editor } : {}), kitchenArray }));
         interactionsPort.connect(createEditorGestures({ dom, camera, rendering, inspector, shell, picking, cameraState, interactionState, renderState, selectionState, shellState, geometry, cabinetGeometry, resources, model, commands, sceneCommands, history, ...(room ? { room: room.room } : {}) }));
-        // A thickness the business does not allow is said by the command (B69); the field's own words stand only otherwise.
-        let limitSaid: string | undefined;
-        const makeCommands = createMakeCommands(() => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits,
-            report: message => { limitSaid = message; shell.toast(message); } });
-        const shelfStock = bindWardrobePanelThickness({ dom, model, lifetime,
-            apply: (id, target, mm) => { limitSaid = undefined; return makeCommands.setPanelThickness(id, target, mm); },
-            changed: () => inspector.update(true), report: message => { if (limitSaid === undefined) shell.toast(message); limitSaid = undefined; } });
+        const makeCommands = createMakeCommands(() => model.scene, { checkpoint: historyActions.checkpoint, limits: catalog.limits, report: message => shell.toast(message) });
+        // The field asks the business's limit before the command (B76), so a refused thickness is said once, by the field.
+        const shelfStock = bindWardrobePanelThickness({ dom, model, lifetime, limits: catalog.limits,
+            apply: (id, target, mm) => makeCommands.setPanelThickness(id, target, mm),
+            changed: () => inspector.update(true), report: message => shell.toast(message) });
         inspectorPort.connect(createInspectorPresenter({ dom, elements, camera, rendering, interactions, planner, shell, cameraState, interactionState,
             renderState, selectionState, shellState, geometry, resources, model, commands, sceneCommands, history,
             shapeInspector: { render() { shapeInspector.render(); sizeDrawing.render(); shelfStock.render(); } },
