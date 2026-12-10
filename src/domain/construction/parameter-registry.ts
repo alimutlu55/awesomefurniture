@@ -20,8 +20,9 @@ export type {
 export function defineParameter<const Key extends string>(definition: ParameterDefinition<Key>): Parameter<Key> {
   const { min, max, step } = definition.platform;
   if (!(min < max) || !(step > 0)) throw new Error(`Parameter ${definition.key}: its platform range must run from a lower to a higher value`);
-  if (definition.levels.includes('business') && !definition.assign) {
-    throw new Error(`Parameter ${definition.key}: the business level requires assign`);
+  if (definition.readAtCreation) checkReadAtCreation(definition);
+  else if (definition.levels.includes('business') && !definition.assign) {
+    throw new Error(`Parameter ${definition.key}: the business level requires assign or readAtCreation`);
   }
   const { assign, boards } = definition;
   const checkedAssign = assign && boards?.length ? (design: ParameterDesign, value: number, context?: ParameterAssignContext) => {
@@ -33,6 +34,14 @@ export function defineParameter<const Key extends string>(definition: ParameterD
     return assign(design, value, context);
   } : assign;
   return Object.freeze({ ...definition, ...(checkedAssign ? { assign: checkedAssign } : {}), field: definition.field ?? true, belowMin: definition.belowMin ?? 'reject' });
+}
+
+/** A value read at creation is a business's only: no other level, nothing to assign, no editor field. */
+function checkReadAtCreation(definition: ParameterDefinition) {
+  const { key, levels, assign, field } = definition;
+  if (levels.length !== 1 || levels[0] !== 'business') throw new Error(`Parameter ${key}: a value read at creation has only the business level`);
+  if (assign) throw new Error(`Parameter ${key}: a value read at creation is never assigned`);
+  if (field !== false) throw new Error(`Parameter ${key}: a value read at creation has no editor field (field: false)`);
 }
 
 /** Lookups over a list of entries. `parameters.ts` binds the platform's list; a test binds its own. */

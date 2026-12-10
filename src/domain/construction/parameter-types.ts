@@ -32,6 +32,9 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly fallback: (design: ParameterDesign) => number;
   /** Apply the piece-level edit without mutating its input. Null means the piece cannot take it. */
   readonly assign?: (design: ParameterDesign, value: number, context?: ParameterAssignContext) => ParameterDesign | null;
+  /** A value a business sets and a piece's creator reads when it makes a new one (a preset's own size, where a wall
+   * unit hangs): never stamped, never saved, no editor field (B51). */
+  readonly readAtCreation?: true;
   /** Narrows the platform range for one piece (a grille no wider than the unit, the heights a unit is made in). */
   readonly range?: (design: ParameterDesign, platform: ParameterRange) => ParameterRange;
   /** The key of a parameter this one may not exceed (a lowest height under its highest): a business's defaults and range
