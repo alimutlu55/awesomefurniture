@@ -120,23 +120,30 @@ export const offeredStoragePresetsFitSizeLimits: CatalogCheck = ({ parameters, c
   const known = knownParameters(parameters, registries);
   const offered = collections.get('piece-presets').offered.map(entry => entry.item as PiecePreset).filter(preset => preset.basedOn);
   return offered.flatMap(preset => {
-    const kind = storageKindOf(basePresetOf(preset)), start = kind && newPieceOf(kind, registries);
-    if (!kind || !start) return [];
-    const size = presetStorageStartingSize(preset, known);
-    return SIZE_AXES.flatMap(axis => {
-      const kindStart = known.get(startingSizeKeyOf(kind.key, axis)).defaultFor(start.furniture) ?? Math.round(start.piece[axis] * 10);
-      const mm = Math.round(size[axis] * 10);
-      if (mm === kindStart) return [];
-      const { outside, range } = limitsOf(known, kind, axis, start.furniture), key = outside(mm);
-      if (!key) return [];
-      const [word, plural] = AXIS_WORDS[axis];
-      return [{
-        path: 'collections.piece-presets',
-        message: `offers ${preset.name} at ${size[axis]} cm ${word}, outside ${kind.name} ${plural} ${range} cm (parameters.${key}): leave it out or widen the limit`,
-      }];
-    });
+    const kind = storageKindOf(basePresetOf(preset));
+    return kind ? ownSizeProblems(preset.name, kind, presetStorageStartingSize(preset, known), 'collections.piece-presets', known, registries) : [];
   });
 };
+
+/** A business's own item (B63, B73) at its own `size` (cm, on the axes it sets) lies inside its `kind`'s business limits.
+ * Reported only on an axis where that differs from the kind's starting size: the kind's own start is reported once, by
+ * `startingSizesFitSizeLimits`. Otherwise the stamp would skip the limit a new one does not fit. */
+function ownSizeProblems(name: string, kind: SizeKind, size: Partial<Record<SizeAxis, number>>, path: string,
+  known: ResolvedParameters, registries: Required<ProfileRegistries>): FieldProblem[] {
+  const start = newPieceOf(kind, registries);
+  if (!start) return [];
+  return SIZE_AXES.flatMap(axis => {
+    const cm = size[axis];
+    if (cm === undefined) return [];
+    const kindStart = known.get(startingSizeKeyOf(kind.key, axis)).defaultFor(start.furniture) ?? Math.round(start.piece[axis] * 10);
+    const mm = Math.round(cm * 10);
+    if (mm === kindStart) return [];
+    const { outside, range } = limitsOf(known, kind, axis, start.furniture), key = outside(mm);
+    if (!key) return [];
+    const [word, plural] = AXIS_WORDS[axis];
+    return [{ path, message: `offers ${name} at ${cm} cm ${word}, outside ${kind.name} ${plural} ${range} cm (parameters.${key}): leave it out or widen the limit` }];
+  });
+}
 
 /** Every offered own kitchen unit type (B73) lies inside its base unit's size kind's business limits, at its own size.
  * Reported only on an axis it sets to other than its base unit's starting size: that start is reported once, by
@@ -146,22 +153,8 @@ export const offeredUnitTypesFitSizeLimits: CatalogCheck = ({ parameters, collec
   const known = knownParameters(parameters, registries);
   const offered = collections.get('kitchen-units').offered.map(entry => entry.item as KitchenUnitType).filter(type => type.id !== type.unit);
   return offered.flatMap(type => {
-    const kind = SIZE_KINDS.find(kind => kind.unit === type.unit), start = kind && newPieceOf(kind, registries);
-    if (!kind || !start) return [];
-    return SIZE_AXES.flatMap(axis => {
-      const cm = type.ownSize?.[axis];
-      if (cm === undefined) return [];
-      const kindStart = known.get(startingSizeKeyOf(kind.key, axis)).defaultFor(start.furniture) ?? Math.round(start.piece[axis] * 10);
-      const mm = Math.round(cm * 10);
-      if (mm === kindStart) return [];
-      const { outside, range } = limitsOf(known, kind, axis, start.furniture), key = outside(mm);
-      if (!key) return [];
-      const [word, plural] = AXIS_WORDS[axis];
-      return [{
-        path: 'collections.kitchen-units',
-        message: `offers ${type.name} at ${cm} cm ${word}, outside ${kind.name} ${plural} ${range} cm (parameters.${key}): leave it out or widen the limit`,
-      }];
-    });
+    const kind = SIZE_KINDS.find(kind => kind.unit === type.unit);
+    return kind ? ownSizeProblems(type.name, kind, type.ownSize ?? {}, 'collections.kitchen-units', known, registries) : [];
   });
 };
 
