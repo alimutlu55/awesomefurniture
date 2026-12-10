@@ -25,6 +25,7 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
+import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 export interface ShapeFrame { w: number; x: number; z: number }
 interface SceneCommandOptions {
     initialDesign?: () => EditorState;
@@ -32,8 +33,11 @@ interface SceneCommandOptions {
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
     track?: TrackEvent;
+    /** What the studio offers (materials for stock-backed fronts); the platform's when not given. */
+    catalog?: CatalogPort;
 }
-export function createSceneCommands(getScene: () => EditorScene, { initialDesign = createEditorState, checkpoint = () => { }, discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track }: SceneCommandOptions = {}) {
+export function createSceneCommands(getScene: () => EditorScene, { initialDesign = createEditorState, checkpoint = () => { }, discardCheckpoint = () => { }, report = () => { },
+    track = noopAnalytics.track, catalog = defaultCatalogPort() }: SceneCommandOptions = {}) {
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet();
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)
@@ -85,7 +89,7 @@ export function createSceneCommands(getScene: () => EditorScene, { initialDesign
     const late = { resize: (_width: number) => false };
     const fill = createFillCommands({ getScene, active, checkpoint, discardCheckpoint, report, resize: width => late.resize(width) });
     const commands = {
-        ...createKitchenConstructionCommands(getScene, checkpoint, report),
+        ...createKitchenConstructionCommands(getScene, checkpoint, report, catalog),
         /** A new default design, replacing every wardrobe and the entire room in one undo step. */
         resetScene() {
             checkpoint();

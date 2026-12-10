@@ -16,10 +16,11 @@ import { sharedEndPanels } from '../../domain/kitchen/shared-panels';
 import { kitchenUnit } from '../../domain/kitchen/kitchen-units';
 import { parameter, parameterRange } from '../../domain/construction/parameters';
 import type { KitchenConstructionKey } from '../../domain/kitchen/kitchen-parameters';
-import { activeCatalog } from '../../domain/catalog/active-catalog';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { hasStockBackedRole } from '../../domain/make/board-values';
 
-export function createKitchenConstructionCommands(getScene: () => EditorScene, checkpoint: () => void, report: (message: string) => void) {
+export function createKitchenConstructionCommands(getScene: () => EditorScene, checkpoint: () => void, report: (message: string) => void,
+  catalog: CatalogPort) {
   return {
     setKitchenConstruction(key: KitchenConstructionKey, value: number, recordHistory = true) {
       const notify = (message: string) => { if (recordHistory) report(message); };
@@ -45,7 +46,7 @@ export function createKitchenConstructionCommands(getScene: () => EditorScene, c
         // Stock-backed fronts keep their stock: the thickness picks the front material of the same board in it.
         let refused: string | undefined;
         const context = key === 'frontThickness' && hasStockBackedRole(next.state, 'front')
-          ? { materials: activeCatalog().collections.get('materials').offered.map(entry => entry.item), onReject: (_: unknown, message: string) => { refused = message; } }
+          ? { materials: catalog.offered('materials').map(entry => entry.item), onReject: (_: unknown, message: string) => { refused = message; } }
           : undefined;
         const updated = assign(next.state, requested, context);
         if (!updated) { if (refused) notify(refused); return false; }

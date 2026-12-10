@@ -7,6 +7,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
+import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { checkParameterChoice } from '../../src/domain/catalog/business-profile';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { parameter, parameterRange } from '../../src/domain/construction/parameters';
@@ -128,9 +129,27 @@ test('fronts · stock-backed kitchen fronts keep their stock when the kitchen fi
   const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
     state: { ...createEditorState(), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
   const messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m) });
+  const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), catalog: catalogPort(activeCatalog()) });
   assert.equal(commands.setKitchenConstruction('frontThickness', 1.9), true);
   assert.equal(model.scene.wardrobes[0]!.state.materials?.frontDecorId, 'b:joinery:oak-19', 'the 19 mm board of the same oak');
   assert.equal(commands.setKitchenConstruction('frontThickness', 2.0), false, 'no 20 mm oak');
   assert.match(messages.at(-1) ?? '', /not offered in 20 mm/);
+});
+
+test('fronts · the kitchen field reads the materials its catalog port offers, not the installed catalog', () => {
+  const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
+    state: { ...createEditorState(), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);
+  const state = () => model.scene.wardrobes[0]!.state;
+  const studio = createSceneCommands(() => model.scene, { catalog: catalogPort(activeCatalog()) });
+  assert.equal(studio.setKitchenConstruction('frontThickness', 1.9), true);
+  assert.equal(state().materials?.frontDecorId, 'b:joinery:oak-19');
+
+  const messages: string[] = [];
+  const platform = createSceneCommands(() => model.scene, { report: m => messages.push(m), catalog: defaultCatalogPort() });
+  assert.equal(platform.setKitchenConstruction('frontThickness', 2.2), false, 'the platform offers no 22 mm of this oak');
+  assert.match(messages.at(-1) ?? '', /oak-19 is not offered for fronts/);
+  assert.equal(state().materials?.frontDecorId, 'b:joinery:oak-19', 'unchanged');
+
+  assert.equal(studio.setKitchenConstruction('frontThickness', 2.2), true);
+  assert.equal(state().materials?.frontDecorId, OAK_22, 'the studio’s port offers oak-22');
 });

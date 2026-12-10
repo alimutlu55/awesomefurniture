@@ -1084,7 +1084,8 @@ takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry a
   carcass that are not a legacy whole-piece stock; it refuses the latter with `does-not-fit`. With offered materials it
   resolves the front material's stock (`resolveBoardStock`, zone `fronts`) and adds `'front'` to `stockBacked`
   (`withFrontStock`, `make/front-stock.ts`); without them it sets the thickness and drops the role when the front material
-  is no longer that thickness. `setKitchenConstruction` passes the offered materials when the role is set and reports a
+  is no longer that thickness. `setKitchenConstruction` passes the materials its `CatalogPort` offers when the role is set
+  (`SceneCommandOptions.catalog`, the editor's catalog; no `activeCatalog()` in the application layer) and reports a
   `missing-stock` refusal. Choosing a front finish on a piece with the role (`keepFrontStock`, both the linked and the
   unlinked path of `applyBoardMaterial`) moves the thickness within `frontThicknessRange`, refuses outside it with the
   limit, and drops the role for glass. The codec refuses a `'front'` role whose front material is not a `fronts` material
