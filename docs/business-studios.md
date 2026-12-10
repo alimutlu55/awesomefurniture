@@ -383,13 +383,15 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   (`construction/step-grid.ts`), is shared by the profile check, the saved format
   (`validMmField`) and the saved-file schema, so a fractional step saves; a whole step accepts what it did. Sheet sizes
   per material (a decor sold in 2800 × 2070 and 4100 × 2070) are a later extension of the materials collection (D4).
-- **Auto design reads the piece's carcass (B17).** Both planners plan on the piece's board thickness and interior floor
-  (plinth + base board), carried in the planner configuration as `carcass` (`planner/planner-carcass.ts`: `plannerCarcass`,
-  `carcassOf`, `interiorHeightOf`) and put there by `plannerConfig()`. A configuration without one (tests, partial
-  configurations) plans on the platform's 1.8 / 9.8 cm. The planners never read a design or the active catalog, so the
-  server Worker does not reach it through them. On a raised plinth or another board Auto design now fills each bay up
-  to its top board, no higher. `PANEL` and `PLINTH` are gone from `wardrobe/catalog.js`. The planner's interior (rail
-  drop, depth rules, long-hang minimum, fitting heights) is still the platform's until B55.
+- **Auto design reads the piece's carcass (B17).** Both planners plan on the piece's carcass and shelf board thicknesses
+  and interior floor (plinth + base board), carried in the planner configuration as `carcass`
+  (`planner/planner-carcass.ts`: `plannerCarcass`, `carcassOf`, `interiorHeightOf`) and put there by `plannerConfig()`.
+  A configuration without one (tests, partial configurations) plans on the platform's 1.8 cm boards and 9.8 cm floor.
+  Shelves and other horizontal boards are planned at the shelf thickness, as the editor makes them; sides, partitions,
+  base and top at the carcass board. The planners never read a design or the active catalog, so the server Worker does
+  not reach it through them. On a raised plinth or another board Auto design now fills each bay up to its top board, no
+  higher. `PANEL` and `PLINTH` are gone from `wardrobe/catalog.js`. The planner's interior (rail drop, depth rules,
+  long-hang minimum, fitting heights) is still the platform's until B55.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

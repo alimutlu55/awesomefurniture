@@ -1796,31 +1796,36 @@ more than one PR's worth, and the carcass half also fixes B11's raised-plinth ov
 **Verify.** `npm run check`.
 
 **As built.**
-- `planner/planner-carcass.ts` (cm): `PlannerCarcass { panel, floor }`, `plannerCarcass(design)` (through
-  `wardrobePanelThickness` and `interiorFloorOf`), `PLATFORM_CARCASS` (1.8, 9.8), `carcassOf(cfg)` and
+- `planner/planner-carcass.ts` (cm): `PlannerCarcass { panel, shelf, floor }`, `plannerCarcass(design)` (through
+  `wardrobePanelThickness`, `wardrobeShelfThickness` and `interiorFloorOf`), `PLATFORM_CARCASS` (1.8, 1.8, 9.8), `carcassOf(cfg)` and
   `interiorHeightOf(cfg)` (`h - floor - panel`: the planners assume a top board as thick as the carcass board; 218.4 at
   230 cm, today's `h - 11.6`). `PlannerConfig.carcass` is optional; `plannerConfig()` carries the piece's, so every Auto
   design call from the editor plans on it, and the planner service's cache key (the configuration's JSON) includes it.
   Neither planner reads a design or the catalog.
-- `wardrobe-planner.js`: `normalize` sets `c.panel` and `c.base` (the floor); every former `PANEL` / `BASE` reads them,
+- `wardrobe-planner.js`: `normalize` sets `c.panel`, `c.shelf` and `c.base` (the floor); every former `PANEL` / `BASE`
+  reads them (the seasonal compartment and a folded shelf's usable height subtract `c.shelf`, the bay widths `c.panel`),
   and the interior height is `interiorHeightOf(c)`. Its hash is refreshed in `editor-baseline.json`. The planner's own
   graph grows from 18 to 36 modules (`carcass.ts` and its readers), with no cycle.
-- Selection planner: `SELECTION_RULES` loses `panel`, `base` and `shelfSpan`; `selectionContext(cfg)` has them (mm). Its
+- Selection planner: `SELECTION_RULES` loses `panel`, `base` and `shelfSpan`; `selectionContext(cfg)` has them and
+  `shelf` (mm), with `shelfSpan = shelfSpanFor(shelf)`. Every horizontal board it places or measures (shelf splits, the
+  upper shelf board, fittings' boards, the board under a folded stack or a box compartment) is `shelf` thick, as the
+  editor makes it (`wardrobeDividerThickness`, the fitting renderer); sides, partitions, base and top are `panel`
+  (review round 1: 25 and 30 mm shelves on a 19 mm carcass failed the live check, as 25 mm on 18 mm did before B17). Its
   readers are more than the handoff listed: also `selection-spaces`, `selection-recovery`, `selection-search`,
   `selection-modules`, `storage-compartments`, `storage-envelope`, `storage-fitting-limits`, `upper-shelf` and
   `selection-planner`. `boardRect` takes the board's thickness, and `compositionOf` the configuration.
 - **Horizontal boards.** The editor saves a horizontal divider's ordinate as its underside + 0.9 cm whatever its
   thickness (`horizontalDividerOrdinate`); the selection planner wrote and read the board's centre. Equal at 18 mm; at
   19 mm every planned horizontal board sat 0.05 cm high and failed the live check. The planner now uses the same datum
-  (`horizontalBoardAt`), identical in millimetres on the platform. It plans horizontal boards at the carcass thickness;
-  the editor makes them at the shelf thickness (`wardrobeDividerThickness`), which follows the carcass board unless the
-  piece saves its own shelf thickness or shelf stock (not covered; the planner's interior is B55).
+  (`horizontalBoardAt`), identical in millimetres on the platform.
 - `PANEL` and `PLINTH` leave `catalog.js` (with `LEG_ENTRY`); ratchet zero, their task, baseline and fixed-constants
   entries are gone. Tests read `tests/fixtures/platform-carcass.ts`; `configurability.test.ts` exercises the ratchet on
   `RAIL_DROP`; `scripts/planner-review.mjs` reads `carcassOf` / `interiorHeightOf`.
 - Measured (`planner-carcass.test.ts`, 19 mm board): at 200 × 230 × 60 on a 15 cm and a 25 cm plinth, both bays of the
   first proposal end exactly under the top board (margin 0.00 cm); the same proposal on the base rose 7.2 and 17.2 cm
-  above it. Every width from 60 to 300 cm on a 12 cm plinth passes the live check and `verifyPiece`.
+  above it. Every width from 60 to 300 cm on a 12 cm plinth passes the live check and `verifyPiece`, with shelves that
+  follow the carcass and with 16, 25 and 30 mm shelves of their own. A part's own shelf thickness (`thicknessMm` on one
+  fitting or board) is not planned: Auto design places parts without one.
 
 ### B55 Auto design reads the piece's interior
 
