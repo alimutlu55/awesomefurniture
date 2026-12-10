@@ -314,11 +314,14 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
-| B63 | Own presets and own unit types | 3 | B23 | L | — |
+| B63 | Own storage presets | 3 | B23 | M | In progress (worker `session_01AfDXVjf3bvs74GSgixYJMp`) |
 | B67 | The spec and the agent API take a business's own items | 3 | B21, B23 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | — |
+| B68 | Per-door pickers and item-setting commands keep to the offer | 3 | B19, B21 | M | In progress (worker `session_01AfDXVjrDK12MJufRKUoBjE`) |
 | B71 | An own item's values are fixed under its id | 3 | B19, B21 | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B72 | Saved stocks for drawer bottoms and parts | 3 | B71 | M | — |
+| B73 | Own kitchen unit types | 3 | B63 | M | — |
+| B74 | Own presets carry a layout | 3 | B63 | M | — |
+| B75 | Own presets in Sketch | 3 | B63 | S | — |
 | B26 | Method registry kit | 4 Construction methods | B06 | M | — |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
@@ -363,7 +366,7 @@ through, pointing at the task that now holds it.
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B63 → B71 → B72 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
    B37 → B38. Then the pilot with the customer. (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -381,7 +384,7 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
   orchestrator, 2026-12-10).
 - **B68** with B63; **B63** with B71; **B69** with B71.
 - **B47** with B26; **B33** with B28; **B32** with B66.
-- **Alone:** B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
+- **Alone:** B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
   B48 (both add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
   B71 (the parameter forms every later parameter task uses).
 - Files nearly every task edits (`CLAUDE.md`, `docs/business-studios.md`, the business fixtures, `scripts/closed-lists.json`,
@@ -2599,32 +2602,86 @@ it fits or give their niche sizes.
 **Verify.** `fittings.test.ts`, `kitchen-fit.test.ts`, `appliance-drawings.test.ts`, `kitchen-registries.test.ts`, new
 `appliance-models.test.ts`.
 
-### B63 Own presets and own unit types
+### B63 Own storage presets
 
-**Size** L · **Depends on** B23 (split from B23, decided by the orchestrator, 2026-12-10)
+**Size** M · **Depends on** B23 (split from B23, decided by the orchestrator, 2026-12-10). Split again on 2026-12-10
+(decided by the orchestrator, from a trace of the code at `4c125ea2`): own kitchen unit types went to **B73**, a layout
+(fittings and fronts) on an own preset to **B74**, and own presets in Sketch to **B75**.
 
 **Do.**
-- **Own presets as data**: a furniture kind, sizes inside the parameter ranges, fittings by bay or section, fronts and
-  defaults, in the design-spec form (`src/application/spec/`). They are stamped (D3) and certified (B59).
-  An own storage preset needs a size kind (B53 generates the kinds from the platform's `PIECE_PRESETS`): the kind of the
-  platform preset it is based on, or one generated from it.
-- `piecePreset`, `PIECE_PRESET_IDS` (made lazy), and the kitchen unit and preset lookups resolve known items through
-  `installed-items.ts` (B19), so a saved design of an own preset or unit opens on the server too.
-- **Own presets in categories** (moved from B24 to B23, then here): an own preset names one of the offered categories
-  (B24), and the Add sheet shows it there.
-- Own unit types: a platform unit type with the business's name, code and default sizes and fittings. B23 left the
-  kitchen fittings' `units` lists as platform: an own unit is read through the platform unit it is based on.
-- The Add sheet's storage cards show the size a piece starts at under the business (B53; it needs the starting size
-  through the offer or `CatalogPort`).
-- A business's own presets can open in Sketch where their kind allows it (B23's `sketchCatalog(startOf)`).
+- **Own storage presets**: a platform preset (`basedOn`) with the business's id, name, description, category and
+  starting size; it keeps its base's holds, fittings, doors and look. Sized through its base's size kind (B53 generates
+  kinds only from the platform's `PIECE_PRESETS`); its own size wins over the business's starting size for that kind.
+- `piecePreset` reads known items through `installed-items.ts` (B19), so a saved design of an own preset opens after it
+  is retired; an id nothing knows no longer throws (`createPresetDesign`).
+- The offer lists offered presets, own ones included (`storagePresets`); the Add sheet draws them at the size they start
+  at; starter links take the offer.
 
 **Acceptance criteria.**
-- [ ] `joinery`'s own preset appears in Add furniture under its category, opens as designed and passes the live check.
-- [ ] `joinery`'s own unit type appears in the Cabinets panel with its name and sizes, and takes the fittings of the
-      unit it is based on.
-- [ ] A saved design of an own preset opens after the preset is no longer offered.
+- [ ] `joinery`'s own preset (Oak chest, based on the chest) appears under Chests in the Add sheet at its size, opens as
+      designed and passes the live check.
+- [ ] A saved design of an own preset opens after the preset is retired.
 
-**Verify.** `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`, `furniture-offer.test.ts`.
+**Verify.** `furniture-offer.test.ts`, the size-kind and starting-size tests, `golden.test.ts`, a joinery fixture test.
+
+**Handoff:** [docs/handoffs/B63-own-storage-presets.md](handoffs/B63-own-storage-presets.md).
+
+### B73 Own kitchen unit types
+
+**Size** M · **Depends on** B63 (split from B63, decided by the orchestrator, 2026-12-10)
+
+**Do.**
+- Own unit types: a platform unit type with the business's name, code and default sizes. B23 left the kitchen fittings'
+  `units` lists as platform: an own unit is read through the platform unit it is based on. Choose, before the handoff,
+  between saving the own id in `unit` (one `platformUnitOf(id)` mapping at every `.key` and literal unit check: about 10
+  places, `KitchenUnitKey` in 14 files) and keeping `unit` the platform key with an own `unitType` id read only where a
+  name or code is shown.
+- `kitchenUnit()` and the kitchen preset lookups read known items through `installed-items.ts`; `kitchenUnit()` no
+  longer falls back to `base` silently for an unknown key (`kitchen-units.ts:67–68`).
+- The Cabinets panel lists presets (`offer.kitchenPresets`): an own unit gets a card through a preset of it; an own
+  sized preset's size goes through the stamp's `own`, not a generated parameter (`presetSizeKeyOf` would make an
+  unregistered key).
+
+**Acceptance criteria.**
+- [ ] `kitchen-studio`'s own unit type appears in the Cabinets panel with its name and sizes, and takes the fittings of
+      the unit it is based on.
+- [ ] A saved design of an own unit opens after the unit is retired.
+
+**Verify.** `kitchen-registries.test.ts`, `fittings.test.ts`, the kitchen panel and size tests, golden.
+
+### B74 Own presets carry a layout
+
+**Size** M · **Depends on** B63 (split from B63, decided by the orchestrator, 2026-12-10)
+
+**Do.**
+- An own storage preset may carry a layout in the design-spec form: boards, fills and fronts as a `SketchNode`
+  (`sketch-schema.ts`, `sketchProblems`), doors, fronts and handle. This needs a nested-value field kind
+  (`FieldDescriptor` has none, `field-descriptors.ts:68`; the profile codec maps every field to a scalar or a string
+  array, `business-profile-codec.ts:25–33`), checked by `checkField` and the profile codec from one rule.
+- The layout is applied when the piece is created, outside `default-design.ts` (`sketch-design.ts` imports it: a cycle
+  otherwise), and stamped (D3). Retirement compares it as data (B71).
+
+**Acceptance criteria.**
+- [ ] `joinery`'s Oak chest with a layout of four drawers opens with them, passes the live check, and a layout that does
+      not fit is refused by path.
+
+**Verify.** The sketch rule tests, the profile codec tests, a joinery fixture test, golden.
+
+### B75 Own presets in Sketch
+
+**Size** S · **Depends on** B63 (split from B63, decided by the orchestrator, 2026-12-10)
+
+**Do.**
+- First fix: a Sketch storage template makes a plain wardrobe, not a storage piece (`sketch-wiring.ts:61` adds by size
+  only; `sketch-commands.ts:30`). It must make the preset's piece.
+- A business's own presets open in Sketch where their kind allows it (B23's `sketchCatalog(startOf)`), at the size they
+  start at.
+
+**Acceptance criteria.**
+- [ ] On the platform, the chest template in Sketch makes a chest of drawers (`piecePreset: 'chest'`).
+- [ ] Under joinery, the Oak chest is a Sketch template and makes an Oak chest at 100 cm.
+
+**Verify.** `sketch-*.test.ts`, the Sketch Playwright script.
 
 ### B67 The spec and the agent API take a business's own items
 
