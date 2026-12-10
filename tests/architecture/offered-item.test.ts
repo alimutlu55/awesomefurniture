@@ -35,8 +35,8 @@ test('minimal: slab is refused by its label, shaker is taken', () => {
   }
 });
 
-test('an id no catalog knows is named by itself; an object that cannot name it uses the id', () => {
+test('an id no catalog knows is named by itself, as is one the items do not know', () => {
   assert.deepEqual(offeredItem(catalogPort(minimal), 'front-styles', 'nope'), { ok: false, message: 'nope is not offered here.' });
-  const offeredOnly = { offered: catalogPort(minimal).offered } as never;
-  assert.deepEqual(offeredItem(offeredOnly, 'front-styles', 'slab'), { ok: false, message: 'slab is not offered here.' });
+  const knowsNothing = { offered: catalogPort(minimal).offered, known: () => [] };
+  assert.deepEqual(offeredItem(knowsNothing, 'front-styles', 'slab'), { ok: false, message: 'slab is not offered here.' });
 });

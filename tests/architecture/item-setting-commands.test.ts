@@ -31,6 +31,16 @@ const minimal = (() => {
   profile.collections['accessory-finishes'] = { allow: ['anodized_champagne', 'brushed_steel'] };
   return portOf('minimal', profile);
 })();
+/** The platform without Anodized champagne handles and without shaker fronts: every palette's decors are offered, and
+ * Cashmere & Wild Oak's handle finish and Classic Parisian's front style are not. */
+const palettes = (() => {
+  const profile = structuredClone(profileOf('minimal')) as BusinessProfile & { collections: Record<string, unknown> };
+  profile.collections = {
+    'handle-finishes': { allow: ['matte_black', 'brushed_brass', 'handleless_tip_on'] },
+    'front-styles': { allow: ['slab', 'profiled', 'rail'] },
+  };
+  return portOf('palettes', profile);
+})();
 
 interface World {
   readonly state: EditorState;
@@ -64,6 +74,8 @@ interface Row {
   readonly taken: Call;
   /** Where `taken` is tried: minimal, or the platform where minimal offers nothing the command could take. */
   readonly takenOn?: 'platform';
+  /** The catalog both are tried under, when not minimal. */
+  readonly on?: CatalogPort;
 }
 const sliding = (w: World) => { assert.ok(w.design.setSlidingDoors({}), 'sliding doors go on'); };
 const panels = (w: World) => {
@@ -71,6 +83,7 @@ const panels = (w: World) => {
   assert.ok(w.design.setSlidingPanels(0, 'two'), 'its first leaf is split');
 };
 const cabinet = (w: World) => w.scene.wardrobes[0]!;
+const OAK = 'cashmere-wild-oak', PARIS = 'classic-parisian', JAPANDI = 'warm-japandi';
 
 /** Every command that sets an item id. A new one joins this table, and with it the check. */
 const TABLE: readonly Row[] = [
@@ -83,6 +96,8 @@ const TABLE: readonly Row[] = [
   { name: 'setDecor', refused: w => w.design.setDecor('fronts', 'egger-h3170-st12'), taken: w => w.design.setDecor('fronts', 'kronospan-k7166-bs') },
   { name: 'setOwnDecor', refused: w => w.design.setOwnDecor('fronts', 'egger-h3170-st12'), taken: w => w.design.setOwnDecor('fronts', 'kronospan-k7166-bs') },
   { name: 'applyDesignerPalette', refused: w => w.design.applyDesignerPalette(designerPalettes[0]!.id), taken: w => w.design.applyDesignerPalette(designerPalettes[0]!.id), takenOn: 'platform' },
+  { name: 'applyDesignerPalette (handle finish)', on: palettes, refused: w => w.design.applyDesignerPalette(OAK), taken: w => w.design.applyDesignerPalette(JAPANDI) },
+  { name: 'applyDesignerPalette (front style)', on: palettes, refused: w => w.design.applyDesignerPalette(PARIS), taken: w => w.design.applyDesignerPalette(JAPANDI) },
   { name: 'setFinish', refused: w => w.design.setFinish('White'), taken: w => w.design.setFinish('White'), takenOn: 'platform' },
   { name: 'setHandle', refused: w => w.design.setHandle('bar'), taken: w => w.design.setHandle('knob') },
   { name: 'setHandleFinish', refused: w => w.design.setHandleFinish('brushed_brass'), taken: w => w.design.setHandleFinish('matte_black') },
@@ -94,6 +109,9 @@ const TABLE: readonly Row[] = [
   { name: 'setAllHandleFinish', refused: w => w.sceneCommands.setAllHandleFinish('brushed_brass'), taken: w => w.sceneCommands.setAllHandleFinish('matte_black') },
   { name: 'setAllHandles', refused: w => w.sceneCommands.setAllHandles('bar'), taken: w => w.sceneCommands.setAllHandles('knob') },
   { name: 'paintAllDecor', refused: w => w.sceneCommands.paintAllDecor('fronts', 'egger-h3170-st12'), taken: w => w.sceneCommands.paintAllDecor('fronts', 'kronospan-k7166-bs') },
+  { name: 'paintAllPalette', on: palettes, refused: w => w.sceneCommands.paintAllPalette(OAK), taken: w => w.sceneCommands.paintAllPalette(JAPANDI) },
+  { name: 'paintPiece', on: palettes, refused: w => w.sceneCommands.paintPiece(cabinet(w).id, { kind: 'palette', id: PARIS }), taken: w => w.sceneCommands.paintPiece(cabinet(w).id, { kind: 'palette', id: JAPANDI }) },
+  { name: 'paintSomePieces', refused: w => w.sceneCommands.paintSomePieces([cabinet(w).id], { kind: 'palette', id: JAPANDI }), taken: w => w.sceneCommands.paintSomePieces([cabinet(w).id], { kind: 'handleFinish', finish: 'matte_black' }) },
   { name: 'paintEveryPiece', refused: w => w.sceneCommands.paintEveryPiece({ kind: 'handleFinish', finish: 'brushed_brass' }), taken: w => w.sceneCommands.paintEveryPiece({ kind: 'handleFinish', finish: 'matte_black' }) },
   { name: 'setAllAccessoryFinish', refused: w => w.sceneCommands.setAllAccessoryFinish('matte_black'), taken: w => w.sceneCommands.setAllAccessoryFinish('brushed_steel') },
 ];
@@ -101,14 +119,14 @@ const TABLE: readonly Row[] = [
 const look = (w: World) => JSON.stringify(w.scene);
 
 for (const row of TABLE) {
-  test(`${row.name} refuses an id minimal knows and does not offer, and takes one it offers`, () => {
-    const w = world(minimal);
+  test(`${row.name} refuses an id the business knows and does not offer, and takes one it offers`, () => {
+    const w = world(row.on ?? minimal);
     row.setup?.(w);
     const before = look(w), heard = w.said.length;
     assert.ok(!row.refused(w), `${row.name}: a known id that is not offered was taken`);
     assert.equal(look(w), before, `${row.name}: the design changed on a refusal`);
     assert.ok(w.said.slice(heard).some(m => / is not offered here\.$/.test(m)), `${row.name}: no "… is not offered here." was said (${w.said.slice(heard).join(' | ')})`);
-    const t = world(row.takenOn === 'platform' ? defaultCatalogPort() : minimal);
+    const t = world(row.takenOn === 'platform' ? defaultCatalogPort() : row.on ?? minimal);
     row.setup?.(t);
     const was = look(t);
     assert.ok(row.taken(t), `${row.name}: an offered id was refused (${t.said.join(' | ')})`);
@@ -116,9 +134,11 @@ for (const row of TABLE) {
   });
 }
 
-const SETS_AN_ITEM = /^set.*(Decor|Style|Overlay|Handle|Finish)$|^applyDesignerPalette$/;
+const SETS_AN_ITEM = /^(set|paint).*(Decor|Style|Overlay|Handles?|Finish|Palette)$|^applyDesignerPalette$|^paint(Piece|SomePieces|EveryPiece)$/;
 test('every design and scene command whose name says it sets an item is in the table', () => {
   const w = world(defaultCatalogPort()), named = new Set(TABLE.map(row => row.name));
+  // The guard names what the table holds: each row's command (before any "(…)") matches it, or the guard misses its kin.
+  for (const row of TABLE) if (!row.name.startsWith('editItem')) assert.match(row.name.replace(/ \(.*\)$/, ''), SETS_AN_ITEM, row.name);
   const missing = [...Object.keys(w.design), ...Object.keys(w.sceneCommands)].filter(name => SETS_AN_ITEM.test(name) && !named.has(name));
   assert.deepEqual(missing, [], `item-setting commands missing from the walk: ${missing.join(', ')}`);
 });

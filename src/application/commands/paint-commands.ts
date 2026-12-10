@@ -3,7 +3,9 @@ import type { TargetZone } from '../../domain/materials/decor-catalog';
 import type { AccessoryFinish, HandleFinish } from '../../domain/materials/configured-materials';
 import { DEFAULT_HANDLE, type HandleSize } from '../../domain/wardrobe/handles';
 import { createDesignCommands } from './design-commands';
-import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
+import { offeredItem, offeredItems, type ItemOffer } from '../../domain/catalog/offered-item';
+import { materialItemIds, paletteMaterials } from '../../domain/catalog/material-items';
+import { designerPalettes } from '../../domain/materials/designer-palettes';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 
 type PieceCommands = ReturnType<typeof createDesignCommands>;
@@ -49,11 +51,20 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     if (offer.ok === false) report(offer.message);
     return !offer.ok;
   };
-  /** A change whose decor, handle or finish the studio does not offer; a palette is checked by each piece. */
-  const refusedChange = (change: PaintChange) => {
+  /** A palette with an item the studio does not offer on any of `pieces` (its decors, handle, finishes and the front
+   * style it means there: `materialItemIds`), said once. */
+  const refusesPalette = (id: string, pieces: readonly EditorScene['wardrobes'][number][]) => {
+    const palette = designerPalettes.find(p => p.id === id);
+    if (!palette) return false;
+    const offer = offeredItems(items, pieces.flatMap(p => materialItemIds(paletteMaterials(palette, p.state), p.state)));
+    if (offer.ok === false) report(offer.message);
+    return !offer.ok;
+  };
+  /** A change whose decor, handle, finish or palette the studio does not offer on `pieces`. */
+  const refusedChange = (change: PaintChange, pieces: readonly EditorScene['wardrobes'][number][]) => {
     switch (change.kind) {
       case 'decor': return refuses('materials', change.id);
-      case 'palette': return false;
+      case 'palette': return refusesPalette(change.id, pieces);
       case 'handleFinish': return refuses('handle-finishes', change.finish);
       case 'handle': return refuses('handles', change.handle);
       case 'accessory': return refuses('accessory-finishes', change.finish);
@@ -83,19 +94,19 @@ export function createPaintCommands(getScene: () => EditorScene, { checkpoint, d
     /** The finish on one piece. 0 when the piece cannot take it or already has it. */
     paintPiece(id: number, change: PaintChange): number {
       const piece = getScene().wardrobes.find(w => w.id === id);
-      return piece && !refusedChange(change) ? paintPieces([piece], p => put(p, change)) : 0;
+      return piece && !refusedChange(change, [piece]) ? paintPieces([piece], p => put(p, change)) : 0;
     },
     /** The finish on the pieces a person picked, in one undo step. Returns how many changed. */
     paintSomePieces(ids: readonly number[], change: PaintChange): number {
       const pieces = getScene().wardrobes.filter(w => ids.includes(w.id));
-      return refusedChange(change) ? 0 : paintPieces(pieces, p => put(p, change));
+      return refusedChange(change, pieces) ? 0 : paintPieces(pieces, p => put(p, change));
     },
     /** The finish on every piece. */
-    paintEveryPiece: (change: PaintChange) => refusedChange(change) ? 0 : painted(everyPiece(p => put(p, change)), 'Painted'),
+    paintEveryPiece: (change: PaintChange) => refusedChange(change, getScene().wardrobes) ? 0 : painted(everyPiece(p => put(p, change)), 'Painted'),
     /** One board decor on one part (carcass, fronts, drawers, back panels, worktop, backsplash) of every piece. */
     paintAllDecor: (zone: TargetZone, id: string) => refuses('materials', id) ? 0 : painted(everyPiece(p => p.setDecor(zone, id)), 'Painted'),
     /** A designer palette on every piece (each kitchen takes the palette's kitchen worktop and backsplash). */
-    paintAllPalette: (id: string) => painted(everyPiece(p => p.applyDesignerPalette(id)), 'Palette applied'),
+    paintAllPalette: (id: string) => refusesPalette(id, getScene().wardrobes) ? 0 : painted(everyPiece(p => p.applyDesignerPalette(id)), 'Palette applied'),
     setAllLinkedDecors: (linked: boolean) => everyPiece(p => p.setLinkedDecors(linked)),
     setAllHandleFinish: (finish: HandleFinish) => refuses('handle-finishes', finish) ? 0 : everyPiece(p => p.setHandleFinish(finish)),
     setAllHandles: (kind: string, size?: HandleSize) => refuses('handles', kind) ? 0 : everyPiece(p => p.setHandle(kind, size)),

@@ -1,4 +1,5 @@
-import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
+import { offeredItem, offeredItems, type ItemOffer } from '../../domain/catalog/offered-item';
+import { materialItemIds, paletteMaterials } from '../../domain/catalog/material-items';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
 import { hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
@@ -28,6 +29,13 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
         if (offer.ok === false) effects.report?.(offer.message);
         return offer.ok;
     };
+    /** False, with the reason said, when the business does not offer an item a whole materials state would write
+     * (its decors, handle, finishes and the front style it means: `materialItemIds`). */
+    const offersAll = (materials: Parameters<typeof materialItemIds>[0]) => {
+        const offer = offeredItems(items, materialItemIds(materials, getDesign()));
+        if (offer.ok === false) effects.report?.(offer.message);
+        return offer.ok;
+    };
     function setWardrobeReach(value: number) {
         if (!Number.isFinite(value) || getDesign().profile.accessible) {
             return false;
@@ -53,8 +61,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
      * offer one of them. */
     function setFinish(finish: EditorState['fin']) {
         const materials = defaultMaterials(finish);
-        if (!offers('materials', materials.carcassDecorId) || !offers('materials', materials.frontDecorId)
-            || !offers('handle-finishes', materials.handleFinish) || !offers('accessory-finishes', materials.internalAccessoryFinish)) return false;
+        if (!offersAll(materials)) return false;
         run(() => { getDesign().fin = finish; getDesign().materials = materials; });
         return true;
     }
@@ -84,7 +91,8 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
         const palette = designerPalettes.find(p => p.id === id);
         if (!palette) return false;
         const design = getDesign();
-        const combined = { ...palette.materials, ...(design.product === 'kitchen' ? palette.kitchen : {}) };
+        const combined = paletteMaterials(palette, design);
+        if (!offersAll(combined)) return false;
         const zoneEntries: readonly [TargetZone, string | undefined][] = [
             ['carcass', combined.carcassDecorId],
             ['drawers', combined.drawerDecorId ?? (hasStockBackedRole(design, 'drawer') ? combined.carcassDecorId : undefined)],
@@ -96,7 +104,6 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
             ] : []),
         ];
         const offered = offeredMaterials();
-        for (const [, decorId] of zoneEntries) if (decorId && !offers('materials', decorId)) return false;
         if (isStockBacked(design)) {
             let candidate: EditorState = { ...design, materials: { ...resolveMaterials(design), linkedDecors: false } };
             for (const [zone, decorId] of zoneEntries) {
