@@ -49,7 +49,7 @@ const labels = (entries: readonly { label: string }[]) => entries.map(entry => e
 /** Every card Add furniture can draw, with the kind it makes and the category it is filed under. */
 const cards = [
   ...FURNITURE.map(module => ({ what: `module ${module.key}`, kind: module.key as string, category: module.category as string })),
-  ...PIECE_PRESETS.map(preset => ({ what: `preset ${preset.id}`, kind: furnitureKind(createPresetDesign(preset.id)) as string, category: preset.category as string })),
+  ...PIECE_PRESETS.map(preset => ({ what: `preset ${preset.id}`, kind: furnitureKind(createPresetDesign(preset.id)!) as string, category: preset.category as string })),
 ];
 
 test('the platform offers today\'s lists: every kind, category, room and shape, with today\'s names', () => {

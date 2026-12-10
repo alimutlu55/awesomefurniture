@@ -81,7 +81,7 @@ test('joinery: the chest template is 100 cm wide and the TV unit 55 cm high, as 
   // Every storage template starts the size the stamp gives a new piece of its preset.
   for (const preset of PIECE_PRESETS) {
     const t = templates.find(t => t.preset === preset.id)!;
-    const stamped = stampNewPiece(createPresetDesign(preset.id), catalog, storagePieceStart(preset.id, catalog)).design;
+    const stamped = stampNewPiece(createPresetDesign(preset.id)!, catalog, storagePieceStart(preset.id, catalog)).design;
     assert.deepEqual({ w: t.sketch.w, h: t.sketch.h, d: t.sketch.d }, { w: stamped.w, h: stamped.h, d: stamped.d }, preset.id);
     assert.deepEqual(storagePieceSize(preset.id, catalog), { w: stamped.w, h: stamped.h, d: stamped.d });
   }

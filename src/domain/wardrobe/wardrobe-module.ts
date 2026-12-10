@@ -25,7 +25,7 @@ export const WARDROBE_MODULE: FurnitureModule = {
   },
   newDesign: createInitialDesign,
   // A new wardrobe, then a new piece of each storage preset: each size kind's new piece (B53).
-  newDesigns: () => [createInitialDesign(), ...PIECE_PRESET_IDS.map(createPresetDesign)],
+  newDesigns: () => [createInitialDesign(), ...PIECE_PRESET_IDS.flatMap(id => createPresetDesign(id) ?? [])],
   duplicate: design => structuredClone(design),
   // A new wardrobe is empty: its starting size is only its size.
   startAt: (design, size) => {

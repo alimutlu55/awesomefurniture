@@ -8,8 +8,10 @@ export function createInitialDesign(): EditorDesign {
 }
 
 /** A fresh storage piece (piece-presets.ts): a new design with its preset's size, fronts and plan, made that piece before
- * anything stamps it, so the stamp gives it its own kind's values. */
-export function createPresetDesign(id: PiecePresetId): EditorDesign {
-  const preset = piecePreset(id)!, initial = createInitialDesign();
+ * anything stamps it, so the stamp gives it its own kind's values. Undefined for a preset nothing knows: the caller
+ * decides (Reset keeps the piece as it is, `presetChoice` asks for none). */
+export function createPresetDesign(id: PiecePresetId): EditorDesign | undefined {
+  const preset = piecePreset(id), initial = createInitialDesign();
+  if (!preset) return undefined;
   return { ...initial, ...preset.size, doors: preset.doors, profile: presetProfile(initial.profile, preset), piecePreset: preset.id };
 }

@@ -7,7 +7,10 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { buildStarterDesign } from '../../src/application/projects/build-starter-design';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
-import { PIECE_PRESETS, allowsPresetFitting, presetChoice } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, allowsPresetFitting, presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
+import { furnitureModule } from '../../src/domain/furniture/furniture';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
@@ -66,4 +69,20 @@ test('a shoe cabinet starter stays empty and carries its fitting context through
 test('piece presets · an unknown preset adds nothing special', () => {
   assert.deepEqual(presetChoice('no-such-piece'), {});
   assert.deepEqual(presetChoice(undefined), {});
+});
+
+test('piece presets · a design whose preset nothing knows opens and resets without throwing, keeping its preset, size and kind', () => {
+  const scene = startingScene(), commands = createSceneCommands(() => scene);
+  const piece = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'))!;
+  Object.assign(piece.state, { piecePreset: 'no-such-piece', w: 96, h: 88, d: 44 });
+  const state = piece.state;
+  assert.doesNotThrow(() => createWardrobeGeometry(() => state).plannerConfig(), 'opens');
+  assert.doesNotThrow(() => furnitureModule(state).sizes(state));
+  assert.equal(commands.resetCabinet(), true);
+  assert.equal(state.piecePreset, 'no-such-piece');
+  assert.deepEqual({ w: state.w, h: state.h, d: state.d }, { w: 96, h: 88, d: 44 });
+  assert.equal(furnitureModule(state).key, 'wardrobe');
+  assert.equal(state.product, undefined);
+  assert.deepEqual(createEditorState('no-such-piece' as PiecePresetId), createEditorState(), 'a new piece of it is a plain wardrobe');
+  assert.equal(createPresetDesign('no-such-piece' as PiecePresetId), undefined);
 });

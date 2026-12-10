@@ -54,8 +54,8 @@ export interface FurnitureOffer {
 }
 
 const presetKind = (id: string): FurnitureKind | undefined => {
-  const preset = piecePreset(id);
-  return preset ? furnitureKind(createPresetDesign(preset.id)) : undefined;
+  const preset = piecePreset(id), design = preset && createPresetDesign(preset.id);
+  return design ? furnitureKind(design) : undefined;
 };
 
 const idsOf = (entries: readonly { readonly id: string }[]) => new Set<string>(entries.map(entry => entry.id));

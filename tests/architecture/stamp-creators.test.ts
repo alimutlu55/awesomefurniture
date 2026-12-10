@@ -7,9 +7,9 @@ import ts from 'typescript';
 
 type Creation = 'stamps' | 'copy' | 'check only';
 const sites: Record<string, Creation> = {
-  'application/projects/editor-state.ts:const design = preset === undefined ? createInitialDesign()': 'stamps',
-  'application/projects/editor-state.ts:: createPresetDesign(preset);': 'stamps',
-  'application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign(current.piecePreset);': 'stamps',
+  'application/projects/editor-state.ts:const piece = preset === undefined ? undefined : createPresetDesign(preset);': 'stamps',
+  'application/projects/editor-state.ts:const fresh = { ...piece ?? createInitialDesign(), materials: defaultMaterials() };': 'stamps',
+  'application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);': 'stamps',
   "application/projects/editor-state.ts:export const emptyCabinet = (): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() });": 'check only',
   "application/projects/editor-model.ts:wardrobe: () => ({ wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() }], activeWardrobe: 1, nextWardrobeId: 2 }),": 'stamps',
   'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign(size.preset);': 'stamps',
