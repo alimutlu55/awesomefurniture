@@ -63,22 +63,23 @@ export function assemblyMinutes(model: BuildModel): number {
   return Math.round(minutes);
 }
 
-/** The scene's cut layout: the parts numbered once across the scene (as `allParts`), laid out in groups of pieces with an
- * equal sheet (`stockSheetOf`), in model order, and joined. With one sheet size it is one layout of every part. */
-export function sceneLayout(model: BuildModel): CutLayout {
+/** The scene's cut layout: `parts` are the scene's parts as `allParts` numbers them, piece by piece in model order. They
+ * are laid out in groups of pieces with an equal sheet (`stockSheetOf`), in model order, and joined. With one sheet size
+ * it is one layout of every part. */
+export function sceneLayout(model: BuildModel, parts: readonly MakePart[] = allParts(model)): CutLayout {
   const groups = new Map<string, { sheet: StockSheetSize; parts: MakePart[] }>();
-  let n = 0;
+  let at = 0;
   for (const p of model.pieces) {
     const sheet = stockSheetOf(p.piece.design), key = [sheet.length, sheet.width, sheet.kerf, sheet.trim].join('|');
     const group = groups.get(key) ?? { sheet, parts: [] };
-    group.parts.push(...p.make.parts.map(part => ({ ...part, n: ++n })));
+    group.parts.push(...parts.slice(at, at += p.make.parts.length));
     groups.set(key, group);
   }
   return joinLayouts([...groups.values()].map(g => cutLayout(g.parts, g.sheet)));
 }
 
 export function passport(model: BuildModel): Passport {
-  const parts = allParts(model), layout = sceneLayout(model), lines = hardwareLines(model);
+  const parts = allParts(model), layout = sceneLayout(model, parts), lines = hardwareLines(model);
   const partArea = parts.reduce((s, p) => s + p.boards.length * p.cut.length * p.cut.width * 100, 0);
   const sheetArea = layout.sheets.reduce((s, sheet) => s + sheet.stock.length * sheet.stock.width, 0);
   const loads = model.pieces.flatMap(p => p.loads);
