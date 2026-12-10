@@ -117,8 +117,17 @@ Bois: Plinth height is 10–16 cm here."). Who asks it:
 
 A saved value outside the limit opens and stays (D3); only an edit must land inside. A listed thickness of a stock-backed
 parameter must be a stock an offered material comes in for its zone (`listedStocksAreOffered` in `catalog-checks.ts`,
-D4); a range is not checked. Known gaps: the editor's number fields still offer the platform's range (B76), and choosing a
-material still reads the platform's thickness range (B77).
+D4); a range is not checked. Known gap: choosing a material still reads the platform's thickness range (B77).
+
+The editor's fields offer the limit, so a client never picks a value the command refuses (B76). One pure helper,
+`fieldChoices(limit, saved)` (`construction/field-choices.ts`), says what a field offers: a range keeps today's number
+field and slider with the limit's ends (the "Limited by …" title and the disabled state as before; a saved value outside
+it shows in the number field and the slider sits at its nearest end); a list is a row of `door-hang-seg` buttons, one per
+value, the piece's own marked chosen, with a saved value the list leaves out shown among them in order (D3). The kitchen
+unit's construction fields (`kitchen-construction-fields.ts`, `bindKitchenConstruction` takes `limits`) label the buttons
+in the studio's length unit; the wardrobe's carcass and shelf thickness fields (`wardrobe-shelf-thickness.ts`) label
+them "<n> mm" and ask `limits.refusal` before the Make command (`commitPanelThickness`), so a refused thickness is said
+once, in the port's words; "Enter a whole number…" stays for a value that is not a whole millimetre.
 
 ## Limits from the hardware
 

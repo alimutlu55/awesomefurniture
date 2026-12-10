@@ -1,13 +1,14 @@
 // Business studios by address (B35): verifies each fixture business on <id>.localhost:4173,
 // suspended (503) and unknown (404) hosts, branding on first paint, first-visit unit/language,
 // own material texture & handle picture, no Supabase/analytics requests, no Price tab or Make estimate card,
-// and browser draft persistence across reload.
+// browser draft persistence across reload, and the Size fields offering joinery's limits (B76).
 // Starts its own Vite dev server (scripts/vite-dev-server.mjs: no file watching) on BUSINESS_TEST_PORT, else 4173;
 // a busy port fails. SHOTS=<dir> saves screenshots.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
+const { selectFurniture } = require('./lib/select-furniture.cjs');
 
 const port = Number(process.env.BUSINESS_TEST_PORT || '4173');
 const shots = process.env.SHOTS;
@@ -165,6 +166,38 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       await page.waitForTimeout(500);
       const countAfterReload = await page.evaluate(() => window.__furnidrawEditor.scene().wardrobes.length);
       assert.equal(countAfterReload, 1, 'design must survive reload from browser draft');
+
+      // B76: the Size panel's fields offer joinery's limits, not the platform's: the wardrobe's carcass 19–22 mm;
+      // a base unit's plinth 10–16 cm and front thickness 1.8–2.6 cm. The number field shows joinery's millimetres (its
+      // attributes; its min and max properties read centimetres, length-inputs.ts); the slider works in centimetres.
+      const ends = locator => locator.evaluate(input => {
+        const range = input.closest('.size-control')?.querySelector('input[type="range"]');
+        return { input: [input.getAttribute('min'), input.getAttribute('max')], ...(range ? { range: [range.min, range.max] } : {}) };
+      });
+      await selectFurniture(page);
+      await openAction('resize');
+      const carcass = page.locator('input[data-fixed-unit]:visible').first();
+      await carcass.waitFor({ state: 'visible', ...T });
+      assert.deepEqual(await ends(carcass), { input: ['19', '22'] }, 'joinery carcass field: 19–22 mm');
+      // Close Size, then choose nothing (a tap on the floor beside the wardrobe), so Add furniture shows again.
+      await page.keyboard.press('Escape');
+      const view = await page.locator('[data-editor-id="view"]').boundingBox();
+      await page.mouse.click(view.x + view.width * .1, view.y + view.height * .9);
+      await page.waitForTimeout(300);
+      await page.locator('[data-editor-id="add-furniture-btn"]').first().click(T);
+      await page.locator('[data-editor-id="pop2"].show').waitFor(T);
+      await page.locator('[data-fc-category="kitchen"]').first().click(T);
+      await page.locator('[data-add-kitchen="base"]:visible').first().click(T);
+      await page.waitForTimeout(600);
+      assert.equal(await page.evaluate(() => window.__furnidrawEditor.scene().wardrobes.length), 2, 'a base unit added');
+      await openAction('resize');
+      const plinth = page.locator('[data-construction="plinthHeight"]');
+      await plinth.waitFor({ state: 'visible', ...T });
+      assert.deepEqual(await ends(plinth), { input: ['100', '160'], range: ['10', '16'] }, 'joinery plinth field: 10–16 cm, shown in mm');
+      assert.deepEqual(await ends(page.locator('[data-construction="frontThickness"]')), { input: ['18', '26'], range: ['1.8', '2.6'] },
+        'joinery front thickness field: 1.8–2.6 cm, shown in mm');
+      if (shots) await page.screenshot({ path: path.join(shots, 'joinery-5-kitchen-limits.png') });
+      await page.keyboard.press('Escape');
 
       assert.deepEqual(blockedRequests, [], `no Supabase or analytics requests allowed on joinery: ${blockedRequests.join(', ')}`);
       assert.deepEqual(errors, [], `unexpected page errors on joinery: ${errors.join('; ')}`);
