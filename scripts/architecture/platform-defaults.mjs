@@ -5,7 +5,8 @@
 //
 // A function that defines a platform name (the memoized activeCatalog, defaultCatalogPort, platformKnownItems...) or one
 // of the id lookups that read the installed items and fall back to the platform's when nothing is installed (B19:
-// knownDecors, findDecor) is the framework, not a forgetful caller: a fallback in its own body is not reported.
+// knownDecors, findDecor) is the framework, not a forgetful caller: a fallback in its own body is not reported, in the
+// file PLATFORM_DEFINITIONS ties it to only.
 //
 // The rule covers the folders in PLATFORM_DEFAULT_FOLDERS. B70 starts it with src/infrastructure/ and src/app/;
 // B78 adds src/domain/ and src/application/, and B79 adds src/presentation/. src/domain/catalog/ is checked like the rest:
@@ -21,7 +22,17 @@ export const PLATFORM_NAMES = new Set([
   'PLATFORM_STUDIO', 'decorCatalog', 'kitchenPreset',
 ]);
 
-export const PLATFORM_LOOKUPS = new Set(['knownDecors', 'findDecor']);
+/** The definitions whose own bodies may fall back to the platform, each tied to the file that defines it: the memoized
+ * platform names and the B19 id lookups. The same name defined anywhere else is checked like any function. */
+export const PLATFORM_DEFINITIONS = Object.freeze({
+  activeCatalog: 'src/domain/catalog/active-catalog.ts',
+  platformCatalog: 'src/domain/catalog/platform-catalog.ts',
+  defaultCatalogPort: 'src/domain/catalog/catalog-port.ts',
+  platformKnownItems: 'src/domain/catalog/known-items.ts',
+  defaultFeaturesPort: 'src/domain/features/feature-on.ts',
+  knownDecors: 'src/domain/materials/decor-catalog.ts',
+  findDecor: 'src/domain/materials/decor-catalog.ts',
+});
 
 const FALLBACK_OPERATORS = new Set([
   ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.QuestionQuestionEqualsToken, ts.SyntaxKind.BarBarToken, ts.SyntaxKind.BarBarEqualsToken,
@@ -49,11 +60,11 @@ function definedName(node) {
   return undefined;
 }
 
-/** Whether `node` lies in the body of a function that defines a platform name or a B19 lookup. */
-function inDefinition(node) {
+/** Whether `node` lies in the body of one of PLATFORM_DEFINITIONS, in the file that defines it. */
+function inDefinition(node, fileName) {
   for (let at = node.parent; at; at = at.parent) {
     const name = definedName(at);
-    if (name && (PLATFORM_NAMES.has(name) || PLATFORM_LOOKUPS.has(name))) return true;
+    if (name && Object.hasOwn(PLATFORM_DEFINITIONS, name) && PLATFORM_DEFINITIONS[name] === fileName) return true;
   }
   return false;
 }
@@ -63,7 +74,7 @@ export function platformDefaultIssues(source, folders = PLATFORM_DEFAULT_FOLDERS
   if (!folders.some(folder => source.fileName.startsWith(folder))) return issues;
   walk(source, node => {
     const expression = defaultedExpression(node);
-    if (expression && inDefinition(node)) return;
+    if (expression && inDefinition(node, source.fileName)) return;
     if (!expression) return;
     const line = lineAt(source, expression.getStart(source));
     for (const name of platformNames(expression)) {

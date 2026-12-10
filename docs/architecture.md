@@ -173,8 +173,8 @@ that forgets the business's catalog, items or ports fails to compile instead of 
 public app's. It covers the folders in `PLATFORM_DEFAULT_FOLDERS`: `src/infrastructure/` and
 `src/app/` (B70), `src/domain/` and `src/application/` (B78); B79 adds `src/presentation/`. The body of the function
 that defines a platform name (the memoized `activeCatalog`, `defaultCatalogPort`, `platformKnownItems`,
-`defaultFeaturesPort`) or of a B19 id lookup (`knownDecors`, `findDecor`, `PLATFORM_LOOKUPS`) is the framework and is
-not reported. `typecheck:editor` runs
+`defaultFeaturesPort`) or of a B19 id lookup (`knownDecors`, `findDecor`) is the framework and is
+not reported, in the file that defines it only (`PLATFORM_DEFINITIONS`). `typecheck:editor` runs
 TypeScript's JavaScript checker across the remaining geometry, catalog and
 presentation modules without filtering diagnostics. JavaScript checking is currently
 non-strict; this is not a full strict-TypeScript conversion. The preserved numerical

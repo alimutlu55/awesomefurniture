@@ -134,6 +134,9 @@ test('the domain and the application take no platform default (B78)', () => {
   assert.deepEqual(issues('src/domain/catalog/catalog-port.ts', 'export function defaultCatalogPort() { return (port ??= catalogPort(platformCatalog())); }'), []);
   assert.deepEqual(issues('src/domain/materials/decor-catalog.ts', 'export const findDecor = (id: string) => installedItems()?.get("materials", id)?.item ?? decorCatalog.find(d => d.id === id);'), []);
   assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors() { return installedItems()?.all("materials") ?? decorCatalog; }').length, 1);
+  // The same definitions anywhere else are checked like any function.
+  assert.equal(issues('src/application/commands/paint-commands.ts', 'export const findDecor = (id: string) => installedItems()?.get("materials", id)?.item ?? decorCatalog.find(d => d.id === id);').length, 1);
+  assert.equal(issues('src/domain/catalog/stamp.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }').length, 1);
   assert.deepEqual(issues(scene, 'const platform = catalogPort(platformCatalog());'), []);
   assert.deepEqual(issues(stamp, 'export function stampNewPiece(design: EditorDesign, catalog: StampCatalog) {}'), []);
 });
