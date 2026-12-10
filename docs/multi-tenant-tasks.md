@@ -1877,6 +1877,8 @@ more than one PR's worth, and the carcass half also fixes B11's raised-plinth ov
 
 ### B56 Registry finish-off: parameter groups, unique labels, values in the studio's unit
 
+**Handoff** [B56 registry finish-off](handoffs/B56-registry-finish-off.md).
+
 **Size** M · **Depends on** B16 (decided by the owner for the First customer milestone, 2026-12-10)
 
 **Goal.** Every parameter is ready for a business to fill in and for the admin (B42): it sits in a real group, has a
@@ -1893,6 +1895,9 @@ label no other parameter uses, and shows in the studio's length unit.
   thickness". A registry test fails on a repeated label and names both keys.
 - **Admin-ready entries.** A test walks every parameter: label, unit, help and group are present. Add the missing help.
   A test-only parameter reaches every consumer (stamp, profile codec, editor field where it has one) with no other code.
+- **How a value is shown.** Each parameter says whether it is a length (shown in the studio's unit) or a board stock
+  thickness (whole millimetres in every unit, D4): `measure: 'length' | 'stock'`. The kitchen Size panel's filter reads
+  it instead of `group === 'kitchen'`.
 - **Values in the studio's length unit.** The profile's `studio.lengthUnit` (`LENGTH_UNITS`: mm, cm, in) sets how a
   parameter's value is shown and typed. One presentation helper converts a value for display and back, rounded to the
   parameter's step; the domain keeps cm and mm. The editor's construction fields use it. The admin itself is B42.
@@ -1901,8 +1906,9 @@ label no other parameter uses, and shows in the studio's length unit.
 - [ ] Every parameter has a group from the group registry; no group is empty; the two catch-all groups are gone.
 - [ ] No two parameters share a label; the test fails on the base, naming `carcassThickness` and `shelfThickness`.
 - [ ] Every parameter has a label, unit, help and group; a test-only parameter reaches every consumer.
-- [ ] Under a studio in inches, `carcassThickness` at 19 mm shows in inches and reads back as 19 mm; a cm studio shows
-      1.9 cm.
+- [ ] Under a studio in inches, `plinthHeight` 10 cm shows as 3.94 in and reads back as 10 cm; a board stock thickness
+      (`carcassThickness` 19 mm) stays in whole millimetres in every unit, as the editor's board rows do today
+      (corrected by the orchestrator while writing the handoff, 2026-12-10).
 - [ ] Public app unchanged: golden, baseline hashes, buildability.
 
 **Verify.** `parameters.test.ts`, the profile and codec tests, `npm run typecheck:editor`.
