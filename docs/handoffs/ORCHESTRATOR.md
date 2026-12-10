@@ -262,5 +262,13 @@ the owner in one line.
   fitted-height floor is `MIN_FITTED_HEIGHT` (`wardrobe/cabinet-size-limits.ts`). `placeCreatedCabinet` places a new
   storage piece as its preset, so a wardrobe minimum cannot refuse a chest. B51 inherits: storage pieces keep today's
   limits, and its default sizes must lie inside these limits (extend `CATALOG_CHECKS`).
-- **Next, in the Overview order:** B51, B52 and B16, then B17.
+- **B51 handoff written** (2026-12-10): starting sizes `<kind>DefaultWidth|Height|Depth` are stamped, registered between
+  the fitting heights and the size limits (the plinth raises a piece and B15's limits are stamped against its size, so
+  neither the creator nor a step after the stamp could set it), through a new `FurnitureModule.startAt` that re-shares a
+  kitchen unit's contents. A preset's own size and the wall unit's height are a new parameter kind, `readAtCreation`,
+  read by the kitchen command through `catalog/starting-values.ts`; the stamp takes a piece's own values (`own`).
+  `placeNearKitchenRun` reads the cabinet's own `y` (a duplicate keeps its height: deliberate). A second catalog check
+  keeps starting sizes inside the limits. **B53** split off: the storage pieces' sizes and limits. B52 now checks that a
+  sink or hob sits on a taller run's worktop.
+- **Next, in the Overview order:** B51, then B52, B53 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

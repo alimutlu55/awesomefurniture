@@ -272,6 +272,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B15 | Unit size limits | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B51 | Default unit sizes, preset sizes and the wall unit's height | 2 | B15 | M | — |
 | B52 | Kitchen worktop overhang, end panels and vent grille | 2 | B07 | M | — |
+| B53 | Storage piece sizes and limits | 2 | B51 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49, B50 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
@@ -320,7 +321,7 @@ through, pointing at the task that now holds it.
 1. **B45** establishes the feature registry.
 2. **Pilot code:** B18 → B19 → B21 → B35. Workshop validation in B00 is deferred.
 3. **Dimensions:** Start B08 → B09 using sample studios. Then B11, B12, B13, B14, B15, B16 in any order (B49 after
-   B13, B50 after B14, B51 after B15, B52 any time), followed by B17.
+   B13, B50 after B14, B51 after B15, B53 after B51, B52 any time), followed by B17.
 4. **Lists:** B20, B23 → B24, B47, B22, B25.
 5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
 6. **Rooms:** B33.
@@ -1379,7 +1380,7 @@ The design spec and Sketch narrow their own wardrobe ranges with the same functi
   new pieces (a wall-unit limit takes `defaults.kitchen`). The general fix, not a size special case.
 - The catalog refuses a profile that offers a kitchen preset outside its own size limits (a 100 cm corner unit under a
   90 cm base maximum): the first catalog-wide check, run after every section has resolved.
-- Storage pieces (`piecePreset`), fillers, end panels, sinks, hobs and wall shelves keep today's limits (see B51).
+- Storage pieces (`piecePreset`), fillers, end panels, sinks, hobs and wall shelves keep today's limits (see B53).
 
 **Acceptance criteria.**
 - [ ] Under `kitchen-studio` (base units 30–90 cm), base units stop at 30 and 90 cm when typed, dragged, filled or
@@ -1423,25 +1424,38 @@ The design spec and Sketch narrow their own wardrobe ranges with the same functi
 
 ### B51 Default unit sizes, preset sizes and the wall unit's height
 
-**Size** M · **Depends on** B15
+**Size** M · **Depends on** B15 · **Handoff** [B51-default-unit-sizes.md](handoffs/B51-default-unit-sizes.md)
+
+**Split** (decided by the orchestrator, 2026-12-10). The storage pieces' sizes and limits (`PIECE_PRESETS`), first
+listed here, are **B53**: they come through another creator (`addCabinet` with `presetSize`) and need size kinds of their
+own.
 
 **Do.** What size a new piece starts at, as business values: each size kind's default width, height and depth
 (today 200×230×60 for a wardrobe, 60×86×58, 60×70×35 and 60×215×58 for base, wall and tall units in `KITCHEN_UNITS`),
 each kitchen preset's own size (lift 80×40, microwave 60×48, hood 60×40, cargo 30, corner 100, cargo-tall 40,
-fridge-tall h 190: `kitchen-design.ts:17-40`), and the wall unit's height above the floor (142 cm, `elevation`). Also
-the storage pieces' sizes and limits (`PIECE_PRESETS`), which B15 left at today's.
-- A new unit's contents are laid out from its height (`createKitchenDesign` → `shareHeight`), so a default height must
-  reach the creator, not be stamped onto a finished design: pass the size in, through `CatalogPort` or the stamp,
-  and decide which.
-- The wall unit's height is a pose (`position.y`), computed before the stamp (`kitchen-commands.ts:99` vs `:113`) and
-  read again by `kitchen-placement.ts:8`, `piece-kinds.ts:11`, `cabinet-lighting.ts:15`, `piece-hardware.ts:81`,
-  `inspector-presenter.js:148` and `kitchen-fitting-renderer.ts:88`. Decide whether the wall shelf follows it.
-- A default size must lie inside the business's B15 limits; extend B15's catalog-wide check.
+fridge-tall h 190: `kitchen-design.ts:17-40`), and the wall unit's height above the floor (142 cm, `elevation`).
+- **Starting sizes are stamped, between the plinth and the limits** (decided by the orchestrator, 2026-12-10; this
+  replaces "the size must reach the creator"). The stamp's plinth raises a piece and keeps its contents, so a size
+  given to the creator would come out raised. B15's limits are stamped against the piece's size, so a size set after
+  the stamp would make them skip wrongly. `<kind>DefaultWidth|Height|Depth` (12, generated from the size kinds) are
+  registered after the fitting heights and before the size limits. Their `assign` is `FurnitureModule.startAt`, which
+  re-shares a kitchen unit's contents over its new inside height and refuses a width its appliance is not made in. The
+  appliance width rule moves from `kitchen-fit-commands.ts` into `kitchen/kitchen-fit.ts`.
+- **A preset's own size and the wall unit's height are read at creation**: `<preset>PresetWidth|Height` (10, for the axes
+  a preset declares) and `upperUnitElevation` (1). This is a new parameter kind, `readAtCreation`: business level only,
+  no `assign`, no field, never saved. The kitchen command reads them through `catalog/starting-values.ts`. It passes a
+  preset's size to the stamp as the piece's own value for the unit's starting size, so a preset's own size wins over
+  the unit's. It gives the pose the business height.
+- `placeNearKitchenRun` reads the placed cabinet's own `y`, so a duplicate keeps its original's height (a deliberate
+  change to the public app). The wall shelf keeps its own 142 cm. The `elevation > 0` readers are unchanged.
+- A starting size must lie inside the business's B15 limits: a second catalog check, and B15's preset check reads
+  starting sizes.
 
 **Acceptance criteria.**
 - [ ] Under a test profile, a new base unit starts at its default size with its contents laid out for that height, a
       new wall unit hangs at the business height, and a preset keeps its own size unless the business sets one.
-- [ ] Public app sizes and placements unchanged.
+- [ ] A starting size outside the business's own limits is refused by the catalog.
+- [ ] Public app sizes and placements unchanged, except a duplicated raised wall unit, which keeps its height.
 
 ### B52 Kitchen worktop overhang, end panels and vent grille
 
@@ -1465,6 +1479,32 @@ the storage pieces' sizes and limits (`PIECE_PRESETS`), which B15 left at today'
 - [ ] Under a test profile: a new run's worktop overhangs by the business value in 3D, plan and drawings; an end panel
       added to a unit takes the business thickness; a grille switched on takes the business size, fitted to its unit.
 - [ ] Public app unchanged; no `planned:B52` entry is left.
+
+**Found while writing B51** (2026-12-10). A sink or hob is added at its registry elevation, 90 cm (the top of an 86 cm
+unit's worktop). A business plinth (B11) or a taller starting height (B51) raises the run's worktop, but nothing was seen
+to lift a sink onto it. Check whether one sits on the worktop under a taller run, and if not, seat it on the worktop it
+stands on, the one way for adding and moving.
+
+### B53 Storage piece sizes and limits
+
+**Size** M · **Depends on** B51
+
+**Do.** The storage pieces (`PIECE_PRESETS`: chest of drawers, sideboard, TV unit, shoe cabinet) get size kinds of
+their own, so B15's six limits and B51's three starting sizes are generated for each, as they are for a wardrobe and a
+kitchen unit.
+- `sizeKindOf` gives a storage piece its preset's kind; the preset's `size` is its platform start. Its platform range
+  is today's wardrobe range, unless a preset needs its own.
+- A storage piece is made through `addCabinet` with `presetSize(id)` (`add-menu-presenter.js:70`,
+  `build-starter-design.ts:19`, `piece-commands.ts:318`), after the wardrobe stamp. Make its starting size and limits
+  reach it the way B51 does for kitchen units: one path, not a second stamp. `placeCreatedCabinet` already places it as
+  its preset (B15).
+- The catalog checks of B15 and B51 cover the new kinds through `SIZE_KINDS`, with no list of presets.
+- A preset's description gives its size in words ("80 × 90 cm"): decide whether it follows the business size.
+
+**Acceptance criteria.**
+- [ ] Under a test profile, a new chest starts at the business size and is held to the business limits; a wardrobe is
+      unchanged.
+- [ ] Public app unchanged.
 
 ### B16 Stock sheet
 
