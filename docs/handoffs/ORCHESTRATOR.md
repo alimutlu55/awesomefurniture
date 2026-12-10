@@ -523,6 +523,6 @@ the owner in one line.
 - **B76 merged** (2026-12-10, `49f82da8`, PR #82): the editor's fields show the business's limit: a range field
   takes its ends, a list shows value buttons (`fieldChoices`, `syncValueButtons`); the wardrobe field asks `refusal`
   before it applies, so `limitSaid` is gone.
-- **Next, in the Order of work:** B77, then B73, B74, B75, B70,
+- **Next, in the Order of work:** B77 (in progress), then B73, B74, B75, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
