@@ -3,7 +3,7 @@ import type { CollectionEntry } from '../catalog/collection-registry';
 import { presetDesign } from '../wardrobe/default-design';
 import type { ShapeTemplate } from '../wardrobe/shape/shape-templates';
 import type { FittingDef, FittingKind } from '../wardrobe/fittings';
-import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
+import { KITCHEN_PRESETS, unitAppliance } from '../kitchen/kitchen-design';
 import { ownUnitPreset, type CabinetPreset } from '../kitchen/kitchen-unit-types';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { fittingLimitOf, fittingOffered } from '../wardrobe/fitting-offer';
@@ -75,7 +75,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const fittingLimit = fittingLimitOf(fittings, port.known('fittings'));
   const offersFitting = (kind: string) => fittingOffered(fittingLimit, kind);
   const presetIds = idsOf(port.offered('kitchen-presets')), unitIds = idsOf(port.offered('kitchen-units'));
-  const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting };
+  const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting, appliance: unitAppliance };
   const platformPresets = port.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices));
   const platformPresetIds = idsOf(platformPresets);
   const plainOffered = (unit: string) => KITCHEN_PRESETS.some(preset => preset.unit === unit && preset.parts.length === 0 && platformPresetIds.has(preset.key));
