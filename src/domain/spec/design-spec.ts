@@ -67,7 +67,7 @@ export interface SpecWardrobe {
   readonly layout?: import('../sketch/sketch').SketchNode | undefined;
   /** Its doors: none (open, the default), hinged, or glass. */
   readonly doors?: 'none' | 'hinged' | 'glass' | undefined;
-  /** Its fronts: style, overlay, reveal and per-opening settings (FRONT_STYLES, FRONT_OVERLAYS, FRONT_REVEALS_MM). */
+  /** Its fronts: style, overlay, reveal and per-opening settings (FRONT_STYLES, FRONT_OVERLAYS, the frontReveal parameter's range). */
   readonly fronts?: import('../wardrobe/front-styles').DesignFronts | undefined;
   /** Its handles (HANDLES, HANDLE_FINISHES): kind, centre-to-centre size in mm (or "full"), finish. */
   readonly handle?: { readonly kind?: string | undefined; readonly size?: number | 'full' | undefined; readonly finish?: string | undefined } | undefined;

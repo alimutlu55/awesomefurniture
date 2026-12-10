@@ -31,7 +31,8 @@ reports back what it built. No clicking, no coordinates.
   (a tree of boards and spaces, built by the sketch's own code; see [sketch](sketch.md)), whose spaces decide the doors.
 - A wardrobe's `doors` (`none`, the default, `hinged`, `glass`), its `fronts` and its `handle`:
   - `fronts.style`, `fronts.overlay`, `fronts.reveal` (mm): how the fronts are made and hung (`FRONT_STYLES`,
-    `FRONT_OVERLAYS`, `FRONT_REVEALS_MM`). Defaults (slab, full overlay, 2 mm) are never written.
+    `FRONT_OVERLAYS`, and the `frontReveal` parameter's range: 2, 3 or 4 mm). Defaults (slab, full overlay, 2 mm) are never
+    written.
   - `fronts.leaves`: per door opening `"bay.row"` (bays from 0 on the left, rows from 0 at the bottom) or per leaf
     `"bay.row.leaf"`: `leaves` (1 or 2; wider than the hinged-leaf limit gets 2 automatically), `hinge` side,
     `hingeKind` (`HINGES`; chosen by situation when left out), `decor` (a glass or mirror leaf among wood ones) and, on an

@@ -32,6 +32,13 @@
         "wardrobe": 19,
         "kitchen": 19
       }
+    },
+    "frontReveal": {
+      "min": 2,
+      "max": 4,
+      "defaults": {
+        "kitchen": 2
+      }
     }
   },
   "collections": {

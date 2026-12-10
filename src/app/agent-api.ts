@@ -16,6 +16,7 @@ import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
 import { POSSESSIONS } from '../domain/wardrobe/possessions';
 import { FRONT_OVERLAYS, FRONT_STYLES, MAX_LEAVES } from '../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../domain/wardrobe/front-values';
+import { parameter } from '../domain/construction/parameters';
 import { HINGES, HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { HANDLES, HANDLE_FINISH_DEFS } from '../domain/wardrobe/handles';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
@@ -133,7 +134,7 @@ the top make the bays (at most 6). Each space's door follows its \`front\`; \`fr
 ## Doors, fronts and handles (on a wardrobe)
 - \`doors\`: \`"none"\` (open, the default), \`"hinged"\` or \`"glass"\`; with a \`layout\`, each space's \`front\` decides and \`"glass"\` glazes them.
 - \`fronts.style\`: ${FRONT_STYLES.map(s => `\`${s.key}\` (${s.name}; hung ${s.overlays.join(' or ')})`).join(', ')}.
-- \`fronts.overlay\`: ${FRONT_OVERLAYS.map(o => `\`${o.key}\` (${o.name})`).join(', ')}. \`fronts.reveal\`: the gap round each leaf, ${frontRevealSteps().join(', ')} mm.
+- \`fronts.overlay\`: ${FRONT_OVERLAYS.map(o => `\`${o.key}\` (${o.name})`).join(', ')}. \`fronts.reveal\`: the gap round each leaf, ${frontRevealSteps(parameter('frontReveal').platform).join(', ')} mm.
 - \`fronts.leaves\`: settings per door opening, keyed \`"bay.row"\` (\`"0.0"\` is the bottom opening of the left bay), or per
   leaf \`"bay.row.leaf"\`: \`leaves\` (up to ${MAX_LEAVES}; an opening wider than ${DOOR_LIMITS.width} cm gets ${MAX_LEAVES} on its own), \`hinge\`
   (\`"left"\` or \`"right"\`), \`hingeKind\` and \`decor\` (a front decor id, for a glass or mirror leaf among wood ones).

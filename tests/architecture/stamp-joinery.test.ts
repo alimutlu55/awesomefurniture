@@ -14,6 +14,14 @@ import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
 import { drawersBehindDoors, innerFrontThicknesses } from './inner-front-probe';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createProject } from '../../src/domain/project/project';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { constructionDetails } from '../../src/domain/drawings/construction-details';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
+import { installedItems } from '../../src/domain/catalog/installed-items';
 
 const business = 'joinery';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
@@ -79,4 +87,24 @@ test('B49: a joinery wardrobe\'s inner drawer fronts are its 18 mm front materia
   assert.equal(state.construction?.panelThicknessMm, 19);
   const { drawings, make, view } = innerFrontThicknesses(state);
   assert.deepEqual({ drawings, make, view }, { drawings: [1.8, 1.8, 1.8], make: [1.8, 1.8, 1.8], view: [1.8, 1.8, 1.8] });
+});
+
+test('B49: a joinery kitchen is stamped with a 2 mm reveal that survives a save, and draws its own D1 beside a public 3 mm unit', () => {
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  const kitchen = createSceneCommands(() => scene).addKitchenUnit('base');
+  assert.ok(kitchen);
+  assert.equal(kitchen.state.fronts?.reveal, 2);
+  const known = installedItems()!;
+  const reopened = projectToScene(deserializeProject(serializeProject(sceneToProject(createProject('p', 'P'), scene), known), known))!;
+  const back = reopened.wardrobes.find(w => w.id === kitchen.id)!.state;
+  assert.equal(back.fronts?.reveal, 2);
+  assert.equal(frontRevealOf(back), .2);
+  const wardrobe = createSceneCommands(() => scene).addCabinet();
+  assert.equal(wardrobe?.state.fronts?.reveal, undefined, 'a joinery wardrobe keeps the platform\'s 2 mm unwritten');
+  const pub = { ...createKitchenDesign('base') };
+  const titles = constructionDetails(placePieces({ pieces: [
+    { id: 1, name: 'J', x: 0, y: 0, z: 0, angle: 0, design: kitchen.state }, { id: 2, name: 'P', x: 80, y: 0, z: 0, angle: 0, design: pub },
+  ] })).flat().map(v => v.title).filter(t => t.startsWith('D1'));
+  assert.equal(titles.length, 2, titles.join(' | '));
+  assert.ok(titles.some(t => t.endsWith('· 2 mm reveal')) && titles.some(t => t.endsWith('· 3 mm reveal')), titles.join(' | '));
 });

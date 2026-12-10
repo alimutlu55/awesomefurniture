@@ -1,5 +1,6 @@
 import { FRONT_OVERLAYS, FRONT_STYLES, frontStyle, resolveFronts, type FrontOverlay, type FrontStyle } from '../../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
+import { parameter, parameterRange } from '../../domain/construction/parameters';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { slides } from '../../domain/wardrobe/sliding-doors';
@@ -7,6 +8,9 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
 
 type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setFrontStyle' | 'setFrontOverlay' | 'setFrontReveal'>;
+
+/** The gap's choices: one button for each reveal the piece's range offers. Mm. */
+const revealChoices = (reveals: readonly number[]) => reveals.map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each door' }));
 
 /** Each style drawn as its door seen from the front, in the Doors cards' own size and ink. */
 const ART: Record<FrontStyle, string> = {
@@ -31,10 +35,15 @@ export function appendDoorStyle(root: HTMLElement, commands: Commands) {
     + `<div class="door-grid door-styles" role="group" aria-label="Door style">${FRONT_STYLES.map(s => `<button type="button" data-front-style="${s.key}">`
       + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${ART[s.key]}</svg></span><span>${s.name}</span></button>`).join('')}</div>`
     + '<p class="door-style-note" hidden></p>'
-    + seg('Gap', 'front-reveal', frontRevealSteps().map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each door' })))
+    + seg('Gap', 'front-reveal', revealChoices(frontRevealSteps()))
     + seg('Overlay', 'front-overlay', FRONT_OVERLAYS.map(o => ({ value: o.key, text: o.key === 'full' ? 'Full' : o.key === 'half' ? 'Half' : 'Inset', title: o.name })));
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle as FrontStyle);
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-reveal]')) b.onclick = () => commands.setFrontReveal(Number(b.dataset.frontReveal));
+  // The gap's buttons are redrawn by syncDoorStyle when the piece's range differs, so one click handler serves them all.
+  const gap = section.querySelector<HTMLElement>('[data-front-reveal]')!.parentElement!;
+  gap.onclick = e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-front-reveal]');
+    if (b) commands.setFrontReveal(Number(b.dataset.frontReveal));
+  };
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-overlay]')) b.onclick = () => commands.setFrontOverlay(b.dataset.frontOverlay as FrontOverlay);
   root.appendChild(section);
 }
@@ -46,6 +55,12 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign) {
   // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
   section.hidden = design.doors === 'none' || design.product === 'kitchen' || slides(design);
   const fronts = resolveFronts(design), style = frontStyle(fronts.style)!;
+  // The reveals the frontReveal parameter offers this piece (2, 3, 4 mm on the platform).
+  const reveals = frontRevealSteps({ ...parameterRange(design, 'frontReveal'), step: parameter('frontReveal').platform.step });
+  const gap = section.querySelector<HTMLElement>('[data-front-reveal]')?.parentElement;
+  if (gap && [...gap.querySelectorAll<HTMLElement>('[data-front-reveal]')].map(b => b.dataset.frontReveal).join() !== reveals.join()) {
+    gap.innerHTML = revealChoices(reveals).map(v => `<button type="button" data-front-reveal="${v.value}" title="${v.title}">${v.text}</button>`).join('');
+  }
   const mark = (b: HTMLElement, on: boolean) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); };
   for (const b of section.querySelectorAll<HTMLElement>('[data-front-style]')) mark(b, b.dataset.frontStyle === fronts.style);
   for (const b of section.querySelectorAll<HTMLElement>('[data-front-reveal]')) mark(b, Number(b.dataset.frontReveal) === fronts.reveal);
