@@ -326,7 +326,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B73 | Own kitchen unit types | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B74 | Own presets carry a layout | 3 | B63 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B75 | Own presets in Sketch | 3 | B63, B74 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B26 | Method registry kit | 4 Construction methods | B06 | M | Handoff ready |
+| B26 | Method registry kit | 4 Construction methods | B06 | M | In progress (worker `session_01AfDXVmhcCCEk6YtB4g5weT`) |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
 | B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | M | — |
