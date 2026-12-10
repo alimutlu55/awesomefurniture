@@ -12,7 +12,8 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { activeCatalog } from './active-catalog';
 import { COLLECTIONS } from './collections';
 import type { Catalog } from './resolve-catalog';
-import type { OwnStartingValues } from './starting-values';
+import { presetStartingValues, startingElevation, type OwnStartingValues } from './starting-values';
+import type { KitchenPreset } from '../kitchen/kitchen-design';
 
 interface SkippedDefault {
   readonly key: ParameterKey;
@@ -38,6 +39,12 @@ interface StampedPiece {
  * and assigned like the business's own. */
 export function stampNewPiece(design: EditorDesign, catalog = activeCatalog(), own: OwnStartingValues = {}): StampedPiece {
   return applyDefaults(design, catalog, own);
+}
+
+/** What a new kitchen unit of `preset` starts with under the catalog (B51): the preset's own starting values for the
+ * stamp's `own`, so its own size wins over its unit's, and how high it hangs (cm). */
+export function kitchenUnitStart(preset: KitchenPreset, catalog = activeCatalog()) {
+  return { own: presetStartingValues(preset, catalog.parameters), elevation: startingElevation(preset.unit, catalog.parameters) };
 }
 
 function applyDefaults(initial: EditorDesign, catalog: Catalog, own: OwnStartingValues, rejectedCarcass?: SkippedDefault): StampedPiece {

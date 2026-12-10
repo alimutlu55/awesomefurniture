@@ -180,8 +180,17 @@ test('size limits · stamping skips a limit the new piece does not fit, and alwa
     assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
     return result.catalog;
   };
-  const skippedMin = stampNewPiece(createKitchenDesign('base'), resolve({ baseUnitMinWidth: { defaults: { kitchen: 700 } } }, ['corner']));
-  assert.deepEqual(skippedMin.skipped, [{ key: 'baseUnitMinWidth', value: 700, reason: 'does-not-fit' }]);
+  // B51: a minimum above where a new base unit starts is refused by the catalog, so the stamp never meets it there...
+  const refused = resolveCatalog({ schemaVersion: 1, parameters: { baseUnitMinWidth: { defaults: { kitchen: 700 } } },
+    collections: { 'kitchen-presets': { allow: ['corner'] } } } as never, { business: 'probe' });
+  assert.deepEqual(!refused.ok && refused.problems, [{
+    path: 'parameters.baseUnitMinWidth.defaults.kitchen',
+    message: 'a new Base cabinet starts 60 cm wide, outside Base cabinet widths 70–150 cm: set parameters.baseUnitDefaultWidth inside it or widen the limit',
+  }]);
+  // ...but it still skips a limit a piece does not fit: a 50 cm unit under a 60 cm minimum.
+  const narrow = furnitureModule(createKitchenDesign('base')).startAt(createKitchenDesign('base'), { w: 50 })!;
+  const skippedMin = stampNewPiece(narrow, resolve({ baseUnitMinWidth: { defaults: { kitchen: 600 } } }, ['corner']));
+  assert.deepEqual(skippedMin.skipped, [{ key: 'baseUnitMinWidth', value: 600, reason: 'does-not-fit' }]);
   assert.equal(skippedMin.design.construction?.sizeLimitsMm, undefined);
   for (const [min, max] of [[300, 900], [600, 600], [150, 1500], [500, 700]] as const) {
     const catalog = resolve({ baseUnitMinWidth: { defaults: { kitchen: min } }, baseUnitMaxWidth: { defaults: { kitchen: max } } }, ['base']);
@@ -275,7 +284,9 @@ test('size limits · a profile that offers a kitchen preset outside its own limi
   // The preset's own size, else its unit's; each axis; the minimum too; other units' presets are not held to base limits.
   const tight = resolve({ baseUnitMinWidth: { defaults: { kitchen: 400 } }, upperUnitMaxHeight: { defaults: { kitchen: 450 } } },
     ['base', 'cargo', 'lift', 'microwave', 'tall', 'cargo-tall']);
+  // B51: the wall unit's own start (70 cm) is reported once, by the starting-size check, whatever presets are offered.
   assert.deepEqual(!tight.ok && tight.problems.map(problem => problem.message), [
+    'a new Wall cabinet starts 70 cm high, outside Wall cabinet heights 35–45 cm: set parameters.upperUnitDefaultHeight inside it or widen the limit',
     'offers Microwave wall unit at 48 cm high, outside Wall cabinet heights 35–45 cm (parameters.upperUnitMaxHeight): leave it out or widen the limit',
     'offers Cargo pull-out at 30 cm wide, outside Base cabinet widths 40–150 cm (parameters.baseUnitMinWidth): leave it out or widen the limit',
   ]);

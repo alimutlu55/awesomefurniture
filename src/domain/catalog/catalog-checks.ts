@@ -1,11 +1,14 @@
 import type { FieldProblem } from '../construction/field-descriptors';
-import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
+import { furnitureModule } from '../furniture/furniture';
+import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind } from '../furniture/size-kinds';
 import { sizeLimitKeys } from '../furniture/size-limit-parameters';
-import { presetSize, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
+import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
+import { createKitchenDesign, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import type { ProfileRegistries } from './profile-sections';
 import type { ResolvedCollections } from './collections-section';
-import type { ResolvedParameters } from './parameters-section';
+import type { ResolvedParameter, ResolvedParameters } from './parameters-section';
+import { presetStartingSize } from './starting-values';
 
 /**
  * Checks across sections, run by `resolveCatalog` once every section has resolved: what one section offers must agree
@@ -23,33 +26,85 @@ export type CatalogCheck = (catalog: CatalogSections, registries: Required<Profi
 const AXIS_WORDS = { w: ['wide', 'widths'], h: ['high', 'heights'], d: ['deep', 'depths'] } as const satisfies Record<SizeAxis, readonly [string, string]>;
 type KitchenPreset = typeof KITCHEN_PRESETS[number];
 
-/** Every offered kitchen preset whose unit has a size kind lies inside that kind's business defaults for kitchens (B15),
- * on every axis: its own size, else its unit's. Otherwise the stamp would skip the limit a new one does not fit, and
+/** The resolved parameters a registry knows; one it does not know (a test's own registry) has no business default. */
+function knownParameters(parameters: ResolvedParameters, registries: Required<ProfileRegistries>): ResolvedParameters {
+  const known = new Set(registries.parameters.map(parameter => parameter.key));
+  const unset = (key: string) => ({ defaultFor: () => undefined }) as unknown as ResolvedParameter<typeof key>;
+  return { get: key => known.has(key) ? parameters.get(key) : unset(key) } as ResolvedParameters;
+}
+
+/** A size kind's business limits on one axis for a kind of furniture (mm, each side when set) and the words that name them. */
+function limitsOf(parameters: ResolvedParameters, kind: SizeKind, axis: SizeAxis, furniture: string) {
+  const keys = sizeLimitKeys(kind.key)[axis];
+  const min = parameters.get(keys.min).defaultFor(furniture), max = parameters.get(keys.max).defaultFor(furniture);
+  const [low, high] = kind.platform[axis];
+  /** The limit `mm` lies outside, or none. */
+  const outside = (mm: number) => min !== undefined && mm < min ? keys.min : max !== undefined && mm > max ? keys.max : undefined;
+  return { outside, range: `${(min ?? low * 10) / 10}–${(max ?? high * 10) / 10}` };
+}
+
+/** The new piece a size kind starts as, and the furniture kind its business defaults are kept under. */
+function newPieceOf(kind: SizeKind, registries: Required<ProfileRegistries>) {
+  for (const module of registries.kinds) {
+    const piece = module.newDesigns().find(design => sizeKindOf(design)?.key === kind.key);
+    if (piece) return { piece, furniture: furnitureModule(piece).key };
+  }
+  return undefined;
+}
+
+/** Every size kind's starting size (the business's default, else today's new piece) lies inside the business's own size
+ * limits for its kind of furniture (B51), on every axis: otherwise a new one would not fit its own limits. */
+export const startingSizesFitSizeLimits: CatalogCheck = ({ parameters }, registries) => {
+  if (!parameters) return [];
+  const known = knownParameters(parameters, registries);
+  return SIZE_KINDS.flatMap(kind => {
+    const start = newPieceOf(kind, registries);
+    if (!start) return [];
+    const { piece, furniture } = start;
+    return SIZE_AXES.flatMap(axis => {
+      const key = startingSizeKeyOf(kind.key, axis), chosen = known.get(key).defaultFor(furniture);
+      const mm = chosen ?? Math.round(piece[axis] * 10), { outside, range } = limitsOf(known, kind, axis, furniture);
+      const limit = outside(mm);
+      if (!limit) return [];
+      const [word, plural] = AXIS_WORDS[axis], within = `${kind.name} ${plural} ${range} cm`;
+      return [chosen !== undefined ? {
+        path: `parameters.${key}.defaults.${furniture}`,
+        message: `${mm / 10} cm is outside ${within} (parameters.${limit}): a new one would not fit its own limits`,
+      } : {
+        path: `parameters.${limit}.defaults.${furniture}`,
+        message: `a new ${kind.name} starts ${mm / 10} cm ${word}, outside ${within}: set parameters.${key} inside it or widen the limit`,
+      }];
+    });
+  });
+};
+
+/** Every offered kitchen preset whose unit has a size kind lies inside that kind's business limits for kitchens (B15),
+ * at the size a new one starts at (`presetStartingSize`). Reported only on an axis where that differs from its unit's
+ * starting size (its own size, a business preset size, or an appliance that kept its width): the unit's own start is
+ * reported once, by `startingSizesFitSizeLimits`. Otherwise the stamp would skip the limit a new one does not fit, and
  * the preset would silently keep the platform's limits. */
 export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collections }, registries) => {
   if (!parameters || !collections || !registries.collections.some(collection => collection.key === 'kitchen-presets')) return [];
-  const known = new Set(registries.parameters.map(parameter => parameter.key));
+  const known = knownParameters(parameters, registries);
   const offered = collections.get('kitchen-presets').offered.map(entry => entry.item as KitchenPreset);
   return offered.flatMap(preset => {
     const unit = kitchenUnit(preset.unit), kind = SIZE_KINDS.find(kind => kind.unit === unit.key);
     if (!kind) return [];
-    const own: { readonly w?: number; readonly h?: number; readonly d?: number } = presetSize(preset);
+    const furniture = furnitureModule(createKitchenDesign(preset.unit)).key, size = presetStartingSize(preset, known);
     return SIZE_AXES.flatMap(axis => {
-      const keys = sizeLimitKeys(kind.key)[axis];
-      if (!known.has(keys.min) || !known.has(keys.max)) return [];
-      const size = own[axis] ?? unit[axis], mm = Math.round(size * 10);
-      const min = parameters.get(keys.min).defaultFor('kitchen'), max = parameters.get(keys.max).defaultFor('kitchen');
-      const key = min !== undefined && mm < min ? keys.min : max !== undefined && mm > max ? keys.max : undefined;
+      const unitStart = known.get(startingSizeKeyOf(kind.key, axis)).defaultFor(furniture) ?? Math.round(unit[axis] * 10);
+      const mm = Math.round(size[axis] * 10);
+      if (mm === unitStart) return [];
+      const { outside, range } = limitsOf(known, kind, axis, furniture), key = outside(mm);
       if (!key) return [];
-      const [low, high] = kind.platform[axis], [word, plural] = AXIS_WORDS[axis];
-      const range = `${(min ?? low * 10) / 10}–${(max ?? high * 10) / 10}`;
+      const [word, plural] = AXIS_WORDS[axis];
       return [{
         path: 'collections.kitchen-presets',
-        message: `offers ${preset.name} at ${size} cm ${word}, outside ${kind.name} ${plural} ${range} cm (parameters.${key}): leave it out or widen the limit`,
+        message: `offers ${preset.name} at ${size[axis]} cm ${word}, outside ${kind.name} ${plural} ${range} cm (parameters.${key}): leave it out or widen the limit`,
       }];
     });
   });
 };
 
 /** Every catalog-wide check, in the order its problems are reported. */
-export const CATALOG_CHECKS: readonly CatalogCheck[] = [offeredPresetsFitSizeLimits];
+export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits];

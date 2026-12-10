@@ -39,6 +39,7 @@ export const KITCHEN_PRESETS = [
   { key: 'larder', unit: 'tall', name: 'Pantry', parts: [['pantry', 160], ['cupboard', 43.4]] },
 ] as const satisfies readonly { key: string; unit: KitchenUnitKey; name: string; parts: readonly (readonly [string, number])[]; size?: { w?: number; h?: number } }[];
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];
+export type KitchenPreset = typeof KITCHEN_PRESETS[number];
 export const kitchenPreset = (key: string | undefined) => KITCHEN_PRESETS.find(p => p.key === key);
 /** A preset's own width and height where it differs from its unit's default (a wide, low lift-up cabinet). */
 export const presetSize = (preset: object | undefined): { w?: number; h?: number } => (preset && 'size' in preset ? (preset as { size: { w?: number; h?: number } }).size : {});

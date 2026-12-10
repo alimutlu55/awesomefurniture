@@ -233,3 +233,50 @@ test('starting sizes · a new wall unit hangs at the business height; a shelf an
   assert.equal(startingElevation('base', catalog.parameters), 0);
   assert.equal(startingElevation('upper', catalogOf({}).parameters), 142);
 });
+test('starting sizes · a starting height is stamped before the limits, which hold it', () => {
+  const catalog = catalogOf({ baseUnitDefaultHeight: { defaults: { kitchen: 900 } }, baseUnitMinHeight: { defaults: { kitchen: 900 } } });
+  const drawers = newUnit('drawers', catalog);
+  assert.deepEqual(drawers.skipped, []);
+  assert.equal(drawers.design.h, 90);
+  assert.deepEqual(contents(drawers.design), ['pan 29.4', 'pan 29.4', 'cutlery 19.6']);
+  assert.deepEqual(drawers.design.construction?.sizeLimitsMm, { kind: 'baseUnit', h: { min: 900 } });
+});
+
+test('starting sizes · the catalog refuses a starting size outside the business\'s own limits', () => {
+  const problems = (parameters: Record<string, unknown>, presets?: readonly string[]) => {
+    const result = resolve(parameters, presets);
+    return result.ok ? [] : result.problems;
+  };
+  // The business's own default outside its own limit.
+  assert.deepEqual(problems({ baseUnitDefaultWidth: { defaults: { kitchen: 1000 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['base']), [{
+    path: 'parameters.baseUnitDefaultWidth.defaults.kitchen',
+    message: '100 cm is outside Base cabinet widths 15–90 cm (parameters.baseUnitMaxWidth): a new one would not fit its own limits',
+  }]);
+  // Today's start outside a limit the business set.
+  assert.deepEqual(problems({ baseUnitMinWidth: { defaults: { kitchen: 700 } } }, ['corner']), [{
+    path: 'parameters.baseUnitMinWidth.defaults.kitchen',
+    message: 'a new Base cabinet starts 60 cm wide, outside Base cabinet widths 70–150 cm: set parameters.baseUnitDefaultWidth inside it or widen the limit',
+  }]);
+  assert.deepEqual(problems({ wardrobeMaxWidth: { defaults: { wardrobe: 1500 } } }), [{
+    path: 'parameters.wardrobeMaxWidth.defaults.wardrobe',
+    message: 'a new Wardrobe starts 200 cm wide, outside Wardrobe widths 20–150 cm: set parameters.wardrobeDefaultWidth inside it or widen the limit',
+  }]);
+  assert.deepEqual(problems({ wardrobeMaxWidth: { defaults: { wardrobe: 1500 } }, wardrobeDefaultWidth: { defaults: { wardrobe: 1200 } } }), []);
+  // A preset's business size outside the limit; inside it, the profile resolves.
+  assert.deepEqual(problems({ cornerPresetWidth: { defaults: { kitchen: 950 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['corner']), [{
+    path: 'collections.kitchen-presets',
+    message: 'offers Corner pull-out at 95 cm wide, outside Base cabinet widths 15–90 cm (parameters.baseUnitMaxWidth): leave it out or widen the limit',
+  }]);
+  assert.deepEqual(problems({ cornerPresetWidth: { defaults: { kitchen: 900 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['corner']), []);
+  // An appliance that keeps its width is reported as the preset; the unit's own start is not reported again.
+  assert.deepEqual(problems({ baseUnitDefaultWidth: { defaults: { kitchen: 900 } }, baseUnitMinWidth: { defaults: { kitchen: 800 } } },
+    ['base', 'dishwasher']).map(problem => problem.message), [
+    'offers Dishwasher at 60 cm wide, outside Base cabinet widths 80–150 cm (parameters.baseUnitMinWidth): leave it out or widen the limit',
+  ]);
+  // A wardrobe's starting size is not a kitchen's.
+  assert.deepEqual(problems({ wardrobeDefaultWidth: { defaults: { kitchen: 2400 } } }), [{
+    path: 'parameters.wardrobeDefaultWidth.defaults.kitchen', message: 'this parameter does not apply to this kind',
+  }]);
+  // The public app's catalog resolves.
+  assert.deepEqual(problems({}), []);
+});

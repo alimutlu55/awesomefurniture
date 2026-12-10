@@ -1,5 +1,4 @@
-import { stampNewPiece } from '../../domain/catalog/stamp';
-import { presetStartingValues, startingElevation } from '../../domain/catalog/starting-values';
+import { kitchenUnitStart, stampNewPiece } from '../../domain/catalog/stamp';
 import { expandedEndPanels } from '../../domain/kitchen/explicit-panel-fit';
 import { ceilingClearance } from '../../domain/studio/studio-clearance';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
@@ -96,8 +95,9 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
     addKitchenUnit(presetKey: string, placement: KitchenPlacement = {}): EditorCabinet | null {
       const preset = kitchenPreset(presetKey);
       if (!preset) return null;
-      const scene = getScene(), id = scene.nextWardrobeId;
-      const pose = { id, name: preset.name + ' ' + id, x: 0, y: startingElevation(preset.unit), z: 0, angle: 0 };
+      // How high it hangs and its preset's own size, under the active catalog (catalog/starting-values.ts).
+      const scene = getScene(), id = scene.nextWardrobeId, start = kitchenUnitStart(preset);
+      const pose = { id, name: preset.name + ' ' + id, x: 0, y: start.elevation, z: 0, angle: 0 };
       const anchor = anchorFor(), { beside, ...spot } = placement, studio = scene.studio, wall = spot.placementWall;
       if (preset.unit === 'end-panel' && anchor) {
         if (anchor.state.unit === 'end-panel') { scene.activeWardrobe = anchor.id; return anchor; }
@@ -111,8 +111,8 @@ export function createKitchenCommands(getScene: () => EditorScene, { checkpoint 
       }
       const raw = createKitchenDesign(preset.unit, preset.key);
       const installation = installationKind(raw);
-      // A preset's own size wins over its unit's starting size (catalog/starting-values.ts); the active catalog's.
-      const design = stampNewPiece(raw, undefined, presetStartingValues(preset)).design;
+      // A preset's own size wins over its unit's starting size.
+      const design = stampNewPiece(raw, undefined, start.own).design;
       const selection = { sel: 0, item: -1, divider: -1, space: null, open: false };
       const fresh: EditorCabinet = { ...pose, state: { ...design, ...selection } };
       const addNear = (source: EditorCabinet) => {
