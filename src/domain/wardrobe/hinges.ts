@@ -146,8 +146,10 @@ const GLASS_ROLE = (HINGE_ENTRY.rules.exclusions?.find(e => e.material === 'glas
 
 /**
  * The ordered rules that pick a door's hinge role: blind corner (a mechanism, whatever the door), glass/mirror clamp
- * (clamped, whatever its thickness), a door at least as thick as the piece's thick-door hinge takes, zero-protrusion over
- * pull-outs, wide against a wall or neighbour, else standard. Read by `hingeFor` and by the `hinges` collection's slots.
+ * (clamped, whatever its thickness), zero-protrusion over pull-outs, wide against a wall or neighbour, a door at least as
+ * thick as the piece's thick-door hinge takes, else standard. Zero and wide come before thick: their hinges take doors up
+ * to 28 mm, and a thick-door hinge there would clash with the pull-out or the wall. So the thick-door hinge replaces only
+ * the standard one. Read by `hingeFor` and by the `hinges` collection's slots.
  */
 export const HINGE_RULES: readonly HingeRule[] = [
   {
@@ -165,16 +167,6 @@ export const HINGE_RULES: readonly HingeRule[] = [
     applies: (_leaf, _design, glass) => glass,
   },
   {
-    role: 'thick',
-    slot: 'thick-doors',
-    label: 'Doors thicker than the others take',
-    kinds: () => true,
-    applies: (leaf, design) => {
-      const from = thickDoorFromMm(design);
-      return from !== undefined && leafThicknessMm(leaf, design) >= from;
-    },
-  },
-  {
     role: 'zero',
     slot: 'pull-outs',
     label: 'Doors with pull-outs behind',
@@ -190,6 +182,16 @@ export const HINGE_RULES: readonly HingeRule[] = [
       const side = leaf.hinge ?? 'left';
       const atEnd = side === 'left' ? leaf.x0 < 2 : leaf.x1 > design.w - 2;
       return !!room && atEnd && room[side] < TIGHT_SIDE;
+    },
+  },
+  {
+    role: 'thick',
+    slot: 'thick-doors',
+    label: 'Doors thicker than the others take',
+    kinds: () => true,
+    applies: (leaf, design) => {
+      const from = thickDoorFromMm(design);
+      return from !== undefined && leafThicknessMm(leaf, design) >= from;
     },
   },
   {

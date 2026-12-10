@@ -1091,7 +1091,8 @@ takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry a
   at the saved thickness. The cutting list names a door or front of another thickness than its material by its cut alone.
 - `leafThickness`: glass leaves as before, a legacy stock's carcass, a leaf's own decor, else `frontThicknessOf`.
 - Hinge choice: the platform `thick` variant has `boardThicknessMm: { min: 26, max: 28 }`; `HINGE_RULES` gains
-  `thick` / slot `thick-doors` after glass, applying from the piece's thick-door hinge's minimum (`thickDoorFromMm`).
+  `thick` / slot `thick-doors` after zero and wide (so it replaces only the standard hinge), applying from the piece's
+  thick-door hinge's minimum (`thickDoorFromMm`).
   `HingeLeaf.decorId` and the wider `HingeDesign` let it read the leaf's thickness. `pieceHardwareLimits` joins a leaf's
   thinner hinge to the thick-door hinge where their ranges meet (`hingesByThickness`): two records, one bounding below and
   one above, so the platform range stays 1.6–2.8 cm (upper limit now named "Thick-door hinge, 95°") and a 26 mm door does

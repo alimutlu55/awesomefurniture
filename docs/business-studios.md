@@ -216,7 +216,7 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   codec refuses a `'front'` role whose front material is not that thickness. Choosing a front finish on a piece with the
   role moves the thickness with it within the hinges' range; glass drops the role. Without the role the kitchen Size field
   sets the thickness alone, as before. A door at least as thick as the piece's thick-door hinge takes hangs on it
-  (`HINGE_RULES`, slot `thick-doors`): 26 mm on the platform's, the minimum of a business's own thick-door hinge otherwise.
+  unless it is over a pull-out or at a wall (`HINGE_RULES`, slot `thick-doors`, after zero and wide): 26 mm on the platform's, the minimum of a business's own thick-door hinge otherwise.
   A business whose range starts above 1.6 cm gives wardrobes a default, as a new wardrobe without materials starts there.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open

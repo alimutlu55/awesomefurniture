@@ -108,6 +108,22 @@ test('fronts · an own thick-door hinge sets its own threshold, and its range jo
   assert.deepEqual([platform.min, platform.max], [1.6, 2.2], 'with the platform’s 26 mm thick hinge the two do not meet: blum-110’s 22 mm');
 });
 
+test('fronts · an own thick-door hinge follows the same order: pull-outs and walls first', () => {
+  const wardrobe = joineryWardrobe();
+  const own = { ...wardrobe, fronts: { ...wardrobe.fronts, hinges: { ...wardrobe.fronts?.hinges, thick: 'b:joinery:thick-23' } } } as EditorDesign;
+  const at = (design: EditorDesign, cm: number) => parameter('frontThickness').assign!(design, cm) as EditorDesign;
+  const leaves = (design: EditorDesign) => piecefronts(design).fronts.filter(f => f.opens === 'side' && !f.label);
+  const withBasket = at({ ...own, secs: own.secs.map((items, bay) => bay === 0 ? [{ k: 'basket', y: 32, h: 20 }] : items) as never }, 2.4);
+  assert.ok(leaves(withBasket).length);
+  assert.ok(leaves(withBasket).every(f => hingeFor(f, withBasket, false) === 'zero'), 'over the basket: zero protrusion, not thick-23');
+
+  const plain = at(own, 2.4), [first] = leaves(plain);
+  assert.ok(first);
+  assert.equal(resolveHinge(first, plain, false).key, 'b:joinery:thick-23', 'in open floor: the studio’s thick hinge');
+  assert.equal(hingeFor({ ...first, hinge: 'left', x0: 0 }, plain, false, { left: 2, right: 2 }), 'wide', 'at a wall: wide');
+  assert.deepEqual(verifyPiece(makePiece(alone(withBasket), 1)!).map(f => f.what), []);
+});
+
 test('fronts · stock-backed kitchen fronts keep their stock when the kitchen field changes them', () => {
   const model = createEditorModel({ wardrobes: [{ id: 1, name: 'Unit', x: 0, y: 0, z: 0, angle: 0,
     state: { ...createEditorState(), ...stampedKitchen() } }], activeWardrobe: 1, nextWardrobeId: 2 } as EditorScene);

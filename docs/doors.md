@@ -67,11 +67,13 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
   at that thickness and marks the fronts stock-backed (`'front'` in `construction.stockBacked`, `make/front-stock.ts`).
   Choosing a front finish then moves the thickness with it within the hinges' range, or is refused with the limit;
   glass drops the mark.
-- **Which hinge** (`HINGE_RULES` in `hinges.ts`, first match): beside a blind corner, glass or mirror (clamped), a door at
-  least as thick as the piece's thick-door hinge takes (26 mm on the platform's; a business's own thick-door hinge sets its
-  own), pull-outs behind, against a wall or neighbour, else standard. Each rule is a slot of the `hinges` collection
+- **Which hinge** (`HINGE_RULES` in `hinges.ts`, first match): beside a blind corner, glass or mirror (clamped), pull-outs
+  behind, against a wall or neighbour, a door at least as thick as the piece's thick-door hinge takes (26 mm on the
+  platform's; a business's own thick-door hinge sets its own), else standard. The zero-protrusion and by-a-wall hinges take
+  doors up to 28 mm, so the thick-door hinge replaces only the standard one. Each rule is a slot of the `hinges` collection
   (`thick-doors` for the thick-door rule). The range a piece's fronts may take joins the hinge a leaf takes on a thinner door
-  to the thick-door hinge's, where the two meet (`pieceHardwareLimits`): 16–28 mm on the platform.
+  to the thick-door hinge's, where the two meet (`pieceHardwareLimits`): 16–28 mm on the platform. A door over a pull-out or
+  at a tight wall keeps its zero or wide hinge's 16–28 mm.
 
 ## Tests
 

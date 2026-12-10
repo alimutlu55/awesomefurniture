@@ -23,7 +23,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { doorFit, doorThickness, fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { doorStandoff, frontThicknessOf } from '../../src/domain/wardrobe/front-values';
-import { hinge, hingeFor } from '../../src/domain/wardrobe/hinges';
+import { hinge, hingeFor, resolveHinge } from '../../src/domain/wardrobe/hinges';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 
@@ -120,6 +120,24 @@ test('fronts · a 26 mm door hangs on the thick-door hinge; 25 mm and glass do n
   assert.deepEqual(boughtHinges(thinner), [[hinge('standard').size, 10]]);
   assert.equal(hingeFor({ x0: 0, x1: 50 }, thick, true), 'glass', 'a glass leaf stays on the glass hinge');
   assert.equal(hingeFor({ x0: 0, x1: 50, decorId: 'egger-h3170-st12' }, thick, false), 'standard', 'a leaf of its own 18 mm decor');
+});
+
+test('fronts · a 26 mm door over a pull-out or at a wall keeps its zero or wide hinge; in open floor it takes thick', () => {
+  const overBasket = assign(base({ w: 60, n: 1, secs: [[{ k: 'basket', y: 32, h: 20 }]] as never }), 2.6);
+  assert.ok(leaves(overBasket).every(f => hingeFor(f, overBasket, false) === 'zero'), 'the basket clears the door');
+  assert.deepEqual(boughtHinges(overBasket), [[hinge('zero').size, 5]], 'five 155° zero-protrusion hinges, as at 18 mm');
+  assert.deepEqual(verifyPiece(make(overBasket)).map(f => f.what), []);
+  const basketRange = parameterRange(overBasket, 'frontThickness');
+  assert.deepEqual([basketRange.min, basketRange.max], [1.6, 2.8], 'the zero hinge’s own 16–28 mm');
+
+  const thick = assign(base({ w: 60, n: 1 }), 2.6);
+  const [leaf] = leaves(thick);
+  assert.ok(leaf);
+  const tight = { left: 2, right: 2 }, open = { left: 200, right: 200 };
+  assert.equal(hingeFor(leaf, thick, false, tight), 'wide', 'a door hinged against a wall opens wider');
+  assert.equal(resolveHinge(leaf, thick, false, tight).key, hinge('wide').key);
+  assert.equal(hingeFor(leaf, thick, false, open), 'thick', 'with room beside it, the thick-door hinge');
+  assert.equal(hingeFor(leaf, thick, false), 'thick', 'in open floor');
 });
 
 test('fronts · the piece’s thick-door hinge sets where the rule starts', () => {
