@@ -285,6 +285,30 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   `resolveCatalog` runs catalog-wide checks once every section has resolved (`catalog/catalog-checks.ts`), the first
   refusing an offered kitchen preset outside its kind's business limits. kitchen-studio stamps base units at 30–90 cm
   wide, joinery wardrobes at most 300 cm wide and 260 cm tall.
+- **Default unit sizes, preset sizes and the wall unit's height (B51).** What size a new piece starts at, generated in
+  `furniture/starting-size-parameters.ts` (23 today), whole mm, `business` level only, no editor field, never saved:
+  - `<kind>DefaultWidth|Height|Depth` for each size kind (12: `wardrobeDefaultWidth`, `baseUnitDefaultHeight`…), fallback
+    today's new wardrobe or the unit's registry size, **stamped** on a new piece. Their `assign` is
+    `FurnitureModule.startAt(design, size)`: an axis outside `sizes(design)` or a shaped piece is refused; a kitchen unit
+    refuses a width wider than what it holds is made in (`widestKitchenWidth` in `kitchen/kitchen-fit.ts`: a dishwasher
+    60.6, a hood 90.6, a corner 120.6) and re-shares its first bay over a new height in the proportions it has
+    (`reshareKitchenContents`, held to the piece's own fitting heights). They are registered after everything that
+    changes a unit's height or boards (the plinth, board thickness, B50's heights) and before B15's limits, so the size
+    is the business's on its own plinth, laid out for its real inside, and the limits are stamped against it.
+  - `<preset>PresetWidth|Height` for each axis a kitchen preset declares its own size on (10: `liftPresetWidth`,
+    `cargoTallPresetWidth`, `fridgeTallPresetHeight`…) and `upperUnitElevation` (1000–2000 mm, today 1420) are
+    **read at creation** (`readAtCreation`: business level only, no `assign`, no field). The kitchen command reads them
+    through `kitchenUnitStart` (`catalog/stamp.ts`, the active catalog) and `catalog/starting-values.ts`
+    (`presetStartingValues`, `startingElevation`, `presetStartingSize`): a new wall unit hangs at the business height, and
+    a preset's own size goes to the stamp as the piece's own value for its unit's starting size (`stampNewPiece`'s third
+    argument, `own`), so it wins over the unit's. A wall shelf keeps its own 142 cm.
+  - A placed kitchen unit keeps its own height: `placeNearKitchenRun` reads the cabinet's `y`, so a duplicate of a wall
+    unit moved to 160 cm lands at 160 (before B51 it dropped to 142).
+  - A second catalog check, `startingSizesFitSizeLimits`, refuses a starting size (the business's, else today's) outside
+    the business's own limits; the preset check reads `presetStartingSize` and reports a preset only where it differs
+    from its unit's start. joinery starts wardrobes at 240 × 240, base units 92 cm high and corner units 90 wide, and
+    hangs wall units at 150 cm. Storage pieces keep today's sizes (B53); fillers, end panels, sinks, hobs and shelves
+    their registry sizes and heights; the welcome and the Add cards their own.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

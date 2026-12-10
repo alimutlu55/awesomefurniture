@@ -1457,6 +1457,35 @@ fridge-tall h 190: `kitchen-design.ts:17-40`), and the wall unit's height above 
 - [ ] A starting size outside the business's own limits is refused by the catalog.
 - [ ] Public app sizes and placements unchanged, except a duplicated raised wall unit, which keeps its height.
 
+**As built.**
+- `furniture/starting-size-parameters.ts`: `STARTING_SIZE_PARAMETERS` (12, `<kind>DefaultWidth|Height|Depth`, stamped),
+  `PRESET_SIZE_PARAMETERS` (10, `<preset>PresetWidth|Height`, the preset key camel-cased) and `ELEVATION_PARAMETERS`
+  (`upperUnitElevation`, 1000–2000 mm), gathered as `STARTING_PARAMETERS` and registered between the fitting heights and
+  the size limits (115 parameters; the 24 limits stay last). Keys are literal types. Whole mm, `business` level only, no
+  field, `saved` none, fallback today's size (a new wardrobe's, the unit's, the preset's) or 1420.
+- `readAtCreation` on `ParameterDefinition`: the business level needs `assign` or `readAtCreation`; a `readAtCreation`
+  entry with another level, an `assign` or a field throws.
+- `FurnitureModule.startAt` (both modules; shared rule `startingChanges` in `furniture-module.ts`). The appliance width
+  rule moved to `kitchen/kitchen-fit.ts` (`widestKitchenWidth`, `limitWidth` calls it); `shareHeight` takes a clamp and
+  `reshareKitchenContents` re-shares a unit's first bay over a new height with the piece's own fitting heights.
+- `catalog/starting-values.ts` (`presetStartingValues`, `startingElevation`, `presetStartingSize`) takes the resolved
+  parameters it is given and does not import `active-catalog.ts`: the catalog checks read it while a catalog resolves,
+  and `active-catalog.ts` reaches `catalog-checks.ts`, so a default `activeCatalog()` there would be a runtime cycle. The
+  kitchen command asks `kitchenUnitStart(preset)` in `catalog/stamp.ts` (the active catalog), then stamps with
+  `stampNewPiece(raw, undefined, start.own)`. `stampNewPiece`'s third argument `own` replaces the business default for
+  those keys.
+- `placeNearKitchenRun` reads the placed cabinet's `y`; a duplicated raised wall unit keeps its height.
+- `CATALOG_CHECKS = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits]`; the furniture kind of a size kind is
+  found from the registries' `newDesigns()`. B15's tests changed where B51 refuses earlier: `baseUnitMinWidth` 700 is
+  refused by the catalog (the stamp's `does-not-fit` skip is kept covered with a 50 cm unit under a 600 minimum), and a
+  wall-unit maximum height of 45 cm also reports the wall unit's own 70 cm start.
+- joinery: `wardrobeDefaultWidth` / `wardrobeDefaultHeight` 2400, `baseUnitDefaultHeight` 920, `cornerPresetWidth` 900,
+  `upperUnitElevation` 1500 (`business-starting-sizes-joinery.test.ts`); inline profiles and the public table in
+  `parameter-starting-sizes.test.ts`.
+- Runtime graph: `parameters.ts` reaches 143 modules (141 before), none on a cycle through it; the editor's command
+  graph has the same single 3-module cycle as before, with none of B51's files on it. The Worker graph does not reach
+  `active-catalog.ts`.
+
 ### B52 Kitchen worktop overhang, end panels and vent grille
 
 **Size** M · **Depends on** B07

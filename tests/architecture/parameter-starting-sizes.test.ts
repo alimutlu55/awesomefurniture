@@ -280,3 +280,26 @@ test('starting sizes · the catalog refuses a starting size outside the business
   // The public app's catalog resolves.
   assert.deepEqual(problems({}), []);
 });
+
+test('starting sizes · the public app makes every preset as before', () => {
+  const platform = catalogOf({});
+  const table = Object.fromEntries(['drawers', 'oven-under', 'lift', 'corner', 'cargo-tall', 'fridge-tall'].map(key => {
+    const { design } = newUnit(key, platform);
+    return [key, `${size(design).join(' × ')}: ${contents(design).join(', ')}`];
+  }));
+  assert.deepEqual(table, {
+    drawers: '60 × 86 × 58: pan 27.9, pan 27.9, cutlery 18.6',
+    'oven-under': '60 × 86 × 58: cutlery 14.4, oven 60',
+    lift: '80 × 40 × 35: flap 36.4',
+    corner: '100 × 86 × 58: corner 74.4',
+    'cargo-tall': '40 × 215 × 58: cargo 160, cupboard 43.4',
+    'fridge-tall': '60 × 190 × 58: fridge 178.4',
+  });
+  // A preset's own values change nothing on the platform: each preset stamps exactly as it did with none.
+  for (const preset of KITCHEN_PRESETS) {
+    const raw = createKitchenDesign(preset.unit, preset.key);
+    assert.deepEqual(newUnit(preset.key, platform), stampNewPiece(raw, platform), preset.key);
+    assert.deepEqual(presetStartingSize(preset, platform.parameters), { w: raw.w, h: raw.h, d: raw.d }, preset.key);
+  }
+  assert.deepEqual(size(createInitialDesign()), [200, 230, 60]);
+});

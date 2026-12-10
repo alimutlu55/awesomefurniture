@@ -76,6 +76,22 @@ after the fitting heights. Their record names the kind it was written for (`size
 change kind after it is stamped (a storage piece is stamped as a wardrobe, then given its preset); the leaf ignores a
 record of another kind.
 
+B51's starting values are the third (`furniture/starting-size-parameters.ts`): a size kind's starting width, height and
+depth (`<kind>DefaultWidth`…, stamped through `FurnitureModule.startAt`), each kitchen preset's own size
+(`<preset>PresetWidth|Height`, the preset key camel-cased) and the wall unit's height (`upperUnitElevation`). Registered
+between the fitting heights and the size limits: after what changes a piece's height, before the limits stamped against
+it. Their keys are literal types too (`liftPresetWidth`; `sinkTopPresetWidth` is a type error).
+
+### A value read at creation
+
+Some business values are read by the creator of a new piece, never stamped: a kitchen preset's own size (a kitchen
+design does not record its preset) and where a wall unit hangs (a pose, not a design field). Declare them with
+`readAtCreation: true`: `levels` exactly `['business']`, no `assign`, `field: false` (`defineParameter` throws
+otherwise; the business level needs `assign` or `readAtCreation`). `saved` returns `undefined`, `fallback` today's value
+from its registry. The profile codec and `checkParameterChoice` treat them as any business parameter; the stamp skips
+them (no `assign`). The creator reads them from the resolved parameters (`catalog/starting-values.ts`), with the active
+catalog reached in the domain (`kitchenUnitStart` in `catalog/stamp.ts`), never from `src/application`.
+
 A business default is keyed by furniture kind, but one kind can start as several pieces (each kitchen unit):
 `FurnitureModule.newDesigns()` lists them. A default is accepted when the parameter applies to at least one of them, and
 a range that leaves out a new piece's value asks for a default when any of them it applies to falls outside. So a

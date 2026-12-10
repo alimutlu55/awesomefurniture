@@ -67,6 +67,31 @@
         "kitchen": 180
       }
     },
+    "wardrobeDefaultWidth": {
+      "defaults": {
+        "wardrobe": 2400
+      }
+    },
+    "wardrobeDefaultHeight": {
+      "defaults": {
+        "wardrobe": 2400
+      }
+    },
+    "baseUnitDefaultHeight": {
+      "defaults": {
+        "kitchen": 920
+      }
+    },
+    "cornerPresetWidth": {
+      "defaults": {
+        "kitchen": 900
+      }
+    },
+    "upperUnitElevation": {
+      "defaults": {
+        "kitchen": 1500
+      }
+    },
     "wardrobeMaxWidth": {
       "defaults": {
         "wardrobe": 3000

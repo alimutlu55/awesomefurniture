@@ -24,6 +24,7 @@ flowchart LR
 |---|---|
 | `sizes(design)`: width, height, depth limits, today's range narrowed by the piece's saved size limits (`narrowSizes`, B15) | resize commands, placing, size fields and sliders, on-model size pills, Fill the gap |
 | `newDesigns()`: every piece a new one can start as (a wardrobe; each kitchen unit) | business defaults: one is accepted when its parameter applies to one of them, and each is checked for a needed default |
+| `startAt(design, size)`: a new piece at a starting size (a kitchen unit re-shares its contents over a new height and refuses a width its contents are not made in) | the stamp, for a business's starting sizes (B51) |
 | `allows(kind, design)`, `fittingKinds(design)` | Add item, Replace, the type menu, keyboard shortcuts, the command guard |
 | `duplicate(design)` | Duplicate, and pull-to-array |
 | `reset(design)` | More › Reset restores the design defaults while keeping the piece's size, fitted outline and position. |
@@ -136,6 +137,12 @@ The module answers them through `sizes(design)`, narrowed by the piece's saved s
 `furniture/size-limit-values.ts`): a business sets them per size kind (the wardrobe and each cabinet unit,
 `furniture/size-kinds.ts`) and new pieces are stamped with them (B15, [business studios](business-studios.md)). A saved
 limit only narrows. The table is the platform's.
+
+What size a new piece **starts at** is today's new wardrobe (200 × 230 × 60), a unit's `w`, `h`, `d` in `kitchen-units.ts`,
+or a kitchen preset's own `size`; a wall unit hangs at its unit's `elevation` (142 cm). A business can set each
+(B51, `furniture/starting-size-parameters.ts`): a size kind's starting size is stamped on a new piece through
+`startAt`, a preset's own size and the wall unit's height are read by the kitchen command (`catalog/starting-values.ts`).
+A preset's own size wins over its unit's starting size. A placed or duplicated unit keeps the height it was given.
 
 | Piece | Width | Height | Depth |
 |---|---|---|---|
