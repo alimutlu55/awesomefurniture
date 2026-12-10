@@ -286,7 +286,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | Done (in `feature/business-studios`, 2026-12-10) |
-| B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | In progress (worker `session_01AfDXVnheSxGeEt58WuogBE`) |
+| B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
@@ -1214,6 +1214,16 @@ the orchestrator at `f19522c9`, after running the rule over `src/presentation/` 
 - [x] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
 
 **Verify.** `npm run check` (broad change).
+
+**As built** (PR #89, `109200fa`, two review rounds): `mountEditor` and `createDesignWorkspace` take `specOffer`,
+`features` and `studio`, all required (`MountEditorOptions`, `WorkspaceOptions`); the editor's catalog is
+`specOffer.port`, and the `EditorCatalog` union is gone. `startEditor(…, features, studio, specOffered)` has no default
+and no throw. The panels and presenters take their catalog, materials and offer (`bindDecorPicker`, the handles and
+material panels, `appendDecorBrowser`, `createAddMenuPresenter`, `createShapeInspector`). `defaultCatalogPort` and
+`defaultFeaturesPort` are deleted. `installCatalog` returns the catalog; the spec worker builds with `specOffer(catalog)`.
+The rule's folders are `['src/']`; `activeCatalogIssues` (boundary check) reports `activeCatalog` outside `src/app/` and
+`src/domain/catalog/`. Tests name the platform's ports; Playwright scripts spread `platformMount()` from
+`scripts/lib/platform-mount.mjs`. `appCatalog()` stays for `src/app/editor.ts`.
 
 ### B76 The editor's fields show the business's limit
 

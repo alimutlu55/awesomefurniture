@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -537,6 +537,9 @@ the owner in one line.
 - **B78 merged** (2026-12-10, `55250e71`, PR #88): the stamp, `createEditorState`, the scene, kitchen, sketch, design and
   Make commands take the business's catalog (`CatalogPort.stamp`); `SpecOffer.port` feeds the spec build; the rule covers
   the domain and the application. Tests pass `catalogPort(platformCatalog())` by name, or the installed catalog's port.
-- **Next, in the Order of work:** B79 (in progress), then
-  B47, B33, B20, B48, B26, B28, B32, B66, B38.
+- **B79 merged** (2026-12-10, `109200fa`, PR #89): the editor's mount, runtime and panels take the business's spec offer,
+  features and studio with no default; `defaultCatalogPort` and `defaultFeaturesPort` are gone; the rule covers every
+  layer and only `src/app` and `src/domain/catalog` read the active catalog.
+- **Next, in the Order of work:** B47 (handoff to write), then
+  B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
