@@ -73,6 +73,9 @@ export interface Sketch {
   readonly root: SketchNode;
   /** How the fronts are made and hung (FRONT_STYLES, FRONT_OVERLAYS); absent keeps the piece's own. */
   readonly fronts?: { readonly style?: FrontStyle | undefined; readonly overlay?: FrontOverlay | undefined } | undefined;
+  /** The storage piece preset the sketch is a piece of (a storage template's); absent for a wardrobe. A new piece is made
+   * from it (B75); a redrawn piece keeps its own. */
+  readonly preset?: string | undefined;
 }
 
 /** A clear rectangle in the interior: faces of boards, not centre lines. */

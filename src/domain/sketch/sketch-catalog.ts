@@ -1,4 +1,6 @@
 import { piecePreset, type PiecePresetId } from '../furniture/piece-presets';
+import type { SketchDrawing } from './sketch-panels';
+import { drawingFromSketch } from './sketch-recognize';
 import { SKETCH_BOARD, SKETCH_VERSION, sketchInterior, mm, type Sketch, type SketchCell, type SketchNode } from './sketch';
 
 /**
@@ -94,5 +96,10 @@ export const sketchCatalog = (startOf: StartOf): readonly SketchTemplate[] => [
 
 /** The platform's catalogue: storage pieces at their presets' own sizes. The collection's items, the marketing page's. */
 export const SKETCH_CATALOG: readonly SketchTemplate[] = sketchCatalog(id => piecePreset(id)!.size);
+
+/** A template dropped on the sheet: drawn out with the drawing's boards, a piece of its preset (none for a wardrobe, which
+ * clears the preset a storage template left). */
+export const templateDrawing = (template: SketchTemplate, boardThickness?: number, plinthHeight?: number): SketchDrawing =>
+  drawingFromSketch({ ...template.sketch, preset: template.preset }, { x: 0 }, boardThickness, plinthHeight);
 
 export const sketchTemplate = (id: string, templates: readonly SketchTemplate[] = SKETCH_CATALOG) => templates.find(t => t.id === id);

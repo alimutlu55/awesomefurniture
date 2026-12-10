@@ -6,7 +6,7 @@ import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch
 import { addFitting, fittingChoices, quickFills, type QuickFills } from '../../domain/sketch/sketch-fittings';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
-import { sketchCatalog, sketchTemplate, type SketchCatalogGroup, type SketchTemplate } from '../../domain/sketch/sketch-catalog';
+import { sketchCatalog, sketchTemplate, templateDrawing, type SketchCatalogGroup, type SketchTemplate } from '../../domain/sketch/sketch-catalog';
 import { offeredSketchTemplates } from '../../domain/sketch/sketch-catalog-offer';
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
@@ -330,7 +330,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (group) { catalog = { group, open: true }; renderCatalog(); return; }
     if (target.closest('[data-catalog-toggle]')) { catalog = { ...catalog, open: !catalog.open }; picked = {}; renderCatalog(); render(); return; }
     const template = sketchTemplate(target.closest<HTMLElement>('[data-sketch-template]')?.dataset.sketchTemplate ?? '', templates());
-    if (template) { picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(drawingFromSketch(template.sketch, { x: 0 }, drawing.boardThickness, drawing.plinthHeight)); view.fit(drawing, room()); render(); }
+    if (template) { picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(templateDrawing(template, drawing.boardThickness, drawing.plinthHeight)); view.fit(drawing, room()); render(); }
   }
   function action(act: string) {
     if (act === 'close') return close();

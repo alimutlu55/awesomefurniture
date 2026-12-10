@@ -37,6 +37,9 @@ export interface SketchDrawing {
   readonly panels: readonly SketchPanel[];
   readonly marks: readonly SketchMark[];
   readonly fronts?: { readonly style?: string | undefined; readonly overlay?: string | undefined } | undefined;
+  /** The storage piece preset the drawing is a piece of: set by dropping a storage template, kept by every edit, and gone
+   * when a template without one is dropped or the last board is removed (a fresh drawing is a wardrobe again). */
+  readonly preset?: string | undefined;
 }
 
 export const T = SKETCH_BOARD;
@@ -129,7 +132,13 @@ export function addPanel(drawing: SketchDrawing, drag: SketchDrag & { kind: 'pan
   return { ok: true, drawing: { ...drawing, panels: [...drawing.panels, drag.panel] } };
 }
 
-export const removePanel = (drawing: SketchDrawing, id: string): SketchDrawing => ({ ...drawing, panels: drawing.panels.filter(p => p.id !== id) });
+export function removePanel(drawing: SketchDrawing, id: string): SketchDrawing {
+  const panels = drawing.panels.filter(p => p.id !== id);
+  // Nothing left: the frame is blank paper again, a piece of no preset.
+  if (panels.length || drawing.preset === undefined) return { ...drawing, panels };
+  const { preset: _preset, ...rest } = drawing;
+  return { ...rest, panels };
+}
 
 /** The board nearest a point, within `reach` of it (its thickness counts). */
 export function panelNear(drawing: SketchDrawing, x: number, y: number, reach: number): SketchPanel | undefined {
