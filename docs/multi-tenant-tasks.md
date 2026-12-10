@@ -285,6 +285,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | — |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
+| B76 | The editor's fields show the business's limit | 1 | B69 | M | — |
+| B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
@@ -350,7 +352,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B44 | Acceptance: two businesses side by side | 8 | all | M | Deferred |
 
 **Milestones.**
-- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B70, B63,
+- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B63,
   B71, B47, B33, B20, B48, B26, B28, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
@@ -366,7 +368,7 @@ through, pointing at the task that now holds it.
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
    B37 → B38. Then the pilot with the customer. (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -383,8 +385,11 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
   items through `DesignCommandOptions`, which `build-from-spec.ts` fills from B67's `SpecOffer.known` (decided by the
   orchestrator, 2026-12-10).
 - **B68** with B63; **B63** with B71; **B69** with B71.
+- **B76** with B72: B76 is the editor's fields (`kitchen-construction-fields.ts`, `wardrobe-shelf-thickness.ts`); B72 is
+  drawer boxes, drawings and stock selection (decided by the orchestrator, 2026-12-10).
 - **B47** with B26; **B33** with B28; **B32** with B66.
-- **Alone:** B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
+- **Alone:** B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B77 (the same stock
+  selection as B72), B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
   B48 (both add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
   B71 (the parameter forms every later parameter task uses).
 - Files nearly every task edits (`CLAUDE.md`, `docs/business-studios.md`, the business fixtures, `scripts/closed-lists.json`,
@@ -976,40 +981,55 @@ course but it doesn't have to be ranges sometimes it can be ranges sometimes it 
 Runs before B63, B47, B20, B26 and B28: they add parameters (front-style numbers, method parameters, leg heights) that
 should be born with this.
 
-**Goal.** A business's limit on a setting is a range or a list of allowed values, and it binds what a client may set.
-Today a parameter choice is only `{ min, max, defaults }` (`catalog/parameters-section.ts:57`), and only the stamp reads
-the business's range (`rangeFor(design)`, `stamp.ts:78,108,158`). The editor's fields and the commands read the
-platform's `parameterRange` (platform range narrowed by hardware): `kitchen-construction.ts:32`,
-`kitchen-construction-fields.ts:63`, `wardrobe-shelf-thickness.ts:20`, `make-commands.ts:36,76`,
-`board-finish-command.ts:41`, `construction/front-reveal-choices.ts:9`. So on joinery's base unit a client can set a
-0–22 cm plinth against the business's 10–16, and a 1.6–2.8 cm front against 1.8–2.6.
+**Split** (decided by the orchestrator, 2026-12-10, after tracing every reader at `1b843158`: about 27 files). **B69** is
+the limit itself: the profile's two forms, one resolver, the port, the commands, the stamp, the spec and the agent guide,
+and the D4 check. **B76** is the editor's number fields (they show the business's range or list). **B77** is choosing a
+material (a board's thickness comes from the material, and it must stay inside the business's limit).
 
-**Do.**
-- Profile: per parameter, either `{ min, max, defaults }` or `{ values: [...], defaults }`. Listed values lie inside
-  the platform range and on its step; defaults must be inside the choice. The profile codec and `checkParameterChoice`
-  check both forms (one check, used by both).
-- One resolver answers "what may this piece take" (platform ∩ hardware ∩ the business's range or list) and returns a
-  range or a list. Every reader asks it: editor fields, commands, the agent API and spec, and the stamp. No reader keeps
-  `parameterRange` for a business-limited setting.
-- The editor shows a number field for a range and choice buttons for a list, reusing the reveal's buttons
-  (`front-reveal-choices`); no new control. A refusal names the studio ("<studio> builds fronts of 18 or 25 mm").
-- A stock-backed board thickness keeps D4: a listed value must be a stock the material comes in.
-- Saved designs keep their values (D3) and show them; an edit must land inside the current limit.
-- The catalog checks try each listed value where they try a range's ends today. B42's forms render a range or a list
-  from the same descriptor, with no admin code.
-- Out of scope: wider limits for staff only.
+**Goal.** A business's limit on a setting is a range or a list of allowed values, and it binds what a client may set.
+Today a parameter choice is only `{ min, max, defaults }` (`catalog/business-profile.ts:25`), and only the stamp reads
+the business's range (`rangeFor(design)`, `stamp.ts:83,113,163`). The commands read the platform's `parameterRange`
+(platform range narrowed by hardware): `kitchen-construction.ts:32`, `make-commands.ts:36,76` (and the carcass, shelf
+and drawer `assign` calls at :33, :63, :68), `construction/front-reveal-choices.ts:9` (`setFrontReveal`,
+`front-commands.ts:100`; the door-style picker, `door-style-picker.ts:59`). The agent guide lists the platform's reveals
+(`agent-api.ts:157`). So on joinery's base unit a client can set a 0–22 cm plinth against the business's 10–16, and a
+1.6–2.8 cm front against 1.8–2.6.
+
+**Do** (the design is in `docs/handoffs/B69-parameter-limits.md`).
+- Profile: per parameter, either `{ min, max, defaults }` or `{ values: [...], defaults }`, never both. Listed values
+  rise, each once, lie inside the platform range and on its step; defaults must be among them. A value read at creation
+  takes a range only. The profile codec and `checkParameterChoice` check both forms (one check, used by both);
+  `checkParameterPairs` reads a list's first and last values as its ends.
+- One resolver: `ResolvedParameter.limit` (the business's choice within the platform) and `limitFor(design)` (also the
+  piece's rule and hardware) return `ParameterLimit`, a range or a list. They replace `range` and `rangeFor`.
+- One port, `ParameterLimits` (`limitFor`, `refusal`, the studio's name), on `CatalogPort` as `limits`, on
+  `DesignCommandOptions` and `SpecOffer`, and passed to `createMakeCommands`. Every command above asks it; no command
+  keeps `parameterRange` for a business-limited setting. A refusal by the business names the studio ("Atelier du Bois:
+  Front thickness is 1.8 or 2.5 cm here."); a value the piece cannot be built with keeps today's message.
+- The stamp reads `limitFor`. The spec's build refuses a reveal outside the business's limit, and the agent guide lists
+  the business's reveals. The door-style picker offers the business's reveals and still shows a saved one that is not
+  among them.
+- D4: a listed value of a stock-backed thickness (a parameter with `stock`) must be a stock some offered material comes
+  in for that role: a new catalog check.
+- The catalog checks need no other change: none tries a range's ends today (the profile checks that do are
+  `checkParameterChoice`, `checkParameterPairs` and `checkEach`, above). B42's forms render a range or a list from the
+  same `ParameterLimit`, with no admin code.
+- Out of scope: wider limits for staff only; the editor's number fields (B76); choosing a material (B77).
 
 **Acceptance criteria.**
-- [ ] Under joinery the base unit's plinth field offers 10–16 cm and the command refuses 20; the front thickness offers
-      1.8–2.6.
-- [ ] A fixture with `frontThickness: { values: [18, 25] }` shows two buttons, the command refuses 22 with the studio's
-      name, and a saved design at 20 mm opens and shows 20.
-- [ ] A listed value off the platform step, outside the platform range, or not a stock of the material is refused by
-      the profile check with its path.
+- [ ] Under joinery the base unit's plinth command refuses 20 cm with "Atelier du Bois: Plinth height is 10–16 cm
+      here." and takes 14; front thickness refuses 2.8 and 1.6 (the hardware's 1.6–2.8 cm still has today's message
+      outside it).
+- [ ] A profile with `frontThickness: { values: [1.8, 2.5] }` (and an own 25 mm front material) refuses 2.2 with the
+      studio's name, takes 2.5, and a saved design at 2.0 opens and keeps 2.0. `frontReveal: { values: [2, 4] }` gives
+      the picker two buttons (plus a saved 3 mm, shown chosen), and the spec refuses `"reveal": 3`.
+- [ ] A listed value off the platform step, outside the platform range, repeated or out of order, a list beside
+      `min`/`max`, a default not in the list, and a listed stock thickness no offered material comes in are each refused
+      with their path.
 - [ ] The public app is unchanged: goldens, baseline hashes, B07's range table.
 
-**Verify.** `parameters.test.ts`, the profile codec tests, the joinery and kitchen-studio fixture tests,
-`npm run typecheck:editor`, `npm run check:architecture`.
+**Verify.** `parameters.test.ts`, the profile codec tests, the joinery and kitchen-studio fixture tests, the new limit
+tests, `npm run typecheck`, `npm run typecheck:editor`, `npm run check:boundaries`, `npm run check:architecture`.
 
 ### B70 No silent fallback to the platform's configuration
 
@@ -1055,6 +1075,57 @@ platform's configuration:
 - [ ] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
 
 **Verify.** `npm run check` (broad change).
+
+
+### B76 The editor's fields show the business's limit
+
+**Size** M · **Depends on** B69 (split from B69 by the orchestrator, 2026-12-10).
+
+**Goal.** After B69 the commands refuse what the business does not allow, but the editor's number fields still offer
+the platform's range: the kitchen unit's construction fields (`kitchen-construction-fields.ts:26,63`: plinth height,
+corner strip, front and worktop thickness) and the wardrobe's carcass and shelf thickness
+(`wardrobe-shelf-thickness.ts:20,34`). A client can drag a slider to a value the command then refuses.
+
+**Do.**
+- Each field reads `limits.limitFor(key, design)` (B69's port) and shows a range as today's number field and slider
+  with the business's ends, and a list as choice buttons built like the reveal's (`door-style-picker.ts`, the
+  `door-hang-seg` buttons); no new control.
+- A saved value outside the current limit (D3) is shown, marked chosen, and the field still lets the client move to an
+  allowed value.
+- Out of scope: B42's admin forms.
+
+**Acceptance criteria.**
+- [ ] Under joinery the base unit's plinth field runs 10–16 cm and the front thickness field 1.8–2.6.
+- [ ] A profile with `frontThickness: { values: [1.8, 2.5] }` shows two buttons on a kitchen unit; a saved 2.0 shows as a
+      third, chosen.
+- [ ] The public app's fields are unchanged (the mobile check that covers the kitchen panel passes).
+
+**Verify.** The field tests, `npm run typecheck:editor`, the Playwright script that covers the kitchen construction
+panel.
+
+### B77 Choosing a material keeps the business's thickness limit
+
+**Size** M · **Depends on** B69 (split from B69 by the orchestrator, 2026-12-10).
+
+**Goal.** A stock-backed board takes its thickness from the material chosen for it. That path reads the platform's
+range: `board-finish-command.ts:38` (drawer stock), `make/board-stock-selection.ts:229` (`applyBoardMaterial`'s shelf
+range) and `make/front-stock.ts` (the front's). So under a business's 19–22 mm carcass a client can choose a 30 mm
+material, and the carcass becomes 30 mm.
+
+**Do.**
+- `resolveCabinetBoardDecor` and the palette and paint commands that set a board material check the chosen stock's
+  thickness against the business's limit (`ParameterLimits.refusal`) for the parameter whose `stock` role the zone
+  fills, with the studio's message.
+- `applyBoardMaterial` and the front stock selection take the limit in place of `rangeForParameter`.
+- Out of scope: sheet sizes per material (D4, later).
+
+**Acceptance criteria.**
+- [ ] Under a profile with `carcassThickness: { min: 19, max: 22 }` and an offered 30 mm carcass material, choosing that
+      material is refused with the studio's name; a 22 mm one is taken.
+- [ ] A list limit refuses a material whose stock is not listed.
+- [ ] The public app is unchanged: goldens, baseline hashes.
+
+**Verify.** The board-finish and paint command tests, the stock-selection tests, `npm run typecheck`.
 
 ---
 

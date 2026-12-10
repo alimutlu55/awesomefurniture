@@ -502,6 +502,12 @@ the owner in one line.
   platform preset, own name, category and starting size), sized through the base's size kind, offered in the Add sheet
   and starter links (`FurnitureOffer.storagePresets`), opening after retirement (D3). `piecePreset(id)` reads installed
   known items, so B73–B75 read own presets the same way; `createPresetDesign` no longer throws.
-- **Next, in the Order of work:** B69, then B72, B73, B74, B75, B70,
+- **B69 split** (2026-12-10, after tracing every reader at `1b843158`): **B69** is the limit (a profile choice is a
+  range or a list, `ParameterLimit`, one resolver `limitFor`, the `ParameterLimits` port on `CatalogPort`,
+  `DesignCommandOptions`, `SpecOffer` and `createMakeCommands`; the commands, the stamp, the spec, the agent guide, the
+  reveal picker, a D4 check for listed stocks); handoff written. **B76** is the editor's number fields (range or list
+  buttons; pairs with B72); **B77** is choosing a material within the limit (alone: B72's stock selection). The plan's
+  claim that catalog checks try a range's ends was wrong: the profile checks do (corrected).
+- **Next, in the Order of work:** B69, then B76, B77, B72, B73, B74, B75, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
