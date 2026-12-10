@@ -11,6 +11,12 @@ import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { frontRevealMmOf, handleHeightOf, innerFrontFit } from '../../src/domain/wardrobe/front-values';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { assemblyGate } from '../../src/domain/engine/assembly-gate';
+import { inspect } from '../../src/domain/engine/inspect';
+import { makePiece } from '../../src/domain/make/make-parts';
+import { verifyPiece } from '../../src/domain/make/make-verify';
+import { drawersBehindDoors } from './inner-front-probe';
+import { alone } from './rule-fixtures';
 
 /** B49: the reveal, a drawer's own front behind the doors and the door handle's height as parameters
  * (make/front-parameters.ts), read through the piece (front-values.ts). */
@@ -83,4 +89,21 @@ test('front fit · the four construction values save and reopen; the codec refus
     doc.wardrobes[0].construction[field] = value;
     assert.throws(() => deserializeProject(JSON.stringify(doc)), Error, `${field} ${value}`);
   }
+});
+
+test('front fit · both ends of every inner front range and of the handle height build: verifyPiece [] and the gate open', () => {
+  for (const key of KEYS.slice(1)) {
+    const { min, max } = parameter(key).platform;
+    for (const value of [min, max]) {
+      const design = assign(drawersBehindDoors(createEditorState()), key, value);
+      assert.equal(param(design, key), value, `${key} ${value}`);
+      const made = makePiece(alone(design), 1)!;
+      assert.deepEqual(verifyPiece(made).map(f => f.what), [], `${key} ${value}: verifyPiece`);
+      assert.deepEqual(assemblyGate(inspect(alone(design), { profiles: [] }).evaluation, 1).blockers, [], `${key} ${value}: the gate is open`);
+    }
+  }
+  const low = assign(drawersBehindDoors(createEditorState()), 'handleHeight', 900);
+  const doors = makePiece(alone(low), 1)!.fittings.filter(f => f.kind === 'handle' && f.at[1] > 60);
+  assert.ok(doors.length > 0);
+  assert.deepEqual([...new Set(doors.map(f => f.at[1]))], [90], 'a full-height door\'s handle is at 90 cm (100 before)');
 });
