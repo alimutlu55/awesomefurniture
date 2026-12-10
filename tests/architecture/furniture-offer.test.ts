@@ -16,6 +16,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createAddMenuPresenter } from '../../src/presentation/editor/add-menu-presenter.js';
 import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
+import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { buildStarterDesign, kitchenStartingScene } from '../../src/application/projects/build-starter-design';
@@ -170,7 +171,7 @@ function addSheet(offer: ReturnType<typeof furnitureOffer>) {
   const state = createEditorState();
   createAddMenuPresenter({ $: (id: string) => elements[id], model: { activeCabinet: () => ({ state }) } as never, selectionState: { addKey: null },
     geometry: createWardrobeGeometry(() => state) as never, addCabinet: () => {}, kitchenProducts: () => '<button data-product-category="kitchen" data-kitchen-card></button>',
-    offer }).renderAddChoices();
+    offer, startOf: storagePieceSize }).renderAddChoices();
   const attrs = (html: string, name: string) => [...html.matchAll(new RegExp(`${name}="([^"]*)"`, 'g'))].map(match => match[1]);
   return { wardrobe: products.innerHTML.includes('data-add-wardrobe'), kitchen: products.innerHTML.includes('data-kitchen-card'),
     shapes: attrs(products.innerHTML, 'data-add-shape'), shapeNames: [...shapes.innerHTML.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1]),
@@ -197,7 +198,8 @@ test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; mi
 
 // ----- Starter links, the first piece of a session, and saved designs. ----------------------------------------------------
 
-const starter = (query: string, offer?: ReturnType<typeof furnitureOffer>) => starterDesignFromUrl(new URL('https://example.test/editor/?' + query), offer);
+// The offer is required (B63): absent here, the platform's.
+const starter = (query: string, offer = furnitureOffer(defaultCatalogPort())) => starterDesignFromUrl(new URL('https://example.test/editor/?' + query), offer);
 const WARDROBE_LINK = 'starter=wardrobe&width=240&shape=regular';
 
 test('starter links: a kind, shape or preset\'s kind the business does not offer is refused; without an offer, as today', () => {

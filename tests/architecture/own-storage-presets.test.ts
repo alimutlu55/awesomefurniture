@@ -9,6 +9,9 @@ import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-i
 import { useInstalledItems } from '../../src/domain/catalog/installed-items';
 import { presetStorageStartingSize, presetStorageStartingValues, storageStartingSize } from '../../src/domain/catalog/starting-values';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
+import { catalogPort, defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
+import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 /** B63: a business's own storage preset is a platform preset (`basedOn`) under its own id, name, description, category
@@ -17,8 +20,9 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 const joinery = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8')) as {
   collections: Record<string, unknown>;
 };
-const resolveWith = (own: readonly Record<string, unknown>[], more: Record<string, unknown> = {}) => {
+const resolveWith = (own: readonly Record<string, unknown>[], more: Record<string, unknown> = {}, collections: Record<string, unknown> = {}) => {
   const profile = structuredClone(joinery);
+  Object.assign(profile.collections, collections);
   profile.collections['piece-presets'] = { own, ...more };
   return resolveCatalog(deserializeBusinessProfile(JSON.stringify(profile)), { business: 'joinery', assets: '/businesses/joinery/' });
 };
@@ -115,4 +119,30 @@ test('own storage presets · a starting size outside the base kind\'s business l
   ]);
   // Retired, it is not offered and not checked.
   assert.ok(resolveWith([{ ...OAK, widthCm: 400 }], { retired: ['b:joinery:oak-chest'] }).ok);
+});
+
+test('own storage presets · the offer lists them after the platform\'s, under their category, and links may ask for them', () => {
+  const result = resolveWith([OAK]);
+  assert.ok(result.ok);
+  const offer = furnitureOffer(catalogPort(result.catalog));
+  assert.deepEqual(offer.storagePresets.map(p => p.id), [...PIECE_PRESETS.map(p => p.id), 'b:joinery:oak-chest']);
+  assert.ok(offer.offersPreset('b:joinery:oak-chest'));
+  assert.ok(offer.tiles.some(tile => tile.id === 'chests'));
+  const link = new URL('https://example.test/editor/?starter=piece&preset=b:joinery:oak-chest');
+  assert.deepEqual(starterDesignFromUrl(link, offer), { kind: 'piece', preset: 'b:joinery:oak-chest' });
+  assert.equal(starterDesignFromUrl(link, furnitureOffer(defaultCatalogPort())), null, 'refused on the platform');
+  // Retired: still known, no longer offered.
+  const retired = resolveWith([OAK], { retired: ['b:joinery:oak-chest'] });
+  assert.ok(retired.ok);
+  assert.equal(furnitureOffer(catalogPort(retired.catalog)).offersPreset('b:joinery:oak-chest'), false);
+  assert.ok(retired.catalog.collections.get('piece-presets').isKnown('b:joinery:oak-chest'));
+});
+
+test('own storage presets · one filed under a category the business does not offer is refused', () => {
+  const categories = defaultCatalogPort().offered('furniture-categories').map(entry => entry.id).filter(id => id !== 'shoe-cabinets');
+  const narrowed = { 'furniture-categories': { allow: categories, labels: { 'shoe-cabinets': 'Meubles à chaussures' } } };
+  assert.ok(resolveWith([OAK], {}, narrowed).ok, 'a platform preset filed there is no problem');
+  assert.deepEqual(problemsOf(() => resolveWith([{ ...OAK, category: 'shoe-cabinets' }], {}, narrowed)), [
+    'collections.piece-presets: Oak chest is filed under Meubles à chaussures, which is not offered: offer it or choose another',
+  ]);
 });

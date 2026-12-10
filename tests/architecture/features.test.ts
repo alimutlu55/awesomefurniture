@@ -16,6 +16,8 @@ import {
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
 import { nextStep } from '../../src/domain/project/next-step';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { starterDesignFromUrl, starterDesignHref, STARTER_WARDROBE_SHAPES, STARTER_WARDROBE_WIDTH } from '../../src/domain/project/starter-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import {
@@ -67,7 +69,7 @@ test('public catalog surfaces match the recorded public-surfaces fixture', () =>
   ];
   assert.deepEqual(starterSpecs.map(spec => {
     const href = starterDesignHref('en', spec);
-    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test')) };
+    return { href, parsed: starterDesignFromUrl(new URL(href, 'https://example.test'), furnitureOffer(defaultCatalogPort())) };
   }), publicSurfaces.starterLinks);
 });
 

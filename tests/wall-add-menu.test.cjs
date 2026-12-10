@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { createAddMenuPresenter } = require('../src/presentation/editor/add-menu-presenter.js');
+const { storagePieceSize } = require('../src/domain/catalog/stamp');
 const { createEditorState } = require('../src/application/projects/editor-state.ts');
 const { createWardrobeGeometry } = require('../src/domain/geometry/wardrobe-geometry.js');
 
@@ -66,7 +67,8 @@ test('Add to wall does not include the All tab or force wardrobe items', () => {
         selectionState,
         geometry,
         addCabinet: () => {},
-        roomProducts: () => ''
+        roomProducts: () => '',
+        startOf: storagePieceSize
     });
 
     presenter.renderAddChoices();

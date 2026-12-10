@@ -1,6 +1,6 @@
 import type { CatalogPort } from '../catalog/catalog-port';
 import type { CollectionEntry } from '../catalog/collection-registry';
-import { createPresetDesign } from '../wardrobe/default-design';
+import { presetDesign } from '../wardrobe/default-design';
 import type { ShapeTemplate } from '../wardrobe/shape/shape-templates';
 import type { FittingDef, FittingKind } from '../wardrobe/fittings';
 import type { KitchenPreset } from '../kitchen/kitchen-design';
@@ -8,7 +8,7 @@ import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { fittingOffered } from '../wardrobe/fitting-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
-import { PIECE_PRESETS, piecePreset } from './piece-presets';
+import type { PiecePreset } from './piece-presets';
 
 /**
  * What a business offers for making a new piece (B24): its furniture kinds, the categories and rooms the Add sheet files
@@ -30,8 +30,11 @@ export interface FurnitureOffer {
   readonly firstKind: FurnitureKind;
   offersKind(kind: string): boolean;
   offersShape(id: string): boolean;
-  /** Whether a storage piece preset is offered (`piece-presets`) and its kind too. */
+  /** Whether a storage piece preset is offered (`piece-presets`) and its kind too: one of `storagePresets`. */
   offersPreset(id: string): boolean;
+  /** The storage pieces a person can add (B63): the offered `piece-presets` entries whose kind is offered, in collection
+   * order (the platform's, then the business's own). */
+  readonly storagePresets: readonly PiecePreset[];
   /** Offered fittings, in registry order, with the business's labels. */
   readonly fittings: readonly CollectionEntry<FittingDef>[];
   /** Whether a fitting kind is offered. Free space (`void`) has no menu and is never refused: it is not a choice. */
@@ -53,19 +56,19 @@ export interface FurnitureOffer {
   categoryPath(id: string): readonly string[];
 }
 
-const presetKind = (id: string): FurnitureKind | undefined => {
-  const preset = piecePreset(id), design = preset && createPresetDesign(preset.id);
-  return design ? furnitureKind(design) : undefined;
-};
+/** The kind of furniture a new piece of a preset is, asked of its new design (an own preset's is its base's). */
+const presetKind = (preset: PiecePreset): FurnitureKind => furnitureKind(presetDesign(preset));
 
 const idsOf = (entries: readonly { readonly id: string }[]) => new Set<string>(entries.map(entry => entry.id));
 
 export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): FurnitureOffer {
   const kinds = port.offered('furniture-kinds'), categories = port.offered('furniture-categories');
   const rooms = port.offered('rooms'), shapes = port.offered('wardrobe-shapes');
-  const kindIds = idsOf(kinds), shapeIds = idsOf(shapes), pieceIds = idsOf(port.offered('piece-presets'));
+  const kindIds = idsOf(kinds), shapeIds = idsOf(shapes);
   const offersKind = (kind: string) => kindIds.has(kind);
-  const offersPreset = (id: string) => { const kind = presetKind(id); return pieceIds.has(id) && kind !== undefined && offersKind(kind); };
+  const storagePresets = Object.freeze(port.offered('piece-presets').map(entry => entry.item).filter(preset => offersKind(presetKind(preset))));
+  const storageIds = idsOf(storagePresets);
+  const offersPreset = (id: string) => storageIds.has(id);
   const fittings = port.offered('fittings');
   const fittingLimit = fittings.length < port.known('fittings').length
     ? Object.freeze(fittings.map(entry => entry.item.key as FittingKind)) : undefined;
@@ -76,7 +79,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const kitchenPresetIds = idsOf(kitchenPresets), sketchIds = idsOf(port.offered('sketch-templates'));
   const held = new Set<string>([
     ...kinds.map(entry => entry.item.category),
-    ...PIECE_PRESETS.filter(preset => offersPreset(preset.id)).map(preset => preset.category),
+    ...storagePresets.map(preset => preset.category),
   ]);
   const tiles = Object.freeze(categories.filter(entry => held.has(entry.id)));
   // Known, not offered: a parent the business does not offer still carries its name.
@@ -87,7 +90,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
     firstKind: kinds[0]?.item.key ?? FURNITURE[0]!.key,
     offersKind,
     offersShape: (id: string) => shapeIds.has(id),
-    offersPreset,
+    offersPreset, storagePresets,
     fittings, offersFitting, fittingLimit, kitchenPresets,
     offersKitchenPreset: (key: string) => kitchenPresetIds.has(key),
     offersSketchTemplate: (id: string) => sketchIds.has(id),

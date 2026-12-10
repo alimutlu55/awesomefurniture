@@ -24,6 +24,8 @@ readonly kitchenPanel?: Readonly<Pick<ReturnType<typeof import('./kitchen-panel'
 readonly roomFields?: { render(): void } | null;
 /** What the business offers for a new piece and what goes in one: the Add sheet, Add item and a fitting's type menu draw only that (furniture-offer.ts). */
 readonly offer: import('../../domain/furniture/furniture-offer').FurnitureOffer;
+/** The size a new storage piece starts at under the business, for the Add sheet's cards (`storagePieceSize`). */
+readonly startOf: import('./piece-preset-art').PresetStartOf;
 readonly allowAutoDesign?: (piece: import('../../domain/features/feature-registry').FeaturePiece) => boolean;
 readonly allowSketch?: boolean;
 readonly allowStudio?: boolean;

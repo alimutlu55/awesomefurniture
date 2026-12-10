@@ -9,7 +9,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { sceneToProject } from '../../src/application/projects/editor-mapper';
 import { PARAMETERS, param, type ParameterKey } from '../../src/domain/construction/parameters';
 import { furnitureModule } from '../../src/domain/furniture/furniture';
-import { PIECE_PRESETS, presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
+import { PIECE_PRESETS, piecePreset, presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import { SIZE_KINDS, sizeKindOf } from '../../src/domain/furniture/size-kinds';
 import { piecePresetButtons } from '../../src/presentation/editor/piece-preset-art';
 import { constructionOf } from '../../src/domain/make/make-construction';
@@ -152,5 +152,5 @@ test('storage pieces · a chest\'s own record survives save and load; a project 
 
 test('storage pieces · the Add sheet says what a piece is for, not a size a business may change', () => {
   for (const preset of PIECE_PRESETS) assert.doesNotMatch(preset.description, /\d|×|\bcm\b/, preset.id);
-  assert.match(piecePresetButtons(), /title="Chest of drawers · Drawers for a bedroom"/);
+  assert.match(piecePresetButtons(PIECE_PRESETS, id => piecePreset(id)!.size), /title="Chest of drawers · Drawers for a bedroom"/);
 });

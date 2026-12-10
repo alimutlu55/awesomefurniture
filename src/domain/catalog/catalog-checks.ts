@@ -134,6 +134,20 @@ export const offeredStoragePresetsFitSizeLimits: CatalogCheck = ({ parameters, c
   });
 };
 
+/** Every offered own storage preset (B63) is filed under a category the business offers: the Add sheet shows a piece only
+ * under its category's tile, so one filed elsewhere could never be added. */
+export const ownStoragePresetsAreFiled: CatalogCheck = ({ collections }, registries) => {
+  const registered = (key: string) => registries.collections.some(collection => collection.key === key);
+  if (!collections || !registered('piece-presets') || !registered('furniture-categories')) return [];
+  const categories = collections.get('furniture-categories');
+  return collections.get('piece-presets').offered.map(entry => entry.item as PiecePreset)
+    .filter(preset => preset.basedOn && !categories.isOffered(preset.category))
+    .map(preset => ({
+      path: 'collections.piece-presets',
+      message: `${preset.name} is filed under ${categories.get(preset.category)?.label ?? preset.category}, which is not offered: offer it or choose another`,
+    }));
+};
+
 /** A business offers some furniture; every shaped kind it offers (wardrobes) starts from a shape it offers (B24): a new
  * one is made at the shape its kind's new piece has (no shape: regular), by the Add sheet's plain card, the first piece
  * of a session and the welcome alike; and the kind a kitchen starts as offers the preset it starts from (B23), with its
@@ -173,4 +187,4 @@ function kitchenCanStart(kinds: readonly FurnitureModule[], collections: Resolve
 }
 
 /** Every catalog-wide check, in the order its problems are reported. */
-export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, offeredFurnitureCanStart];
+export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, ownStoragePresetsAreFiled, offeredFurnitureCanStart];
