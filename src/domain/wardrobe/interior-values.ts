@@ -40,3 +40,14 @@ export function frontRailNeeds(): { readonly width: number; readonly depth: numb
  * is short of what a side-facing rail needs (bug 1 of B14: it was the outer depth under 55 cm). */
 export const railFacesFront = (d: Parameters<typeof fittingDepthOf>[0], kind: string | undefined): boolean =>
   hasTrait(kind, 'fixedRail') && fittingDepthOf(d).depth < minHangingDepthOf(d) - 1e-9;
+
+/** The outer depth a fitting of `kind` needs in this piece. A fixed rail facing front (`front`, as hung; as Add item would
+ * hang it when not given) needs what a front-facing rail needs; one hung side-facing needs the clear depth hangers need,
+ * which railFacesFront already measured (none more where it has it, never enough where it has not). Any other fitting
+ * needs its own minimum depth (`minDepth`, the fitting entry's). Centimetres. */
+export function fittingDepthNeed(d: Parameters<typeof fittingDepthOf>[0], kind: string | undefined, minDepth: number,
+  front = railFacesFront(d, kind)): number {
+  if (!hasTrait(kind, 'fixedRail')) return minDepth;
+  if (front) return frontRailNeeds().depth;
+  return railFacesFront(d, kind) ? Infinity : 0;
+}

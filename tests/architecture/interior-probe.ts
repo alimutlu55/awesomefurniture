@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { createItemCommands } from '../../src/application/commands/item-commands';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
@@ -8,6 +10,7 @@ import { hasTrait } from '../../src/domain/wardrobe/fittings';
 import { railRadius } from '../../src/domain/wardrobe/interior-values';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
+import type { EditorDesign, EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { alone } from './rule-fixtures';
 
 /** B14's rail piece: a 100 cm wardrobe, two bays, hinged doors, a short hang in bay 1 and a long hang in bay 2. */
@@ -67,4 +70,17 @@ export function railDrops(state: EditorState) {
     radius: [...new Set(radii.map(round))],
     expectedRadius: railRadius(),
   };
+}
+
+/** What Add item puts in the first bay when `k` is chosen. */
+export function addItem(design: EditorDesign, k: 'short' | 'long'): EditorItem {
+  const rules = createWardrobeGeometry(() => design as never);
+  const effects = { changed: () => {}, report: () => {} };
+  const commands = createItemCommands({ getDesign: () => design as never, run: fn => fn(), effects: effects as never, rules: rules as never,
+    callbacks: { addShelfBoard: () => {} } as never });
+  Object.assign(design, { sel: 0, item: -1, space: null });
+  commands.addMod(k);
+  const added = design.secs[0]!.find(it => it.k === k);
+  assert.ok(added, `Add item added a ${k}`);
+  return added;
 }
