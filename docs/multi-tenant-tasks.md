@@ -303,7 +303,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
-| B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | — |
+| B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | In progress (worker `session_01AfDXVib2y4bYkhuNbivvzE`) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
