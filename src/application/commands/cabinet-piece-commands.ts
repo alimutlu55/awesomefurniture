@@ -160,7 +160,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         return commitPose(cabinet, pieceOf(cabinet).turnTo(room(), angle, from ?? null));
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
-        const result = resolveCabinetBoardDecor(cabinet.state, group, id, items);
+        const result = resolveCabinetBoardDecor(cabinet.state, group, id, items, limits);
         if (result.ok === false) {
             if (result.message) report(result.message);
             return false;

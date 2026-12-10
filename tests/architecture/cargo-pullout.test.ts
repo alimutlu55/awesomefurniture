@@ -14,6 +14,7 @@ import { createProject } from '../../src/domain/project/project';
 import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createItemCommands } from '../../src/application/commands/item-commands';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 const make = (design: any) => makePiece({
   pieces: [{ id: 1, name: 'Cabinet', x: 0, y: 0, z: 0, angle: 0, design }]
@@ -225,6 +226,7 @@ test('cargo commands · editItem updates cargo tiers, basketStyle, and cargoMoun
     effects,
     rules: rules as any,
     callbacks: { addShelfBoard: () => {} } as any,
+    limits: defaultCatalogPort().limits,
   });
 
   // Edit tiers to 3

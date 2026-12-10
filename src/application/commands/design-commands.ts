@@ -30,7 +30,8 @@ export interface DesignCommandOptions {
     /** The items of the catalog the commands work for: every command that sets an item id (a decor, front style,
      * overlay, handle, handle or accessory finish) keeps to `offeredItem` over them. Required: never "absent: all". */
     readonly items: ItemOffer;
-    /** What the business allows each setting to be on the piece (B69): the reveal keeps to it. Required, as `items` is. */
+    /** What the business allows each setting to be on the piece (B69): the reveal keeps to it, and so does a material
+     * choice or a new drawer that changes a stock thickness (B77). Required, as `items` is. */
     readonly limits: ParameterLimits;
 }
 /** Compatibility facade: compose independent command families around one workflow. */
@@ -51,9 +52,9 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     const sizing = createSizingCommands({ getDesign, effects, rules });
     const sliding = createSlidingCommands({ getDesign, run, effects, items: offered });
     // A fitting added, moved or resized behind sliding doors: say if the doors now stand in front of a drawer.
-    const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard: dividers.addShelfBoard } });
-    const layouts = createLayoutCommands({ getDesign, effects, rules });
-    const appearance = createAppearanceCommands({ getDesign, effects, run, items: offered });
+    const items = createItemCommands({ getDesign, effects, rules, run: fn => sliding.watching(() => run(fn)), callbacks: { addShelfBoard: dividers.addShelfBoard }, limits });
+    const layouts = createLayoutCommands({ getDesign, effects, rules, limits });
+    const appearance = createAppearanceCommands({ getDesign, effects, run, items: offered, limits });
     const fronts = createFrontCommands({ getDesign, widths: () => rules.widths(), run, report: message => effects.report(message), items: offered, limits });
     const baySplit = createBaySplitCommands({ getDesign, effects });
     const kitchenFit = createKitchenFitCommands({ getDesign, rules, report: effects.report });

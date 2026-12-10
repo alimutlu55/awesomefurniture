@@ -70,7 +70,7 @@ test('fronts · the joinery profile needs its wardrobe default: a new wardrobe s
 
 test('fronts · choosing an 18 mm front for stock-backed 22 mm kitchen fronts sets them to 18 mm', () => {
   const kitchen = { ...createEditorState(), ...stampedKitchen() } as EditorState;
-  const chosen = resolveCabinetBoardDecor(kitchen, 'fronts', OAK, catalogPort(activeCatalog()));
+  const chosen = resolveCabinetBoardDecor(kitchen, 'fronts', OAK, catalogPort(activeCatalog()), catalogPort(activeCatalog()).limits);
   assert.ok(chosen.ok, chosen.ok ? '' : chosen.message);
   assert.equal(chosen.state.materials?.frontDecorId, OAK);
   near(chosen.state.frontThickness, 1.8, 'the fronts follow their stock');

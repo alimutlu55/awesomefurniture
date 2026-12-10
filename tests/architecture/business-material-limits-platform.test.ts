@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { resolveCabinetBoardDecor } from '../../src/application/commands/board-finish-command';
+import type { EditorState } from '../../src/application/projects/editor-scene';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { param } from '../../src/domain/construction/parameters';
+import { FURNITURE } from '../../src/domain/furniture/furniture';
+import { materialZoneFields } from '../../src/domain/materials/configured-materials';
+import type { TargetZone } from '../../src/domain/materials/decor-types';
+
+/**
+ * B77 on the public app (no business installed): every offered platform material, in every zone it is made for, on every
+ * new design of each kind (and each with hinged doors over drawers, where the runner narrows the fronts), gives the same
+ * result with the business's check as with none. The public app's limit is the piece's own range, which only the stock
+ * selection refuses.
+ */
+const catalog = catalogPort(activeCatalog());
+const NONE = { refusal: () => undefined };
+const ZONES = Object.keys(materialZoneFields) as TargetZone[];
+const withDrawers = (design: EditorState) => ({ ...design, doors: 'hinged', n: 2, secs: [[{ k: 'drawer', h: 20 }], [], [], [], [], []] }) as EditorState;
+const designs = FURNITURE.flatMap(module => module.newDesigns() as EditorState[]).flatMap(design => [design, withDrawers(design)]);
+
+test('material limits · platform: every material choice on every new design is unchanged by the check', () => {
+  let walked = 0, taken = 0, beyondPiece = 0;
+  for (const design of designs) for (const zone of ZONES) for (const { item } of catalog.offered('materials')) {
+    if (!item.allowedZones.includes(zone)) continue;
+    const label = `${design.unit ?? design.piecePreset ?? design.product ?? 'wardrobe'} ${zone} ${item.id}`;
+    const checked = resolveCabinetBoardDecor(design, zone, item.id, catalog, catalog.limits);
+    assert.deepEqual(checked, resolveCabinetBoardDecor(design, zone, item.id, catalog, NONE), label);
+    walked++;
+    if (!checked.ok) continue;
+    taken++;
+    // A glass front over drawers is thinner than the runner holds: taken today, and still taken (B69's piece check
+    // would refuse it, so only the business's own refusal counts).
+    if (zone === 'fronts' && catalog.limits.refusal('frontThickness', checked.state, param(checked.state, 'frontThickness'))) beyondPiece++;
+  }
+  assert.ok(walked > 10000, String(walked));
+  assert.ok(taken > 0.9 * walked, `${taken} of ${walked}`);
+  assert.ok(beyondPiece > 0, 'the walk reaches a choice outside the piece\'s own range');
+});

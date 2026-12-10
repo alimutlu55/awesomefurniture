@@ -1,4 +1,5 @@
 import { offeredItem, offeredItems, type ItemOffer } from '../../domain/catalog/offered-item';
+import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { materialItemIds, paletteMaterials } from '../../domain/catalog/material-items';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
@@ -15,6 +16,7 @@ import type { EditorState } from '../projects/editor-scene';
 import type { EditorProfile } from '../../domain/wardrobe/editor-design';
 import { boundedProfile } from '../../domain/wardrobe/profile-limits';
 import { resolveCabinetBoardDecor } from './board-finish-command';
+import { stockLimitRefusal } from './stock-limits';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'checkpoint' | 'changed'> & { report?: (message: string) => void };
@@ -22,8 +24,11 @@ type Ports = {
     /** What the business offers: a decor, palette decor, handle, handle finish or accessory finish it does not offer is
      * refused (B68). */
     items: ItemOffer;
+    /** What the business allows each setting to be (B69): a material choice that changes a stock thickness keeps to it
+     * (B77). */
+    limits: Pick<ParameterLimits, 'refusal'>;
 };
-export function createAppearanceCommands({ getDesign, effects, run, items }: Ports) {
+export function createAppearanceCommands({ getDesign, effects, run, items, limits }: Ports) {
     /** False, with the reason said, when the business does not offer `id` (offeredItem). */
     const offers = (collection: CollectionKey, id: string) => {
         const offer = offeredItem(items, collection, id);
@@ -69,7 +74,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
     const offeredMaterials = () => items.offered('materials').map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        const result = resolveCabinetBoardDecor(getDesign(), zone, id, items);
+        const result = resolveCabinetBoardDecor(getDesign(), zone, id, items, limits);
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         run(() => { Object.assign(getDesign(), result.state); });
         return true;
@@ -79,7 +84,7 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
         const design = getDesign();
-        const result = resolveCabinetBoardDecor(design, zone, id, items, { own: true });
+        const result = resolveCabinetBoardDecor(design, zone, id, items, limits, { own: true });
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         const next = result.state;
         if (JSON.stringify(next.materials) === JSON.stringify(design.materials)
@@ -128,26 +133,23 @@ export function createAppearanceCommands({ getDesign, effects, run, items }: Por
                 ...(combined.backsplashDecorId ? { backsplashDecorId: resolved.backsplashDecorId } : {}),
                 linkedDecors: !!combined.linkedDecors && resolved.carcassDecorId === resolved.frontDecorId,
             }, combined.backingDecorId ? resolved.backingDecorId : undefined);
-            run(() => {
-                const target = getDesign();
-                target.materials = nextMaterials;
-                target.secs = candidate.secs;
-                target.dividers = candidate.dividers;
-                if (candidate.construction) target.construction = candidate.construction;
-                if (target.product !== 'kitchen' && target.doors !== 'none') {
-                    target.doors = getDecor(target.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
-                }
-                target.open = false;
+            return dress(design, {
+                materials: nextMaterials, secs: candidate.secs, dividers: candidate.dividers,
+                ...(candidate.construction ? { construction: candidate.construction } : {}),
             });
-            return true;
         }
-        run(() => {
-            const target = getDesign();
-            target.materials = backed(combined, combined.backingDecorId);
-            // A palette dresses the doors a piece has; it never hangs doors where the person put none.
-            if (target.product !== 'kitchen' && target.doors !== 'none') target.doors = getDecor(target.materials.frontDecorId).category === 'glass_mirror' ? 'glass' : 'hinged';
-            target.open = false;
-        });
+        return dress(design, { materials: backed(combined, combined.backingDecorId) });
+    }
+    /** A palette's result written whole, once the business allows every stock thickness it changes (B77): a refused
+     * palette changes nothing and says one message. It dresses the doors a piece has; it never hangs doors where the
+     * person put none. */
+    function dress(design: EditorState, changes: Pick<EditorState, 'materials'> & Partial<Pick<EditorState, 'secs' | 'dividers' | 'construction'>>) {
+        const doors = design.product !== 'kitchen' && design.doors !== 'none'
+            ? { doors: getDecor(changes.materials!.frontDecorId).category === 'glass_mirror' ? 'glass' as const : 'hinged' as const } : {};
+        const next = { ...changes, ...doors, open: false };
+        const refusal = stockLimitRefusal(limits, design, { ...design, ...next });
+        if (refusal) { effects.report?.(refusal.message); return false; }
+        run(() => { Object.assign(getDesign(), next); });
         return true;
     }
     function setLinkedDecors(linked: boolean) {

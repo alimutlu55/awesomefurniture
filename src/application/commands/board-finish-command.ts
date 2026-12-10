@@ -1,5 +1,6 @@
 import { activeCatalog } from '../../domain/catalog/active-catalog';
 import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
+import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port';
 import { parameterRange } from '../../domain/construction/parameters';
 import { DEFAULT_BOARD_MM } from '../../domain/make/board-stock';
 import { applyBoardMaterial, ensureDrawerStock } from '../../domain/make/board-stock-selection';
@@ -8,6 +9,7 @@ import { materialZoneFields, resolveMaterials, withBoardFinish, withOwnBoardFini
 import type { TargetZone } from '../../domain/materials/decor-types';
 import { wardrobeBackThickness } from '../../domain/wardrobe/carcass';
 import type { EditorState } from '../projects/editor-scene';
+import { stockLimitRefusal } from './stock-limits';
 
 const BOARD_ZONES = Object.keys(materialZoneFields) as readonly TargetZone[];
 
@@ -18,14 +20,25 @@ export type BoardDecorCommandResult =
 /**
  * Shared application-layer validation for board finish edits (`appearance-commands.ts` and `cabinet-piece-commands.ts`):
  * refuses a SKU the business does not offer (`offeredItem`: retired ones included) on all pieces, routes stock-backed pieces (and drawer/carcass stock-sensitive edits)
- * through `applyBoardMaterial`, and preserves legacy finish behavior for offered non-stock-backed edits.
+ * through `applyBoardMaterial`, and preserves legacy finish behavior for offered non-stock-backed edits. Either way the
+ * result keeps to the business's limit on every stock thickness it changes (`stockLimitRefusal`, B77).
  */
 export function resolveCabinetBoardDecor(
   design: EditorState,
   group: string,
   id: string,
   items: ItemOffer,
+  limits: Pick<ParameterLimits, 'refusal'>,
   options: { readonly own?: boolean } = {},
+): BoardDecorCommandResult {
+  const result = chooseBoardDecor(design, group, id, items, options);
+  if (result.ok === false) return result;
+  const refusal = stockLimitRefusal(limits, design, result.state);
+  return refusal ? { ok: false, message: refusal.message } : result;
+}
+
+function chooseBoardDecor(
+  design: EditorState, group: string, id: string, items: ItemOffer, options: { readonly own?: boolean },
 ): BoardDecorCommandResult {
   const zone = BOARD_ZONES.find(z => z === group);
   if (!zone) return { ok: false };
@@ -61,18 +74,22 @@ export function resolveCabinetBoardDecor(
 
 /**
  * Validate and, when needed, resolve an offered drawer-compatible sibling before adding a drawer fitting
- * to a stock-backed cabinet whose carcass SKU is restricted to carcass.
+ * to a stock-backed cabinet whose carcass SKU is restricted to carcass. The sibling can change the drawer boxes'
+ * thickness (to 18 mm when the family has none at today's), so it keeps to the business's limit (B77).
  */
-export function resolveDrawerStockForFitting(design: EditorState, kind: string): BoardDecorCommandResult {
+export function resolveDrawerStockForFitting(design: EditorState, kind: string, limits: Pick<ParameterLimits, 'refusal'>): BoardDecorCommandResult {
   if (!isDrawerBoxFitting(kind) || !isStockBacked(design)) return { ok: true, state: design };
   const offered = activeCatalog().collections.get('materials').offered.map(entry => entry.item);
   const check = ensureDrawerStock(design, offered);
   if (check.ok === false) return { ok: false, message: check.message };
-  return { ok: true, state: check.value };
+  const refusal = stockLimitRefusal(limits, design, check.value);
+  return refusal ? { ok: false, message: refusal.message } : { ok: true, state: check.value };
 }
 
 /** Validate drawer stock when replacing a section or applying a layout proposal that may introduce drawers. */
-export function resolveDrawerStockForItems(design: EditorState, items: readonly { readonly k: string }[]): BoardDecorCommandResult {
+export function resolveDrawerStockForItems(
+  design: EditorState, items: readonly { readonly k: string }[], limits: Pick<ParameterLimits, 'refusal'>,
+): BoardDecorCommandResult {
   const drawer = items.find(it => isDrawerBoxFitting(it.k));
-  return drawer ? resolveDrawerStockForFitting(design, drawer.k) : { ok: true, state: design };
+  return drawer ? resolveDrawerStockForFitting(design, drawer.k, limits) : { ok: true, state: design };
 }

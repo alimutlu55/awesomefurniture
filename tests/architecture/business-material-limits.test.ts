@@ -146,3 +146,24 @@ test('material limits · adding a drawer that would cut 18 mm boxes is refused w
   assert.equal(snapshot(state), before);
   assert.ok(state.secs.flat().every(item => item.k !== 'drawer'));
 });
+
+test('material limits · a piece saved with 2.5 cm fronts takes another 25 mm front (a refinish), and may move inside', () => {
+  const state = wardrobe(), said: string[] = [];
+  // Saved before the business narrowed its fronts: cut from the 25 mm oak (D3).
+  Object.assign(state, { frontThickness: 2.5, materials: { ...state.materials!, frontDecorId: 'b:bench:oak-25' } });
+  assert.ok(state.construction?.stockBacked?.includes('front'));
+  assert.equal(commands(state, said).setDecor('fronts', 'b:bench:walnut-25'), true, said.at(-1));
+  assert.equal(state.materials?.frontDecorId, 'b:bench:walnut-25');
+  assert.equal(state.frontThickness, 2.5, 'the thickness is unchanged, so nothing is asked');
+  assert.equal(commands(state, said).setOwnDecor('fronts', 'b:bench:oak-25'), true, said.at(-1));
+  assert.equal(commands(state, said).setDecor('fronts', 'b:bench:oak'), true, said.at(-1));
+  assert.equal(state.frontThickness, 1.8);
+  assert.deepEqual(said, []);
+});
+
+test('material limits · setOwnDecor keeps to the limit too', () => {
+  const state = wardrobe(), said: string[] = [];
+  assert.equal(commands(state, said).setOwnDecor('fronts', 'b:bench:oak-25'), false);
+  assert.deepEqual(said, [FRONTS]);
+  assert.equal(state.frontThickness, 1.8);
+});
