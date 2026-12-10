@@ -1,0 +1,123 @@
+import type { FurnitureModule } from '../furniture/furniture-module';
+import type { ParameterLimit } from './parameter-limit';
+
+/**
+ * The method registry: each choice about how a piece is built is a **family** (on a plinth or on legs; how the carcass
+ * is joined), and each way of making that choice is one **method** entry. A business allows some methods of a family
+ * and picks a default per kind (the profile's `methods` section); a piece saves its own (`construction.methods`). The
+ * platform's families are gathered in `methods.ts`; a test binds its own. See docs/adding-a-construction-method.md.
+ */
+
+export interface MethodFamilyDefinition<Key extends string = string> {
+  readonly key: Key;
+  readonly label: string;
+  /** The furniture kinds the family is chosen for, asked of the furniture module (never a hand-written list). */
+  readonly appliesTo: (module: FurnitureModule) => boolean;
+  /** The method a piece gets when no business chose one: one key for every kind, or one per kind. */
+  readonly default: string | Readonly<Record<string, string>>;
+}
+
+export type MethodFamily<Key extends string = string> = Readonly<MethodFamilyDefinition<Key>>;
+
+export interface MethodDefinition<Family extends string = string, Key extends string = string> {
+  readonly family: Family;
+  readonly key: Key;
+  readonly label: string;
+  /** An asset path for the method's card, when it has one. */
+  readonly picture?: string | undefined;
+  /** The key the viewport draws it through (`METHOD_MODELS`, presentation/viewport/method-models.ts). */
+  readonly model3d: string;
+  /** Keys in the parameter registry that apply to a piece only while this method is the piece's. */
+  readonly parameters?: readonly string[] | undefined;
+  /** Keys in `HARDWARE` the method fits. */
+  readonly hardware?: readonly string[] | undefined;
+  /** Limits the method puts on parameters, by parameter key. */
+  readonly limits?: Readonly<Record<string, ParameterLimit>> | undefined;
+}
+
+export type Method<Family extends string = string, Key extends string = string> = Readonly<Omit<MethodDefinition<Family, Key>,
+  'parameters' | 'hardware' | 'limits'>> & {
+  readonly parameters: readonly string[];
+  readonly hardware: readonly string[];
+  readonly limits: Readonly<Record<string, ParameterLimit>>;
+};
+
+const KEY_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+
+export function defineMethodFamily<const Key extends string>(definition: MethodFamilyDefinition<Key>): MethodFamily<Key> {
+  const { key, label } = definition;
+  if (!KEY_PATTERN.test(key)) throw new Error(`Method family ${key}: its key must be kebab-case`);
+  if (!label.trim()) throw new Error(`Method family ${key}: it needs a label`);
+  const defaults = typeof definition.default === 'string' ? definition.default : Object.freeze({ ...definition.default });
+  if (typeof defaults !== 'string' && !Object.keys(defaults).length) throw new Error(`Method family ${key}: it needs a default`);
+  return Object.freeze({ ...definition, default: defaults });
+}
+
+export function defineMethod<const Family extends string, const Key extends string>(
+  definition: MethodDefinition<Family, Key>,
+): Method<Family, Key> {
+  const { family, key, label, model3d } = definition;
+  const name = `Method ${family}/${key}`;
+  if (!KEY_PATTERN.test(key)) throw new Error(`${name}: its key must be kebab-case`);
+  if (!label.trim()) throw new Error(`${name}: it needs a label`);
+  if (!model3d.trim()) throw new Error(`${name}: it needs a 3D model key`);
+  const parameters = [...(definition.parameters ?? [])], hardware = [...(definition.hardware ?? [])];
+  if (new Set(parameters).size !== parameters.length) throw new Error(`${name}: a parameter is named twice`);
+  if (new Set(hardware).size !== hardware.length) throw new Error(`${name}: a hardware key is named twice`);
+  return Object.freeze({
+    ...definition,
+    parameters: Object.freeze(parameters),
+    hardware: Object.freeze(hardware),
+    limits: Object.freeze({ ...(definition.limits ?? {}) }),
+  });
+}
+
+/** The method a piece of `kind` gets from the family when no business chose one, if the family names one for it. */
+export function familyDefault(family: MethodFamily, kind: string): string | undefined {
+  return typeof family.default === 'string' ? family.default : Object.hasOwn(family.default, kind) ? family.default[kind] : undefined;
+}
+
+/** Lookups over a list of families and their methods. `methods.ts` binds the platform's lists; a test binds its own. */
+export function methodRegistry(families: readonly MethodFamily[], methods: readonly Method[]) {
+  const familyKeys = families.map(family => family.key);
+  if (new Set(familyKeys).size !== familyKeys.length) throw new Error('Two method families share a key');
+  const byFamily = new Map(families.map(family => [family.key, [] as Method[]]));
+  for (const method of methods) {
+    const list = byFamily.get(method.family);
+    if (!list) throw new Error(`Method ${method.family}/${method.key}: unknown family ${method.family}`);
+    if (list.some(other => other.key === method.key)) throw new Error(`Two methods of ${method.family} share the key ${method.key}`);
+    list.push(method);
+  }
+  for (const family of families) {
+    const own = byFamily.get(family.key)!;
+    const defaults = typeof family.default === 'string' ? [family.default] : Object.values(family.default);
+    for (const key of defaults) {
+      if (!own.some(method => method.key === key)) throw new Error(`Method family ${family.key}: its default ${key} is not one of its methods`);
+    }
+  }
+  const frozen = new Map([...byFamily].map(([key, list]) => [key, Object.freeze(list)]));
+
+  const family = (key: string): MethodFamily => {
+    const found = families.find(entry => entry.key === key);
+    if (!found) throw new Error(`Unknown method family ${key}`);
+    return found;
+  };
+  const isMethod = (familyKey: string, key: string) => frozen.get(familyKey)?.some(method => method.key === key) ?? false;
+  const method = (familyKey: string, key: string): Method => {
+    const found = frozen.get(familyKey)?.find(entry => entry.key === key);
+    if (!found) throw new Error(`Unknown method ${familyKey}/${key}`);
+    return found;
+  };
+  const methodsOf = (familyKey: string): readonly Method[] => {
+    family(familyKey);
+    return frozen.get(familyKey)!;
+  };
+  return Object.freeze({
+    families: Object.freeze([...families]),
+    methods: Object.freeze([...methods]),
+    family, method, methodsOf, isMethod,
+    isFamily: (key: string) => frozen.has(key),
+  });
+}
+
+export type MethodRegistry = ReturnType<typeof methodRegistry>;
