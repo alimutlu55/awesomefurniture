@@ -191,6 +191,7 @@ test('fitting heights · the public app offers each entry\'s heights, as before 
 test('fitting heights · a kind whose lowest is above its highest on the piece cannot be added (review round 1)', async () => {
   const { addFitting } = await import('../../src/domain/sketch/sketch-fittings');
   const { createInitialDesign } = await import('../../src/domain/wardrobe/default-design');
+  const { constructionOf } = await import('../../src/domain/make/make-construction');
   // A business's long maximum of 150 cm under the planner's 168 cm long-garment minimum.
   const state = pieceFor('long', { max: 1500 }), { rules, commands, reports } = editorOn(state);
   assert.deepEqual([rules.effectiveMin('long'), rules.effectiveMax('long')], [168, 150]);
@@ -206,7 +207,7 @@ test('fitting heights · a kind whose lowest is above its highest on the piece c
   assert.equal(state.secs[0]![0]!.k, 'short');
   assert.equal(reports.at(-1), 'Long hang needs 168 cm, more than this piece\'s highest, 150 cm');
   // Sketch refuses it with the reason.
-  const design = { ...createInitialDesign(), construction: { fittingHeightsMm: { long: { max: 1500 } } } };
+  const design = { ...createInitialDesign(), construction: constructionOf({ construction: { fittingHeightsMm: { long: { max: 1500 } } } }) };
   const sketched = addFitting(design, { fill: 'empty', front: 'open' }, { w: 60, h: 200 }, 'long');
   assert.deepEqual(sketched, { message: 'Long hang needs 168 cm of height, more than this piece\'s highest, 150 cm.' });
   // The public app is unchanged: a long hang is added at 168 cm (its usual 160 raised to the long-garment minimum).
