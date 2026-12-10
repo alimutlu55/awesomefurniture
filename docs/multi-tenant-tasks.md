@@ -284,8 +284,8 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B64 | The business directory test runs in worker containers | 1 | — | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | Handoff ready |
-| B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | — |
+| B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | In progress (worker `session_01AfDXVmYwJabo1mp2eGrKna`) |
+| B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | Handoff ready |
 | B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -1146,6 +1146,13 @@ Worker's fronts and materials schemas stay the platform's until B38.
 - [ ] The public app is unchanged: goldens, baseline hashes, the welcome.
 
 **Verify.** `npm run check` (broad change).
+
+**Handoff:** [docs/handoffs/B78-no-platform-default-commands.md](handoffs/B78-no-platform-default-commands.md) (written by
+the orchestrator at `0464c2ee`). Decided by the orchestrator, 2026-12-10: `CatalogPort` gains `stamp` (the parameters and
+collections the stamp needs), so one object reaches every factory; `createEditorState(catalog, preset?)`; `SpecOffer`
+gains `port` and `buildFromSpec` loses its `materials` option; `createWardrobeGeometry`'s `fittings` stays optional (a
+geometry that only measures needs no offer) and the limit is required where a plan is made or the planner configured;
+tests pass `catalogPort(platformCatalog())` by name.
 
 ### B79 No silent fallback, 3: the editor's ports, and the rule everywhere
 
