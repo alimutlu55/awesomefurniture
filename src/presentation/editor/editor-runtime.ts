@@ -268,7 +268,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements,
             ...(room ? { room } : {}), kitchenArray, ...(make ? { make } : {}), ...(sketch ? { sketch } : {}),
             ...(drawingsOn ? { openDrawings: trigger => drawings?.open(trigger) } : {}), features, catalog, offer, studio });
-        bindKitchenConstruction({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
+        bindKitchenConstruction({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, limits: catalog.limits });
         bindShareMenu({ dom, shell, model, lifetime, shareLink: features.on('sharing') ? shareLink : undefined, track });
         bindLengthUnits({ dom, lifetime, redraw: () => { rendering.build(); inspector.update(true); rendering.redrawStudio(); } });
         bindMaxReachMenu({ dom, lifetime, current: () => model.scene.maxReach, set: value => { if (sceneCommands.setMaxReach(value)) { rendering.build(); inspector.update(true); } } });
