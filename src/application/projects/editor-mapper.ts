@@ -13,6 +13,9 @@ import { MODS } from '../../domain/wardrobe/catalog.js';
 import { horizontalDividerOrdinate, horizontalDividerUnderside, wardrobeDividerThickness, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { savedFronts } from '../../domain/wardrobe/front-styles';
 
+/** A piece's construction copied, with its own methods record (B26), so the saved and the editor's never share it. */
+const copyConstruction = <C extends { readonly methods?: Readonly<Record<string, string>> | undefined }>(construction: C): C =>
+  ({ ...construction, ...(construction.methods ? { methods: { ...construction.methods } } : {}) });
 /** A fitting saved without a purpose takes its kind's starting purpose from the fittings registry. */
 const purposeOf = (k: EditorItem['k']): StoragePurpose => MODS[k].purpose;
 const toCanonical = (it: EditorItem, pos: { w: number; x0: number; y0: number }, id: string) => ({
@@ -41,7 +44,7 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene): Pr
    position:{x:cabinet.x,y:cabinet.y||0,z:cabinet.z},rotation:cabinet.angle,finish:s.fin,
    doors:s.doors==='hinged'?'solid' as const:s.doors,
    ...(s.materials?{materials:structuredClone(s.materials)}:{}),
-   ...(s.construction?{construction:{...s.construction}}:{}),
+   ...(s.construction?{construction:copyConstruction(s.construction)}:{}),
    ...(savedFronts(s.fronts,s)?{fronts:savedFronts(s.fronts,s)!}:{}),
    ...(s.plinthHeight===undefined?{}:{plinthHeight:s.plinthHeight}), ...(s.cornerStrip===undefined?{}:{cornerStrip:s.cornerStrip}),
    ...(s.plinthSetback===undefined?{}:{plinthSetback:s.plinthSetback}),
@@ -102,7 +105,7 @@ export function projectToScene(project: ProjectDocument): EditorScene | undefine
    wt:layout?structuredClone(layout.weights):w.sections.map(s=>s.width).concat(Array(6).fill(100)).slice(0,6),
    secs,dividers,fin:w.finish,doors:w.doors==='solid'?'hinged':w.doors,
    ...(w.materials?{materials:structuredClone(resolveMaterials(w))}:{}),
-   ...(w.construction?{construction:{...w.construction}}:{}),
+   ...(w.construction?{construction:copyConstruction(w.construction)}:{}),
    ...(w.fronts?{fronts:structuredClone(w.fronts)}:{}),
    ...(w.plinthHeight===undefined?{}:{plinthHeight:w.plinthHeight}), ...(w.cornerStrip===undefined?{}:{cornerStrip:w.cornerStrip}),
    ...(w.plinthSetback===undefined?{}:{plinthSetback:w.plinthSetback}),

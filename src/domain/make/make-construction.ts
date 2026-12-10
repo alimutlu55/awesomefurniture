@@ -82,7 +82,11 @@ export interface Construction {
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
   readonly sizeLimitsMm?: SizeLimitsMm | undefined;
+  /** The piece's own method in each method family it saved one for (B26: family key → method key). */
+  readonly methods?: PieceMethodKeys | undefined;
 }
+/** A piece's saved methods, by family key (construction/method-registry.ts). */
+export type PieceMethodKeys = Readonly<Record<string, string>>;
 /** One axis of a piece's saved size limits, in whole millimetres; a missing side reads the platform's. */
 export interface SizeLimitMm { readonly min?: number; readonly max?: number }
 /** A piece's saved size limits, named by the size kind they were written for (furniture/size-kinds.ts), so a record
@@ -216,6 +220,14 @@ export function withStockBackedRole(roles: readonly BoardStockRole[] | undefined
   return normalizeStockBacked([...(roles ?? []), role])!;
 }
 
+/** Saved methods as text keys, in their saved order; nothing when none is left. Whether the registry knows them is the
+ * codec's and `pieceMethods`'s question. */
+function validMethods(saved: unknown): PieceMethodKeys | undefined {
+  if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return undefined;
+  const entries = Object.entries(saved).filter(([family, method]) => family && typeof method === 'string' && method);
+  return entries.length ? Object.freeze(Object.fromEntries(entries)) : undefined;
+}
+
 /** A piece's construction, its saved choices over the defaults. */
 export function constructionOf(design: { construction?: Partial<Construction> | undefined }): Construction {
   const saved = design.construction ?? {};
@@ -225,6 +237,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
   const stockBacked = normalizeStockBacked(saved.stockBacked);
   const fittingHeightsMm = validFittingHeightsMm(saved.fittingHeightsMm);
   const sizeLimitsMm = validSizeLimitsMm(saved.sizeLimitsMm);
+  const methods = validMethods(saved.methods);
   const keepMatchingShelf = stockBacked?.includes('shelf') ?? false;
   return {
     joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
@@ -237,6 +250,7 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
     ...Object.fromEntries(MM_FIELDS.flatMap(field => validMmField(field, saved[field]) ? [[field, saved[field]]] : [])),
     ...(fittingHeightsMm ? { fittingHeightsMm } : {}),
     ...(sizeLimitsMm ? { sizeLimitsMm } : {}),
+    ...(methods ? { methods } : {}),
   };
 }
 

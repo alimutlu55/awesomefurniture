@@ -4,6 +4,9 @@ import { z } from 'zod';
 import type { KnownItems } from '../../domain/catalog/known-items';
 import { materialsSchemaFor } from './materials-schema';
 import { collectionId } from './collection-id';
+import { methodsSchema, withoutDroppedMethods } from './methods-schema';
+import { METHODS } from '../../domain/construction/methods';
+import type { MethodRegistry } from '../../domain/construction/method-registry';
 import { fixtureSchema, furnishingSchema } from './fixture-schema';
 import { withoutRetiredFixtures } from './retired-fixtures';
 import type { ProjectDocument } from '../../domain/project/project';
@@ -140,7 +143,7 @@ const preferences = z.strictObject({
 /** No unit, or a platform one: an unknown or own id is refused by path, never read (`kitchenUnit` throws for it). */
 const isPlatformUnit = (unit: string | undefined) => unit === undefined || (KITCHEN_UNIT_KEYS as readonly string[]).includes(unit);
 
-function buildWardrobeSchema(known: KnownItems) {
+function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
   return z.strictObject({
     editorLayout: editorLayout.optional(),
     id, name,
@@ -164,7 +167,8 @@ function buildWardrobeSchema(known: KnownItems) {
       sawKerfMm: construction('sawKerf'), stockTrimMm: construction('stockTrim'),
       fittingHeightsMm: fittingHeightsMm.optional(),
       sizeLimitsMm: sizeLimitsMm.optional(),
-      stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional() }).optional(),
+      stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
+      methods: methodsSchema(methods).optional() }).transform(withoutDroppedMethods).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'),
     fridgeSplit: construction('fridgeSplit'),
@@ -325,13 +329,14 @@ const studio = z.strictObject({
   // Saved rooms may hold points that meet (from rounding in an earlier edit): they are cleaned above, then checked.
   for (const message of studioProblems(room)) context.addIssue({ code: 'custom', message: `Studio: ${message}` });
 });
-const schemaCache = new WeakMap<KnownItems, { project: z.ZodType<ProjectDocument>; stored: z.ZodType<StoredProject> }>();
+type Schemas = { project: z.ZodType<ProjectDocument>; stored: z.ZodType<StoredProject> };
+const schemaCache = new WeakMap<KnownItems, WeakMap<MethodRegistry, Schemas>>();
 
-function schemasFor(known: KnownItems) {
-  const existing = schemaCache.get(known);
+function schemasFor(known: KnownItems, methods: MethodRegistry) {
+  const existing = schemaCache.get(known)?.get(methods);
   if (existing) return existing;
   const project = z.strictObject({
-    schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(known)),
+    schemaVersion: z.literal(1), id, name, units: z.literal('cm'), wardrobes: z.array(buildWardrobeSchema(known, methods)),
     studio: studio.optional(), maxReach: z.number().min(100).max(250).optional(),
   }).superRefine((doc, context) => {
     const ids = new Set<string>([doc.id]);
@@ -360,7 +365,8 @@ function schemasFor(known: KnownItems) {
     updatedAt: z.iso.datetime(),
   }) as unknown as z.ZodType<StoredProject>;
   const entry = { project, stored };
-  schemaCache.set(known, entry);
+  if (!schemaCache.has(known)) schemaCache.set(known, new WeakMap());
+  schemaCache.get(known)!.set(methods, entry);
   return entry;
 }
 
@@ -368,20 +374,20 @@ function schemasFor(known: KnownItems) {
  * Unknown versions are rejected, never silently reset or written over.
  * This validates persisted shape; geometry rules belong in the domain layer.
  */
-export function parseProject(value: unknown, known: KnownItems): ProjectDocument {
+export function parseProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
   // Designs saved by the reverted fixtures build (version 3) open with what this editor can build of them.
-  return schemasFor(known).project.parse(withoutRetiredFixtures(value));
+  return schemasFor(known, methods).project.parse(withoutRetiredFixtures(value));
 }
 
-export function parseStoredProject(value: unknown, known: KnownItems): StoredProject {
+export function parseStoredProject(value: unknown, known: KnownItems, methods: MethodRegistry = METHODS): StoredProject {
   const stored = value !== null && typeof value === 'object' && 'document' in value ? { ...value, document: withoutRetiredFixtures(value.document) } : value;
-  return schemasFor(known).stored.parse(stored);
+  return schemasFor(known, methods).stored.parse(stored);
 }
 
-export function serializeProject(project: ProjectDocument, known: KnownItems): string {
-  return JSON.stringify(parseProject(project, known), null, 2);
+export function serializeProject(project: ProjectDocument, known: KnownItems, methods: MethodRegistry = METHODS): string {
+  return JSON.stringify(parseProject(project, known, methods), null, 2);
 }
 
-export function deserializeProject(json: string, known: KnownItems): ProjectDocument {
-  return parseProject(JSON.parse(json) as unknown, known);
+export function deserializeProject(json: string, known: KnownItems, methods: MethodRegistry = METHODS): ProjectDocument {
+  return parseProject(JSON.parse(json) as unknown, known, methods);
 }
