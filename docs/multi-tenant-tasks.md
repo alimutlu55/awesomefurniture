@@ -2216,6 +2216,32 @@ sizes are **B63**.
 business that offers few fittings can get no plan (a 300 cm wardrobe with only rails, shelves and drawers). Recorded
 for B55 (recorded by the orchestrator, 2026-12-10).
 
+**As built.**
+- `furnitureOffer` gains `fittings`, `offersFitting` (`void` never refused), `fittingLimit`, `kitchenPresets`,
+  `offersKitchenPreset`, and, beyond the handoff's interface, `offersSketchTemplate` (the sketch collection, read by
+  `offeredSketchTemplates`). `offersPreset` reads `piece-presets`. The kitchen preset rule is a leaf,
+  `kitchenPresetOffered` (`kitchen/kitchen-preset-offer.ts`), so `offeredFurnitureCanStart` (which the server worker
+  reaches) shares it without reaching `furniture-offer.ts`.
+- `STARTING_KITCHEN_PRESET` (`kitchen-design.ts`) is used by `kitchenStartingScene()` and by `addPiece`'s kitchen piece
+  (`piece-commands.ts`, which also wrote `'base'`). The catalog check runs for the kind a kitchen starts as
+  (`furnitureModule(createKitchenDesign(...))`), not by naming it. Two probes in `parameter-size-limits.test.ts` and
+  `parameter-starting-sizes.test.ts` offered kitchens with the corner preset alone; they now offer base and corner.
+- Auto design: `PlannerConfig.fittings`, `plannerTakes` (`planner/planner-fittings.ts`) in both planner checks;
+  `createWardrobeGeometry(getDesign, getBudget, { fittings })`, `createDesignCommands(getDesign, effects, { fittings })`;
+  the editor passes `offer.fittingLimit`. `wardrobe-planner.js`, golden output and hashes unchanged.
+- Add item, the type menu (`offersItemType`, `editor/item-type-choices.ts`, read by `item-actions.js` and the
+  toolbar's replacements), the add command (`refused`; an edit keeping a fitting's kind is never refused). Shelf
+  possessions (handbags) are shelves: shown and added only where `shelf` is offered.
+- The Cabinets panel (`offer` port) and `addKitchenUnit` (`scene-commands.ts`, "<name> is not offered here").
+- Sketch: `SKETCH_TEMPLATES_COLLECTION`, the seventeenth; `sketchCatalog(startOf)` with `preset` on each storage template;
+  `storagePieceSize` (`catalog/stamp.ts`, over `storageStartingSize` in `starting-values.ts`); `catalogPicture` takes the
+  template; the sheet's ports gain `offer` and `startOf`; `quickFills` and `railKind(design, rect, offersFitting)` for
+  the space menu.
+- The spec: `buildFromSpec(spec, id, { offer })`; `checkSpec` and `spec-worker.ts` pass it.
+- The 35 `opens: "B23"` entries in `scripts/closed-lists.json` are `platform`.
+- Known limit beyond the one above: a sketched Hanging space is built with the tallest rail it takes (`railKind` without
+  the offer), which can be a rail kind the business does not offer when it offers only one.
+
 **Verify.** `furniture-offer.test.ts`, `fittings.test.ts`, `kitchen-registries.test.ts`, `design-spec.test.ts`,
 `sketch-fittings.test.ts`, `golden.test.ts`, `scripts/check-add-item-flow.cjs`.
 

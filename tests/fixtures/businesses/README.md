@@ -11,13 +11,16 @@ registers something the plan expects a fixture to exercise, add its values to th
   (`make`, `assembly`, `drawings`, `ai-images`).
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
   offers only kitchens (an empty session opens an empty room and Add furniture shows Kitchen cabinets alone;
-  wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries, changes the plinth height, keeps base units
+  wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries (the Cabinets panel shows Base
+  cabinet, Drawer unit, Wall cabinet and Tall cabinet; an oven tower is refused, B23; Sketch shows nothing ready-made),
+  changes the plinth height, keeps base units
   30–90 cm wide (`baseUnitMinWidth` 300 and `baseUnitMaxWidth` 900 mm defaults, B15; every offered preset fits),
   offers a small choice of materials and handles, and switches `credits` (disabling `ai-images` and `drawings`),
   `auto-design` and `sketch` off.
 - `minimal.json` sets a studio name and uses wardrobes as the current stand-in for dressings. It offers one material per wardrobe zone,
   one handle, one handle finish and one front style, with explicit defaults, the regular wardrobe shape alone
-  (`wardrobe-shapes`, B24), and switches `auto-design`, `sketch`,
+  (`wardrobe-shapes`, B24), eight wardrobe fittings (no trouser pull-out, pull-out basket or pull-down rail, and no
+  kitchen fittings: `fittings`, B23) and six ready-made sketches (`sketch-templates`, B23), and switches `auto-design`, `sketch`,
   `ai-images`, `studio` and `welcome` off. The material for the carcass also serves the fronts and drawers.
 
 B02 resolves slot defaults against every registered kind. Where a fixture removes the platform default from an

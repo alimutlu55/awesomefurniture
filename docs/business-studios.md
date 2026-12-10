@@ -13,7 +13,7 @@ The profile follows the registries and field descriptors in code. The admin will
 | What differs between businesses | Framework | Built |
 |---|---|---|
 | A number: board, back, front and shelf thickness, plinth or leg height, setbacks, reveals, rail drop, worktop thickness, unit sizes, size limits | **Parameter registry** (`src/domain/construction/`, [adding-a-parameter.md](adding-a-parameter.md)) | B01 (the ten kitchen settings and the two board stocks; more in B08–B17) |
-| A library: materials, finishes, hardware, handles, interior fittings, unit types, presets, furniture kinds | **Collection registry** (`src/domain/catalog/`, [adding-a-collection.md](adding-a-collection.md)) | B02 (fifteen libraries registered; B24 adds wardrobe shapes; own items and the other hardware in B19–B24) |
+| A library: materials, finishes, hardware, handles, interior fittings, unit types, presets, furniture kinds | **Collection registry** (`src/domain/catalog/`, [adding-a-collection.md](adding-a-collection.md)) | B02 (fifteen libraries registered; B24 adds wardrobe shapes, B23 ready-made sketches; own items and the other hardware in B19–B24, B63) |
 | A way of building: joint method, back fixing, base, edge banding, drawer system, carcass layout | **Method registry** | Not yet (B26–B31) |
 | A feature: Auto design, Sketch, Make and assembly, technical drawings, AI images, Studio rooms, the Design check | **Feature registry** | Not yet (B45; the server in B38) |
 | Who the studio is: name, logo, accent colour, default units, language, support email | **Profile `studio` section** | B03, B35 |
@@ -446,9 +446,54 @@ that follows a ceiling, is the code's own and not an item).
   duplicates and saves. Known equals the registries: a kind is a module and a shape a generator, both code, so a
   business narrows them but cannot add one. The project and design-spec codecs keep `product`, `template` and `shape`
   compiled for that reason (classified `platform` in `scripts/closed-lists.json`).
-- **Known limits.** The design spec and the agent API still build any kind and shape (B23 makes the spec read the offer);
-  the marketing pages' starter buttons are the platform's; editing a wardrobe's top by hand makes it `custom` even where
-  `custom` is not offered.
+- **Known limits.** The marketing pages' starter buttons are the platform's; editing a wardrobe's top by hand makes it
+  `custom` even where `custom` is not offered. (The design spec and the agent API read the offer since B23.)
+
+## Fittings, kitchen presets, storage pieces and ready-made sketches
+
+B23. A business offers interior fittings (`fittings`), kitchen unit types (`kitchen-units`), kitchen presets
+(`kitchen-presets`), storage pieces (`piece-presets`) and ready-made sketches (`sketch-templates`,
+`sketch/sketch-collections.ts`, reading `SKETCH_CATALOG`, the seventeenth collection). None has own items yet: own presets
+and own unit types are B63.
+
+- **One answer.** `furnitureOffer(port)` grows: `fittings`, `offersFitting` (free space, `void`, is never refused),
+  `fittingLimit` (the offered kinds only when the business narrows them, else undefined), `kitchenPresets` /
+  `offersKitchenPreset` (allowed, its unit offered and every fitting in its `parts` offered: derived through
+  `kitchenPresetOffered`, `kitchen/kitchen-preset-offer.ts`, never an error), `offersPreset` (a storage preset now needs
+  `piece-presets` too) and `offersSketchTemplate`. A storage preset whose fittings are not all offered is still offered:
+  a piece that takes fewer.
+- **Who reads it.** Add item, wardrobe and kitchen (`add-suggestions.js`, `kitchen-suggestions.ts`; the Divider is a
+  board and stays; shelf possessions only where shelves are offered). A fitting's type menu and the toolbar's
+  replacements (`offersItemType`, `editor/item-type-choices.ts`: the fitting's own kind stays, offered or not). The add
+  command (`createDesignCommands(getDesign, effects, { fittings })`: "<name> is not offered here"; absent, every kind).
+  **Auto design**: `PlannerConfig.fittings`, given only when the business narrows them (`createWardrobeGeometry(getDesign,
+  getBudget, { fittings })`, `plannerConfig()`), asked by one predicate with the storage preset's rule, `plannerTakes`
+  (`planner/planner-fittings.ts`), for a candidate module and a finished plan; the platform's configuration has no new
+  key. The Cabinets panel (`kitchen-panel.ts`, `offer.kitchenPresets`) and `addKitchenUnit` (refused, with a message,
+  through `SceneCommandOptions.catalog`). The Add sheet and starter links (`offersPreset`). Sketch (below). The design
+  spec and the agent API: `buildFromSpec(spec, id, { offer })` refuses wardrobes not offered (`wardrobes[i]`), a shape
+  not offered (`wardrobes[i].shape`) and a drawn layout holding a fitting not offered (`wardrobes[i].layout`), and its
+  Auto design keeps to the offered fittings; `checkSpec` and the welcome's spec worker pass the installed catalog's offer.
+- **Sketch.** A ready-made sketch shows when the business offers it, its piece's kind, a storage template's preset and
+  every fitting of the piece it builds (`offeredSketchTemplates`, `sketch/sketch-catalog-offer.ts`); a group with none
+  is not drawn, and with none at all the bar says "Nothing ready-made here: draw your own." Storage templates start at
+  the size a new piece of their preset starts at under the business (`sketchCatalog(startOf)`, wired from
+  `storagePieceSize`, `catalog/stamp.ts`). A space's Inside shows only offered fittings (`fittingChoices(design,
+  offersFitting)`, `quickFills`; Hanging when `railKind` can pick an offered rail); a space keeps the fill it has.
+- **What a profile must offer.** With kitchens, the preset a kitchen starts from (`STARTING_KITCHEN_PRESET`,
+  `kitchen/kitchen-design.ts`: the first plain preset of the first unit type, `base`), its unit and its fittings
+  (`offeredFurnitureCanStart`, at `collections.kitchen-presets`).
+- **Not readers.** Saved-design codecs, `fitting()`, `kitchenPreset()`, `kitchenUnit()`, `piecePreset()`,
+  duplication, Reset, `module.allows` and `module.fittingKinds` (what a piece **can** take, on every known kind), the
+  drawings, Make and the engine. A saved design holding what is no longer offered opens, edits and saves as before.
+  The fixed lists of per-kind rules (the planner's, `costing.js`, `ANGLE_CUT_KINDS`, the presets' `fittings`, the codecs'
+  kind lists, the kitchen fittings' `units`) are the platform's (`scripts/closed-lists.json`): a fitting kind and a unit
+  type are code, which a business narrows but cannot add.
+- **Known limits.** Auto design narrows by dropping plans: a need that no offered fitting holds still drives the search,
+  so a business offering few fittings can get no plan (a 300 cm wardrobe with only rails, shelves and drawers); recorded
+  for B55. A sketched
+  rail is built as the tallest rail the space takes (`railKind` without the offer), so a business offering only one rail
+  kind can still get the other from a tall Hanging space.
 
 ## Own hinges and handles
 

@@ -16,20 +16,16 @@
   },
   "src/domain/furniture/piece-presets.ts": {
     "fittings": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "What each platform preset takes. A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
     },
     "fittings@2": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "What each platform preset takes. A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
     },
     "fittings@3": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "What each platform preset takes. A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
     },
     "fittings@4": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "What each platform preset takes. A business narrows fittings through fittings and presets through piece-presets (B23); own presets carry their own lists (B63)."
     }
   },
   "src/domain/geometry/wardrobe-rules/boxes.js": {
@@ -42,8 +38,7 @@
   },
   "src/domain/geometry/wardrobe-rules/costing.js": {
     "<anonymous>": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/kitchen/kitchen-storage.ts": {
@@ -90,86 +85,69 @@
   },
   "src/domain/planner/daily-storage-composer.ts": {
     "<anonymous>": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/planner/design-archetypes.ts": {
     "<anonymous>": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "bias": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "bias@2": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "bias@3": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "bias@4": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "folds": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/planner/layout-score.ts": {
     "ergonomicSafety": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/planner/selection-modules.ts": {
     "<anonymous>": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/planner/selection-search.ts": {
     "bays": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/planner/storage-fitting-limits.ts": {
     "<anonymous>": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/planner/wardrobe-composer.ts": {
     "priority": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/planner/wardrobe-planner.js": {
     "WardrobePlanner": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "WardrobePlanner@2": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "WardrobePlanner@3": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "order": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     },
     "order@2": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/domain/project/starter-design.ts": {
@@ -194,44 +172,34 @@
       "platform": "Storage purposes declared by a fitting; these labels also occur as fitting IDs."
     },
     "units": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "units@2": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "units@3": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "units@4": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "units@5": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "units@6": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "units@7": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "units@8": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "units@9": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     },
     "whole": {
-      "collection": "kitchen-units",
-      "opens": "B23"
+      "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     }
   },
   "src/domain/wardrobe/front-styles.ts": {
@@ -279,8 +247,7 @@
   },
   "src/domain/wardrobe/shape/angle-cut.ts": {
     "ANGLE_CUT_KINDS": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
   "src/infrastructure/serialization/business-profile-codec.ts": {
@@ -415,8 +382,7 @@
       "opens": "B58"
     },
     "kindEnum": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Saved and drawn ids keep every known fitting kind; a business narrows the kinds offered through fittings (B23)."
     },
     "openingKind": {
       "platform": "The room geometry supports door, window and archway opening shapes."
@@ -466,8 +432,7 @@
       "platform": "A section board can run vertically or horizontally."
     },
     "fill": {
-      "collection": "fittings",
-      "opens": "B23"
+      "platform": "Saved and drawn ids keep every known fitting kind; a business narrows the kinds offered through fittings (B23)."
     },
     "front": {
       "platform": "Sketch front geometry is open, one leaf or a pair."
