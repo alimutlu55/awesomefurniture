@@ -1,7 +1,21 @@
 name: Verify
+# The same checks as `npm run check`, split so they run side by side: the static checks and the build in
+# one job, the tests in four shards. The `check` job at the end is the one result to read.
+#
+# Runs once per commit: on every push. A pull request from this repository is already checked by the
+# push of its branch (and a task branch always contains its base), so it is skipped there; a pull
+# request from a fork, which pushes nothing here, still runs. A newer push to the same branch cancels
+# the run of the older one, except on main and develop.
 on: [push, pull_request]
+
+concurrency:
+  group: verify-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
+
 jobs:
-  check:
+  static:
+    name: static checks and build
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -10,4 +24,37 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
+      - run: npm run check:boundaries
+      - run: npm run check:architecture
+      - run: npm run typecheck:editor
+      - run: npm run build
+      - run: npm run check:seo
+      - run: node --import tsx scripts/check-business-build.mjs
+
+  test:
+    name: tests ${{ matrix.shard }}/4
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The same files as `npm test`, a quarter of them per shard.
+      - run: node --import tsx --test --test-shard=${{ matrix.shard }}/4 tests/*.test.cjs tests/architecture/*.test.ts
+
+  check:
+    needs: [static, test]
+    if: always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        run: |
+          echo "static: ${{ needs.static.result }}, tests: ${{ needs.test.result }}"
+          test "${{ needs.static.result }}" = success && test "${{ needs.test.result }}" = success
