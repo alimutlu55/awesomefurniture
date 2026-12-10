@@ -4,11 +4,11 @@ import { lineAt, walk } from './source.mjs';
 const tasks = {
   PANEL: 'B08, B09',
   PLINTH: 'B11',
-  RAIL_DROP: 'B17',
+  RAIL_DROP: 'B55',
   SYSTEM_LINE: 'B31',
-  LIFT_TRAVEL: 'B17',
-  FLOOR_CLEAR: 'B17',
-  FOLD_T: 'B17',
+  LIFT_TRAVEL: 'B55',
+  FLOOR_CLEAR: 'B55',
+  FOLD_T: 'B55',
 };
 
 function rangesToSkip(source) {

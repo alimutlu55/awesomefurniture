@@ -247,7 +247,7 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   (`kitchenShelfSpan`, one span for the drawings and 3D). A cargo frame's tier counts, tall-frame height, tier pitch and
   bracket heights are not parameters but the mechanism's own (`CARGO_MECHANISM_ENTRY.rules.cargo`, D5, D7), so a
   business's own frame brings its own. The joinery sample studio sets a 500 mm hanging depth (500–560). The planner keeps
-  its own 6 cm rail drop and front-facing rule until B17.
+  its own 6 cm rail drop and front-facing rule until B55.
 - **Fitting heights (B50).** Each fitting kind's lowest and highest height is a pair of parameters generated from the
   fitting entries (`make/fitting-size-parameters.ts`, `FITTING_HEIGHT_PARAMETERS`): `<kind>MinHeight` and
   `<kind>MaxHeight` for every kind with height settings (`hasHeightSettings`: an Add item `menu` and no `appliance` trait,
@@ -263,7 +263,7 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   rules' `effectiveMin` and `effectiveMax`, Add item, the top-edge drag, the height field, kitchen fit, Sketch, the
   kitchen cover and the carcass refit read the piece's heights; the move and fit checks read only the lowest. Widths and
   depths stay entry data, appliances and free space keep their entry heights (B47 for appliances), and Auto design plans
-  on the entries' heights until B17. The joinery sample studio stamps wardrobe drawers at 18–25 cm and cutlery drawers at
+  on the entries' heights until B55. The joinery sample studio stamps wardrobe drawers at 18–25 cm and cutlery drawers at
   12–18 cm.
 - **Unit size limits (B15).** The narrowest and widest width, height and depth of each **size kind** are parameters
   generated from the size kinds (`furniture/size-kinds.ts`, `SIZE_KINDS`): the wardrobe, each `KITCHEN_UNITS` entry

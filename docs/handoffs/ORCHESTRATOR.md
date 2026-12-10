@@ -231,7 +231,7 @@ the owner in one line.
   `hardware/hardware-rules.ts`. Add item faces a new rail by the clear depth (`railFacesFront`); a rail already in the
   piece is faced by `railFacing` / `faceRails` (front only where its bay is 55 cm wide; never removed). Behind sliding
   doors Add item now hangs front-facing rails from 55 to about 65 cm deep (the check failed the side-facing ones). The
-  planner still uses 6 cm and outer depth 55 (B17). Known gap: the B12 back and setback parameters do not re-face rails
+  planner still uses 6 cm and outer depth 55 (B55). Known gap: the B12 back and setback parameters do not re-face rails
   (recorded for B42). `isCabinetPiece` / `isKitchenCarcass` in `make/board-values.ts` are the shared predicates.
 - **B50 handoff written** (2026-12-10): 40 height parameters generated from the 20 fittings with a menu that are not
   appliances, one `fittingHeightsMm` record on `Construction`, a generic `atMost` pair check, and the Add item / Sketch
@@ -244,7 +244,7 @@ the owner in one line.
   (sizes.js); a kind whose lowest is above its highest is refused ('limits'). A generic `atMost` field on
   `ParameterDefinition`, checked by `checkParameterPairs` in `resolveCatalog` and the profile codec. Add item, Sketch,
   kitchen fit, the kitchen cover and the carcass refit read the piece's heights. The joinery fixture sets drawer 180/250
-  and cutlery 120/180. B17 inherits that Auto design still plans on the platform heights.
+  and cutlery 120/180. B55 (the interior half of B17) inherits that Auto design still plans on the platform heights.
 - **B15 split** (2026-12-10): B15 is the unit size limits (handoff written); **B51** is default unit sizes, preset
   sizes and the wall unit's height, after B15; **B52** is the worktop overhang, end panels and vent grille (`WORKTOP`'s
   `planned` entry moved to B52). B15's design: 24 parameters generated from the size kinds (the wardrobe and each
@@ -341,5 +341,10 @@ the owner in one line.
   them. One step rule `onStep` (`construction/step-grid.ts`): exact for whole steps, 1e-6 tolerance for fractional ones.
   Only `parameters.test.ts` pins the registry's total; other tests check their own entries. Later: sheet sizes per
   material (D4).
-- **Next, in the Overview order:** B17.
+- **B17 split** (2026-12-10): **B17** is the planners' carcass (board thickness and interior floor, carried in the
+  planner configuration as `carcass`; `PANEL`/`PLINTH` retired; fixes B11's raised-plinth overflow), handoff written.
+  **B55** is the planners' interior (rail drop, depth rules, long-hang minimum, fitting heights, `LIFT_TRAVEL`,
+  `FLOOR_CLEAR`, `FOLD_T`, `DEFAULT_BOX`), after B17. B32 now depends on B55 too. The `constant-uses` labels and
+  `DEFAULT_BOX`'s planned entry name B55.
+- **Next, in the Overview order:** B17, then B55.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

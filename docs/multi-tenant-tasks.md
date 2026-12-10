@@ -275,7 +275,8 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B54 | Kitchen end panel thickness and vent grille | 2 | B52 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B53 | Storage piece sizes and limits | 2 | B51 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B16 | Stock sheet | 2 | B06 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49, B50 | M | — |
+| B17 | Auto design reads the piece's carcass: board thickness and base | 2 | B09, B11 | M | — |
+| B55 | Auto design reads the piece's interior | 2 | B17, B12, B14, B50 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
@@ -292,7 +293,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B29 | Edge banding | 4 | B19, B27 | M | — |
 | B30 | Drawer systems | 4 | B21, B27 | L | — |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | — |
-| B32 | Certification, and the live check reads the piece | 4 | B17, B19–B24, B28–B31, B48 | M | — |
+| B32 | Certification, and the live check reads the piece | 4 | B17, B55, B19–B24, B28–B31, B48 | M | — |
 | B33 | Laundry rooms and dressings | 5 Kitchen, laundry, dressing | B32, B47 | L | — |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
@@ -322,7 +323,7 @@ through, pointing at the task that now holds it.
 1. **B45** establishes the feature registry.
 2. **Pilot code:** B18 → B19 → B21 → B35. Workshop validation in B00 is deferred.
 3. **Dimensions:** Start B08 → B09 using sample studios. Then B11, B12, B13, B14, B15, B16 in any order (B49 after
-   B13, B50 after B14, B51 after B15, B53 after B51, B52 any time, B54 after B52), followed by B17.
+   B13, B50 after B14, B51 after B15, B53 after B51, B52 any time, B54 after B52), followed by B17, then B55.
 4. **Lists:** B20, B23 → B24, B47, B22, B25.
 5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
 6. **Rooms:** B33.
@@ -657,7 +658,7 @@ The list scan covers registry-derived enums, literal unions, literal format disc
 
 The provisional migration assignments are `HANDLE_HEIGHT_MM` to B13 (full-height front hardware; it is in fact the
 door handle's height from the floor, and moved to B49 when B13 was split),
-`DEFAULT_BOX` to B17 (planner input), `FIT_MINUTES` and
+`DEFAULT_BOX` to B55 (planner input; B17 was split, 2026-12-10), `FIT_MINUTES` and
 `BOARD_MINUTES` to B26 (labour estimates), and `STAND_UP_CLEARANCE` to B31 (carcass assembly).
 Each fixed constant and platform list has an individual explanation in the classification files.
 
@@ -1243,7 +1244,7 @@ own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
   - the cargo picker shows a basket count that is not built.
 - **Out of scope:**
   - the 3D view draws pantry shelves that are never cut (the pantry is a known gap);
-  - the planner's own rail drop and front-facing rule stay for B17.
+  - the planner's own rail drop and front-facing rule stay for B55 (the interior half of the old B17).
 
 **Acceptance criteria.**
 - [ ] Ratchet zero for `RAIL_DROP`, `MIN_HANGING_DEPTH`, `RAIL_RADIUS`, `CARGO_TIERS`, `TALL_CARGO_HEIGHT` and
@@ -1270,7 +1271,7 @@ own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
   through `parameters.ts` at runtime (corrected by the orchestrator, 2026-12-10, from the B50 trace). Each of these
   modules loads first in a fresh process with its 28 `PARAMETERS`. `active-catalog.ts` stays out of the Worker graph.
 - Gone: `RAIL_DROP`, `MIN_HANGING_DEPTH`, `RAIL_RADIUS` (carcass.ts), `CARGO_TIERS`, `TALL_CARGO_HEIGHT`, `KITCHEN_SHELF`;
-  every `planned: "B14"` entry; `constant-uses.mjs` counts the planner's `RAIL_DROP` for B17. The 3D rail is 1.25 cm (was
+  every `planned: "B14"` entry; `constant-uses.mjs` counts the planner's `RAIL_DROP` for B55 (was B17). The 3D rail is 1.25 cm (was
   1.2, the entry's side clearance). The rules types moved to `hardware/hardware-rules.ts` (hardware-types.ts was at its
   400-line limit); `CargoFrameRules` is `CARGO_MECHANISM_ENTRY.rules.cargo`, read by `cargoTierOptions`,
   `cargoTierCount`, `cargoBracketCount`, `isTallCargo` and `cargoTierRange` (the codec).
@@ -1321,7 +1322,7 @@ generated from the fitting entries, so a new fitting brings its parameters with 
   - **Bug:** Add item (`item-commands.ts:21,165,297`) and Sketch (`sketch-fittings.ts:108`) do not clamp a new
     fitting's height to its maximum (drawer 15–20 gives 22). They clamp to `[effectiveMin, effectiveMax]`.
   - The move and fit checks keep reading only the lowest height: a move never changes a height.
-- **Scope.** Widths and depths stay entry data. The planner (`plannerLimits`, `MODS` in `planner/`) is B17's. A renamed
+- **Scope.** Widths and depths stay entry data. The planner (`plannerLimits`, `MODS` in `planner/`) is B55's (was B17's). A renamed
   fitting key keeps `formerKeys` on its generated parameters (D10): `FittingDef` gains `formerKeys`.
 
 **Acceptance criteria.**
@@ -1728,38 +1729,83 @@ Handoff: [B16-stock-sheet.md](handoffs/B16-stock-sheet.md). Decided by the orche
   `step-grid.ts`), none on a cycle; the command graph 292 (290) with the same single 3-module cycle; the Worker graph
   233 (231) does not reach `active-catalog.ts`.
 
-### B17 Auto design reads the piece construction
+### B17 Auto design reads the piece's carcass: board thickness and base
 
-**Size** M · **Depends on** B09, B11–B15, B49, B50 · **Run** `npm run check`
+**Size** M · **Depends on** B09, B11 · **Run** `npm run check` · **Handoff** [B17-planner-carcass.md](handoffs/B17-planner-carcass.md)
 
-**Do.** The planner (`src/domain/planner/`: 15 uses of `PANEL` today, listed by `constantUses`; `wardrobe-planner.js`
-imports `PANEL` and `PLINTH` on line 4 and derives `BASE` on line 14) takes the piece construction instead. Lift travel,
-floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and the default storage box
-(`DEFAULT_BOX`, `storage-boxes.ts`) become parameters or are classified as fixed with a reason. **Refresh the `wardrobe-planner.js` hash** in
-`editor-baseline.json` in the same commit, with the reason.
+**Split** (decided by the orchestrator, 2026-12-10). The old B17 had two parts, and they now ship in two PRs:
+- **B17** (this task): the piece's board thickness and interior floor, read by both planners. That is `PANEL`,
+  `PLINTH`, `BASE`, the planner's `h - 11.6`, and `SELECTION_RULES.panel/base/shelfSpan`.
+- **B55**: the piece's interior, read by both planners. That is the rail drop, the depth rules, the long-hang
+  minimum, the fitting heights, and `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T` and `DEFAULT_BOX`.
+
+The old task covered two planners, five files with `PANEL`/`PLINTH` and a dozen hand-written interior rules. That was
+more than one PR's worth, and the carcass half also fixes B11's raised-plinth overflow on its own.
+
+**Do.**
+- A leaf `planner/planner-carcass.ts` (`PlannerCarcass { panel, floor }`, `plannerCarcass(design)`,
+  `PLATFORM_CARCASS`, `carcassOf(cfg)`, `interiorHeightOf(cfg)`).
+- `plannerConfig()` carries `carcass`.
+- `wardrobe-planner.js`'s `normalize` sets `c.panel` / `c.base`.
+- The selection context takes `panel`, `base` and `shelfSpan` from the configuration instead of the frozen
+  `SELECTION_RULES`.
+- `bay-ceilings`, `daily-storage-composer` and `wardrobe-composer` read `carcassOf(cfg)`.
+- `PANEL` and `PLINTH` leave `wardrobe/catalog.js`, and tests read the platform values from a fixture.
+- **Refresh the `wardrobe-planner.js` hash** in `editor-baseline.json` in the same commit, with the reason.
 
 **Acceptance criteria.**
-- [ ] Goldens unchanged at the defaults.
+- [ ] Goldens unchanged at the defaults; a configuration with no `carcass` plans as the platform.
 - [ ] Auto design at 19 mm and a 120 mm base plans every wardrobe from 60 to 300 cm, and each result passes the live
-      check.
-- [ ] Auto design's depth rules read the piece (B12): `wardrobe-planner.js:43` (`d - 10`, `d - 8`),
-      `selection-config.ts:18` (`rearDepth: 450`, `minDepth: 350`) and `selection-modules.ts:36,76` (`< 500`, `< 550`;
-      550 is today's `depthForFitting(MIN_HANGING_DEPTH)`) come from the piece's back, lip and fitting setback.
-- [ ] On a raised plinth (15 cm and 25 cm) no fitting rises above the clear interior of its section: assert the
-      geometry itself (tallest fitting top against the section's ceiling), not only the live check, which did not
-      catch the B11 overflow.
-- [ ] The planner reads the piece's rail drop, hanging depth and fitting size limits (B14, B50).
-      Until then, `wardrobe-planner.js` keeps its own `RAIL_DROP = 6`, its front-facing rule (`:102`) and the long-hang
-      minimum the editor reads through `WardrobePlanner.longMin` (`sizes.js:19`), so a piece with another
-      `railDrop` is planned on 6 cm, and its rails face front by outer depth under 55 cm whatever the piece's
-      `minHangingDepth` or doors (the editor's `railFacesFront` measures the clear depth, behind sliding tracks too). The two planners also disagree on the long-hang minimum (168 vs 175 cm).
-      Until then, Auto design also plans on each fitting's platform heights (B50 does not touch `plannerLimits` or the
-      `MODS` readers in `planner/`): it can propose a 15 cm drawer in a piece whose drawers are 18–25, and its
-      validate (`wardrobe-planner.js:137`) checks the platform maximum. The editor's long-hang minimum
-      (`max(long min, WardrobePlanner.longMin(longDrop))`, 168 cm at the default drop) can exceed a business's long
-      maximum, which leaves long hangs impossible to add; B17 moves that minimum onto the piece.
-- [ ] Ratchet zero for `PANEL`, `PLINTH`, `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`, and the planner's `RAIL_DROP`; no `planned:B17` entry is left.
-      `PANEL` and `PLINTH` leave `wardrobe/catalog.js`.
+      check and `verifyPiece`.
+- [ ] On a raised plinth (15 cm and 25 cm), no fitting rises above the clear interior of its section. Assert the
+      geometry itself (the tallest fitting top against the section's ceiling), not only the live check, which did not
+      catch the B11 overflow. Show that the same assertion fails on the base.
+- [ ] Ratchet zero for `PANEL` and `PLINTH`. Their `constant-uses` tasks, baseline entries and fixed-constants entries
+      are gone.
+
+**Verify.** `npm run check`.
+
+### B55 Auto design reads the piece's interior
+
+**Size** M · **Depends on** B17, B12, B14, B50 · **Run** `npm run check`
+
+**Do.** Both planners take the piece's interior values from the planner configuration, as B17 does for the carcass:
+- the rail drop (B14: `RAIL_DROP = 6`, `rail = top - 6` in `accessInfo`, the `+ 6` in `bound`);
+- the hanging depth and depth rules, from the piece's back, lip and fitting setback (B12) and its `minHangingDepth`
+  (B14). That covers:
+  - `wardrobe-planner.js`: `d - 10` and `d - 8` in `GEO`, the front-facing rule `c.d < 55` in `item()`, and
+    `c.d < 35`;
+  - `selection-config.ts`: `rearDepth: 450` and `minDepth: 350`;
+  - `selection-modules.ts:36,76`: `< 500` and `< 550`.
+- the long-hang minimum, moved onto the piece (`longMin`, `FLOOR_CLEAR`, the editor's `WardrobePlanner.longMin` in
+  `sizes.js:24`);
+- each fitting's height limits on the piece (B50), read by `plannerLimits`, the `MODS` readers in `planner/` and
+  `validate`;
+- `LIFT_TRAVEL`, `FOLD_T` (and `SELECTION_RULES.foldThickness`) and `DEFAULT_BOX` (`storage-boxes.ts`), each made a
+  parameter or classified as fixed with a reason.
+
+**Refresh the `wardrobe-planner.js` hash** in the same commit, with the reason.
+
+**Acceptance criteria.**
+- [ ] Goldens unchanged at the defaults. For each depth threshold, write it against the piece's usable depth
+      (`d - backFace - fittingSetback`; 2.0 cm on the platform) so that the platform value equals today's.
+- [ ] The planner reads the piece's rail drop, hanging depth and fitting size limits (B14, B50). Today:
+  - `wardrobe-planner.js` keeps its own `RAIL_DROP = 6`, its front-facing rule (`:102`), and the long-hang minimum the
+    editor reads through `WardrobePlanner.longMin` (`sizes.js:24`).
+  - So a piece with another `railDrop` is planned on 6 cm.
+  - Its rails face front by outer depth under 55 cm, whatever the piece's `minHangingDepth` or doors. The editor's
+    `railFacesFront` measures the clear depth, behind sliding tracks too.
+  - The two planners disagree on the long-hang minimum (168 vs 175 cm).
+  - Auto design plans on each fitting's platform heights. B50 does not touch `plannerLimits` or the `MODS` readers
+    in `planner/`, so it can propose a 15 cm drawer in a piece whose drawers are 18–25, and its validate
+    (`wardrobe-planner.js:137`) checks the platform maximum.
+  - The editor's long-hang minimum (`max(long min, WardrobePlanner.longMin(longDrop))`, 168 cm at the default drop)
+    can exceed a business's long maximum, which leaves long hangs impossible to add. B55 moves that minimum onto the
+    piece.
+- [ ] With the joinery profile (drawers 18–25 cm), no Auto design proposal holds a drawer outside 18–25. With a
+      `railDrop` of 8 cm, the planner's rail heights are 8 cm under each top.
+- [ ] Ratchet zero for `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T` and the planner's `RAIL_DROP`. No `planned:B17` entry is
+      left (`DEFAULT_BOX` included).
 
 **Verify.** `npm run check`.
 
@@ -2200,7 +2246,7 @@ read by every hardware hole pattern, and the stand-up clearance (`STAND_UP_CLEAR
 
 ### B32 Certification, and the live check reads the piece
 
-**Size** M · **Depends on** B17, B19–B24, B28–B31, B48
+**Size** M · **Depends on** B17, B55, B19–B24, B28–B31, B48
 
 **Do.**
 - **Live check (D6).** Confirm by test that the engine's evaluation, the assembly gate and the drawing release read each

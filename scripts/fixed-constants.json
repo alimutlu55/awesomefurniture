@@ -241,7 +241,7 @@
   "src/domain/planner/storage-boxes.ts": {
     "DEFAULT_BOX": {
       "reason": {
-        "planned": "B17"
+        "planned": "B55"
       },
       "note": "Fallback size of the storage box the wardrobe planner fits."
     }
