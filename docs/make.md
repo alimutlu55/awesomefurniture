@@ -34,8 +34,9 @@ toolbar and panels as everywhere else. It reads the design and changes one thing
     (holes running into each other, too near an edge, through the far face, meeting inside); everything to buy, counted.
   - **Assembly Studio** is a shortcut above the tabs, replacing embedded Steps playback. A part's detail has a
     direct stage link; each Hardware row opens its next relevant stage, using the same playhead.
-  - **Cutting**: every stock sheet (2800 × 2070 mm, 10 mm trim, 4 mm kerf) per decor and thickness with its parts on
-    it and how much is used, parts longer than a sheet, and the edge banding to buy; save the cut list (CSV).
+  - **Cutting**: every sheet, cut from the piece's stock sheet (2800 × 2070 mm, 10 mm trim, 4 mm kerf on the platform),
+    per decor and thickness with its parts on it and how much is used, parts longer than a sheet, and the edge banding
+    to buy; save the cut list (CSV).
 - **Saving** the drawings (A3 PDF: parts six to a page with holes measured, the stock sheets, the hardware, then the steps
   two to a page, each with the step done and a close-up of a joint taken from the film (make-pictures.ts), its instruction, tools, a drawer's kit, the parts by number, where
   the runners go and what not to do (`make-steps-pdf.ts`); then the assembly plan written out with every joint's set-out) or the
@@ -89,7 +90,8 @@ proof that it can be built and the written plan are in [buildability.md](buildab
 - A top or base longer than a sheet is split either side of a partition that runs through it, so each piece is joined
   into the partition's face like a shelf; split plinth rails get a bearer under each base end.
 - `backFixing`: nails every 15 cm into each board the back touches, or a groove in each.
-  A back larger than a stock sheet (`make/stock-sheet.ts`: 2800 × 2070 mm less 10 mm trim) is split over the
+  A back larger than a stock sheet (`stockSheetOf` in `make/stock-sheet.ts`: the piece's stock sheet (2800 × 2070 mm,
+  10 mm trim, 4 mm kerf on the platform) less its trim) is split over the
   partition nearest the middle, again until each piece fits (`cabinetBoards`); the pieces meet on the partition's
   centre line, so the partition carries the joint.
 - `frontHardware`: hinges by door height as the drawing set counts them (≤ 900 mm 2, ≤ 1600 3, ≤ 2000 4, else 5), only

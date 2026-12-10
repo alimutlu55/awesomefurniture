@@ -366,6 +366,22 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   x 31.1, and a width of 45 typed on a fridge unit gives a 45 × 8 grille. Known gap: a panel's thickness is not checked
   against the stocks its carcass material comes in (D4); a panel takes the carcass material at any width up to 10 cm,
   as the Size field allows.
+- **Stock sheet (B16).** Four values in `make/stock-parameters.ts` (generated from one table, after the interior ones):
+  `stockLength` (1000–6000 mm, the sheet's grain direction, so it may be shorter than the width), `stockWidth`
+  (600–2200), `sawKerf` (1–10 mm in **0.1 mm** steps, a 3.2 mm blade) and `stockTrim` (0–50, off each edge). `business`
+  and `piece` levels, no editor field, saved as `Construction.stockLengthMm`, `stockWidthMm`, `sawKerfMm` and
+  `stockTrimMm` (ranges in `STOCK_CONSTRUCTION_MM`), stamped on every new piece with sheet parts (`hasSheetParts` in
+  `kitchen/kitchen-units.ts`: anything but a sink or hob, `isWorktopFixture`). Unsaved, each is `PLATFORM_SHEET`'s
+  (2800 × 2070 mm, kerf 4, trim 10). Every reader asks the leaf `make/stock-sheet.ts` (`stockSheetOf(design)`; it never
+  reads the active catalog, because the server Worker reaches it): the split of a long board over a partition
+  (`cabinetBoards`, `fitsStock` with no default sheet), the stock-size check (each piece against its own trimmed sheet,
+  named in the message and rule), `cutLayout` (a sheet with no default; each laid `StockSheet` carries its `stock`), the
+  passport (pieces with an equal sheet laid out together in model order and joined by `joinLayouts`; the yield sums each
+  sheet's own area), the quote's board m² (each sheet's own area; prices unchanged), and Make's Cutting tab, saved
+  files and PDF (`pieceCutLayout`; each sheet drawn by its own size). One step rule, `onStep`
+  (`construction/step-grid.ts`, re-exported by `field-descriptors.ts`), is shared by the profile check, the saved format
+  (`validMmField`) and the saved-file schema, so a fractional step saves; a whole step accepts what it did. Sheet sizes
+  per material (a decor sold in 2800 × 2070 and 4100 × 2070) are a later extension of the materials collection (D4).
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

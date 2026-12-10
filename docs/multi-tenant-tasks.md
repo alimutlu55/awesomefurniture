@@ -1698,6 +1698,34 @@ Handoff: [B16-stock-sheet.md](handoffs/B16-stock-sheet.md). Decided by the orche
 
 **Verify.** `make.test.ts`, `rule-stock-size.test.ts`.
 
+**As built.**
+- `stockLength` (1000–6000 mm), `stockWidth` (600–2200), `sawKerf` (1–10 in 0.1 mm steps) and `stockTrim` (0–50):
+  `make/stock-parameters.ts`, generated from one table and registered after the interior ones (159 parameters),
+  `business`/`piece`, `field: false`, saved as `Construction.stockLengthMm` / `stockWidthMm` / `sawKerfMm` / `stockTrimMm`
+  (`STOCK_CONSTRUCTION_MM` in `MM_RANGES`, in the codec after `ventGrilleHeightMm`), fallback `PLATFORM_SHEET`'s value.
+  They apply to every piece with sheet parts, `hasSheetParts` (not `isWorktopFixture`, a sink or hob; both in
+  `kitchen/kitchen-units.ts`). The design-level "sink or hob" checks written out by hand in `kitchen-construction.ts`,
+  `installation-layout.ts` and `kitchen-storage.ts` were left as they are.
+- `STOCK` became `PLATFORM_SHEET: StockSheetSize` (a rename commit; `cutting-list.ts`'s labels `STOCK_LABEL`). The leaf
+  reader `stockSheetOf(design)` (`make/stock-sheet.ts`, imports only `decor-catalog.ts`) gives each saved value, else the
+  platform's. `fitsStock` and `cutLayout` take a sheet with no default; each laid `StockSheet` carries its `stock`.
+  Readers: `cabinetBoards` → `overPartitions`, the stock-size rule (message and rule name the piece's sheet), the
+  passport (`sceneLayout`: groups of pieces with an equal sheet in model order, numbered once, joined by `joinLayouts`;
+  the yield sums each sheet's area), the quote's sheet m², Make's Cutting tab (`cuttingTab(layout, stock, …)`), saved
+  files and PDF (`pieceCutLayout(piece, band)`, added because `make-view.ts` sits at the 400-line limit).
+- One step rule, `onStep`, in a new leaf `construction/step-grid.ts` re-exported by `field-descriptors.ts` (that file
+  imports `parameter-limits.ts`, which reaches `make-construction.ts`, so importing it there would close a cycle);
+  `checkField`, `validMmField` and `parameterSchema`'s `'mm'` branch use it.
+- Ratchet zero: `PLATFORM_SHEET` is classified `parameter: stockLength` (and `STOCK_CONSTRUCTION_MM`); its
+  `constant-uses` task, baseline counts and `plannedConstants` line are gone (with the values, not the readers: the
+  reader itself names the platform sheet). B07's table gains the four rows on the 32 pieces with boards.
+- Measured under an inline 3050 × 1300, 3.2 mm profile (`stock-sheet-business.test.ts`): a 120 × 200 × 60 wardrobe keeps
+  its 8 parts and lays out on 3 sheets (62/40/56 %) where the public one takes 2 (70/38 %); at 200 × 230 × 60 one bay's
+  back (2196 × 1976) is refused against 3030 × 1280 (9 boards), two bays split it (11 boards, the public piece 10).
+- Runtime graph (esbuild metafile, packages external): `parameters.ts` 148 modules (146 before: `stock-parameters.ts`,
+  `step-grid.ts`), none on a cycle; the command graph 292 (290) with the same single 3-module cycle; the Worker graph
+  233 (231) does not reach `active-catalog.ts`.
+
 ### B17 Auto design reads the piece construction
 
 **Size** M · **Depends on** B09, B11–B15, B49, B50 · **Run** `npm run check`
@@ -1800,6 +1828,9 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
 - **Substrates.** Add the `plywood` construction and substrate with cited density and stiffness. Solid wood waits for B00.
 - Moved out: lazy loading of item details (D11) to B22, where large libraries arrive; the Finish panel screenshot under
   `joinery` to B35, the first task that can install a profile in the editor.
+- Later (from B16): **sheet sizes per material**. B16's stock sheet is one size per piece (`stockSheetOf`); a decor sold
+  in several sheet sizes (2800 × 2070 and 4100 × 2070) is a later extension of the materials collection's stocks (D4),
+  read by `cutLayout` per decor instead of per piece.
 
 **Acceptance criteria.**
 - [x] Every derived id resolves to the same thickness, zones, appearance, edge text and substrate as before (a test over
