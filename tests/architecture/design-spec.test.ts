@@ -1,12 +1,10 @@
 import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
-import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { buildFromSpec, specOffer as offerUnder } from '../../src/application/spec/build-from-spec';
 import { readFileSync } from 'node:fs';
 import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { describeScene } from '../../src/application/spec/describe-scene';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
@@ -105,7 +103,7 @@ const specOffer = (business: string | null, collections: object = {}) => {
     : { schemaVersion: 1, collections } as never;
   const result = resolveCatalog(profile, { business: business ?? 'test', assets: `/businesses/${business}/` });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
-  return furnitureOffer(catalogPort(result.catalog));
+  return offerUnder(result.catalog);
 };
 const pathsOf = (built: ReturnType<typeof buildFromSpec>) => built.ok ? [] : built.problems.map(p => p.path);
 

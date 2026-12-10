@@ -9,12 +9,11 @@ import { guideBody } from '../src/presentation/marketing/page';
 import { homeBody } from '../src/presentation/marketing/home-page';
 import { seoHead, siteOrigin, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
-import { furnitureOffer } from '../src/domain/furniture/furniture-offer';
-import { catalogPort } from '../src/domain/catalog/catalog-port';
+import { specOffer } from '../src/application/spec/build-from-spec';
 import { platformCatalog } from '../src/domain/catalog/platform-catalog';
 
 /** The marketing site is the platform's own: its figures are built under the platform's offer (B23). */
-const siteOffer = furnitureOffer(catalogPort(platformCatalog()));
+const siteOffer = specOffer(platformCatalog());
 
 const contentPages = [...guides, ...informationPages];
 export const publicPaths = () => [...languages.map(c => homePath(c.lang)), ...contentPages.map(g => `/${g.slug}/`)];

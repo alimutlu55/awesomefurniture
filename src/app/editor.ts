@@ -22,7 +22,7 @@ import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
-import { appCatalog, appFeatures, appStudio } from './audience';
+import { appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
 import '../presentation/components/loading-state.css';
 
 const root=document.querySelector<HTMLElement>('#editor-root');
@@ -66,7 +66,8 @@ async function main(): Promise<void> {
  // A starter the business does not offer is refused: the session opens as if there were none (B24).
  const offer = furnitureOffer(appCatalog());
  const requestedStarter = starterDesignFromUrl(url, offer);
- const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), offer);
+ // The starter is built under the same catalog's offer and items (B67).
+ const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer());
  const initialFeatures = appFeatures(null);
  platform=await prepareSession(url, starter, initialFeatures.link('design'), !businessSource);
  const session=platform;
@@ -94,7 +95,7 @@ async function main(): Promise<void> {
  analytics.track('editor_session_started', sessionStart(url, session, starter && requestedStarter && (requestedStarter.kind === 'kitchen' ? 'kitchen' : 'wardrobe'), visits.visit));
  const returnVisit=returnVisitFor(url,session,visits,!!starter,!!navigator.webdriver,features.link('design'));
  const keepWork=keepWorkFor(url,session,visits,returnVisit);
- const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,catalog:appCatalog(),studio,
+ const workspace=createDesignWorkspace({root:root!,platform:session,analytics,returnVisit,keepWork,features,catalog:appCatalog(),specOffer:appSpecOffer(),studio,
   changed:value=>{editor=value;(window as unknown as {__furnidrawEditor?: typeof value}).__furnidrawEditor=value;},initialLink:openLink,checkout});
  startup.remove();
  await workspace.start();

@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { specOffer } from '../../src/application/spec/build-from-spec';
 import type { SpecBuild } from '../../src/application/spec/build-from-spec';
 import { activeCatalog, installedCatalogSource } from '../../src/domain/catalog/active-catalog';
 import { DESIGN_SPEC_VERSION, type DesignSpec } from '../../src/domain/spec/design-spec';
@@ -55,6 +54,6 @@ test('the spec worker refuses jobs before install and builds with the page’s c
     if (original) Object.defineProperty(globalThis, 'Worker', original);
     else Reflect.deleteProperty(globalThis, 'Worker');
   });
-  assert.strictEqual(await buildInBackground(spec, furnitureOffer(catalogPort(activeCatalog()))), result);
+  assert.strictEqual(await buildInBackground(spec, specOffer(activeCatalog())), result);
   assert.deepEqual(messages, [{ catalog }, { id: 1, spec }]);
 });

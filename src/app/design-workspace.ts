@@ -18,7 +18,8 @@ import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/retur
 import type { CatalogPort } from '../domain/catalog/catalog-port';
 import type { StudioIdentity } from '../domain/catalog/platform-catalog';
 import type { FeaturesPort } from '../domain/features/feature-on';
-import { appCatalog, appFeatures, appStudio } from './audience';
+import { appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
+import type { SpecOffer } from '../application/spec/build-from-spec';
 
 interface WorkspaceOptions {
   root: HTMLElement;
@@ -34,13 +35,15 @@ interface WorkspaceOptions {
   keepWork?: KeepWorkOffer | null;
   features?: FeaturesPort;
   catalog?: CatalogPort;
+  /** What the welcome's spec is held to: the active catalog's offer and the items it knows (B67). */
+  specOffer?: SpecOffer;
   studio?: StudioIdentity;
 }
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
 export function createDesignWorkspace({
   root, platform, changed, initialLink, checkout = null, analytics = noopAnalytics,
-  returnVisit = null, keepWork = null, features = appFeatures(platform), catalog = appCatalog(), studio = appStudio(),
+  returnVisit = null, keepWork = null, features = appFeatures(platform), catalog = appCatalog(), specOffer = appSpecOffer(), studio = appStudio(),
 }: WorkspaceOptions) {
   const collection = createDesignCollection(platform.repository, platform.drafts, () => crypto.randomUUID());
   let mounted: ReturnType<typeof mountEditor> | null = null;
@@ -131,7 +134,7 @@ export function createDesignWorkspace({
     analytics.setDesign(design.draft.document.id);
     const greeting = initialize && returnVisit ? { ...returnVisit, designName: design.draft.document.name } : undefined;
     const editor = mountEditor({ returnVisit: greeting, keepWork: initialize ? keepWork ?? undefined : undefined,
-      root, initialScene:projectToScene(design.draft.document), credits, account, analytics, features, catalog, studio,
+      root, initialScene:projectToScene(design.draft.document), credits, account, analytics, features, catalog, specOffer, studio,
       onDesignEdit: pieceCount => {
         if (firstWork) return;
         firstWork = true;

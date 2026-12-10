@@ -1,13 +1,10 @@
-import { buildFromSpec } from '../application/spec/build-from-spec';
+import { buildFromSpec, specOffer } from '../application/spec/build-from-spec';
 import { describeScene, type SceneReport } from '../application/spec/describe-scene';
 import type { EditorScene } from '../application/projects/editor-scene';
 import { projectToScene } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, engineReport } from '../application/engine/engine-report';
 import { activeCatalog } from '../domain/catalog/active-catalog';
-import { catalogPort } from '../domain/catalog/catalog-port';
-import { furnitureOffer } from '../domain/furniture/furniture-offer';
-import { knownItems, type KnownItems } from '../domain/catalog/known-items';
 import type { BoardDecorSKU } from '../domain/materials/decor-types';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
@@ -154,14 +151,15 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 }
 
 /** Checks and builds a spec without touching the editor. */
-export function checkSpec(value: unknown, options: { readonly sketch?: boolean; readonly known?: KnownItems; readonly materials?: readonly BoardDecorSKU[] } = {}): { result: AgentResult; project?: ProjectDocument } {
+export function checkSpec(value: unknown, options: { readonly sketch?: boolean; readonly materials?: readonly BoardDecorSKU[] } = {}): { result: AgentResult; project?: ProjectDocument } {
+  // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
+  // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
+  const offer = specOffer(activeCatalog());
   let spec: DesignSpec;
-  try { spec = parseDesignSpec(value, options.known ?? knownItems(activeCatalog())); } catch (e) {
+  try { spec = parseDesignSpec(value, offer.known); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
   const materials = options.materials ?? activeCatalog().collections.get('materials').offered.map(entry => entry.item);
-  // The business's offer: a kind, shape or drawn fitting it does not offer is refused by path; Auto design keeps to it.
-  const offer = furnitureOffer(catalogPort(activeCatalog()));
   const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), { ...options, materials, offer });
   return built.ok ? { result: { ok: true, report: built.report }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }

@@ -33,11 +33,10 @@ for (const stage of wanted.length ? wanted : ['walls', 'dimensions', 'studio', '
             await p.goto(origin + '/recording-host');
             await p.evaluate(async (spec) => {
                 const { mountEditor } = await import('/src/presentation/editor/mount-editor.ts');
-                const { buildFromSpec } = await import('/src/application/spec/build-from-spec.ts');
-                const { furnitureOffer } = await import('/src/domain/furniture/furniture-offer.ts');
-                const { defaultCatalogPort } = await import('/src/domain/catalog/catalog-port.ts');
+                const { buildFromSpec, specOffer } = await import('/src/application/spec/build-from-spec.ts');
+                const { platformCatalog } = await import('/src/domain/catalog/platform-catalog.ts');
                 const { projectToScene } = await import('/src/application/projects/editor-mapper.ts');
-                const built = buildFromSpec(spec, 'landing-wardrobe', { offer: furnitureOffer(defaultCatalogPort()) });
+                const built = buildFromSpec(spec, 'landing-wardrobe', { offer: specOffer(platformCatalog()) });
                 mountEditor({ root: document.querySelector('main'), initialScene: projectToScene(built.project) });
             }, spec);
         }

@@ -79,13 +79,15 @@ import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { PLATFORM_STUDIO, type StudioIdentity } from '../../domain/catalog/platform-catalog';
+import { platformCatalog } from '../../domain/catalog/platform-catalog';
+import { specOffer, type SpecOffer } from '../../application/spec/build-from-spec';
 import { storagePieceSize } from '../../domain/catalog/stamp';
 import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink?: (scene: EditorScene) => Promise<string>,
     creditsPlatform?: CreditsPlatform, accountPlatform?: AccountPlatform, cameraPerspective?: 'front' | 'scene', track: TrackEvent = () => {},
     onDesignEdit?: (pieceCount: number) => void, returnVisit?: ReturnVisit, keepWork?: KeepWorkOffer, features: FeaturesPort = defaultFeaturesPort(),
-    catalog: CatalogPort = defaultCatalogPort(), studio: StudioIdentity = PLATFORM_STUDIO) {
+    catalog: CatalogPort = defaultCatalogPort(), studio: StudioIdentity = PLATFORM_STUDIO, specOffered: SpecOffer = specOffer(platformCatalog())) {
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),
         designCheckOn = features.on('design-check'), autoDesignOn = features.on('auto-design'), sketchOn = features.on('sketch'), { $ } = dom;
     const lifetime = createEditorLifetime(); lifetime.cleanup(() => dom.dispose());
@@ -297,7 +299,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             design: { preview: project => showDesign(project), replace: project => showDesign(project, history.checkpoint), snapshot: model.snapshot, restore: snapshot => showScene(snapshot, true) },
             ...(drawingsOn ? { drawings: () => drawings?.open() } : {}),
             ...(autoDesignOn ? { autoDesign: (cabinetId?: number) => { if (cabinetId !== undefined && model.select(cabinetId)) inspector.update(false); planner.openWizard(); } } : {}),
-            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer });
+            welcome: features.on('welcome') && offer.offersKind('wardrobe'), moods: features.on('moods'), autoDesignOn, drawingsOn, closeMenu: () => shell.closeDD(), track, offer: specOffered });
         // Coming back: the design they left, the one step that moves it on, and for a guest an account to keep it in.
         const startStep = (step: NextStep) => {
             if (step === 'add-furniture') dom.$('#add-furniture-btn').click();

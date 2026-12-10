@@ -4,11 +4,10 @@ const { deflateRawSync } = require('node:zlib');
 const { chromium, webkit } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildFromSpec } = require('../src/application/spec/build-from-spec.ts');
-const { furnitureOffer } = require('../src/domain/furniture/furniture-offer.ts');
-const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
-/** The platform's offer: buildFromSpec holds a spec to the offer it is given (B23). */
-const offer = furnitureOffer(defaultCatalogPort());
+const { buildFromSpec, specOffer } = require('../src/application/spec/build-from-spec.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+/** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
+const offer = specOffer(platformCatalog());
 const { projectToScene, sceneToProject } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
 const { addOpening, moveOpening } = require('../src/domain/studio/studio-edit.ts');

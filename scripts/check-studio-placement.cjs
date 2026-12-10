@@ -2,11 +2,10 @@
 // against the room's geometry. Run with node --import tsx after a production build.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {buildFromSpec}=require('../src/application/spec/build-from-spec.ts');
-const { furnitureOffer } = require('../src/domain/furniture/furniture-offer.ts');
-const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
-/** The platform's offer: buildFromSpec holds a spec to the offer it is given (B23). */
-const offer = furnitureOffer(defaultCatalogPort());
+const { buildFromSpec, specOffer } = require('../src/application/spec/build-from-spec.ts');
+const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+/** The platform's offer and items: buildFromSpec holds a spec to the offer it is given (B23, B67). */
+const offer = specOffer(platformCatalog());
 const {projectToScene}=require('../src/application/projects/editor-mapper.ts');
 const {flushAgainst}=require('../src/domain/studio/studio-placement.ts');
 const {studioPlacementObstacles}=require('../src/domain/studio/studio-obstacles.ts');
