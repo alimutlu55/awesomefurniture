@@ -102,6 +102,16 @@
         "kitchen": 920
       }
     },
+    "chestPieceDefaultWidth": {
+      "defaults": {
+        "wardrobe": 1000
+      }
+    },
+    "tvUnitPieceDefaultHeight": {
+      "defaults": {
+        "wardrobe": 550
+      }
+    },
     "cornerPresetWidth": {
       "defaults": {
         "kitchen": 900
@@ -120,6 +130,11 @@
     "wardrobeMaxHeight": {
       "defaults": {
         "wardrobe": 2600
+      }
+    },
+    "chestPieceMaxWidth": {
+      "defaults": {
+        "wardrobe": 1200
       }
     }
   },

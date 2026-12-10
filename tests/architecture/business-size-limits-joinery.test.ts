@@ -13,8 +13,8 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 /** B15 with joinery installed: its wardrobes are at most 300 cm wide and 260 cm tall, stamped on each new one and held
- * by typing, the design spec and Sketch; a chest (a storage piece) keeps the platform's (own file: it installs a catalog
- * for the whole process). */
+ * by typing, the design spec and Sketch; a chest (a storage piece) has its own limits (B53) (own file: it installs a
+ * catalog for the whole process). */
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
 
@@ -60,12 +60,13 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
   assert.ok(!sketches.check(newSketch(280, 230, 60)).problems.some(problem => problem.path === 'frame'));
 });
 
-test('joinery · a new chest keeps today\'s limits', () => {
+test('joinery · a new chest is held to its own limits, never the wardrobe\'s', () => {
   const { commands } = room();
   const chest = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'));
   assert.ok(chest);
   assert.equal(chest.state.piecePreset, 'chest');
-  // A chest starts at its own size kind's starting size (B53), which joinery's plinth does not raise.
+  // A chest starts at its own size kind's starting size (B53), which joinery's plinth does not raise, and takes the
+  // chest's limits (storage-piece-sizes-joinery.test.ts), not the wardrobe's 300 × 260.
   assert.equal(chest.state.h, 90);
-  assert.deepEqual(sizes(chest.state), { w: [20, 600], h: [60, 300], d: [15, 90] });
+  assert.deepEqual(sizes(chest.state), { w: [20, 120], h: [60, 300], d: [15, 90] });
 });

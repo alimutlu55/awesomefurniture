@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { installCatalog } from '../../src/domain/catalog/active-catalog';
+import { furnitureModule } from '../../src/domain/furniture/furniture';
+import { presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
+import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+
+/** B53 with joinery installed: chests start 100 cm wide and are held to 120, TV units start 55 cm high; the other storage
+ * pieces and wardrobes are as before (own file: it installs a catalog for the whole process). */
+const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
+installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' });
+
+const size = (design: EditorDesign) => [design.w, design.h, design.d];
+const room = () => {
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  const commands = createSceneCommands(() => scene);
+  return { commands, add: (id: PiecePresetId) => commands.addCabinet(false, 'regular', undefined, presetChoice(id))! };
+};
+
+test('joinery storage · a new chest starts 100 cm wide with its own record and is held to 120', () => {
+  const { commands, add } = room(), chest = add('chest');
+  assert.deepEqual(size(chest.state), [100, 90, 45]);
+  assert.deepEqual(chest.state.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
+  assert.deepEqual(furnitureModule(chest.state).sizes(chest.state).w, [20, 120]);
+  commands.setCabinetSize('w', 130);
+  assert.equal(chest.state.w, 120);
+});
+
+test('joinery storage · a new TV unit is 55 cm high; a new sideboard keeps its own size', () => {
+  const { add } = room();
+  assert.deepEqual(size(add('tv-unit').state), [200, 55, 40]);
+  const sideboard = add('sideboard');
+  assert.deepEqual(size(sideboard.state), [180, 75, 45]);
+  assert.equal(sideboard.state.construction?.sizeLimitsMm, undefined);
+});
+
+test('joinery storage · a new wardrobe is still 240 × 240 and held to 300 cm wide', () => {
+  const { commands } = room(), wardrobe = commands.addCabinet()!;
+  assert.deepEqual([wardrobe.state.w, wardrobe.state.h], [240, 240]);
+  assert.deepEqual(wardrobe.state.construction?.sizeLimitsMm?.kind, 'wardrobe');
+  commands.setCabinetSize('w', 320);
+  assert.equal(wardrobe.state.w, 300);
+});
+
+test('joinery storage · Reset keeps a chest 100 wide with its chestPiece record', () => {
+  const { commands, add } = room(), chest = add('chest');
+  chest.state.profile = { ...chest.state.profile, needs: { ...chest.state.profile.needs, folded: 3 } };
+  assert.equal(commands.resetCabinet(), true);
+  assert.equal(chest.state.w, 100);
+  assert.equal(chest.state.piecePreset, 'chest');
+  assert.equal(chest.state.profile.needs.folded, 24);
+  assert.deepEqual(chest.state.construction?.sizeLimitsMm, { kind: 'chestPiece', w: { max: 1200 } });
+});

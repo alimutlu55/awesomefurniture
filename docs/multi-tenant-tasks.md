@@ -1635,6 +1635,45 @@ storage templates at the registry sizes (B23); Auto design is unchanged.
 - [ ] Public app unchanged: each preset's new design is deep-equal to before, from every creator; only a TV unit may be
       resized down to 50 cm.
 
+**As built.**
+- `furniture/size-kinds.ts`: `CamelCase` / `camelCase` moved here (a move commit). One kind per `PIECE_PRESETS` entry after
+  the kitchen units (`chestPiece`, `sideboardPiece`, `tvUnitPiece`, `shoeCabinetPiece`; `SizeKind.preset`, `SizeKindKey`
+  typed from `PiecePresetId`); `sizeKindOf` gives a storage piece its preset's kind (an unknown preset none). Platform:
+  the wardrobe's, height from `Math.min(MIN_FITTED_HEIGHT, preset.size.h)`. `lowestHeightOf(kind, design)` is
+  `resizeHeightMinimum`, replaced by the kind's lowest only when it reads 60: `WARDROBE_MODULE.sizes` (storage pieces only;
+  a wardrobe keeps its own expression) and the limits' fallback read it. `registryStart` is the preset's size. 36 new
+  parameters, 155 in all (12 starting sizes, 24 limits).
+- One creation path: `createPresetDesign(id)` (`wardrobe/default-design.ts`) is a new design with the preset's size,
+  `doors`, `presetProfile` and `piecePreset`. `createEditorState(preset?)` stamps it; the scene commands' `initialDesign`
+  takes the preset; `addCabinet` builds `initialDesign(size.preset)` and hands placement the stamped `w`/`h`/`d` as the
+  asked size. `presetChoice(id)` (`{ preset }` or `{}`) replaces `presetSize` at the Add sheet, `addPiece` and the starter
+  link. `placeCreatedCabinet`'s pretend-preset is gone; `applyPiecePreset` is only the naming (`namePiece`). Reset calls
+  `initialDesign(current.piecePreset)`.
+- **A storage piece starts at its own size, which the stamp's plinth does not raise** (found while building: stamped at
+  its own size, a joinery chest came out 94 cm high, raised by the 12 cm plinth, where it was 90 before B53, and the
+  handoff asks for 90). `createEditorState(preset)` passes the stamp `own` values for the kind's three starting sizes,
+  the business's else the preset's (`storagePieceStart` in `catalog/stamp.ts`, `storageStartingValues` in
+  `catalog/starting-values.ts`), as B51 does for a kitchen preset's own size. Registered after the plinth, they bring it
+  back to its size. In the public app this re-applies the size it has: the new designs are deep-equal to ffeb11b4's.
+- `WARDROBE_MODULE.newDesigns()`: the new wardrobe, then `createPresetDesign` of each preset. The catalog checks and
+  `checkParameterChoice` cover the kinds: `chestPieceDefaultWidth` 1300 over `chestPieceMaxWidth` 1200 is refused at
+  `parameters.chestPieceDefaultWidth.defaults.wardrobe`, under `defaults.kitchen` "does not apply to this kind". No fixture
+  or profile became invalid.
+- The four descriptions lost their size words; the hover title reads "Chest of drawers · Drawers for a bedroom".
+- joinery: `chestPieceDefaultWidth` 1000, `chestPieceMaxWidth` 1200, `tvUnitPieceDefaultHeight` 550 (a chest 100 × 90 × 45
+  held to 120, a TV unit 55 high, a sideboard 180 × 75 × 45). Tests: `storage-piece-sizes.test.ts` (public, the four
+  designs recorded at ffeb11b4 from each creator, saved files), `storage-piece-sizes-catalog.test.ts`,
+  `storage-piece-sizes-joinery.test.ts`. The public range table leaves out generated parameters, so it is unchanged.
+  Golden, buildability, assembly-plan, engine and the hashes unchanged.
+- Runtime graph (esbuild metafile, packages external): `parameters.ts` 146 modules and the command graph 290, as before,
+  with the same single 3-module cycle; `size-kinds.ts` reaches 40 (38 before: `piece-presets.ts`, `possessions.ts`) and no
+  furniture module or parameter. The Worker graph (231 modules) does not reach `active-catalog.ts`.
+- Out of scope, for B23: which storage pieces a business offers (the Add sheet lists every `PIECE_PRESETS` entry and
+  ignores the `piece-presets` collection); own storage presets have no kind of their own (B23 must give them one: the
+  kind of the platform preset they are based on, or one generated from them); the Add cards showing the business size
+  (needs the starting size in `CatalogPort`); the Sketch catalogue's storage templates at the registry sizes
+  (`sketch-catalog.ts`). Auto design plans whatever size the piece has.
+
 ### B16 Stock sheet
 
 **Size** S · **Depends on** B06

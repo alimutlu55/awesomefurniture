@@ -266,9 +266,10 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   on the entries' heights until B17. The joinery sample studio stamps wardrobe drawers at 18–25 cm and cutlery drawers at
   12–18 cm.
 - **Unit size limits (B15).** The narrowest and widest width, height and depth of each **size kind** are parameters
-  generated from the size kinds (`furniture/size-kinds.ts`, `SIZE_KINDS`): the wardrobe, and each `KITCHEN_UNITS` entry
-  with neither `fixture` nor `installation` (base, wall and tall units today, keys `baseUnit`, `upperUnit`, `tallUnit`).
-  Six per kind (`furniture/size-limit-parameters.ts`, `SIZE_LIMIT_PARAMETERS`, 24 today: `wardrobeMaxWidth`,
+  generated from the size kinds (`furniture/size-kinds.ts`, `SIZE_KINDS`): the wardrobe, each `KITCHEN_UNITS` entry
+  with neither `fixture` nor `installation` (base, wall and tall units today, keys `baseUnit`, `upperUnit`, `tallUnit`),
+  and each storage piece in `PIECE_PRESETS` (B53: `chestPiece`, `sideboardPiece`, `tvUnitPiece`, `shoeCabinetPiece`).
+  Six per kind (`furniture/size-limit-parameters.ts`, `SIZE_LIMIT_PARAMETERS`, 48 today: `wardrobeMaxWidth`,
   `baseUnitMinWidth`, `tallUnitMaxHeight`…), registered after the fitting heights, each axis's minimum before its
   maximum. Whole mm, platform the kind's own range × 10 (the wardrobe's height from 60 cm, the lowest a resize allows),
   unsaved the platform's end (a wardrobe's lowest height what its resize allows); `business` and `piece` levels, no editor
@@ -278,17 +279,17 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   catalog). `furnitureModule(d).sizes(d)` narrows today's range with it, so typing, the size fields and sliders, the
   on-model pills, Fill the gap and placement follow; a cover unit keeps its 5 cm minimum. The design spec and Sketch
   narrow their own wardrobe ranges with the same function and keep their messages. A limit only narrows. `assign`
-  refuses a limit the piece's own size falls outside (`does-not-fit`: stamping skips it). Storage pieces, fillers, end
-  panels, sinks, hobs and wall shelves have no size kind and keep their sizes (B51); a storage piece is placed as itself,
-  not as the wardrobe it is stamped as. Two general rules came with it: a business default for a kind is accepted when
+  refuses a limit the piece's own size falls outside (`does-not-fit`: stamping skips it). Fillers, end panels, sinks, hobs
+  and wall shelves have no size kind and keep their sizes (B51). Two general rules came with it: a business default for a kind is accepted when
   the parameter applies to one of the kind's `newDesigns()` (each kitchen unit), and "needs a default" checks each; and
   `resolveCatalog` runs catalog-wide checks once every section has resolved (`catalog/catalog-checks.ts`), the first
   refusing an offered kitchen preset outside its kind's business limits. kitchen-studio stamps base units at 30–90 cm
   wide, joinery wardrobes at most 300 cm wide and 260 cm tall.
 - **Default unit sizes, preset sizes and the wall unit's height (B51).** What size a new piece starts at, generated in
-  `furniture/starting-size-parameters.ts` (23 today), whole mm, `business` level only, no editor field, never saved:
-  - `<kind>DefaultWidth|Height|Depth` for each size kind (12: `wardrobeDefaultWidth`, `baseUnitDefaultHeight`…), fallback
-    today's new wardrobe or the unit's registry size, **stamped** on a new piece. Their `assign` is
+  `furniture/starting-size-parameters.ts` (35 today), whole mm, `business` level only, no editor field, never saved:
+  - `<kind>DefaultWidth|Height|Depth` for each size kind (24: `wardrobeDefaultWidth`, `baseUnitDefaultHeight`,
+    `chestPieceDefaultWidth`…), fallback today's new wardrobe, the unit's registry size or the storage preset's size,
+    **stamped** on a new piece. Their `assign` is
     `FurnitureModule.startAt(design, size)`: an axis outside `sizes(design)` or a shaped piece is refused; a kitchen unit
     refuses a width wider than what it holds is made in (`widestKitchenWidth` in `kitchen/kitchen-fit.ts`: a dishwasher
     60.6, a hood 90.6, a corner 120.6) and re-shares its first bay over a new height in the proportions it has
@@ -308,8 +309,23 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   - A second catalog check, `startingSizesFitSizeLimits`, refuses a starting size (the business's, else today's) outside
     the business's own limits; the preset check reads `presetStartingSize` and reports a preset only where it differs
     from its unit's start. joinery starts wardrobes at 240 × 240, base units 92 cm high and corner units 90 wide, and
-    hangs wall units at 150 cm. Storage pieces keep today's sizes (B53); fillers, end panels, sinks, hobs and shelves
-    their registry sizes and heights; the welcome and the Add cards their own.
+    hangs wall units at 150 cm. Fillers, end panels, sinks, hobs and shelves keep their registry sizes and heights; the
+    welcome and the Add cards their own.
+- **Storage piece sizes and limits (B53).** Each `PIECE_PRESETS` entry is a size kind (`${camelCase(id)}Piece`, with its
+  `preset`), generated after the kitchen units, so B15 and B51 give it six limits and three starting sizes (36
+  parameters, 155 in all), set under `defaults.wardrobe` (a storage piece is wardrobe furniture). Its platform is the
+  wardrobe's from the lower of 60 cm and the preset's own height, so a TV unit (made 50 cm high) may be resized back
+  down to 50; a storage piece over 180 cm keeps 180 as its lowest, as a wardrobe does (`lowestHeightOf`, read by
+  `WARDROBE_MODULE.sizes` and the limits' fallback). One creation path: `createPresetDesign(id)` makes the piece a
+  storage piece before the one stamp (`createEditorState(preset)`, the scene commands' `initialDesign(preset)`), the
+  creators pass only the preset (`presetChoice`), the stamped size is the size placement keeps exact, and Reset stamps
+  the piece as itself. A new storage piece starts at its kind's starting size (the business's, else the preset's), given
+  to the stamp as its own values (`storagePieceStart` in `catalog/stamp.ts`, `storageStartingValues` in
+  `catalog/starting-values.ts`), as a kitchen preset's own size is, so a business's plinth does not raise it.
+  `WARDROBE_MODULE.newDesigns()` holds a new piece of each preset, so the catalog checks and the profile checks cover
+  the kinds. joinery starts chests 100 cm wide and holds them to 120, and starts TV units 55 cm high. Which storage
+  pieces a business offers, own storage presets (they need a kind: B23) and the Sketch catalogue's storage templates are
+  B23's; the Add cards no longer name a size.
 - **Worktop overhang (B52).** `worktopOverhang` (`kitchen/kitchen-parameters.ts`, after `worktopThickness`): how far the
   worktop stands out past the carcass front, whole mm 0–60 (0 a flush worktop, 60 a deep stone edge), `business` and
   `piece` levels, no editor field. Saved as `Construction.worktopOverhangMm` (range in `KITCHEN_CONSTRUCTION_MM`), stamped
