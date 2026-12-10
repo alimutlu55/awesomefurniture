@@ -8,6 +8,7 @@ import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
+import { KITCHEN_UNIT_TYPES } from '../../src/domain/kitchen/kitchen-unit-types';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { decorCatalog } from '../../src/domain/materials/decor-catalog';
 import { ACCESSORY_FINISH_CATALOG, boardFinishGroups, materialZoneFields, resolveMaterials } from '../../src/domain/materials/configured-materials';
@@ -39,7 +40,7 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
   'hinges': { items: HINGES, id: 'key' },
   'sliding-systems': { items: SLIDING_SYSTEMS, id: 'key' },
   'fittings': { items: FITTINGS, id: 'key' },
-  'kitchen-units': { items: KITCHEN_UNITS, id: 'key' },
+  'kitchen-units': { items: KITCHEN_UNIT_TYPES, id: 'id' },
   'kitchen-presets': { items: KITCHEN_PRESETS, id: 'key' },
   'piece-presets': { items: PIECE_PRESETS, id: 'id' },
   'furniture-kinds': { items: FURNITURE, id: 'key' },
@@ -154,7 +155,7 @@ test('the real collections resolve unchanged: everything offered, known and defa
     for (const slot of c.slots) for (const kind of FURNITURE) {
       assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(kind.newDesign()) : undefined, `${c.key}.${slot.key}.${kind.key}`);
     }
-    if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets') assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
+    if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units') assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
     else assert.equal(c.ownItem, undefined, `${c.key}: no other real collection declares own items yet`);
   }
 });

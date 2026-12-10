@@ -1,11 +1,63 @@
 import { defineCollection } from '../catalog/collection-registry';
+import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
+import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
 import { KITCHEN_PRESETS } from './kitchen-design';
-import { KITCHEN_UNITS } from './kitchen-units';
+import { KITCHEN_UNIT_TYPES, type KitchenUnitType } from './kitchen-unit-types';
+import { KITCHEN_UNITS, kitchenUnit } from './kitchen-units';
 
-export const KITCHEN_UNITS_COLLECTION = defineCollection({
+const SIZE_FIELDS = { w: ['widthCm', 'Width'], h: ['heightCm', 'Height'], d: ['depthCm', 'Depth'] } as const satisfies Record<SizeAxis, readonly [string, string]>;
+
+/** What any kitchen unit can be on the platform (cm): the widest of the units' ranges, for the fields; the base unit's
+ * own range then holds an own unit (`checkOwnUnitType`). */
+const widest = (axis: SizeAxis): readonly [number, number] =>
+  [Math.min(...KITCHEN_UNITS.map(unit => unit.sizes[axis][0])), Math.max(...KITCHEN_UNITS.map(unit => unit.sizes[axis][1]))];
+
+/** A business's own kitchen unit type (B73): a platform unit under its own name, maker's code and starting size. */
+const OWN_UNIT_FIELDS: readonly FieldDescriptor[] = [
+  { kind: 'text', key: 'name', label: 'Name', maxLength: 40 },
+  { kind: 'text', key: 'code', label: 'Code', maxLength: 12, optional: true, help: 'A maker\'s catalogue code, such as B45, shown before the name.' },
+  { kind: 'text', key: 'description', label: 'Description', maxLength: 80, optional: true, help: 'Absent: the description of the unit it is based on.' },
+  // A fixed list of the platform's units, not a collection reference: an own unit is never a base, and a field cannot
+  // point at its own collection (a resolution cycle). Read from the registry, never copied.
+  { kind: 'choice', key: 'basedOn', label: 'Based on', help: 'The platform unit it is: its fittings, worktop, plinth, sizes and rules.',
+    from: { options: KITCHEN_UNITS.map(unit => ({ value: unit.key, label: unit.name })) } },
+  ...SIZE_AXES.map((axis): FieldDescriptor => {
+    const [min, max] = widest(axis);
+    return { kind: 'number', key: SIZE_FIELDS[axis][0], label: SIZE_FIELDS[axis][1], unit: 'cm', step: .1, optional: true, min, max,
+      help: 'The size a new one starts at. Absent: the starting size of the unit it is based on.' };
+  }),
+];
+
+function buildOwnUnitType(values: Readonly<Record<string, unknown>>, id: string): KitchenUnitType {
+  const base = KITCHEN_UNIT_TYPES.find(type => type.id === values['basedOn'])!;
+  const ownSize = Object.fromEntries(SIZE_AXES.flatMap(axis => {
+    const cm = values[SIZE_FIELDS[axis][0]];
+    return typeof cm === 'number' ? [[axis, cm]] : [];
+  })) as Partial<Record<SizeAxis, number>>;
+  const code = values['code'] as string | undefined;
+  return {
+    id, unit: base.unit, name: values['name'] as string, description: (values['description'] as string | undefined) ?? base.description,
+    ...(code !== undefined ? { code } : {}), ownSize,
+  };
+}
+
+/** Each own size inside its base unit's range. A unit a workshop does not size (a filler, end panel, sink, hob or shelf:
+ * no size kind) takes no own size, since nothing would start a new one at it. */
+function checkOwnUnitType(type: KitchenUnitType): FieldProblem[] {
+  const unit = kitchenUnit(type.unit), sized = SIZE_KINDS.some(kind => kind.unit === unit.key);
+  return SIZE_AXES.flatMap(axis => {
+    const cm = type.ownSize?.[axis], [min, max] = unit.sizes[axis];
+    if (cm === undefined) return [];
+    if (!sized) return [{ path: SIZE_FIELDS[axis][0], message: `a ${unit.name} keeps its own size: leave it out` }];
+    return cm >= min && cm <= max ? [] : [{ path: SIZE_FIELDS[axis][0], message: `must be between ${min} and ${max} for a ${unit.name}` }];
+  });
+}
+
+export const KITCHEN_UNITS_COLLECTION = defineCollection<KitchenUnitType, 'kitchen-units'>({
   key: 'kitchen-units', label: 'Kitchen unit types',
-  items: () => KITCHEN_UNITS,
-  idOf: unit => unit.key, labelOf: unit => unit.name,
+  items: () => KITCHEN_UNIT_TYPES,
+  idOf: type => type.id, labelOf: type => type.name,
+  ownItem: { fields: OWN_UNIT_FIELDS, build: buildOwnUnitType, check: checkOwnUnitType },
 });
 
 export const KITCHEN_PRESETS_COLLECTION = defineCollection({
