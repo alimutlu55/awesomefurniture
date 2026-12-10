@@ -1,4 +1,4 @@
-import { addCabinetLighting, addCabinetVentilation } from './cabinet-accents';
+import { addCabinetLighting, addCabinetVentilation, addFloorShadow } from './cabinet-accents';
 import { roofDividerMesh } from './roof-divider-mesh';
 import { MIN_CABINET_DEPTH } from '../../domain/wardrobe/cabinet-limits';
 import * as THREE from "three";
@@ -126,11 +126,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
             renderState.Gr.updateMatrixWorld(true);
             return;
         }
-        const shadow = new THREE.Mesh(new THREE.PlaneGeometry(getRenderDesign().w * 1.45, getRenderDesign().d * 2.7), resources.contact.material.clone());
-        shadow.rotation.x = -Math.PI / 2;
-        shadow.position.y = .12 - (renderState.renderCabinet.y || 0);
-        shadow.userData.floorShadow = true;
-        renderState.Gr.add(shadow);
+        addFloorShadow(getRenderDesign(), renderState.Gr, resources.contact.material.clone(), renderState.renderCabinet.y || 0);
         const rd = getRenderDesign(), { w, h, d, n } = rd, fd = fittingDepthOf(rd), pd = partitionDepthOf(rd, partitionInside(rd)), materials = createCabinetMaterials(resources, rd), { panel: mp, back: md, hardware: mh } = materials, ws = geometry.widths(), iy = interiorFloorOf(rd), V = THREE.Vector3, panel = panelBuilder(box, prism), shaped = !isRegularShape(rd.shape);
         const mf = materials.front, ma = materials.accessory;
         addCabinetLighting(getRenderDesign(), renderState.Gr);

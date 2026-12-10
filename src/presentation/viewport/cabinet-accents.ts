@@ -28,3 +28,12 @@ export function addCabinetVentilation(design: EditorDesign, box: BoxBuilder, mat
     box(vent.width, height, .3, 0, y + height / 2, vent.z - design.d / 2 + .15, material);
   }
 }
+
+/** The soft contact shadow on the floor under a piece whose cabinet stands `floorY` above the floor. */
+export function addFloorShadow(design: EditorDesign, group: THREE.Group, material: THREE.Material, floorY: number) {
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(design.w * 1.45, design.d * 2.7), material);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = .12 - floorY;
+  shadow.userData.floorShadow = true;
+  group.add(shadow);
+}
