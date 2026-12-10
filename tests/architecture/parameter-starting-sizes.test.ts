@@ -70,7 +70,7 @@ test('starting sizes · twenty-three parameters: twelve starting sizes, ten pres
     assert.equal(typeof p.assign, p.readAtCreation ? 'undefined' : 'function', p.key);
   }
   // Registered after the fitting heights and before the size limits, which stay last.
-  assert.equal(PARAMETERS.length, 116);
+  assert.equal(PARAMETERS.length, 117);
   const keys = PARAMETERS.map(p => p.key), first = keys.indexOf(STARTING_PARAMETERS[0]!.key);
   assert.equal(keys[first - 1], FITTING_HEIGHT_PARAMETERS.at(-1)!.key);
   assert.deepEqual(keys.slice(first, first + 23), STARTING_PARAMETERS.map(p => p.key));

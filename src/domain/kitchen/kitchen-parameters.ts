@@ -10,8 +10,9 @@ import { resizeHeightMinimum } from '../wardrobe/cabinet-size-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { cornerStripWidth } from './corner-widths';
 import { endPanelThickness, sidePanelThickness } from './panel-values';
+import { wardrobePanelThickness } from '../wardrobe/carcass';
 import { worktopThickness } from '../materials/configured-materials';
-import { isFixture, kitchenUnit, WORKTOP } from './kitchen-units';
+import { installationKind, isFixture, kitchenUnit, WORKTOP } from './kitchen-units';
 import { saveField, savedField } from '../make/construction-fields';
 import { KITCHEN_CONSTRUCTION_MM } from '../make/make-construction';
 
@@ -109,6 +110,28 @@ export const END_PANEL_THICKNESS = defineParameter({
   appliesTo: isKitchenCarcass,
 });
 
+/** A unit whose end panels take a default thickness: a kitchen carcass, or an End/Separator pane itself. */
+const isEndPane = (d: ParameterDesign) => installationKind(d) === 'end-panel';
+const hasEndPanels = (d: ParameterDesign) => isKitchenCarcass(d) || isEndPane(d);
+const saveEndPanelMm = saveField('endPanelThicknessMm', isKitchenCarcass);
+const savedEndPanelMm = savedField('endPanelThicknessMm', isKitchenCarcass);
+
+/** How thick an end panel is when it is added with no thickness of its own (B54), in whole mm. No editor field: a
+ * business sets it and new units are stamped with it. It has two meanings by unit:
+ * - on a kitchen carcass it is saved as `construction.endPanelThicknessMm`, the thickness of a panel added beside the unit
+ *   (panel-values.ts `endPanelWidthOf` reads it);
+ * - on an End/Separator pane unit it is the pane's own width `w`: a pane's thickness is its width.
+ * A typed side width (`leftPanelThickness`, `rightPanelThickness`) still wins. The range is END_PANEL's without 0: a
+ * default of "no panel" means nothing. */
+export const END_PANEL_DEFAULT_THICKNESS = defineParameter({
+  key: 'endPanelDefaultThickness', unit: 'mm', platform: KITCHEN_CONSTRUCTION_MM.endPanelThicknessMm, levels: ['business', 'piece'],
+  group: 'kitchen', label: 'End panel thickness', field: false,
+  saved: d => isEndPane(d) ? Math.round(d.w * 10) : savedEndPanelMm(d),
+  fallback: d => Math.round(wardrobePanelThickness(d) * 10),
+  assign: (design, mm) => isEndPane(design) ? { ...structuredClone(design), w: mm / 10 } : saveEndPanelMm(design, mm),
+  appliesTo: hasEndPanels,
+});
+
 /** Every piece with fronts (board-values.ts hasFronts), not an old whole-piece stock, whose doors follow its carcass. */
 const hasThickFronts = (d: ParameterDesign) => hasFronts(d, { legacy: false });
 
@@ -198,7 +221,7 @@ export const FRIDGE_SPLIT = defineParameter({
 
 /** In the order the Size panel lists them. */
 export const KITCHEN_PARAMETERS = [PLINTH_HEIGHT, PLINTH_SETBACK, CORNER_STRIP, LEFT_PANEL_THICKNESS, RIGHT_PANEL_THICKNESS, END_PANEL_THICKNESS,
-  FRONT_THICKNESS, WORKTOP_THICKNESS, WORKTOP_OVERHANG, VENTILATION_WIDTH, VENTILATION_HEIGHT, FRIDGE_SPLIT] as const;
-/** The settings the Size panel changes on the unit's own state, in cm (setKitchenConstruction). The worktop overhang has no
- * field: it is saved under `construction` in mm and set by a business. */
-export type KitchenConstructionKey = Exclude<typeof KITCHEN_PARAMETERS[number]['key'], typeof WORKTOP_OVERHANG.key>;
+  END_PANEL_DEFAULT_THICKNESS, FRONT_THICKNESS, WORKTOP_THICKNESS, WORKTOP_OVERHANG, VENTILATION_WIDTH, VENTILATION_HEIGHT, FRIDGE_SPLIT] as const;
+/** The settings the Size panel changes on the unit's own state, in cm (setKitchenConstruction). The worktop overhang and
+ * the end panels' default thickness have no field: they are set by a business, in mm. */
+export type KitchenConstructionKey = Exclude<typeof KITCHEN_PARAMETERS[number]['key'], typeof WORKTOP_OVERHANG.key | typeof END_PANEL_DEFAULT_THICKNESS.key>;

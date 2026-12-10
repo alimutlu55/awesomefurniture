@@ -56,6 +56,8 @@ export interface Construction {
   readonly kitchenShelfSideGapMm?: number | undefined;
   /** How far a kitchen unit's worktop stands out past the carcass front, in whole millimetres. */
   readonly worktopOverhangMm?: number | undefined;
+  /** How thick a kitchen unit's end panel is when it is added with no thickness of its own, in whole millimetres. */
+  readonly endPanelThicknessMm?: number | undefined;
   /** The lowest and highest height a piece takes for each fitting kind with height settings (B50), in whole millimetres. */
   readonly fittingHeightsMm?: FittingHeightsMm | undefined;
   /** The narrowest and widest outer sizes a piece of one size kind may take (B15), in whole millimetres. */
@@ -103,11 +105,13 @@ export const INTERIOR_CONSTRUCTION_MM = {
   kitchenShelfFrontInsetMm: { min: 0, max: 80, step: 1 },
   kitchenShelfSideGapMm: { min: 0, max: 10, step: 1 },
 } as const;
-/** What the saved format accepts for a kitchen unit's worktop overhang, in whole millimetres: the platform range of the
- * parameter that sets it (kitchen-parameters.ts). 0 is a flush worktop; 60 mm a deep stone edge (a breakfast bar is a
- * separate top, not an overhang). */
+/** What the saved format accepts for a kitchen unit's own values, in whole millimetres: the platform ranges of the
+ * parameters that set them (kitchen-parameters.ts). The worktop overhang: 0 is a flush worktop, 60 mm a deep stone edge
+ * (a breakfast bar is a separate top, not an overhang). An end panel's default thickness: the Size field's 10 cm
+ * without 0, because a default of "no panel" means nothing. */
 export const KITCHEN_CONSTRUCTION_MM = {
   worktopOverhangMm: { min: 0, max: 60, step: 1 },
+  endPanelThicknessMm: { min: 1, max: 100, step: 1 },
 } as const;
 const MM_RANGES = { ...BACK_CONSTRUCTION_MM, ...FRONT_CONSTRUCTION_MM, ...INTERIOR_CONSTRUCTION_MM, ...KITCHEN_CONSTRUCTION_MM } as const;
 export type MmConstructionField = keyof typeof MM_RANGES;

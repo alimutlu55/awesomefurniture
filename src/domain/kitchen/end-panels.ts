@@ -1,8 +1,8 @@
-import { wardrobePanelThickness, type PanelStockDesign } from '../wardrobe/carcass';
+import type { PanelStockDesign } from '../wardrobe/carcass';
 import { isCoverUnit } from './kitchen-design';
 import { installationKind, isFixture } from './kitchen-units';
 import { unitAxes, RUN_TOLERANCE } from './kitchen-runs';
-import { sidePanelThickness } from './panel-values';
+import { endPanelWidthOf, sidePanelThickness } from './panel-values';
 import { cornerCabinetWidths, cornerReturnSides } from './corner-widths';
 import type { EditorDesign, EditorItem } from '../wardrobe/editor-design';
 import type { WardrobeShape } from '../wardrobe/shape/wardrobe-shape';
@@ -45,13 +45,20 @@ function sideOccupiedWithin(box: PanelPose, others: readonly PanelPose[], side: 
   });
 }
 
+/** A pane is as thick as its width: it keeps none of the values that size a unit's panels or grille. */
+function withoutPaneValues(construction: PanelState['construction']) {
+  if (!construction) return construction;
+  const { endPanelThicknessMm: _panel, ...rest } = construction;
+  return Object.keys(rest).length ? rest : undefined;
+}
+
 /** A vertical extension inherits the source's finishes and construction, with the side's actual roof profile.
  * Stored cabinet dimensions stay intact: this board occupies an additional, separately dimensioned width. */
-export function endPanelDesign<S extends PanelState>(source: S, side: -1 | 1, width = sidePanelThickness(source, side) || wardrobePanelThickness(source)) {
-  const from = structuredClone(source), top = from.shape?.top, at = side < 0 ? 0 : (top?.length ?? 1) - 1;
+export function endPanelDesign<S extends PanelState>(source: S, side: -1 | 1, width = sidePanelThickness(source, side) || endPanelWidthOf(source)) {
+  const from = structuredClone(source), construction = withoutPaneValues(from.construction), top = from.shape?.top, at = side < 0 ? 0 : (top?.length ?? 1) - 1;
   const front = top?.[at]?.y ?? from.h, back = from.shape?.back?.[at] ?? front;
   const shape: WardrobeShape | undefined = top ? { template: 'custom', top: [{ x: 0, y: front }, { x: width, y: front }], back: [back, back] } : undefined;
-  return { ...from, product: 'kitchen' as const, unit: 'end-panel' as const, w: width, h: Math.max(front, back), n: 1,
+  return { ...from, construction, product: 'kitchen' as const, unit: 'end-panel' as const, w: width, h: Math.max(front, back), n: 1,
     wt: [100, 100, 100, 100, 100, 100], secs: [[], [], [], [], [], []], dividers: [], doors: 'none' as const,
     shape, leftPanelThickness: undefined, rightPanelThickness: undefined, endPanelThickness: undefined,
     endPanelSides: undefined, cornerStrip: undefined, ventilationWidth: undefined, ventilationHeight: undefined, fridgeSplit: undefined };

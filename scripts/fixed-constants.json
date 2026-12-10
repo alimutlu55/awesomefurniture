@@ -129,7 +129,7 @@
       "reason": {
         "parameter": "worktopOverhang"
       },
-      "note": "The saved format's range for the worktop overhang (the worktopOverhang parameter's platform range)."
+      "note": "The saved format's ranges for a kitchen unit's own mm values: the worktop overhang and the end panels' default thickness (the worktopOverhang and endPanelDefaultThickness parameters' platform ranges)."
     }
   },
   "src/domain/make/make-fixing.ts": {
