@@ -9,17 +9,8 @@ import { browseMaterials, type MaterialFilter } from '../../domain/materials/mat
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, currentRow, decorCardHtml, esc, isMirrorSku, offeredDecors, scopeBar, withCurrent } from './leaf-popover-cards';
 
-/** The materials the business offers (B68): every list below is drawn from these, never from every known one. */
-const offeredDecors = (catalog: CatalogPort): readonly BoardDecorSKU[] => catalog.offered('materials').map(entry => entry.item);
-/** The decor saved on the piece, offered or not (D3), for showing it as the current choice. */
-const decorOf = (id: string): BoardDecorSKU | undefined => { try { return getDecor(id); } catch { return undefined; } };
-/** `skus` with the current decor first when the business no longer offers it, so a saved choice still shows as chosen. */
-const withCurrent = (skus: readonly BoardDecorSKU[], currentId: string, fits: (sku: BoardDecorSKU) => boolean): readonly BoardDecorSKU[] => {
-  if (skus.some(sku => sku.id === currentId)) return skus;
-  const current = decorOf(currentId);
-  return current && fits(current) ? [current, ...skus] : skus;
-};
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
   bar: [40, 6], knob: [12, 12, true], edge: [54, 4], recessed: [30, 10], profile: [60, 3], full: [6, 52],
 };
@@ -38,18 +29,7 @@ const TYPE_ART = {
   mirror: '<rect x="11" y="3" width="24" height="38" fill="#dfe4e8" stroke="#77736c"/><path d="M15 9l14 14M17 22l12 12" stroke="#ffffff" stroke-width="1.5"/>',
 } as const;
 
-const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
-  neutral: 'White & grey', oak: 'Light wood', dark: 'Dark wood', color: 'Colours',
-  stone: 'Stone & concrete', textile: 'Textile & linen', veneer: 'Real wood veneer',
-  gloss: 'High gloss', metal: 'Metal',
-};
-const SOLID_ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal'];
-const ROW_PREVIEW = 6;
-
 type LeafDoorType = 'solid' | 'glass' | 'mirror';
-
-const isMirrorSku = (sku: { readonly construction?: string | undefined; readonly glassStyle?: string | undefined; readonly name: string; readonly id: string }) =>
-  sku.construction === 'mirror' || !!sku.glassStyle?.endsWith('mirror') || /mirror/i.test(sku.name + sku.id);
 
 function leafDoorType(design: EditorDesign, leafKey: string): LeafDoorType {
   const decorId = design.fronts?.leaves?.[leafKey]?.decor ?? resolveMaterials(design).frontDecorId;
@@ -57,27 +37,6 @@ function leafDoorType(design: EditorDesign, leafKey: string): LeafDoorType {
   if (decor?.category !== 'glass_mirror') return design.doors === 'glass' ? 'glass' : 'solid';
   return isMirrorSku(decor) ? 'mirror' : 'glass';
 }
-
-const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-
-const scopeBar = (own: boolean, noun = 'this door') =>
-  `<div class="lp-bar"><span>${own ? `Custom for ${noun}` : 'Using cabinet default'}</span>`
-  + `${own ? '<button type="button" class="lp-reset" data-leaf-reset>Use default</button>' : ''}</div>`;
-
-const decorCardHtml = (sku: BoardDecorSKU, currentId: string, dataAttr: string) => {
-  const on = currentId === sku.id;
-  const media = sku.pbr.swatchUrl ? `<img src="${esc(sku.pbr.swatchUrl)}" alt="" loading="lazy">` : '';
-  return `<button type="button" class="mp-card${on ? ' on' : ''}" ${dataAttr}="${esc(sku.id)}" aria-pressed="${on}">`
-    + `<i style="background:${sku.pbr.baseHex}">${media}</i><small>${esc(sku.manufacturer ?? '')}</small><b>${esc(sku.name)}</b></button>`;
-};
-
-/** A row holding the current decor alone when the business does not offer it for `zone` (D3: a saved choice still shows,
- * chosen), else nothing. */
-const currentRow = (decors: readonly BoardDecorSKU[], zone: 'fronts' | 'drawers', currentId: string, cardHtml: (sku: BoardDecorSKU) => string) => {
-  if (browseMaterials(decors, zone).some(sku => sku.id === currentId)) return '';
-  const current = decorOf(currentId);
-  return current ? `<section class="mp-row" data-row="current"><div class="mp-rowhead"><h4>Current</h4></div><div class="mp-cards">${cardHtml(current)}</div></section>` : '';
-};
 
 /** Native `#left` drawer panel for one door leaf's Type (Solid / Glass / Mirror) and Style (Slab / Shaker / Profiled / Handle rail). */
 export function leafStylePopover(
