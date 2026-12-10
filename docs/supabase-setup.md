@@ -28,6 +28,17 @@ npx tsx scripts/verify-supabase.mts bcsdsuznpgnfyxzsaqzb
 npx supabase db advisors --linked --type all
 ```
 
+`npm run check:supabase-sql` runs the SQL tests (`supabase/tests/*.sql`) without a Supabase project: it makes a
+throwaway Postgres cluster in a temporary directory (Unix socket only, no TCP), applies
+`supabase/tests/local/supabase-stub.sql` (the `anon`, `authenticated` and `service_role` roles, `auth.users`,
+`auth.uid()`) and every migration in file order, runs each test with `ON_ERROR_STOP`, prints one line per file, and
+removes the cluster. It needs the Postgres server binaries (`pg_config --bindir` or `/usr/lib/postgresql/*/bin`; exit
+code 2 without them); as root it runs them as `nobody`. A migration that changes existing rows can have an upgrade
+check: `supabase/tests/local/upgrade/<migration>.before.sql` runs just before it and `.after.sql` just after. It is not
+part of `npm run check` (CI has no Postgres server). The stub is not Supabase: the development project stays the real
+test (`npx supabase db query --linked --file …` above), and a new migration is applied and tested there before
+production.
+
 The hosted integration script creates disposable anonymous identities, verifies
 restoring their sessions, complete design round-trips, ownership isolation,
 sharing, multiple sessions, revisions and stale writes, then deletes the fixtures.
