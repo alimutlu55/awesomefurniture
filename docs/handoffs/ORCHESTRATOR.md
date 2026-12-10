@@ -457,6 +457,10 @@ the owner in one line.
   rail), the spec and the agent API read it; every port and parameter is required (no "absent: everything offered").
   `buildFromSpec`'s `offer` is required. The marketing site builds its offer from `platformCatalog()` (`app/main.ts`,
   `scripts/marketing-site.ts`; recorded for B66). B63 inherits own presets and unit types; B67 the spec's own items.
+- **B65 handoff written** (2026-12-10): one merge of `origin/main` (three door and drawer motion commits:
+  `5a24a30e`, `9c5c8aad`, `ab2a933a`; the rest of `main` is already in the branch), four conflicts with the resolutions
+  named, and the keyboard help moved out of `mount-editor-bindings.js` in its own commit so the file stays at 400
+  lines. B64 may run beside it (Parallel pairs).
 - **Next, in the Order of work:** B65, then B64, B67, B68, B69, B63, B71, B70,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

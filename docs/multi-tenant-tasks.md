@@ -938,6 +938,13 @@ move only the selected front" (`accordion-gestures.ts`), `9c5c8aa` "Doors and dr
 - [ ] Every commit of the content set is in the branch; nothing else changes.
 - [ ] `npm run check` passes in CI; the motion checks of the three commits pass.
 
+**Handoff:** [docs/handoffs/B65-bring-main.md](handoffs/B65-bring-main.md). Verified by the orchestrator at `a99eb6e1`
+(2026-12-10): the content set is `5a24a30e`, `9c5c8aad`, `ab2a933a` (`main`'s deploy merge `b550bd4b` has `develop`'s
+`b047d654` tree, already in the branch). The merge conflicts in `accordion-gestures.ts` (keep the board thickness read
+through the piece), `contextual-toolbar.js`, `mount-editor-bindings.js` and `tests/item-resize.test.cjs`. Merged,
+`mount-editor-bindings.js` is 403 lines (limit 400): decided by the orchestrator, the keyboard help moves to
+`editor/keyboard-help.js` in its own commit after the merge (rule 9).
+
 ### B69 Setting limits are a range or a list, and they bind clients' edits
 
 **Size** M · **Depends on** B56 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). Owner's decision, in their words: "yes there should be configurable limits of
