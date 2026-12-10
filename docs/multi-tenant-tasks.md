@@ -304,7 +304,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
 | B23 | Interior fittings, unit types and presets | 3 | B18, B24 | L | — |
-| B24 | Furniture kinds and categories | 3 | B18 | M | — |
+| B24 | Furniture kinds and categories | 3 | B18 | M | In progress (worker `session_01AfDXVjYj6YNJZxRJjUVThn`) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
