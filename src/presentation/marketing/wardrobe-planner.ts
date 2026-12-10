@@ -1,6 +1,7 @@
 import type { TrackEvent } from '../../application/analytics/analytics-port';
 import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { decorCatalog } from '../../domain/materials/decor-catalog';
 import { createSketchCommands } from '../../application/commands/sketch-commands';
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
@@ -31,7 +32,7 @@ export function mountWardrobePlanner(root: HTMLElement, offersFitting: OffersFit
   const links = doc.querySelectorAll<HTMLAnchorElement>('[data-wardrobe-open]');
   // The page's own language, where it gives one (the home page in every language; the wardrobe page is English).
   const HINT = status.dataset.hint || ENGLISH_HINT, INVALID = status.dataset.invalid || ENGLISH_INVALID;
-  const { check } = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {}, catalog, offersFitting });
+  const { check } = createSketchCommands({ active: () => { throw new Error('No piece on this page.'); }, checkpoint: () => {}, catalog, materials: decorCatalog, offersFitting });
   const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('sk-svg');
   svg.setAttribute('role', 'img');

@@ -1,5 +1,5 @@
 import { WORKTOP } from '../kitchen/kitchen-units';
-import { decorCatalog, findDecor, getDecor, knownDecors, type BoardDecorSKU, type TargetZone } from './decor-catalog';
+import { findDecor, getDecor, knownDecors, type BoardDecorSKU, type TargetZone } from './decor-catalog';
 import { withBacking } from '../make/backing-stock';
 
 import { DEFAULT_HANDLE, HANDLE_FINISHES, findHandleKind, handleSizeFits, type HandleFinish, type HandleSize } from '../wardrobe/handles';
@@ -60,10 +60,13 @@ type BoardFinishDesign = {
 const boardZones = Object.keys(materialZoneFields) as TargetZone[];
 const kitchenOnlyZone = (zone: TargetZone) => zone === 'worktop' || zone === 'backsplash';
 
-export const boardFinishGroups = (design: BoardFinishDesign, items: readonly BoardDecorSKU[] = decorCatalog) =>
-  boardZones
-    .filter(zone => design.product === 'kitchen' || !kitchenOnlyZone(zone))
-    .map(id => ({ id, choices: items.filter(decor => decor.allowedZones.includes(id)) }));
+/** The board zones a piece has (a worktop and backsplash only for kitchens). */
+export const boardFinishZones = (design: BoardFinishDesign): readonly TargetZone[] =>
+  boardZones.filter(zone => design.product === 'kitchen' || !kitchenOnlyZone(zone));
+
+/** Each board zone a piece has, with the decors of `items` it takes: `items` is the caller's (B78). */
+export const boardFinishGroups = (design: BoardFinishDesign, items: readonly BoardDecorSKU[]) =>
+  boardFinishZones(design).map(id => ({ id, choices: items.filter(decor => decor.allowedZones.includes(id)) }));
 
 /** The same board finish edit used by the materials panel and by room-piece commands. */
 export function withBoardFinish<D extends BoardFinishDesign>(design: D, group: string, id: string, resolved?: BoardDecorSKU): D | null {

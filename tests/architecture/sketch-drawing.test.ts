@@ -11,6 +11,9 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { alone } from './rule-fixtures';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** Drawing on a blank sheet, as on paper: each drag is a board, snapped; the boards are read as a piece. */
 
@@ -87,7 +90,7 @@ test('a space is set to how it closes; the mark stays with its space as boards c
   const upper = recognize(d).cells.filter(c => c.rect.y0 > 50);
   d = markSpace(d, upper[0]!.rect, { front: 'door', hinge: 'left' });
   d = markSpace(d, upper[1]!.rect, { front: 'door', glass: 'glass' });
-  const r = recognize(d), { design, leaves } = sketchToDesign(r.sketch!, PLATFORM_OFFER.offersFitting);
+  const r = recognize(d), { design, leaves } = sketchToDesign(r.sketch!, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
   assert.deepEqual(r.cells.map(c => [c.cell.fill, c.cell.front]), [['drawers', 'open'], ['empty', 'door'], ['empty', 'door']]);
   assert.deepEqual(sketchProblems(r.sketch!, design, PLATFORM_OFFER.offersFitting, leaves), []);
   const hung = cabinetDoorLeaves(design, sectionWidths(design));
@@ -143,7 +146,7 @@ test('every ready sketch in the catalog builds, passes its rules and is buildabl
   const { SKETCH_CATALOG } = await import('../../src/domain/sketch/sketch-catalog');
   assert.ok(SKETCH_CATALOG.length >= 10);
   for (const t of SKETCH_CATALOG) {
-    const { design, leaves } = sketchToDesign(t.sketch, PLATFORM_OFFER.offersFitting);
+    const { design, leaves } = sketchToDesign(t.sketch, PLATFORM_OFFER.offersFitting, undefined, platformPort.offered('materials').map(entry => entry.item));
     assert.deepEqual(sketchProblems(t.sketch, design, PLATFORM_OFFER.offersFitting, leaves), [], t.name);
     const mp = makePiece(alone(design), 1);
     assert.deepEqual(mp && verifyPiece(mp).map(f => f.kind + ': ' + f.what), [], t.name);

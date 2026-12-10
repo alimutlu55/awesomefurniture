@@ -11,6 +11,9 @@ import { defaultMaterials } from '../../domain/materials/configured-materials';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { piecePreset } from '../../domain/furniture/piece-presets';
 
+/** The materials the business offers: a layout's glass fronts take their decor from them (B78). */
+const offeredMaterials = (catalog: CatalogPort) => catalog.offered('materials').map(entry => entry.item);
+
 const initialSelection = { sel: 0, item: -1, divider: -1, space: null, open: false };
 
 /** A new piece, stamped: a wardrobe, or the storage piece `preset` names, as itself at its own starting size. A preset
@@ -23,7 +26,7 @@ export function createEditorState(catalog: CatalogPort, preset?: string): Editor
   const stamped = stampNewPiece(fresh, catalog.stamp, piece ? storagePieceStart(preset!, catalog.stamp) : {}).design;
   const own = piece && piecePreset(preset);
   const opened = own && (own.layout || own.frontStyle !== undefined || own.handle !== undefined)
-    ? withPresetLayout(stamped, own, furnitureOffer(catalog).offersFitting) : stamped;
+    ? withPresetLayout(stamped, own, furnitureOffer(catalog).offersFitting, offeredMaterials(catalog)) : stamped;
   return { ...opened, ...initialSelection };
 }
 
@@ -47,7 +50,7 @@ export function resetCabinetState(current: EditorState, initialDesign: (preset?:
   if (!inherits && isStockBacked(current)) state.construction = defaults.construction;
   const own = design ? undefined : piecePreset(preset);
   if (!own?.layout || shape || (w === defaults.w && h === defaults.h && d === defaults.d)) return state;
-  const laid = presetLayoutDesign(own, own.layout, state, furnitureOffer(catalog).offersFitting);
+  const laid = presetLayoutDesign(own, own.layout, state, furnitureOffer(catalog).offersFitting, offeredMaterials(catalog));
   return laid.problems.length
     ? { refused: `The ${own.name.toLowerCase()} opens with a layout that does not fit ${w} × ${h} × ${d} cm (${laid.problems[0]!.message}). Give it the size it starts at to reset it.` }
     : { ...state, ...laid.design };

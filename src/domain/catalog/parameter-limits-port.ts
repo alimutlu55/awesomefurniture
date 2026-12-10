@@ -3,7 +3,7 @@ import { allows, limitEnds, limitText, type ParameterLimit } from '../constructi
 import type { ParameterDesign } from '../construction/parameter-registry';
 import type { StudioSettings } from './business-profile';
 import type { ResolvedParameters } from './parameters-section';
-import { PLATFORM_STUDIO } from './platform-catalog';
+import { PLATFORM_STUDIO, studioOf } from './platform-catalog';
 
 /** Why a value may not be set on a piece: the piece cannot be built with any value, or with this one (the hardware's
  * limits, today's messages), or the business does not allow it (its range or list, named with the studio). */
@@ -49,7 +49,8 @@ export const NOTHING_ALLOWED: ParameterLimits = Object.freeze({
 });
 
 export function parameterLimits(catalog: { readonly parameters: ResolvedParameters; readonly studio?: StudioSettings | undefined }): ParameterLimits {
-  const studio = catalog.studio?.name ?? PLATFORM_STUDIO.name;
+  // A catalog with no studio is the platform's (studioOf): its refusals start with the platform's name.
+  const studio = studioOf(catalog).name;
   const limitFor = (key: string, design: ParameterDesign) => catalog.parameters.get(key).limitFor(design);
   return Object.freeze({
     studio,

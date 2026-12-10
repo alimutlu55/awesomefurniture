@@ -6,7 +6,6 @@ import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, engineReport } from '../application/engine/engine-report';
 import { activeCatalog } from '../domain/catalog/active-catalog';
 import { knownItems, type KnownItems } from '../domain/catalog/known-items';
-import type { BoardDecorSKU } from '../domain/materials/decor-types';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
 import { designSpecJsonSchema, parseDesignSpec } from '../infrastructure/serialization/design-spec-codec';
@@ -176,7 +175,7 @@ ${JSON.stringify(EXAMPLE_SPEC, null, 2)}
 }
 
 /** Checks and builds a spec without touching the editor. */
-export function checkSpec(value: unknown, options: { readonly sketch?: boolean; readonly materials?: readonly BoardDecorSKU[] } = {}): { result: AgentResult; project?: ProjectDocument } {
+export function checkSpec(value: unknown, options: { readonly sketch?: boolean } = {}): { result: AgentResult; project?: ProjectDocument } {
   // The business's offer and the items it knows, from one catalog: the codec and the build read the same items, a kind,
   // shape or drawn fitting it does not offer is refused by path, and Auto design keeps to it.
   const catalog = activeCatalog(), offer = specOffer(catalog);
@@ -184,8 +183,7 @@ export function checkSpec(value: unknown, options: { readonly sketch?: boolean; 
   try { spec = parseDesignSpec(value, offer.known); } catch (e) {
     return { result: { ok: false, problems: String((e as Error).message).split('\n').map(line => ({ path: line.split(':')[0]!, message: line.slice(line.indexOf(':') + 1).trim() })) } };
   }
-  const materials = options.materials ?? catalog.collections.get('materials').offered.map(entry => entry.item);
-  const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), { ...options, materials, offer });
+  const built = buildFromSpec(spec, 'agent-' + Date.now().toString(36), { ...options, offer });
   return built.ok ? { result: { ok: true, report: built.report }, project: built.project } : { result: { ok: false, problems: built.problems } };
 }
 

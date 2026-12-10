@@ -15,10 +15,8 @@ type Ports = {
     rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove'>;
     callbacks: Pick<ReturnType<typeof import('./divider-commands').createDividerCommands>, 'addShelfBoard'>;
     run(fn: () => void): void;
-    /** What the business allows each setting to be: a new drawer keeps to its drawer box thickness (B77). */
-    limits: Pick<ParameterLimits, 'refusal'>;
-    /** The materials the business offers: a drawer's stock is chosen among them (B78). */
-    materials(): readonly import('../../domain/materials/decor-types').BoardDecorSKU[];
+    limits: Pick<ParameterLimits, 'refusal'>; // what the business allows: a new drawer keeps to its drawer box thickness (B77)
+    materials(): readonly import('../../domain/materials/decor-types').BoardDecorSKU[]; // offered: a drawer's stock is chosen among them (B78)
 };
 export function createItemCommands({ getDesign, effects, rules, callbacks, run, limits, materials }: Ports) {
     /** Height a new fitting takes where `free` cm are open; a kitchen unit's fronts close it (domain/kitchen/kitchen-fit.ts). */

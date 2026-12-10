@@ -28,7 +28,6 @@ import type { ParameterLimits } from '../../domain/catalog/parameter-limits-port
 import { resolveHandle, type HandleFinish } from '../../domain/wardrobe/handles';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { isRegularShape, type ShapeTemplateId } from '../../domain/wardrobe/shape/wardrobe-shape';
-import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import { SKETCH_VERSION, type Sketch } from '../../domain/sketch/sketch';
 import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { sketchProblems } from '../../domain/sketch/sketch-rules';
@@ -80,7 +79,7 @@ export const WARDROBE_SPEC_DIMENSIONS = {
 export function buildFromSpec(
   spec: DesignSpec,
   id: string,
-  options: { readonly sketch?: boolean; readonly materials?: readonly BoardDecorSKU[]; readonly offer: SpecOffer },
+  options: { readonly sketch?: boolean; readonly offer: SpecOffer },
 ): SpecBuild {
   const { offer } = options, fittings = { fittings: offer.fittingLimit };
   const problems: SpecProblem[] = [];
@@ -153,7 +152,7 @@ export function buildFromSpec(
       // Drawn: the sketch's boards, fittings and doors, checked by the sketch's own rules (domain/sketch).
       if (!isRegularShape(cabinet.state.shape)) return problems.push({ path: path + '.layout', message: 'A drawn layout needs a regular wardrobe: leave out "shape", or the ceiling over it.' });
       const sketch: Sketch = { version: SKETCH_VERSION, w: cabinet.state.w, h: cabinet.state.h, d: cabinet.state.d, root: w.layout };
-      const { design, leaves } = sketchToDesign(sketch, offer.offersFitting, cabinet.state, options.materials), wrong = sketchProblems(sketch, design, offer.offersFitting, leaves);
+      const { design, leaves } = sketchToDesign(sketch, offer.offersFitting, cabinet.state, offer.port.offered('materials').map(entry => entry.item)), wrong = sketchProblems(sketch, design, offer.offersFitting, leaves);
       if (wrong.length) return problems.push(...wrong.map(p => ({ path: path + '.layout' + (p.path === 'frame' ? '' : [...p.path].map(step => '.' + step).join('')), message: p.message })));
       const unoffered = design.secs.slice(0, design.n).flat().find(item => !offer.offersFitting(item.k));
       if (unoffered) return problems.push({ path: path + '.layout', message: `${fitting(unoffered.k)?.name ?? unoffered.k} is not offered here.` });

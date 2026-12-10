@@ -74,7 +74,7 @@ function sketchRoom() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene, { catalog: platformPort });
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ catalog: platformPort, active, checkpoint: () => {}, offersFitting: PLATFORM_OFFER.offersFitting });
+  const sketches = createSketchCommands({ materials: platformPort.offered('materials').map(entry => entry.item), catalog: platformPort, active, checkpoint: () => {}, offersFitting: PLATFORM_OFFER.offersFitting });
   const build = (sketch: Sketch) => {
     assert.deepEqual(sketches.check(sketch).problems, []);
     const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) });

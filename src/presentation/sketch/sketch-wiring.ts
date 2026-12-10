@@ -32,7 +32,8 @@ export interface SketchWiringPorts {
   closePanels(): void;
   toast(message: string): void;
   track: TrackEvent;
-  materials?: readonly BoardDecorSKU[];
+  /** The materials the business offers, which a sketch's glazed doors take their decor from. */
+  materials: readonly BoardDecorSKU[];
   /** The business's catalog: a new piece a sketch makes is stamped with it (B78). */
   catalog: CatalogPort;
   /** What the business offers, and the size its storage pieces start at: the sheet's ready-made sketches and fittings. */
@@ -45,7 +46,7 @@ export interface SketchWiringPorts {
  * selected wardrobe or storage piece opens it redrawn, ready to change. Built, the sketch is the piece, in one undo step.
  */
 export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, catalog, materials, offer, startOf }: SketchWiringPorts) {
-  const commands = createSketchCommands({ active, checkpoint, catalog, ...(materials ? { materials } : {}), offersFitting: offer.offersFitting });
+  const commands = createSketchCommands({ active, checkpoint, catalog, materials, offersFitting: offer.offersFitting });
   let mode: 'new' | 'redraw' = 'new', opened = 0, draft: SketchDrawing | null = null, built = false;
   const sheet = createSketchSheet({
     dom, lifetime, offer, startOf,

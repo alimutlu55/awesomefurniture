@@ -7,6 +7,7 @@
  * mixin gives them to the floor cabinets and the wall units alike. */
 import type { Studio } from '../studio/studio';
 import { furnitureModule, isKitchen } from '../furniture/furniture';
+import { knownDecors } from '../materials/decor-catalog';
 import { boardFinishGroups, withBoardFinish, type ConfiguredMaterialsState, type LegacyFinish } from '../materials/configured-materials';
 import type { FurnitureDesign } from '../furniture/furniture-module';
 import { createCabinetGeometry } from '../geometry/cabinet-geometry';
@@ -66,7 +67,10 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
       const c = this.data, state = size ? { ...c.state, w: size.width, d: size.depth, h: size.height } : c.state;
       return { ...c, x: pose.x, y: pose.y ?? c.y ?? 0, z: pose.z, angle: pose.angle, state };
     }
-    override finishGroups() { return boardFinishGroups(this.data.state); }
+    /** Its board zones, each with the decors `withFinish` takes: the installed items (B19), as `withBoardFinish` finds
+     * them. No caller offers these as a business's choices (the Finish panel reads the business's offer); the room asks
+     * only whether there are any (B78). */
+    override finishGroups() { return boardFinishGroups(this.data.state, knownDecors()); }
     override withFinish(group: string, id: string) {
       const state = withBoardFinish(this.data.state, group, id);
       return state ? { ...this.data, state } : null;

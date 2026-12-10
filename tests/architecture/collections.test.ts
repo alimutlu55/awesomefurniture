@@ -23,6 +23,9 @@ import { FURNITURE_CATEGORIES, ROOMS } from '../../src/domain/furniture/furnitur
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
 import { SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * The collection registry (docs/adding-a-collection.md): the libraries a business could narrow or extend, each reading
@@ -133,8 +136,8 @@ test('platform defaults are today\'s: read from a new piece of each kind', () =>
 test('zones follow the kind: a worktop and backsplash only for kitchens; backing, drawers and backsplash follow another zone', () => {
   const materials = collection('materials');
   const zoneSlots = (kind: 'wardrobe' | 'kitchen') => materials.slots.filter(s => s.kinds(kind)).map(s => s.key);
-  assert.deepEqual(zoneSlots('wardrobe'), boardFinishGroups({ product: 'wardrobe' }).map(g => g.id));
-  assert.deepEqual(zoneSlots('kitchen'), boardFinishGroups({ product: 'kitchen' }).map(g => g.id));
+  assert.deepEqual(zoneSlots('wardrobe'), boardFinishGroups({ product: 'wardrobe' }, platformPort.offered('materials').map(entry => entry.item)).map(g => g.id));
+  assert.deepEqual(zoneSlots('kitchen'), boardFinishGroups({ product: 'kitchen' }, platformPort.offered('materials').map(entry => entry.item)).map(g => g.id));
   assert.ok(!zoneSlots('wardrobe').includes('worktop') && zoneSlots('kitchen').includes('worktop'));
   const wardrobe = resolved(materials);
   for (const zone of ['backing', 'drawers']) assert.equal(wardrobe.defaultFor(zone, 'wardrobe'), undefined, zone + ' follows the carcass');

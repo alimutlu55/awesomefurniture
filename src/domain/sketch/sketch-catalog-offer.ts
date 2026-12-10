@@ -23,7 +23,8 @@ function pieceOf(template: SketchTemplate, offer: SketchOffer): Piece {
   if (known) return known;
   // A storage template is a piece of its preset: its kind is the preset's, its fittings checked as the preset's (B75).
   const preset = presetOf(template, offer);
-  const { design } = sketchToDesign(template.sketch, offer.offersFitting, preset && presetDesign(preset));
+  // Only its kind and fittings are read: no decor is chosen for its glass (`[]`, no materials).
+  const { design } = sketchToDesign(template.sketch, offer.offersFitting, preset && presetDesign(preset), []);
   const piece = { kind: furnitureKind(design), fittings: [...new Set(design.secs.slice(0, design.n).flat().map(item => item.k))] };
   pieces.set(template, piece);
   return piece;

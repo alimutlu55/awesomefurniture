@@ -89,7 +89,7 @@ for (const cm of [10, 15]) test(`plinth · a wardrobe on a ${cm * 10} mm plinth 
   for (const leaf of cabinetDoorLeaves(design, widths)) assert.ok(leaf.y0 > cm, 'leaf above the plinth');
   const read = designToSketch(design, PLATFORM_OFFER.offersFitting);
   assert.ok(read.ok);
-  const back = sketchToDesign(read.sketch, PLATFORM_OFFER.offersFitting, design).design;
+  const back = sketchToDesign(read.sketch, PLATFORM_OFFER.offersFitting, design, platformPort.offered('materials').map(entry => entry.item)).design;
   assert.equal(back.h, design.h);
   assert.equal(back.plinthHeight, cm);
   assert.deepEqual(back.secs, design.secs, 'the sketch rebuilds the same fittings');

@@ -18,8 +18,7 @@ scope.onmessage = e => {
   }
   const { id, spec } = e.data;
   try {
-    const catalog = activeCatalog(), materials = catalog.collections.get('materials').offered.map(entry => entry.item);
-    scope.postMessage({ id, result: buildFromSpec(spec, 'welcome', { materials, offer: specOffer(catalog) }) });
+    scope.postMessage({ id, result: buildFromSpec(spec, 'welcome', { offer: specOffer(activeCatalog()) }) });
   } catch {
     scope.postMessage({ id, result: null });
   }

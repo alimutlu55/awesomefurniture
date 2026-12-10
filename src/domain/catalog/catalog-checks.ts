@@ -190,6 +190,8 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, col
   const fittings = registered('fittings') ? collections.get('fittings') : undefined;
   const limit = fittings && fittingLimitOf(fittings.offered as readonly CollectionEntry<{ key: string }>[], fittings.known);
   const offersFitting = (kind: string) => fittingOffered(limit, kind);
+  // A glass front in a layout takes its decor from the materials the business offers (B78).
+  const offeredMaterials = registered('materials') ? collections.get('materials').offered.map(entry => entry.item as BoardDecorSKU) : [];
   const known = parameters && knownParameters(parameters, registries);
   // A new one as createEditorState makes it: the preset's design with the default materials, stamped at its start. It is
   // stamped as its base preset (the same size kind and fittings): nothing is installed yet, so the stamp could not find
@@ -210,7 +212,7 @@ export const ownStoragePresetsOpenWithOffered: CatalogCheck = ({ parameters, col
       return id === undefined || !registered(key) || collections.get(key).isOffered(id) ? []
         : [{ path: `${at}.${field}`, message: `"${id}" is not offered by ${key}: offer it or choose another` }];
     });
-    const layout = preset.layout ? presetLayoutProblems(preset, offersFitting, newPiece(preset)) : [];
+    const layout = preset.layout ? presetLayoutProblems(preset, offersFitting, offeredMaterials, newPiece(preset)) : [];
     return [...layout.map(p => ({ path: `${at}.${p.path}`, message: p.message })), ...fronts];
   });
 };

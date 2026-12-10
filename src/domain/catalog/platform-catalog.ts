@@ -13,7 +13,7 @@ export const PLATFORM_STUDIO: StudioIdentity = Object.freeze({
   isPlatform: true,
 });
 
-export function studioOf(catalog: Pick<Catalog, 'studio'>): StudioIdentity {
+export function studioOf(catalog: { readonly studio?: StudioSettings | undefined }): StudioIdentity {
   return catalog.studio
     ? Object.freeze({ ...catalog.studio, isPlatform: false })
     : PLATFORM_STUDIO;

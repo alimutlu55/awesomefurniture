@@ -6,6 +6,7 @@ import { FILL_KIND, sketchProblems } from '../sketch/sketch-rules';
 import { presetDesign } from '../wardrobe/default-design';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
+import type { BoardDecorSKU } from '../materials/decor-types';
 import { fitting } from '../wardrobe/fittings';
 import { withFrontStyle } from '../wardrobe/front-styles';
 import { PIECE_PRESETS, type PiecePreset } from './piece-presets';
@@ -28,12 +29,14 @@ export const presetLayoutSketch = (layout: SketchNode, size: { readonly w: numbe
 
 /** The layout built on `base` (a new piece of the preset, at its size), with what is wrong with it: each problem at
  * the space it is in. A fitting is taken when the preset takes it and `offersFitting` (the business's offer) offers it. */
-export function presetLayoutDesign(preset: PiecePreset, layout: SketchNode, base: EditorDesign, offersFitting: OffersFitting): { design: EditorDesign; problems: FieldProblem[] } {
+export function presetLayoutDesign(
+  preset: PiecePreset, layout: SketchNode, base: EditorDesign, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[],
+): { design: EditorDesign; problems: FieldProblem[] } {
   const takes = (kind: string) => preset.fittings.some(k => k === kind) && offersFitting(kind);
   const refusal = (kind: string) => preset.fittings.some(k => k === kind)
     ? `${fitting(kind)?.name ?? kind} is not offered here` : `${fitting(kind)?.name ?? kind} is not a fitting a ${baseName(preset)} takes`;
   const sketch = presetLayoutSketch(layout, base);
-  const { design, leaves } = sketchToDesign(sketch, takes, base);
+  const { design, leaves } = sketchToDesign(sketch, takes, base, materials);
   const untakenFills = fillsNotTaken(layout, '', takes, refusal);
   if (untakenFills.length) return { design, problems: untakenFills };
   const wrong = sketchProblems(sketch, design, takes, leaves).map(p => ({ path: layoutPath(p.path), message: p.message }));
@@ -45,8 +48,10 @@ export function presetLayoutDesign(preset: PiecePreset, layout: SketchNode, base
 /** What is wrong with an own preset's layout on `base`, a new piece of it: by default its base preset's design at the own
  * starting size (what the preset alone shows); the catalog checks give the piece as the business stamps it. None without
  * a layout. */
-export function presetLayoutProblems(preset: PiecePreset, offersFitting: OffersFitting, base: EditorDesign = presetDesign(preset)): FieldProblem[] {
-  return preset.layout ? presetLayoutDesign(preset, preset.layout, base, offersFitting).problems : [];
+export function presetLayoutProblems(
+  preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[], base: EditorDesign = presetDesign(preset),
+): FieldProblem[] {
+  return preset.layout ? presetLayoutDesign(preset, preset.layout, base, offersFitting, materials).problems : [];
 }
 
 /** The spaces whose shelves or drawers are not taken, each at its place (a rail is `sketchProblems`'s own: it is measured
@@ -63,10 +68,10 @@ function fillsNotTaken(node: SketchNode, path: SketchPath, takes: OffersFitting,
  * the piece back as it is. A layout the profile's checks let through always applies: one that does not throws, never
  * opening the piece empty without saying why.
  */
-export function withPresetLayout(design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting): EditorDesign {
+export function withPresetLayout(design: EditorDesign, preset: PiecePreset, offersFitting: OffersFitting, materials: readonly BoardDecorSKU[]): EditorDesign {
   let next = design;
   if (preset.layout) {
-    const built = presetLayoutDesign(preset, preset.layout, design, offersFitting);
+    const built = presetLayoutDesign(preset, preset.layout, design, offersFitting, materials);
     if (built.problems.length) {
       throw new Error(`${preset.name}'s layout does not fit a new one: ${built.problems.map(p => `${p.path}: ${p.message}`).join('; ')}`);
     }

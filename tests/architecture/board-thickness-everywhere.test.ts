@@ -170,7 +170,7 @@ test('19 mm Sketch round-trip has zero 0.5 mm horizontal-divider drift and passe
   near(bays.reduce((s, b) => s + (b.x1 - b.x0), 0) + 3 * 1.9, 120, 1e-4, '19 mm bays + 3 boards = 120 cm');
 
   // sketchToDesign -> designToSketch round-trips with zero horizontal-divider drift
-  const { design } = sketchToDesign(sketch, PLATFORM_OFFER.offersFitting, base);
+  const { design } = sketchToDesign(sketch, PLATFORM_OFFER.offersFitting, base, platformPort.offered('materials').map(entry => entry.item));
   const hDiv = design.dividers.find(d => d.orientation === 'horizontal');
   assert.ok(hDiv, 'horizontal divider created');
   const rect = dividerBoardRect(design, hDiv);

@@ -26,6 +26,8 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B74 with joinery installed: its Oak chest carries a layout of four drawers with open fronts. Every path that makes a
@@ -128,11 +130,11 @@ test('joinery own preset layouts · D3: a saved Oak chest reopens with its drawe
 
 test('joinery own preset layouts · a front style and a handle are written as the stamp and the handle command write them', () => {
   const oak = piecePreset(OAK)!, fresh = stampNewPiece({ ...createPresetDesign(OAK)!, materials: resolveMaterials({}) }, installedPort().stamp).design;
-  const dressed = withPresetLayout(fresh, { ...oak, layout: { fill: 'shelves', count: 2, front: 'pair' }, frontStyle: 'shaker', handle: 'knob' }, () => true);
+  const dressed = withPresetLayout(fresh, { ...oak, layout: { fill: 'shelves', count: 2, front: 'pair' }, frontStyle: 'shaker', handle: 'knob' }, () => true, platformPort.offered('materials').map(entry => entry.item));
   assert.equal(resolveFronts(dressed).style, 'shaker');
   assert.equal(resolveMaterials(dressed).handleKind, 'knob');
   assert.equal(dressed.doors, 'hinged', 'a pair of doors hung');
   assert.equal(dressed.secs[0]!.filter(item => item.k === 'shelf').length, 2);
-  assert.throws(() => withPresetLayout(fresh, { ...oak, handle: 'no-such-handle' }, () => true), /handle "no-such-handle"/);
-  assert.throws(() => withPresetLayout(fresh, { ...oak, layout: { fill: 'drawers', count: 40, front: 'open' } }, () => true), /layout does not fit a new one/);
+  assert.throws(() => withPresetLayout(fresh, { ...oak, handle: 'no-such-handle' }, () => true, platformPort.offered('materials').map(entry => entry.item)), /handle "no-such-handle"/);
+  assert.throws(() => withPresetLayout(fresh, { ...oak, layout: { fill: 'drawers', count: 40, front: 'open' } }, () => true, platformPort.offered('materials').map(entry => entry.item)), /layout does not fit a new one/);
 });

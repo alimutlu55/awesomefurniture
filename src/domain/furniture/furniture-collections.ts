@@ -1,3 +1,4 @@
+import { decorCatalog } from '../materials/decor-catalog';
 import type { OffersFitting } from '../wardrobe/fitting-offer';
 import { defineCollection } from '../catalog/collection-registry';
 import { FURNITURE } from './furniture';
@@ -58,12 +59,13 @@ function checkOwnPreset(preset: PiecePreset): FieldProblem[] {
     return cm === undefined || (cm >= min && cm <= max) ? []
       : [{ path: SIZE_FIELDS[axis][0], message: `must be between ${min} and ${max} for a ${kind.name}` }];
   });
-  return sizes.length ? sizes : presetLayoutProblems(preset, registryOffersAll);
+  return sizes.length ? sizes : presetLayoutProblems(preset, registryOffersAll, decorCatalog);
 }
 
 /** The registry's own check of an own preset, before any business: every fitting is offered, so its layout is held only
  * to the fittings its base takes (presetLayoutDesign keeps to those). A business's offer is checked by its catalog
- * (catalog-checks.ts), which passes the business's `offersFitting`. */
+ * (catalog-checks.ts), which passes the business's `offersFitting` and offered materials; here a glass front takes its
+ * decor from the platform's own list (`decorCatalog`, named as the value it is). */
 const registryOffersAll: OffersFitting = () => true;
 
 export const PIECE_PRESETS_COLLECTION = defineCollection<PiecePreset, 'piece-presets'>({

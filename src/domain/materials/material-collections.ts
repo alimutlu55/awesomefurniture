@@ -4,14 +4,14 @@ import { HANDLE_FINISH_CATALOG } from '../hardware/handles-hardware';
 import { decorCatalog, type TargetZone } from './decor-catalog';
 import { CATEGORY_PHYSICS } from './decor-factory';
 import { CONSTRUCTIONS, MATERIAL_FAMILIES, type BoardConstruction, type BoardDecorSKU, type DecorCategory } from './decor-types';
-import { ACCESSORY_FINISH_CATALOG, boardFinishGroups, materialZoneFields, resolveMaterials, withAccessoryFinish, withHandleFinish, withOwnBoardFinish } from './configured-materials';
+import { ACCESSORY_FINISH_CATALOG, boardFinishZones, materialZoneFields, resolveMaterials, withAccessoryFinish, withHandleFinish, withOwnBoardFinish } from './configured-materials';
 
 /** The materials a business could offer: board decors, with their stocks. One slot per zone of a piece (carcass, fronts, worktop...). */
 const zones = Object.keys(materialZoneFields) as TargetZone[];
 const zoneSlot = (zone: TargetZone): CollectionSlot<BoardDecorSKU> => ({
   key: zone, label: zone[0]!.toUpperCase() + zone.slice(1),
-  // Which zones a kind has is the board finish groups' answer (a worktop and backsplash only for kitchens).
-  kinds: kind => boardFinishGroups({ product: kind }).some(group => group.id === zone),
+  // Which zones a kind has is the board finish zones' answer (a worktop and backsplash only for kitchens).
+  kinds: kind => boardFinishZones({ product: kind }).includes(zone),
   accepts: decor => decor.allowedZones.includes(zone),
   // Absent where the zone follows another (backing, drawers and backsplash follow the carcass).
   platformDefault: design => resolveMaterials(design)[materialZoneFields[zone]],

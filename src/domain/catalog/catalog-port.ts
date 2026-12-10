@@ -30,9 +30,11 @@ export interface CatalogForPort {
 
 export function catalogPort(catalog: CatalogForPort): CatalogPort {
   const collections = catalog.collections as ResolvedCollections<string>;
+  // The catalog's own sections, typed by string keys here (as catalog-checks.ts gives them to the stamp).
+  const stamp = Object.freeze({ parameters: catalog.parameters, collections: catalog.collections }) as StampCatalog;
   return Object.freeze({
     limits: parameterLimits(catalog),
-    stamp: Object.freeze({ parameters: catalog.parameters, collections: catalog.collections }) as StampCatalog,
+    stamp,
     offered(collection: string) {
       return collections.get(collection).offered;
     },
