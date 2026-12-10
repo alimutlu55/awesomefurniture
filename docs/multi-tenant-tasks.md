@@ -269,7 +269,9 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B14 | Interior: rail drop, hanging depth, cargo frames, kitchen shelves | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B50 | Fitting size limits from the fitting entries | 2 | B14 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
+| B15 | Unit size limits | 2 | B07 | M | — |
+| B51 | Default unit sizes, preset sizes and the wall unit's height | 2 | B15 | M | — |
+| B52 | Kitchen worktop overhang, end panels and vent grille | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49, B50 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
@@ -318,7 +320,7 @@ through, pointing at the task that now holds it.
 1. **B45** establishes the feature registry.
 2. **Pilot code:** B18 → B19 → B21 → B35. Workshop validation in B00 is deferred.
 3. **Dimensions:** Start B08 → B09 using sample studios. Then B11, B12, B13, B14, B15, B16 in any order (B49 after
-   B13), followed by B17.
+   B13, B50 after B14, B51 after B15, B52 any time), followed by B17.
 4. **Lists:** B20, B23 → B24, B47, B22, B25.
 5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
 6. **Rooms:** B33.
@@ -498,14 +500,15 @@ into a registry before B26 and B45 add theirs.
     present. Logo (`asset:` reference), accent colour, default length unit (`LENGTH_UNITS`) and default language
     (`APP_LANGUAGES`, moved to the domain) are optional;
   - `parameters`: per parameter with the `business` level, one range (`min`, `max`) and defaults **per furniture kind**
-    (`defaults[kind]`), accepted only for kinds whose new piece the parameter applies to;
+    (`defaults[kind]`), accepted only for kinds whose new piece the parameter applies to (from B15: one of the kind's new
+    pieces, `FurnitureModule.newDesigns()`, so a wall-unit parameter takes `defaults.kitchen`);
   - `collections`: per collection key, B02's `CollectionChoice` (`allow`, `own`, `defaults[slot][kind]`, `retired`).
 - Sections appear with their registries: B26 adds `methods`, B45 adds `features`. `{ "schemaVersion": 1 }` is a valid
   profile that changes nothing. The profile does not name its business (the directory does, B35, B37).
 - **The `business` level.** No parameter had it after B01. Six get it: `plinthHeight`, `frontThickness`,
   `worktopThickness`, `cornerStrip`, `carcassThickness`, `shelfThickness`. Not the end panels (0 means "no panel", so a
-  default would panel every unit; B15 splits presence from thickness if needed), not the vent grille (it follows the
-  unit's width; B15), not `fridgeSplit` (it follows the fridge; B47).
+  default would panel every unit; B52 splits presence from thickness), not the vent grille (it follows the
+  unit's width; B52), not `fridgeSplit` (it follows the fridge; B47).
 - `src/infrastructure/serialization/business-profile-codec.ts`: zod, strict, generated from the registries in the style
   of `project-codec.ts`. It checks **shape and field values**: unknown keys, types, platform range and step, plain
   text, `#rrggbb`, `asset:` references, an own item on a collection that takes none, slots and kinds that do not exist.
@@ -1356,26 +1359,82 @@ generated from the fitting entries, so a new fitting brings its parameters with 
   read there; `parameter-assign.test.ts` skips a generated height a new piece's own item does not fit (the base unit's
   74.4 cm cupboard under a cupboard lowest height above it), which `assign` refuses with `does-not-fit` by design.
 
-### B15 Unit sizes, kitchen construction and size limits
+### B15 Unit size limits
+
+**Size** M · **Depends on** B07 · **Handoff** [B15-unit-size-limits.md](handoffs/B15-unit-size-limits.md)
+
+**Split** (decided by the orchestrator, 2026-12-10). The first B15 held limits, default sizes, preset sizes, the wall
+unit's height, the worktop overhang, end panels and the vent grille: several PRs of work with different readers. B15 is
+now the limits; default sizes, preset sizes and the wall unit's height are **B51**; the worktop overhang, end panels and
+vent grille are **B52**, and `WORKTOP`'s `planned` entry moves to B52.
+
+**Do.** Each size kind's narrowest and widest width, height and depth as parameters with the `business` level,
+**generated from the size kinds** (B50's pattern): the wardrobe, and each `KITCHEN_UNITS` entry with neither `fixture`
+nor `installation` (today base, wall and tall units). Six per kind, 24 today (`wardrobeMaxWidth`, `baseUnitMinWidth`,
+…), whole mm, saved as one `Construction.sizeLimitsMm` record that names its kind, read through a leaf
+(`furniture/size-limit-values.ts`, `narrowSizes`). `furnitureModule(design).sizes(design)` narrows today's range with
+it, so every caller (resize commands, size fields and sliders, on-model pills, Fill the gap, placement) is unchanged.
+The design spec and Sketch narrow their own wardrobe ranges with the same function.
+- `FurnitureModule.newDesigns()`: a business default is accepted for a kind when the parameter applies to one of its
+  new pieces (a wall-unit limit takes `defaults.kitchen`). The general fix, not a size special case.
+- The catalog refuses a profile that offers a kitchen preset outside its own size limits (a 100 cm corner unit under a
+  90 cm base maximum): the first catalog-wide check, run after every section has resolved.
+- Storage pieces (`piecePreset`), fillers, end panels, sinks, hobs and wall shelves keep today's limits (see B51).
+
+**Acceptance criteria.**
+- [ ] Under `kitchen-studio` (base units 30–90 cm), base units stop at 30 and 90 cm when typed, dragged, filled or
+      placed, with today's (silent) clamp; wall and tall units are unchanged.
+- [ ] Under `joinery` (wardrobes at most 300 wide and 260 tall), the agent API and Sketch refuse a 320 cm wardrobe with
+      today's messages and the business numbers; a chest keeps today's limits.
+- [ ] Public app limits unchanged; no `planned:B15` entry is left (`WORKTOP` moves to B52).
+
+**Verify.** `parameter-size-limits.test.ts`, `business-size-limits-*.test.ts`, `kitchen.test.ts`, `kitchen-runs.test.ts`,
+`tests/resize-target.test.cjs`, `tests/size-slider-session.test.cjs`.
+
+### B51 Default unit sizes, preset sizes and the wall unit's height
+
+**Size** M · **Depends on** B15
+
+**Do.** What size a new piece starts at, as business values: each size kind's default width, height and depth
+(today 200×230×60 for a wardrobe, 60×86×58, 60×70×35 and 60×215×58 for base, wall and tall units in `KITCHEN_UNITS`),
+each kitchen preset's own size (lift 80×40, microwave 60×48, hood 60×40, cargo 30, corner 100, cargo-tall 40,
+fridge-tall h 190: `kitchen-design.ts:17-40`), and the wall unit's height above the floor (142 cm, `elevation`). Also
+the storage pieces' sizes and limits (`PIECE_PRESETS`), which B15 left at today's.
+- A new unit's contents are laid out from its height (`createKitchenDesign` → `shareHeight`), so a default height must
+  reach the creator, not be stamped onto a finished design: pass the size in, through `CatalogPort` or the stamp,
+  and decide which.
+- The wall unit's height is a pose (`position.y`), computed before the stamp (`kitchen-commands.ts:99` vs `:113`) and
+  read again by `kitchen-placement.ts:8`, `piece-kinds.ts:11`, `cabinet-lighting.ts:15`, `piece-hardware.ts:81`,
+  `inspector-presenter.js:148` and `kitchen-fitting-renderer.ts:88`. Decide whether the wall shelf follows it.
+- A default size must lie inside the business's B15 limits; extend B15's catalog-wide check.
+
+**Acceptance criteria.**
+- [ ] Under a test profile, a new base unit starts at its default size with its contents laid out for that height, a
+      new wall unit hangs at the business height, and a preset keeps its own size unless the business sets one.
+- [ ] Public app sizes and placements unchanged.
+
+### B52 Kitchen worktop overhang, end panels and vent grille
 
 **Size** M · **Depends on** B07
 
-**Do.** Default sizes and limits of every kind as parameters with the `business` level: wardrobe width, height, depth;
-the worktop overhang (the rest of `WORKTOP`, `kitchen-units.ts`; its thickness is already `worktopThickness`);
-kitchen base, wall and tall unit sizes (today 60×86×58, 60×70×35 at 142, 60×215×58 in `KITCHEN_UNITS`); wall unit
-height; each preset's sizes. `furnitureModule(design).sizes` reads them; every caller (resize commands, size fields and
-sliders, on-model pills, agent API) is unchanged.
-- Kitchen construction left without the `business` level in B03: the end panels (`leftPanelThickness`,
-  `rightPanelThickness`: 0 means no panel, so split *whether* a panel is there from *how thick* it is, then give the
-  thickness the `business` level) and the vent grille (`ventilationWidth`, `ventilationHeight`: its range follows the
-  unit's width, so a business value is a preferred size fitted to each unit).
+**Do.** The kitchen construction B03 left without the `business` level:
+- The worktop's front overhang (`WORKTOP.overhang`, 2 cm, `kitchen-units.ts:63`; its thickness is already
+  `worktopThickness`). The worktop is one per run (`kitchen-runs.ts:101-104`): decide whether units with different
+  overhangs split a run, as unequal thicknesses do, or the run reads its first unit. Readers: `kitchen-runs.ts:104`,
+  `corner-widths.ts:48,123`, `plan-dimensions.ts:52,82`, `construction-details.ts:57`, `unit-detail.ts:199-200`,
+  `kitchen-run-renderer.ts:88`, and `kitchen-art.ts:30,37,62` for the thickness. Remove the `planned` entry.
+  `worktopThickness`'s literal fallback 4 (`configured-materials.ts:117`) repeats `WORKTOP.thickness`: one value.
+- The end panels (`leftPanelThickness`, `rightPanelThickness`: 0 means no panel). Split *whether* a panel is there from
+  *how thick* it is (`endPanelSides` and `endPanelThickness` half do this already, `end-panels.ts:20-34`), then give the
+  thickness the `business` level. `kitchen-runs.ts:55-60` repeats `panelAtSide`: one function.
+- The vent grille (`ventilationWidth`, `ventilationHeight`): its range follows the unit's width and plinth, so a business
+  value is a preferred size fitted to each unit with a grille; it never adds a grille by itself. The vent hardware entry
+  (`VENT_GRILLE_ENTRY.sizesMm`, `kitchen-hardware.ts:306-316`) should bound it.
 
 **Acceptance criteria.**
-- [ ] Under `kitchen-studio`, base units stop at its widths when dragged, typed or built by the agent API, with today's
-      messages; a new wall unit sits at its height.
-- [ ] Public app limits unchanged; no `planned:B15` entry is left.
-
-**Verify.** `kitchen.test.ts`, `kitchen-runs.test.ts`, `tests/resize-target.test.cjs`, `tests/size-slider-session.test.cjs`.
+- [ ] Under a test profile: a new run's worktop overhangs by the business value in 3D, plan and drawings; an end panel
+      added to a unit takes the business thickness; a grille switched on takes the business size, fitted to its unit.
+- [ ] Public app unchanged; no `planned:B52` entry is left.
 
 ### B16 Stock sheet
 

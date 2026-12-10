@@ -245,5 +245,11 @@ the owner in one line.
   `ParameterDefinition`, checked by `checkParameterPairs` in `resolveCatalog` and the profile codec. Add item, Sketch,
   kitchen fit, the kitchen cover and the carcass refit read the piece's heights. The joinery fixture sets drawer 180/250
   and cutlery 120/180. B17 inherits that Auto design still plans on the platform heights.
-- **Next, in the Overview order:** B15 and B16, then B17.
+- **B15 split** (2026-12-10): B15 is the unit size limits (handoff written); **B51** is default unit sizes, preset
+  sizes and the wall unit's height, after B15; **B52** is the worktop overhang, end panels and vent grille (`WORKTOP`'s
+  `planned` entry moved to B52). B15's design: 24 parameters generated from the size kinds (the wardrobe and each
+  kitchen cabinet unit), one `Construction.sizeLimitsMm` record naming its kind, `narrowSizes` in both modules, the spec
+  and Sketch; `FurnitureModule.newDesigns()` so a wall-unit parameter can take `defaults.kitchen`; the first
+  catalog-wide check (offered kitchen presets must fit the limits). Storage pieces keep today's limits until B51.
+- **Next, in the Overview order:** B15, B51, B52 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

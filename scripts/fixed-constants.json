@@ -46,7 +46,7 @@
   "src/domain/kitchen/kitchen-units.ts": {
     "WORKTOP": {
       "reason": {
-        "planned": "B15"
+        "planned": "B52"
       },
       "note": "Worktop geometry includes a fixed overhang for a kitchen run."
     }
