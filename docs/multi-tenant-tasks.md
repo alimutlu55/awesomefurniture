@@ -284,7 +284,9 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B64 | The business directory test runs in worker containers | 1 | — | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
+| B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | Handoff ready |
+| B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | — |
+| B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
@@ -337,7 +339,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33 |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
-| B66 | The public app is a configured studio | 6 | B35, B45, B70 | L | — |
+| B66 | The public app is a configured studio | 6 | B35, B45, B70, B78, B79 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
@@ -352,7 +354,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B44 | Acceptance: two businesses side by side | 8 | all | M | Deferred |
 
 **Milestones.**
-- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B63,
+- **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B78, B79, B63,
   B71, B47, B33, B20, B48, B26, B28, B32, B66, B37, B38, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
@@ -368,7 +370,7 @@ through, pointing at the task that now holds it.
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B20 → B48 → B26 → B28 → B32 → B66 →
    B37 → B38. Then the pilot with the customer. (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -389,7 +391,7 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
   drawer boxes, drawings and stock selection (decided by the orchestrator, 2026-12-10).
 - **B47** with B26; **B33** with B28; **B32** with B66.
 - **Alone:** B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B77 (the same stock
-  selection as B72), B70 (about 40 call sites in every layer), B38 (saving, sharing and the server; needs B66 and B37), B20 and
+  selection as B72), B70, B78 and B79 (the call sites of every layer and most test files), B38 (saving, sharing and the server; needs B66 and B37), B20 and
   B48 (both add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
   B71 (the parameter forms every later parameter task uses).
 - Files nearly every task edits (`CLAUDE.md`, `docs/business-studios.md`, the business fixtures, `scripts/closed-lists.json`,
@@ -1041,9 +1043,9 @@ the business's own limit leaves a buildable piece no value, the refusal is the s
 names an entry holding both ends once. `editor-runtime.ts` holds a `limitSaid` flag so the make field's generic toast is
 dropped when the command already reported; B76 removes it. D4 check `listedStocksAreOffered` with `BOARD_STOCK_ZONES`.
 
-### B70 No silent fallback to the platform's configuration
+### B70 No silent fallback, 1: saving, the codecs and the app
 
-**Size** L · **Depends on** B23, B67, B68 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). The owner does not want a second path: a caller that forgets to pass
+**Size** M (was L before the split) · **Depends on** B23, B67, B68 (added by the orchestrator, 2026-12-10, from the coupling audit relayed by the owner's product session `session_01AfDXVjEYxEywR31LZUGH9F`, file:lines verified at `cb1c4893`). The owner does not want a second path: a caller that forgets to pass
 the business's configuration must not get the public app's.
 
 **Goal.** Every port, item lookup and offer is passed in. Today a default argument hands a forgetful caller the
@@ -1079,13 +1081,98 @@ platform's configuration:
 - `activeCatalog()` still returns the platform's catalog when nothing is installed, and the id lookups still fall back:
   making both throw needs the public app to install its own profile, which is B66.
 
-**Acceptance criteria.**
-- [ ] None of the defaults above is left; the new rule fails on each form, and the boundary check on an
-      `activeCatalog()` in `src/presentation` or `src/application`.
+**Acceptance criteria** (B70's part; B78's and B79's are in their sections).
+- [ ] No platform default is left in `src/infrastructure` or `src/app`; the rule `platform-defaults.mjs` covers both and
+      fails on each form.
+- [ ] The agent API's `schema` and WebMCP tools name the business's items.
 - [ ] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
+
+**Verify.** The changed tests, `configurability.test.ts`, golden, `check:architecture`; CI runs the rest.
+
+**Split** (decided by the orchestrator, 2026-12-10, from an inventory at `3efd16db`: about 150 test lines call the scene
+commands without a catalog, about 155 the project codec without `known`, and 316 `createEditorState`; one PR cannot hold
+them). By layer:
+- **B70** (this task): `known` required in the codecs, persistence, the guest handover and the design links; the agent
+  API publishes the business's spec schema (today `designSpecJsonSchema` is the platform's, contradicting B67); a rule,
+  `scripts/architecture/platform-defaults.mjs`, that fails on a platform default in the folders it lists, starting with
+  `src/infrastructure/` and `src/app/`.
+- **B78**: the stamp functions, the scene, kitchen and sketch commands, `createEditorState` and the commands that read
+  `activeCatalog()` take the catalog from their factory; Auto design's `fittings` and the `materials` defaults are
+  required; the rule also covers `src/domain/` and `src/application/`.
+- **B79**: the presentation defaults go, `defaultCatalogPort()` and `defaultFeaturesPort()` are deleted, and the rule and
+  the boundary cover every layer.
+
+The Goal and Do lists above are the whole of B70 as first planned; B78 and B79 take the parts the split names.
+
+**Handoff:** [docs/handoffs/B70-no-platform-default-saving.md](handoffs/B70-no-platform-default-saving.md) (written by the
+orchestrator at `3efd16db`). Decided by the orchestrator, 2026-12-10: `known` is required, before any defaulted
+argument (`handOver(…, known, fetcher = fetch)`, `designLink(scene, href, known, name)`); tests and scripts pass
+`platformKnownItems()` by name; the agent API's `schema` and WebMCP tools use `designSpecJsonSchema(known)`; the server
+Worker's fronts and materials schemas stay the platform's until B38.
+
+### B78 No silent fallback, 2: the commands and the stamp take the catalog
+
+**Size** L · **Depends on** B70 (split from B70, decided by the orchestrator, 2026-12-10)
+
+**Goal.** No function in `src/domain` or `src/application` falls back to the platform's configuration. The inventory at
+`3efd16db` (the B70 split) found:
+- `stamp.ts` `stampNewPiece`, `kitchenUnitStart`, `storagePieceStart`, `storagePieceSize` with `catalog = activeCatalog()`;
+  the stamp needs `StampCatalog` (`parameters` and `collections`), which `CatalogPort` does not hold;
+- `createSceneCommands`' `catalog = defaultCatalogPort()` (left out by `build-from-spec.ts`, `build-starter-design.ts`,
+  `cabinet-size-range.ts`, `tactile-edits.ts`);
+- `createEditorState` and `resetCabinetState` read `activeCatalog()` (B74's offered fittings) and stamp through the
+  default;
+- `board-finish-command.ts:82` and `make-commands.ts:23` read `activeCatalog()`;
+- `createDesignCommands`' and `createWardrobeGeometry`'s `fittings` ("absent: every fitting"), and
+  `preset-layout.ts`' `everyFitting`;
+- `materials = decorCatalog` in `sketchToDesign`, `createSketchCommands`, `boardFinishGroups`, and `buildFromSpec`'s
+  optional `materials`;
+- `kitchen-commands.ts:39` `presetOf = kitchenPreset`.
+
+**Do.**
+- The scene commands take what the stamp needs (decide in the handoff: a `CatalogPort` that also gives the stamp's
+  sections, or the catalog beside the port) and hand it to the kitchen, sketch and piece commands and to
+  `initialDesign`. `createEditorState(preset, catalog)`.
+- The commands that read `activeCatalog()` take the materials or the port from their factory.
+- `fittings` and `materials` are required; a business that offers every fitting passes `undefined` as its limit through
+  `fittingLimitOf`, never by leaving the option out.
+- Check the inventory's lead: `cabinet-renderer.js:39` builds its geometry without `fittings` and configures the shared
+  planner with it (`:363`). If Auto design can then plan a fitting the business does not offer, fix it here with a test.
+- The rule's folders gain `src/domain/` and `src/application/` (`src/domain/catalog/` keeps its singletons).
+
+**Acceptance criteria.**
+- [ ] The rule passes with `src/domain/` and `src/application/` listed; no `activeCatalog()` call is left in
+      `src/application`.
+- [ ] The public app is unchanged: goldens, baseline hashes, the welcome.
 
 **Verify.** `npm run check` (broad change).
 
+### B79 No silent fallback, 3: the editor's ports, and the rule everywhere
+
+**Size** M · **Depends on** B78 (split from B70, decided by the orchestrator, 2026-12-10)
+
+**Goal.** The presentation's defaults go: `mount-editor.ts`, `editor-runtime.ts`, `mount-editor-bindings.js`,
+`decor-picker.ts`, `handles-panel.ts`, `add-menu-presenter.js`, `shape-inspector.ts`, `material-panel.ts`,
+`decor-browser.ts`, `sketch-wiring.ts`; `defaultCatalogPort()` and `defaultFeaturesPort()` are deleted; and
+`spec-worker.ts` keeps the catalog `installCatalog` returns.
+
+**Do.**
+- Each port is required; `src/app` (and the two worker entries) hand on what they installed. `installCatalog` returns
+  the catalog.
+- One build path for a spec, in the worker or in the page, with the same inputs.
+- The rule's folders gain `src/presentation/`. The boundary check fails on `activeCatalog()` outside `src/app`,
+  `src/domain/catalog` and the two worker entries. `installedItems()` stays allowed in the domain's id lookups
+  (`piecePreset`, `findDecor`, `hinge`, `handle`, `unitTypeOf`): reading lookups through `installed-items.ts` is the
+  framework (B19), so the plan's wider rule is narrowed to that (decided by the orchestrator, 2026-12-10).
+- `activeCatalog()` still returns the platform's catalog when nothing is installed, and the id lookups still fall back:
+  making both throw needs the public app to install its own profile, which is B66.
+
+**Acceptance criteria.**
+- [ ] None of the defaults above is left; the rule covers every layer and fails on each form, and the boundary check
+      on an `activeCatalog()` in `src/presentation` or `src/application`.
+- [ ] The public app is unchanged: goldens, baseline hashes, the welcome, the agent API's tests.
+
+**Verify.** `npm run check` (broad change).
 
 ### B76 The editor's fields show the business's limit
 
