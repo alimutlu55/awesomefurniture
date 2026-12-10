@@ -266,7 +266,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B11 | Plinth and base height | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B13 | Fronts: thickness and hinge choice | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | In progress (worker `session_01AfDXVkpZctgEJ5kEE7f8Y1`) |
+| B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
@@ -1206,6 +1206,10 @@ takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry a
   stock's doors follow its carcass) and `frontReveal` (`legacy: true`: its reveal is its own). The picker and
   `setFrontReveal` share `frontRevealChoices(design)` (`construction/front-reveal-choices.ts`, outside
   `front-parameters.ts`, which `parameters.ts` imports).
+- Known gap (decided by the orchestrator, 2026-12-10): under glass doors with a glass front material, an inner drawer
+  front takes the right board thickness but still the glass material for its finish, in the drawings, Make and the 3D
+  view. It was so before B49, and B49 fixed only the thickness. Out of scope; whoever next touches front materials
+  (B20 material families) gives an inner front a non-glass material.
 
 ### B14 Interior: rail drop, fitting sizes, kitchen shelves
 

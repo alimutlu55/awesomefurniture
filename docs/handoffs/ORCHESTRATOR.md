@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-09)
 
-- **Done:** B01–B09, B11, B12, B13, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -212,5 +212,13 @@ the owner in one line.
 - **B49 handoff written** (2026-12-10): the reveal stays at `fronts.reveal`; the inner front values and the handle
   height go on `Construction` in mm (decided by the orchestrator, see the plan). Kitchen handles placed differently by
   Make and the 3D view are recorded as out of scope.
-- **Next, in the Overview order:** B49, then B14, B15 and B16 (any order), then B17.
+- **B49 merged** (2026-12-10, `fafaaf2`): `frontReveal` (saved at `fronts.reveal`; kitchen fallback 3, else 2) and
+  `innerFrontGap`, `innerFrontReveal`, `innerFrontSideGap`, `handleHeight` (whole mm on `Construction`,
+  `FRONT_CONSTRUCTION_MM`), registered in `make/front-parameters.ts` and read through `wardrobe/front-values.ts`
+  (`frontRevealOf`, `innerFrontFit`, `handleHeightOf`, `innerFrontThickness`). One `hasFronts(d, { legacy })` in
+  `make/board-values.ts`; one `frontRevealChoices(design)` for the picker and the command. `parameterSchema` now checks
+  a whole-mm setting's step. A kitchen's 2 mm reveal survives a save; Make and the 3D view read a kitchen's 3 mm; inner
+  fronts have one thickness everywhere (never glass thickness). Known gap: an inner front under glass doors still takes
+  the glass material for its finish (recorded in the plan for B20).
+- **Next, in the Overview order:** B14, B15 and B16 (any order), then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
