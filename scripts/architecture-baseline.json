@@ -77,33 +77,11 @@
     "src/domain/make/make-hardware.ts": {
       "SYSTEM_LINE": 4
     },
-    "src/domain/planner/bay-ceilings.ts": {
-      "PANEL": 3,
-      "PLINTH": 1
-    },
-    "src/domain/planner/daily-storage-composer.ts": {
-      "PANEL": 1,
-      "PLINTH": 1
-    },
-    "src/domain/planner/selection-config.ts": {
-      "PANEL": 2,
-      "PLINTH": 1
-    },
-    "src/domain/planner/wardrobe-composer.ts": {
-      "PANEL": 2,
-      "PLINTH": 2
-    },
     "src/domain/planner/wardrobe-planner.js": {
       "FLOOR_CLEAR": 3,
       "FOLD_T": 2,
       "LIFT_TRAVEL": 3,
-      "PANEL": 7,
-      "PLINTH": 1,
       "RAIL_DROP": 2
-    },
-    "src/domain/wardrobe/catalog.js": {
-      "PANEL": 1,
-      "PLINTH": 1
     }
   },
   "plannedConstants": {

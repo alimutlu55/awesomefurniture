@@ -34,7 +34,7 @@ export {
  *
  * Height: the plinth (plinthOf, plinth-values.ts) carries the base board; the clear interior starts on the base
  * board at plinth + board and ends under the top boards (their vertical thickness grows with the slope,
- * see shapeBoards). Width: two side panels and one PANEL-thick partition between bays (sectionWidths).
+ * see shapeBoards). Width: two side panels and one carcass-board-thick partition between bays (sectionWidths).
  * Depth, back to front (back-values.ts, each the piece's own): the back engages explicit rebates or grooves in
  * surrounding stock; a grooved back stands its lip in from the rear. The base reaches the rear and stops the partition
  * setback behind the front; shelves start at backFaceOf and stop the fitting setback behind the front, plus door

@@ -5,7 +5,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { fullHeightFridgeHousing } from '../../src/domain/kitchen/kitchen-fronts';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { placePieces } from '../../src/domain/drawings/room-pieces';

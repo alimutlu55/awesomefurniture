@@ -7,7 +7,7 @@ import { SHELF_SPAN, shelfSpanFor } from '../../src/domain/wardrobe/carcass';
 import { assemblyGate, findingRule } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
 import { selectionContext } from '../../src/domain/planner/selection-config';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 import type { EditorItem } from '../../src/domain/wardrobe/editor-design';
 import { alone, goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
 

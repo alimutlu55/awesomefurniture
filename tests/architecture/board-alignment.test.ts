@@ -6,7 +6,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createDividerAlign } from '../../src/application/commands/divider-align';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { PANEL as T } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL as T } from '../fixtures/platform-carcass';
 
 /** Boards (shelf boards and dividers) line up through the shared alignment rule while they are dragged. */
 

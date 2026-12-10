@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
-import { PANEL, PLINTH } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import type { EditorState } from '../../src/application/projects/editor-scene';

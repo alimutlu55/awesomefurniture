@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 import {
   addStep, maxHeight, removePoint, setPanelAngle, setPoint, setStepRise, shapePanels, shapeProblems, splitPanel,
   type WardrobeShape,

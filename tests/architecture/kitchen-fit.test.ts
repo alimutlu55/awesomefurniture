@@ -8,7 +8,7 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import type { ItemKind } from '../../src/domain/wardrobe/wardrobe';
 

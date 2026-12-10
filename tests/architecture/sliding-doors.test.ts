@@ -8,7 +8,7 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { boreMeetsGroove } from '../../src/domain/make/bore-clearance';
 import { SLIDING_TRACK_ENTRY } from '../../src/domain/hardware/sliding-hardware';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
 import { SLIDING_SYSTEMS, slidingHeights, slidingLeaves, slidingProblem, slidingSetup, trackGrooves } from '../../src/domain/wardrobe/sliding-doors';
 import { slidingAccess, slidingRemedies, type SlidingRemedy } from '../../src/domain/geometry/wardrobe-rules/sliding-access';

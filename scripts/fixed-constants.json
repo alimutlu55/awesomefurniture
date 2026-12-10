@@ -282,18 +282,6 @@
       "note": "The frontThickness parameter's platform range, shared with the front stock check (board stock selection)."
     }
   },
-  "src/domain/wardrobe/catalog.js": {
-    "PANEL": {
-      "reason": {
-        "parameter": "carcassThickness"
-      }
-    },
-    "PLINTH": {
-      "reason": {
-        "parameter": "plinthHeight"
-      }
-    }
-  },
   "src/domain/wardrobe/front-styles.ts": {
     "MAX_LEAVES": {
       "reason": "platform-proven-limit",

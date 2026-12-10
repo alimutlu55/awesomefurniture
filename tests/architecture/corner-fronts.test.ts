@@ -6,7 +6,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { cornerCabinetWidths } from '../../src/domain/kitchen/corner-widths';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createKitchenFittingRenderer } from '../../src/presentation/viewport/kitchen-fitting-renderer';
 import { piecefronts } from '../../src/domain/drawings/fronts';

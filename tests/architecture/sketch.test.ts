@@ -8,7 +8,7 @@ import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
 import { cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { fitting } from '../../src/domain/wardrobe/fittings';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { BACK_FIXINGS, JOINT_SYSTEMS } from '../../src/domain/make/make-construction';

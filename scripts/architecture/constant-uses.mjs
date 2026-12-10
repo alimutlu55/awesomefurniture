@@ -2,8 +2,6 @@ import ts from 'typescript';
 import { lineAt, walk } from './source.mjs';
 
 const tasks = {
-  PANEL: 'B08, B09',
-  PLINTH: 'B11',
   RAIL_DROP: 'B55',
   SYSTEM_LINE: 'B31',
   LIFT_TRAVEL: 'B55',

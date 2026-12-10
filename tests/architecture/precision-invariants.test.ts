@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { createSceneHistory } from '../../src/application/history/scene-history';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';

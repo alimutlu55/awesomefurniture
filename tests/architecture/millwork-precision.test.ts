@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { shareMillimetres, toMm } from '../../src/domain/geometry/millimetres';
 import { sectionWidths, partitionPositions, sectionOrigins } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { partitionOptions } from '../../src/domain/planner/selection-spaces';
-import { PANEL } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL } from '../fixtures/platform-carcass';
 
 /** Carpenter-grade widths: every bay is a whole millimetre, and the bays plus both sides and every
  * partition close exactly on the outer width, for any width, bay count and weighting. */
@@ -129,7 +129,7 @@ test('under a sloped top a free space is measured where it is tallest, and stays
 
 test('kitchen elevations reconcile: plinth, base carcass, worktop, splashback gap, wall unit', async () => {
   const { kitchenUnit, WORKTOP } = await import('../../src/domain/kitchen/kitchen-units');
-  const { PLINTH } = await import('../../src/domain/wardrobe/catalog.js');
+  const { PLINTH } = await import('../fixtures/platform-carcass');
   const base = kitchenUnit('base'), upper = kitchenUnit('upper'), tall = kitchenUnit('tall');
   const counter = base.elevation + base.h + WORKTOP.thickness;
   assert.equal(base.h - PLINTH, 78, 'base carcass above the plinth');

@@ -5,7 +5,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { roofDividerMesh } from '../../src/presentation/viewport/roof-divider-mesh';
-import { PANEL, PLINTH } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { DEFAULT_BACK_MM, DEFAULT_FITTING_SETBACK_MM, fittingDepth } from '../../src/domain/wardrobe/carcass';
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';

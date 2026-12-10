@@ -6,7 +6,7 @@ import { Group, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
-import { PANEL, PLINTH } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import { sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
 

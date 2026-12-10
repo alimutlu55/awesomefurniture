@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PANEL, PLINTH } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL, PLINTH } from '../fixtures/platform-carcass';
 import {
   addStep, ceilingMax, ceilingMin, ceilingPieces, fitSpans, isRegularShape, maxHeight, minimumShapeHeight, partitionPositions,
   removePoint, resizeShape, resolveShape, setPanelAngle, setPoint, setStepRise, shapeBoards, shapePanels, shapeProblems, splitPanel,

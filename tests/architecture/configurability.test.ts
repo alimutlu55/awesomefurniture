@@ -88,24 +88,24 @@ test('the server Worker and infrastructure cannot read the active catalog', () =
 test('the constant ratchet counts distinct identifier lines and excludes comments, strings and import/export declarations', () => {
   const source = parseSource(carcassFile, [
     'import {',
-    '  PANEL,',
-    "} from './catalog'; const x = PANEL + PANEL;",
-    "export { PANEL } from './catalog';",
-    '// PANEL',
-    "const label = 'PANEL';",
-    'const regex = /PANEL/;',
-    'const template = `PANEL ${PANEL} PANEL`;',
+    '  RAIL_DROP,',
+    "} from './catalog'; const x = RAIL_DROP + RAIL_DROP;",
+    "export { RAIL_DROP } from './catalog';",
+    '// RAIL_DROP',
+    "const label = 'RAIL_DROP';",
+    'const regex = /RAIL_DROP/;',
+    'const template = `RAIL_DROP ${RAIL_DROP} RAIL_DROP`;',
   ].join('\n'));
   const uses = constantUseLines(source);
-  assert.deepEqual([...uses], [['PANEL', new Set([3, 8])]]);
+  assert.deepEqual([...uses], [['RAIL_DROP', new Set([3, 8])]]);
   const aliased = parseSource(carcassFile, [
-    "import { PANEL as T } from './catalog';",
+    "import { RAIL_DROP as T } from './catalog';",
     'const x = T;',
     'function f(T: number) { return T + obj.T; }',
   ].join('\n'));
-  assert.deepEqual([...constantUseLines(aliased)], [['PANEL', new Set([2])]]);
-  assert.match(constantUseIssues(carcassFile, uses, { PANEL: 1 }).join('\n'), /PANEL occurs on 2 lines, limit 1.*B08, B09/);
-  assert.deepEqual(constantUseIssues(carcassFile, uses, { PANEL: 2 }), []);
+  assert.deepEqual([...constantUseLines(aliased)], [['RAIL_DROP', new Set([2])]]);
+  assert.match(constantUseIssues(carcassFile, uses, { RAIL_DROP: 1 }).join('\n'), /RAIL_DROP occurs on 2 lines, limit 1.*B55/);
+  assert.deepEqual(constantUseIssues(carcassFile, uses, { RAIL_DROP: 2 }), []);
 });
 
 test('numeric exports require classification and planned entries cannot be added', () => {

@@ -68,17 +68,11 @@ function make19mmKitchenBase(overrides: Partial<ReturnType<typeof createKitchenD
   };
 }
 
-test('baseline has zero PANEL uses outside src/domain/planner/* and catalog.js', () => {
+test('baseline has zero PANEL or PLINTH uses: both retired from catalog.js in B17', () => {
   const remaining = Object.entries(baseline.constantUses)
-    .filter(([, counts]) => (counts as Record<string, number>).PANEL)
-    .map(([file]) => file)
-    .sort();
-  for (const file of remaining) {
-    assert.ok(
-      file.startsWith('src/domain/planner/') || file === 'src/domain/wardrobe/catalog.js',
-      `Unexpected PANEL baseline entry: ${file}`,
-    );
-  }
+    .filter(([, counts]) => (counts as Record<string, number>).PANEL || (counts as Record<string, number>).PLINTH)
+    .map(([file]) => file);
+  assert.deepEqual(remaining, []);
 });
 
 test('19 mm drawings & Make: cutting list, cut layout, D1–D5 details, appliance allocations, pieceFront, and verifyPiece agree', () => {

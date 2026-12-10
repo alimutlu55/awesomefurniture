@@ -16,7 +16,7 @@ const { createTactileEdits } = require('../src/application/commands/tactile-edit
 const { createCabinetSizeRange } = require('../src/application/commands/cabinet-size-range.ts');
 const { createKitchenDesign, KITCHEN_PRESETS } = require('../src/domain/kitchen/kitchen-design.ts');
 const { fitting } = require('../src/domain/wardrobe/fittings.ts');
-const { PANEL } = require('../src/domain/wardrobe/catalog.js');
+const { PANEL } = require('./fixtures/platform-carcass.ts');
 
 function fixture({ x = 0, y = 0, z = 30, angle = 0, w = 200, h = 230, d = 60, room = true, roomWidth = 400, roomDepth = 300 } = {}) {
     const a = angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);

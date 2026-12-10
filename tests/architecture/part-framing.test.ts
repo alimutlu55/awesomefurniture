@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
-import { PANEL as T } from '../../src/domain/wardrobe/catalog.js';
+import { PANEL as T } from '../fixtures/platform-carcass';
 import { partKey, partWorkBox, PART_CONTEXT_CM, PART_MIN_CM } from '../../src/presentation/editor/part-framing';
 
 /** On a phone a chosen part is framed close with its gaps: the box the camera fits. */

@@ -4,7 +4,7 @@ import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle,
   type FrontOverlayDef, type FrontStyleDef } from '../../src/domain/wardrobe/front-styles';
 import { FRONT_REVEAL_MM, frontRevealMmOf, frontRevealSteps, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
 import { cabinetDoorAreas } from '../../src/domain/wardrobe/door-layout';
-import { PLINTH } from '../../src/domain/wardrobe/catalog.js';
+import { PLINTH } from '../fixtures/platform-carcass';
 import { MATERIAL_FAMILIES } from '../../src/domain/materials/decor-types';
 import { decorCatalog as DECORS } from '../../src/domain/materials/decor-catalog';
 import { createEditorState } from '../../src/application/projects/editor-state';

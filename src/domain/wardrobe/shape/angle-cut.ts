@@ -63,7 +63,7 @@ export function clipBelowTop(pieces: readonly CeilingPiece[], x0: number, x1: nu
   return outlines;
 }
 
-/** Parts of a span where a board of thickness PANEL whose top is at `top` is whole. */
+/** Parts of a span where a carcass board whose top is at `top` is whole. */
 export function wholeBoardSpans(pieces: readonly CeilingPiece[], x0: number, x1: number, top: number): Span[] {
   return fitSpans(pieces, x0, x1, top);
 }

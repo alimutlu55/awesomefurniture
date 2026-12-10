@@ -9,7 +9,8 @@ import {createWardrobeGeometry} from '../src/domain/geometry/wardrobe-geometry.j
 import {createSpaceModel,mergeAdjacentSpaces} from '../src/domain/planner/selection-spaces.ts';
 import {upperShelfHeight} from '../src/domain/planner/upper-shelf.ts';
 import {storageHeightLimits} from '../src/domain/planner/storage-fitting-limits.ts';
-import {MODS,PANEL,PLINTH} from '../src/domain/wardrobe/catalog.js';
+import {MODS} from '../src/domain/wardrobe/catalog.js';
+import {carcassOf,interiorHeightOf} from '../src/domain/planner/planner-carcass.ts';
 const findings=[],rows=[];
 const finding=(severity,caseName,plan,message)=>findings.push({severity,caseName,plan,message});
 for(const [name,cfg] of cases){
@@ -26,9 +27,9 @@ for(const [name,cfg] of cases){
   createDesignCommands(()=>state).applyProposal(p);
   const geometry=createWardrobeGeometry(()=>state);
   for(let i=0;i<state.n;i++)if(!geometry.sectionLayoutValid(i))finding('error',name,p.title,'applied geometry invalid in bay '+i);
-  const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*PANEL;
+  const width=p.sections.reduce((n,s)=>n+s.width,0)+(p.sections.length+1)*carcassOf(cfg).panel;
   if(Math.abs(width-cfg.w)>.03)finding('error',name,p.title,'section widths do not close the cabinet envelope');
-  const usable=cfg.h-PLINTH-2*PANEL;
+  const usable=interiorHeightOf(cfg);
   for(const s of p.sections){
    const rectangles=s.items.map(it=>({x:it.x??0,y:it.y??0,w:it.w??s.width,h:it.h}));
    s.items.forEach((it,i)=>{const r=rectangles[i];
