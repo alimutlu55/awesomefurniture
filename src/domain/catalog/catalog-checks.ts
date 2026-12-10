@@ -1,5 +1,5 @@
 import type { FieldProblem } from '../construction/field-descriptors';
-import { furnitureModule } from '../furniture/furniture';
+import { furnitureModule, type FurnitureModule } from '../furniture/furniture';
 import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind } from '../furniture/size-kinds';
 import { sizeLimitKeys } from '../furniture/size-limit-parameters';
 import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
@@ -105,5 +105,24 @@ export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collecti
   });
 };
 
+/** A business offers some furniture, and every shaped kind it offers (wardrobes) starts from a shape it offers (B24): a
+ * new one is made at the shape its kind's new piece has (no shape: regular), by the Add sheet's plain card, the first
+ * piece of a session and the welcome alike. Otherwise the business could make nothing, or make what it does not offer. */
+export const offeredFurnitureCanStart: CatalogCheck = ({ collections }, registries) => {
+  const registered = (key: string) => registries.collections.some(collection => collection.key === key);
+  if (!collections || !registered('furniture-kinds')) return [];
+  const kinds = collections.get('furniture-kinds').offered.map(entry => entry.item as FurnitureModule);
+  if (kinds.length === 0) return [{ path: 'collections.furniture-kinds.allow', message: 'offers no kind of furniture: offer at least one' }];
+  if (!registered('wardrobe-shapes')) return [];
+  const shapes = collections.get('wardrobe-shapes');
+  return kinds.filter(module => module.shaped).flatMap(module => {
+    const start = module.newDesign().shape?.template ?? 'regular';
+    return shapes.isOffered(start) ? [] : [{
+      path: 'collections.wardrobe-shapes',
+      message: `offers ${module.noun}s but not the ${start} shape: a plain ${module.noun}, the first piece of a session and the welcome start ${start}; offer it`,
+    }];
+  });
+};
+
 /** Every catalog-wide check, in the order its problems are reported. */
-export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits];
+export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredFurnitureCanStart];

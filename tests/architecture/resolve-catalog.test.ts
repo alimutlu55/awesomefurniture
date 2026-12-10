@@ -312,3 +312,17 @@ test('the features section defaults to defaultFor, rejects unknown keys and repo
   assert.equal(featureOn(restricted, 'auto-design', 'clients'), true);
   assert.deepEqual(restricted.notes.map(note => note.path), ['features.make.clients', 'features.make.staff']);
 });
+
+test('a business offers some furniture, and wardrobes only with the regular shape they start from (B24)', () => {
+  const problems = (collections: object) => {
+    const result = resolveCatalog({ schemaVersion: 1, collections } as never, { business: 'biz' });
+    return result.ok ? [] : result.problems.map(problem => `${problem.path}: ${problem.message}`);
+  };
+  assert.deepEqual(problems({ 'furniture-kinds': { allow: [] } }), ['collections.furniture-kinds.allow: offers no kind of furniture: offer at least one']);
+  const startsRegular = ['collections.wardrobe-shapes: offers wardrobes but not the regular shape: a plain wardrobe, the first piece of a session and the welcome start regular; offer it'];
+  assert.deepEqual(problems({ 'wardrobe-shapes': { allow: ['alcove'] } }), startsRegular);
+  assert.deepEqual(problems({ 'wardrobe-shapes': { retired: ['regular'] } }), startsRegular, 'a retired regular shape is not offered');
+  assert.deepEqual(problems({ 'furniture-kinds': { allow: ['kitchen'] }, 'wardrobe-shapes': { allow: ['alcove'] } }), [], 'no wardrobes, no shape needed');
+  assert.deepEqual(problems({ 'wardrobe-shapes': { allow: ['regular', 'alcove'] } }), []);
+  for (const business of ['joinery', 'kitchen-studio', 'minimal']) assert.ok(fixture(business), `${business} still resolves`);
+});
