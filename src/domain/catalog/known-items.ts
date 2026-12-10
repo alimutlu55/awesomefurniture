@@ -14,6 +14,10 @@ export interface KnownItems {
   get(collection: string, id: string): CollectionEntry<unknown> | undefined;
   all<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItem<K>>[];
   all(collection: string): readonly CollectionEntry<unknown>[];
+  /** What the business offers in `collection`: allowed platform items, then its own, minus the retired (registry order,
+   * then own order). A subset of `all`, for texts that name what to use. */
+  offered<K extends CollectionKey>(collection: K): readonly CollectionEntry<CollectionItem<K>>[];
+  offered(collection: string): readonly CollectionEntry<unknown>[];
 }
 
 export interface CatalogForKnownItems {
@@ -38,6 +42,9 @@ export function knownItems(catalog: CatalogForKnownItems): KnownItems {
     },
     all(collection: string) {
       return collections.get(collection).known;
+    },
+    offered(collection: string) {
+      return collections.get(collection).offered;
     },
   }) as KnownItems;
   cache.set(catalog, lookup);

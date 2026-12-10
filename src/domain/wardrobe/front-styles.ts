@@ -12,6 +12,7 @@
  */
 import type { DecorCategory } from '../materials/decor-types';
 import type { KnownItems } from '../catalog/known-items';
+import type { CollectionItem, CollectionKey } from '../catalog/collections-section';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { HINGE_KINDS, HINGE_RULES, findHinge, type HingeRole } from './hinges';
 import { frontRevealFallbackMm, frontRevealMmOf, frontRevealSteps, isFrontRevealIn, type RevealDesign } from './front-values';
@@ -165,6 +166,11 @@ export const parseLeafKey = (key: string): { bay: number; row: number; leaf?: nu
   const m = LEAF_KEY.exec(key);
   return m ? { bay: Number(m[1]), row: Number(m[2]), ...(m[3] === undefined ? {} : { leaf: Number(m[3]) }) } : undefined;
 };
+
+/** The ids `known` offers in `collection`, joined for a "use …" text. */
+export function offeredIds<K extends CollectionKey>(known: KnownItems, collection: K, keep?: (item: CollectionItem<K>) => boolean): string {
+  return known.offered(collection).filter(entry => !keep || keep(entry.item)).map(entry => entry.id).join(', ');
+}
 
 /** Problem with one `fronts.hinges[role]` entry: unknown hinge id, or a hinge whose role does not match the rule. */
 export function hingeRoleProblem(role: string, id: string, known?: KnownItems): string | undefined {
