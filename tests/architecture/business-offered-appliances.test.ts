@@ -139,7 +139,7 @@ const appliances = (offer: ReturnType<typeof furnitureOffer>) => offer.fittings.
 test('a test-only appliance is offered, retired and counted by the preset rule with no other code', () => {
   // Offered beside the platform's appliances, in a business that narrows its fittings (here: no microwave).
   const offered = withToaster({ retired: ['microwave'] });
-  assert.deepEqual(appliances(offered.offer), ['sink', 'hob', 'oven', 'fridge', 'dishwasher', 'hood', 'toaster']);
+  assert.deepEqual(appliances(offered.offer), ['sink', 'hob', 'oven', 'fridge', 'dishwasher', 'washer', 'dryer', 'hood', 'toaster']);
   assert.ok(offered.offer.offersFitting('toaster') && offered.offer.fittingLimit!.includes('toaster' as never));
   assert.ok(presetOffered(offered.offer), 'a preset holding it is offered');
   // Retired: not offered, not in a preset, but still known, so a saved design holding one opens.

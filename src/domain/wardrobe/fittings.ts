@@ -217,6 +217,17 @@ export const FITTINGS = [
     purposes: ['cleaning'], menu: { order: 23, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dishwasher' },
     icon: 'M4 3h16v18H4zM4 8h16M7 5.5h.01M10 5.5h.01M8 14h8v4H8z', opens: 'down', traits: ['front', 'appliance'],
     kitchen: { units: ['base'], score: 38, why: 'Dishwasher next to the sink, behind a matching door', whole: ['base'] } },
+  // A washer and a dryer show their own porthole door. Under the worktop each is the base unit's whole front, in its
+  // carcass like the dishwasher (about 74 cm inside where a real machine is 82–85 cm: a known limit until B57); in a tall
+  // unit they stack at about 85 cm each with a pull-out between (203.4 cm inside a 215 cm unit).
+  { key: 'washer', name: 'Washing machine', code: '1', height: 85, min: 70, max: 89, minWidth: 41, maxWidth: 57, minDepth: 55, price: 420, purpose: 'laundry',
+    purposes: ['laundry'], menu: { order: 23.1, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Washer' },
+    icon: 'M4 3h16v18H4zM4 7h16M7 5h.01M12 9.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8', opens: 'side', ownFront: true, traits: ['front', 'appliance'],
+    kitchen: { units: ['base', 'tall'], score: 37, why: 'Washing machine under the worktop or in a tower', whole: ['base'] } },
+  { key: 'dryer', name: 'Tumble dryer', code: '2', height: 85, min: 70, max: 89, minWidth: 41, maxWidth: 57, minDepth: 55, price: 420, purpose: 'laundry',
+    purposes: ['laundry'], menu: { order: 23.2, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Dryer' },
+    icon: 'M4 3h16v18H4zM4 7h16M15 5h2M12 9.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8M10 13.5h4', opens: 'side', ownFront: true, traits: ['front', 'appliance'],
+    kitchen: { units: ['base', 'tall'], score: 36, why: 'Dryer stacked on the washer', whole: ['base'] } },
   { key: 'hood', name: 'Cooker hood', code: 'A', height: 24, min: 15, max: 60, minWidth: 45, maxWidth: 87, minDepth: 25, price: 210, purpose: 'appliance',
     purposes: ['appliance'], menu: { order: 24, group: 'appliances' }, zone: { ...APPLIANCE, label: 'Hood' },
     icon: 'M3 13h18l-3-6H6zM8 13v3M16 13v3M12 16v4', opens: 'fixed', ownFront: true, traits: ['front', 'appliance'],
