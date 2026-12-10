@@ -48,9 +48,14 @@ export function leafCategories(): FurnitureCategory[] {
   return all.filter(c => !all.some(child => child.parent === c.id));
 }
 
+/** The ids from the root down to a category's parent ("furniture", "cabinets-storage"). */
+export function categoryAncestors(id: string): string[] {
+  const path: string[] = [];
+  for (let c = furnitureCategory(furnitureCategory(id)?.parent ?? ''); c; c = furnitureCategory(c.parent ?? '')) path.unshift(c.id);
+  return path;
+}
+
 /** The labels from the root down to a category's parent: where it sits ("Furniture", "Cabinets and storage"). */
 export function categoryPath(id: string): string[] {
-  const path: string[] = [];
-  for (let c = furnitureCategory(furnitureCategory(id)?.parent ?? ''); c; c = furnitureCategory(c.parent ?? '')) path.unshift(c.label);
-  return path;
+  return categoryAncestors(id).map(ancestor => furnitureCategory(ancestor)!.label);
 }
