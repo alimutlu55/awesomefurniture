@@ -1,4 +1,5 @@
-import { piecePreset, type PiecePresetId } from '../furniture/piece-presets';
+import { piecePreset, type PiecePreset, type PiecePresetId } from '../furniture/piece-presets';
+import { presetLayoutSketch } from '../furniture/preset-layout';
 import type { SketchDrawing } from './sketch-panels';
 import { drawingFromSketch } from './sketch-recognize';
 import { SKETCH_BOARD, SKETCH_VERSION, sketchInterior, mm, type Sketch, type SketchCell, type SketchNode } from './sketch';
@@ -7,7 +8,8 @@ import { SKETCH_BOARD, SKETCH_VERSION, sketchInterior, mm, type Sketch, type Ske
  * Ready pieces to start from: dropped on the sheet, then redrawn by hand. Each is a
  * sketch tree, so it is built and checked like any drawing (sketch-catalog tests prove every one buildable). Storage
  * pieces take the size a piece of their preset starts at (`sketchCatalog(startOf)`: the business's, B53, else the preset's
- * own, piece-presets.ts); the layouts inside are drawn here. A business offers them through the `sketch-templates`
+ * own, piece-presets.ts); the layouts inside are drawn here. A business's own presets (B63) follow as templates of their
+ * own, drawn with their layout (B74) or their base preset's (B75). A business offers them through the `sketch-templates`
  * collection (sketch-collections.ts), and the sheet shows those it can build (sketch-catalog-offer.ts).
  */
 export interface SketchTemplate {
@@ -67,8 +69,17 @@ const storage = (startOf: StartOf, id: PiecePresetId): SketchTemplate => {
   return { id, group: 'storage', name: piecePreset(id)!.name, preset: id, sketch: piece(w, h, d, STORAGE_LAYOUTS[id]) };
 };
 
-/** The ready pieces, each storage piece at `startOf(its preset)`. Ids and names never change: a business offers them by id. */
-export const sketchCatalog = (startOf: StartOf): readonly SketchTemplate[] => [
+/** A business's own preset as a template: at the size it starts at, drawn with its own layout, else its base preset's.
+ * None when it has neither. */
+function ownTemplate(startOf: StartOf, preset: PiecePreset): SketchTemplate | undefined {
+  const size = startOf(preset.id), base = preset.basedOn && STORAGE_LAYOUTS[preset.basedOn];
+  const sketch = preset.layout ? presetLayoutSketch(preset.layout, size) : base ? piece(size.w, size.h, size.d, base) : undefined;
+  return sketch && { id: preset.id, group: 'storage', name: preset.name, preset: preset.id, sketch };
+}
+
+/** The ready pieces, each storage piece at `startOf(its preset)`, then a template for each of a business's `own` presets
+ * (those `basedOn` a platform one), in their order. Ids and names never change: a business offers them by id. */
+export const sketchCatalog = (startOf: StartOf, own: readonly PiecePreset[] = []): readonly SketchTemplate[] => [
   { id: 'wardrobe-2', group: 'wardrobes', name: 'Two-door wardrobe · 100 cm',
     sketch: piece(100, 230, 60, (_W, H) => topBox(H, 40, cell('rail', 'pair'), 'pair')) },
   { id: 'wardrobe-2-mirror', group: 'wardrobes', name: 'Mirrored two-door · 100 cm',
@@ -92,6 +103,7 @@ export const sketchCatalog = (startOf: StartOf): readonly SketchTemplate[] => [
   { id: 'shelves', group: 'sections', name: 'Shelf tower · 60 cm',
     sketch: piece(60, 230, 60, () => cell('shelves', 'open', { count: 6 })) },
   ...(Object.keys(STORAGE_LAYOUTS) as PiecePresetId[]).map(id => storage(startOf, id)),
+  ...own.filter(preset => preset.basedOn).flatMap(preset => ownTemplate(startOf, preset) ?? []),
 ];
 
 /** The platform's catalogue: storage pieces at their presets' own sizes. The collection's items, the marketing page's. */

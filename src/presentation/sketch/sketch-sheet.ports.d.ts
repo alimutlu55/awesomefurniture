@@ -16,4 +16,7 @@ export interface SketchSheetPorts {
   readonly offer: import('../../domain/sketch/sketch-catalog-offer').SketchOffer;
   /** The size a new storage piece of a preset starts at under the business (B53): the storage templates' sizes. */
   readonly startOf: import('../../domain/sketch/sketch-catalog').StartOf;
+  /** The boards a dropped template is drawn with: those of a new piece of its storage preset (B75), else of the piece the
+   * sketch makes without one (a new wardrobe, or the piece being redrawn). */
+  boardsOf(preset?: string): { readonly boardThickness: number; readonly plinthHeight: number };
 }

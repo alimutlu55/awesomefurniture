@@ -197,5 +197,6 @@ export function drawingFromSketch(s: Sketch, at: { x: number } = { x: 0 }, board
   };
   const { W, H } = sketchInterior(s, t, plinth);
   visit(s.root, { x0: 0, x1: W, y0: 0, y1: H });
-  return { version: 1, d: s.d, ...(boardThickness !== undefined ? { boardThickness } : {}), ...(plinthHeight !== undefined ? { plinthHeight } : {}), panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}), ...(s.preset !== undefined ? { preset: s.preset } : {}) };
+  const boards = { ...(boardThickness !== undefined ? { boardThickness } : {}), ...(plinthHeight !== undefined ? { plinthHeight } : {}) };
+  return { version: 1, d: s.d, ...boards, panels, marks, ...(s.fronts ? { fronts: s.fronts } : {}), ...(s.preset !== undefined ? { preset: s.preset } : {}) };
 }

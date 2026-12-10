@@ -34,7 +34,7 @@ type Gesture =
  * it lengthens or shortens it. Two fingers,
  * the wheel or the middle button move the view. Build in 3D builds it in one undo step.
  */
-export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf }: SketchSheetPorts) {
+export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf, boardsOf }: SketchSheetPorts) {
   const root = dom.document.createElement('div');
   root.className = 'sketch-sheet';
   root.hidden = true;
@@ -48,7 +48,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
   const { offersFitting } = offer;
   /** The ready pieces the business shows, at its sizes: built when the catalogue first opens. */
   let shownTemplates: readonly SketchTemplate[] | undefined;
-  const templates = () => shownTemplates ??= offeredSketchTemplates(offer, sketchCatalog(startOf));
+  const templates = () => shownTemplates ??= offeredSketchTemplates(offer, sketchCatalog(startOf, offer.storagePresets.filter(preset => preset.basedOn)));
 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let seen: Recognition = recognize(drawing), problems: readonly SketchProblem[] = [], picked: { panel?: string; cell?: string } = {};
@@ -330,7 +330,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, 
     if (group) { catalog = { group, open: true }; renderCatalog(); return; }
     if (target.closest('[data-catalog-toggle]')) { catalog = { ...catalog, open: !catalog.open }; picked = {}; renderCatalog(); render(); return; }
     const template = sketchTemplate(target.closest<HTMLElement>('[data-sketch-template]')?.dataset.sketchTemplate ?? '', templates());
-    if (template) { picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(templateDrawing(template, drawing.boardThickness, drawing.plinthHeight)); view.fit(drawing, room()); render(); }
+    if (!template) return;
+    picked = {}; catalog = { ...catalog, open: false }; renderCatalog();
+    const boards = boardsOf(template.preset); // a new piece of its preset's (B75)
+    commit(templateDrawing(template, boards.boardThickness, boards.plinthHeight)); view.fit(drawing, room()); render();
   }
   function action(act: string) {
     if (act === 'close') return close();
