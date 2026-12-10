@@ -59,6 +59,18 @@
         }
       }
     },
+    "fittings": {
+      "allow": [
+        "short",
+        "long",
+        "drawer",
+        "shelf",
+        "shoe",
+        "seasonal",
+        "folded",
+        "sdrawer"
+      ]
+    },
     "furniture-kinds": {
       "allow": [
         "wardrobe"

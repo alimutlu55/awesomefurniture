@@ -2,15 +2,20 @@ import type { CatalogPort } from '../catalog/catalog-port';
 import type { CollectionEntry } from '../catalog/collection-registry';
 import { createPresetDesign } from '../wardrobe/default-design';
 import type { ShapeTemplate } from '../wardrobe/shape/shape-templates';
+import type { FittingDef, FittingKind } from '../wardrobe/fittings';
+import type { KitchenPreset } from '../kitchen/kitchen-design';
+import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { FURNITURE, furnitureKind, type FurnitureKind, type FurnitureModule } from './furniture';
 import { categoryAncestors, furnitureCategory, type FurnitureCategory, type ROOMS } from './furniture-taxonomy';
 import { PIECE_PRESETS, piecePreset } from './piece-presets';
 
 /**
  * What a business offers for making a new piece (B24): its furniture kinds, the categories and rooms the Add sheet files
- * them under, and the wardrobe shapes, with the business's own names. Only places that **create** a piece read it (the
- * Add sheet, the toolbar's `new`, starter links, the first piece of a session, the welcome). Everything else works on
- * every known kind and shape, so a saved design of a kind no longer offered still opens and edits.
+ * them under, and the wardrobe shapes, with the business's own names; and what goes in one (B23): the fittings, the
+ * kitchen presets and the storage pieces. Only places that **create** a piece or a fitting read it (the Add sheet, the
+ * toolbar's `new`, starter links, the first piece of a session, the welcome, Add item, a fitting's type menu, the
+ * Cabinets panel, Auto design, Sketch, the design spec). Everything else works on every known kind, shape and fitting,
+ * so a saved design holding what is no longer offered still opens and edits.
  */
 export interface FurnitureOffer {
   /** Offered kinds, offered categories, rooms and shapes, in registry order, with the business's labels. */
@@ -24,8 +29,18 @@ export interface FurnitureOffer {
   readonly firstKind: FurnitureKind;
   offersKind(kind: string): boolean;
   offersShape(id: string): boolean;
-  /** Whether a storage piece preset's kind is offered (which presets are offered is B23's). */
+  /** Whether a storage piece preset is offered (`piece-presets`) and its kind too. */
   offersPreset(id: string): boolean;
+  /** Offered fittings, in registry order, with the business's labels. */
+  readonly fittings: readonly CollectionEntry<FittingDef>[];
+  /** Whether a fitting kind is offered. Free space (`void`) has no menu and is never refused: it is not a choice. */
+  offersFitting(kind: string): boolean;
+  /** The offered fitting kinds when the business narrows them (fewer offered than known), else undefined: what Auto
+   * design is told, so the platform's planner configuration has no new key. */
+  readonly fittingLimit: readonly FittingKind[] | undefined;
+  /** Kitchen presets a person can add: allowed, their unit offered, and every fitting in their parts offered. */
+  readonly kitchenPresets: readonly CollectionEntry<KitchenPreset>[];
+  offersKitchenPreset(key: string): boolean;
   /** The tiles shown under a room filter: every tile for `all`, else those filed in that room. */
   tilesIn(room: string): readonly CollectionEntry<FurnitureCategory>[];
   /** The label a category is shown with, offered or not: the business's name, else the registry's. */
@@ -39,12 +54,22 @@ const presetKind = (id: string): FurnitureKind | undefined => {
   return preset ? furnitureKind(createPresetDesign(preset.id)) : undefined;
 };
 
+const idsOf = (entries: readonly { readonly id: string }[]) => new Set<string>(entries.map(entry => entry.id));
+
 export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): FurnitureOffer {
   const kinds = port.offered('furniture-kinds'), categories = port.offered('furniture-categories');
   const rooms = port.offered('rooms'), shapes = port.offered('wardrobe-shapes');
-  const kindIds = new Set<string>(kinds.map(entry => entry.id)), shapeIds = new Set(shapes.map(entry => entry.id));
+  const kindIds = idsOf(kinds), shapeIds = idsOf(shapes), pieceIds = idsOf(port.offered('piece-presets'));
   const offersKind = (kind: string) => kindIds.has(kind);
-  const offersPreset = (id: string) => { const kind = presetKind(id); return kind !== undefined && offersKind(kind); };
+  const offersPreset = (id: string) => { const kind = presetKind(id); return pieceIds.has(id) && kind !== undefined && offersKind(kind); };
+  const fittings = port.offered('fittings'), fittingIds = idsOf(fittings);
+  const offersFitting = (kind: string) => kind === 'void' || fittingIds.has(kind);
+  const fittingLimit = fittings.length < port.known('fittings').length
+    ? Object.freeze(fittings.map(entry => entry.item.key as FittingKind)) : undefined;
+  const presetIds = idsOf(port.offered('kitchen-presets')), unitIds = idsOf(port.offered('kitchen-units'));
+  const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting };
+  const kitchenPresets = Object.freeze(port.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices)));
+  const kitchenPresetIds = idsOf(kitchenPresets);
   const held = new Set<string>([
     ...kinds.map(entry => entry.item.category),
     ...PIECE_PRESETS.filter(preset => offersPreset(preset.id)).map(preset => preset.category),
@@ -59,6 +84,8 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
     offersKind,
     offersShape: (id: string) => shapeIds.has(id),
     offersPreset,
+    fittings, offersFitting, fittingLimit, kitchenPresets,
+    offersKitchenPreset: (key: string) => kitchenPresetIds.has(key),
     tilesIn: (room: string) => room === 'all' ? tiles : tiles.filter(entry => (entry.item.rooms as readonly string[]).includes(room)),
     categoryLabel,
     categoryPath: (id: string) => categoryAncestors(id).map(categoryLabel),

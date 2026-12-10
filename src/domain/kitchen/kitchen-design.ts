@@ -6,7 +6,7 @@ import { fitting, hasTrait } from '../wardrobe/fittings';
 import { fittingHeightsOf } from '../wardrobe/fitting-size-values';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import { plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
-import { kitchenUnit, type KitchenUnitKey } from './kitchen-units';
+import { KITCHEN_UNITS, kitchenUnit, type KitchenUnitKey } from './kitchen-units';
 
 /**
  * Kitchen presets: a unit and what it holds, offered in the Cabinets add panel. Each part is
@@ -41,6 +41,9 @@ export const KITCHEN_PRESETS = [
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];
 export type KitchenPreset = typeof KITCHEN_PRESETS[number];
 export const kitchenPreset = (key: string | undefined) => KITCHEN_PRESETS.find(p => p.key === key);
+/** The preset a kitchen starts from (a starter link, a session that starts with a kitchen): the first plain preset of the
+ * kitchen module's starting unit, the first unit type. A business that offers kitchens must offer it (catalog-checks.ts). */
+export const STARTING_KITCHEN_PRESET: KitchenPreset = KITCHEN_PRESETS.find(p => p.unit === KITCHEN_UNITS[0].key && p.parts.length === 0)!;
 /** A preset's own width and height where it differs from its unit's default (a wide, low lift-up cabinet). */
 export const presetSize = (preset: object | undefined): { w?: number; h?: number } => (preset && 'size' in preset ? (preset as { size: { w?: number; h?: number } }).size : {});
 

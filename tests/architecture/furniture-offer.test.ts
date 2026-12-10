@@ -23,6 +23,9 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { knownItems } from '../../src/domain/catalog/known-items';
+import { FITTINGS } from '../../src/domain/wardrobe/fittings';
+import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 
 /** What Add furniture, the starter links and the first piece of a session offer (B24, furniture-offer.ts). */
 
@@ -268,4 +271,57 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
   assert.deepEqual(chipsOf(undefined).ids, SHAPE_TEMPLATES.map(t => t.id), 'the platform: every shape');
   const named = chipsOf(offerOf({ collections: { 'wardrobe-shapes': { labels: { sloped: 'Mansardé' } } } }));
   assert.ok(named.names.includes('Mansardé') && !named.names.includes('Sloped'), 'the business\'s names');
+});
+
+/** B23: what goes in a piece. */
+
+test('the platform offers every fitting, kitchen preset and storage piece, and no fitting limit', () => {
+  const offer = furnitureOffer(defaultCatalogPort());
+  assert.deepEqual(offer.fittings.map(entry => entry.item), FITTINGS);
+  for (const f of FITTINGS) assert.ok(offer.offersFitting(f.key), f.key);
+  assert.equal(offer.fittingLimit, undefined, 'the planner is told nothing new on the platform');
+  assert.deepEqual(offer.kitchenPresets.map(entry => entry.item), KITCHEN_PRESETS);
+  for (const preset of KITCHEN_PRESETS) assert.ok(offer.offersKitchenPreset(preset.key), preset.key);
+  assert.ok(!offer.offersKitchenPreset('no-such-preset'));
+  assert.ok(!offer.offersFitting('no-such-fitting'));
+});
+
+test('kitchen-studio: its four kitchen presets, every fitting', () => {
+  const offer = fixture('kitchen-studio');
+  assert.deepEqual(ids(offer.kitchenPresets), ['base', 'drawers', 'upper', 'tall']);
+  assert.deepEqual(labels(offer.kitchenPresets), ['Base cabinet', 'Drawer unit', 'Wall cabinet', 'Tall cabinet']);
+  assert.ok(!offer.offersKitchenPreset('oven-tower'));
+  assert.equal(offer.fittingLimit, undefined);
+});
+
+test('minimal: eight wardrobe fittings, told to Auto design; free space is never refused', () => {
+  const offer = fixture('minimal');
+  const eight = ['drawer', 'sdrawer', 'shelf', 'short', 'long', 'shoe', 'folded', 'seasonal'];
+  assert.deepEqual(ids(offer.fittings), eight, 'registry order');
+  assert.deepEqual(offer.fittingLimit, eight);
+  for (const kind of ['pants', 'basket', 'lift', 'cupboard', 'oven']) assert.ok(!offer.offersFitting(kind), kind);
+  assert.ok(offer.offersFitting('void'));
+  // Every storage piece is still offered: a piece that takes fewer fittings.
+  for (const preset of PIECE_PRESETS) assert.ok(offer.offersPreset(preset.id), preset.id);
+});
+
+test('a storage piece needs piece-presets to offer it; a kitchen preset its unit and every fitting in its parts', () => {
+  const offer = offerOf({ collections: { 'piece-presets': { allow: ['chest'] } } });
+  assert.deepEqual(PIECE_PRESETS.filter(p => offer.offersPreset(p.id)).map(p => p.id), ['chest']);
+  assert.deepEqual(labels(offer.tiles), ['Wardrobes', 'Chests of drawers', 'Kitchen cabinets'], 'a tile with no offered preset is gone');
+  const noPan = offerOf({ collections: { fittings: { retired: ['pan'] } } });
+  assert.ok(!noPan.offersKitchenPreset('drawers') && !noPan.offersKitchenPreset('oven-tower'), 'pan drawers in their parts');
+  assert.ok(noPan.offersKitchenPreset('base') && noPan.offersKitchenPreset('oven-under'));
+  assert.equal(noPan.kitchenPresets.length, KITCHEN_PRESETS.length - 2);
+  const noTall = offerOf({ collections: { 'kitchen-units': { allow: ['base', 'upper'] } } });
+  assert.deepEqual(KITCHEN_PRESETS.filter(p => p.unit === 'tall').filter(p => noTall.offersKitchenPreset(p.key)), []);
+});
+
+test('a kitchen starts from the starting preset, a plain unit of the first unit type', () => {
+  assert.equal(STARTING_KITCHEN_PRESET.key, 'base');
+  assert.equal(STARTING_KITCHEN_PRESET.unit, KITCHEN_UNITS[0].key);
+  const scene = kitchenStartingScene();
+  assert.ok(scene);
+  assert.equal(scene.wardrobes.length, 1);
+  assert.equal(scene.wardrobes[0]!.state.unit, STARTING_KITCHEN_PRESET.unit);
 });

@@ -3,7 +3,8 @@ import { furnitureModule, type FurnitureModule } from '../furniture/furniture';
 import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind } from '../furniture/size-kinds';
 import { sizeLimitKeys } from '../furniture/size-limit-parameters';
 import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
-import { createKitchenDesign, type KitchenPreset } from '../kitchen/kitchen-design';
+import { createKitchenDesign, STARTING_KITCHEN_PRESET, type KitchenPreset } from '../kitchen/kitchen-design';
+import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { kitchenUnit } from '../kitchen/kitchen-units';
 import type { ProfileRegistries } from './profile-sections';
 import type { ResolvedCollections } from './collections-section';
@@ -105,14 +106,20 @@ export const offeredPresetsFitSizeLimits: CatalogCheck = ({ parameters, collecti
   });
 };
 
-/** A business offers some furniture, and every shaped kind it offers (wardrobes) starts from a shape it offers (B24): a
- * new one is made at the shape its kind's new piece has (no shape: regular), by the Add sheet's plain card, the first
- * piece of a session and the welcome alike. Otherwise the business could make nothing, or make what it does not offer. */
+/** A business offers some furniture; every shaped kind it offers (wardrobes) starts from a shape it offers (B24): a new
+ * one is made at the shape its kind's new piece has (no shape: regular), by the Add sheet's plain card, the first piece
+ * of a session and the welcome alike; and the kind a kitchen starts as offers the preset it starts from (B23), with its
+ * unit and its fittings (`kitchenPresetOffered`). Otherwise the business could make nothing, or make what it does not
+ * offer. */
 export const offeredFurnitureCanStart: CatalogCheck = ({ collections }, registries) => {
   const registered = (key: string) => registries.collections.some(collection => collection.key === key);
   if (!collections || !registered('furniture-kinds')) return [];
   const kinds = collections.get('furniture-kinds').offered.map(entry => entry.item as FurnitureModule);
   if (kinds.length === 0) return [{ path: 'collections.furniture-kinds.allow', message: 'offers no kind of furniture: offer at least one' }];
+  return [...shapesCanStart(kinds, collections, registered), ...kitchenCanStart(kinds, collections, registered)];
+};
+
+function shapesCanStart(kinds: readonly FurnitureModule[], collections: ResolvedCollections, registered: (key: string) => boolean): FieldProblem[] {
   if (!registered('wardrobe-shapes')) return [];
   const shapes = collections.get('wardrobe-shapes');
   return kinds.filter(module => module.shaped).flatMap(module => {
@@ -122,7 +129,20 @@ export const offeredFurnitureCanStart: CatalogCheck = ({ collections }, registri
       message: `offers ${module.noun}s but not the ${start} shape: a plain ${module.noun}, the first piece of a session and the welcome start ${start}; offer it`,
     }];
   });
-};
+}
+
+function kitchenCanStart(kinds: readonly FurnitureModule[], collections: ResolvedCollections, registered: (key: string) => boolean): FieldProblem[] {
+  if (!registered('kitchen-presets')) return [];
+  const preset = STARTING_KITCHEN_PRESET, module = furnitureModule(createKitchenDesign(preset.unit, preset.key));
+  if (!kinds.includes(module)) return [];
+  /** Offered in a registered collection; one the registries do not hold (a test's own) narrows nothing. */
+  const offers = (key: string) => (id: string) => !registered(key) || collections.get(key).isOffered(id);
+  const choices = { presets: offers('kitchen-presets'), units: offers('kitchen-units'), fittings: (kind: string) => kind === 'void' || offers('fittings')(kind) };
+  return kitchenPresetOffered(preset, choices) ? [] : [{
+    path: 'collections.kitchen-presets',
+    message: `offers kitchen ${module.noun}s but not the ${preset.name} preset: a kitchen starts from it; offer it, its unit and its fittings`,
+  }];
+}
 
 /** Every catalog-wide check, in the order its problems are reported. */
 export const CATALOG_CHECKS: readonly CatalogCheck[] = [startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredFurnitureCanStart];

@@ -6,6 +6,7 @@ import { buildFromSpec } from '../spec/build-from-spec';
 import { sceneToProject, startingScene } from './editor-mapper';
 import { piecePreset, presetChoice } from '../../domain/furniture/piece-presets';
 import type { EditorScene } from './editor-scene';
+import { STARTING_KITCHEN_PRESET } from '../../domain/kitchen/kitchen-design';
 
 export function buildStarterDesign(starter: StarterDesign, id: string) {
   if (starter.kind === 'wardrobe') {
@@ -24,9 +25,9 @@ export function buildStarterDesign(starter: StarterDesign, id: string) {
   return kitchen ? sceneToProject(createProject(id, 'My kitchen'), kitchen) : null;
 }
 
-/** How a kitchen starts: the starting room with one base unit, as a starter link or a session that starts with a kitchen
- * makes it. */
+/** How a kitchen starts: the starting room with one unit of the starting preset (a base cabinet), as a starter link or
+ * a session that starts with a kitchen makes it. */
 export function kitchenStartingScene(): EditorScene | null {
   const scene = startingScene();
-  return createSceneCommands(() => scene).addKitchenUnit('base') ? scene : null;
+  return createSceneCommands(() => scene).addKitchenUnit(STARTING_KITCHEN_PRESET.key) ? scene : null;
 }

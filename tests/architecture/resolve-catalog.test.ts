@@ -324,5 +324,11 @@ test('a business offers some furniture, and wardrobes only with the regular shap
   assert.deepEqual(problems({ 'wardrobe-shapes': { retired: ['regular'] } }), startsRegular, 'a retired regular shape is not offered');
   assert.deepEqual(problems({ 'furniture-kinds': { allow: ['kitchen'] }, 'wardrobe-shapes': { allow: ['alcove'] } }), [], 'no wardrobes, no shape needed');
   assert.deepEqual(problems({ 'wardrobe-shapes': { allow: ['regular', 'alcove'] } }), []);
+  // B23: a kitchen starts from the base preset, with its unit and fittings.
+  const startsBase = ['collections.kitchen-presets: offers kitchen cabinets but not the Base cabinet preset: a kitchen starts from it; offer it, its unit and its fittings'];
+  assert.deepEqual(problems({ 'kitchen-presets': { allow: ['drawers'] } }), startsBase);
+  assert.deepEqual(problems({ 'kitchen-presets': { allow: ['base'] }, 'kitchen-units': { allow: ['upper'] } }), startsBase, 'the base preset without its unit');
+  assert.deepEqual(problems({ 'furniture-kinds': { allow: ['wardrobe'] }, 'kitchen-presets': { allow: ['drawers'] } }), [], 'no kitchen, no preset needed');
+  assert.deepEqual(problems({ 'kitchen-presets': { allow: ['base'] }, fittings: { allow: ['shelf'] } }), [], 'the base preset holds no fitting');
   for (const business of ['joinery', 'kitchen-studio', 'minimal']) assert.ok(fixture(business), `${business} still resolves`);
 });
