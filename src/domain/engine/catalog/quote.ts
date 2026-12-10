@@ -1,5 +1,5 @@
 import type { CreditCurrency } from '../../credits/credit-catalog';
-import { STOCK } from '../../make/make-cut-layout';
+import { PLATFORM_SHEET } from '../../make/make-cut-layout';
 import { getDecor } from '../../materials/decor-catalog';
 import type { BuildModel } from '../build-model';
 import { type Passport, passport } from '../passport';
@@ -37,7 +37,7 @@ export interface Quote {
   readonly passport: Passport;
 }
 
-const SHEET_M2 = STOCK.length * STOCK.width / 1e6;
+const SHEET_M2 = PLATFORM_SHEET.length * PLATFORM_SHEET.width / 1e6;
 const money = (v: number) => Math.round(v * 100) / 100;
 /** A decor by its maker's name and code, or its id when the catalogue does not know it. */
 const decorName = (id: string) => { try { const d = getDecor(id); return d.name + ' (' + d.manufacturer + ' ' + d.code + ')'; } catch { return id; } };

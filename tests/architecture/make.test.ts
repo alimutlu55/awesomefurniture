@@ -200,10 +200,10 @@ test('Make moves the editor\'s own camera only through the editor\'s camera cont
 });
 
 test('a back larger than a stock sheet is split over the partition nearest the middle; each piece fits and is fixed to it', async () => {
-  const { STOCK } = await import('../../src/domain/make/make-cut-layout');
+  const { PLATFORM_SHEET } = await import('../../src/domain/make/stock-sheet');
   const { cutLayout } = await import('../../src/domain/make/make-cut-layout');
   const wide: EditorDesign = { ...createInitialDesign(), w: 240, h: 230, n: 3, wt: [1, 1, 1] };
-  const usable = { l: STOCK.length - 2 * STOCK.trim, w: STOCK.width - 2 * STOCK.trim };
+  const usable = { l: PLATFORM_SHEET.length - 2 * PLATFORM_SHEET.trim, w: PLATFORM_SHEET.width - 2 * PLATFORM_SHEET.trim };
   const backs = cabinetBoards(wide).filter(b => b.stock === 'back');
   assert.equal(backs.length, 2, 'two back parts');
   for (const b of backs) assert.ok(Math.round(b.cut.length * 10) <= usable.l && Math.round(b.cut.width * 10) <= usable.w, JSON.stringify(b.cut));

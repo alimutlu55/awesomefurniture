@@ -59,10 +59,11 @@ test('a cup wholly inside the bounding box must still clear the sloped material 
  assert.ok(drillingChecks([door],holes).some(f=>f.kind==='edge'));
 });
 
-import { cutLayout, STOCK } from '../../src/domain/make/make-cut-layout';
+import { cutLayout } from '../../src/domain/make/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 test('1 mm banding: cut layout and cut schedule use the same 498 × 398 mm blank',()=>{
  const p=makeParts([{...board,edges:'L2 W2'}],design);
- const placed=cutLayout(p,STOCK,1).sheets[0]!.parts[0]!;
+ const placed=cutLayout(p,PLATFORM_SHEET,1).sheets[0]!.parts[0]!;
  exact(placed.l,498);exact(placed.w,398);
 });
 test('technical cut sizes preserve fractional millimetres for each complete construction part',()=>{

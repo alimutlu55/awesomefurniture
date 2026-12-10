@@ -6,7 +6,7 @@ const tasks = {
   PLINTH: 'B11',
   RAIL_DROP: 'B17',
   SYSTEM_LINE: 'B31',
-  STOCK: 'B16',
+  PLATFORM_SHEET: 'B16',
   LIFT_TRAVEL: 'B17',
   FLOOR_CLEAR: 'B17',
   FOLD_T: 'B17',

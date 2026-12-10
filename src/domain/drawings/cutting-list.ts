@@ -15,7 +15,7 @@ const PLINTH_BOARD = 1.6;
 export const plinthBoardThickness = (d: PanelStockDesign) =>
   d.materials || savedCarcassThicknessMm(d) !== undefined ? wardrobePanelThickness(d) : PLINTH_BOARD;
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
-const STOCK: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board' };
+const STOCK_LABEL: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board' };
 
 interface Row { mark: string; part: string; qty: number; length: number; width: number; thick: number; material: string; edges: string; note: string }
 
@@ -28,7 +28,7 @@ function material(b: Pick<Board, 'stock' | 'cut' | 'decorId'>, design: EditorDes
   const id = b.decorId ?? (b.stock === 'back' ? selected.backingDecorId! : b.stock === 'door' ? selected.frontDecorId
     : b.stock === 'front' && fronts.category !== 'glass_mirror' ? selected.frontDecorId : selected.carcassDecorId);
   const decor = getDecor(id);
-  const cut = STOCK[b.stock] + ' ' + mm(b.cut.thickness);
+  const cut = STOCK_LABEL[b.stock] + ' ' + mm(b.cut.thickness);
   // A back, drawer bottom, door or front is never labelled with a material of another thickness: it names its cut alone.
   if ((b.stock === 'back' || b.stock === 'door' || b.stock === 'front') && Math.round(decor.thicknessMm) !== Math.round(b.cut.thickness * 10)) return cut;
   return cut + ' · ' + decorCode(decor);

@@ -1,6 +1,6 @@
 import { BOARD_MINUTES, FIT_MINUTES, fitMinutes } from '../hardware/fit-time';
 import { hardware } from '../hardware/hardware-registry';
-import { type CutLayout, STOCK, cutLayout } from '../make/make-cut-layout';
+import { type CutLayout, PLATFORM_SHEET, cutLayout } from '../make/make-cut-layout';
 import type { MakePart } from '../make/make-parts';
 import type { BuildModel } from './build-model';
 import type { LoadCheck } from './physics/structure';
@@ -65,7 +65,7 @@ export function assemblyMinutes(model: BuildModel): number {
 export function passport(model: BuildModel): Passport {
   const parts = allParts(model), layout = cutLayout(parts), lines = hardwareLines(model);
   const partArea = parts.reduce((s, p) => s + p.boards.length * p.cut.length * p.cut.width * 100, 0);
-  const sheetArea = layout.sheets.length * STOCK.length * STOCK.width;
+  const sheetArea = layout.sheets.length * PLATFORM_SHEET.length * PLATFORM_SHEET.width;
   const loads = model.pieces.flatMap(p => p.loads);
   return {
     pieces: model.pieces.length, parts: parts.length, boards: parts.reduce((s, p) => s + p.boards.length, 0),

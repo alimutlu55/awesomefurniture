@@ -1,5 +1,5 @@
 import { cutWithBand, bandedEdges, type MakePart } from './make-parts';
-import { hasGrain, STOCK } from './stock-sheet';
+import { hasGrain, PLATFORM_SHEET } from './stock-sheet';
 
 /**
  * The cut layout: every part placed on stock boards, as a panel saw cuts them. Boards of one decor and thickness share
@@ -8,7 +8,7 @@ import { hasGrain, STOCK } from './stock-sheet';
  * a part may turn only when its decor has no grain. Millimetres throughout.
  */
 
-export { STOCK };
+export { PLATFORM_SHEET };
 
 export interface Placed { readonly n: number; readonly x: number; readonly y: number; readonly l: number; readonly w: number; readonly turned: boolean }
 export interface StockSheet { readonly decorId: string; readonly thickness: number; readonly parts: readonly Placed[]; readonly used: number }
@@ -24,7 +24,7 @@ interface Piece { n: number; l: number; w: number; grain: boolean }
 interface Strip { y: number; h: number; x: number }
 interface Open { decorId: string; thickness: number; strips: Strip[]; parts: Placed[]; y: number }
 
-export function cutLayout(parts: readonly MakePart[], stock = STOCK, bandMm = 0): CutLayout {
+export function cutLayout(parts: readonly MakePart[], stock = PLATFORM_SHEET, bandMm = 0): CutLayout {
   const L = stock.length - 2 * stock.trim, W = stock.width - 2 * stock.trim, k = stock.kerf, sheets: Open[] = [], oversize: number[] = [];
   const groups = new Map<string, { decorId: string; thickness: number; pieces: Piece[] }>();
   for (const p of parts) {

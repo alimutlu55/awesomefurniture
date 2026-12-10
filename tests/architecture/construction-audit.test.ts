@@ -86,7 +86,7 @@ test('a shaped door sheet retains every modeled bore at its actual flat coordina
 import { baseDepthOf, fittingDepth, backFaceOf, fittingSetbackOf, plinthOf } from '../../src/domain/wardrobe/carcass';
 import { railDropOf } from '../../src/domain/wardrobe/interior-values';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
-import { STOCK } from '../../src/domain/make/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 for (const [name, design] of cases) test(`carcass and hardware inventory: ${name}`, () => {
   const mp = make(design);
   if (!mp) return;
@@ -103,8 +103,8 @@ for (const [name, design] of cases) test(`carcass and hardware inventory: ${name
   assert.deepEqual(mp.steps.flatMap(s => s.boards).sort((a,b) => a-b),mp.boards.map((_,i) => i));
   for (const f of mp.fittings) for (const i of f.boards) assert.ok(mp.boards[i], 'hardware references a board');
   for (const sheet of cutLayout(mp.parts).sheets) for (const [i,a] of sheet.parts.entries()) {
-    assert.ok(a.x >= STOCK.trim && a.y >= STOCK.trim && a.x+a.l <= STOCK.length-STOCK.trim && a.y+a.w <= STOCK.width-STOCK.trim);
-    for (const b of sheet.parts.slice(i+1)) assert.ok(a.x+a.l+STOCK.kerf <= b.x || b.x+b.l+STOCK.kerf <= a.x || a.y+a.w+STOCK.kerf <= b.y || b.y+b.w+STOCK.kerf <= a.y,'saw kerf');
+    assert.ok(a.x >= PLATFORM_SHEET.trim && a.y >= PLATFORM_SHEET.trim && a.x+a.l <= PLATFORM_SHEET.length-PLATFORM_SHEET.trim && a.y+a.w <= PLATFORM_SHEET.width-PLATFORM_SHEET.trim);
+    for (const b of sheet.parts.slice(i+1)) assert.ok(a.x+a.l+PLATFORM_SHEET.kerf <= b.x || b.x+b.l+PLATFORM_SHEET.kerf <= a.x || a.y+a.w+PLATFORM_SHEET.kerf <= b.y || b.y+b.w+PLATFORM_SHEET.kerf <= a.y,'saw kerf');
   }
   for (const joints of JOINT_SYSTEMS) {
     const other = make({...design,construction:{joints,back:'nailed'}})!;

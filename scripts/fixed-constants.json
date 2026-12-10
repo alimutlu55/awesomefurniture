@@ -219,7 +219,7 @@
     }
   },
   "src/domain/make/stock-sheet.ts": {
-    "STOCK": {
+    "PLATFORM_SHEET": {
       "reason": {
         "planned": "B16"
       },

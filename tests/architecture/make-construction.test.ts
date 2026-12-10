@@ -283,7 +283,8 @@ test('wardrobe stock changes sliding board leaves and keeps the plinth screws cl
 });
 
 // The cut layout: every board on a stock sheet once, inside its trim, clear of every other by the saw kerf.
-import { cutLayout, STOCK } from '../../src/domain/make/make-cut-layout';
+import { cutLayout } from '../../src/domain/make/make-cut-layout';
+import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 
 test('the cut layout puts every board on a stock sheet once, inside the trim and a kerf apart, grain along the sheet', () => {
   for (const [name, design] of Object.entries(designs)) {
@@ -293,13 +294,13 @@ test('the cut layout puts every board on a stock sheet once, inside the trim and
     for (const sheet of layout.sheets) {
       assert.ok(sheet.used > 0 && sheet.used < 1);
       sheet.parts.forEach((a, i) => {
-        assert.ok(a.x >= STOCK.trim && a.y >= STOCK.trim && a.x + a.l <= STOCK.length - STOCK.trim && a.y + a.w <= STOCK.width - STOCK.trim, `${name}: part ${a.n} inside`);
+        assert.ok(a.x >= PLATFORM_SHEET.trim && a.y >= PLATFORM_SHEET.trim && a.x + a.l <= PLATFORM_SHEET.length - PLATFORM_SHEET.trim && a.y + a.w <= PLATFORM_SHEET.width - PLATFORM_SHEET.trim, `${name}: part ${a.n} inside`);
         const part = mp.parts.find(p => p.n === a.n)!;
         assert.ok(Math.abs(a.l - (a.turned ? part.cut.width : part.cut.length) * 10) < 1e-8, `${name}: exact length of part ${a.n}`);
         assert.ok(Math.abs(a.w - (a.turned ? part.cut.length : part.cut.width) * 10) < 1e-8, `${name}: exact width of part ${a.n}`);
         assert.equal(Math.round(part.cut.thickness * 10), sheet.thickness, `${name}: part ${a.n} on its own thickness`);
         for (const b of sheet.parts.slice(i + 1)) {
-          const apart = a.x + a.l + STOCK.kerf <= b.x || b.x + b.l + STOCK.kerf <= a.x || a.y + a.w + STOCK.kerf <= b.y || b.y + b.w + STOCK.kerf <= a.y;
+          const apart = a.x + a.l + PLATFORM_SHEET.kerf <= b.x || b.x + b.l + PLATFORM_SHEET.kerf <= a.x || a.y + a.w + PLATFORM_SHEET.kerf <= b.y || b.y + b.w + PLATFORM_SHEET.kerf <= a.y;
           assert.ok(apart, `${name}: parts ${a.n} and ${b.n} a kerf apart`);
         }
       });
