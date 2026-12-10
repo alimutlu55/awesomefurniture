@@ -50,6 +50,16 @@ export function storageStartingValues(preset: PiecePresetId, parameters: Resolve
   }));
 }
 
+/** The outer size (cm) a new storage piece of `preset` starts at: `storageStartingValues` read back per axis (B23, the Sketch
+ * catalogue's storage templates), so a template and a piece from the Add sheet start the same size. */
+export function storageStartingSize(preset: PiecePresetId, parameters: ResolvedParameters): Record<SizeAxis, number> {
+  const kind = SIZE_KINDS.find(kind => kind.preset === preset), own = storageStartingValues(preset, parameters), design = createPresetDesign(preset);
+  return Object.fromEntries(SIZE_AXES.map(axis => {
+    const mm = kind ? own[startingSizeKeyOf(kind.key, axis)] : undefined;
+    return [axis, mm === undefined ? design[axis] : mm / 10];
+  })) as Record<SizeAxis, number>;
+}
+
 /** How high a new unit of `unitKey` hangs (cm): the business's height for kitchens, else the unit's registry elevation. A
  * unit with no such parameter (a sink, a shelf, a floor unit) keeps the registry's. */
 export function startingElevation(unitKey: KitchenUnitKey, parameters: ResolvedParameters): number {

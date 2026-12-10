@@ -32,17 +32,20 @@ export interface SketchWiringPorts {
   toast(message: string): void;
   track: TrackEvent;
   materials?: readonly BoardDecorSKU[];
+  /** What the business offers, and the size its storage pieces start at: the sheet's ready-made sketches and fittings. */
+  offer?: SketchSheetPorts['offer'];
+  startOf?: SketchSheetPorts['startOf'];
 }
 
 /**
  * Sketch in the editor: "Draw your own" in Add furniture opens a blank frame for a new piece, and the Sketch tool on a
  * selected wardrobe or storage piece opens it redrawn, ready to change. Built, the sketch is the piece, in one undo step.
  */
-export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, materials }: SketchWiringPorts) {
+export function createSketchWiring({ dom, lifetime, active, addPiece, checkpoint, refresh, closePanels, toast, track, materials, offer, startOf }: SketchWiringPorts) {
   const commands = createSketchCommands({ active, checkpoint, ...(materials ? { materials } : {}) });
   let mode: 'new' | 'redraw' = 'new', opened = 0, draft: SketchDrawing | null = null, built = false;
   const sheet = createSketchSheet({
-    dom, lifetime,
+    dom, lifetime, ...(offer ? { offer } : {}), ...(startOf ? { startOf } : {}),
     check: sketch => commands.check(sketch, mode === 'redraw' ? active().state : undefined),
     finish,
     // A new piece left unbuilt is kept as a draft: Draw your own opens on it again.

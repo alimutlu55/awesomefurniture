@@ -94,7 +94,7 @@ function workSection(c: MarketingCopy, s: Studio): string {
   const group = (key: string) => SKETCH_CATALOG_GROUPS.find(g => g.key === key)?.label ?? key;
   const rows = SKETCH_CATALOG.map(t => {
     const href = wardrobePlannerHref(c.lang, wardrobeSketchSpec(t.sketch));
-    return `<tr data-reveal><td class="work-picture">${catalogPicture(t.id)}</td>`
+    return `<tr data-reveal><td class="work-picture">${catalogPicture(t)}</td>`
       + `<th scope="row"><a href="${e(href)}"${c.lang === 'en' ? '' : ' lang="en"'}>${e(t.name)}</a></th>`
       + `<td data-label="${e(s.type)}"${c.lang === 'en' ? '' : ' lang="en"'}>${e(group(t.group))}</td>`
       + `<td data-label="${e(s.size)}">${t.sketch.w} × ${t.sketch.h} × ${t.sketch.d}</td>`

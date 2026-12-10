@@ -29,10 +29,14 @@ const ICON = {
 /** A space picked: in front of it (open, a door either way, two doors; board, glass or mirror) and inside it: the quick
  * fills, and More, which opens every other fitting the piece takes (`choices`) to put in; then what it keeps, each to take
  * out. */
-export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: string, choices: readonly { kind: string; name: string; icon: string }[] = [], more = false): string {
+export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: string, choices: readonly { kind: string; name: string; icon: string }[] = [], more = false,
+  fills: Readonly<Record<'shelves' | 'drawers' | 'rail', boolean>> = { shelves: true, drawers: true, rail: true }): string {
   const on = (v: boolean) => ` aria-pressed="${v}"`, door = cell.front !== 'open';
   const tile = (attrs: string, icon: string, label: string, pressed: boolean) =>
     `<button type="button" class="skp-tile" ${attrs}${on(pressed)}>${icon}<span>${esc(label)}</span></button>`;
+  /** A quick fill the business offers (sketch-fittings.ts `quickFills`), or the one the space already has. */
+  const fill = (key: 'shelves' | 'drawers' | 'rail', icon: string, label: string) =>
+    fills[key] || cell.fill === key ? tile(`data-fill="${key}"`, icon, label, cell.fill === key) : '';
   const count = (cell.fill === 'shelves' || cell.fill === 'drawers') && cell.count !== undefined
     ? `<span class="skp-count"><button type="button" data-count="-1" aria-label="Fewer">−</button><output>${cell.count}</output>`
       + `<button type="button" data-count="1" aria-label="More">+</button></span>` : '';
@@ -47,8 +51,8 @@ export function spaceMenuMarkup(cell: SketchCell, rect: SketchRect, problem?: st
     + (door ? `<div class="skp-chips">${(['', 'glass', 'mirror'] as const).map(g =>
       `<button type="button" data-glass="${g}"${on((cell.glass ?? '') === g)}>${g ? (g === 'glass' ? 'Glass' : 'Mirror') : 'Board'}</button>`).join('')}</div>` : '')
     + `<p class="skp-label">Inside</p><div class="skp-tiles">`
-    + tile('data-fill="empty"', ICON.empty, 'Empty', cell.fill === 'empty') + tile('data-fill="shelves"', ICON.shelves, 'Shelves', cell.fill === 'shelves')
-    + tile('data-fill="rail"', ICON.rail, 'Hanging', cell.fill === 'rail') + tile('data-fill="drawers"', ICON.drawers, 'Drawers', cell.fill === 'drawers')
+    + tile('data-fill="empty"', ICON.empty, 'Empty', cell.fill === 'empty') + fill('shelves', ICON.shelves, 'Shelves')
+    + fill('rail', ICON.rail, 'Hanging') + fill('drawers', ICON.drawers, 'Drawers')
     + (choices.length ? tile(`data-more aria-expanded="${more}"`, ICON.more, more ? 'Less' : 'More', false) : '')
     + (more ? choices.map(c => tile(`data-fitting="${esc(c.kind)}"`, `<svg viewBox="0 0 24 24"><path d="${esc(c.icon)}"/></svg>`, c.name,
       cell.fill === 'fittings' && !!cell.items?.some(it => it.k === c.kind))).join('') : '')

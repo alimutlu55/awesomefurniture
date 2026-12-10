@@ -4,7 +4,12 @@ import { newSketch, layoutSketch, type Sketch, type SketchCell } from '../../src
 import { sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import { sketchProblems } from '../../src/domain/sketch/sketch-rules';
-import { addFitting, fittingChoices, takeOut } from '../../src/domain/sketch/sketch-fittings';
+import { addFitting, fittingChoices, quickFills, takeOut } from '../../src/domain/sketch/sketch-fittings';
+import { railKind } from '../../src/domain/sketch/sketch-rules';
+import { spaceMenuMarkup } from '../../src/presentation/sketch/sketch-front-menu';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { drawingFromSketch, recognize } from '../../src/domain/sketch/sketch-recognize';
 import { sketchGeometry } from '../../src/domain/sketch/sketch';
 import { isRegularShape, sectionWidths } from '../../src/domain/wardrobe/shape/wardrobe-shape';
@@ -144,4 +149,39 @@ test('boards that stand in a space without splitting it whole are kept as they a
   assert.deepEqual(takeOut(takeOut(second, 'b0') as SketchCell, 'b0'), { fill: 'empty', items: undefined, boards: undefined });
   const low: Sketch = { ...newSketch(100, 220, 60), root: { axis: 'h', at: 60, a: second, b: { fill: 'empty', front: 'open' } } }, built = sketchToDesign(low);
   assert.ok(sketchProblems(low, built.design, built.leaves).some(p => p.path === 'a' && /needs 121.8 cm of height and the space has/.test(p.message)));
+});
+
+// ----- B23: what a business offers ----------------------------------------------------------------------------------
+
+const offerWithout = (...retired: string[]) => {
+  const result = resolveCatalog({ schemaVersion: 1, collections: { fittings: { retired } } } as never, { business: 'test' });
+  assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
+  return furnitureOffer(catalogPort(result.catalog));
+};
+
+test('a business without shelves: the space menu has no Shelves fill and no Shelf choice; a space that has them keeps them', () => {
+  const offer = offerWithout('shelf');
+  const sketch: Sketch = { ...newSketch(100, 220, 60), root: { axis: 'h', at: 60, a: { fill: 'shelves', count: 1, front: 'open' }, b: { fill: 'empty', front: 'open' } } };
+  const { design } = sketchToDesign(sketch), [low, high] = layoutSketch(sketch).cells;
+  const fills = quickFills(design, high!.rect, offer.offersFitting);
+  assert.deepEqual(fills, { shelves: false, drawers: true, rail: true });
+  assert.deepEqual(quickFills(design, high!.rect), { shelves: true, drawers: true, rail: true }, 'the platform offers every fill');
+  const menu = spaceMenuMarkup(high!.cell, high!.rect, undefined, fittingChoices(design, offer.offersFitting), true, fills);
+  assert.ok(!menu.includes('data-fill="shelves"') && !menu.includes('data-fitting="shelf"') && !/>Shelf</.test(menu), menu);
+  assert.ok(menu.includes('data-fill="drawers"') && menu.includes('data-fill="rail"'));
+  // A space that already holds shelves (sketching an existing piece) keeps its Shelves tile.
+  assert.ok(spaceMenuMarkup(low!.cell, low!.rect, undefined, [], false, fills).includes('data-fill="shelves"'));
+  // The platform's markup is today's.
+  assert.equal(spaceMenuMarkup(high!.cell, high!.rect, undefined, fittingChoices(design), true, quickFills(design, high!.rect)),
+    spaceMenuMarkup(high!.cell, high!.rect, undefined, fittingChoices(design), true));
+});
+
+test('More offers only offered fittings, and Hanging only when an offered rail fits', () => {
+  const sketch: Sketch = { ...newSketch(100, 220, 60), root: { fill: 'empty', front: 'open' } };
+  const { design } = sketchToDesign(sketch), [space] = layoutSketch(sketch).cells;
+  const kinds = fittingChoices(design, offerWithout('pants', 'basket').offersFitting).map(c => c.kind);
+  assert.ok(!kinds.includes('pants') && !kinds.includes('basket') && kinds.includes('shoe'), kinds.join());
+  assert.equal(quickFills(design, space!.rect, offerWithout('short', 'long').offersFitting).rail, false);
+  assert.equal(railKind(design, space!.rect, offerWithout('long').offersFitting), 'short', 'the tallest offered rail');
+  assert.equal(railKind(design, space!.rect), 'long');
 });

@@ -20,6 +20,7 @@ import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
 import { FURNITURE_CATEGORIES, ROOMS } from '../../src/domain/furniture/furniture-taxonomy';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
 import { SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
 
 /**
@@ -45,6 +46,7 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
   'furniture-categories': { items: FURNITURE_CATEGORIES, id: 'id' },
   'rooms': { items: ROOMS, id: 'key' },
   'wardrobe-shapes': { items: SHAPE_TEMPLATES, id: 'id' },
+  'sketch-templates': { items: SKETCH_CATALOG, id: 'id' },
 };
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -54,7 +56,7 @@ const resolved = (c: AnyCollection, choice: CollectionChoice = {}, business = 'a
   return result.collection;
 };
 
-test('the sixteen collections are registered in order, with unique keys', () => {
+test('the seventeen collections are registered in order, with unique keys', () => {
   assert.deepEqual(COLLECTIONS.map(c => c.key), Object.keys(REGISTRIES));
   assert.equal(new Set(COLLECTIONS.map(c => c.key)).size, COLLECTIONS.length);
   assert.equal(collection('hinges').label, 'Hinges');

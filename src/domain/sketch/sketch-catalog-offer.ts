@@ -1,0 +1,31 @@
+import type { FurnitureOffer } from '../furniture/furniture-offer';
+import { furnitureKind } from '../furniture/furniture';
+import type { SketchTemplate } from './sketch-catalog';
+import { sketchToDesign } from './sketch-design';
+
+/** What Sketch's "Start from" asks of a business's offer. */
+export type SketchOffer = Pick<FurnitureOffer, 'offersKind' | 'offersPreset' | 'offersFitting' | 'offersSketchTemplate'>;
+
+/** The piece a template builds, once per template: its kind of furniture and the fittings it holds. */
+const built = new WeakMap<SketchTemplate, { readonly kind: string; readonly fittings: readonly string[] }>();
+function pieceOf(template: SketchTemplate) {
+  const known = built.get(template);
+  if (known) return known;
+  const { design } = sketchToDesign(template.sketch);
+  const piece = { kind: furnitureKind(design), fittings: [...new Set(design.secs.slice(0, design.n).flat().map(item => item.k))] };
+  built.set(template, piece);
+  return piece;
+}
+
+/**
+ * The ready-made sketches a business shows (B23), in the catalogue's order: each the business offers (`sketch-templates`),
+ * whose piece is of a kind it offers, a storage template's preset offered (`offersPreset`), and every fitting of the
+ * piece it builds offered. Sketching an existing piece is not creation and does not ask this.
+ */
+export function offeredSketchTemplates(offer: SketchOffer, templates: readonly SketchTemplate[]): readonly SketchTemplate[] {
+  return templates.filter(template => {
+    if (!offer.offersSketchTemplate(template.id) || (template.preset && !offer.offersPreset(template.preset))) return false;
+    const piece = pieceOf(template);
+    return offer.offersKind(piece.kind) && piece.fittings.every(kind => offer.offersFitting(kind));
+  });
+}

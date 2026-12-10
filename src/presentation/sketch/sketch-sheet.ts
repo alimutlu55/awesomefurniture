@@ -3,10 +3,11 @@ import { addPanel, boardOf, emptyDrawing, endsNear, markSpace, movePanel, panelE
 import { drawingFromSketch, recognize, tidyFrame, type Recognition } from '../../domain/sketch/sketch-recognize';
 import { resizeFrame } from '../../domain/sketch/sketch-edits';
 import { defaultCount, fillRange, type SketchProblem } from '../../domain/sketch/sketch-rules';
-import { addFitting, fittingChoices } from '../../domain/sketch/sketch-fittings';
+import { addFitting, fittingChoices, quickFills } from '../../domain/sketch/sketch-fittings';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { FittingKind } from '../../domain/wardrobe/fittings';
-import { sketchTemplate, type SketchCatalogGroup } from '../../domain/sketch/sketch-catalog';
+import { SKETCH_CATALOG, sketchCatalog, sketchTemplate, type SketchCatalogGroup, type SketchTemplate } from '../../domain/sketch/sketch-catalog';
+import { offeredSketchTemplates } from '../../domain/sketch/sketch-catalog-offer';
 import { snapToleranceCm } from '../../domain/geometry/alignment';
 import { sketchCanvasMarkup, type SketchScene } from './sketch-canvas';
 import { boardMenuMarkup, spaceChoice, spaceMenuMarkup } from './sketch-front-menu';
@@ -30,7 +31,7 @@ type Gesture =
  * it lengthens or shortens it. Two fingers,
  * the wheel or the middle button move the view. Build in 3D builds it in one undo step.
  */
-export function createSketchSheet({ dom, lifetime, check, finish, shown }: SketchSheetPorts) {
+export function createSketchSheet({ dom, lifetime, check, finish, shown, offer, startOf }: SketchSheetPorts) {
   const root = dom.document.createElement('div');
   root.className = 'sketch-sheet';
   root.hidden = true;
@@ -41,6 +42,10 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
   const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
   const svg = q<SVGSVGElement>('.sk-svg'), stage = q<HTMLElement>('.sk-stage'), pop = q<HTMLElement>('.sk-pop'), shelf = q<HTMLElement>('.sk-catalog');
   const view = createSketchView(svg, fn => lifetime.frame(fn));
+  const offersFitting = (kind: string) => !offer || offer.offersFitting(kind);
+  /** The ready pieces the business shows, at its sizes: built when the catalogue first opens. */
+  let shownTemplates: readonly SketchTemplate[] | undefined;
+  const templates = () => shownTemplates ??= ((all: readonly SketchTemplate[]) => offer ? offeredSketchTemplates(offer, all) : all)(startOf ? sketchCatalog(startOf) : SKETCH_CATALOG);
 
   let drawing: SketchDrawing = emptyDrawing(), past: SketchDrawing[] = [], future: SketchDrawing[] = [], label = 'Build in 3D';
   let seen: Recognition = recognize(drawing), problems: readonly SketchProblem[] = [], picked: { panel?: string; cell?: string } = {};
@@ -102,7 +107,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
   function renderCatalog() {
     shelf.hidden = !catalog.open;
     q<HTMLElement>('.sk-start').setAttribute('aria-expanded', String(catalog.open));
-    if (catalog.open) shelf.innerHTML = catalogMarkup(catalog.group);
+    if (catalog.open) shelf.innerHTML = catalogMarkup(catalog.group, templates());
   }
   /** The panel for what is picked, beside it (a sheet at the bottom on a phone), and nothing when nothing is. */
   function renderPop() {
@@ -110,7 +115,8 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     const board = picked.panel ? drawing.panels.find(p => p.id === picked.panel) : undefined;
     pop.hidden = !cell && !board;
     if (pop.hidden) { popMarkup = ''; return; }
-    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design) : [], more)
+    const markup = cell ? spaceMenuMarkup(cell.cell, cell.rect, problems.find(p => p.path === cell.path)?.message, design ? fittingChoices(design, offersFitting) : [], more,
+      design ? quickFills(design, cell.rect, offersFitting) : undefined)
       : boardMenuMarkup(board!.axis, panelGaps(drawing, board!.id));
     // Rewritten only when it changes, so a button pressed is still there when its click lands, and a field being typed in
     // keeps its text.
@@ -320,7 +326,7 @@ export function createSketchSheet({ dom, lifetime, check, finish, shown }: Sketc
     const group = target.closest<HTMLElement>('[data-catalog-group]')?.dataset.catalogGroup as SketchCatalogGroup | undefined;
     if (group) { catalog = { group, open: true }; renderCatalog(); return; }
     if (target.closest('[data-catalog-toggle]')) { catalog = { ...catalog, open: !catalog.open }; picked = {}; renderCatalog(); render(); return; }
-    const template = sketchTemplate(target.closest<HTMLElement>('[data-sketch-template]')?.dataset.sketchTemplate ?? '');
+    const template = sketchTemplate(target.closest<HTMLElement>('[data-sketch-template]')?.dataset.sketchTemplate ?? '', templates());
     if (template) { picked = {}; catalog = { ...catalog, open: false }; renderCatalog(); commit(drawingFromSketch(template.sketch, { x: 0 }, drawing.boardThickness, drawing.plinthHeight)); view.fit(drawing, room()); render(); }
   }
   function action(act: string) {

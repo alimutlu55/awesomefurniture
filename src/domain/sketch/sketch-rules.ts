@@ -50,11 +50,12 @@ export function defaultCount(fill: SketchFill, h: number, shelfThickness = SKETC
   return Math.min(range[1], Math.max(range[0], wish));
 }
 
-/** The hanging rail a space takes: the tallest fixed-rail kind whose least height it has, wide and deep enough. */
-export function railKind(design: EditorDesign, rect: SketchRect): FittingKind | undefined {
+/** The hanging rail a space takes: the tallest fixed-rail kind whose least height it has, wide and deep enough, of those
+ * `offersFitting` (every kind by default; the space menu asks the business's offer, B23). */
+export function railKind(design: EditorDesign, rect: SketchRect, offersFitting: (kind: string) => boolean = () => true): FittingKind | undefined {
   const rules = sketchGeometry(design), h = rect.y1 - rect.y0, w = rect.x1 - rect.x0;
   return (FITTINGS as readonly FittingDef[])
-    .filter(f => hasTrait(f.key, 'fixedRail') && rules.effectiveMin(f.key) <= h + 1e-9 && rules.itemFeasible(f.key, w))
+    .filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key) && rules.effectiveMin(f.key) <= h + 1e-9 && rules.itemFeasible(f.key, w))
     .sort((a, b) => b.min - a.min)[0]?.key as FittingKind | undefined;
 }
 

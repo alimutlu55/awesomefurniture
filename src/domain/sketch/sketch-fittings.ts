@@ -85,11 +85,18 @@ export function fittingsIn(design: EditorDesign, cell: SketchCell, size: { reado
 }
 
 /** The fittings a space can take besides the quick fills (shelves, drawers, a hanging rail), in the editor's own Add item
- * order and wording, each with its icon: what Inside's More opens. */
-export function fittingChoices(design: EditorDesign): { readonly kind: FittingKind; readonly name: string; readonly icon: string }[] {
+ * order and wording, each with its icon: what Inside's More opens. Only those the business offers (B23). */
+export function fittingChoices(design: EditorDesign, offersFitting: (kind: string) => boolean = () => true): { readonly kind: FittingKind; readonly name: string; readonly icon: string }[] {
   const quick = new Set<string>(Object.values(FILL_KIND));
-  return furnitureModule(design).fittingKinds(design).filter(kind => !quick.has(kind) && !hasTrait(kind, 'fixedRail'))
+  return furnitureModule(design).fittingKinds(design).filter(kind => !quick.has(kind) && !hasTrait(kind, 'fixedRail') && offersFitting(kind))
     .map(kind => ({ kind, name: fitting(kind)?.menu?.label ?? fitting(kind)?.name ?? kind, icon: fitting(kind)?.icon ?? '' }));
+}
+
+/** The quick fills a space's Inside offers (B23): shelves when the business offers a shelf, drawers a drawer, and Hanging
+ * when the rail the space would take is offered (`railKind`). Empty is always offered. */
+export function quickFills(design: EditorDesign, rect: SketchRect, offersFitting: (kind: string) => boolean = () => true): Readonly<Record<'shelves' | 'drawers' | 'rail', boolean>> {
+  const rail = railKind(design, rect, offersFitting);
+  return { shelves: offersFitting(FILL_KIND.shelves), drawers: offersFitting(FILL_KIND.drawers), rail: rail !== undefined };
 }
 
 /** A fitting put into a space, on top of what it holds; or why it does not fit. It fills the height left when it can be

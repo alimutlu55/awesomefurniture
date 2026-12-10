@@ -80,6 +80,16 @@
       "allow": [
         "regular"
       ]
+    },
+    "sketch-templates": {
+      "allow": [
+        "wardrobe-2",
+        "wardrobe-3",
+        "wardrobe-4",
+        "rail-shelf",
+        "shelves",
+        "chest"
+      ]
     }
   },
   "features": {

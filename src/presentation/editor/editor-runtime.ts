@@ -79,6 +79,7 @@ import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { PLATFORM_STUDIO, type StudioIdentity } from '../../domain/catalog/platform-catalog';
+import { storagePieceSize } from '../../domain/catalog/stamp';
 import { defaultFeaturesPort, type FeaturesPort } from '../../domain/features/feature-on';
 /** Composition root: construct services, connect explicit ports, then mount the UI. */
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink?: (scene: EditorScene) => Promise<string>,
@@ -250,7 +251,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // Sketch: a piece drawn from the front (Draw your own in Add furniture), or the selected one redrawn (its Sketch tool).
         const offeredMaterials = catalog.offered('materials').map(entry => entry.item);
         const sketch = sketchOn ? createSketchWiring({ dom, lifetime, active: () => model.activeCabinet(), checkpoint: historyActions.checkpoint, toast: message => shell.toast(message), track,
-            materials: offeredMaterials,
+            materials: offeredMaterials, offer, startOf: storagePieceSize,
             addPiece: size => inspector.addCabinet(false, 'regular', undefined, size) ? model.activeCabinet() : null,
             // Left as a piece added from Add furniture is: rebuilt, then framed by the same call.
             refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); camera.frameMobileInspector(true); }, closePanels }) : undefined;

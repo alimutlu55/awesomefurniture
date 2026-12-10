@@ -41,6 +41,9 @@ export interface FurnitureOffer {
   /** Kitchen presets a person can add: allowed, their unit offered, and every fitting in their parts offered. */
   readonly kitchenPresets: readonly CollectionEntry<KitchenPreset>[];
   offersKitchenPreset(key: string): boolean;
+  /** Whether the business offers a ready-made sketch (`sketch-templates`); which of them Sketch shows is
+   * `offeredSketchTemplates` (sketch-catalog-offer.ts), which also asks for its kind, preset and fittings. */
+  offersSketchTemplate(id: string): boolean;
   /** The tiles shown under a room filter: every tile for `all`, else those filed in that room. */
   tilesIn(room: string): readonly CollectionEntry<FurnitureCategory>[];
   /** The label a category is shown with, offered or not: the business's name, else the registry's. */
@@ -69,7 +72,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
   const presetIds = idsOf(port.offered('kitchen-presets')), unitIds = idsOf(port.offered('kitchen-units'));
   const choices = { presets: (key: string) => presetIds.has(key), units: (key: string) => unitIds.has(key), fittings: offersFitting };
   const kitchenPresets = Object.freeze(port.offered('kitchen-presets').filter(entry => kitchenPresetOffered(entry.item, choices)));
-  const kitchenPresetIds = idsOf(kitchenPresets);
+  const kitchenPresetIds = idsOf(kitchenPresets), sketchIds = idsOf(port.offered('sketch-templates'));
   const held = new Set<string>([
     ...kinds.map(entry => entry.item.category),
     ...PIECE_PRESETS.filter(preset => offersPreset(preset.id)).map(preset => preset.category),
@@ -86,6 +89,7 @@ export function furnitureOffer(port: Pick<CatalogPort, 'offered' | 'known'>): Fu
     offersPreset,
     fittings, offersFitting, fittingLimit, kitchenPresets,
     offersKitchenPreset: (key: string) => kitchenPresetIds.has(key),
+    offersSketchTemplate: (id: string) => sketchIds.has(id),
     tilesIn: (room: string) => room === 'all' ? tiles : tiles.filter(entry => (entry.item.rooms as readonly string[]).includes(room)),
     categoryLabel,
     categoryPath: (id: string) => categoryAncestors(id).map(categoryLabel),
