@@ -20,7 +20,8 @@ import { kitchenUnit } from '../kitchen/kitchen-units';
 import { wallAgainst } from '../studio/scene-gaps';
 import { FloorPiece } from './floor-piece';
 import { HangingPiece } from './wall-piece';
-import type { Body, Mobility, Obstruction, PieceKey, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
+import type { Aim, Body, Mobility, Obstruction, PieceKey, PieceTarget, Pose, ResizeAnchor, Room, Size, SizedPose, SizeLimits } from './piece-model';
+import { worktopTopAt } from '../kitchen/worktop-solids';
 
 /** A cabinet as the room sees it: the fields of the editor's cabinet that say where it is and how big. */
 export interface CabinetData {
@@ -125,7 +126,15 @@ function cabinetPiece<B extends PieceClass>(Base: B) {
 export class Cabinet extends cabinetPiece(FloorPiece<CabinetData>) {}
 /** Kitchen base and tall units: cabinets that join a run under one worktop. */
 export class KitchenUnit extends Cabinet {}
-export class WorktopPiece extends KitchenUnit { override readonly mobility: Mobility = 'on-worktop'; }
+/** A sink or hob: it moves as a floor piece and stands on the worktop under where it is aimed (B52); off any worktop it
+ * keeps its height. */
+export class WorktopPiece extends KitchenUnit {
+  override readonly mobility: Mobility = 'on-worktop';
+  override aim(room: Room, raw: Pose, lock: PieceTarget | null, free: boolean, tolerance?: number): Aim {
+    const aimed = super.aim(room, raw, lock, free, tolerance), y = worktopTopAt(room.cabinets ?? [], aimed.pose);
+    return y === undefined ? aimed : { ...aimed, pose: { ...aimed.pose, y } };
+  }
+}
 
 /** Kitchen wall units and shelves: cabinets hung on the wall they stand against. */
 export class WallUnit extends cabinetPiece(HangingPiece<CabinetData>) {
