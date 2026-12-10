@@ -275,7 +275,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B54 | Kitchen end panel thickness and vent grille | 2 | B52 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B53 | Storage piece sizes and limits | 2 | B51 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B16 | Stock sheet | 2 | B06 | S | Done (in `feature/business-studios`, 2026-12-10) |
-| B17 | Auto design reads the piece's carcass: board thickness and base | 2 | B09, B11 | M | — |
+| B17 | Auto design reads the piece's carcass: board thickness and base | 2 | B09, B11 | M | In progress (worker `session_01AfDXVjtTzSpBk9mMyfjTfo`) |
 | B55 | Auto design reads the piece's interior | 2 | B17, B12, B14, B50 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
