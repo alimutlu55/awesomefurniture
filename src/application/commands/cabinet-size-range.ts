@@ -2,12 +2,13 @@ import { sizeTargets } from './align-commands';
 import type { EditorScene } from '../projects/editor-scene';
 import { createSceneCommands } from './scene-commands';
 import { furnitureModule } from '../../domain/furniture/furniture';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 
 type Axis = 'w' | 'h' | 'd';
 type Ranges = Record<Axis, [number, number]>;
 /** Query reachable millimetre dimensions through the same placement, ceiling,
- * skeleton and fitting rules as a resize. Probes never touch the live model. */
-export function createCabinetSizeRange(getScene: () => EditorScene) {
+ * skeleton and fitting rules as a resize, under the business's catalog. Probes never touch the live model. */
+export function createCabinetSizeRange(getScene: () => EditorScene, catalog: CatalogPort) {
     let key = '', cached: Ranges | null = null;
     return () => {
         const scene = getScene(), cabinet = scene.wardrobes.find(c => c.id === scene.activeWardrobe);
@@ -17,7 +18,7 @@ export function createCabinetSizeRange(getScene: () => EditorScene) {
         if (cached && nextKey === key) return cached;
         const original = structuredClone(scene);
         let probe = original;
-        const commands = createSceneCommands(() => probe), catalogue = furnitureModule(cabinet.state).sizes(cabinet.state);
+        const commands = createSceneCommands(() => probe, { catalog }), catalogue = furnitureModule(cabinet.state).sizes(cabinet.state);
         const result = {} as Ranges;
         for (const axis of ['w', 'h', 'd'] as const) {
             const start = cabinet.state[axis];

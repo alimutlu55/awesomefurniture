@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 const state=()=>({w:200,h:230,d:60,n:2,wt:[100,100,100,100,100,100],secs:[[{k:'drawer',h:22}],[{k:'drawer',h:22}]],dividers:[],sel:0,item:0,profile:{longDrop:160,reach:185,allowLift:false,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}},fin:'Oak',doors:'none'});
 test('domain geometry checks movement without browser or changing the design',async()=>{
@@ -59,7 +60,7 @@ test('scene commands duplicate independent cabinets and reject collision on resi
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const initial=state();initial.divider=-1;initial.space=null;
  const scene={wardrobes:[{id:1,name:'Bedroom',x:0,y:0,z:0,angle:90,state:initial}],activeWardrobe:1,nextWardrobeId:2};
- const commands=createSceneCommands(()=>scene,{initialDesign:()=>structuredClone(initial)});
+ const commands=createSceneCommands(()=>scene,{ catalog: platformPort, initialDesign:()=>structuredClone(initial)});
  const copy=commands.addCabinet(true);assert.equal(copy.angle,90);copy.state.secs[0][0].h=30;
  assert.equal(initial.secs[0][0].h,22);assert.equal(scene.activeWardrobe,2);
  copy.angle=0;copy.x=200;scene.wardrobes[0].angle=0;
@@ -78,7 +79,7 @@ test('item property commands refuse overlap and restore every layout property',a
 test('live cabinet size previews enforce collisions without recording history',async()=>{
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const scene={wardrobes:[{id:1,x:0,y:0,z:0,angle:0,state:state()},{id:2,x:230,y:0,z:0,angle:0,state:state()}],activeWardrobe:1,nextWardrobeId:3};
- let checkpoints=0;const commands=createSceneCommands(()=>scene,{checkpoint:()=>checkpoints++});
+ let checkpoints=0;const commands=createSceneCommands(()=>scene,{ catalog: platformPort, checkpoint:()=>checkpoints++});
  assert.equal(commands.setCabinetSize('h',240,false),true);assert.equal(scene.wardrobes[0].state.h,240);
  assert.equal(commands.setCabinetSize('w',300,false),false);assert.equal(scene.wardrobes[0].state.w,200);
  assert.equal(checkpoints,0);
@@ -123,7 +124,7 @@ test('cabinet reset clears the interior and keeps sideboard dimensions, position
  Object.assign(state,{w:180,h:75,d:45,reachLine:true,open:true});
  state.secs[0]=[{k:'drawer',h:22}];
  const before=model.snapshot(),checkpoints=[];
- const commands=createSceneCommands(()=>model.scene,{checkpoint:()=>checkpoints.push(model.snapshot())});
+ const commands=createSceneCommands(()=>model.scene,{ catalog: platformPort, checkpoint:()=>checkpoints.push(model.snapshot())});
  assert.equal(commands.resetCabinet(),true);
  assert.deepEqual([state.w,state.h,state.d],[180,75,45]);
  assert.deepEqual([cabinet.name,cabinet.x,cabinet.y,cabinet.z,cabinet.angle],['Sideboard',50,10,25,90]);
@@ -136,7 +137,7 @@ test('cabinet reset keeps an edited partition and the step it positions in the f
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const {createEditorModel}=await import('../src/application/projects/editor-model.js');
  const {resolveShape}=await import('../src/domain/wardrobe/shape/wardrobe-shape.ts');
- const model=createEditorModel(platform),state=model.activeCabinet().state,commands=createSceneCommands(()=>model.scene);
+ const model=createEditorModel(platform),state=model.activeCabinet().state,commands=createSceneCommands(()=>model.scene, { catalog: platformPort });
  assert.equal(commands.applyShapeTemplate('stepped'),true);
  state.wt=[180,100,100,100,100,100];
  state.secs[0]=[{k:'shelf',h:30}];

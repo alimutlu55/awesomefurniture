@@ -6,6 +6,9 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B52 with joinery installed: base units 92 cm high on a 12 cm plinth (worktop top 96) and a 30 mm overhang. A sink or hob
  * added with a drawer unit selected stands on its worktop, moving along the run keeps it there, and moving it off keeps its
@@ -15,7 +18,7 @@ installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' })
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene) };
+  return { scene, commands: createSceneCommands(() => scene, { catalog: installedPort() }) };
 };
 
 test('joinery · a drawer unit\'s worktop top is 96, 61 deep', () => {

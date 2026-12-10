@@ -17,8 +17,8 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
 
 test('an empty wardrobe resizes to 20 cm and clamps smaller requests, with a 600 cm maximum', () => {
-    const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene);
-    assert.equal(createCabinetSizeRange(() => model.scene)()!.w[0], 20);
+    const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene, { catalog: platformPort });
+    assert.equal(createCabinetSizeRange(() => model.scene, platformPort)()!.w[0], 20);
     assert.equal(commands.setCabinetSize('w', 20), true); assert.equal(model.activeCabinet().state.w, 20);
     assert.equal(commands.setCabinetSize('w', 19), false); assert.equal(model.activeCabinet().state.w, 20);
     commands.setCabinetSize('w', 700); assert.equal(model.activeCabinet().state.w, 600);
@@ -26,7 +26,7 @@ test('an empty wardrobe resizes to 20 cm and clamps smaller requests, with a 600
 
 test('20 cm width previews support cancel and one-step undo', () => {
     const model = createEditorModel(platformPort), history = createSceneHistory(model.snapshot, model.restore);
-    const before = model.snapshot(), edit = createTactileEdits({ model, checkpoint: history.checkpoint });
+    const before = model.snapshot(), edit = createTactileEdits({ catalog: platformPort, model, checkpoint: history.checkpoint });
     edit.beginDimension('w'); assert.equal(edit.previewDimension(-300), 20);
     edit.finish(true); assert.equal(model.snapshot(), before); assert.equal(history.undoCount, 0);
     edit.beginDimension('w'); edit.previewDimension(-180); edit.finish(); assert.equal(history.undoCount, 1);
@@ -34,7 +34,7 @@ test('20 cm width previews support cancel and one-step undo', () => {
 });
 
 test('existing fittings keep their minimum clear width when the carcass minimum is 20 cm', () => {
-    const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene);
+    const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene, { catalog: platformPort });
     model.activeCabinet().state.secs[0] = [{ k: 'short', h: 106 }];
     commands.setCabinetSize('w', 20);
     assert.equal(model.activeCabinet().state.w, 48.6, '45 cm rail plus two 18 mm sides');
@@ -50,7 +50,7 @@ test('20 cm specifications import and survive save/reload; undersized specificat
 });
 
 test('creation on an open floor enforces 20 cm without consuming an identity on failure', () => {
-    const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene);
+    const model = createEditorModel(platformPort), commands = createSceneCommands(() => model.scene, { catalog: platformPort });
     const before = model.snapshot();
     assert.equal(commands.addCabinet(false, undefined, undefined, { w: 19.9 }), null);
     assert.equal(model.snapshot(), before);
@@ -60,7 +60,7 @@ test('creation on an open floor enforces 20 cm without consuming an identity on 
 test('studio creation accepts an exact 20 cm width and adapts defaults to a 20 cm wall', () => {
     for (const explicit of [true, false]) {
         const model = createEditorModel(platformPort, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio: rectangleStudio(20, 100) });
-        const added = createSceneCommands(() => model.scene).addCabinet(false, undefined, 'w1', explicit ? { w: 20 } : {});
+        const added = createSceneCommands(() => model.scene, { catalog: platformPort }).addCabinet(false, undefined, 'w1', explicit ? { w: 20 } : {});
         assert.ok(added); assert.equal(added.state.w, 20); assert.equal(added.state.n, 1);
     }
 });

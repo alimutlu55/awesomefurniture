@@ -8,6 +8,8 @@ readonly model: Pick<ReturnType<typeof import('../../../application/projects/edi
 readonly history: Readonly<Pick<ReturnType<typeof import('../../../application/history/scene-history.js').createSceneHistory>, 'checkpoint'>>;
 readonly sceneCommands: Readonly<Pick<ReturnType<typeof import('../../../application/commands/scene-commands.js').createSceneCommands>, 'setCabinetSize' | 'setCabinetPose' | 'previewTranslation' | 'fillSpace' | 'setKitchenConstruction'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
+/** The business's catalog, which the size sliders' resizes keep to (B78). */
+readonly catalog: import('../../../domain/catalog/catalog-port').CatalogPort;
 }
 
 export interface BindFinishSwatchesPorts {

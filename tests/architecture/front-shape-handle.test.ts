@@ -16,6 +16,7 @@ import type { PrismBuilder } from '../../src/presentation/viewport/frame-geometr
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 function fixture(room = true) {
@@ -24,7 +25,7 @@ function fixture(room = true) {
   const model = createEditorModel(platform, { wardrobes: [{ id: 1, name: 'Wardrobe', x: -120, y: 0, z: 30, angle: 0,
     state: { ...createEditorState(platform), w: 160, h: room ? 100 : 220, n: 2 } }], activeWardrobe: 1, nextWardrobeId: 2, studio });
   const checkpoints: string[] = [], messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { checkpoint: () => checkpoints.push(model.snapshot()), report: m => messages.push(m) });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => checkpoints.push(model.snapshot()), report: m => messages.push(m) });
   commands.followCeilings();
   let point = { x: -80, y: model.activeCabinet().state.h };
   const inspector = createShapeInspector({ dom: {} as never, model, sceneCommands: commands,

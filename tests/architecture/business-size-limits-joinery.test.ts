@@ -30,7 +30,7 @@ const sizes = (design: EditorDesign) => {
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  return { scene, said, commands: createSceneCommands(() => scene, { report: message => said.push(message) }) };
+  return { scene, said, commands: createSceneCommands(() => scene, { catalog: installedPort(), report: message => said.push(message) }) };
 };
 
 test('joinery · a new wardrobe is at most 300 cm wide and 260 cm tall; typing 350 gives 300', () => {

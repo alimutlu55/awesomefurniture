@@ -28,7 +28,7 @@ try {
         { id: 2, name: 'Return', x: 22, y: 0, z: 100, angle: 270,
           state: { ...createEditorState(platform), ...createKitchenDesign('base', 'cargo') } },
       ], activeWardrobe: 2, nextWardrobeId: 3 };
-      const commands = createSceneCommands(() => scene);
+      const commands = createSceneCommands(() => scene, { catalog: platform });
       const stops = [];
       for (const target of [46.2, -100, -1000]) {
         scene.wardrobes[1].z = 100;

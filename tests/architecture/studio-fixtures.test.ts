@@ -24,6 +24,7 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 /** A 300 × 250 cm room; its back wall w1 has its inside face from 6 to 306 along it (12 cm walls). */
@@ -32,7 +33,7 @@ const MID = 156;
 function editor(studio: Studio = room()) {
   const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
   const history: string[] = [], messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
   return { model, commands, history, messages, studio: () => model.scene.studio!, fixture: (id: string) => model.scene.studio!.fixtures!.find(f => f.id === id)! };
 }
 const toiletOn = (studio: Studio, offset = MID) => { const next = addFixture(studio, 'w1', 'toilet', offset)!; return { studio: next, id: next.fixtures!.at(-1)!.id }; };

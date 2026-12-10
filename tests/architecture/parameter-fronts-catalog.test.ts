@@ -39,7 +39,7 @@ const stampedKitchen = () => {
 };
 const joineryWardrobe = (): EditorState => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
   return wardrobe.state;

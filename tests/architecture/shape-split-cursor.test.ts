@@ -9,12 +9,13 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createShapeInspector } from '../../src/presentation/editor/shape-inspector';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 test('the inspector converts its centred picking plane to profile coordinates before positioning the cursor', () => {
     const model = createEditorModel(platform); let checkpoints = 0;
     const inspector = createShapeInspector({ model, dom: {} as never,
-        sceneCommands: createSceneCommands(() => model.scene, { checkpoint() { checkpoints++; } }),
+        sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint() { checkpoints++; } }),
         picking: { frontPoint: () => ({ x: 30, y: 230 }) }, selectionState: { shapeEditing: true, focusOn: true },
         callbacks: { refresh() {}, rebuild() {}, histUI() {} } });
     inspector.moveSplitCursor({} as PointerEvent, 'front');

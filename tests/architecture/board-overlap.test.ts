@@ -14,6 +14,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 // No board passes through another: every board of a piece, as it is cut and drawn, only touches its neighbours. Boards
@@ -83,7 +84,7 @@ test('Auto design never puts one board through another, as designed or resized a
       for (const [axis, by] of [['w', 0], ['h', -30], ['w', 40]] as const) {
         const s = make();
         createDesignCommands(() => s, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }).applyProposal(p as never);
-        if (by) createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 }) as never).setCabinetSize(axis, (s[axis] ?? 0) + by);
+        if (by) createSceneCommands(() => ({ wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: s }], activeWardrobe: 1, nextWardrobeId: 2 }) as never, { catalog: platformPort }).setCabinetSize(axis, (s[axis] ?? 0) + by);
         assertClear(s, `${w} × ${h}, needs ${n}, upper ${upper}, proposal ${k} (${p.title})${by ? `, then ${axis} ${by > 0 ? '+' : ''}${by}` : ''}`);
         designs++;
       }

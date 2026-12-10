@@ -37,7 +37,7 @@ installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(text),
 const OAK = 'b:joinery:oak-chest';
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene) };
+  return { scene, commands: createSceneCommands(() => scene, { catalog: installedPort() }) };
 };
 const drawersOf = (state: EditorState) => state.secs.slice(0, state.n).flat().filter(item => item.k === 'drawer');
 const fourDrawers = (state: EditorState, w = 100) => {
@@ -92,7 +92,7 @@ test('joinery own preset layouts · reset lays the drawers out again, at the siz
 
 test('joinery own preset layouts · reset is refused with the reason where the layout does not fit the size kept', () => {
   const said: string[] = [], scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { report: message => said.push(message) });
+  const commands = createSceneCommands(() => scene, { catalog: installedPort(), report: message => said.push(message) });
   const oak = commands.addCabinet(false, 'regular', undefined, presetChoice(OAK))!;
   // Lower than four drawers stack: the chest's least height is under four of the smallest drawers.
   oak.state.h = 60;

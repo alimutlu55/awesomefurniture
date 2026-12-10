@@ -9,6 +9,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { cornerAngle, snapCorner, wardrobeGap } from '../../src/presentation/editor/studio-drag';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 /** The measuring assistant: what a carpenter reads around a wardrobe or a wall while moving or resizing it. */
@@ -73,7 +74,7 @@ function makeScene(): { scene: EditorScene; commands: ReturnType<typeof createSc
   const scene: EditorScene = { activeWardrobe: 1, nextWardrobeId: 3, studio: bedroom(), wardrobes: [
     { id: 1, name: 'W1', x: -80, y: 0, z: 0, angle: 0, state: createEditorState(platform) },
     { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(platform), w: 120, n: 1 } }] };
-  return { scene, commands: createSceneCommands(() => scene) };
+  return { scene, commands: createSceneCommands(() => scene, { catalog: platformPort }) };
 }
 
 test('dragged close to lining up, a wardrobe snaps: touching its neighbour, or its front in line', () => {

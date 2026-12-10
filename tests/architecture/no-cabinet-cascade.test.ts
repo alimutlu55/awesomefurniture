@@ -10,6 +10,7 @@ import { planInstallationLayout } from '../../src/domain/kitchen/installation-la
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Cabinet ' + id, x, y: 0, z, angle,
@@ -23,7 +24,7 @@ const corner = () => {
 
 test('construction size fields reject missing stock clearance instead of shifting another cabinet/run', () => {
   const model = createEditorModel(platform, corner()), initial = model.snapshot(), before = poses(model.scene); let checkpoints = 0;
-  const commands = createSceneCommands(() => model.scene, { checkpoint: () => { checkpoints++; } });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => { checkpoints++; } });
   assert.equal(commands.setKitchenConstruction('cornerStrip', 7), false);
   assert.equal(model.snapshot(), initial); assert.equal(checkpoints, 0);
   model.select(1);
@@ -37,16 +38,16 @@ test('construction size fields reject missing stock clearance instead of shiftin
 test('width, depth and height resizing affect only the selected cabinet', () => {
   for (const [axis, value] of [['w', 61], ['d', 59], ['h', 87]] as const) {
     const model = createEditorModel(platform, sceneOf([unit(1, 0), unit(2, 180)])), before = structuredClone(model.scene.wardrobes[1]);
-    assert.equal(createSceneCommands(() => model.scene).setCabinetSize(axis, value), true);
+    assert.equal(createSceneCommands(() => model.scene, { catalog: platformPort }).setCabinetSize(axis, value), true);
     assert.deepEqual(model.scene.wardrobes[1], before, axis + ' must not modify the other cabinet');
   }
 });
 
 test('a cabinet constrained on both sides cannot grow by moving either neighbour', () => {
   const model = createEditorModel(platform, sceneOf([unit(1, -60), unit(2, 0), unit(3, 60)], 2)), before = model.snapshot();
-  assert.equal(createSceneCommands(() => model.scene).setCabinetSize('w', 60.1), false);
+  assert.equal(createSceneCommands(() => model.scene, { catalog: platformPort }).setCabinetSize('w', 60.1), false);
   assert.equal(model.snapshot(), before);
-  assert.equal(createSceneCommands(() => model.scene).setCabinetSize('w', 59.9), true);
+  assert.equal(createSceneCommands(() => model.scene, { catalog: platformPort }).setCabinetSize('w', 59.9), true);
   assert.equal(model.scene.wardrobes[0]!.x, -60); assert.equal(model.scene.wardrobes[2]!.x, 60);
 });
 

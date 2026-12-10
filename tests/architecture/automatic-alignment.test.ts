@@ -16,6 +16,7 @@ import type { Studio } from '../../src/domain/studio/studio';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const frame = (x: number, y: number) => ({ x, y, z: 0 });
@@ -55,7 +56,7 @@ test('centred cabinet resizing closes a 1 mm side gap, but leaves a 1.5 mm gap a
     const state = { ...createEditorState(platform), w: 100, h: 200, n: 1 }, model = createEditorModel(platform, { wardrobes: [
         { id: 1, name: 'A', x: 0, y: 0, z: 0, angle: 0, state },
         { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) }], activeWardrobe: 1, nextWardrobeId: 3 });
-    const edits = createTactileEdits({ model, checkpoint() {} }), before = model.snapshot();
+    const edits = createTactileEdits({ catalog: platformPort, model, checkpoint() {} }), before = model.snapshot();
     edits.beginDimension('w'); near(edits.previewDimension(1.7)!, 101.7); near(edits.previewDimension(1.8)!, 102);
     near(edits.previewDimension(1.9)!, 102); near(edits.previewDimension(1.7)!, 101.7);
     edits.finish(true); assert.equal(model.snapshot(), before);

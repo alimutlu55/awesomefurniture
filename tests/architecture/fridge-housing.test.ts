@@ -26,7 +26,7 @@ const sceneOf = (state: EditorState): EditorScene => ({
 
 test('resizing either fridge housing keeps the fronts at its top in drawings and cutting data', () => {
   for (const preset of ['fridge', 'fridge-tall']) {
-    const state = fridge(preset), scene = sceneOf(state), commands = createSceneCommands(() => scene);
+    const state = fridge(preset), scene = sceneOf(state), commands = createSceneCommands(() => scene, { catalog: platformPort });
     const applianceHeight = state.secs[0]![0]!.h;
     assert.equal(commands.setCabinetSize('w', 60.6), true);
     for (const h of [228.7, 254.4, 200]) {
@@ -79,7 +79,7 @@ test('the plus grips copy a resized fridge and its chosen split on either side',
   for (const side of [-1, 1] as const) {
     const state = fridge(); state.h = 254.4; state.w = 60.6; state.fridgeSplit = 70; state.fin = 'Graphite';
     const scene = sceneOf(state); let checkpoints = 0;
-    const commands = createSceneCommands(() => scene, { checkpoint: () => checkpoints++ });
+    const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => checkpoints++ });
     const copy = commands.extendKitchenRun(side)!;
     assert.ok(copy); assert.equal(checkpoints, 1);
     assert.deepEqual(copy.state.secs, state.secs);
@@ -94,7 +94,7 @@ test('a plus grip with too little room for the appliance preserves the scene and
   const state = fridge(), scene = sceneOf(state), other = structuredClone(scene.wardrobes[0]!);
   other.id = 2; other.x = 105; scene.wardrobes.push(other); scene.nextWardrobeId = 3;
   const before = structuredClone(scene), messages: string[] = [];
-  const commands = createSceneCommands(() => scene, { report: text => messages.push(text), checkpoint: () => assert.fail('no undo step for a refused copy') });
+  const commands = createSceneCommands(() => scene, { catalog: platformPort, report: text => messages.push(text), checkpoint: () => assert.fail('no undo step for a refused copy') });
   assert.equal(commands.extendKitchenRun(1), null);
   assert.deepEqual(scene, before);
   assert.match(messages[0]!, /identical appliance cabinet/);

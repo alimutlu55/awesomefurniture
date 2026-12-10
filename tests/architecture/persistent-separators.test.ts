@@ -21,6 +21,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const cabinet = (id: number, x: number, unit: 'base' | 'tall' | 'upper' | 'end-panel' = 'base', extra = {}) => ({
@@ -63,7 +64,7 @@ test('the shallow/tall/stacked junction becomes one continuous 18 mm separator w
 
 test('committed end boards stay present on add, precise moves, save/reopen and undo', () => {
   const model = createEditorModel(platform, sceneOf([cabinet(1, 0)])); let checkpoint = '';
-  const commands = createSceneCommands(() => model.scene, { checkpoint: () => { checkpoint = model.snapshot(); } });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => { checkpoint = model.snapshot(); } });
   assert.equal(model.activeCabinet().state.leftPanelThickness, 1.8);
   assert.equal(model.activeCabinet().state.rightPanelThickness, 1.8);
   const next = commands.addKitchenUnit('base', { beside: true })!;
@@ -84,7 +85,7 @@ test('committed end boards stay present on add, precise moves, save/reopen and u
 test('a separately added positive-id pane remains when another cabinet joins its side', () => {
   const pane = cabinet(2, 30.9, 'end-panel');
   const model = createEditorModel(platform, sceneOf([cabinet(1, 0), pane]));
-  const commands = createSceneCommands(() => model.scene), added = commands.addKitchenUnit('base', { beside: true })!;
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort }), added = commands.addKitchenUnit('base', { beside: true })!;
   assert.ok(added); near(added.x, 61.8);
   assert.equal(model.scene.wardrobes.filter(p => p.state.unit === 'end-panel').length, 1);
   assert.equal(model.scene.wardrobes.find(p => p.id === pane.id)!.state.w, 1.8);
@@ -125,7 +126,7 @@ test('two explicit separators of different heights become one full shared uprigh
 
 test('shared separator uses configured thicker stock when the joining cabinet has the default thickness', () => {
   const model = createEditorModel(platform, sceneOf([cabinet(1, 0, 'base', { leftPanelThickness: 2.2, rightPanelThickness: 2.2 })]));
-  const commands = createSceneCommands(() => model.scene), next = commands.addKitchenUnit('base', { beside: true })!;
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort }), next = commands.addKitchenUnit('base', { beside: true })!;
   assert.ok(next); near(next.x, 62.2);
   next.state.leftPanelThickness = 1.8; next.state.rightPanelThickness = 1.8;
   const parts = automaticInstallationParts(model.scene.wardrobes);
@@ -136,10 +137,10 @@ test('shared separator uses configured thicker stock when the joining cabinet ha
 
 test('alignment and filling measure available space beyond the persistent separator stock', () => {
   const model = createEditorModel(platform, sceneOf([cabinet(1, 0), cabinet(2, 63)]));
-  const commands = createSceneCommands(() => model.scene); model.select(2);
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort }); model.select(2);
   near(commands.alignSnap(model.activeCabinet(), 6).x, 61.8);
   const fill = createEditorModel(platform, sceneOf([cabinet(1, 60), cabinet(2, 0), cabinet(3, 125)]));
-  const filling = createSceneCommands(() => fill.scene);
+  const filling = createSceneCommands(() => fill.scene, { catalog: platformPort });
   near(filling.fillableSpace(), 3.2); assert.equal(filling.fillSpace(), true);
   near(fill.activeCabinet().state.w, 63.2); near(filling.fillableSpace(), 0);
 });
@@ -160,19 +161,19 @@ test('serialized transform noise is numerical contact while a real 1 mm overlap 
 
 test('an already-added explicit base-height separator grows for an adjoining taller cabinet instead of vanishing or duplicating', () => {
   const pane = cabinet(2, 30.9, 'end-panel'), model = createEditorModel(platform, sceneOf([cabinet(1, 0), pane]));
-  const added = createSceneCommands(() => model.scene).addKitchenUnit('tall', { beside: true })!;
+  const added = createSceneCommands(() => model.scene, { catalog: platformPort }).addKitchenUnit('tall', { beside: true })!;
   assert.ok(added); near(added.x, 61.8);
   const existing = model.scene.wardrobes.find(p => p.id === 2)!;
   near(existing.state.w, 1.8); near(existing.state.h, added.state.h);
   model.select(existing.id);
-  assert.equal(createSceneCommands(() => model.scene).setCabinetSize('h', 86), false, 'keep the complete attached side');
+  assert.equal(createSceneCommands(() => model.scene, { catalog: platformPort }).setCabinetSize('h', 86), false, 'keep the complete attached side');
   assert.equal(model.scene.wardrobes.filter(p => p.state.unit === 'end-panel').length, 1);
   assert.deepEqual(validateForManufacture(inputOf(model.scene)).findings.filter(f => f.severity === 'critical'), []);
 });
 
 test('configured thinner separator stock governs over unconfigured default and syncs across shared partners', () => {
   const model = createEditorModel(platform, sceneOf([cabinet(1, 0), cabinet(2, 61.8, 'base', { leftPanelThickness: undefined, endPanelSides: [-1, 1] as (-1 | 1)[] })]));
-  const commands = createSceneCommands(() => model.scene);
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort });
   assert.equal(commands.setKitchenConstruction('rightPanelThickness', 1.2), true);
   const shared12 = automaticInstallationParts(model.scene.wardrobes).find(p => 'sources' in p && p.sources.length === 2)!;
   near(shared12.state.w, 1.2);
@@ -191,7 +192,7 @@ test('corner return suppresses retained end panels and alignment counts gross al
   assert.deepEqual(parts.map(p => [p.side, p.state.unit, p.state.w]), [[1, 'end-panel', 1.8], [-1, 'filler', 2.2]]);
   assert.equal(model.scene.wardrobes[1]!.state.leftPanelThickness, undefined);
   assert.equal(model.scene.wardrobes[1]!.state.rightPanelThickness, 1.8);
-  const commands = createSceneCommands(() => model.scene);
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort });
   near(commands.alignSnap(model.activeCabinet(), 6).z, 48);
   model.activeCabinet().z = 48;
   near(commands.fillableSpace(), 0);
@@ -213,7 +214,7 @@ test('cover units never generate automatic end panels and explicit upper panes d
 
 test('multi-cabinet arrayKitchenUnit reserves existing end panel once and build cache tracks left/right panel thickness', () => {
   const model = createEditorModel(platform, sceneOf([cabinet(1, 0)]));
-  const commands = createSceneCommands(() => model.scene);
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort });
   assert.equal(commands.arrayKitchenUnit(3, 1), 3);
   assert.deepEqual(model.scene.wardrobes.map(w => Math.round(w.x * 10) / 10), [0, 61.8, 121.8, 181.8]);
   const fpBefore = sceneGeometryFingerprint(model.scene, {}, {});

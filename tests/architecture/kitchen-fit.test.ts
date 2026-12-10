@@ -13,6 +13,9 @@ import { PANEL } from '../fixtures/platform-carcass';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import type { ItemKind } from '../../src/domain/wardrobe/wardrobe';
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /**
  * A kitchen unit is closed by its fronts from its bottom board to its top board (domain/kitchen/kitchen-fit.ts):
@@ -28,7 +31,7 @@ function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
   const cabinet: EditorCabinet = { id: 1, name: 'U1', x: 0, y: kitchenUnit(unitKey).elevation, z: 0, angle: 0, state };
   const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
   const reports: string[] = [];
-  const scenes = createSceneCommands(() => scene, { report: m => reports.push(m) });
+  const scenes = createSceneCommands(() => scene, { catalog: platformPort, report: m => reports.push(m) });
   const commands = { design: createDesignCommands(() => state, { report: m => reports.push(m) }, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }), setCabinetSize: scenes.setCabinetSize };
   return { state, commands, reports, inside: () => kitchenInside(state.h, unitKey) };
 }

@@ -24,7 +24,7 @@ import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass'
 import { friendlyProblem, resolveShape, maxHeight, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { furnitureModule } from '../../domain/furniture/furniture';
 import { pieceOf, roomOf } from '../../domain/pieces/pieces';
-import { defaultCatalogPort, type CatalogPort } from '../../domain/catalog/catalog-port';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { kitchenPreset } from '../../domain/kitchen/kitchen-design';
 export interface ShapeFrame { w: number; x: number; z: number }
@@ -34,13 +34,12 @@ interface SceneCommandOptions {
     discardCheckpoint?: () => void;
     report?: (message: string) => void;
     track?: TrackEvent;
-    /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds); the platform's when not given. */
-    catalog?: CatalogPort;
+    /** What the studio offers (materials for stock-backed fronts, the kitchen presets `addKitchenUnit` adds) and what a
+     * new piece is stamped with: the business's, always given (B78). */
+    catalog: CatalogPort;
 }
-export function createSceneCommands(getScene: () => EditorScene, { initialDesign: given, checkpoint = () => { }, discardCheckpoint = () => { }, report = () => { },
-    track = noopAnalytics.track, catalog = defaultCatalogPort() }: SceneCommandOptions = {}) {
-    /** A new piece under the given catalog, stamped by it (B78). */
-    const initialDesign = given ?? ((preset?: string) => createEditorState(catalog, preset));
+export function createSceneCommands(getScene: () => EditorScene, { catalog, initialDesign = preset => createEditorState(catalog, preset), checkpoint = () => { },
+    discardCheckpoint = () => { }, report = () => { }, track = noopAnalytics.track }: SceneCommandOptions) {
     let spare: EditorCabinet | null = null;
     const active = (): EditorCabinet => { if (!getScene().wardrobes.length) return spare ??= emptyCabinet(catalog);
         const cabinet = getScene().wardrobes.find(w => w.id === getScene().activeWardrobe); if (!cabinet)

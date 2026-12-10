@@ -51,7 +51,7 @@ test('saving and reopening keeps every size and pose to the last digit', () => {
 });
 
 test('undo and redo return to exactly the states they left, after a run of edits', () => {
-  const model = createEditorModel(platformPort), history = createSceneHistory(model.snapshot, model.restore), commands = createSceneCommands(() => model.scene);
+  const model = createEditorModel(platformPort), history = createSceneHistory(model.snapshot, model.restore), commands = createSceneCommands(() => model.scene, { catalog: platformPort });
   const states = [model.snapshot()];
   for (const [key, value] of [['w', 213.7], ['h', 241.3], ['d', 57.9], ['w', 180.1]] as const) {
     const before = model.snapshot();
@@ -71,7 +71,7 @@ test('a snap that would run into something is not taken: the piece stays where t
     { id: 2, name: 'W2', x: 130, y: 0, z: 0, angle: 0, state: { ...createEditorState(platformPort), w: 120, n: 1 } },
     // A thin panel right behind W1: lining W1's front up with W2's would push W1 into it.
     { id: 3, name: 'Panel', x: -80, y: 0, z: -27, angle: 0, state: { ...createEditorState(platformPort), w: 200, d: 2, n: 1 } }] };
-  const commands = createSceneCommands(() => scene), w1 = scene.wardrobes[0]!;
+  const commands = createSceneCommands(() => scene, { catalog: platformPort }), w1 = scene.wardrobes[0]!;
   assert.deepEqual(commands.alignSnap(w1, 6), { x: -80, z: 4 }, 'fronts in line would collide: no snap');
   scene.wardrobes.pop();
   assert.deepEqual(commands.alignSnap(w1, 6), { x: -80, z: 0 }, 'with the panel gone, it lines up');

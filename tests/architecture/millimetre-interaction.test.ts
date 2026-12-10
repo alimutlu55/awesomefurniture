@@ -12,6 +12,7 @@ import { createCabinetDrag } from '../../src/presentation/editor/cabinet-drag.js
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const mm = (cm: number) => Math.round(cm * 10);
@@ -23,7 +24,7 @@ function fixture(kitchen = false) {
     { id: 2, name: 'B', x: 101, y: 0, z: 0, angle: 0, state: structuredClone(state) },
   ], activeWardrobe: 1, nextWardrobeId: 3 });
   const history = createSceneHistory(model.snapshot, model.restore);
-  return { model, history, edits: createTactileEdits({ model, checkpoint: history.checkpoint }) };
+  return { model, history, edits: createTactileEdits({ catalog: platformPort, model, checkpoint: history.checkpoint }) };
 }
 
 for (const kitchen of [false, true]) test(`${kitchen ? 'kitchen' : 'wardrobe'} resize preserves gaps beyond 1 mm and snaps at 1 mm, with reversal and undo`, () => {
@@ -40,7 +41,7 @@ for (const kitchen of [false, true]) test(`${kitchen ? 'kitchen' : 'wardrobe'} r
 });
 
 test('pointer movement snaps a 1 mm gap while preserving larger gaps', () => {
-  const { model, history } = fixture(), commands = createSceneCommands(() => model.scene);
+  const { model, history } = fixture(), commands = createSceneCommands(() => model.scene, { catalog: platformPort });
   const group = new THREE.Group(), interactionState = { wardrobeGesture: null };
   let forced = 0;
   const drag = createCabinetDrag({ model, history, interactionState, renderState: { Gr: group, hits: [] },

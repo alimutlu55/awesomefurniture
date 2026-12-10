@@ -14,13 +14,16 @@ import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B54 in the public app: an end panel with no thickness of its own is the carcass board (1.8 cm), a grille switched on
  * sets only the size typed, the three new values fall back to 18, 600 and 100 mm, and a saved value survives save and load. */
 const stateOf = (design: EditorDesign) => ({ ...design, sel: 0, item: -1, divider: -1, space: null, open: false });
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene) };
+  return { scene, commands: createSceneCommands(() => scene, { catalog: platformPort }) };
 };
 const assigned = (design: EditorDesign, key: 'endPanelDefaultThickness' | 'ventGrilleWidth' | 'ventGrilleHeight', mm: number) => {
   const next = parameter(key).assign!(design, mm);

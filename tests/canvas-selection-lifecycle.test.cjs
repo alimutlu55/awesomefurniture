@@ -15,6 +15,7 @@ const { MODS } = require('../src/domain/wardrobe/catalog.js');
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 /** Real selection and drag implementations, with a deterministic picking boundary and DOM pointer capture. */
@@ -55,7 +56,7 @@ function fixture(width = 375) {
     const geometry = createWardrobeGeometry(state), checkpoints = [];
     const interactions = createEditorGestures({ dom, camera, rendering, inspector, picking, model, cameraState, interactionState, renderState, selectionState,
         geometry, cabinetGeometry: createCabinetGeometry(() => model.scene.wardrobes), commands: createDesignCommands(state, {}, { items: defaultCatalogPort(), limits: defaultCatalogPort().limits }),
-        sceneCommands: createSceneCommands(() => model.scene), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
+        sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), resources: { cv }, history: { checkpoint: s => checkpoints.push(s) } });
     const ports = { dom, camera, rendering, inspector, picking, model, geometry, cameraState, interactionState, renderState, selectionState, interactions,
         resources: { cv }, lifetime, touch: { release() {}, stopFollowing() {}, followEdge() {}, pinch() {}, turn() {} }, shell: { toast() {} } };
     for (const bind of [bindings.bindCanvasPointerdown, bindings.bindCanvasPointermove, bindings.bindCanvasPointerup,

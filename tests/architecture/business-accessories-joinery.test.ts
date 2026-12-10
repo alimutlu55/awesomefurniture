@@ -18,6 +18,7 @@ import { createHandlesPanel } from '../../src/presentation/editor/handles-panel'
 import { hardwareDisplay } from '../../src/presentation/make/make-panel-tabs';
 import { makeFittingHandleMesh } from '../../src/presentation/viewport/hardware';
 import { alone } from './rule-fixtures';
+const installedPort = () => catalogPort(activeCatalog());
 
 const ASSETS = 'https://assets.example/joinery/';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
@@ -25,7 +26,7 @@ installCatalog({ business: 'joinery', profile, assets: ASSETS });
 
 function newJoineryWardrobe() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
   return wardrobe.state;

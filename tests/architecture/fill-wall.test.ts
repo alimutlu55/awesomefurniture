@@ -7,6 +7,7 @@ import { furnitureModule } from '../../src/domain/furniture/furniture';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < .15, `${what}: ${a} ≠ ${b}`);
@@ -22,7 +23,7 @@ test('a piece between two neighbours fills the whole stretch between them, in on
   // A chest 20 cm from the wardrobe on its left and 30 cm from the one on its right: far beyond a kitchen's 15 cm reach.
   const s = scene(piece(1, 110, 80, 90, 45), piece(2, 0, 100), piece(3, 230, 100));
   let checkpoints = 0;
-  const commands = createSceneCommands(() => s, { checkpoint: () => checkpoints++ });
+  const commands = createSceneCommands(() => s, { catalog: platformPort, checkpoint: () => checkpoints++ });
   near(commands.fillableSpace(), 50, 'the stretch beside it');
   assert.equal(commands.fillSpace(), true);
   near(s.wardrobes[0]!.state.w, 130, 'as wide as the stretch');
@@ -33,12 +34,12 @@ test('a piece between two neighbours fills the whole stretch between them, in on
 
 test('with open floor on one side there is no wall to fill to', () => {
   const s = scene(piece(1, 110, 80, 90, 45), piece(2, 0, 100));
-  assert.equal(createSceneCommands(() => s).fillableSpace(), 0);
+  assert.equal(createSceneCommands(() => s, { catalog: platformPort }).fillableSpace(), 0);
 });
 
 test('a piece never grows past the widest its kind is made', () => {
   const s = scene(piece(1, 300, 200), piece(2, 0, 100), piece(3, 900, 100)), max = furnitureModule(s.wardrobes[0]!.state).sizes(s.wardrobes[0]!.state).w[1];
-  const commands = createSceneCommands(() => s);
+  const commands = createSceneCommands(() => s, { catalog: platformPort });
   near(commands.fillableSpace(), max - 200, 'up to its widest');
   assert.equal(commands.fillSpace(), true);
   near(s.wardrobes[0]!.state.w, max, 'at its widest');
@@ -47,7 +48,7 @@ test('a piece never grows past the widest its kind is made', () => {
 test('a gap a hair under a whole millimetre is filled to the millimetre below, never into the neighbour', () => {
   // 26.99 cm to one side and 3.005 to the other: rounded up to 30 the chest would overlap and be refused.
   const s = scene(piece(1, -132.995, 80, 90, 45), piece(2, -206 - 50 + .005, 100), piece(3, 0, 180, 75, 45));
-  const commands = createSceneCommands(() => s);
+  const commands = createSceneCommands(() => s, { catalog: platformPort });
   const space = commands.fillableSpace();
   assert.ok(Math.abs(space * 10 - Math.round(space * 10)) < 1e-9, `whole millimetres: ${space}`);
   assert.equal(commands.fillSpace(), true, 'filled, not refused for overlapping');

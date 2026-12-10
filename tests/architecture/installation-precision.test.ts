@@ -24,6 +24,7 @@ import type { Dimensions, Item } from '../../src/domain/drawings/drawing';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const reference = () => installationDrawingFixture() as EditorScene;
@@ -79,7 +80,7 @@ test('100 mm plinth keeps carcass height and fittings; fixtures follow the exact
   const base = { id: 1, name: 'Base', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign('base'), sel: 0, item: -1, divider: -1, space: null, open: false } };
   const sink = { ...base, id: 2, y: 90, state: { ...base.state, ...createKitchenDesign('sink-top') } };
   const scene: EditorScene = { wardrobes: [base, sink], activeWardrobe: 1, nextWardrobeId: 3 };
-  let undo = 0; const cmd = createSceneCommands(() => scene, { checkpoint: () => { undo++; } });
+  let undo = 0; const cmd = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { undo++; } });
   assert.equal(cmd.setKitchenConstruction('plinthHeight', 10), true);
   assert.equal(base.state.h, 88); assert.equal(sink.y, 92);
   assert.equal(cmd.setKitchenConstruction('worktopThickness', 2), true); assert.equal(sink.y, 90);
@@ -91,7 +92,7 @@ test('100 mm plinth keeps carcass height and fittings; fixtures follow the exact
 
 test('unsupported or exhausted corner allowance is rejected atomically and blocks invalid imported drawings', () => {
   const scene = reference(); scene.wardrobes[0]!.state.w = 70; scene.wardrobes[0]!.z = 35;
-  const cmd = createSceneCommands(() => scene), before = structuredClone(scene);
+  const cmd = createSceneCommands(() => scene, { catalog: platformPort }), before = structuredClone(scene);
   assert.equal(cmd.setKitchenConstruction('cornerStrip', 30), false);
   assert.deepEqual(scene, before);
   scene.wardrobes[0]!.state.cornerStrip = 30;
@@ -189,7 +190,7 @@ test('cover and filler units allow explicit panel sizing when space is available
   const base = { id: 30, name: 'Wall cabinet 30', x: -115.9, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...createKitchenDesign('upper'), w: 60, h: 117.4, d: 35 } };
   const cover = { id: 52, name: 'Corner cover 52', x: -155.4, y: 152.6, z: -50.5, angle: 0, state: { ...createEditorState(platform), ...createKitchenDesign('upper'), ...createKitchenCover(createKitchenDesign('upper'), 18), w: 18, h: 117.4, d: 35 } };
   const scene: EditorScene = { wardrobes: [base, cover], activeWardrobe: 52, nextWardrobeId: 100 };
-  const cmds = createSceneCommands(() => scene);
+  const cmds = createSceneCommands(() => scene, { catalog: platformPort });
 
   // Left side has open space (wall at -170, cover left edge at -164.4)
   assert.equal(cmds.setKitchenConstruction('leftPanelThickness', 1.8), true);

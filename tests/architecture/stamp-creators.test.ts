@@ -12,7 +12,7 @@ const sites: Record<string, Creation> = {
   'application/projects/editor-state.ts:const defaults = design ? { ...design, ...initialSelection } : initialDesign(preset);': 'stamps',
   "application/projects/editor-state.ts:export const emptyCabinet = (catalog: CatalogPort): EditorCabinet => ({ id: 0, name: '', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog) });": 'check only',
   "application/projects/editor-model.ts:wardrobe: catalog => ({ wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState(catalog) }], activeWardrobe: 1, nextWardrobeId: 2 }),": 'stamps',
-  'application/commands/scene-commands.ts:const initialDesign = given ?? ((preset?: string) => createEditorState(catalog, preset));': 'stamps',
+  'application/commands/scene-commands.ts:export function createSceneCommands(getScene: () => EditorScene, { catalog, initialDesign = preset => createEditorState(catalog, preset), checkpoint = () => { },': 'stamps',
   'application/commands/cabinet-piece-commands.ts:const state = copy ? structuredClone(original.state) : initialDesign(size.preset);': 'stamps',
   'application/commands/kitchen-commands.ts:const design = endPanelDesign(anchor.state, side, width);': 'copy',
   'application/commands/kitchen-commands.ts:: stampNewPiece(createKitchenDesign(preset.unit, preset.key), catalog.stamp, start.own).design.w;': 'stamps',

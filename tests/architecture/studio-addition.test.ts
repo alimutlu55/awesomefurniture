@@ -13,12 +13,13 @@ import type { Studio } from '../../src/domain/studio/studio';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 function fixture(studio: Studio) {
   const model = createEditorModel(platform, { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1, studio });
   const history: string[] = [], messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.push(model.snapshot()), report: m => messages.push(m) });
   return { model, commands, history, messages };
 }
 test('a wardrobe added to a narrow prepared studio stays inside its walls and below its ceiling', () => {

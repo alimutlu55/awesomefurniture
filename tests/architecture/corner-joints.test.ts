@@ -20,6 +20,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const layout = (frontThickness = 1.8, cornerStrip = 4, gap = cornerStrip): EditorCabinet[] => [
@@ -106,7 +107,7 @@ test('near-square joints project the real thickness and stacked dissimilar front
 test('editing thickness updates the butt-joint cut width and rejects an exhausted allowance atomically', () => {
   const scene = { wardrobes: layout(), activeWardrobe: 1, nextWardrobeId: 3 };
   const positions = scene.wardrobes.map(p => [p.x, p.z]);
-  const commands = createSceneCommands(() => scene);
+  const commands = createSceneCommands(() => scene, { catalog: platformPort });
   assert.equal(commands.setKitchenConstruction('frontThickness', 1.9), true);
   near(automaticInstallationParts(scene.wardrobes).find(p => p.state.unit === 'filler')!.state.w, 2.1);
   assert.deepEqual(scene.wardrobes.map(p => [p.x, p.z]), positions);

@@ -15,6 +15,7 @@ const { createShapeSession } = require('../../src/presentation/editor/surface-sh
 const { surfaceProfile } = require('../../src/domain/studio/surface-profile.ts');
 const { catalogPort } = require('../../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../../src/domain/catalog/platform-catalog.ts');
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 /** Minimal DOM for production renderer tests. Removing a captured node loses its pointer,
@@ -68,7 +69,7 @@ exports.roomRenderFixture = function (t, { run = 'along', width = 1280, wardrobe
         state: { ...createEditorState(platform), w: i ? 80 : 160, n: 1 } })), activeWardrobe: wardrobes ? 1 : 0, nextWardrobeId: wardrobes + 1 });
     const checkpoints = [], messages = [], history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
     const checkpoint = (s = model.snapshot()) => { checkpoints.push(s); history.checkpoint(s); };
-    const commands = createSceneCommands(() => model.scene, { checkpoint, report: m => messages.push(m) });
+    const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint, report: m => messages.push(m) });
     commands.followCeilings();
     const selectionState = createSelectionState(); selectionState.room = { kind: 'ceiling', id: 'k1' };
     const renderState = createRenderState(), interactionState = createInteractionState(), cameraState = createCameraState();

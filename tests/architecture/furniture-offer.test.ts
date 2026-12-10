@@ -248,7 +248,7 @@ test('saved designs open whatever the business offers: a wardrobe under kitchen-
     assert.equal(model.activeCabinet().state.shape?.template, 'sloped', `${business}: it keeps its sloped top`);
     assert.equal(furnitureKind(model.activeCabinet().state), 'wardrobe');
     // It edits and duplicates as before: the toolbar and the duplicate are its module's, not the offer's.
-    const commands = createSceneCommands(() => model.scene);
+    const commands = createSceneCommands(() => model.scene, { catalog: platformPort });
     assert.ok(commands.addCabinet(true), `${business}: the wardrobe duplicates`);
     assert.equal(model.scene.wardrobes.length, 2);
     assert.equal(model.scene.wardrobes[1]!.state.shape?.template, 'sloped');
@@ -262,7 +262,7 @@ test('the Shape tool: minimal shows Regular, and a saved sloped wardrobe keeps i
     const model = createEditorModel(platformPort);
     const nodes = new Map<string, { innerHTML: string; textContent: string; open: boolean }>();
     const $ = (selector: string) => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', textContent: '', open: false }).get(selector)!;
-    const inspector = createShapeInspector({ dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene), picking: {} as never,
+    const inspector = createShapeInspector({ dom: { $ } as never, model, sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), picking: {} as never,
       selectionState: { shapeEditing: false, focusOn: false }, callbacks: { refresh() {}, rebuild() {}, histUI() {} }, ...(offer ? { offer } : {}) });
     if (template) inspector.chooseTemplate(template);
     inspector.render();

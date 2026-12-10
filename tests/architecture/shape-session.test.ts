@@ -5,12 +5,13 @@ import { createSceneCommands } from '../../src/application/commands/scene-comman
 import { createEditorModel } from '../../src/application/projects/editor-model';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 test('switching back to Regular keeps the active reshape session and its handles available', () => {
   const model = createEditorModel(platform), selectionState = { shapeEditing: true, focusOn: true };
   const inspector = createShapeInspector({ dom: {} as never, model,
-    sceneCommands: createSceneCommands(() => model.scene), picking: {} as never, selectionState,
+    sceneCommands: createSceneCommands(() => model.scene, { catalog: platformPort }), picking: {} as never, selectionState,
     callbacks: { refresh() {}, rebuild() {}, histUI() {} },
   });
   inspector.chooseTemplate('sloped');

@@ -15,6 +15,7 @@ const { serializeProject, deserializeProject } = require('../src/infrastructure/
 const { platformKnownItems } = require('../src/domain/catalog/known-items.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 test('wall paint changes only the selected wall and preserves room geometry', () => {
@@ -58,7 +59,7 @@ test('painting supports Undo/Redo without changing wardrobe dimensions or conten
     const model = createEditorModel(platform); model.scene.studio = createStudio('bedroom'); model.activeCabinet().z = 36;
     const before = model.snapshot(), wardrobe = JSON.stringify(model.activeCabinet());
     const history = createSceneHistory(model.snapshot, model.restore);
-    const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.checkpoint() });
+    const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.checkpoint() });
     commands.editStudio(room => paintWalls(room, 'w1', { color: '#9da995' }, true));
     assert.equal(JSON.stringify(model.activeCabinet()), wardrobe);
     assert.equal(history.undoCount, 1);
@@ -72,7 +73,7 @@ for (const all of [false, true]) test(`paint and sheen work behind overlapping f
     assert.equal(collision.cabinetCollides(model.activeCabinet()), true, 'reproduce an existing wall overlap');
     const before = model.snapshot(), wardrobe = JSON.stringify(model.activeCabinet()), messages = [];
     const history = createSceneHistory(model.snapshot, model.restore);
-    const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.checkpoint(), report: m => messages.push(m) });
+    const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.checkpoint(), report: m => messages.push(m) });
     assert.equal(commands.editStudio(room => paintWalls(room, 'w1', { color: '#637380' }, all)), true);
     assert.equal(commands.editStudio(room => paintWalls(room, 'w1', { finish: 'satin' }, all)), true);
     const painted = model.scene.studio.walls.filter(w => w.color === '#637380' && w.finish === 'satin');
@@ -97,7 +98,7 @@ for (const all of [false, true]) test(`paint and sheen work behind overlapping f
 test('painting under a ceiling never refits furniture or changes its contents', () => {
     const model = createEditorModel(platform); model.scene.studio = createStudio('under-stairs'); model.activeCabinet().z = 36;
     const before = JSON.stringify(model.activeCabinet());
-    const commands = createSceneCommands(() => model.scene);
+    const commands = createSceneCommands(() => model.scene, { catalog: platformPort });
     assert.equal(commands.editStudio(room => paintWalls(room, 'w1', { color: '#637380' })), true);
     assert.equal(JSON.stringify(model.activeCabinet()), before);
 });

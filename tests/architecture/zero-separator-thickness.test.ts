@@ -15,6 +15,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x = 0) => ({ id, name: 'Cabinet', x, y: 0, z: 0, angle: 0,
@@ -23,7 +24,7 @@ const modelOf = (wardrobes = [unit(1)]) => createEditorModel(platform, { wardrob
 const positions = (s: EditorScene) => s.wardrobes.map(p => [p.id, p.x, p.y, p.z, p.angle]);
 
 test('left and right panels default to zero and create no zero-sized stock; enabling and disabling updates real boards without moving furniture', () => {
-  const model = modelOf(), command = createSceneCommands(() => model.scene), before = positions(model.scene);
+  const model = modelOf(), command = createSceneCommands(() => model.scene, { catalog: platformPort }), before = positions(model.scene);
   assert.equal(automaticInstallationParts(model.scene.wardrobes).length, 0, 'left and right panels default to 0');
   assert.equal(command.setKitchenConstruction('leftPanelThickness', 1.8), true);
   assert.equal(model.activeCabinet().state.leftPanelThickness, 1.8);
@@ -41,7 +42,7 @@ test('left and right panels default to zero and create no zero-sized stock; enab
 });
 
 test('left and right panel thicknesses (including zero) survive validated save and reopen', () => {
-  const model = modelOf(), command = createSceneCommands(() => model.scene);
+  const model = modelOf(), command = createSceneCommands(() => model.scene, { catalog: platformPort });
   command.setKitchenConstruction('leftPanelThickness', 1.8);
   command.setKitchenConstruction('rightPanelThickness', 0);
   const project = sceneToProject(createProject('left-pane', 'Left pane'), model.scene);
@@ -54,13 +55,13 @@ test('left and right panel thicknesses (including zero) survive validated save a
 test('disabling one cabinet does not move it or erase the neighbouring cabinet separator', () => {
   const a = unit(1), b = unit(2, 61.8); a.state.rightPanelThickness = 1.8; b.state.leftPanelThickness = 1.8;
   const model = modelOf([a, b]), before = positions(model.scene), neighbour = structuredClone(model.scene.wardrobes[1]);
-  assert.equal(createSceneCommands(() => model.scene).setKitchenConstruction('rightPanelThickness', 0), true);
+  assert.equal(createSceneCommands(() => model.scene, { catalog: platformPort }).setKitchenConstruction('rightPanelThickness', 0), true);
   assert.deepEqual(positions(model.scene), before); assert.deepEqual(model.scene.wardrobes[1], neighbour);
   assert.ok(automaticInstallationParts(model.scene.wardrobes).every(p => p.ownerId === 2));
 });
 
 test('an explicitly requested new pane still uses actual stock when automatic panes are disabled', () => {
-  const model = modelOf(); const command = createSceneCommands(() => model.scene);
+  const model = modelOf(); const command = createSceneCommands(() => model.scene, { catalog: platformPort });
   const pane = command.addKitchenUnit('end-panel', { beside: true })!;
   assert.ok(pane); assert.equal(pane.state.w, 1.8);
 });
@@ -71,7 +72,7 @@ test('an elevated wall cabinet above room ceiling height can resize and zero its
   const tall = { id: 2, name: 'Tall cabinet', x: 62.3, y: 0, z: 0, angle: 0,
     state: { ...createEditorState(platform), ...createKitchenDesign('tall'), w: 60, h: 270, d: 58, endPanelSides: [-1] as (-1 | 1)[] } };
   const model = createEditorModel(platform, { studio: createStudio('bedroom'), wardrobes: [upper, tall], activeWardrobe: 1, nextWardrobeId: 3 });
-  const command = createSceneCommands(() => model.scene);
+  const command = createSceneCommands(() => model.scene, { catalog: platformPort });
   assert.equal(command.setKitchenConstruction('rightPanelThickness', 0), true);
   assert.equal(model.activeCabinet().state.rightPanelThickness, 0);
   assert.equal(automaticInstallationParts(model.scene.wardrobes).length, 0);

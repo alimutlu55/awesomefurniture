@@ -314,7 +314,7 @@ test('size limits · the public app fills an 80 cm base unit to 110 cm between w
   const unit: EditorCabinet = { id: 1, name: 'Base', x: 0, y: 0, z: 29.5, angle: 0,
     state: { ...createKitchenDesign('base'), w: 80, sel: 0, item: -1, divider: -1, space: null, open: false } };
   const scene: EditorScene = { wardrobes: [unit], activeWardrobe: 1, nextWardrobeId: 2, studio: rectangleStudio(110, 200) };
-  const commands = createSceneCommands(() => scene);
+  const commands = createSceneCommands(() => scene, { catalog: platformPort });
   assert.equal(commands.fillableSpace(), 30);
   assert.equal(commands.fillSpace(), true);
   assert.equal(unit.state.w, 110);
@@ -325,7 +325,7 @@ test('size limits · a storage piece is placed as itself, never held to the ward
   assert.ok(resolved.ok);
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];
-  const commands = createSceneCommands(() => scene, {
+  const commands = createSceneCommands(() => scene, { catalog: platformPort, 
     report: message => said.push(message), initialDesign: preset => ({ ...createEditorState(platformPort, preset), ...stampNewPiece(createEditorState(platformPort, preset), resolved.catalog).design }),
   });
   // Before B15, an 80 cm chest was checked against the stamped wardrobe's 100 cm narrowest width and refused. Since B53

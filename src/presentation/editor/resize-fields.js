@@ -6,9 +6,10 @@ import { createCabinetSizeRange } from '../../application/commands/cabinet-size-
 /** Whole-piece limits are queried when Size opens, and after each completed edit.
  * Hidden controls must not run boundary searches during an item drag.
  * @param {ReturnType<typeof import('./editor-dom.js').createEditorDom>} dom
- * @param {Pick<ReturnType<typeof import('../../application/projects/editor-model').createEditorModel>, 'scene'>} model */
-export function createCabinetSizeSync(dom, model) {
-    const query = createCabinetSizeRange(() => model.scene);
+ * @param {Pick<ReturnType<typeof import('../../application/projects/editor-model').createEditorModel>, 'scene'>} model
+ * @param {import('../../domain/catalog/catalog-port').CatalogPort} catalog the business's, which the probed resizes keep to (B78) */
+export function createCabinetSizeSync(dom, model, catalog) {
+    const query = createCabinetSizeRange(() => model.scene, catalog);
     /** @type {Record<'w' | 'h' | 'd', [number, number]> | undefined} */
     let bounds;
     return (design, editingSize) => {

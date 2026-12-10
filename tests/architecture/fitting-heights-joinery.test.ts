@@ -30,7 +30,7 @@ test('joinery · a new wardrobe offers its 18–25 cm drawers', () => {
 
 test('joinery · a new base unit, emptied, offers its 12–18 cm cutlery drawers', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const base = createSceneCommands(() => scene).addKitchenUnit('base');
+  const base = createSceneCommands(() => scene, { catalog: installedPort() }).addKitchenUnit('base');
   assert.ok(base);
   assert.deepEqual(base.state.construction?.fittingHeightsMm, { cutlery: { min: 120, max: 180 } });
   assert.deepEqual(editorPaths(base.state, 'cutlery'), {

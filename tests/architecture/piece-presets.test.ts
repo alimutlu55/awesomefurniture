@@ -27,7 +27,7 @@ const platformPort = catalogPort(platformCatalog());
 
 for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts empty and offers compatible fittings and plans`, () => {
   const scene = startingScene(), undo: number[] = [];
-  const commands = createSceneCommands(() => scene, { checkpoint: () => { undo.push(1); } });
+  const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { undo.push(1); } });
   const piece = commands.addCabinet(false, 'regular', undefined, presetChoice(preset.id));
   assert.ok(piece, 'added');
   assert.equal(undo.length, 1, 'one undo step');
@@ -65,7 +65,7 @@ test('a shoe cabinet starter stays empty and carries its fitting context through
   const state = scene.wardrobes[0]!.state;
   assert.equal(state.piecePreset, 'shoe-cabinet');
   assert.ok(state.secs.every(items => items.length === 0));
-  assert.equal(createSceneCommands(() => scene).resetCabinet(), true);
+  assert.equal(createSceneCommands(() => scene, { catalog: platformPort }).resetCabinet(), true);
   assert.equal(state.profile.needs.shoes, 16);
   assert.equal(state.profile.needs.short, 0);
   assert.equal(state.piecePreset, 'shoe-cabinet');
@@ -77,7 +77,7 @@ test('piece presets · an unknown preset adds nothing special', () => {
 });
 
 test('piece presets · a design whose preset nothing knows opens and resets without throwing, keeping its preset, size and kind', () => {
-  const scene = startingScene(), commands = createSceneCommands(() => scene);
+  const scene = startingScene(), commands = createSceneCommands(() => scene, { catalog: platformPort });
   const piece = commands.addCabinet(false, 'regular', undefined, presetChoice('chest'))!;
   Object.assign(piece.state, { piecePreset: 'no-such-piece', w: 96, h: 88, d: 44 });
   const state = piece.state;

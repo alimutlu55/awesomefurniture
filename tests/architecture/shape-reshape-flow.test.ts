@@ -27,7 +27,7 @@ function session(state = createEditorState(platformPort)) {
   const model = createEditorModel(platformPort, { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state }], activeWardrobe: 1, nextWardrobeId: 2 }, () => crypto.randomUUID());
   const messages: string[] = [];
   let checkpoints = 0;
-  const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
   return { model, commands, messages, state: () => model.activeCabinet().state, checkpoints: () => checkpoints };
 }
 

@@ -1,5 +1,6 @@
 import type { createEditorModel } from '../projects/editor-model';
 import { createSceneCommands } from './scene-commands';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { changeAccordionShelf } from './accordion-shelves';
 import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { editProfilePoint } from '../../domain/wardrobe/shape/shape-handle-edit';
@@ -11,11 +12,13 @@ export type ScrubDimension = 'w' | 'd' | 'h' | 'h-left' | 'h-right';
 interface Ports {
     model: Pick<ReturnType<typeof createEditorModel>, 'activeCabinet' | 'snapshot' | 'restore' | 'scene'>;
     checkpoint(before: string): void;
+    /** The business's catalog, which the resizes keep to (B78). */
+    catalog: CatalogPort;
 }
 /** A reversible preview transaction. Every preview starts from the same design,
  * so returning a finger to its origin also restores any fitted contents. */
-export function createTactileEdits({ model, checkpoint }: Ports) {
-    const commands = createSceneCommands(() => model.scene);
+export function createTactileEdits({ model, checkpoint, catalog }: Ports) {
+    const commands = createSceneCommands(() => model.scene, { catalog });
     type Gesture = { before: string; id: number; dimension: ScrubDimension; start: number }
         | { before: string; id: number; section: number; x: number; y: number; applied: number };
     let gesture: Gesture | null = null;

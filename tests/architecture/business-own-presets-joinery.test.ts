@@ -37,7 +37,7 @@ installCatalog({ business: 'joinery', profile: deserializeBusinessProfile(text),
 const OAK = 'b:joinery:oak-chest';
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene) };
+  return { scene, commands: createSceneCommands(() => scene, { catalog: installedPort() }) };
 };
 const size = (design: { w: number; h: number; d: number }) => ({ w: design.w, h: design.h, d: design.d });
 
@@ -110,7 +110,7 @@ test('joinery own presets · D3: a saved Oak chest opens, sizes and resets as on
     assert.equal(state.piecePreset, OAK);
     assert.equal(sizeKindOf(state)?.key, 'chestPiece');
     assert.equal(piecePreset(OAK)?.name, 'Oak chest');
-    assert.equal(createSceneCommands(() => opened).resetCabinet(), true);
+    assert.equal(createSceneCommands(() => opened, { catalog: installedPort() }).resetCabinet(), true);
     assert.equal(state.piecePreset, OAK);
     assert.deepEqual(size(state), { w: 110, h: 90, d: 45 });
     assert.equal(state.profile.needs.folded, piecePreset('chest')!.holds.folded);

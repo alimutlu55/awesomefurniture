@@ -11,6 +11,7 @@ import type { EditorCabinet } from '../../src/application/projects/editor-scene'
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 /** Walls are solid: wardrobes are moved, turned, resized and placed as if the room were real. */
@@ -19,7 +20,7 @@ function scene(wardrobes: Partial<EditorCabinet>[] = [{}]) {
   const model = createEditorModel(platform, { wardrobes: wardrobes.map((w, i) => ({ id: i + 1, name: 'W' + (i + 1), x: 0, y: 0, z: 0, angle: 0, state: createEditorState(platform), ...w })), activeWardrobe: 1, nextWardrobeId: wardrobes.length + 1 }, () => crypto.randomUUID());
   const messages: string[] = [];
   let checkpoints = 0;
-  const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, report: m => messages.push(m), checkpoint: () => { checkpoints++; } });
   const overlapping = () => {
     const c = createCabinetGeometry(() => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
     return model.scene.wardrobes.filter(w => c.cabinetCollides(w)).map(w => w.id);

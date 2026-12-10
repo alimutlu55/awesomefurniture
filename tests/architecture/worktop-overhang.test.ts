@@ -15,6 +15,9 @@ import { createProject } from '../../src/domain/project/project';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platform = catalogPort(platformCatalog());
 
 /** B52 in the public app: the worktop overhang is 2 cm wherever no unit saves one, units with different overhangs are two
  * worktops, a saved overhang survives save and load, and a sink stands on the worktop under it. */
@@ -67,7 +70,7 @@ test('worktop overhang · a saved overhang survives save and load; a project wit
 
 test('worktop overhang · public: a sink added over a drawer unit stands on its worktop at 90', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene);
+  const commands = createSceneCommands(() => scene, { catalog: platform });
   const drawers = commands.addKitchenUnit('drawers')!;
   const sink = commands.addKitchenUnit('sink-top')!;
   assert.deepEqual([sink.x, sink.y], [drawers.x, 90]);
@@ -77,7 +80,7 @@ test('worktop overhang · public: a sink added over a drawer unit stands on its 
 
 test('worktop overhang · public: a sink moved onto a worktop at another height stands on it, one move each way', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene);
+  const commands = createSceneCommands(() => scene, { catalog: platform });
   const drawers = commands.addKitchenUnit('drawers')!;
   const base = commands.addKitchenUnit('base')!;
   scene.activeWardrobe = drawers.id;
@@ -102,7 +105,7 @@ test('worktop overhang · public: a sink moved onto a worktop at another height 
 test('worktop overhang · public: a plinth or worktop-thickness change carries the sink on it; a height resize does not', () => {
   const sinkOn = (change: (commands: ReturnType<typeof createSceneCommands>) => boolean) => {
     const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-    const commands = createSceneCommands(() => scene);
+    const commands = createSceneCommands(() => scene, { catalog: platform });
     const drawers = commands.addKitchenUnit('drawers')!, sink = commands.addKitchenUnit('sink-top')!;
     scene.activeWardrobe = drawers.id;
     const done = change(commands);

@@ -11,11 +11,12 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { changeAccordionShelf } from '../../src/application/commands/accordion-shelves';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 function fixture() {
     const model = createEditorModel(platform), history = createSceneHistory(model.snapshot, model.restore);
-    return { model, history, edits: createTactileEdits({ model, checkpoint: history.checkpoint }) };
+    return { model, history, edits: createTactileEdits({ catalog: platformPort, model, checkpoint: history.checkpoint }) };
 }
 test('dimension scrubbing previews live, reverses without drift, commits once and cancels atomically', () => {
     const { model, history, edits } = fixture(), before = model.snapshot();
@@ -30,7 +31,7 @@ test('dimension scrubbing previews live, reverses without drift, commits once an
 test('scrubbing stops at a studio wall and stays there instead of resetting to the original width', () => {
     const f = fixture(); f.model.scene.studio = rectangleStudio(220, 115);
     f.model.scene.wardrobes = []; f.model.scene.activeWardrobe = 0;
-    assert.ok(createSceneCommands(() => f.model.scene).addCabinet(false, undefined, 'w1', { w: 200, from: 10 }));
+    assert.ok(createSceneCommands(() => f.model.scene, { catalog: platformPort }).addCabinet(false, undefined, 'w1', { w: 200, from: 10 }));
     f.edits.beginDimension('w'); const value = f.edits.previewDimension(100)!;
     assert.ok(value > 200 && value <= 220);
     assert.equal(f.edits.previewDimension(200), value);

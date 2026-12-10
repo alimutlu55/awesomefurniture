@@ -8,6 +8,9 @@ import { param } from '../../src/domain/construction/parameters';
 import { ventilationGrille } from '../../src/domain/kitchen/ventilation';
 import { wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B54 with joinery installed: 22 mm end panels and 600 × 80 mm grilles. Joinery asks for 19 mm carcasses, but its kitchen
  * carcass material has no 19 mm stock, so a kitchen unit's carcass stays 18 mm (the stamp skips it as missing-stock). A pane added beside a unit or on
@@ -18,7 +21,7 @@ installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' })
 
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene) };
+  return { scene, commands: createSceneCommands(() => scene, { catalog: installedPort() }) };
 };
 
 test('joinery · a new base unit saves 22 mm end panels and a 600 × 80 mm grille; its carcass stays 18 mm', () => {

@@ -8,7 +8,7 @@ import { endPanelDesign, rememberEndPanels } from '../../domain/kitchen/end-pane
 import type { EditorCabinet, EditorScene } from '../projects/editor-scene';
 import { createCabinetGeometry } from '../../domain/geometry/cabinet-geometry.js';
 import { studioObstacles } from '../../domain/studio/studio-obstacles';
-import { createKitchenCover, createKitchenDesign, createKitchenFiller, kitchenPreset } from '../../domain/kitchen/kitchen-design';
+import { createKitchenCover, createKitchenDesign, createKitchenFiller } from '../../domain/kitchen/kitchen-design';
 import { installationKind, isFixture } from '../../domain/kitchen/kitchen-units';
 import { isOwnUnitPreset, unitTypeName, unitTypeOf, type CabinetPreset, type UnitTypeDesign } from '../../domain/kitchen/kitchen-unit-types';
 import { MAX_ARRAY_COPIES, arrayPoses, besidePanel, besidePose, isKitchenUnit, runOf as runOfUnit, unitAxes, type Pose } from '../../domain/kitchen/kitchen-runs';
@@ -29,8 +29,8 @@ interface KitchenCommandOptions {
   report?: (message: string) => void;
   /** Places a cabinet that has no kitchen neighbour, the way a new wardrobe is placed (in a room: against a free wall). */
   placeAlone: (cabinet: EditorCabinet, placement?: Omit<KitchenPlacement, 'beside'>) => EditorCabinet | null;
-  /** The card a key adds: a platform preset, or a business's own unit type it offers (B73). Default: the platform's presets. */
-  presetOf?: (key: string) => CabinetPreset | undefined;
+  /** The card a key adds: a platform preset, or a business's own unit type it offers (B73). Always given (B78). */
+  presetOf: (key: string) => CabinetPreset | undefined;
   /** The business's catalog: a new unit is stamped with it (B78). */
   catalog: CatalogPort;
 }
@@ -39,7 +39,7 @@ interface KitchenCommandOptions {
  * Kitchen units go together: a new unit stands beside the selected one (or the last one added), a wall unit
  * hangs over a base unit, and duplicates line up along the run. Each add is one undo step.
  */
-export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, placeAlone, presetOf = kitchenPreset, catalog }: KitchenCommandOptions) {
+export function createKitchenCommands(getScene: () => EditorScene, { checkpoint = () => {}, report = () => {}, placeAlone, presetOf, catalog }: KitchenCommandOptions) {
   const collision = createCabinetGeometry(() => getScene().wardrobes, () => studioObstacles(getScene().studio));
   const active = () => getScene().wardrobes.find(w => w.id === getScene().activeWardrobe);
   const maxTop = () => Math.max(

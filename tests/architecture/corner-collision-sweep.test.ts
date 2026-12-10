@@ -10,6 +10,7 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import type { EditorCabinet } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const layout = (z = 100): EditorCabinet[] => [
@@ -63,7 +64,7 @@ test('numeric positions and drag previews enforce the same corner stop; invalid 
   for (const preview of [false, true]) {
     const scene = { wardrobes: layout(), activeWardrobe: 2, nextWardrobeId: 3 }, messages: string[] = [];
     let checkpoints = 0;
-    const commands = createSceneCommands(() => scene, { checkpoint: () => { checkpoints++; }, report: m => messages.push(m) });
+    const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { checkpoints++; }, report: m => messages.push(m) });
     if (preview) commands.previewTranslation(2, { x: 22, y: 0, z: -100 });
     else assert.equal(commands.setCabinetPose('z', -100), true);
     assert.ok(Math.abs(scene.wardrobes[1]!.z - 48) < .001);

@@ -84,7 +84,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
     if (allowAutoDesign) wizardBindings.bindPlanCapacity({ dom, planner, lifetime });
     bindSecMinus({ dom, commands }); bindSecPlus({ dom, commands });
     bindSectionDiagram({ dom, inspector, model, lifetime });
-    bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime });
+    bindCabinetDimensions({ dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, catalog });
     bindPillAddMenu({ dom, commands, elements });
     bindPillMenuDismiss({ dom, lifetime, elements });
     bindDoorChoice({ dom, commands });

@@ -17,6 +17,8 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+const installedPort = () => catalogPort(activeCatalog());
 
 const business = 'kitchen-studio';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8'));
@@ -72,7 +74,7 @@ test('reset replaces stock-backed construction together with the cabinet finish'
     assert.equal(param(cabinet.state, 'carcassThickness'), 19);
     save();
 
-    assert.equal(createSceneCommands(() => scene).resetCabinet(), true);
+    assert.equal(createSceneCommands(() => scene, { catalog: installedPort() }).resetCabinet(), true);
     const reopened = projectToScene(deserializeProject(save(), known))!.wardrobes[0]!.state;
     // The stock-backed construction is gone; a kitchen unit keeps only the studio's base unit widths (B15).
     assert.deepEqual(reopened.construction, original.product === 'kitchen' ? baseUnitLimits : undefined);
@@ -87,7 +89,7 @@ test('reset replaces stock-backed construction together with the cabinet finish'
 
 test('new kitchen units save the plinth and keep the original carcass', () => {
   const scene = kitchenScene();
-  const commands = createSceneCommands(() => scene);
+  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
   const added = commands.addKitchenUnit('base');
   assert.ok(added);
   assert.equal(added.state.h, base.h + 2);
@@ -117,7 +119,7 @@ test('new kitchen units save the plinth and keep the original carcass', () => {
 
 function editedRun() {
   const scene = kitchenScene();
-  const commands = createSceneCommands(() => scene);
+  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
   const owner = commands.addKitchenUnit('base');
   assert.ok(owner);
   assert.equal(commands.setKitchenConstruction('plinthHeight', 13), true);
@@ -187,7 +189,7 @@ test('a filler matches the cabinet it touches when a different cabinet is select
 test('standalone installation parts take applicable business defaults', () => {
   for (const preset of ['end-panel', 'filler'] as const) {
     const scene = kitchenScene();
-    const commands = createSceneCommands(() => scene);
+    const commands = createSceneCommands(() => scene, { catalog: installedPort() });
     const added = commands.addKitchenUnit(preset);
     assert.ok(added);
     if (preset === 'filler') {

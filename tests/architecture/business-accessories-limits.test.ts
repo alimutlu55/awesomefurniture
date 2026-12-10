@@ -6,6 +6,9 @@ import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
 import { pieceHardwareLimits } from '../../src/domain/hardware/piece-hardware';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /**
  * Verifies two limit edge cases under an installed business catalog:
@@ -60,7 +63,7 @@ installCatalog({ business: 'limits-biz', profile });
 
 test('pieceHardwareLimits includes by-a-wall hinge for end leaves and keeps distinct same-name own hinges separate', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const wardrobe = createSceneCommands(() => scene).addCabinet();
+  const wardrobe = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet();
   assert.ok(wardrobe);
   wardrobe.state.doors = 'hinged';
 

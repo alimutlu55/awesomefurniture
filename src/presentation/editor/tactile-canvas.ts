@@ -11,7 +11,7 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 type TactilePorts = MountEditorBindingsPorts & { readonly catalog: CatalogPort };
 
 export function bindTactileCanvas(ports: TactilePorts) {
-    const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint });
+    const edits = createTactileEdits({ model: ports.model, checkpoint: ports.history.checkpoint, catalog: ports.catalog });
     bindAccordionGestures({ ...ports, edits });
     bindMeasurementEditing(ports, edits);
     bindPartFraming(ports);

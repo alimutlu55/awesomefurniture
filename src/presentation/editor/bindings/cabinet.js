@@ -11,11 +11,11 @@ import { snapToleranceCm } from '../../../domain/geometry/alignment';
  * Event bindings only: each binder reads controls and calls commands or presenters it is given. */
 /** @param {import('./cabinet.ports').BindCabinetDimensionsPorts} ports */
 export function bindCabinetDimensions(ports) {
-    const { dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime } = ports;
+    const { dom, rendering, inspector, selectionState, model, sceneCommands, history, lifetime, catalog } = ports;
     const { $ } = dom;
     // Sliders and the canvas labels share one reversible, boundary-clamped resize.
     // The slider's transaction records history, so previews do not checkpoint again.
-    const edits = createTactileEdits({ model, checkpoint() {} });
+    const edits = createTactileEdits({ model, checkpoint() {}, catalog });
     /** A few pixels of the slider's track in centimetres: a size that close to lining up catches, as its guide shows. */
     const sliderCatch = (range, min, max) => {
         const width = range.getBoundingClientRect?.().width || 0, coarse = !!range.ownerDocument?.defaultView?.matchMedia?.('(pointer: coarse)').matches;

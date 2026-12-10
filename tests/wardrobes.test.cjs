@@ -8,10 +8,11 @@ function fixture(){
  const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.js');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
  const initial={w:200,h:230,d:60,n:1,wt:[100,100,100,100,100,100],dividers:[],secs:[[{k:'drawer',h:22}],[],[],[],[],[]],profile:{reach:185}};
  const model=createEditorModel(platform, {wardrobes:[{id:1,name:'Wardrobe 1',x:0,y:0,z:0,angle:0,state:initial}],activeWardrobe:1,nextWardrobeId:2});
- const commands=createSceneCommands(()=>model.scene,{initialDesign:()=>structuredClone(initial)});
+ const commands=createSceneCommands(()=>model.scene,{ catalog: platformPort, initialDesign:()=>structuredClone(initial)});
  const context=vm.createContext({...createCabinetGeometry(()=>model.scene.wardrobes),addCabinet:commands.addCabinet,activeCabinet:()=>model.activeCabinet(),sceneSnapshot:()=>model.snapshot(),restoreScene:raw=>model.restore(raw)});
  Object.defineProperties(context,{S:{get:()=>model.activeCabinet().state},wardrobes:{get:()=>model.scene.wardrobes},activeWardrobe:{get:()=>model.scene.activeWardrobe},nextWardrobeId:{get:()=>model.scene.nextWardrobeId}});
  return script=>vm.runInContext(script,context);

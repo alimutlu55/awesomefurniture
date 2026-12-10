@@ -11,6 +11,7 @@ import { setInsideLength } from '../../src/domain/studio/studio-edit';
 import { bindSizeSlider } from '../../src/presentation/editor/size-control';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const cabinet = (id: number, x: number, z: number) => ({ id, name: 'Cabinet', x, y: 0, z, angle: 0,
@@ -27,7 +28,7 @@ function fixture(studio: Studio, wardrobes: ReturnType<typeof cabinet>[] = []) {
   model.snapshot(); // Establish the stable identities a saved editor scene already has.
   const checkpoints: string[] = [], messages: string[] = [];
   const history = createSceneHistory(() => model.snapshot(), s => model.restore(s));
-  const commands = createSceneCommands(() => model.scene, { report: m => messages.push(m), checkpoint: (s = model.snapshot()) => {
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, report: m => messages.push(m), checkpoint: (s = model.snapshot()) => {
     checkpoints.push(s); history.checkpoint(s);
   } });
   const length = () => wallFace(model.scene.studio!, model.scene.studio!.walls.find(w => w.id === 'w1')!)!.length;

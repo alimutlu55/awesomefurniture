@@ -8,6 +8,9 @@ import { furnitureModule } from '../../src/domain/furniture/furniture';
 import { presetChoice, type PiecePresetId } from '../../src/domain/furniture/piece-presets';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+const installedPort = () => catalogPort(activeCatalog());
 
 /** B53 with joinery installed: chests start 100 cm wide and are held to 120, TV units start 55 cm high; the other storage
  * pieces and wardrobes are as before (own file: it installs a catalog for the whole process). */
@@ -17,7 +20,7 @@ installCatalog({ business: 'joinery', profile, assets: '/businesses/joinery/' })
 const size = (design: EditorDesign) => [design.w, design.h, design.d];
 const room = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene);
+  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
   return { commands, add: (id: PiecePresetId) => commands.addCabinet(false, 'regular', undefined, presetChoice(id))! };
 };
 

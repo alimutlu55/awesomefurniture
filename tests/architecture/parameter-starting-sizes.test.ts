@@ -20,6 +20,9 @@ import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 
 /** B51: starting sizes stamped on a new piece, presets' own sizes and the wall unit's height read at creation. */
 
@@ -120,7 +123,7 @@ const contents = (design: EditorDesign) => (design.secs[0] ?? []).map(item => `$
 const startAt = (design: EditorDesign, size: Partial<Record<'w' | 'h' | 'd', number>>) => furnitureModule(design).startAt(design, size);
 const kitchenScene = () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  return { scene, commands: createSceneCommands(() => scene) };
+  return { scene, commands: createSceneCommands(() => scene, { catalog: platformPort }) };
 };
 
 test('starting sizes · a wardrobe starts at any size inside its range, and keeps an axis already at it', () => {

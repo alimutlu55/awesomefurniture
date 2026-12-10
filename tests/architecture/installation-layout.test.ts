@@ -14,6 +14,7 @@ import { createEditorModel } from '../../src/application/projects/editor-model';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x: number, z = 0, angle = 0, preset = 'base') => ({ id, name: 'Unit ' + id, x, y: 0, z, angle,
@@ -91,7 +92,7 @@ test('coincident explicit separator stock merges to 18 mm without moving the adj
   near(right.x, 61.8); near(next.x, 121.8); assert.equal(scene.activeWardrobe, 2);
   const model = createEditorModel(platform, scene), snapshot = model.snapshot();
   model.scene.wardrobes[1]!.x += .1; model.restore(snapshot); assert.equal(model.snapshot(), snapshot);
-  const selected = createSceneCommands(() => scene).addKitchenUnit('end-panel', { beside: true });
+  const selected = createSceneCommands(() => scene, { catalog: platformPort }).addKitchenUnit('end-panel', { beside: true });
   assert.equal(selected?.id, 2); assert.equal(scene.wardrobes.length, 4, 'adding to an existing separator reuses it');
 });
 
@@ -102,7 +103,7 @@ test('strip reflow blocked by a wall is atomic and reports a useful construction
   const before = structuredClone(scene);
   assert.equal(reconcileInstallation(scene), false); assert.deepEqual(scene, before);
   let checkpoints = 0, message = '';
-  const commands = createSceneCommands(() => scene, { checkpoint: () => { checkpoints++; }, report: m => { message = m; } });
+  const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { checkpoints++; }, report: m => { message = m; } });
   assert.equal(commands.setKitchenConstruction('cornerStrip', 5), false);
   assert.equal(checkpoints, 0); assert.deepEqual(scene, before); assert.match(message, /room|fit|reserve/i);
 });
@@ -110,7 +111,7 @@ test('strip reflow blocked by a wall is atomic and reports a useful construction
 test('changing strip width never moves a run and rejects growth without clearance', () => {
   const scene = sceneOf(reposition(corner()).boxes); assert.equal(reconcileInstallation(scene), true);
   const positions = scene.wardrobes.map(p => [p.x, p.y, p.z, p.angle]); let checkpoints = 0;
-  const command = createSceneCommands(() => scene, { checkpoint: () => { checkpoints++; } });
+  const command = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { checkpoints++; } });
   assert.equal(command.setKitchenConstruction('cornerStrip', 5), false);
   assert.equal(checkpoints, 0);
   assert.equal(command.setKitchenConstruction('cornerStrip', 3.5), true);

@@ -86,7 +86,7 @@ export function buildFromSpec(
   const problems: SpecProblem[] = [];
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   let said: string[] = [];
-  const commands = createSceneCommands(() => scene, { report: m => said.push(m) });
+  const commands = createSceneCommands(() => scene, { report: m => said.push(m), catalog: offer.port });
   const wallId = (n: number) => 'w' + n;
 
   // The room, its openings and ceilings: each checked as it is added, so a problem says where it came from.

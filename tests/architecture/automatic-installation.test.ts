@@ -17,6 +17,7 @@ import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 const unit = (id: number, x = 0, z = 0, angle = 0, preset = 'cargo') => ({ id, name: 'Cabinet', x, y: 0, z, angle,
@@ -64,7 +65,7 @@ test('left and right panels default to 0; configured external ends produce 18 mm
 test('strip and panel defaults, custom values and construction settings survive save/reopen and undo checkpointing', () => {
   const boxes = layout('cargo'), scene: EditorScene = { wardrobes: boxes, activeWardrobe: 2, nextWardrobeId: 3 };
   boxes[1]!.z = 49.8; // Start with the required strip/front clearance already present.
-  let undo = 0; const commands = createSceneCommands(() => scene, { checkpoint: () => { undo++; } });
+  let undo = 0; const commands = createSceneCommands(() => scene, { catalog: platformPort, checkpoint: () => { undo++; } });
   assert.equal(commands.setKitchenConstruction('cornerStrip', 2.5), true);
   assert.equal(commands.setKitchenConstruction('rightPanelThickness', 2.2), true);
   assert.equal(undo, 2);
@@ -83,7 +84,7 @@ test('an added End/Separator pane inherits a shaped wardrobe side and all select
   a.state.w = 180; a.state.h = 240; a.state.d = 64; a.state.frontThickness = 2.2; a.state.fin = 'Walnut';
   a.state.shape = { template: 'custom', top: [{ x: 0, y: 160 }, { x: 180, y: 240 }], back: [150, 225] };
   const scene: EditorScene = { wardrobes: [a], activeWardrobe: 1, nextWardrobeId: 2 };
-  const pane = createSceneCommands(() => scene).addKitchenUnit('end-panel', { beside: true })!;
+  const pane = createSceneCommands(() => scene, { catalog: platformPort }).addKitchenUnit('end-panel', { beside: true })!;
   assert.ok(pane);
   assert.deepEqual([pane.state.w, pane.state.h, pane.state.d, pane.state.frontThickness, pane.state.fin], [1.8, 240, 64, 2.2, 'Walnut']);
   assert.deepEqual(pane.state.materials, a.state.materials);

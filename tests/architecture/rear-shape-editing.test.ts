@@ -14,13 +14,14 @@ import { serializeProject, deserializeProject } from '../../src/infrastructure/s
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 function fixture(angle = 0) {
   const model = createEditorModel(platform), cabinet = model.activeCabinet();
   cabinet.angle = angle; cabinet.x = 20; cabinet.z = 10;
   const checkpoints: string[] = [], reports: string[] = [], planes: ShapeSide[] = [];
-  const commands = createSceneCommands(() => model.scene, { checkpoint: () => checkpoints.push(model.snapshot()), report: s => reports.push(s) });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => checkpoints.push(model.snapshot()), report: s => reports.push(s) });
   let pointer = { x: 0, y: 230 };
   const inspector = createShapeInspector({ model, sceneCommands: commands, dom: {} as never,
     picking: { frontPoint: (_e, side = 'front') => { planes.push(side); return pointer; } },

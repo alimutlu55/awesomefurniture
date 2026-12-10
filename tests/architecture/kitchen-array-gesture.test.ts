@@ -9,6 +9,7 @@ import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 /** A kitchen unit selected in a model, seen square on at 2 px per centimetre, with the gesture wired to fakes. */
@@ -17,7 +18,7 @@ function fixture(preset = 'oven-under') {
     { id: 1, name: 'Hob and oven 1', x: 0, y: 0, z: 0, angle: 0, state: { ...createKitchenDesign('base', preset), sel: 0, item: -1, divider: -1, space: null, open: false } }] };
   const model = createEditorModel(platform, scene), checkpoints: string[] = [], toasts: string[] = [], ticks: number[] = [];
   let rebuilt = 0, finished = 0, added = 0;
-  const sceneCommands = createSceneCommands(() => model.scene);
+  const sceneCommands = createSceneCommands(() => model.scene, { catalog: platformPort });
   const timers = new Map<number, () => void>();
   let nextTimer = 1;
   const gesture = createKitchenArrayGesture({
@@ -83,7 +84,7 @@ test('a pull with no copies records nothing; wardrobes never start a pull', () =
   f.gesture.begin(500, 400, -1);
   f.gesture.end();
   assert.equal(f.checkpoints.length, 0);
-  const w = createEditorModel(platform), g = createKitchenArrayGesture({ dom: {} as never, model: w, sceneCommands: createSceneCommands(() => w.scene),
+  const w = createEditorModel(platform), g = createKitchenArrayGesture({ dom: {} as never, model: w, sceneCommands: createSceneCommands(() => w.scene, { catalog: platformPort }),
     history: { checkpoint: () => {} }, lifetime: { timeout: () => 0, cancelTimeout: () => {} }, picking: { screenPoint: () => ({ x: 0, y: 0 }) },
     renderState: { Gr: new THREE.Object3D(), labs: [] }, callbacks: { rebuild() {}, finished() {}, added() {}, toast() {}, tick() {} } });
   assert.equal(g.begin(0, 0, 1), false);

@@ -8,6 +8,7 @@ const { createStudio } = require('../src/domain/studio/studio-templates.ts');
 const { addCeiling } = require('../src/domain/studio/studio-ceiling.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 test('Reset everything restores the starting scene and Undo restores the complete previous design', () => {
@@ -20,7 +21,7 @@ test('Reset everything restores the starting scene and Undo restores the complet
     model.scene.activeWardrobe = 2; model.scene.nextWardrobeId = 3;
     const before = model.snapshot();
     const history = createSceneHistory(model.snapshot, model.restore);
-    const commands = createSceneCommands(() => model.scene, { checkpoint: () => history.checkpoint() });
+    const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => history.checkpoint() });
     commands.resetScene();
     assert.deepEqual(model.scene, startingScene());
     assert.equal(history.undoCount, 1);
@@ -33,6 +34,6 @@ test('Reset everything restores the starting scene and Undo restores the complet
 
 test('Reset everything also restores the starting wall from an empty room', () => {
     const model = createEditorModel(platform, { studio: createStudio('bedroom'), wardrobes: [], activeWardrobe: 0, nextWardrobeId: 8 });
-    createSceneCommands(() => model.scene).resetScene();
+    createSceneCommands(() => model.scene, { catalog: platformPort }).resetScene();
     assert.deepEqual(model.scene, startingScene());
 });

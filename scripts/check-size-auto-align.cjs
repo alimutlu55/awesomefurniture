@@ -24,7 +24,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5173';
         const s = surfaceProfile(model.scene.studio, ref);
         model.scene.studio = withSurfaceProfile(model.scene.studio, ref, s.points.map((p, i) => ({ ...p, y: i === 2 ? 238.7 : i === 3 ? 250 : p.y })));
         const checkpoints = [], redo = [];
-        const sceneCommands = createSceneCommands(() => model.scene, { checkpoint: () => checkpoints.push(model.snapshot()) });
+        const sceneCommands = createSceneCommands(() => model.scene, { catalog: platform, checkpoint: () => checkpoints.push(model.snapshot()) });
         const editor = createSurfaceShapeEditor({ document, model, sceneCommands,
           history: { checkpoint: s => checkpoints.push(s) }, listen: (el, type, fn, options) => el.addEventListener(type, fn, options),
           callbacks: { refresh: () => editor.render(), redraw() {}, rebuild() {}, report(m) { throw Error(m); }, viewChanged() {},

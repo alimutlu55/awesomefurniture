@@ -6,6 +6,7 @@ import { resolveMaterials } from '../../src/domain/materials/configured-material
 import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 function twoPieces() {
@@ -14,7 +15,7 @@ function twoPieces() {
   model.scene.wardrobes.push(second);
   let checkpoints = 0, discarded = 0;
   const messages: string[] = [];
-  const commands = createSceneCommands(() => model.scene, { checkpoint: () => { checkpoints++; }, discardCheckpoint: () => { discarded++; }, report: m => messages.push(m) });
+  const commands = createSceneCommands(() => model.scene, { catalog: platformPort, checkpoint: () => { checkpoints++; }, discardCheckpoint: () => { discarded++; }, report: m => messages.push(m) });
   return { model, commands, counts: () => ({ checkpoints, discarded }), messages };
 }
 

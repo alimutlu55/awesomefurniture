@@ -10,6 +10,7 @@ const {createCabinetGeometry}=require('../src/domain/geometry/cabinet-geometry.j
 const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts');
+const platformPort = catalogPort(platformCatalog());
 const platform = catalogPort(platformCatalog());
 
 function fixture(width=375,context) {
@@ -33,7 +34,7 @@ function fixture(width=375,context) {
  const camera=createCameraController({dom,model,geometry,cameraState,inspector:{layoutPop(){}},resources:{},renderState:{},interactionState:{},
   cabinetGeometry:createCabinetGeometry(()=>wardrobes),viewport:{resize(){}},clock:{now:()=>0}});
  const release=camera.camRelease;camera.camRelease=()=>{releases++;release();};
- const inspector=createInspectorPresenter({dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{}});
+ const inspector=createInspectorPresenter({ catalog: platformPort, dom,model,geometry,cameraState,camera,studioPanel:{},elements:{},commands:{}});
  camera.resize();camera.frameMobileInspector();
  return {state,camera,cameraState,inspector,model,get releases(){return releases;},close(){inspector.hidePop();height=900;camera.resize();camera.cameraTick(2000,1/60);}};
 }

@@ -27,7 +27,7 @@ const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:4173';
      scene.wardrobes[0].x = -100;
      scene.studio.ceilings = [{ id: 'k1', wall: 'w1', run: 'across', depth: 160,
       profile: [{ t: 0, y: 100 }, { t: 160, y: 260 }] }];
-     createSceneCommands(() => scene).followCeilings();
+     createSceneCommands(() => scene, { catalog: platform }).followCeilings();
     }
     window.sizeEditor = mountEditor({ root: document.querySelector('#editor'), initialScene: scene });
     const root = document.querySelector('#editor').shadowRoot;
