@@ -595,8 +595,8 @@ B63. A business adds storage pieces of its own to `piece-presets` (`PIECE_PRESET
   `depthCm`, each optional, whole cm). It keeps its base's holds, fittings, doors and look. `basedOn` is a fixed list of
   the platform's presets read from `PIECE_PRESETS`, not a collection reference: a piece-preset field cannot point at its
   own collection, and an own preset is never a base. `build` gives `{ ...base, id, name, description, category, basedOn,
-  size, ownSize }`, `ownSize` holding the axes the business set. A layout (fittings by bay, fronts) on an own preset is
-  B74; own presets in Sketch are B75.
+  size, ownSize }`, `ownSize` holding the axes the business set, and the layout, front style and handle below when
+  given. Own presets in Sketch are B75.
 - **Lookups.** `piecePreset(id)` reads the registry, else the installed catalog's known items (`installed-items.ts`),
   retired ones included, so a saved design of an own preset keeps opening after the business retires it (D3).
   `createPresetDesign(id)` returns `undefined` for an id nothing knows: Reset then resets the piece as a plain design and
@@ -615,6 +615,23 @@ B63. A business adds storage pieces of its own to `piece-presets` (`PIECE_PRESET
   the stamp's `storagePieceSize`). A starter link passes any preset id to the offer
   (`?starter=piece&preset=b:joinery:oak-chest`), which decides.
 - **Saved designs.** `piecePreset` stays the saved field, now a string; a platform design saves what it saved before.
+- **A layout (B74).** An own preset may carry what a new one opens with: `layout`, the boards, fills and fronts in the
+  design spec's `layout` form (a `SketchNode`; joinery's Oak chest: `{ "fill": "drawers", "count": 4, "front": "open" }`),
+  and `frontStyle` (`front-styles`) and `handle` (`handles`), all optional; platform presets have none. `layout` is a
+  `sketch` field: `checkField` holds its shape to `sketchNodeShapeProblems` (`sketch/sketch-shape.ts`), the spec's own
+  rule (`sketch-shape.test.ts` holds it to `sketchNodeSchema`), and the profile codec takes it as `z.unknown()`. The
+  item's `check` builds the layout on the piece the preset makes (its base's design at the own starting size, through
+  `sketchToDesign`) and refuses each `sketchProblems` entry and each shelf or drawer fill its base does not take at
+  `layout.<step>` (`layout.a.b`; the frame at `layout`) (`furniture/preset-layout.ts`). The catalog check
+  `ownStoragePresetsOpenWithOffered` holds an offered own preset to what the business offers: its layout's fittings, its
+  front style and its handle, at `collections.piece-presets.own[<i>].<field>`. A layout is applied once, when a piece is
+  created (`createEditorState`, after the stamp, at the stamped size, with the offer's fittings; then `withFrontStyle` and
+  `withHandle`), so Add furniture, starter links and reset all open with it; reset lays it out at the size the piece
+  keeps, and is refused with the reason where it does not fit there. A saved piece keeps its own sections (D3), whatever
+  the business later does with the preset; a changed layout under the same id is refused by `checkRetirement` (B71),
+  which compares it as data. Not checked at profile time: the business's starting size on an axis the preset leaves to
+  its base kind and the business's board thicknesses (the check builds at the base's size and the platform's boards); a
+  new piece that the layout does not fit throws rather than opening empty.
 
 ## Own kitchen unit types
 

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { z } from 'zod';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { checkRetirement } from '../../src/domain/catalog/retirement';
 import type { PiecePreset } from '../../src/domain/furniture/piece-presets';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
@@ -110,4 +111,18 @@ test('own preset layouts · drawers the business does not offer are refused at t
     p => { p.collections['fittings'] = { allow } as never; }));
   const own = found.filter(p => p.path.startsWith(OWN));
   assert.deepEqual(own, [{ path: `${OWN}.layout.a`, message: 'Drawer is not offered here' }], JSON.stringify(found));
+});
+
+test('own preset layouts · B71: a changed layout under the same id is refused; the same layout, keys reordered, is not', () => {
+  const resolve = (json: string) => {
+    const resolved = resolveCatalog(deserializeBusinessProfile(json), { business: 'joinery', assets: '/businesses/joinery/' });
+    assert.ok(resolved.ok, JSON.stringify(resolved.ok || resolved.problems));
+    return resolved.catalog;
+  };
+  const split = { axis: 'h', at: 40, a: { fill: 'drawers', count: 2, front: 'open' }, b: { fill: 'shelves', count: 1, front: 'pair', glass: 'glass' } };
+  const v1 = resolve(joinery({ layout: split }));
+  const changed = resolve(joinery({ layout: { ...split, b: { ...split.b, glass: 'mirror' } } }));
+  assert.deepEqual(checkRetirement(v1, changed).map(p => [p.path, p.id]), [['collections.piece-presets.own', OAK]]);
+  const reordered = { b: { glass: 'glass', front: 'pair', count: 1, fill: 'shelves' }, a: { front: 'open', count: 2, fill: 'drawers' }, at: 40, axis: 'h' };
+  assert.deepEqual(checkRetirement(v1, resolve(joinery({ layout: reordered }))), []);
 });
