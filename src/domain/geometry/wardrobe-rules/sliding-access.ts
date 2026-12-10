@@ -14,7 +14,8 @@
  * Centimetres, x from the piece's left face. Pure: a design in, data out.
  */
 import { createWardrobeGeometry } from '../wardrobe-geometry.js';
-import { INNER_FRONT_REVEAL, interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
+import { interiorFloorOf, wardrobePanelThickness } from '../../wardrobe/carcass';
+import { innerFrontFit } from '../../wardrobe/front-values';
 import { fitting, hasTrait } from '../../wardrobe/fittings';
 import { fittingDepthOf } from '../../wardrobe/door-layout';
 import type { EditorDesign } from '../../wardrobe/editor-design';
@@ -95,7 +96,7 @@ export function slidingAccess(design: EditorDesign): SlidingAccess | null {
   const geometry = createWardrobeGeometry(() => editing(design)), widths = geometry.widths(), setup = slidingSetup(design);
   // A track let in flush (floor 0) has nothing a front could catch on; one standing on the base does.
   const trackTop = setup.system.floor > 0 ? interiorFloorOf(design) + setup.system.floor : -Infinity;
-  const bays: BayAccess[] = [], pullouts: PulloutAccess[] = [];
+  const bays: BayAccess[] = [], pullouts: PulloutAccess[] = [], fit = innerFrontFit(design);
   let bayL = stock;
   widths.forEach((sw, i) => {
     const reach = sw - blockedBy(gaps, bayL, bayL + sw).blocked;
@@ -104,9 +105,9 @@ export function slidingAccess(design: EditorDesign): SlidingAccess | null {
       const it = design.secs[i]![j]!;
       if (!hasTrait(it.k, 'pullout')) return;
       // The front as it comes out (a drawer's own front stops a little inside its space), and the clearance either side.
-      const fx0 = bayL + pos.off + .2, fx1 = bayL + pos.off + pos.w - .2;
+      const fx0 = bayL + pos.off + fit.side, fx1 = bayL + pos.off + pos.w - fit.side;
       const b = blockedBy(gaps, Math.max(inner.x0, fx0 - SLIDE_CLEARANCE), Math.min(inner.x1, fx1 + SLIDE_CLEARANCE));
-      const bottom = pos.y0 + (fitting(it.k)?.innerFront ? INNER_FRONT_REVEAL / 2 : 0), overTrack = Math.max(0, trackTop + TRACK_CLEARANCE - bottom);
+      const bottom = pos.y0 + (fitting(it.k)?.innerFront ? fit.reveal / 2 : 0), overTrack = Math.max(0, trackTop + TRACK_CLEARANCE - bottom);
       pullouts.push({ bay: i, item: j, kind: it.k, name: fitting(it.k)?.name ?? it.k, x0: fx0, x1: fx1, y0: pos.y0, y1: pos.y1,
         blocked: b.blocked, left: b.left, right: b.right, overTrack, opens: b.blocked < .05 && overTrack < .05 });
     });

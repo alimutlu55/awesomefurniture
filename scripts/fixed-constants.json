@@ -277,18 +277,6 @@
     }
   },
   "src/domain/wardrobe/carcass.ts": {
-    "INNER_FRONT_GAP": {
-      "reason": {
-        "planned": "B49"
-      },
-      "note": "The inner-front gap becomes a front parameter."
-    },
-    "INNER_FRONT_REVEAL": {
-      "reason": {
-        "planned": "B49"
-      },
-      "note": "The inner-front reveal becomes a front parameter."
-    },
     "MIN_HANGING_DEPTH": {
       "reason": {
         "planned": "B14"

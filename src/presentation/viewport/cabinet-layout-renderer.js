@@ -9,7 +9,8 @@ import { renderCabinetFrame, renderUpright, panelBuilder } from './frame-geometr
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
-import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, plinthOf, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
 import { fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
@@ -236,8 +237,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 }
             });
             panels.forEach((p, j) => {
-                const front = wardrobeItemThickness(getRenderDesign(), getRenderDesign().secs[i][j]);
-                const sd = besideInnerFrontDepth(d, frontInside(getRenderDesign()), backFaceOf(getRenderDesign()), front);
+                const now = getRenderDesign(), sd = besideInnerFrontDepth(d, frontInside(now), backFaceOf(now), innerFrontFit(now), innerFrontThickness(now, now.secs[i][j]));
                 for (const s of p.side) box(s.x1 - s.x0, s.y1 - s.y0, sd.depth, x + (s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, sd.centre, mp);
             });
             geometry.sectionDividers(i).forEach(q => {

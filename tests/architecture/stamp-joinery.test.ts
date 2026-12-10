@@ -13,6 +13,7 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { alone } from './rule-fixtures';
+import { drawersBehindDoors, innerFrontThicknesses } from './inner-front-probe';
 
 const business = 'joinery';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
@@ -70,4 +71,12 @@ test('preset and starter pieces stamp, while a copy retains the source’s stock
   model.activeCabinet().state.construction = { joints: 'confirmat', back: 'grooved', panelThicknessMm: 22 };
   const copy = createSceneCommands(() => model.scene).addCabinet(true);
   assert.equal(copy?.state.construction?.panelThicknessMm, 22);
+});
+
+test('B49: a joinery wardrobe\'s inner drawer fronts are its 18 mm front material in the drawings, Make and 3D (3D drew 19)', () => {
+  const state = drawersBehindDoors(createEditorModel().activeCabinet().state);
+  assert.deepEqual(state.construction?.stockBacked, ['carcass', 'front']);
+  assert.equal(state.construction?.panelThicknessMm, 19);
+  const { drawings, make, view } = innerFrontThicknesses(state);
+  assert.deepEqual({ drawings, make, view }, { drawings: [1.8, 1.8, 1.8], make: [1.8, 1.8, 1.8], view: [1.8, 1.8, 1.8] });
 });

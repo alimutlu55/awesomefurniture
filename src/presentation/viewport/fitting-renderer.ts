@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import type { EditorState } from '../../application/projects/editor-scene';
 import { drawerBoxWallThickness } from '../../domain/make/board-values';
-import { backFaceOf, besideInnerFrontDepth, innerFront, interiorFloorOf, RAIL_DROP, RAIL_RADIUS, wardrobeItemThickness, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { backFaceOf, besideInnerFrontDepth, innerFront, interiorFloorOf, RAIL_DROP, RAIL_RADIUS, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { drawerHingeSpacers } from '../../domain/wardrobe/hinge-spacers';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import { drawerMechanism, drawerTravel } from '../../domain/wardrobe/drawer-mechanism';
@@ -29,7 +29,7 @@ import type { createViewportResources } from './viewport-resources.js';
 import type { BoxBuilder } from './frame-geometry';
 import { createKitchenFittingRenderer } from './kitchen-fitting-renderer';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
-import { frontRevealOf } from '../../domain/wardrobe/front-values';
+import { frontRevealOf, innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
@@ -87,14 +87,14 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             kitchen.kitchenFitting(it, cx, y, sw, { bottom: interiorFloorOf(getRenderDesign()), top: ceiling }, { left: -getRenderDesign().w / 2 + stock, right: getRenderDesign().w / 2 - stock });
             return;
         }
-        const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = wardrobeItemThickness(design, it);
+        const k = it.k, hh = it.h, shelf = wardrobeShelfThickness(design, it), frontStock = innerFrontThickness(design, it), fit = innerFrontFit(design);
         const override = it.decor ? (() => { try { return getDecor(it.decor); } catch { return null; } })() : it.f ? getDecor(defaultMaterials(it.f).carcassDecorId) : null;
         const P = override ? createDecorMaterial(resources, override) : mp, D = override ? createDecorMaterial(resources, override) : md;
         if (override) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(P, D);
         // A drawer's own front, and the boards over and under it stopping behind that front (carcass.ts).
         // A drawer's front covers its share of its stack (shared-board-spans.ts): fronts stand at one even reveal.
-        const inside = frontInside(getRenderDesign()), front = fitting(k)?.innerFront ? innerFront(d, frontSpan.y0, frontSpan.y1 - frontSpan.y0, inside, frontStock) : null;
-        const slab: BoxBuilder = cut ? cut.slab : box, board = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), frontStock) : fittingDepthOf(design);
+        const inside = frontInside(getRenderDesign()), front = fitting(k)?.innerFront ? innerFront(d, frontSpan.y0, frontSpan.y1 - frontSpan.y0, fit, inside, frontStock) : null;
+        const slab: BoxBuilder = cut ? cut.slab : box, board = front ? besideInnerFrontDepth(d, inside, backFaceOf(design), fit, frontStock) : fittingDepthOf(design);
         // Working core: the full fitting unless the top cuts into it.
         const coreX = cut ? cx - sw / 2 + (cut.core.x0 + cut.core.x1) / 2 : cx, coreW = cut ? cut.core.x1 - cut.core.x0 : sw, coreH = cut ? cut.core.h : hh;
         const clears = (x0: number, x1: number, top: number) => !cut || top <= cut.clearAt(x0, x1) + .01;
@@ -138,7 +138,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const mechanism = drawerMechanism({ x0: coreX - coreW / 2 + inL, x1: coreX + coreW / 2 - inR, floor, ceiling: y + coreH - (capped ? shelf : 0),
                 frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(design) - d / 2, thickness: drawerBoxWallThickness(design, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
-            const frontW = sw - sp.left - sp.right - .4, frontCx = cx + (sp.left - sp.right) / 2;
+            const frontW = sw - sp.left - sp.right - 2 * fit.side, frontCx = cx + (sp.left - sp.right) / 2;
             slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
             // Behind closed doors a drawer has a finger grip: a handle would reach through the door (D4).
             const handle = resolveHandle(resolveMaterials(design)), pull = innerFrontBehindDoor(getRenderDesign(), it) ? null : handleMesh(handle, frontW, mh, false);

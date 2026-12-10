@@ -5,7 +5,7 @@ import {
 } from '../make/board-values';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
 import type { EditorDivider } from './editor-design';
-import { HINGE_ENTRY } from '../hardware/hinges-hardware';
+import type { InnerFrontFit } from './front-values';
 import { NAIL_ENTRY } from '../hardware/connectors-hardware';
 import { RAIL_ENTRY, SHELF_PIN_ENTRY } from '../hardware/rails-supports-hardware';
 import { plinthOf } from './plinth-values';
@@ -76,19 +76,20 @@ export function boardDepth(d: number, setback: number, rearFace: number) {
 /** Shelves, fitting boards and the space a fitting may use. `inside` is depth the closed doors take from inside the
  * carcass (inset doors: door-layout.ts frontInside). */
 export const fittingDepth = (d: number, inside: number, rearFace: number, setback: number) => boardDepth(d, setback + inside, rearFace);
-/** The reveal between two stacked drawer fronts: the hinge registry's front reveal (3 mm), as between doors and kitchen
- * fronts. Centimetres. */
-export const INNER_FRONT_REVEAL = (HINGE_ENTRY.rules.clearanceMm.reveal ?? 3) / 10;
-/** A drawer's own front inside the carcass (behind any doors): PANEL thick, its face INNER_FRONT_GAP behind the front
- * edge, and half INNER_FRONT_REVEAL short of its space top and bottom, so stacked drawers show one reveal between them and
- * the stack half of one to the boards over and under it. The board over or under a drawer stops 1 mm behind that front,
- * which closes over its edge: the deeper shelf line would run into it. */
-export const INNER_FRONT_GAP = .3;
-export function innerFront(d: number, y0: number, h: number, inside = 0, thickness = DEFAULT_BOARD_MM / 10) {
-  const z1 = d - INNER_FRONT_GAP - inside, z0 = z1 - thickness, edge = INNER_FRONT_REVEAL / 2;
+/** How far the board over or under a drawer stops behind that drawer's own front, which closes over its edge: the
+ * deeper shelf line would run into it. Centimetres. */
+const BEHIND_INNER_FRONT = .1;
+/** A drawer's own front inside the carcass (behind any doors): `thickness` thick (front-values.ts innerFrontThickness),
+ * its face the fit's gap behind the front edge, and half the fit's reveal short of its space top and bottom, so stacked
+ * drawers show one reveal between them and the stack half of one to the boards over and under it (front-values.ts
+ * innerFrontFit). */
+export function innerFront(d: number, y0: number, h: number, fit: InnerFrontFit, inside = 0, thickness = DEFAULT_BOARD_MM / 10) {
+  const z1 = d - fit.gap - inside, z0 = z1 - thickness, edge = fit.reveal / 2;
   return { y0: y0 + edge, y1: y0 + h - edge, z0, z1, centre: (z0 + z1) / 2 - d / 2 };
 }
-export const besideInnerFrontDepth = (d: number, inside: number, rearFace: number, thickness = DEFAULT_BOARD_MM / 10) => boardDepth(d, INNER_FRONT_GAP + thickness + .1 + inside, rearFace);
+/** The boards over and under a drawer, and a drawer stack's own side: they stop BEHIND_INNER_FRONT behind its front. */
+export const besideInnerFrontDepth = (d: number, inside: number, rearFace: number, fit: InnerFrontFit, thickness = DEFAULT_BOARD_MM / 10) =>
+  boardDepth(d, fit.gap + thickness + BEHIND_INNER_FRONT + inside, rearFace);
 /** Partitions between bays and the base board. `inside`: depth partitions stop further back, where sliding doors run past
  * them (door-layout.ts partitionInside); the base runs on to the front under the tracks. */
 export const partitionDepthOf = (design: PanelStockDesign & { d: number; readonly doors?: string | undefined; readonly fronts?: { readonly style?: string | undefined } | undefined }, inside = 0) =>
