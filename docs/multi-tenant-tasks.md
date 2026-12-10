@@ -267,10 +267,11 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B12 | Backs, setbacks and the groove lip | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-09) |
 | B13 | Fronts: thickness and hinge choice | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B14 | Interior: rail drop, fitting sizes, kitchen shelves | 2 | B07 | M | — |
+| B14 | Interior: rail drop, hanging depth, cargo frames, kitchen shelves | 2 | B07 | M | Handoff ready |
+| B50 | Fitting size limits from the fitting entries | 2 | B14 | M | — |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
-| B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49 | M | — |
+| B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49, B50 | M | — |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Finishes, front styles, glass and material families | 3 | B18 | M | — |
@@ -1211,20 +1212,72 @@ takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry a
   view. It was so before B49, and B49 fixed only the thickness. Out of scope; whoever next touches front materials
   (B20 material families) gives an inner front a non-glass material.
 
-### B14 Interior: rail drop, fitting sizes, kitchen shelves
+### B14 Interior: rail drop, hanging depth, cargo frames, kitchen shelves
 
 **Size** M · **Depends on** B07
 
-**Do.** `railDrop`, `minHangingDepth`, the rail radius (`RAIL_RADIUS`), the cargo pull-out's tiers and tall height
-(`CARGO_TIERS`, `TALL_CARGO_HEIGHT`, `cargo-pullout.ts`), and each fitting kind's size limits, registered from the
-fitting entries so a new fitting brings its parameters with it. Kitchen shelves (`KITCHEN_SHELF` in
-`drawings/cabinet-boards.ts`: 16 mm, inset 2 cm at the back, 4 cm at the front, 0.5 cm at the sides): their thickness
-becomes the shelf zone's stock (D4) and the insets parameters. The wardrobe `shelfThickness` exists since B01.
+**Split** (decided by the orchestrator, 2026-12-10). Each fitting kind's size limits moved to **B50**: they need
+parameters generated from the fitting entries (an extension of the parameter framework) and about 30 files of their
+own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
+
+**Do.**
+- **Parameters.** `railDrop` and `minHangingDepth` become parameters, in whole mm on `Construction`, read through a
+  leaf `wardrobe/interior-values.ts`.
+- **Kitchen shelves.** Their thickness is already the `shelfThickness` parameter (B08, D4). The "16 mm" is
+  `LEGACY_KITCHEN_SHELF_MM`, for a kitchen with no materials, not `KITCHEN_SHELF`. Their insets
+  (`KITCHEN_SHELF` in `drawings/cabinet-boards.ts`: 2 cm at the back, 4 cm at the front, 0.5 cm at each side, copied
+  as literals in `viewport/furniture-parts.ts`) become `kitchenShelfBackGap` (now measured from the back's face),
+  `kitchenShelfFrontInset` and `kitchenShelfSideGap`, read by one shelf span for the drawings and 3D.
+- **The rail's radius** comes from the rail entry's own model.
+- **The cargo frame's tier range, tall height, tier pitch and bracket heights** move onto `CARGO_MECHANISM_ENTRY`
+  (D5, D7: they describe the mechanism, so a business's own frame brings its own); the retyped `100`s go.
+- **Bugs fixed:**
+  - Add item decides a rail's facing by a literal outer depth of 55 cm, so with a deeper back or setback it hangs a
+    side-facing rail that the manufacturing check fails;
+  - a back thicker than 20 mm runs into a kitchen shelf;
+  - the cargo picker shows a basket count that is not built.
+- **Out of scope:**
+  - the 3D view draws pantry shelves that are never cut (the pantry is a known gap);
+  - the planner's own rail drop and front-facing rule stay for B17.
 
 **Acceptance criteria.**
-- [ ] Ratchet zero for these constants outside the planner; no `planned:B14` entry is left.
-- [ ] `fittings.test.ts` checks every fitting's size parameters reach Add item, resize and the clearances.
-- [ ] A business's narrower drawer heights are offered in Add item and resize, and kept by the clearances.
+- [ ] Ratchet zero for `RAIL_DROP`, `MIN_HANGING_DEPTH`, `RAIL_RADIUS`, `CARGO_TIERS`, `TALL_CARGO_HEIGHT` and
+      `KITCHEN_SHELF` outside the planner; no `planned:B14` entry is left.
+- [ ] The three bugs, by test, with the handoff's numbers; the public defaults unchanged apart from the rail's 3D
+      radius (1.2 to 1.25 cm).
+- [ ] Both ends of each parameter's range build (`verifyPiece`).
+
+**Verify.** `hardware.test.ts`, `rule-hanging-depth.test.ts`, `technical-drawings.test.ts`, `buildability.test.ts`,
+`golden.test.ts`, `parameters.test.ts`, `tests/item-resize.test.cjs`.
+
+### B50 Fitting size limits from the fitting entries
+
+**Size** M · **Depends on** B14
+
+**Do.** Each fitting kind's height limits (`min`, `max` in `wardrobe/fittings.ts`: 28 kinds, 12 wardrobe and 16
+kitchen) become parameters generated from the fitting entries, so a new fitting brings its parameters with it.
+- **Generated parameters.** Generate two per kind (`<kind>MinHeight`, `<kind>MaxHeight`; platform = the entry's
+  `[min, max]`, fallback the same, a `range` keeping min ≤ max). Save them as one record on `Construction` (for example
+  `fittingHeightsMm: { [kind]: { min, max } }`), not 56 flat fields.
+  - The keys stay literal types: a `<const K>` helper with `` `${key}MinHeight` `` keys type-checks into `ParameterKey`.
+  - The business profile and stamping already iterate `PARAMETERS`.
+  - The project codec's construction object is hand-listed and needs a generated sub-schema.
+  - `parameters.test.ts` lists keys verbatim and must generate them.
+- **Readers.** A leaf `fitting-size-values.ts` imports no registry (`parameters.ts` → `board-parameters` →
+  `panel-thickness` → `wardrobe-geometry.js` → `sizes.js` already; `board-values.ts` imports `fittings.ts`).
+  - The rules gain `effectiveMax(k)`, and `effectiveMin` reads the leaf.
+  - The five raw `MODS[k].mx` readers take the design or rules: `item-resize.js:188`,
+    `mount-editor-bindings.js:174`, `inspector-presenter.js:380`, `item-commands.ts:253,342` and
+    `kitchen-fit-commands.ts:46,60`.
+  - So do the pure `kitchen/kitchen-fit.ts` functions.
+- **Scope.** Widths and depths stay as entry data (2–3 more per kind) unless a business case needs them; the planner's
+  `plannerLimits` is B17's. A renamed fitting key keeps `formerKeys` on its generated parameters (D10).
+
+**Acceptance criteria.**
+- [ ] `fittings.test.ts` checks every fitting's size parameters reach Add item, resize and the move and fit checks
+      (`movement.js`, `fit.js`); `clearances.js` reads no size limit today.
+- [ ] A business's narrower drawer heights are offered in Add item and resize, and kept by the move and fit checks.
+- [ ] Public app unchanged: golden, buildability, saved-file hash.
 
 **Verify.** `fittings.test.ts`, `technical-drawings.test.ts`, `tests/item-resize.test.cjs`, `tests/resize-target.test.cjs`.
 
@@ -1264,7 +1317,7 @@ level. (The derived material thicknesses of `decor-catalog.ts` are stocks of mat
 
 ### B17 Auto design reads the piece construction
 
-**Size** M · **Depends on** B09, B11–B15 · **Run** `npm run check`
+**Size** M · **Depends on** B09, B11–B15, B49, B50 · **Run** `npm run check`
 
 **Do.** The planner (`src/domain/planner/`: 15 uses of `PANEL` today, listed by `constantUses`; `wardrobe-planner.js`
 imports `PANEL` and `PLINTH` on line 4 and derives `BASE` on line 14) takes the piece construction instead. Lift travel,
@@ -1282,7 +1335,11 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
 - [ ] On a raised plinth (15 cm and 25 cm) no fitting rises above the clear interior of its section: assert the
       geometry itself (tallest fitting top against the section's ceiling), not only the live check, which did not
       catch the B11 overflow.
-- [ ] Ratchet zero for `PANEL`, `PLINTH`, `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`; no `planned:B17` entry is left.
+- [ ] The planner reads the piece's rail drop, hanging depth and fitting size limits (B14, B50).
+      Until then, `wardrobe-planner.js` keeps its own `RAIL_DROP = 6`, its front-facing rule (`:102`) and the long-hang
+      minimum the editor reads through `WardrobePlanner.longMin` (`sizes.js:19`), so a piece with another
+      `railDrop` is planned on 6 cm. The two planners also disagree on the long-hang minimum (168 vs 175 cm).
+- [ ] Ratchet zero for `PANEL`, `PLINTH`, `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`, and the planner's `RAIL_DROP`; no `planned:B17` entry is left.
       `PANEL` and `PLINTH` leave `wardrobe/catalog.js`.
 
 **Verify.** `npm run check`.

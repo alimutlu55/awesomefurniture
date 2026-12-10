@@ -220,5 +220,7 @@ the owner in one line.
   a whole-mm setting's step. A kitchen's 2 mm reveal survives a save; Make and the 3D view read a kitchen's 3 mm; inner
   fronts have one thickness everywhere (never glass thickness). Known gap: an inner front under glass doors still takes
   the glass material for its finish (recorded in the plan for B20).
-- **Next, in the Overview order:** B14, B15 and B16 (any order), then B17.
+- **B14 split** (2026-12-10): B14 is the rail drop, hanging depth, cargo frames and kitchen shelves (handoff written);
+  **B50** is each fitting kind's size limits as generated parameters, after B14. B17 now depends on B50 too.
+- **Next, in the Overview order:** B14, B50, B15 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
