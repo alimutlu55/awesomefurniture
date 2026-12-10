@@ -231,8 +231,11 @@ rule as B24's regular shape for wardrobes.)
 
 ### 6. The spec and the agent API read the offer
 
-- `buildFromSpec` options gain `offer?: Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' |
-  'fittingLimit'>`. Absent: everything is offered (the platform, `experience.ts`, `build-starter-design.ts`).
+- `buildFromSpec` options gain a required `offer: Pick<FurnitureOffer, 'offersKind' | 'offersShape' | 'offersFitting' |
+  'fittingLimit'>`. Every caller passes the offer it holds: `checkSpec`, the spec worker, `build-starter-design.ts`
+  (from `app/editor.ts`), and `experience.ts`, the in-page path of `spec-worker-client.ts` and `home-figures.ts`
+  through their factories' parameters (corrected by the orchestrator, 2026-12-10: an optional offer that means
+  "everything" when left out is a silent fallback to the platform's configuration).
 - With an offer, a problem at the path, as the builder reports others:
   - wardrobes not offered: `wardrobes[i]`, "Wardrobes are not offered here.";
   - a `shape` not offered: `wardrobes[i].shape`;
