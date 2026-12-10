@@ -6,6 +6,7 @@ import { businessParameters, checkCollectionShape, checkParameterChoice } from '
 import { defineCollection } from '../../src/domain/catalog/collection-registry';
 import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { collection, COLLECTIONS } from '../../src/domain/catalog/collections';
 import { defineParameter } from '../../src/domain/construction/parameter-registry';
 import { parameter } from '../../src/domain/construction/parameters';
@@ -94,8 +95,10 @@ for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
     }
     for (const entry of COLLECTIONS) {
       const choice = profile.collections?.[entry.key] ?? {};
-      // The registry contains different item types. Each resolver gets only its own entry.
-      const result = resolveCollection<unknown>(entry, choice, { business: fixture, assets: `/businesses/${fixture}/` });
+      // The registry contains different item types. Each resolver gets only its own entry. An own item's choice of
+      // another collection (an own storage preset's category, B63) is looked up among the platform's items.
+      const result = resolveCollection<unknown>(entry, choice, { business: fixture, assets: `/businesses/${fixture}/`,
+        lookup: (key, id) => platformKnownItems().has(key, id) });
       if (!result.ok) assert.fail(`${entry.key}: ${JSON.stringify(result.problems)}`);
     }
     assert.equal(serializeBusinessProfile(profile), json);

@@ -9,6 +9,8 @@ registers something the plan expects a fixture to exercise, add its values to th
   per-kind material defaults, retirement, its own names for the Add furniture categories and rooms in French
   (`furniture-categories.labels`, `rooms.labels`, B24), and client-off / staff-on feature switches
   (`make`, `assembly`, `drawings`, `ai-images`).
+  It also has an own storage preset, the Oak chest (`piece-presets.own`, B63: a chest of drawers filed under Chests that
+  starts 100 cm wide, `b:joinery:oak-chest`; the Add sheet shows it after the four platform pieces).
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
   offers only kitchens (an empty session opens an empty room and Add furniture shows Kitchen cabinets alone;
   wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries (the Cabinets panel shows Base

@@ -309,6 +309,17 @@
         }
       }
     },
+    "piece-presets": {
+      "own": [
+        {
+          "id": "oak-chest",
+          "name": "Oak chest",
+          "basedOn": "chest",
+          "category": "chests",
+          "widthCm": 100
+        }
+      ]
+    },
     "furniture-categories": {
       "labels": {
         "wardrobe": "Armoires",
