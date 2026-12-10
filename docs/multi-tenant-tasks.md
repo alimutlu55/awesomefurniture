@@ -285,7 +285,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
-| B76 | The editor's fields show the business's limit | 1 | B69 | M | — |
+| B76 | The editor's fields show the business's limit | 1 | B69 | M | Handoff ready |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | — |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
@@ -1114,6 +1114,11 @@ corner strip, front and worktop thickness) and the wardrobe's carcass and shelf 
 
 **Verify.** The field tests, `npm run typecheck:editor`, the Playwright script that covers the kitchen construction
 panel.
+
+**Handoff:** [docs/handoffs/B76-limit-fields.md](handoffs/B76-limit-fields.md) (written by the orchestrator at
+`30f06d7a`). Decided by the orchestrator, 2026-12-10: one pure `fieldChoices(limit, saved)` in
+`domain/construction/field-choices.ts`; a range field does not widen to a saved value outside it (the number field shows
+it, the slider sits at its end); the wardrobe field asks `limits.refusal` before `apply`, which removes `limitSaid`.
 
 ### B77 Choosing a material keeps the business's thickness limit
 
