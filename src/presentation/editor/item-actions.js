@@ -1,9 +1,9 @@
-import { furnitureModule } from '../../domain/furniture/furniture';
+import { offersItemType } from './item-type-choices';
 import * as THREE from "three";
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { capWord } from './editor-format.js';
-/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
-export function createItemActions({ dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, callbacks }) {
+/** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources' | 'offer'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
+export function createItemActions({ dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks }) {
     const { $, document } = dom;
     function closeItemMenus() {
         if (selectionState.itemTypeMenu) {
@@ -42,9 +42,9 @@ export function createItemActions({ dom, selectionState, model, commands, intera
         el.style.transform = 'translate(' + Math.round(Math.max(6, Math.min(vr.width - w - 6, x))) + 'px,' + Math.round(Math.max(6, Math.min(vr.height - h - 6, y))) + 'px)';
     }
     function placeItemTypeMenu() {
-        // Only the kinds this furniture takes (kitchen fittings in a kitchen cabinet, wardrobe fittings in a wardrobe).
-        const state = model.activeCabinet().state, module = furnitureModule(state);
-        selectionState.itemTypeMenu.querySelectorAll('[data-itm]').forEach(o => { o.hidden = !module.allows(o.dataset.itm, state); });
+        // Only the kinds this furniture takes and the business offers, and the fitting's own (item-type-choices.ts).
+        const state = model.activeCabinet().state;
+        selectionState.itemTypeMenu.querySelectorAll('[data-itm]').forEach(o => { o.hidden = !offersItemType(state, o.dataset.itm, offer.offersFitting); });
         const b = selectionState.itemBar.getBoundingClientRect(), vr = $('#view').getBoundingClientRect(), h = selectionState.itemTypeMenu.offsetHeight, below = b.bottom - vr.top + 6;
         placeFloating(selectionState.itemTypeMenu, b.right - vr.left - selectionState.itemTypeMenu.offsetWidth, below + h > vr.height - 6 ? b.top - vr.top - h - 6 : below);
     }

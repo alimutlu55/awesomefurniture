@@ -10,14 +10,15 @@ import { measureNumber, unitSuffix } from './editor-format.js';
 
 type Rules = Pick<ReturnType<typeof createWardrobeGeometry>, 'effectiveMin' | 'itemFeasible' | 'sectionSpaceMeasurements' | 'spaceSpan'>;
 
-/** Add item cards for a space in a kitchen unit: the fittings its unit allows, ranked by the fittings registry
+/** Add item cards for a space in a kitchen unit: the fittings its unit allows and the business offers, ranked by the fittings registry
  * (`kitchen.score`), with the reason it gives and a hint when one does not fit. A unit's sink or hob is
  * suggested once: a second one goes last. Same shape as the wardrobe suggestions (add-suggestions.js). */
-export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'unit' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign, rules: Rules) {
+export function kitchenSuggestions(design: Pick<EditorState, 'sel' | 'n' | 'd' | 'secs' | 'unit' | 'product' | 'w' | 'h' | 'wt' | 'shape'> & PanelStockDesign, rules: Rules,
+  offersFitting: (kind: string) => boolean = () => true) {
   const sp = rules.sectionSpaceMeasurements(design.sel), w = sp.w, H = sp.h, unit = kitchenUnit(design.unit);
   const inside = kitchenInside(design.h, unit.key as KitchenUnitKey);
   const has = (k: FittingKind) => design.secs.slice(0, design.n).some(items => items.some(it => it.k === k));
-  const list = furnitureModule(design).fittingKinds(design).map((k, o) => {
+  const list = furnitureModule(design).fittingKinds(design).filter(offersFitting).map((k, o) => {
     const def = fitting(k)!, mn = rules.effectiveMin(k);
     // A dishwasher or corner pull-out in a base unit is its whole front; an oven or cargo is made in set widths.
     const whole = wholeFrontProblem(k, unit.key as KitchenUnitKey, H, inside);

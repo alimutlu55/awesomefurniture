@@ -32,7 +32,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             }, get divWord() {
                 return divWord;
             } } });
-    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar } = createItemActions({ dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, callbacks: { get inside() {
+    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar } = createItemActions({ dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
                 return inside;
             }, get divWord() {
                 return divWord;

@@ -36,7 +36,7 @@ export function createAddMenuPresenter({ $, model, selectionState, geometry, add
     allowAutoDesign = piece => furnitureModule(piece).autoDesign, allowSketch = true, allowStudio = true }) {
     /** Add furniture's place: the room filter kept while the editor is open, the category picked each time it opens. */
     const catalog = { room: /** @type {import('./furniture-catalog').CatalogState['room']} */ ('all'), category: null };
-    const addMenu = createAddSuggestions(() => model.activeCabinet().state, geometry);
+    const addMenu = createAddSuggestions(() => model.activeCabinet().state, geometry, offer.offersFitting);
     function renderAddChoices() {
         selectionState.addKey = model.activeCabinet().state.sel;
         const { list, intent } = addMenu.addSuggestions(), ranked = list.slice().sort((a, c) => (Number(c.fit) - Number(a.fit)) || c.s - a.s || a.o - c.o), feat = ranked.slice(0, 6);

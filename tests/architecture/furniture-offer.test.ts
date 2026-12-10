@@ -25,7 +25,8 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { knownItems } from '../../src/domain/catalog/known-items';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { plannerTakes } from '../../src/domain/planner/planner-fittings';
-import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET } from '../../src/domain/kitchen/kitchen-design';
+import { KITCHEN_PRESETS, STARTING_KITCHEN_PRESET, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 
 /** What Add furniture, the starter links and the first piece of a session offer (B24, furniture-offer.ts). */
@@ -345,4 +346,15 @@ test('plannerTakes: the storage preset\'s fittings and the offered ones; free sp
   assert.ok(!plannerTakes({ fittings: ['shelf'] }, 'pants') && plannerTakes({ fittings: ['shelf'] }, 'shelf'));
   assert.ok(plannerTakes({ fittings: ['shelf'] }, 'void'));
   assert.ok(!plannerTakes({ piecePreset: 'chest', fittings: ['shelf', 'short'] }, 'short'), 'both rules hold');
+});
+
+test('Add item in a kitchen unit keeps to the offered fittings; the Divider stays', () => {
+  const offer = offerOf({ collections: { fittings: { retired: ['pan', 'cutlery'] } } });
+  const state = { ...createEditorState(), ...createKitchenDesign('base'), sel: 0, item: -1, space: null } as never;
+  const geometry = createWardrobeGeometry(() => state);
+  const all = createAddSuggestions(() => state, geometry).addSuggestions().list.map(card => card.k);
+  const offered = createAddSuggestions(() => state, geometry, offer.offersFitting).addSuggestions().list.map(card => card.k);
+  assert.ok(all.includes('pan') && all.includes('cutlery'));
+  assert.deepEqual(offered, all.filter(k => k !== 'pan' && k !== 'cutlery'));
+  assert.ok(offered.includes('divider'));
 });

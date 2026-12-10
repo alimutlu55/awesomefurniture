@@ -34,6 +34,7 @@ import { selectedPiece } from '../../domain/pieces/pieces';
 import { defaultCatalogPort } from '../../domain/catalog/catalog-port';
 import { PLATFORM_STUDIO } from '../../domain/catalog/platform-catalog';
 import { defaultFeaturesPort } from '../../domain/features/feature-on';
+import { offersItemType } from './item-type-choices';
 /** @param {import('./mount-editor-bindings.ports').MountEditorBindingsPorts} ports */
 export function mountEditorBindings({ dom, picking, camera, rendering, interactions, inspector, planner, shell, cameraState, interactionState, renderState, selectionState, plannerState, shellState, geometry, resources, model, commands, sceneCommands, history, lifetime, elements, room, kitchenArray, make, sketch, openDrawings, features = defaultFeaturesPort(), catalog = defaultCatalogPort(), offer, studio = PLATFORM_STUDIO }) {
     const { $, document } = dom;
@@ -318,8 +319,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
             return leafContext(selectionState, model) ?? (state.divider >= 0 ? 'divider' : state.item >= 0 ? 'item' : installationKind(state) ? 'installation' : isFixture(state) ? 'fixture' : furnitureKind(state));
         },
         getRoomPiece: () => allowStudio && selectionState.viewMode === 'studio' && !make?.active ? selectedPiece(model.scene.studio, selectionState.room) : undefined,
-        replacements: () => { const state = model.activeCabinet().state, module = furnitureModule(state);
-            return Object.entries(MODS).filter(([key]) => key !== 'void' && module.allows(key, state)).map(([key,value]) => ['t-' + key,value.n]); },
+        replacements: () => Object.entries(MODS).filter(([key]) => key !== 'void' && offersItemType(model.activeCabinet().state, key, offer?.offersFitting)).map(([key,value]) => ['t-' + key,value.n]),
         controls: key => {
             const divider = model.activeCabinet().state.divider >= 0;
             if (key === 'stores') {

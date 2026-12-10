@@ -11,18 +11,20 @@ import { measureNumber, unitSuffix } from './editor-format.js';
  * hint shown on each card, and a one-line description of the space. This is presentation copy; the
  * sizing rules it asks come from the wardrobe rules (domain/geometry/wardrobe-rules).
  * @param {import('../../domain/geometry/wardrobe-rules/context.js').GeometryContext['getDesign']} getDesign
- * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules */
-export function createAddSuggestions(getDesign, rules) {
+ * @param {Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'edgeGap' | 'effectiveMin' | 'itemFeasible' | 'fitShortfall' | 'sectionSpaceMeasurements' | 'spaceSpan'>} rules
+ * @param {(kind: string) => boolean} [offersFitting] Whether the business offers a fitting (`FurnitureOffer.offersFitting`); every one by default. */
+export function createAddSuggestions(getDesign, rules, offersFitting = () => true) {
     const { edgeGap, effectiveMin, itemFeasible, fitShortfall, sectionSpaceMeasurements, spaceSpan } = rules;
     function addSuggestions() {
         // A kitchen unit offers kitchen fittings, ranked by the registry.
         const design = getDesign();
-        if (isKitchen(design)) return kitchenSuggestions(design, rules);
+        if (isKitchen(design)) return kitchenSuggestions(design, rules, offersFitting);
         // A rail hangs the piece's rail drop under the top of its space (interior-values.ts): it must be within reach.
         const railDrop = railDropOf(design);
         const preset = piecePreset(design.piecePreset), module = furnitureModule(design);
         const sp = sectionSpaceMeasurements(getDesign().sel), w = sp.w, H = sp.h, b = sp.y0, t = sp.y1, reach = getDesign().profile.reach, dMax = getDesign().profile.accessible ? 105 : Math.max(100, Math.min(135, Math.round(reach * .7))), onFloor = b - interiorFloorOf(design) <= 1, high = b >= reach - 1, above = Math.max(0, t - Math.max(b, reach)), eng = !!getDesign().profile.engaged, need = { short: 'short', long: 'long', pants: 'pants', folded: 'folded', drawer: 'folded', shoe: 'shoes', sdrawer: 'small' }, list = [];
-        [...ADD_ORDER.filter(k => module.allows(k, design)), 'divider'].forEach((k, o) => {
+        // The Divider is a board, not a fitting: it stays.
+        [...ADD_ORDER.filter(k => module.allows(k, design) && offersFitting(k)), 'divider'].forEach((k, o) => {
             let fit = true, s = 0, why = '', hint = '', warn = false;
             if (k === 'divider') {
                 fit = (w - wardrobePanelThickness(design)) / 2 >= 25;
@@ -115,7 +117,8 @@ export function createAddSuggestions(getDesign, rules) {
                             : b >= 100 ? '<b>Upper shelf zone.</b> Good for folded clothes and light storage.'
                                 : '<b>Compact space.</b> Good for drawers, shelves and folded clothes.';
         // Possessions that stand on a shelf (handbags...): suggested where a shelf can hold them, ranked with the shelves.
-        SHELF_POSSESSIONS.filter(p => !preset || p.key in preset.holds).forEach((p, n) => {
+        // Each stands on a shelf, so only where shelves are offered.
+        SHELF_POSSESSIONS.filter(p => (!preset || p.key in preset.holds) && offersFitting('shelf')).forEach((p, n) => {
             const fits = shelfFits(p.holder, w, H), minWidth = p.holder.pitch + p.holder.margin;
             list.push({ k: p.key, possession: p.key, o: ADD_ORDER.length + 1 + n, fit: fits, s: p.menu.score + (H >= 60 ? 6 : 0) - (high ? 15 : 0), why: p.menu.why, hint: fits ? '' : unitsOnShelf(p.holder, w) < 1 ? 'Needs ' + measureNumber(minWidth) + unitSuffix() + ' width' : 'Needs ' + measureNumber(p.holder.height) + unitSuffix() + ' height', warn: false });
         });

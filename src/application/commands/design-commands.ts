@@ -64,11 +64,21 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         layouts.autofill(i, bayHeight(i));
         sizing.fitToShape();
     };
-    /** A fitting goes only in the furniture it belongs to: no rail in a kitchen cabinet, no sink in a wardrobe. */
-    const refused = (k: ItemKind) => {
+    /** Whether the business offers a fitting (B23). Free space is never refused: it is not a choice. */
+    const offered = (k: ItemKind) => k === 'void' || !options.fittings || (options.fittings as readonly string[]).includes(k);
+    /** A fitting goes only in the furniture it belongs to (no rail in a kitchen cabinet, no sink in a wardrobe), and only
+     * when the business offers it; a fitting keeps its own kind (`current`), offered or not, so a saved design edits. */
+    const refused = (k: ItemKind, current?: string) => {
         const module = furnitureModule(getDesign());
-        if (module.allows(k, getDesign())) return false;
-        effects.report(MODS[k].n + ' does not go in a ' + (getDesign().unit ? getDesign().unit + ' ' : '') + module.noun);
+        if (!module.allows(k, getDesign())) {
+            effects.report(MODS[k].n + ' does not go in a ' + (getDesign().unit ? getDesign().unit + ' ' : '') + module.noun);
+            return true;
+        }
+        return notOffered(k, current);
+    };
+    const notOffered = (k: ItemKind, current?: string) => {
+        if (k === current || offered(k)) return false;
+        effects.report(MODS[k].n + ' is not offered here');
         return true;
     };
     /** A kitchen unit's whole front (a dishwasher in a base unit) goes only into an empty unit. */
@@ -88,7 +98,9 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
         sizing.refitAfterSize();
         for (let i = 0; i < getDesign().n; i++) kitchenFit.closeGaps(i, grownBy);
     };
-    const editItem: typeof items.editItem = (i, j, edit) => edit.kind && refused(edit.kind) ? false : items.editItem(i, j, edit);
+    const editItem: typeof items.editItem = (i, j, edit) => edit.kind && refused(edit.kind, getDesign().secs[i]?.[j]?.k) ? false : items.editItem(i, j, edit);
+    /** A possession's shelf is a shelf. */
+    const addPossessionShelf: typeof items.addPossessionShelf = key => { if (!notOffered('shelf')) items.addPossessionShelf(key); };
     /** Only furniture that Auto design plans can have a bay filled for it. */
     const planned = () => {
         if (furnitureModule(getDesign()).autoDesign) return true;
@@ -98,6 +110,6 @@ export function createDesignCommands(getDesign: () => EditorState, supplied: Com
     // Section changes validate detached geometry before committing; a shape refit
     // afterward could compact or remove the very fittings the command preserves.
     const changeSections: typeof layouts.changeSections = delta => layouts.changeSections(delta);
-    return { run, ...dividers, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem,
+    return { run, ...dividers, ...dividerAlign, setDividerClearance, ...sizing, ...items, addMod, editItem, addPossessionShelf,
         ...layouts, applyProposal, autofill, changeSections, ...appearance, ...fronts, ...sliding, ...baySplit, refitAfterSize, limitWidth: kitchenFit.limitWidth };
 }
