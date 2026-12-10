@@ -1546,19 +1546,25 @@ range follows the unit), and the worktop with the sink fix is one PR's worth on 
 
 ### B54 Kitchen end panel thickness and vent grille
 
-**Size** M · **Depends on** B52
+**Size** M · **Depends on** B52 · **Handoff** [B54-end-panels-vent-grille.md](handoffs/B54-end-panels-vent-grille.md)
 
-**Do.** The rest of the kitchen construction B03 left without the `business` level (split from B52, 2026-12-10):
-- The end panels (`leftPanelThickness`, `rightPanelThickness`: 0 means no panel). Split *whether* a panel is there from
-  *how thick* it is (`endPanelSides` and `endPanelThickness` half do this already, `end-panels.ts:20-34`), then give the
-  thickness the `business` level. A panel's width with no thickness of its own is today the carcass board
-  (`wardrobePanelThickness`, in `sidePanelThickness`, `panelAtSide`, `sidePanel` and `endPanelDesign`'s default; the
-  End/Separator pane preset takes it in `kitchen-commands.ts:104`). `kitchen-runs.ts:55-60` (`sidePanel`) repeats
-  `panelAtSide`: one function. Trace `application/commands/kitchen-construction.ts:55-160`, which keeps a unit's panel
-  and its neighbour's in step, before deciding where the value is stored.
-- The vent grille (`ventilationWidth`, `ventilationHeight`): its range follows the unit's width and plinth, so a business
-  value is a preferred size fitted to each unit with a grille; it never adds a grille by itself. The vent hardware entry
-  (`VENT_GRILLE_ENTRY.sizesMm`, `kitchen-hardware.ts:306-316`) should bound it.
+**Do.** The rest of the kitchen construction B03 left without the `business` level (split from B52, 2026-12-10).
+Design decided by the orchestrator (2026-12-10); the handoff has the detail:
+- **End panels.** Whether a panel is there stays as today (an explicit side width above 0, a legacy `endPanelSides`
+  side, an End/Separator pane unit); how thick a panel *with no thickness of its own* is becomes a business value,
+  `endPanelDefaultThickness` (whole mm 1–100, `business`/`piece`, no field). A kitchen carcass saves it as
+  `Construction.endPanelThicknessMm`; on an End/Separator pane unit it is the pane's width `w` (a pane's thickness is its
+  width). One reader, `endPanelWidthOf`, in a new leaf `kitchen/panel-values.ts`, replaces the carcass-board fallback in
+  `sidePanelThickness`, `panelAtSide` and `endPanelDesign`; those move to the leaf, and `kitchen-runs.ts`'s `sidePanel`
+  (a second copy of `panelAtSide`) goes. A pane added beside a unit takes the unit's value; a standalone pane is stamped.
+  A typed side width still wins; `kitchen-construction.ts`'s partner syncing is unchanged.
+- **Vent grille.** `ventGrilleWidth` (450–600 mm, the range of `VENT_GRILLE_ENTRY.sizesMm`) and `ventGrilleHeight`
+  (10–300 mm), `business`/`piece`, no field, saved on every kitchen carcass. They never add a grille: when a person
+  switches a grille on (one size typed on a unit with none), the other size takes the unit's saved value fitted to the
+  unit (`grilleSwitchedOn` in `kitchen/ventilation.ts`). A unit that saves none (the public app) behaves as today.
+- **Out of scope:** an end panel's thickness as a board stock (D4): a panel takes its unit's carcass material at any
+  width up to 10 cm, as the Size field allows today, and a business value does not check the material comes in that
+  thickness (a known gap for a later task); a grille on a unit without a fridge (the command accepts it today).
 
 **Acceptance criteria.**
 - [ ] Under a test profile: an end panel added to a unit takes the business thickness; a grille switched on takes the

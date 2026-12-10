@@ -300,5 +300,9 @@ the owner in one line.
   height it rises first or drops last, each leg through `resolveMove`). A plinth or worktop-thickness change carries a
   sink on the unit; a height resize does not (Known limits). Joinery: 30 mm overhang, worktop 61 deep, top 96.
   Parameters: 116.
+- **B54 handoff written** (2026-12-10): `endPanelDefaultThickness` (a pane's width on an End/Separator pane unit,
+  `Construction.endPanelThicknessMm` on a carcass) read through a new leaf `kitchen/panel-values.ts` that also takes
+  `sidePanelThickness` / `panelAtSide` (and replaces `kitchen-runs.ts`'s copy); `ventGrilleWidth` / `ventGrilleHeight`
+  fill the other size when a grille is switched on. An end panel as a board stock (D4) is recorded as a known gap.
 - **Next, in the Overview order:** B54, then B53 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
