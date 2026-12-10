@@ -20,7 +20,7 @@ import { createModulePort } from './module-port';
 import { createScenePicking } from './scene-picking.js';
 import { createThreeViewport } from '../viewport/three-viewport';
 import { applyViewportSession } from '../viewport/project-view';
-import { projectToScene, sceneDesignKey } from '../../application/projects/editor-mapper';
+import { projectToScene } from '../../application/projects/editor-mapper';
 import { createViewportResources } from '../viewport/viewport-resources.js';
 import { capturePreview } from '../viewport/capture-preview';
 import { captureDesignReferences } from '../viewport/capture-design-references';
@@ -33,7 +33,7 @@ import type { AccountPlatform } from '../account/account.ports';
 import { DesignImageUserError } from '../ai/design-image-errors';
 import { createEditorLifetime } from '../viewport/editor-lifetime.js';
 import { createEditorModel } from '../../application/projects/editor-model.js';
-import { createSceneHistory } from '../../application/history/scene-history.js';
+import { createReportingHistory } from './reporting-history';
 import { createDesignCommands } from '../../application/commands/design-commands.js';
 import { createEngineService } from '../../application/engine/engine-service';
 import { assemblyGate } from '../../domain/engine/assembly-gate';
@@ -94,22 +94,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
     try {
         const resources = createViewportResources($('#c'));
         lifetime.cleanup(() => resources.dispose());
-        const sceneHistory = createSceneHistory(model.snapshot, model.restore);
-        let reportedEdit = false;
-        // Commands checkpoint before a mutation and gestures checkpoint on release. Compare after
-        // the synchronous edit so a no-op, rejected edit or selection change cannot count.
-        const history = Object.create(sceneHistory) as typeof sceneHistory;
-        history.checkpoint = (before = model.snapshot()) => {
-            sceneHistory.checkpoint(before);
-            if (!onDesignEdit || reportedEdit) return;
-            queueMicrotask(() => {
-                if (reportedEdit || !sceneHistory.undoCount) return;
-                model.snapshot();
-                if (sceneDesignKey(JSON.parse(before) as EditorScene) === sceneDesignKey(model.scene)) return;
-                reportedEdit = true;
-                onDesignEdit(model.scene.wardrobes.length);
-            });
-        };
+        const { sceneHistory, history, reportedEdit } = createReportingHistory(model, onDesignEdit);
         const geometry = createWardrobeGeometry(() => model.activeCabinet().state, () => settings.budget);
         const cabinetGeometry = createCabinetGeometry(() => model.scene.wardrobes, () => studioObstacles(model.scene.studio));
         const plannerService = createPlannerService();
@@ -325,7 +310,7 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
         // A guest's first visit with real work: offered an account once, at a pause, before a cleared browser can lose it.
         const busyClasses = ['props-open', 'adding', 'make-on', 'assembly-studio-on'];
         if (keepWork && account) watchKeepWorkOffer({ dom, lifetime, offer: keepWork, track, keepSafe: () => account.open({ reason: 'keep-work', view: 'sign-up' }),
-            working: () => reportedEdit && model.scene.wardrobes.length > 0, pieces: () => model.scene.wardrobes.length,
+            working: () => reportedEdit() && model.scene.wardrobes.length > 0, pieces: () => model.scene.wardrobes.length,
             busy: () => busyClasses.some(name => elements.app.classList.contains(name)) || !!elements.app.querySelector('.pop.show, .cr-overlay:not([hidden]), .rc-card, dialog[open]') });
         shapeInspector.bind((target, type, handler) => lifetime.listen(target, type, handler));
         studioPanel?.bind((target, type, handler) => lifetime.listen(target, type, handler));
