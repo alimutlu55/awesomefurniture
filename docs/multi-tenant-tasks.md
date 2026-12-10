@@ -286,7 +286,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | Done (in `feature/business-studios`, 2026-12-10) |
-| B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | Handoff ready |
+| B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | In progress (worker `session_01AfDXVnheSxGeEt58WuogBE`) |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
