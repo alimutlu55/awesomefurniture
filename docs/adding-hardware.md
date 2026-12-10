@@ -41,8 +41,9 @@ hardware keys outside `src/domain/hardware/`.
    - **Rules (`rules`)**: `clearanceMm` (side, frontSetback, rearGap, bottomGap, topDrop,
      standoff, reveal), `boardThicknessMm` (`min`, `max`, `standard`), and optional
      `minCarcassDepthMm`, `quantityByHeightMm`, `edgeInsetMm`, `maxSpacingMm`, `maxSpanMm`,
-     `maxLeafMm`, `systemLineMm`, `pitchMm`, and `exclusions` (such as `material: 'glass',
-     forbidsHoles: true`).
+     `maxLeafMm`, `systemLineMm`, `pitchMm`, `frontFacingMm` (what a rail facing front needs: `minWidth`,
+     `minDepth`), `cargo` (a cargo frame's tiers, tall height, tier pitch and bracket heights, `CargoFrameRules`), and
+     `exclusions` (such as `material: 'glass', forbidsHoles: true`). The types are in `hardware-rules.ts`.
    - **Drilling (`drilling`)**: hole patterns referenced to `system32`, `front-edge`,
      `rear-edge`, `joint-line`, `centre`, or `rebate`, with `face`, `kind`, `dMm`, and `depthMm`.
    - **Fixings (`fixings`)**: which fasteners go into which `target` board (must be in

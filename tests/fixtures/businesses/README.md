@@ -5,7 +5,7 @@ registers something the plan expects a fixture to exercise, add its values to th
 
 - `joinery.json` exercises studio branding (name, logo, accent, support email), units and language, different workshop ranges and defaults, a material
   glob mixed with exact IDs, own plywood oak materials in four stock thicknesses (18 mm, 19 mm, 22 mm fronts and 8 mm backing) with
-  `asset:` textures, 22 mm kitchen fronts and 18 mm wardrobe fronts stamped from the front material's stock (B13), a 2 mm reveal round kitchen fronts (`frontReveal`, B49; wardrobes keep the platform's 2 mm), own hinges (`blum-110`, 40 mm cup, 16–22 mm doors; `thick-23`, a thick-door hinge for 23–28 mm doors, offered without a default) and an own handle (`oak-bar`) with pictures,
+  `asset:` textures, 22 mm kitchen fronts and 18 mm wardrobe fronts stamped from the front material's stock (B13), a 2 mm reveal round kitchen fronts (`frontReveal`, B49; wardrobes keep the platform's 2 mm), a 500 mm hanging depth for slim hangers (`minHangingDepth` 500–560 mm, B14: a 53 cm hinged wardrobe keeps side-facing rails), own hinges (`blum-110`, 40 mm cup, 16–22 mm doors; `thick-23`, a thick-door hinge for 23–28 mm doors, offered without a default) and an own handle (`oak-bar`) with pictures,
   per-kind material defaults, retirement, and client-off / staff-on feature switches
   (`make`, `assembly`, `drawings`, `ai-images`).
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),

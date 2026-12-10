@@ -1250,6 +1250,34 @@ own. Handoff: `docs/handoffs/B14-interior-rail-cargo-kitchen-shelves.md`.
 **Verify.** `hardware.test.ts`, `rule-hanging-depth.test.ts`, `technical-drawings.test.ts`, `buildability.test.ts`,
 `golden.test.ts`, `parameters.test.ts`, `tests/item-resize.test.cjs`.
 
+**As built.**
+- Five parameters in `make/interior-parameters.ts` (mm, `business`/`piece`, `group: 'boards'`, `field: false`), ranges in
+  `INTERIOR_CONSTRUCTION_MM` (classified `parameter: railDrop`): `railDrop` 40–100 step 5 and `minHangingDepth` 450–600
+  step 10 on wardrobes and storage pieces (`isCabinetPiece`); `kitchenShelfBackGap` 0–50, `kitchenShelfFrontInset` 0–80,
+  `kitchenShelfSideGap` 0–10 on kitchen units with a carcass (`isKitchenCarcass`). The two predicates are exported from
+  `make/board-values.ts`; `front-parameters.ts` and `kitchen-parameters.ts` use them instead of their own copies. No range
+  narrowed: both ends of each give `verifyPiece` `[]` and an open assembly gate (`parameter-interior.test.ts`).
+- Leaf readers: `wardrobe/interior-values.ts` (`railDropOf`, `minHangingDepthOf`, `railRadius` from the rail's model,
+  `frontRailNeeds` from the rail entry's new `rules.frontFacingMm`, `railFacesFront`, `fittingDepthNeed`) and
+  `kitchen/kitchen-shelves.ts` (`kitchenShelfFit`, `kitchenShelfSpan`). `railFacesFront` lives in the leaf: `door-layout`
+  and `fittings` reach neither `parameters.ts` nor `active-catalog.ts`, so no cycle.
+- Gone: `RAIL_DROP`, `MIN_HANGING_DEPTH`, `RAIL_RADIUS` (carcass.ts), `CARGO_TIERS`, `TALL_CARGO_HEIGHT`, `KITCHEN_SHELF`;
+  every `planned: "B14"` entry; `constant-uses.mjs` counts the planner's `RAIL_DROP` for B17. The 3D rail is 1.25 cm (was
+  1.2, the entry's side clearance). The rules types moved to `hardware/hardware-rules.ts` (hardware-types.ts was at its
+  400-line limit); `CargoFrameRules` is `CARGO_MECHANISM_ENTRY.rules.cargo`, read by `cargoTierOptions`,
+  `cargoTierCount`, `cargoBracketCount`, `isTallCargo` and `cargoTierRange` (the codec).
+- Bugs fixed, by test: Add item faces a fixed rail by the clear depth (`rail-facing.test.ts`); a kitchen shelf's back gap
+  is from the back's face (`kitchen-shelves.test.ts`, 25 mm back: z 3.9–54); the cargo picker marks `cargoTierCount`
+  (`cargo-tiers.test.ts`). Found while building: the short and long hangs' entry `minDepth` (55 cm) is the old outer-depth
+  rule again, so a side-facing rail needs the hanging depth instead (`fittingDepthNeed`); and `minHangingDepth`'s assign
+  re-faces the piece's fixed rails, as a resize does.
+- Differences from the handoff: behind sliding doors the tracks take ~10 cm of depth, so the facing is not the same as
+  "outer depth < 55" there: from 55 to 65 cm Add item now hangs a front-facing rail where it hung a side-facing one the
+  manufacturing check failed (critical). Open and hinged public pieces are unchanged at 53–57 cm. Add item's reach rule
+  for rails (`add-suggestions.js`, a literal 6) reads `railDropOf` too.
+- Known, not changed: the fitting and back setbacks (B12) do not re-face a piece's rails when set; a resize does. The
+  3D view still draws pantry shelves that are never cut (the pantry is a known gap).
+
 ### B50 Fitting size limits from the fitting entries
 
 **Size** M · **Depends on** B14
@@ -1338,7 +1366,8 @@ floor clearance and fold thickness (`LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`) and 
 - [ ] The planner reads the piece's rail drop, hanging depth and fitting size limits (B14, B50).
       Until then, `wardrobe-planner.js` keeps its own `RAIL_DROP = 6`, its front-facing rule (`:102`) and the long-hang
       minimum the editor reads through `WardrobePlanner.longMin` (`sizes.js:19`), so a piece with another
-      `railDrop` is planned on 6 cm. The two planners also disagree on the long-hang minimum (168 vs 175 cm).
+      `railDrop` is planned on 6 cm, and its rails face front by outer depth under 55 cm whatever the piece's
+      `minHangingDepth` or doors (the editor's `railFacesFront` measures the clear depth, behind sliding tracks too). The two planners also disagree on the long-hang minimum (168 vs 175 cm).
 - [ ] Ratchet zero for `PANEL`, `PLINTH`, `LIFT_TRAVEL`, `FLOOR_CLEAR`, `FOLD_T`, and the planner's `RAIL_DROP`; no `planned:B17` entry is left.
       `PANEL` and `PLINTH` leave `wardrobe/catalog.js`.
 

@@ -231,6 +231,20 @@ the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<busi
   `make/front-parameters.ts`, with no editor field, and are read through `src/domain/wardrobe/front-values.ts`
   (`frontRevealOf`, `innerFrontFit`, `handleHeightOf`, `innerFrontThickness`: a drawer's own front behind the doors has
   one thickness in drawings, Make and 3D, never glass). The joinery sample studio stamps kitchens at 2 mm.
+- **Interior (B14).** Five whole-millimetre `Construction` fields, ranges in `INTERIOR_CONSTRUCTION_MM`, registered in
+  `make/interior-parameters.ts` with no editor field. Wardrobes and storage pieces (`isCabinetPiece`): `railDropMm`
+  (`railDrop`, 40–100 in 5 mm steps, unsaved the rail entry's 60) and `minHangingDepthMm` (`minHangingDepth`, 450–600 in
+  10 mm steps, unsaved the rail entry's 530), read through `src/domain/wardrobe/interior-values.ts` (`railDropOf`,
+  `minHangingDepthOf`). A fixed rail faces front where the clear fitting depth is short of the hanging depth
+  (`railFacesFront`), in Add item, resizing, the move checks and the manufacturing check alike; what a front-facing rail
+  needs (55 cm wide, 35 cm deep) is the rail entry's `rules.frontFacingMm` (`frontRailNeeds`), and the 3D rail's radius is
+  its model's (`railRadius`). Setting `minHangingDepth` re-faces the piece's fixed rails. Kitchen units with a carcass
+  (`isKitchenCarcass`): `kitchenShelfBackGapMm` (0–50, unsaved 14, from the back's face), `kitchenShelfFrontInsetMm`
+  (0–80, unsaved 40) and `kitchenShelfSideGapMm` (0–10, unsaved 5), read through `src/domain/kitchen/kitchen-shelves.ts`
+  (`kitchenShelfSpan`, one span for the drawings and 3D). A cargo frame's tier counts, tall-frame height, tier pitch and
+  bracket heights are not parameters but the mechanism's own (`CARGO_MECHANISM_ENTRY.rules.cargo`, D5, D7), so a
+  business's own frame brings its own. The joinery sample studio sets a 500 mm hanging depth (500–560). The planner keeps
+  its own 6 cm rail drop and front-facing rule until B17.
 - **Offered choices vs saved-design reads.** New choices and stamping read only the studio's `offered` materials.
   Reading already-saved designs uses `known` / `installedItems()` (`findDecor`), so retired stocks continue to open
   with their own board geometry and later changes to studio defaults never restamp saved pieces.

@@ -39,6 +39,13 @@
       "defaults": {
         "kitchen": 2
       }
+    },
+    "minHangingDepth": {
+      "min": 500,
+      "max": 560,
+      "defaults": {
+        "wardrobe": 500
+      }
     }
   },
   "collections": {

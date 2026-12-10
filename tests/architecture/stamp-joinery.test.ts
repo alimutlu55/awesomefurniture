@@ -22,6 +22,9 @@ import { constructionDetails } from '../../src/domain/drawings/construction-deta
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { installedItems } from '../../src/domain/catalog/installed-items';
+import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
+import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
+import { addItem } from './interior-probe';
 
 const business = 'joinery';
 const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
@@ -107,4 +110,24 @@ test('B49: a joinery kitchen is stamped with a 2 mm reveal that survives a save,
   ] })).flat().map(v => v.title).filter(t => t.startsWith('D1'));
   assert.equal(titles.length, 2, titles.join(' | '));
   assert.ok(titles.some(t => t.endsWith('· 2 mm reveal')) && titles.some(t => t.endsWith('· 3 mm reveal')), titles.join(' | '));
+});
+
+test('B14: a joinery wardrobe 53 cm deep behind hinged doors keeps side-facing rails; the public one faces them front', () => {
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  const stamped = createSceneCommands(() => scene).addCabinet()!.state;
+  assert.equal(stamped.construction?.minHangingDepthMm, 500, 'stamped with the joinery\'s slim-hanger depth');
+  Object.assign(stamped, { d: 53, n: 1, doors: 'hinged', secs: [[], [], [], [], [], []] });
+  assert.ok(Math.abs(fittingDepthOf(stamped).depth - 51) < 1e-9, 'clear fitting depth 51 cm');
+  const hangingFindings = (state: typeof stamped) =>
+    validateForManufacture(alone(state)).findings.filter(f => f.id.startsWith('hanging-depth:'));
+  // The same piece without the business's hanging depth: the platform's 530 mm, as on the public app.
+  const { minHangingDepthMm: _, ...platform } = stamped.construction!;
+  for (const k of ['short', 'long'] as const) {
+    const joinery = structuredClone(stamped);
+    assert.equal(!!addItem(joinery, k).front, false, `joinery ${k}: side-facing`);
+    assert.deepEqual(hangingFindings(joinery), [], `joinery ${k}: no hanging-depth finding`);
+    const publicPiece = Object.assign(structuredClone(stamped), { construction: platform });
+    assert.equal(!!addItem(publicPiece, k).front, true, `public ${k}: front-facing`);
+    assert.deepEqual(hangingFindings(publicPiece), [], `public ${k}: no hanging-depth finding`);
+  }
 });

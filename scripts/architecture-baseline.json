@@ -23,7 +23,7 @@
     "src/domain/planner/wardrobe-composer.ts": 1,
     "src/domain/planner/wardrobe-planner.js": 63,
     "src/domain/wardrobe/default-design.ts": 1,
-    "src/infrastructure/serialization/project-codec.ts": 2,
+    "src/infrastructure/serialization/project-codec.ts": 1,
     "src/presentation/editor/add-menu-presenter.js": 9,
     "src/presentation/editor/add-suggestions.js": 3,
     "src/presentation/editor/bindings/cabinet.js": 2,
@@ -74,17 +74,8 @@
     "src/domain/planner/wardrobe-planner.js": 1
   },
   "constantUses": {
-    "src/application/commands/sliding-commands.ts": {
-      "MIN_HANGING_DEPTH": 3
-    },
     "src/domain/drawings/cutting-list.ts": {
       "STOCK": 2
-    },
-    "src/domain/drawings/fronts.ts": {
-      "RAIL_DROP": 1
-    },
-    "src/domain/drawings/manufacturing-rules/hanging-depth.ts": {
-      "MIN_HANGING_DEPTH": 2
     },
     "src/domain/drawings/manufacturing-rules/stock-size.ts": {
       "STOCK": 2
@@ -94,9 +85,6 @@
     },
     "src/domain/engine/passport.ts": {
       "STOCK": 1
-    },
-    "src/domain/geometry/wardrobe-rules/clearances.js": {
-      "RAIL_DROP": 1
     },
     "src/domain/make/make-cut-layout.ts": {
       "STOCK": 1
@@ -131,10 +119,6 @@
       "PLINTH": 1,
       "RAIL_DROP": 2
     },
-    "src/domain/wardrobe/carcass.ts": {
-      "MIN_HANGING_DEPTH": 1,
-      "RAIL_DROP": 1
-    },
     "src/domain/wardrobe/catalog.js": {
       "PANEL": 1,
       "PLINTH": 1
@@ -144,22 +128,12 @@
     },
     "src/presentation/make/make-panel-tabs.ts": {
       "STOCK": 2
-    },
-    "src/presentation/marketing/home-figures.ts": {
-      "RAIL_DROP": 1
-    },
-    "src/presentation/viewport/fitting-renderer.ts": {
-      "RAIL_DROP": 1
     }
   },
   "plannedConstants": {
     "src/domain/hardware/fit-time.ts": [
       "BOARD_MINUTES",
       "FIT_MINUTES"
-    ],
-    "src/domain/kitchen/cargo-pullout.ts": [
-      "CARGO_TIERS",
-      "TALL_CARGO_HEIGHT"
     ],
     "src/domain/kitchen/kitchen-units.ts": [
       "WORKTOP"
@@ -190,11 +164,6 @@
     ],
     "src/domain/planner/storage-boxes.ts": [
       "DEFAULT_BOX"
-    ],
-    "src/domain/wardrobe/carcass.ts": [
-      "MIN_HANGING_DEPTH",
-      "RAIL_DROP",
-      "RAIL_RADIUS"
     ]
   },
   "collectionLists": {

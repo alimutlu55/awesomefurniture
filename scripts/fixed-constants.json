@@ -31,18 +31,6 @@
     "CARGO_MOVIX_SPECS": {
       "reason": "platform-proven-limit",
       "note": "Installation dimensions, travel and load rating of the platform GTV Cargo Movix hardware, taken from its manual. B21 moves product dimensions to the hardware variant registry."
-    },
-    "CARGO_TIERS": {
-      "reason": {
-        "planned": "B14"
-      },
-      "note": "Allowed tier range belongs to the fitting size rules."
-    },
-    "TALL_CARGO_HEIGHT": {
-      "reason": {
-        "planned": "B14"
-      },
-      "note": "The cutoff for the tall cargo mechanism belongs to the fitting rules."
     }
   },
   "src/domain/kitchen/kitchen-runs.ts": {
@@ -280,26 +268,6 @@
         "parameter": "frontThickness"
       },
       "note": "The frontThickness parameter's platform range, shared with the front stock check (board stock selection)."
-    }
-  },
-  "src/domain/wardrobe/carcass.ts": {
-    "MIN_HANGING_DEPTH": {
-      "reason": {
-        "planned": "B14"
-      },
-      "note": "The rail fitting rules supply its minimum usable depth."
-    },
-    "RAIL_DROP": {
-      "reason": {
-        "planned": "B14"
-      },
-      "note": "The rail drop becomes a parameter."
-    },
-    "RAIL_RADIUS": {
-      "reason": {
-        "planned": "B14"
-      },
-      "note": "Hanging clearance should use the dimensions of the selected rail."
     }
   },
   "src/domain/wardrobe/catalog.js": {
