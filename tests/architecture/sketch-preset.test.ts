@@ -11,7 +11,6 @@ import { createSketchCommands } from '../../src/application/commands/sketch-comm
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
 import { piecePreset, presetChoice } from '../../src/domain/furniture/piece-presets';
 import { furnitureKind } from '../../src/domain/furniture/furniture';
-import { PLATFORM_OFFER } from './platform-offer';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -74,7 +73,7 @@ function sketchRoom() {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const commands = createSceneCommands(() => scene, { catalog: platformPort });
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ materials: platformPort.offered('materials').map(entry => entry.item), catalog: platformPort, active, checkpoint: () => {}, offersFitting: PLATFORM_OFFER.offersFitting });
+  const sketches = createSketchCommands({ catalog: platformPort, active, checkpoint: () => {} });
   const build = (sketch: Sketch) => {
     assert.deepEqual(sketches.check(sketch).problems, []);
     const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) });

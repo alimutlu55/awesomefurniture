@@ -20,8 +20,6 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B75 with joinery installed: its own Oak chest is a Sketch template after the platform's chest, drawn with its own
@@ -49,9 +47,9 @@ test('joinery own presets in Sketch · the Oak chest is a storage template after
 
 test('joinery own presets in Sketch · the Oak chest template builds an Oak chest with its four drawers, and it is buildable', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog: installedPort() }), offer = furnitureOffer(appCatalog());
+  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ materials: platformPort.offered('materials').map(entry => entry.item), catalog: installedPort(), active, checkpoint: () => {}, offersFitting: offer.offersFitting });
+  const sketches = createSketchCommands({ catalog: installedPort(), active, checkpoint: () => {} });
   const sketch: Sketch = recognize(templateDrawing(sketchTemplate(OAK, shown())!)).sketch!;
   assert.equal(sketch.preset, OAK);
   assert.deepEqual(sketches.check(sketch).problems, []);

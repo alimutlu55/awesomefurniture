@@ -1,6 +1,6 @@
+import { furnitureOffer } from '../../domain/furniture/furniture-offer';
 import { stampNewPiece } from '../../domain/catalog/stamp';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
-import type { OffersFitting } from '../../domain/wardrobe/fitting-offer';
 import { createInitialDesign } from '../../domain/wardrobe/default-design';
 import type { EditorCabinet } from '../projects/editor-scene';
 import { createEditorState } from '../projects/editor-state';
@@ -8,7 +8,6 @@ import { sketchToDesign } from '../../domain/sketch/sketch-design';
 import { designToSketch, type SketchRead } from '../../domain/sketch/sketch-read';
 import { sketchProblems, type SketchProblem } from '../../domain/sketch/sketch-rules';
 import { furnitureModule } from '../../domain/furniture/furniture';
-import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import type { Sketch } from '../../domain/sketch/sketch';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 
@@ -26,16 +25,14 @@ export interface SketchCheck { readonly design: EditorDesign; readonly problems:
  * a piece as one undo step. The piece keeps its name, place, materials, front style and what it holds; its size, boards,
  * fittings and doors become the sketch's.
  */
-export function createSketchCommands({ active, checkpoint, catalog, materials, offersFitting }: {
+export function createSketchCommands({ active, checkpoint, catalog }: {
   active(): EditorCabinet;
   checkpoint(): void;
-  /** The business's catalog: a new piece a sketch makes is stamped with it (B78). */
+  /** The business's catalog, the one input (B78): a new piece a sketch makes is stamped with it, a sketch builds and reads
+   * its spaces with the fittings it offers (B23), and a glazed door takes its decor from the materials it offers. */
   catalog: CatalogPort;
-  /** The materials the business offers: a glazed door takes its decor from them (B78). */
-  materials: readonly BoardDecorSKU[];
-  /** What the business offers (B23): a sketch builds and reads its spaces with the fittings it offers. */
-  offersFitting: OffersFitting;
 }) {
+  const offersFitting = furnitureOffer(catalog).offersFitting, materials = catalog.offered('materials').map(entry => entry.item);
   /** The design a sketch makes, from the piece it redraws (or a fresh one of the sketch's preset), and every problem to
    * put right first. */
   function check(sketch: Sketch, base?: EditorDesign): SketchCheck {

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { readFileSync } from 'node:fs';
@@ -15,8 +14,6 @@ import { presetChoice } from '../../src/domain/furniture/piece-presets';
 import { newSketch } from '../../src/domain/sketch/sketch';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B15 with joinery installed: its wardrobes are at most 300 cm wide and 260 cm tall, stamped on each new one and held
@@ -60,7 +57,7 @@ test('joinery · a sketch 320 cm wide has the problem with the business numbers'
   const { commands } = room();
   const wardrobe = commands.addCabinet();
   assert.ok(wardrobe);
-  const sketches = createSketchCommands({ materials: platform.offered('materials').map(entry => entry.item), catalog: installedPort(), offersFitting: furnitureOffer(catalogPort(activeCatalog())).offersFitting, active: () => wardrobe, checkpoint: () => {} });
+  const sketches = createSketchCommands({ catalog: installedPort(), active: () => wardrobe, checkpoint: () => {} });
   const wide = sketches.check(newSketch(320, 230, 60));
   assert.ok(wide.problems.some(problem => problem.path === 'frame' && problem.message === 'The width must be 20–300 cm.'),
     JSON.stringify(wide.problems));

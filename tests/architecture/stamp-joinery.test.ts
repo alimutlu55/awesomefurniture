@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { readFileSync } from 'node:fs';
@@ -29,8 +28,6 @@ import { installedItems } from '../../src/domain/catalog/installed-items';
 import { validateForManufacture } from '../../src/domain/drawings/manufacturing-validation';
 import { fittingDepthOf } from '../../src/domain/wardrobe/door-layout';
 import { addItem } from './interior-probe';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platformPort = catalogPort(platformCatalog());
 const installedPort = () => catalogPort(activeCatalog());
 
 const business = 'joinery';
@@ -69,7 +66,7 @@ test('Sketch checks and adds a piece with joinery stock', () => {
   const sketch = SKETCH_CATALOG.find(template => template.id === 'rail-shelf')!.sketch;
   const piece = createSceneCommands(() => scene, { catalog: installedPort() }).addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d });
   assert.ok(piece);
-  const commands = createSketchCommands({ materials: platformPort.offered('materials').map(entry => entry.item), catalog: installedPort(), offersFitting: furnitureOffer(catalogPort(activeCatalog())).offersFitting, active: () => piece, checkpoint: () => {} });
+  const commands = createSketchCommands({ catalog: installedPort(), active: () => piece, checkpoint: () => {} });
   const preview = commands.check(sketch);
   assert.equal(preview.design.construction?.panelThicknessMm, 19);
   assert.deepEqual(preview.problems, []);

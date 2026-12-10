@@ -258,9 +258,8 @@ export function startEditor(initialScene: EditorScene | undefined, dom: ReturnTy
             openCheck: () => { make?.act('make-done'); insight?.open(); }, refreshToolbar: () => refreshContextualToolbar(dom.$('#toolbar')), closePanels,
             assembly: features.on('assembly'), drawings: drawingsOn, designCheck: designCheckOn, producer: studio.name }) : undefined;
         // Sketch: a piece drawn from the front (Draw your own in Add furniture), or the selected one redrawn (its Sketch tool).
-        const offeredMaterials = catalog.offered('materials').map(entry => entry.item);
         const sketch = sketchOn ? createSketchWiring({ dom, lifetime, active: () => model.activeCabinet(), checkpoint: historyActions.checkpoint, toast: message => shell.toast(message), track,
-            catalog, materials: offeredMaterials, offer, startOf,
+            catalog, offer, startOf,
             addPiece: size => inspector.addCabinet(false, 'regular', undefined, size) ? model.activeCabinet() : null,
             // Left as a piece added from Add furniture is: rebuilt, then framed by the same call.
             refresh: () => { rendering.build(); inspector.update(true); inspector.histUI(); camera.frameMobileInspector(true); }, closePanels }) : undefined;

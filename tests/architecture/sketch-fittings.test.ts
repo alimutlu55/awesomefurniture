@@ -157,11 +157,12 @@ test('boards that stand in a space without splitting it whole are kept as they a
 
 // ----- B23: what a business offers ----------------------------------------------------------------------------------
 
-const offerWithout = (...retired: string[]) => {
+const portWithout = (...retired: string[]) => {
   const result = resolveCatalog({ schemaVersion: 1, collections: { fittings: { retired } } } as never, { business: 'test' });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
-  return furnitureOffer(catalogPort(result.catalog));
+  return catalogPort(result.catalog);
 };
+const offerWithout = (...retired: string[]) => furnitureOffer(portWithout(...retired));
 
 test('a business without shelves: the space menu has no Shelves fill and no Shelf choice; a space that has them keeps them', () => {
   const offer = offerWithout('shelf');
@@ -193,7 +194,7 @@ test('More offers only offered fittings, and Hanging only when an offered rail f
 test('Sketch builds a Hanging space with an offered rail, and reads a rail it would not build again as kept fittings', () => {
   const noLong = offerWithout('long').offersFitting;
   const sketch: Sketch = { ...newSketch(100, 240, 60), root: { fill: 'rail', front: 'open' } };
-  const commands = createSketchCommands({ materials: platformPort.offered('materials').map(entry => entry.item), catalog: platformPort, active: () => { throw new Error('no piece'); }, checkpoint: () => {}, offersFitting: noLong });
+  const commands = createSketchCommands({ catalog: portWithout('long'), active: () => { throw new Error('no piece'); }, checkpoint: () => {} });
   const { design, problems } = commands.check(sketch);
   assert.deepEqual(problems, []);
   assert.deepEqual(design.secs[0]!.map(it => it.k), ['short'], 'no long hang under an offer without it');

@@ -16,8 +16,6 @@ import { recognize } from '../../src/domain/sketch/sketch-recognize';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B75: an own preset with no layout of its own is a Sketch template drawn with its base preset's layout, at the size it
@@ -46,9 +44,9 @@ test('own preset with no layout · its template is the sideboard\'s layout drawn
 
 test('own preset with no layout · its template builds a piece of that preset', () => {
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
-  const commands = createSceneCommands(() => scene, { catalog: installedPort() }), offer = furnitureOffer(appCatalog());
+  const commands = createSceneCommands(() => scene, { catalog: installedPort() });
   const active = () => scene.wardrobes.find(w => w.id === scene.activeWardrobe)!;
-  const sketches = createSketchCommands({ materials: platform.offered('materials').map(entry => entry.item), catalog: installedPort(), active, checkpoint: () => {}, offersFitting: offer.offersFitting });
+  const sketches = createSketchCommands({ catalog: installedPort(), active, checkpoint: () => {} });
   const sketch = recognize(templateDrawing(sketchTemplate(OWN, shown())!)).sketch!;
   assert.deepEqual(sketches.check(sketch).problems, []);
   const piece = commands.addCabinet(false, 'regular', undefined, { w: sketch.w, h: sketch.h, d: sketch.d, ...presetChoice(sketch.preset) })!;
