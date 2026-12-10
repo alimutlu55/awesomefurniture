@@ -1,4 +1,4 @@
-import { checkField, type CodeFieldDescriptor, type CollectionLookup, type FieldProblem } from '../construction/field-descriptors';
+import { checkField, type CodeFieldDescriptor, type TextFieldDescriptor, type CollectionLookup, type FieldProblem } from '../construction/field-descriptors';
 import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { FurnitureKind } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
@@ -6,8 +6,9 @@ import { platformEntries, type Collection, type CollectionEntry } from './collec
 import { resolveAssetRef } from './resolve-asset';
 
 /**
- * The four operations a business has on one collection: **allow** some of the platform's items, **add own** items,
- * choose a **default** per slot and furniture kind, **retire** items. Pure: it returns the resolved collection or every
+ * The operations a business has on one collection: **allow** some of the platform's items, **add own** items,
+ * choose a **default** per slot and furniture kind, **retire** items and, where the collection is renamable,
+ * **rename** items. Pure: it returns the resolved collection or every
  * problem with its path. `resolveCatalog` (B04) calls it once per collection and never repeats these rules.
  * See docs/adding-a-collection.md.
  */
@@ -22,6 +23,8 @@ export interface CollectionChoice {
   readonly defaults?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
   /** Ids no longer offered. They stay known, so saved designs keep opening. */
   readonly retired?: readonly string[] | undefined;
+  /** `labels[id]`: the business's own name for an item. Only for a renamable collection. */
+  readonly labels?: Readonly<Record<string, string>> | undefined;
 }
 
 export interface ResolveOptions {
@@ -59,6 +62,8 @@ export type ResolveResult<T> =
 
 /** An own item's id, before it is namespaced. */
 export const OWN_ID_FIELD: CodeFieldDescriptor = { kind: 'code', key: 'id', label: 'Id', maxLength: 40 };
+/** A business's own name for an item of a renamable collection (`labels`). */
+export const LABEL_FIELD: TextFieldDescriptor = { kind: 'text', key: 'label', label: 'Name', maxLength: 40 };
 const BUSINESS_FIELD: CodeFieldDescriptor = { kind: 'code', key: 'business', label: 'Business', maxLength: 40 };
 
 export const checkBusinessId = (id: string) => checkField(BUSINESS_FIELD, id, () => false);
@@ -188,22 +193,41 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     });
   }
 
-  const known = [...platform, ...own];
+  // Rename: the business's own name for a known item, shown wherever the item is.
+  const labels = choice.labels ?? {};
+  const renamed = new Map<string, string>();
+  if (Object.keys(labels).length > 0 && !collection.renamable) add('labels', 'this collection cannot be renamed');
+  else {
+    const knownIds = new Set([...platform, ...own].map(entry => entry.id));
+    for (const [id, text] of Object.entries(labels)) {
+      const at = `labels.${id}`;
+      if (!knownIds.has(id)) { add(at, `"${id}" is not an item of this collection`); continue; }
+      const found = checkField(LABEL_FIELD, text, lookup, at);
+      if (found.length > 0) problems.push(...found);
+      else renamed.set(id, text);
+    }
+  }
+  const relabel = (entry: CollectionEntry<T>) => {
+    const label = renamed.get(entry.id);
+    return label === undefined ? entry : freezeEntry({ ...entry, label });
+  };
+  const known = [...platform, ...own].map(relabel);
   const byId = new Map(known.map(entry => [entry.id, entry] as const));
 
   // Allow: ids, globs and layers over the platform's items. An entry that matches nothing is a typo, never an empty list.
   let allowed: readonly CollectionEntry<T>[];
-  if (choice.allow === undefined) allowed = platform.filter(entry => entry.layer === 'platform');
+  const knownPlatform = known.slice(0, platform.length);
+  if (choice.allow === undefined) allowed = knownPlatform.filter(entry => entry.layer === 'platform');
   else {
     const hits = new Set<CollectionEntry<T>>();
     choice.allow.forEach((entry, index) => {
       const matches = entry.startsWith('layer:') ? (e: CollectionEntry<T>) => e.layer === entry.slice('layer:'.length)
         : (e: CollectionEntry<T>) => matcher(entry)(e.id);
-      const matched = platform.filter(matches);
+      const matched = knownPlatform.filter(matches);
       if (matched.length === 0) add(`allow[${index}]`, 'matches no item');
       for (const e of matched) hits.add(e);
     });
-    allowed = platform.filter(e => hits.has(e));
+    allowed = knownPlatform.filter(e => hits.has(e));
   }
 
   // Retire: known ids only. A retired item stays known and is not offered.
@@ -212,7 +236,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     if (!byId.has(id)) add(`retired[${index}]`, `"${id}" is not an item of this collection`);
     else retired.add(id);
   });
-  const offered = [...allowed, ...own].filter(entry => !retired.has(entry.id));
+  const offered = [...allowed, ...known.slice(platform.length)].filter(entry => !retired.has(entry.id));
   const offeredIds = new Set(offered.map(entry => entry.id));
 
   // Defaults per slot and furniture kind: the business's, else the platform's, which must itself be offered.

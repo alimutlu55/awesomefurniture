@@ -317,6 +317,37 @@ test('defaults: every failure names its path', () => {
   assert.deepEqual(problemsOf({ allow: ['egger-a'] }), ['defaults.main.kitchen: the platform default egger-b is not offered; choose one']);
 });
 
+test('rename: a renamable collection shows the business\'s name in known and offered; the item stays the registry\'s', () => {
+  const named = defineCollection({ ...things, key: 'named', renamable: true });
+  const r = resolveCollection(named, { labels: { 'egger-a': 'Armoire', 'oak-c': 'Chêne' }, retired: ['oak-c'] }, { business: 'acme', lookup });
+  assert.ok(r.ok, r.ok ? '' : JSON.stringify(r.problems));
+  const { collection: c } = r;
+  assert.equal(c.offered[0]!.label, 'Armoire');
+  assert.equal(c.known[0]!.label, 'Armoire');
+  assert.equal(c.get('egger-a')!.item, THINGS[0], 'the item is the registry\'s own object');
+  assert.equal(THINGS[0]!.name, 'Alpha', 'the registry keeps its own name');
+  assert.equal(c.get('egger-b')!.label, 'Beta', 'an item without a name keeps the registry\'s');
+  assert.equal(c.get('oak-c')!.label, 'Chêne', 'a retired item keeps its business name where it is still shown');
+  assert.ok(Object.isFrozen(c.get('egger-a')));
+  const own = resolveCollection(named, { own: [GOOD_OWN], labels: { 'b:acme:mine': 'Our oak' } }, { business: 'acme', lookup });
+  assert.ok(own.ok && own.collection.get('b:acme:mine')!.label === 'Our oak', 'an own item is known, so it can be renamed too');
+});
+
+test('rename: every failure names its path', () => {
+  const named = defineCollection({ ...things, key: 'named', renamable: true });
+  assert.deepEqual(problemsOf({ labels: { 'egger-a': 'A' } }), ['labels: this collection cannot be renamed'], 'not renamable');
+  assert.ok(resolveCollection(things, { labels: {} }, { business: 'acme', lookup }).ok, 'an empty list of names is nothing');
+  assert.deepEqual(problemsOf({ labels: { 'egger-z': 'Z' } }, named as never), ['labels.egger-z: "egger-z" is not an item of this collection']);
+  assert.deepEqual(problemsOf({ labels: { 'egger-a': '' } }, named as never), ['labels.egger-a: must not be empty']);
+  assert.deepEqual(problemsOf({ labels: { 'egger-a': 'x'.repeat(41) } }, named as never), ['labels.egger-a: must be at most 40 characters']);
+  assert.ok(resolveCollection(named, { labels: { 'egger-a': 'x'.repeat(40) } }, { business: 'acme', lookup }).ok, '40 characters fit');
+  assert.deepEqual(problemsOf({ labels: { 'egger-a': '<b>A</b>' } }, named as never), ['labels.egger-a: must be plain text: no < or >']);
+});
+
+test('rename: only categories, rooms and wardrobe shapes are renamable', () => {
+  assert.deepEqual(COLLECTIONS.filter(c => c.renamable).map(c => c.key), ['furniture-categories', 'rooms']);
+});
+
 // ----- Field descriptors. ------------------------------------------------------------------------------------------------
 
 test('field descriptors: each kind accepts a good value and refuses bad ones, with the path', () => {

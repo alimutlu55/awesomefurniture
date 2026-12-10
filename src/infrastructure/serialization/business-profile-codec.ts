@@ -57,6 +57,8 @@ function collectionChoiceSchema(collection: AnyCollection, kinds: readonly Furni
     own: z.array(fieldObject(ownFields)).optional(),
     defaults: optionalObject(collection.slots, slot => slot.key, () => perKind).optional(),
     retired: z.array(z.string()).optional(),
+    // Only a renamable collection takes names; elsewhere the key is refused as unknown.
+    ...(collection.renamable ? { labels: z.record(z.string(), z.string()).optional() } : {}),
   });
 }
 

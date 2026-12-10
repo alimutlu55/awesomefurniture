@@ -20,7 +20,7 @@ export interface ResolvedCollections<Keys extends string = string> {
 }
 
 function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoice): FieldProblem[] {
-  const problems = unexpectedKeys(choice, ['allow', 'own', 'defaults', 'retired']);
+  const problems = unexpectedKeys(choice, ['allow', 'own', 'defaults', 'retired', ...(collection.renamable ? ['labels'] : [])]);
   for (const key of ['allow', 'retired', 'own'] as const) {
     if (choice[key] !== undefined && !Array.isArray(choice[key])) problems.push({ path: key, message: 'must be an array' });
   }
@@ -46,6 +46,10 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
       }
     }
   });
+  if (choice.labels !== undefined && !isProfileRecord(choice.labels)) problems.push(objectProblem('labels'));
+  else for (const [id, text] of Object.entries(choice.labels ?? {})) {
+    if (typeof text !== 'string') problems.push({ path: `labels.${id}`, message: 'must be text' });
+  }
   if (choice.defaults !== undefined && !isProfileRecord(choice.defaults)) problems.push(objectProblem('defaults'));
   else for (const [slot, perKind] of Object.entries(choice.defaults ?? {})) {
     const path = `defaults.${slot}`;

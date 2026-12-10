@@ -5,6 +5,7 @@ import { ZodError } from 'zod';
 import { businessParameters, checkCollectionShape, checkParameterChoice } from '../../src/domain/catalog/business-profile';
 import { defineCollection } from '../../src/domain/catalog/collection-registry';
 import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { collection, COLLECTIONS } from '../../src/domain/catalog/collections';
 import { defineParameter } from '../../src/domain/construction/parameter-registry';
 import { parameter } from '../../src/domain/construction/parameters';
@@ -101,6 +102,24 @@ for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
   });
 }
 
+test('names: a renamable collection takes labels; a profile without them is unchanged', () => {
+  const profile = { schemaVersion: 1, collections: { 'furniture-categories': { labels: { wardrobe: 'Armoires' } }, rooms: { allow: ['bedroom'] } } } as const;
+  assert.deepEqual(parseBusinessProfile(profile), profile);
+  assert.equal(serializeBusinessProfile(parseBusinessProfile(profile)), JSON.stringify(profile, null, 2));
+  assert.ok(!('labels' in parseBusinessProfile(profile).collections!['rooms']!), 'no labels key appears where none was given');
+});
+
+test('names: the catalog refuses a name on a collection that is not renamable, and a name for an unknown item, at their paths', () => {
+  const paths = (collections: object) => {
+    const result = resolveCatalog({ schemaVersion: 1, collections } as never, { business: 'fixture' });
+    return result.ok ? [] : result.problems.map(problem => problem.path);
+  };
+  assert.deepEqual(paths({ 'furniture-kinds': { labels: { wardrobe: 'Armoires' } } }), ['collections.furniture-kinds.labels']);
+  assert.deepEqual(paths({ 'furniture-categories': { labels: { lofts: 'Mezzanines' } } }), ['collections.furniture-categories.labels.lofts']);
+  const named = resolveCatalog({ schemaVersion: 1, collections: { 'furniture-categories': { labels: { wardrobe: 'Armoires' } } } }, { business: 'fixture' });
+  assert.ok(named.ok && named.catalog.collections.get('furniture-categories').get('wardrobe')?.label === 'Armoires');
+});
+
 test('the version is enough for an empty profile', () => {
   assert.deepEqual(parseBusinessProfile({ schemaVersion: 1 }), { schemaVersion: 1 });
 });
@@ -143,6 +162,13 @@ const invalidProfiles: readonly [string, object, Path][] = [
   ['empty allow pattern', { collections: { materials: { allow: [''] } } }, ['collections', 'materials', 'allow', 0]],
   ['blank retired id', { collections: { materials: { retired: [' '] } } }, ['collections', 'materials', 'retired', 0]],
   ['wrong allow entry type', { collections: { materials: { allow: [1] } } }, ['collections', 'materials', 'allow', 0]],
+  ['names on a collection that is not renamable', { collections: { 'furniture-kinds': { labels: { wardrobe: 'Armoires' } } } },
+    ['collections', 'furniture-kinds', 'labels']],
+  ['markup in a name', { collections: { 'furniture-categories': { labels: { wardrobe: '<b>Armoires</b>' } } } },
+    ['collections', 'furniture-categories', 'labels', 'wardrobe']],
+  ['an empty name', { collections: { rooms: { labels: { bedroom: '' } } } }, ['collections', 'rooms', 'labels', 'bedroom']],
+  ['a name over 40 characters', { collections: { rooms: { labels: { bedroom: 'x'.repeat(41) } } } }, ['collections', 'rooms', 'labels', 'bedroom']],
+  ['a name that is not text', { collections: { rooms: { labels: { bedroom: 4 } } } }, ['collections', 'rooms', 'labels', 'bedroom']],
 ];
 for (const [description, invalid, path] of invalidProfiles) {
   test(`the codec refuses ${description} at its path`, () => {

@@ -21,7 +21,7 @@ collection, the codec checks the field's type and the resolver checks the refere
 | File | Holds |
 |---|---|
 | `src/domain/catalog/collection-registry.ts` | The types, `defineCollection`, `collectionRegistry`. No entries. |
-| `src/domain/catalog/resolve-collection.ts` | `resolveCollection(collection, choice, { business })`: the four operations on one collection. |
+| `src/domain/catalog/resolve-collection.ts` | `resolveCollection(collection, choice, { business })`: the operations on one collection. |
 | `src/domain/catalog/collections.ts` | Gathers the entries into `COLLECTIONS`; exports `collection(key)`. Registry modules never import it. |
 | `src/domain/materials/material-collections.ts`, `wardrobe/front-collections.ts`, `kitchen/kitchen-collections.ts`, `furniture/furniture-collections.ts` | The entries, next to what they describe. |
 | `src/domain/construction/field-descriptors.ts` | The field kinds (number, text, code, choice, colour, asset) and `checkField`, the only place their rules live. |
@@ -46,11 +46,12 @@ export const HINGES_COLLECTION = defineCollection({
 | `layerOf` | Optional. `platform` (default), or `supplier:<name>` for a maker's shared library (B22). |
 | `slots` | Places on a piece that have defaults. A business may choose defaults for slots with an `assign` function. |
 | `ownItem` | How a business describes an item of its own. Absent: none yet. |
+| `renamable` | `true` lets a business show items under its own names (`labels`). Default `false`. Set on `furniture-categories`, `rooms` and `wardrobe-shapes` only. |
 
 Every item is presented as `{ id, label, picture?, layer, item }`. `item` is the registry's own object, the same
 reference. `layer` is `platform`, `supplier:<name>` or `own`.
 
-## The four operations
+## The operations
 
 `resolveCollection(collection, choice, { business, lookup?, kinds? })` is pure. It returns the resolved collection or **every
 problem, each with a path** (`allow[2]`, `own[0].colour`, `defaults.fronts.kitchen`). A business profile (B03) holds
@@ -62,6 +63,7 @@ problem, each with a path** (`allow[2]`, `own[0].colour`, `defaults.fronts.kitch
 | **Add own** | `own`: values for the collection's own-item fields, each with an `id` | Refused where the collection has no `ownItem`. Each value is checked field by field, then by `check`. Ids follow the code pattern, are unique, and become `b:<business>:<id>`. The business name is a parameter; nothing in `src/` compares it. |
 | **Default** | `defaults[slot][kind]` | The slot must exist, apply to the kind and have an `assign` function. The item must be offered and accepted by the slot. Where the business sets none, the platform default applies, and if the business does not offer it that is a problem (`defaults.fronts.kitchen: the platform default egger-w1100-st9 is not offered; choose one`). A slot with no platform default has none unless the business sets one. |
 | **Retire** | `retired`: ids | Each id must be known. A retired item stays known (saved designs keep opening), is not offered, and cannot be a default. |
+| **Rename** | `labels`: `{ [id]: name }` | Only for a `renamable` collection, else a problem at `labels` (the profile codec refuses the key as unknown). Each id must be known (`labels.<id>`); each name is checked by `checkField` with `LABEL_FIELD` (plain text, at most 40 characters). The entry's `label` becomes the business's name in `known` and `offered`, so a retired or unoffered item keeps it where it is still shown; `item` stays the registry's own object. |
 
 The result has `known` (every platform and supplier item whatever `allow` says, plus the business's own items),
 `offered` (allowed items plus own items, minus retired: registry order, then own order), `get(id)`, `isKnown`,

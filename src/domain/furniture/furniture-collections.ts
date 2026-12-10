@@ -19,10 +19,12 @@ export const FURNITURE_CATEGORIES_COLLECTION = defineCollection({
   key: 'furniture-categories', label: 'Furniture categories',
   items: () => FURNITURE_CATEGORIES,
   idOf: category => category.id, labelOf: category => category.label,
+  renamable: true,
 });
 
 export const ROOMS_COLLECTION = defineCollection({
   key: 'rooms', label: 'Rooms',
   items: () => ROOMS,
   idOf: room => room.key, labelOf: room => room.label,
+  renamable: true,
 });

@@ -71,6 +71,8 @@ export interface CollectionDefinition<T, Key extends string = string> {
   readonly slots?: readonly CollectionSlot<T>[];
   /** Absent: the business adds no items of its own to this collection yet. */
   readonly ownItem?: OwnItemDefinition<T>;
+  /** Whether a business may show an item under its own name (`labels`). Default: false. */
+  readonly renamable?: boolean;
 }
 
 export type Collection<T = unknown, Key extends string = string> = Readonly<Omit<CollectionDefinition<T, Key>, 'slots' | 'layerOf'>>

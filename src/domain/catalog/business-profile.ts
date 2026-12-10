@@ -5,7 +5,7 @@ import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import { LENGTH_UNITS, type LengthUnit } from '../geometry/length-units';
 import { APP_LANGUAGES, type AppLanguage } from '../language/app-languages';
 import type { AnyCollection } from './collection-registry';
-import { checkOwnItem, type CollectionChoice } from './resolve-collection';
+import { checkOwnItem, LABEL_FIELD, type CollectionChoice } from './resolve-collection';
 
 import type { ProfileChoices } from './profile-sections';
 
@@ -118,6 +118,11 @@ export function checkCollectionShape(
       });
       if (checked.ok === false) problems.push(...checked.problems);
     });
+  }
+
+  // A name's text is checked here; whether its id is an item is the resolver's question, as for `allow`.
+  if (collection.renamable) {
+    for (const [id, text] of Object.entries(choice.labels ?? {})) problems.push(...checkField(LABEL_FIELD, text, deferCollectionLookup, `labels.${id}`));
   }
 
   for (const [slotKey, perKind] of Object.entries(choice.defaults ?? {})) {
