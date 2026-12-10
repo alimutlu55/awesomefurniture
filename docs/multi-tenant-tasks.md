@@ -304,7 +304,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
 | B23 | Interior fittings, unit types and presets | 3 | B18, B24 | L | — |
-| B24 | Furniture kinds and categories | 3 | B18 | M | In progress (worker `session_01AfDXVjYj6YNJZxRJjUVThn`) |
+| B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B25 | Spreadsheet import and export for every collection | 3 | B19, B21 | M | Conditional (after the call) |
 | B47 | Appliances collection | 3 | B23 | M | — |
 | B57 | Appliance models | 3 | B47 | M | Deferred |
@@ -2277,7 +2277,10 @@ customer milestone, 2026-12-10); placing own presets in categories moved to B23)
 
 **Known limits.** The design spec and the agent API still build any kind and shape (for B23, which touches the spec:
 under `minimal`, a spec with `shape: 'attic'` builds an attic wardrobe); the marketing pages' starter buttons are the
-platform's.
+platform's. Editing a wardrobe's top by hand (the Shape tool's fields, break points and handles, a tactile drag) makes it
+`custom` even where the business does not offer `custom`; so do the automatic fits under a ceiling. Holding free-form
+editing to the offer needs those paths gated without blocking the automatic fits; no task holds it yet (recorded by the
+orchestrator, 2026-12-10).
 
 **Verify.** `furniture-taxonomy.test.ts`, `furniture-offer.test.ts`, `collections.test.ts`, `scripts/check-add-item-flow.cjs`.
 

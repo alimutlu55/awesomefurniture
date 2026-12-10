@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -388,5 +388,20 @@ the owner in one line.
   one `furnitureOffer(port)` by the places that create a piece only (Add sheet, `new` action, starter links, an empty
   session's first piece, the welcome); a generic **rename** operation (`renamable`, `labels`) for categories, rooms and
   shapes; size S → M. The codecs' `template`/`shape` stay compiled (no own shapes). The spec reading the offer moved to B23.
-- **Next, in the Order of work:** B24, then B23, B47, B33, B20, B48, B26, B28, B32, B37, B38.
+- **B24 merged** (2026-12-10, `2049dfc`): a business offers furniture kinds, categories, rooms and wardrobe shapes
+  (`WARDROBE_SHAPES_COLLECTION`, `wardrobe/shape/shape-collections.ts`, sixteenth collection; `room` is not an item).
+  A fifth collection operation, **rename** (`renamable`, `CollectionChoice.labels`, `LABEL_FIELD`), on categories,
+  rooms and shapes; names show in `known` and `offered`. One answer, `furnitureOffer(port)`
+  (`furniture/furniture-offer.ts`: kinds, categories, rooms, shapes, `tiles`, `tilesIn`, `firstKind`, `offersKind`,
+  `offersShape`, `offersPreset`, `categoryLabel`, `categoryPath`), read only where a piece is created: the Add sheet,
+  the toolbar's `new`, starter links, the Shape tool's chips, `createEditorModel(scene, newId, firstKind)` and the
+  welcome. `CatalogPort` gained `known(key)`. `offeredFurnitureCanStart` (`CATALOG_CHECKS`) refuses a profile with no
+  kind, or wardrobes without the regular shape. The kind, shape and room closed lists are `platform` (a kind is a
+  module, a shape a generator). An empty draft opens an empty room on every host (the handoff assumed a first piece).
+  B23 inherits: the spec and agent API read the offer; own presets go into categories. Known limit: hand-editing a top
+  makes it `custom` even where `custom` is not offered.
+- **B20 plan** (2026-12-10, from the owner's product session): an own front style sets its geometry's numbers (Shaker
+  stile, rail, recess; profiled edge; rail grip) within platform limits, and the material schedule, drawings and Make
+  read the made style.
+- **Next, in the Order of work:** B23, then B47, B33, B20, B48, B26, B28, B32, B37, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

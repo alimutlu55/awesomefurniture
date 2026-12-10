@@ -447,7 +447,8 @@ that follows a ceiling, is the code's own and not an item).
   business narrows them but cannot add one. The project and design-spec codecs keep `product`, `template` and `shape`
   compiled for that reason (classified `platform` in `scripts/closed-lists.json`).
 - **Known limits.** The design spec and the agent API still build any kind and shape (B23 makes the spec read the offer);
-  the marketing pages' starter buttons are the platform's.
+  the marketing pages' starter buttons are the platform's; editing a wardrobe's top by hand makes it `custom` even where
+  `custom` is not offered.
 
 ## Own hinges and handles
 
