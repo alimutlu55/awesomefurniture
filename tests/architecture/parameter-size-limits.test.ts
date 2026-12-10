@@ -170,16 +170,17 @@ test('size limits · a default for any new piece of the kind: a wall unit\'s lim
 });
 
 test('size limits · stamping skips a limit the new piece does not fit, and always stamps a pair inside the range', () => {
-  const resolve = (parameters: Record<string, unknown>) => {
-    const result = resolveCatalog({ schemaVersion: 1, parameters } as never, { business: 'probe' });
+  // The profiles offer presets inside their limits (a corner unit, 100 cm, or a plain base unit), as the catalog asks.
+  const resolve = (parameters: Record<string, unknown>, allow: readonly string[]) => {
+    const result = resolveCatalog({ schemaVersion: 1, parameters, collections: { 'kitchen-presets': { allow } } } as never, { business: 'probe' });
     assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
     return result.catalog;
   };
-  const skippedMin = stampNewPiece(createKitchenDesign('base'), resolve({ baseUnitMinWidth: { defaults: { kitchen: 700 } } }));
+  const skippedMin = stampNewPiece(createKitchenDesign('base'), resolve({ baseUnitMinWidth: { defaults: { kitchen: 700 } } }, ['corner']));
   assert.deepEqual(skippedMin.skipped, [{ key: 'baseUnitMinWidth', value: 700, reason: 'does-not-fit' }]);
   assert.equal(skippedMin.design.construction?.sizeLimitsMm, undefined);
   for (const [min, max] of [[300, 900], [600, 600], [150, 1500], [500, 700]] as const) {
-    const catalog = resolve({ baseUnitMinWidth: { defaults: { kitchen: min } }, baseUnitMaxWidth: { defaults: { kitchen: max } } });
+    const catalog = resolve({ baseUnitMinWidth: { defaults: { kitchen: min } }, baseUnitMaxWidth: { defaults: { kitchen: max } } }, ['base']);
     const { design, skipped } = stampNewPiece(createKitchenDesign('base'), catalog);
     assert.deepEqual(skipped, [], `${min}–${max}`);
     assert.deepEqual(design.construction?.sizeLimitsMm, { kind: 'baseUnit', w: { min, max } }, `${min}–${max}`);
@@ -252,4 +253,30 @@ test('size limits · the modules narrow today\'s ranges by the saved limits; wit
     { kind: 'wardrobe', w: { max: 3000 }, h: { max: 2600 } });
   assert.deepEqual(sizes(chest).w, [20, 600]);
   assert.equal(sizes(chest).h[1], 300);
+});
+
+test('size limits · a profile that offers a kitchen preset outside its own limits is refused', () => {
+  const resolve = (parameters: Record<string, unknown>, presets?: readonly string[]) => resolveCatalog({
+    schemaVersion: 1, parameters, ...(presets ? { collections: { 'kitchen-presets': { allow: presets } } } : {}),
+  } as never, { business: 'probe' });
+  const limits = { baseUnitMinWidth: { defaults: { kitchen: 300 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } };
+  // Every preset is offered by default: the corner unit (100 cm) is outside a 90 cm base maximum.
+  const all = resolve(limits);
+  assert.equal(all.ok, false);
+  assert.deepEqual(!all.ok && all.problems, [{
+    path: 'collections.kitchen-presets',
+    message: 'offers Corner pull-out at 100 cm wide, outside Base cabinet widths 30–90 cm (parameters.baseUnitMaxWidth): leave it out or widen the limit',
+  }]);
+  assert.ok(resolve(limits, ['base', 'drawers', 'cargo', 'upper', 'tall']).ok);
+  // The preset's own size, else its unit's; each axis; the minimum too; other units' presets are not held to base limits.
+  const tight = resolve({ baseUnitMinWidth: { defaults: { kitchen: 400 } }, upperUnitMaxHeight: { defaults: { kitchen: 450 } } },
+    ['base', 'cargo', 'lift', 'microwave', 'tall', 'cargo-tall']);
+  assert.deepEqual(!tight.ok && tight.problems.map(problem => problem.message), [
+    'offers Microwave wall unit at 48 cm high, outside Wall cabinet heights 35–45 cm (parameters.upperUnitMaxHeight): leave it out or widen the limit',
+    'offers Cargo pull-out at 30 cm wide, outside Base cabinet widths 40–150 cm (parameters.baseUnitMinWidth): leave it out or widen the limit',
+  ]);
+  // A fixture or an installation has no size kind: a sink is never checked.
+  assert.ok(resolve({ baseUnitMaxWidth: { defaults: { kitchen: 900 } } }, ['sink-top', 'filler', 'base']).ok);
+  // The public app's catalog resolves.
+  assert.ok(resolve({}).ok);
 });

@@ -12,6 +12,7 @@ import {
 } from './profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import { checkBusinessId } from './resolve-collection';
+import { CATALOG_CHECKS, type CatalogSections } from './catalog-checks';
 
 type SectionValue<Section extends AnyProfileSection> =
   ReturnType<Section['resolve']> extends SectionResult<infer Value> ? Value : never;
@@ -78,5 +79,9 @@ export function resolveCatalog<
   parts.push(['notes', Object.freeze(notes)]);
 
   if (problems.length) return { ok: false, problems };
-  return { ok: true, catalog: Object.freeze(Object.fromEntries(parts)) as Catalog<Sections, Registries> };
+  const catalog = Object.freeze(Object.fromEntries(parts));
+  // What one section offers must agree with what another sets (catalog-checks.ts), once every section has resolved.
+  const across = CATALOG_CHECKS.flatMap(check => check(catalog as CatalogSections, context.registries));
+  if (across.length) return { ok: false, problems: across };
+  return { ok: true, catalog: catalog as Catalog<Sections, Registries> };
 }
