@@ -271,7 +271,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B50 | Fitting size limits from the fitting entries | 2 | B14 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B15 | Unit size limits | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B51 | Default unit sizes, preset sizes and the wall unit's height | 2 | B15 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B52 | Kitchen worktop overhang, and sinks and hobs on the worktop | 2 | B07 | M | — |
+| B52 | Kitchen worktop overhang, and sinks and hobs on the worktop | 2 | B07 | M | In progress (worker `session_01AfDXVnWD84nfwPHhFSzFjD`) |
 | B54 | Kitchen end panel thickness and vent grille | 2 | B52 | M | — |
 | B53 | Storage piece sizes and limits | 2 | B51 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
