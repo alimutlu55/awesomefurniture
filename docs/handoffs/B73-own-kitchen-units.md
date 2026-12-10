@@ -75,7 +75,7 @@ This task takes the second:
   `includes(unit)` silently drops a unit's fittings.
 
 **2. The own item.** `KITCHEN_UNITS_COLLECTION` gains `ownItem`, following B63:
-- Fields: `name` (text, 40), `code` (text, 12, optional: a maker's catalogue code such as "B60"), `description`
+- Fields: `name` (text, 40), `code` (text, 12, optional: a maker's catalogue code such as "B45"), `description`
   (optional; absent means the base unit's), `basedOn` (a `choice` from `KITCHEN_UNITS`, read from the registry, never
   copied), and `widthCm`/`heightCm`/`depthCm` (optional).
 - `check`: each own size lies inside the base unit's `sizes` range, refused by path, as `checkOwnPreset` does.
@@ -104,8 +104,8 @@ a design with no unit). `kitchenUnit(<unknown string>)` throws `Unknown kitchen 
 an unknown key at load. List any caller that passed an own or unknown id, and fix it.
 
 **6. Fixture.** `kitchen-studio.json` gains one own unit:
-`{ "id": "b60", "name": "Base 60", "code": "B60", "basedOn": "base", "widthCm": 60 }`. Use other values if the base
-unit's ranges refuse these, and say so.
+`{ "id": "b45", "name": "Base 45", "code": "B45", "basedOn": "base", "widthCm": 45 }`. The base unit starts at 60 cm, so
+45 proves the own size is used.
 
 ## Work, in ordered commits
 
@@ -119,8 +119,8 @@ unit's ranges refuse these, and say so.
 
 ## Acceptance criteria
 
-1. **It shows and builds.** Under `kitchen-studio`, `offer.kitchenPresets` holds a "Base 60" card. Adding it makes a base
-   unit 60 cm wide with `unitType` set. Its schedule row in the technical drawings reads "B60 Base 60". It takes exactly
+1. **It shows and builds.** Under `kitchen-studio`, `offer.kitchenPresets` holds a "Base 45" card. Adding it makes a base
+   unit 45 cm wide with `unitType` set. Its schedule row in the technical drawings reads "B45 Base 45". It takes exactly
    the fittings a platform base unit takes: the same `allows` for every fitting, by a test that walks `FITTINGS`.
 2. **Saved designs.** A design with the own unit saves and reopens. After the business retires the own unit, the design
    still opens, with its name. A design with `unitType` on a wardrobe, or with a `unitType` whose `basedOn` differs from
