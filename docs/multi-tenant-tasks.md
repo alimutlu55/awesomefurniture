@@ -268,7 +268,7 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B13 | Fronts: thickness and hinge choice | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B49 | Fronts: reveals, inner fronts and handle height | 2 | B13 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B14 | Interior: rail drop, hanging depth, cargo frames, kitchen shelves | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B50 | Fitting size limits from the fitting entries | 2 | B14 | M | In progress (worker `session_01AfDXVnbeYQNTJxyiDFAB8j`) |
+| B50 | Fitting size limits from the fitting entries | 2 | B14 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B15 | Unit sizes, kitchen construction and size limits | 2 | B07 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49, B50 | M | — |

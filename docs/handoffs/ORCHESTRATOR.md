@@ -190,7 +190,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-09)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B45, B18, B19, B21, B35 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -236,5 +236,14 @@ the owner in one line.
 - **B50 handoff written** (2026-12-10): 40 height parameters generated from the 20 fittings with a menu that are not
   appliances, one `fittingHeightsMm` record on `Construction`, a generic `atMost` pair check, and the Add item / Sketch
   clamp to the maximum. The B14 note's import cycle was type-only (corrected in the plan).
-- **Next, in the Overview order:** B50, B15 and B16, then B17.
+- **B50 merged** (2026-12-10, `700bdd1`): 40 generated parameters `<kind>MinHeight` / `<kind>MaxHeight` for the 20
+  fittings with a menu that are not appliances (`make/fitting-size-parameters.ts`, registered last; `appliesTo` by
+  product), saved whole mm in one `Construction.fittingHeightsMm` record, read through the leaf
+  `wardrobe/fitting-size-values.ts` (`fittingHeightsOf`, `fittingMinHeightOf`, `fittingMaxHeightOf`,
+  `fittingUsualHeightOf`). The rules read the piece: `effectiveMin` / `effectiveMax`, `usualHeight` and `heightsClash`
+  (sizes.js); a kind whose lowest is above its highest is refused ('limits'). A generic `atMost` field on
+  `ParameterDefinition`, checked by `checkParameterPairs` in `resolveCatalog` and the profile codec. Add item, Sketch,
+  kitchen fit, the kitchen cover and the carcass refit read the piece's heights. The joinery fixture sets drawer 180/250
+  and cutlery 120/180. B17 inherits that Auto design still plans on the platform heights.
+- **Next, in the Overview order:** B15 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
