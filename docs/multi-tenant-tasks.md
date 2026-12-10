@@ -285,7 +285,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback, 1: saving, the codecs and the app | 1 | B23, B67, B68 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | Handoff ready |
+| B78 | No silent fallback, 2: the commands and the stamp take the catalog | 1 | B70 | L | In progress (worker `session_01AfDXVijJZDZB6vz61mF5ku`) |
 | B79 | No silent fallback, 3: the editor's ports, and the rule everywhere | 1 | B78 | M | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |

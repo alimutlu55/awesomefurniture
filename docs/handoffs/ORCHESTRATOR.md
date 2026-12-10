@@ -534,6 +534,6 @@ the owner in one line.
   template makes a chest); a business's own presets are Sketch templates, drawn with their layout or their base's.
 - **B70 merged** (2026-12-10, `f7743bc1`, PR #87): saving, the codecs and `src/app` take `known` with no default; the
   agent API publishes the business's spec schema; the rule `platform-defaults.mjs` covers infrastructure and the app.
-- **Next, in the Order of work:** B78 (handoff written), then B79,
+- **Next, in the Order of work:** B78 (in progress), then B79,
   B47, B33, B20, B48, B26, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
