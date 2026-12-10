@@ -22,7 +22,6 @@ interface MakeCommandOptions {
 
 /** Save a piece's construction in one undo step. Defaults need no saved override. */
 export function createMakeCommands(getScene: () => EditorScene, { checkpoint, limits, report, materials }: MakeCommandOptions) {
-  const offeredMaterials = () => materials;
   const save = (state: EditorState, candidate: EditorDesign | null) => {
     if (!candidate) return false;
     checkpoint();
@@ -45,14 +44,14 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
       const state = cabinet.state;
       if (target.kind === 'wardrobe') {
         if (refused('carcassThickness', state, mm)) return false;
-        const context = hasStockBackedRole(state, 'carcass') ? { materials: offeredMaterials() } : undefined;
+        const context = hasStockBackedRole(state, 'carcass') ? { materials } : undefined;
         const candidate = CARCASS_THICKNESS.assign!(state, mm, context);
         return candidate !== null && JSON.stringify(candidate) !== JSON.stringify(state) && save(state, candidate);
       }
       if (refused('shelfThickness', state, mm)) return false;
       let resolvedDecorId: string | undefined;
       if (hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')) {
-        const stock = resolveBoardStock(offeredMaterials(), resolveMaterials(state).carcassDecorId, mm, 'carcass');
+        const stock = resolveBoardStock(materials, resolveMaterials(state).carcassDecorId, mm, 'carcass');
         if (stock.ok === false) return false;
         resolvedDecorId = stock.value.id;
       }
@@ -79,13 +78,13 @@ export function createMakeCommands(getScene: () => EditorScene, { checkpoint, li
         && next.drawerThicknessMm === now.drawerThicknessMm && next.joints === now.joints && next.back === now.back) {
         if (refused('shelfThickness', state, change.shelfThicknessMm)) return false;
         const context = hasStockBackedRole(state, 'carcass') || hasStockBackedRole(state, 'shelf')
-          ? { materials: offeredMaterials() } : undefined;
+          ? { materials } : undefined;
         return save(state, SHELF_THICKNESS.assign!(state, change.shelfThicknessMm, context));
       }
       if (change.drawerThicknessMm !== undefined && !resize && next.panelThicknessMm === now.panelThicknessMm
         && next.joints === now.joints && next.back === now.back) {
         if (refused('drawerThickness', state, change.drawerThicknessMm)) return false;
-        const context = hasStockBackedRole(state, 'drawer') ? { materials: offeredMaterials() } : undefined;
+        const context = hasStockBackedRole(state, 'drawer') ? { materials } : undefined;
         return save(state, DRAWER_THICKNESS.assign!(state, change.drawerThicknessMm, context));
       }
       // A compound construction edit refits all changes together, including removal of an override.
