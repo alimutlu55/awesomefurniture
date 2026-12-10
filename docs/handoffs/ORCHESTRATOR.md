@@ -285,5 +285,9 @@ the owner in one line.
   sizes are `saved: () => undefined`, so `param(piece, '<kind>Default…')` reads the fallback, never the piece. Joinery:
   wardrobes 240 × 240, base units 92 high, corner 90 wide, wall units at 150. A test that stamps a pre-sized design
   under joinery must leave the wardrobe starting sizes out of its profile (`parameter-backs-catalog.test.ts`).
-- **Next, in the Overview order:** B52, then B53 and B16, then B17.
+- **B52 split** (2026-12-10): B52 is the worktop overhang (a whole-mm `worktopOverhang` on `Construction`, one
+  `worktopOverhangOf` reader, runs split on unequal overhangs) and seating sinks and hobs on the worktop under them (one
+  `worktopTopAt`, used by `placeNearKitchenRun` and `WorktopPiece`; under joinery a sink was landing beside the run at
+  90 cm); handoff written. **B54** is the end panels' thickness and the vent grille, after B52.
+- **Next, in the Overview order:** B52, then B53, B54 and B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

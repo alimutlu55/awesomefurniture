@@ -271,7 +271,8 @@ stock, B26 the dowels, and so on). What each fixture holds today is in its READM
 | B50 | Fitting size limits from the fitting entries | 2 | B14 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B15 | Unit size limits | 2 | B07 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B51 | Default unit sizes, preset sizes and the wall unit's height | 2 | B15 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B52 | Kitchen worktop overhang, end panels and vent grille | 2 | B07 | M | — |
+| B52 | Kitchen worktop overhang, and sinks and hobs on the worktop | 2 | B07 | M | — |
+| B54 | Kitchen end panel thickness and vent grille | 2 | B52 | M | — |
 | B53 | Storage piece sizes and limits | 2 | B51 | M | — |
 | B16 | Stock sheet | 2 | B06 | S | — |
 | B17 | Auto design reads the piece construction | 2 | B09, B11–B15, B49, B50 | M | — |
@@ -321,7 +322,7 @@ through, pointing at the task that now holds it.
 1. **B45** establishes the feature registry.
 2. **Pilot code:** B18 → B19 → B21 → B35. Workshop validation in B00 is deferred.
 3. **Dimensions:** Start B08 → B09 using sample studios. Then B11, B12, B13, B14, B15, B16 in any order (B49 after
-   B13, B50 after B14, B51 after B15, B53 after B51, B52 any time), followed by B17.
+   B13, B50 after B14, B51 after B15, B53 after B51, B52 any time, B54 after B52), followed by B17.
 4. **Lists:** B20, B23 → B24, B47, B22, B25.
 5. **Methods:** B26 → B27 → B28, B29, B30, B31 → B32.
 6. **Rooms:** B33.
@@ -508,8 +509,8 @@ into a registry before B26 and B45 add theirs.
   profile that changes nothing. The profile does not name its business (the directory does, B35, B37).
 - **The `business` level.** No parameter had it after B01. Six get it: `plinthHeight`, `frontThickness`,
   `worktopThickness`, `cornerStrip`, `carcassThickness`, `shelfThickness`. Not the end panels (0 means "no panel", so a
-  default would panel every unit; B52 splits presence from thickness), not the vent grille (it follows the
-  unit's width; B52), not `fridgeSplit` (it follows the fridge; B47).
+  default would panel every unit; B54 splits presence from thickness), not the vent grille (it follows the
+  unit's width; B54), not `fridgeSplit` (it follows the fridge; B47).
 - `src/infrastructure/serialization/business-profile-codec.ts`: zod, strict, generated from the registries in the style
   of `project-codec.ts`. It checks **shape and field values**: unknown keys, types, platform range and step, plain
   text, `#rrggbb`, `asset:` references, an own item on a collection that takes none, slots and kinds that do not exist.
@@ -1367,7 +1368,8 @@ generated from the fitting entries, so a new fitting brings its parameters with 
 **Split** (decided by the orchestrator, 2026-12-10). The first B15 held limits, default sizes, preset sizes, the wall
 unit's height, the worktop overhang, end panels and the vent grille: several PRs of work with different readers. B15 is
 now the limits; default sizes, preset sizes and the wall unit's height are **B51**; the worktop overhang, end panels and
-vent grille are **B52**, and `WORKTOP`'s `planned` entry moves to B52.
+vent grille are **B52**, and `WORKTOP`'s `planned` entry moves to B52 (end panels and the vent grille later
+split to **B54**).
 
 **Do.** Each size kind's narrowest and widest width, height and depth as parameters with the `business` level,
 **generated from the size kinds** (B50's pattern): the wardrobe, and each `KITCHEN_UNITS` entry with neither `fixture`
@@ -1487,33 +1489,52 @@ fridge-tall h 190: `kitchen-design.ts:17-40`), and the wall unit's height above 
   graph has the same single 3-module cycle as before, with none of B51's files on it. The Worker graph does not reach
   `active-catalog.ts`.
 
-### B52 Kitchen worktop overhang, end panels and vent grille
+### B52 Kitchen worktop overhang, and sinks and hobs on the worktop
 
-**Size** M · **Depends on** B07
+**Size** M · **Depends on** B07 · Handoff: `docs/handoffs/B52-worktop-overhang.md`
 
-**Do.** The kitchen construction B03 left without the `business` level:
-- The worktop's front overhang (`WORKTOP.overhang`, 2 cm, `kitchen-units.ts:63`; its thickness is already
-  `worktopThickness`). The worktop is one per run (`kitchen-runs.ts:101-104`): decide whether units with different
-  overhangs split a run, as unequal thicknesses do, or the run reads its first unit. Readers: `kitchen-runs.ts:104`,
-  `corner-widths.ts:48,123`, `plan-dimensions.ts:52,82`, `construction-details.ts:57`, `unit-detail.ts:199-200`,
-  `kitchen-run-renderer.ts:88`, and `kitchen-art.ts:30,37,62` for the thickness. Remove the `planned` entry.
-  `worktopThickness`'s literal fallback 4 (`configured-materials.ts:117`) repeats `WORKTOP.thickness`: one value.
+**Split** (decided by the orchestrator, 2026-12-10): the end panels' thickness and the vent grille went to **B54**.
+Each needs its own trace (an end panel is a setting on its unit, a derived board and an explicit scene unit; a grille's
+range follows the unit), and the worktop with the sink fix is one PR's worth on its own.
+
+**Do.**
+- The worktop's front overhang (`WORKTOP.overhang`, 2 cm, `kitchen-units.ts:63`) becomes `worktopOverhang`: whole mm on
+  `Construction` (`worktopOverhangMm`, 0–60), business and piece level, no editor field, stamped on each new unit with a
+  worktop, read through one `worktopOverhangOf` (`kitchen/worktop-values.ts`) by every reader (`kitchen-runs.ts:104`,
+  `corner-widths.ts:48,123`, `plan-dimensions.ts:52,82`, `construction-details.ts` D3, `unit-detail.ts:199-200`,
+  `kitchen-run-renderer.ts:88`). Units with different overhangs split a run, as unequal thicknesses do (decided by the
+  orchestrator, 2026-12-10: one worktop has one front edge). Remove the `planned` entry.
+- `worktopThickness`'s literal fallback 4 (`configured-materials.ts:117`) reads `WORKTOP.thickness`: one value.
+- **Sinks and hobs** stand on the worktop under them, through one `worktopTopAt` (`kitchen/worktop-solids.ts`), when
+  added, duplicated (`placeNearKitchenRun`) and moved (`WorktopPiece`). Found while writing B51 and confirmed at
+  `04c7c55b`: under joinery (worktop top 96) a sink added with a drawer unit selected landed beside the run at 90 cm.
+
+**Acceptance criteria.**
+- [ ] Under a test profile: a new run's worktop overhangs by the business value in 3D, plan and drawings; units with
+      different overhangs are two worktops.
+- [ ] Under joinery a sink or hob added or moved over a run stands on its worktop (96 cm).
+- [ ] Public app unchanged; no `planned:B52` entry is left.
+
+### B54 Kitchen end panel thickness and vent grille
+
+**Size** M · **Depends on** B52
+
+**Do.** The rest of the kitchen construction B03 left without the `business` level (split from B52, 2026-12-10):
 - The end panels (`leftPanelThickness`, `rightPanelThickness`: 0 means no panel). Split *whether* a panel is there from
   *how thick* it is (`endPanelSides` and `endPanelThickness` half do this already, `end-panels.ts:20-34`), then give the
-  thickness the `business` level. `kitchen-runs.ts:55-60` repeats `panelAtSide`: one function.
+  thickness the `business` level. A panel's width with no thickness of its own is today the carcass board
+  (`wardrobePanelThickness`, in `sidePanelThickness`, `panelAtSide`, `sidePanel` and `endPanelDesign`'s default; the
+  End/Separator pane preset takes it in `kitchen-commands.ts:104`). `kitchen-runs.ts:55-60` (`sidePanel`) repeats
+  `panelAtSide`: one function. Trace `application/commands/kitchen-construction.ts:55-160`, which keeps a unit's panel
+  and its neighbour's in step, before deciding where the value is stored.
 - The vent grille (`ventilationWidth`, `ventilationHeight`): its range follows the unit's width and plinth, so a business
   value is a preferred size fitted to each unit with a grille; it never adds a grille by itself. The vent hardware entry
   (`VENT_GRILLE_ENTRY.sizesMm`, `kitchen-hardware.ts:306-316`) should bound it.
 
 **Acceptance criteria.**
-- [ ] Under a test profile: a new run's worktop overhangs by the business value in 3D, plan and drawings; an end panel
-      added to a unit takes the business thickness; a grille switched on takes the business size, fitted to its unit.
-- [ ] Public app unchanged; no `planned:B52` entry is left.
-
-**Found while writing B51** (2026-12-10). A sink or hob is added at its registry elevation, 90 cm (the top of an 86 cm
-unit's worktop). A business plinth (B11) or a taller starting height (B51) raises the run's worktop, but nothing was seen
-to lift a sink onto it. Check whether one sits on the worktop under a taller run, and if not, seat it on the worktop it
-stands on, the one way for adding and moving.
+- [ ] Under a test profile: an end panel added to a unit takes the business thickness; a grille switched on takes the
+      business size, fitted to its unit.
+- [ ] Public app unchanged.
 
 ### B53 Storage piece sizes and limits
 
