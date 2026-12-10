@@ -13,6 +13,7 @@ import { createLoadingState, paintLoading } from '../presentation/components/loa
 import { noopAnalytics, type AnalyticsPort } from '../application/analytics/analytics-port';
 import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
+import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
 import type { CatalogPort } from '../domain/catalog/catalog-port';
 import type { StudioIdentity } from '../domain/catalog/platform-catalog';
@@ -50,7 +51,9 @@ export function createDesignWorkspace({
   let pending: Promise<unknown> = Promise.resolve();
   let disposed = false, navigation = 0;
   const opened = Date.now();
-  const initialStarterUrl = starterDesignFromUrl(new URL(location.href)) ? location.href : null;
+  // A starter the business does not offer opens the session as if there were none (B24).
+  const offer = furnitureOffer(catalog);
+  const initialStarterUrl = starterDesignFromUrl(new URL(location.href), offer) ? location.href : null;
   let firstWork = false;
   const previewCache = new Map<string, string>();
   const credits = features.panel('credits') ? createCreditPlatform(platform, {
@@ -75,7 +78,7 @@ export function createDesignWorkspace({
   }
   function route(kind: 'designs' | 'editor', replace = false) {
     const url = new URL(location.href);
-    if (kind === 'editor' && !currentId && starterDesignFromUrl(url)) return;
+    if (kind === 'editor' && !currentId && starterDesignFromUrl(url, offer)) return;
     url.search = ''; url.hash = '';
     if (kind === 'designs') url.searchParams.set('view', 'designs');
     else if (currentId) url.searchParams.set('session', currentId);

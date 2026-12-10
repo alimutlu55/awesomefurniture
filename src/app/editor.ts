@@ -19,6 +19,7 @@ import { createVisitTally } from '../application/analytics/visit-summary';
 import { keepWorkFor, returnVisitFor } from './return-visit';
 import type { SessionPlatform } from './session-bootstrap';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
+import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
 import { appCatalog, appFeatures, appStudio } from './audience';
@@ -62,7 +63,8 @@ async function main(): Promise<void> {
  await initializeLanguage({ firstVisit: studio.language });
  const url=new URL(location.href);
  preloadOakTextures(document);
- const requestedStarter = starterDesignFromUrl(url);
+ // A starter the business does not offer is refused: the session opens as if there were none (B24).
+ const requestedStarter = starterDesignFromUrl(url, furnitureOffer(appCatalog()));
  const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID());
  const initialFeatures = appFeatures(null);
  platform=await prepareSession(url, starter, initialFeatures.link('design'), !businessSource);

@@ -13,6 +13,15 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { createAddMenuPresenter } from '../../src/presentation/editor/add-menu-presenter.js';
+import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
+import { createEditorModel } from '../../src/application/projects/editor-model';
+import { buildStarterDesign, kitchenStartingScene } from '../../src/application/projects/build-starter-design';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import { buildFromSpec } from '../../src/application/spec/build-from-spec';
+import { DESIGN_SPEC_VERSION } from '../../src/domain/spec/design-spec';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { knownItems } from '../../src/domain/catalog/known-items';
 
 /** What Add furniture, the starter links and the first piece of a session offer (B24, furniture-offer.ts). */
 
@@ -166,4 +175,60 @@ test('the Add sheet: kitchen-studio draws no wardrobe, shape or storage card; mi
 
   const named = addSheet(offerOf({ collections: { 'wardrobe-shapes': { labels: { sloped: 'Mansardé' } } } }));
   assert.ok(named.shapeNames.includes('Mansardé') && !named.shapeNames.includes('Sloped'), 'shape cards use the business\'s names');
+});
+
+// ----- Starter links, the first piece of a session, and saved designs. ----------------------------------------------------
+
+const starter = (query: string, offer?: ReturnType<typeof furnitureOffer>) => starterDesignFromUrl(new URL('https://example.test/editor/?' + query), offer);
+const WARDROBE_LINK = 'starter=wardrobe&width=240&shape=regular';
+
+test('starter links: a kind, shape or preset\'s kind the business does not offer is refused; without an offer, as today', () => {
+  const platform = furnitureOffer(defaultCatalogPort()), kitchenStudio = fixture('kitchen-studio');
+  const minimal = offerOf({ collections: { 'furniture-kinds': { allow: ['wardrobe'] }, 'wardrobe-shapes': { allow: ['regular'] } } });
+  const preset = PIECE_PRESETS[0]!.id;
+  for (const query of [WARDROBE_LINK, 'starter=wardrobe&width=240&shape=alcove', 'starter=kitchen', `starter=piece&preset=${preset}`, 'starter=other']) {
+    assert.deepEqual(starter(query, platform), starter(query), `the platform offers what the link alone gives: ${query}`);
+  }
+  assert.deepEqual(starter(WARDROBE_LINK), { kind: 'wardrobe', width: 240, shape: 'regular' });
+  assert.equal(starter(WARDROBE_LINK, kitchenStudio), null, 'kitchen-studio opens no wardrobe');
+  assert.equal(starter(`starter=piece&preset=${preset}`, kitchenStudio), null, 'a storage piece is a piece of the wardrobe module');
+  assert.deepEqual(starter('starter=kitchen', kitchenStudio), { kind: 'kitchen' });
+  assert.equal(starter('starter=wardrobe&width=240&shape=alcove', minimal), null, 'minimal refuses a shape it does not offer');
+  assert.deepEqual(starter(WARDROBE_LINK, minimal), { kind: 'wardrobe', width: 240, shape: 'regular' });
+  assert.equal(starter('starter=kitchen', minimal), null);
+});
+
+test('the first piece of an empty session: today\'s wardrobe on the platform, a base unit where kitchens come first', () => {
+  const today = { wardrobes: [{ id: 1, name: 'Wardrobe 1', x: 0, y: 0, z: 0, angle: 0, state: createEditorState() }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const platform = furnitureOffer(defaultCatalogPort()).firstKind;
+  assert.deepEqual(createEditorModel(undefined, undefined, platform).scene, createEditorModel(today).scene, 'deep-equal to today\'s scene');
+  assert.deepEqual(createEditorModel().scene, createEditorModel(today).scene, 'the default is unchanged');
+
+  const kitchen = createEditorModel(undefined, undefined, fixture('kitchen-studio').firstKind).scene;
+  assert.equal(kitchen.wardrobes.length, 1);
+  assert.equal(furnitureKind(kitchen.wardrobes[0]!.state), 'kitchen');
+  assert.equal(kitchen.wardrobes[0]!.state.unit, 'base');
+  assert.deepEqual(kitchen, createEditorModel(kitchenStartingScene()!).scene, 'the base unit a kitchen starter link makes');
+  const link = buildStarterDesign({ kind: 'kitchen' }, 'first');
+  assert.deepEqual(projectToScene(link!)!.wardrobes, projectToScene(sceneToProject(link!, kitchen))!.wardrobes,
+    'the same unit as buildStarterDesign({ kind: \'kitchen\' })');
+});
+
+test('saved designs open whatever the business offers: a wardrobe under kitchen-studio, a sloped wardrobe under minimal', () => {
+  const built = buildFromSpec({ specVersion: DESIGN_SPEC_VERSION, wardrobes: [{ width: 200, shape: 'sloped' }] }, 'saved');
+  assert.ok(built.ok, built.ok ? '' : JSON.stringify(built.problems));
+  const json = serializeProject(built.project);
+  for (const business of ['kitchen-studio', 'minimal']) {
+    const profile = deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8'));
+    const result = resolveCatalog(profile, { business, assets: `/businesses/${business}/` });
+    assert.ok(result.ok);
+    const scene = projectToScene(deserializeProject(json, knownItems(result.catalog)))!, model = createEditorModel(scene);
+    assert.equal(model.activeCabinet().state.shape?.template, 'sloped', `${business}: it keeps its sloped top`);
+    assert.equal(furnitureKind(model.activeCabinet().state), 'wardrobe');
+    // It edits and duplicates as before: the toolbar and the duplicate are its module's, not the offer's.
+    const commands = createSceneCommands(() => model.scene);
+    assert.ok(commands.addCabinet(true), `${business}: the wardrobe duplicates`);
+    assert.equal(model.scene.wardrobes.length, 2);
+    assert.equal(model.scene.wardrobes[1]!.state.shape?.template, 'sloped');
+  }
 });
