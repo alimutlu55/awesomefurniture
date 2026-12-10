@@ -13,6 +13,8 @@ import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates'
 import { friendlyProblem, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { namePiece } from './piece-preset-commands';
 import { resolveCabinetBoardDecor } from './board-finish-command';
+import { activeCatalog } from '../../domain/catalog/active-catalog';
+import { catalogPort } from '../../domain/catalog/catalog-port';
 import { placeCreatedCabinet, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
@@ -154,7 +156,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         return commitPose(cabinet, pieceOf(cabinet).turnTo(room(), angle, from ?? null));
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
-        const result = resolveCabinetBoardDecor(cabinet.state, group, id);
+        const result = resolveCabinetBoardDecor(cabinet.state, group, id, catalogPort(activeCatalog()));
         if (result.ok === false) {
             if (result.message) report(result.message);
             return false;

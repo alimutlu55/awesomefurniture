@@ -1,4 +1,5 @@
 import { activeCatalog } from '../../domain/catalog/active-catalog';
+import { catalogPort } from '../../domain/catalog/catalog-port';
 import { applyBoardMaterial } from '../../domain/make/board-stock-selection';
 import { hasStockBackedRole, isStockBacked } from '../../domain/make/board-values';
 import {
@@ -47,7 +48,7 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     const offeredMaterials = () => materialsCollection().offered.map(entry => entry.item);
     function setDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
-        const result = resolveCabinetBoardDecor(getDesign(), zone, id);
+        const result = resolveCabinetBoardDecor(getDesign(), zone, id, catalogPort(activeCatalog()));
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         run(() => { Object.assign(getDesign(), result.state); });
         return true;
@@ -57,7 +58,7 @@ export function createAppearanceCommands({ getDesign, effects, run }: Ports) {
     function setOwnDecor(zone: TargetZone, id: string) {
         assertDecorZone(id, zone);
         const design = getDesign();
-        const result = resolveCabinetBoardDecor(design, zone, id, { own: true });
+        const result = resolveCabinetBoardDecor(design, zone, id, catalogPort(activeCatalog()), { own: true });
         if (result.ok === false) { if (result.message) effects.report?.(result.message); return false; }
         const next = result.state;
         if (JSON.stringify(next.materials) === JSON.stringify(design.materials)
