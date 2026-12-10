@@ -164,16 +164,17 @@ export function buildFromSpec(
     // Doors and handles with the editor's own commands, then the fronts' settings. A handle, finish, style, overlay,
     // hinge or decor the business knows but does not offer is refused at its path (B68), as the commands refuse it.
     const design = createDesignCommands(() => cabinet.state, {}, { items: offer.known, limits: offer.limits });
+    const wrongFronts = w.fronts ? frontsProblems(w.fronts, cabinet.state.n, offer.known) : [];
     const unoffered = [
       ...(w.handle?.kind ? [{ at: '.handle.kind', collection: 'handles' as const, id: w.handle.kind }] : []),
       ...(w.handle?.finish ? [{ at: '.handle.finish', collection: 'handle-finishes' as const, id: w.handle.finish }] : []),
-      ...(w.fronts && !frontsProblems(w.fronts, cabinet.state.n, offer.known).length ? frontItems(w.fronts) : []),
+      ...(w.fronts && !wrongFronts.length ? frontItems(w.fronts) : []),
     ].map(({ at, collection, id, keep }) => notOffered(offer.known, path + at, collection, id, keep)).filter(p => p !== undefined);
     if (unoffered.length) return problems.push(...unoffered);
     // A reveal the business does not allow on this piece (B69), as setFrontReveal refuses it; a reveal off the platform's
     // steps is the fronts checks' own (below), as for a saved design.
     const reveal = w.fronts?.reveal;
-    const revealRefused = reveal !== undefined && !frontsProblems(w.fronts!, cabinet.state.n, offer.known).length
+    const revealRefused = reveal !== undefined && !wrongFronts.length
       ? offer.limits.refusal('frontReveal', cabinet.state, reveal) : undefined;
     if (revealRefused) return problems.push({ path: path + '.fronts.reveal', message: revealRefused.message });
     // A drawn layout's doors follow its spaces; "glass" still glazes them.
@@ -182,8 +183,7 @@ export function buildFromSpec(
     if (w.handle?.kind || w.handle?.size !== undefined) design.setHandle(w.handle.kind ?? resolveHandle(resolveMaterials(cabinet.state)).kind.key, w.handle.size);
     if (w.handle?.finish) design.setHandleFinish(w.handle.finish as HandleFinish);
     if (w.fronts) {
-      const wrong = frontsProblems(w.fronts, cabinet.state.n, offer.known);
-      if (wrong.length) return problems.push({ path: path + '.fronts', message: wrong[0]! });
+      if (wrongFronts.length) return problems.push({ path: path + '.fronts', message: wrongFronts[0]! });
       const fronts = savedFronts(w.layout ? { ...w.fronts, leaves: cabinet.state.fronts?.leaves } : w.fronts, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;
     }
