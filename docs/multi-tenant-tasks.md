@@ -283,7 +283,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B45 | Feature registry and switches | 1 | B05 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B64 | The business directory test runs in worker containers | 1 | — | S | Done (in `feature/business-studios`, 2026-12-10) |
 | B65 | Bring `main` into `feature/business-studios` | 1 | — | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | — |
+| B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | In progress (worker `session_01AfDXVjb4ytqn4GLmeysVL9`) |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | — |
 | B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | — |
