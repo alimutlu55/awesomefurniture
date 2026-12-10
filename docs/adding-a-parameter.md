@@ -55,8 +55,8 @@ in the hardware entries. See [Limits from the hardware](business-studios.md#limi
 | `group` | The section of a business's form it sits in: a key of `PARAMETER_GROUPS` (`construction/parameter-groups.ts`). A new section is one `defineParameterGroup` there; a group with no parameter fails its test. |
 | `label` | The label its field shows, word for word. No two parameters share one (`parameter-labels.test.ts` names both keys). |
 | `help` | Required: one plain sentence a workshop owner understands, saying what the value sets and where it shows on the piece. A generator writes it from a template. |
-| `stock` | The board-stock role whose material stock the value is (`BOARD_STOCK_ROLES`: carcass, shelf, drawer, back, front). |
-| `measure` | How the value is shown: `'stock'` (whole millimetres in every length unit, D4) or `'length'` (the studio's unit). Leave it out: it is `'stock'` for a stock role saved in whole mm, else `'length'` (so `frontThickness`, saved in cm, is a length). |
+| `stock` | The board-stock role whose material stock the value is (`BOARD_STOCK_ROLES`: carcass, shelf, drawer, back, front). Each role is named by exactly one parameter. |
+| `measure` | How the value is shown: `'stock'` (whole millimetres in every length unit, D4) or `'length'` (the studio's unit). Leave it out: it is `'stock'` for a stock role saved in whole mm, else `'length'` (so `frontThickness`, saved in cm, is a length). Set `'stock'` yourself for board stock with no role of its own: `endPanelDefaultThickness` is shown in whole mm but not yet checked against its material's stocks. |
 | `field: false` | A saved setting with no editor field (`endPanelThickness`). |
 | `atMost` | The key of a parameter this one may not exceed (a fitting's lowest height under its highest). The business profile refuses a default or a range minimum above the partner's, naming both keys (`checkParameterPairs`). Pair the ranges too, with `range` reading the partner on the piece. |
 | `belowMin`, `zeroMeansUnset` | What the saved format does with an older value under the minimum: `'raise'` opens it at the minimum (a saved 0 stays 0 when `zeroMeansUnset`), `'reject'` (default) refuses the file. |
@@ -74,7 +74,7 @@ union of literals (`HeightSetKind`, derived from `FITTINGS`), so `param(d, 'draw
   the codec a sub-schema generated over the same list, each value checked by its parameter's `parameterSchema`.
 - Register them last, lowest before highest: stamping takes `PARAMETERS` in order, so a valid pair always stamps.
 - Generate `formerKeys` from the entry's own `formerKeys`, so a renamed fitting's settings follow it.
-- Set the group and a help template once, in the generator (``help: `The lowest a ${name} may be made on this business's pieces.` ``, with `nameInSentence`).
+- Set the group and a help template once, in the generator (``help: `The lowest height this business allows for the ${name} fitting.` ``, with `nameInSentence`; no article before the name, which may start with a vowel or be plural).
 - Export the generated list. `parameters.test.ts` and `business-profile.test.ts` generate the keys from it, and the B07
   range table (`parameter-limits.json`) leaves them out: they are the entries' data, checked in their own test.
 

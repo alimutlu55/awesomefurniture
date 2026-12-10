@@ -69,7 +69,7 @@ function presetSizeParameter(preset: SizedPreset, kind: SizeKind, axis: PresetAx
   return defineParameter({
     key: presetSizeKey(preset, axis), unit: 'mm', platform: platformOf(kind, axis), levels: ['business'], group: GROUP, field: false,
     readAtCreation: true, label: `${preset.name}: ${AXIS_LABEL[axis]}`,
-    help: `The ${AXIS_LABEL[axis]} of a ${nameInSentence(preset.name)} when it is added.`,
+    help: `The ${AXIS_LABEL[axis]} the ${nameInSentence(preset.name)} preset is added at.`,
     saved: () => undefined, fallback: () => Math.round(own * 10), appliesTo: appliesToKind(kind),
   });
 }

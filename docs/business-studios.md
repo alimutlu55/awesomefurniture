@@ -34,8 +34,8 @@ another business. Methods and features gain sections when their registries arriv
 (`construction/parameter-groups.ts`: carcass boards, backs and setbacks, plinth, fronts, interior, kitchen units, worktop,
 stock sheet, fitting heights, starting sizes, size limits; a form shows them by `order`), has a label no other parameter
 uses and one sentence of help. Its `measure` says how its value is shown: a board stock thickness (`carcassThickness`,
-`shelfThickness`, `drawerThickness`, `backThickness`, `endPanelDefaultThickness`) stays in whole millimetres in every
-length unit (D4); every other value is a length in the studio's `lengthUnit`. `presentation/editor/parameter-display.ts`
+`shelfThickness`, `drawerThickness`, `backThickness`, and `endPanelDefaultThickness`, which is not yet checked against its
+material's stocks) stays in whole millimetres in every length unit (D4); every other value is a length in the studio's `lengthUnit`. `presentation/editor/parameter-display.ts`
 converts a value for display and back, rounded to the parameter's step; the profile keeps each value in the parameter's
 registered unit, so groups, labels, help and measure are never saved.
 

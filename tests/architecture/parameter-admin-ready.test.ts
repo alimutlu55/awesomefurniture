@@ -24,13 +24,18 @@ test('admin-ready · every parameter has a label, a unit, help, a known group an
     assert.match(p.help, /^[A-Z0-9][^<>]*\.$/, `${p.key}: help is one sentence ("${p.help}")`);
     assert.ok(!/\.\s/.test(p.help), `${p.key}: help is one sentence ("${p.help}")`);
     assert.notEqual(p.help.replace(/\.$/, ''), p.label, `${p.key}: help says more than the label`);
+    // A generated sentence never puts "a" before a vowel ("a open shelf") or a plural name ("a upper boxes").
+    assert.doesNotMatch(p.help, /\ba [aeiou]/i, `${p.key}: help reads right ("${p.help}")`);
   }
 });
 
 test('admin-ready · generated parameters take their help from their generator', () => {
-  assert.equal(parameter('drawerMinHeight').help, 'The lowest a drawer may be made on this business\'s pieces.');
-  assert.equal(parameter('baseUnitMaxWidth').help, 'The widest a base cabinet may be made on this business\'s pieces.');
-  assert.equal(parameter('tvUnitPieceMinDepth').help, 'The shallowest a TV unit may be made on this business\'s pieces.');
+  assert.equal(parameter('drawerMinHeight').help, 'The lowest height this business allows for the drawer fitting.');
+  assert.equal(parameter('nicheMinHeight').help, 'The lowest height this business allows for the open shelf fitting.');
+  assert.equal(parameter('seasonalMaxHeight').help, 'The highest height this business allows for the upper boxes fitting.');
+  assert.equal(parameter('baseUnitMaxWidth').help, 'The widest width this business allows for the base cabinet.');
+  assert.equal(parameter('tvUnitPieceMinDepth').help, 'The shallowest depth this business allows for the TV unit.');
+  assert.equal(parameter('liftPresetWidth').help, 'The width the lift-up wall cabinet preset is added at.');
   assert.equal(parameter('wardrobeDefaultHeight').help, 'The height a new wardrobe starts at.');
   assert.equal(parameter('upperUnitElevation').help, 'How high above the floor a new wall cabinet hangs, to its underside.');
 });

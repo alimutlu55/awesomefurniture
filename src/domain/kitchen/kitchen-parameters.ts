@@ -110,7 +110,7 @@ export const RIGHT_PANEL_THICKNESS = defineParameter({
 /** The older "both sides" panel: still saved, loaded and accepted by the command, but the Size panel has no field for it. */
 export const END_PANEL_THICKNESS = defineParameter({
   key: 'endPanelThickness', unit: 'cm', levels: ['piece'], group: 'kitchenUnits', label: 'End panels', belowMin: 'raise', platform: END_PANEL, field: false,
-  help: 'The older setting for the end panels on both sides of a unit at once; 0 means none.',
+  help: 'The older setting for the end panels on both sides of the unit at once; 0 means none.',
   saved: d => d.endPanelThickness,
   fallback: d => endPanelThickness({ ...d, endPanelThickness: undefined }),
   appliesTo: isKitchenCarcass,
@@ -133,8 +133,8 @@ export const END_PANEL_DEFAULT_THICKNESS = defineParameter({
   key: 'endPanelDefaultThickness', unit: 'mm', platform: KITCHEN_CONSTRUCTION_MM.endPanelThicknessMm, levels: ['business', 'piece'],
   help: 'How thick an end panel is when it is added to a kitchen unit without a thickness of its own.',
   group: 'kitchenUnits', label: 'End panel thickness', field: false,
-  /** An end panel is cut from the carcass board: it falls back to the carcass's stock. */
-  stock: 'carcass',
+  /** Board stock, shown in whole mm (D4), but not yet checked against its material's stocks: it names no stock role. */
+  measure: 'stock',
   saved: d => isEndPane(d) ? Math.round(d.w * 10) : savedEndPanelMm(d),
   fallback: d => Math.round(wardrobePanelThickness(d) * 10),
   assign: (design, mm) => isEndPane(design) ? { ...structuredClone(design), w: mm / 10 } : saveEndPanelMm(design, mm),

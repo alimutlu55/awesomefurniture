@@ -6,15 +6,23 @@ import { BOARD_STOCK_ROLES } from '../../src/domain/make/make-construction';
 
 /** How a value is shown (B56): a board stock thickness in whole millimetres in every unit (D4), everything else a length
  * in the studio's unit. Decided from the board-stock role an entry names (`stock`), not from a list of keys. */
-test('measure · the stock thicknesses are the entries saved in whole mm that name a board-stock role', () => {
+test('measure · the stock thicknesses: entries saved in whole mm that name a board-stock role, and the end panel', () => {
   const stock = PARAMETERS.filter(p => p.measure === 'stock').map(p => p.key);
   assert.deepEqual(stock, ['endPanelDefaultThickness', 'carcassThickness', 'shelfThickness', 'drawerThickness', 'backThickness']);
   for (const p of PARAMETERS) {
     assert.ok(p.measure === 'length' || p.measure === 'stock', `${p.key}: a measure`);
-    if (p.measure === 'stock') assert.ok(p.unit === 'mm' && p.stock && BOARD_STOCK_ROLES.includes(p.stock), `${p.key}: stock is whole mm of a board role`);
-    else assert.ok(!p.stock || p.unit !== 'mm', `${p.key}: a mm entry with a stock role is shown as stock`);
+    if (p.stock) assert.ok(BOARD_STOCK_ROLES.includes(p.stock), `${p.key}: a known board-stock role`);
+    if (p.stock && p.unit === 'mm') assert.equal(p.measure, 'stock', `${p.key}: a mm entry with a stock role is shown as stock`);
+    if (p.measure === 'stock') assert.equal(p.unit, 'mm', `${p.key}: stock is whole mm`);
   }
-  for (const role of BOARD_STOCK_ROLES) assert.ok(PARAMETERS.some(p => p.stock === role), `the ${role} board's stock has a parameter`);
+  // The end panel is board stock shown in whole mm, set explicitly: it is not yet checked against its material's stocks.
+  assert.equal(parameter('endPanelDefaultThickness').stock, undefined);
+});
+
+test('measure · each board-stock role is named by exactly one parameter', () => {
+  for (const role of BOARD_STOCK_ROLES) {
+    assert.deepEqual(PARAMETERS.filter(p => p.stock === role).length, 1, `the ${role} board's stock`);
+  }
 });
 
 test('measure · the kitchen front stays a length: a cm field that follows the length unit today', () => {

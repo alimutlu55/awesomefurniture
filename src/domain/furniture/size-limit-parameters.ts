@@ -69,7 +69,7 @@ function sizeLimitParameter<const Kind extends SizeKindKey, const Side extends S
   return defineParameter({
     key, unit: 'mm', platform, levels: ['business', 'piece'], group: 'sizeLimits', field: false,
     label: `${kind.name}: ${SIDE_LABEL[axis][side]}`,
-    help: `The ${SIDE_LABEL[axis][side].split(' ')[0]} a ${nameInSentence(kind.name)} may be made on this business's pieces.`,
+    help: `The ${SIDE_LABEL[axis][side]} this business allows for the ${nameInSentence(kind.name)}.`,
     ...(side === 'min' ? { atMost: keyOf(kind.key, 'max', axis) } : {}),
     saved: design => appliesTo(design) ? savedSizeLimitMm(design, axis, side) : undefined,
     fallback: design => fallbackMm(kind, axis, side, design),
