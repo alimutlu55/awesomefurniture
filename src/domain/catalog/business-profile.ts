@@ -76,9 +76,10 @@ export function checkParameterChoice(
     problems.push({ path: 'max', message: 'must be at least the minimum' });
   }
   if (values !== undefined) problems.push(...checkValues(parameter, choice));
-  /** Whether a value lies outside the business's limit: below or above its range, or not among its values. */
+  /** Whether a value lies outside the business's limit: below or above its range, or not among its values. A `values`
+   * that is not a list is already refused by checkValues, so nothing is outside it here. */
   const outsideLimit = (value: number) => values !== undefined
-    ? !values.includes(value)
+    ? Array.isArray(values) && !values.includes(value)
     : (min !== undefined && value < min) || (max !== undefined && value > max);
   for (const [kind, value] of Object.entries(defaults ?? {})) {
     const path = `defaults.${kind}`;
