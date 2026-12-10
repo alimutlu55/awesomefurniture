@@ -55,7 +55,7 @@ test('a door joins the one above, below and beside it, over fixed shelves and th
   assert.deepEqual(doors(s), ['0.0+0.1+0.2+0.3+1.0+1.1+1.2+1.3: 2'], 'one door across both bays: two leaves, none wider than a hinge carries');
   const [a, b] = cabinetDoorLeaves(s, widths(s));
   assert.deepEqual([a!.hinge, b!.hinge], ['left', 'right'], 'the pair hinges outward');
-  assert.deepEqual(frontsProblems(savedFronts(s.fronts)!), []);
+  assert.deepEqual(frontsProblems(savedFronts(s.fronts, s)!), []);
   assert.deepEqual(doors(reload(s)), doors(s), 'saved and loaded');
 });
 
@@ -95,7 +95,7 @@ test('a piece without doors gets one door where it is put, and the rest stay ope
   assert.equal(c.joinDoor('0.0.0', 'up'), '0.0.0', 'and stretched over the open space above it');
   assert.deepEqual(doors(s), ['0.0+0.1+0.2: 1']);
   assert.equal(s.fronts?.openByDefault, true);
-  assert.deepEqual(frontsProblems(savedFronts(s.fronts)!), []);
+  assert.deepEqual(frontsProblems(savedFronts(s.fronts, s)!), []);
 });
 
 test('a piece put on doors from the panel gets them on every space again', () => {

@@ -28,7 +28,8 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import type { createViewportResources } from './viewport-resources.js';
 import type { BoxBuilder } from './frame-geometry';
 import { createKitchenFittingRenderer } from './kitchen-fitting-renderer';
-import { fullHeightFridgeHousing, kitchenReveal } from '../../domain/kitchen/kitchen-fronts';
+import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
+import { frontRevealOf } from '../../domain/wardrobe/front-values';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
@@ -75,7 +76,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             handleless: resolveMaterials(design).handleFinish === 'handleless_tip_on',
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
             fridgeFrontToTop: fullHeightFridgeHousing(design),
-            handle: resolveHandle(resolveMaterials(design)), reveal: design.fronts?.reveal ? kitchenReveal(design) : undefined }) : null;
+            handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use

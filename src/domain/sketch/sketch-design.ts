@@ -27,7 +27,7 @@ export function sketchToDesign(
     ...base, w: s.w, h: s.h, d: s.d, n: bays.length,
     wt: [...widths.map(w => Math.round(w * 10)), ...Array(Math.max(0, 6 - bays.length)).fill(100)],
     secs: Array.from({ length: Math.max(6, bays.length) }, () => []), dividers: [], shape: undefined, proposal: null,
-    doors: 'none', fronts: savedFronts(keptFronts),
+    doors: 'none', fronts: savedFronts(keptFronts, base),
   };
   const rules = sketchGeometry(design);
   bays.forEach((bay, i) => {
@@ -68,7 +68,7 @@ function hangFronts(s: Sketch, design: EditorDesign, doors: EditorDesign['doors'
     owner.set(key, cell);
     leaves[key] = front === 'open' ? { leaves: 0 } : { leaves: front === 'pair' ? 2 : 1, ...(front === 'door' && hinge ? { hinge } : {}), ...(decor ? { decor } : {}) };
   }
-  design.fronts = savedFronts({ ...design.fronts, leaves });
+  design.fronts = savedFronts({ ...design.fronts, leaves }, design);
   return cabinetDoorLeaves(design, widths).flatMap(l => {
     const cell = owner.get(leafKey(l.bay, l.row));
     return cell ? [{ path: cell.path, x0: l.x0, x1: l.x1, y0: l.y0, y1: Number.isFinite(l.y1) ? l.y1 : s.h }] : [];

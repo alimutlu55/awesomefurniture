@@ -14,6 +14,7 @@ import type { DecorCategory } from '../materials/decor-types';
 import type { KnownItems } from '../catalog/known-items';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { HINGE_KINDS, HINGE_RULES, findHinge, type HingeRole } from './hinges';
+import { frontRevealFallbackMm, type RevealDesign } from './front-values';
 import type { HandleFinish } from '../materials/configured-materials';
 import type { HandleKind, HandleSize } from './handles';
 
@@ -254,8 +255,9 @@ function slidingProblems(
   return problems;
 }
 
-/** The fronts as they are saved: defaults left out, and nothing at all when everything is the default. */
-export function savedFronts(fronts: DesignFronts | undefined): DesignFronts | undefined {
+/** The fronts as they are saved: defaults left out, and nothing at all when everything is the default. The reveal is left
+ * out only when it is the piece's own fallback (front-values.ts): 2 mm on a wardrobe, 3 mm on a kitchen unit. */
+export function savedFronts(fronts: DesignFronts | undefined, design: RevealDesign): DesignFronts | undefined {
   if (!fronts) return undefined;
   const leaves = Object.fromEntries(Object.entries(fronts.leaves ?? {})
     .map(([key, leaf]) => [key, Object.fromEntries(Object.entries(leaf).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length)))] as const)
@@ -267,7 +269,7 @@ export function savedFronts(fronts: DesignFronts | undefined): DesignFronts | un
   const saved = {
     ...(style ? { style } : {}),
     ...(fronts.overlay === undefined || fronts.overlay === firstOverlay ? {} : { overlay: fronts.overlay }),
-    ...(fronts.reveal === undefined || fronts.reveal === DEFAULT_FRONT.revealMm ? {} : { reveal: fronts.reveal }),
+    ...(fronts.reveal === undefined || fronts.reveal === frontRevealFallbackMm(design) ? {} : { reveal: fronts.reveal }),
     ...(Object.keys(leaves).length ? { leaves } : {}),
     ...(fronts.openByDefault ? { openByDefault: true } : {}),
     ...(Object.keys(hinges).length ? { hinges } : {}),
@@ -303,10 +305,13 @@ export function resolveFronts(design: { fronts?: DesignFronts | undefined; mater
 type FrontDesign = Parameters<typeof resolveFronts>[0];
 type FrontSettings = Pick<DesignFronts, 'style' | 'overlay' | 'reveal'>;
 
+/** The design with its fronts' style, overlay and reveal changed. The reveal is written only when it is given or the
+ * design already saved one, so a style or overlay alone never pins a reveal the piece did not have. */
 export function withFrontSettings<D extends FrontDesign>(design: D, settings: FrontSettings): D {
   const now = resolveFronts(design), next = { ...now, ...settings };
   if (next.style === now.style && next.overlay === now.overlay && next.reveal === now.reveal) return design;
-  return { ...design, fronts: { ...design.fronts, style: next.style, overlay: next.overlay, reveal: next.reveal } };
+  const reveal = settings.reveal ?? design.fronts?.reveal;
+  return { ...design, fronts: { ...design.fronts, style: next.style, overlay: next.overlay, ...(reveal === undefined ? {} : { reveal }) } };
 }
 
 /** A style that cannot take the current overlay uses its first. */

@@ -125,7 +125,7 @@ export function buildFromSpec(
     if (w.fronts) {
       const wrong = frontsProblems(w.fronts, cabinet.state.n);
       if (wrong.length) return problems.push({ path: path + '.fronts', message: wrong[0]! });
-      const fronts = savedFronts(w.layout ? { ...w.fronts, leaves: cabinet.state.fronts?.leaves } : w.fronts);
+      const fronts = savedFronts(w.layout ? { ...w.fronts, leaves: cabinet.state.fronts?.leaves } : w.fronts, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;
     }
   });

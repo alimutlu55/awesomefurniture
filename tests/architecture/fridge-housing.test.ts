@@ -46,7 +46,7 @@ test('the 3D fridge front follows the same housing top and reveal as its cutting
     return mesh;
   };
   const renderer = createKitchenFittingRenderer({
-    box, group, d: state.d, rearFace: .6, unit: state.unit, fridgeFrontToTop: fullHeightFridgeHousing(state),
+    box, group, d: state.d, rearFace: .6, unit: state.unit, fridgeFrontToTop: fullHeightFridgeHousing(state), reveal: kitchenReveal(state),
     materials: { front: material, inside: material, M: color => new THREE.MeshStandardMaterial({ color }) },
   });
   renderer.kitchenFitting(state.secs[0]![0]!, 0, interiorFloorOf(state), state.w - 2 * PANEL,

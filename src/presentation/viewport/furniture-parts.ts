@@ -36,15 +36,15 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, fixedFront = () => false,
   handle = resolveHandle(undefined), reveal }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
-  /** The cabinet's handle (handles.ts) and its fronts' reveal (cm); without a reveal, the gap is 3 mm (2 mm handleless). */
-  handle?: ReturnType<typeof resolveHandle>; reveal?: number | undefined;
+  /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
+  handle?: ReturnType<typeof resolveHandle>; reveal: number;
   box: BoxBuilder; group: THREE.Object3D; face: number; depth: number; front: THREE.Material; inside: THREE.Material; metal: THREE.Material;
   /** The back's face, from the rear of the carcass (backFaceOf): where a drawer box's runners end. */
   rearFace: number;
   door?: THREE.Material; drawer?: THREE.Material;
   fixedFront?(x0: number, x1: number): boolean;
 }) {
-  const gap = reveal ?? (handleless ? .2 : .3);
+  const gap = reveal;
   /** The cabinet's handle on a front `run` long along it, across (drawers, flaps) or upright (doors). */
   const pull = (run: number, x: number, y: number, vertical = false, on: THREE.Object3D = group) => {
     const mesh = handleless ? null : handleMesh(handle, run, metal, vertical);

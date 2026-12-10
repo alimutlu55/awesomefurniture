@@ -30,7 +30,9 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal }: {
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
   fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
-  handle?: Parameters<typeof createFrontParts>[0]['handle']; reveal?: number | undefined;
+  handle?: Parameters<typeof createFrontParts>[0]['handle'];
+  /** The unit's reveal round its fronts (front-values.ts frontRevealOf). Cm. */
+  reveal: number;
   box: BoxBuilder; group: THREE.Group; d: number; rearFace: number; unit: KitchenUnitKey | undefined; doorHang?: 'left' | 'right' | undefined; materials: KitchenFrontMaterials;
   faceWidths?: readonly FaceWidth[]; cabinetWidth?: number; cabinetHeight?: number; plinthHeight?: number;
 }) {

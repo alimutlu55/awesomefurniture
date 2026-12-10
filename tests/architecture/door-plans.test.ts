@@ -66,7 +66,7 @@ test('a drag over spaces makes one door; doors it crosses give those spaces up',
   assert.equal(two.doors, 'hinged');
   const wide = apply(two, doorOver(two, w, '0.1', '1.2'));
   assert.deepEqual(doors(wide), ['0.0: 1', '0.1+0.2+1.1+1.2: 2'], 'across the partition: a pair; the door it crossed keeps its other space');
-  assert.deepEqual(frontsProblems(savedFronts(wide.fronts)!), []);
+  assert.deepEqual(frontsProblems(savedFronts(wide.fronts, wide)!), []);
   const tooTall = grid('none', 280);
   const r = doorOver(tooTall, widths(tooTall), '0.0', '0.3');
   assert.ok('reason' in r && /sag/.test(r.reason));

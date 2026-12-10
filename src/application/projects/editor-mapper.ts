@@ -42,7 +42,7 @@ export function sceneToProject(project: ProjectDocument, scene: EditorScene): Pr
    doors:s.doors==='hinged'?'solid' as const:s.doors,
    ...(s.materials?{materials:structuredClone(s.materials)}:{}),
    ...(s.construction?{construction:{...s.construction}}:{}),
-   ...(savedFronts(s.fronts)?{fronts:savedFronts(s.fronts)!}:{}),
+   ...(savedFronts(s.fronts,s)?{fronts:savedFronts(s.fronts,s)!}:{}),
    ...(s.plinthHeight===undefined?{}:{plinthHeight:s.plinthHeight}), ...(s.cornerStrip===undefined?{}:{cornerStrip:s.cornerStrip}),
    ...(s.plinthSetback===undefined?{}:{plinthSetback:s.plinthSetback}),
    ...(s.leftPanelThickness===undefined?{}:{leftPanelThickness:s.leftPanelThickness}),
