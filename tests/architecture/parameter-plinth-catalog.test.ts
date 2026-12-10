@@ -32,7 +32,7 @@ test('plinth catalog · a business stamps a 150 mm wardrobe plinth, keeping the 
   const mp = makePiece(alone(design), 1);
   assert.ok(mp);
   assert.deepEqual(verifyPiece(mp).map(d => d.what), []);
-  assert.deepEqual(activeCatalog().parameters.get('plinthHeight').rangeFor(design), { min: 10, max: 16 });
+  assert.deepEqual(activeCatalog().parameters.get('plinthHeight').limitFor(design), { kind: 'range', min: 10, max: 16, step: 0.1 });
 });
 
 test('plinth catalog · a business stamps a 100 mm kitchen plinth set back 80 mm', () => {

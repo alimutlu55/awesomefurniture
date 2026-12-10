@@ -1,5 +1,6 @@
-import { parameterHardwareLimits, rangeForParameter, thicknessLimitText, type LimitedParameterRange } from '../construction/parameter-limits';
-import type { Parameter, ParameterDesign, ParameterRange } from '../construction/parameter-registry';
+import { parameterHardwareLimits, rangeForParameter, thicknessLimitText } from '../construction/parameter-limits';
+import type { ParameterLimit } from '../construction/parameter-limit';
+import type { Parameter, ParameterDesign } from '../construction/parameter-registry';
 import { businessParameters, checkParameterChoice, type ParameterChoice } from './business-profile';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import type { ProfileSectionContext } from './profile-sections';
@@ -9,9 +10,10 @@ export type ParameterChoices = Readonly<Record<string, ParameterChoice>>;
 export interface ResolvedParameter<Key extends string = string> {
   readonly key: Key;
   readonly parameter: Parameter<Key>;
-  /** The business choice within platform bounds, before a piece is selected. */
-  readonly range: ParameterRange;
-  rangeFor(design: ParameterDesign): LimitedParameterRange;
+  /** The business's choice within the platform, before a piece is chosen: a range or a list (B69). */
+  readonly limit: ParameterLimit;
+  /** On this piece: the business's choice within `rangeForParameter` (the entry's rule, the hardware). */
+  limitFor(design: ParameterDesign): ParameterLimit;
   defaultFor(kind: string): number | undefined;
 }
 
@@ -85,23 +87,36 @@ function checkEach(choices: ParameterChoices, parameters: readonly Parameter[], 
   });
 }
 
+/** A business's limit on one piece: inside the piece's own range (its entry's rule and hardware). A range is cut to it,
+ * naming the hardware at an end the piece set; a list keeps the values inside it, naming the hardware at an end that
+ * removed one. */
+function narrowLimit(limit: ParameterLimit, piece: ReturnType<typeof rangeForParameter>): ParameterLimit {
+  const named = (min: string | undefined, max: string | undefined) =>
+    min || max ? { limitedBy: { ...(min ? { min } : {}), ...(max ? { max } : {}) } } : {};
+  if (limit.kind === 'range') {
+    return {
+      kind: 'range', min: Math.max(limit.min, piece.min), max: Math.min(limit.max, piece.max), step: limit.step,
+      ...named(piece.min >= limit.min ? piece.limitedBy?.min : undefined, piece.max <= limit.max ? piece.limitedBy?.max : undefined),
+    };
+  }
+  const below = limit.values.some(value => value < piece.min - 1e-9), above = limit.values.some(value => value > piece.max + 1e-9);
+  return {
+    kind: 'list', values: limit.values.filter(value => value >= piece.min - 1e-9 && value <= piece.max + 1e-9),
+    ...named(below ? piece.limitedBy?.min : undefined, above ? piece.limitedBy?.max : undefined),
+  };
+}
+
 export function resolveParameters(choices: ParameterChoices | undefined, { registries }: ProfileSectionContext): ResolvedParameters {
   const resolved = new Map(registries.parameters.map(parameter => {
     const { key, platform } = parameter;
     const choice = choices && Object.hasOwn(choices, key) ? choices[key] : undefined;
-    const range = Object.freeze({ min: choice?.min ?? platform.min, max: choice?.max ?? platform.max });
+    const limit: ParameterLimit = Object.freeze(choice?.values
+      ? { kind: 'list' as const, values: Object.freeze([...choice.values]) }
+      : { kind: 'range' as const, min: choice?.min ?? platform.min, max: choice?.max ?? platform.max, step: platform.step });
     const defaults = Object.freeze({ ...choice?.defaults });
     const value: ResolvedParameter = Object.freeze({
-      key, parameter, range,
-      rangeFor: (design: ParameterDesign) => {
-        const piece = rangeForParameter(parameter, design);
-        const min = piece.min >= range.min ? piece.limitedBy?.min : undefined;
-        const max = piece.max <= range.max ? piece.limitedBy?.max : undefined;
-        return {
-          min: Math.max(range.min, piece.min), max: Math.min(range.max, piece.max),
-          ...(min || max ? { limitedBy: { ...(min ? { min } : {}), ...(max ? { max } : {}) } } : {}),
-        };
-      },
+      key, parameter, limit,
+      limitFor: (design: ParameterDesign) => narrowLimit(limit, rangeForParameter(parameter, design)),
       defaultFor: (kind: string) => Object.hasOwn(defaults, kind) ? defaults[kind] : undefined,
     });
     return [key, value] as const;

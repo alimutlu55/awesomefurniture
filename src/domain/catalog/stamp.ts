@@ -1,4 +1,5 @@
 import type { ParameterAssignRejectReason } from '../construction/parameter-types';
+import { allows } from '../construction/parameter-limit';
 import type { ParameterKey } from '../construction/parameters';
 import { furnitureModule } from '../furniture/furniture';
 import { CARCASS_THICKNESS } from '../make/board-parameters';
@@ -80,8 +81,7 @@ function applyDefaults(initial: EditorDesign, catalog: Catalog, own: OwnStarting
 
   const validateCarcassSlot = (): ParameterAssignRejectReason | undefined => {
     if (!carcassSlotItem || !hasCarcass(design)) return;
-    const { min, max } = catalog.parameters.get('carcassThickness').rangeFor(design);
-    if (carcassSlotItem.thicknessMm < min || carcassSlotItem.thicknessMm > max) return 'outside-range';
+    if (!allows(catalog.parameters.get('carcassThickness').limitFor(design), carcassSlotItem.thicknessMm)) return 'outside-range';
     if (carcassSlotItem.thicknessMm !== DEFAULT_BOARD_MM) {
       let reason: ParameterAssignRejectReason = 'does-not-fit';
       const updated = CARCASS_THICKNESS.assign!(design, carcassSlotItem.thicknessMm, {
@@ -110,8 +110,7 @@ function applyDefaults(initial: EditorDesign, catalog: Catalog, own: OwnStarting
 
   const validateDrawerSlot = () => {
     if (!beforeDrawerSlot || !drawerSlotItem || !hasCarcass(design)) return;
-    const { min, max } = catalog.parameters.get('drawerThickness').rangeFor(design);
-    if (drawerSlotItem.thicknessMm < min || drawerSlotItem.thicknessMm > max) {
+    if (!allows(catalog.parameters.get('drawerThickness').limitFor(design), drawerSlotItem.thicknessMm)) {
       design = restoreDrawerSlot(design, beforeDrawerSlot);
       if (!skipped.some(s => s.key === 'drawerThickness')) {
         skipped.push({ key: 'drawerThickness', value: drawerSlotItem.thicknessMm, reason: 'outside-range' });
@@ -160,8 +159,7 @@ function applyDefaults(initial: EditorDesign, catalog: Catalog, own: OwnStarting
     if (rejectedCarcass && key === 'carcassThickness') continue;
     const value = Object.hasOwn(own, key) ? own[key] : setting.defaultFor(kind);
     if (value === undefined || !assign || !entry.appliesTo(design)) continue;
-    const { min, max } = setting.rangeFor(design);
-    if (value < min || value > max) {
+    if (!allows(setting.limitFor(design), value)) {
       skipped.push({ key, value, reason: 'outside-range' });
       continue;
     }

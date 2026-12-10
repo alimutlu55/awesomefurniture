@@ -72,7 +72,7 @@ test('the public profile uses all platform entries and defaults and is cached on
       const resolved = result.parameters.get(parameter.key);
       assert.equal(resolved.key, parameter.key);
       assert.equal(resolved.parameter, parameter);
-      assert.deepEqual(resolved.range, { min, max });
+      assert.deepEqual(resolved.limit, { kind: 'range', min, max, step: parameter.platform.step });
       for (const module of FURNITURE) assert.equal(resolved.defaultFor(module.key), undefined);
     }
   }
@@ -99,7 +99,7 @@ test('business fixtures resolve to their own offers and workshop defaults', () =
   assert.ok(joinery.collections.get('materials').isKnown('kronospan-5981-bs'));
   assert.ok(!joinery.collections.get('materials').isOffered('kronospan-5981-bs'));
   const plinth = joinery.parameters.get('plinthHeight');
-  assert.deepEqual(plinth.range, { min: 10, max: 16 });
+  assert.deepEqual(plinth.limit, { kind: 'range', min: 10, max: 16, step: 0.1 });
   assert.equal(plinth.defaultFor('kitchen'), 12);
   assert.equal(plinth.defaultFor('wardrobe'), 12);
 
@@ -221,7 +221,7 @@ test('catalog-owned data is frozen and borrowed objects are left alone', () => {
   assert.equal(material.item, source);
   assert.equal(material.item.id, material.id);
   assert.equal(plinth.parameter.platform, PARAMETERS.find(parameter => parameter.key === 'plinthHeight')?.platform);
-  for (const value of [catalog, catalog.studio, catalog.parameters, catalog.collections, plinth, plinth.range,
+  for (const value of [catalog, catalog.studio, catalog.parameters, catalog.collections, plinth, plinth.limit,
     materials, materials.offered, materials.known, material, material.picture]) {
     assert.ok(Object.isFrozen(value));
   }
@@ -265,17 +265,18 @@ test('the business front range narrows separately for each kitchen design', () =
   const catalog = catalogOf(resolveCatalog(profile, { business: 'joinery', assets: '/businesses/joinery/' }));
   const fronts = catalog.parameters.get('frontThickness');
   assert.equal(fronts.defaultFor('kitchen'), 2.2);
-  assert.deepEqual(fronts.range, { min: 1.8, max: 2.6 });
+  assert.deepEqual(fronts.limit, { kind: 'range', min: 1.8, max: 2.6, step: 0.1 });
   const designs = parameterDesigns();
   for (const [name, design] of Object.entries(designs)) {
     if ((!name.startsWith('unit:') && !name.startsWith('kitchen-preset:')) || !fronts.parameter.appliesTo(design)) continue;
-    const effective = fronts.rangeFor(design), publicRange = parameterRange(design, 'frontThickness');
+    const effective = fronts.limitFor(design), publicRange = parameterRange(design, 'frontThickness');
+    assert.ok(effective.kind === 'range', name);
     assert.equal(effective.min, 1.8, name);
     assert.equal(effective.max, Math.min(2.6, publicRange.max), name);
     assert.ok(2.2 >= effective.min && 2.2 <= effective.max, name);
   }
-  assert.deepEqual(fronts.rangeFor(designs['kitchen-preset:fridge']!),
-    { min: 1.8, max: 2.2, limitedBy: { max: 'applianceKit' } });
+  assert.deepEqual(fronts.limitFor(designs['kitchen-preset:fridge']!),
+    { kind: 'range', min: 1.8, max: 2.2, step: 0.1, limitedBy: { max: 'applianceKit' } });
 });
 
 test('the features section defaults to defaultFor, rejects unknown keys and reports agreement overrides in notes', () => {

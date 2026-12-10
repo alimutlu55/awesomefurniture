@@ -127,7 +127,7 @@ test('former parameter, collection and slot keys migrate to the same catalog as 
   assert.ok(migratedCatalog.ok && currentCatalog.ok);
   for (const { catalog } of [migratedCatalog, currentCatalog]) {
     const plinth = catalog.parameters.get('plinthHeight');
-    assert.deepEqual(plinth.range, { min: 10, max: sampleParameter.platform.max });
+    assert.deepEqual(plinth.limit, { kind: 'range', min: 10, max: sampleParameter.platform.max, step: sampleParameter.platform.step });
     assert.equal(plinth.defaultFor('kitchen'), 12);
     const surfaces = catalog.collections.get('surfaces');
     assert.equal(surfaces.defaultFor('sides', 'kitchen'), 'plain');

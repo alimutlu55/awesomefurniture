@@ -85,7 +85,7 @@ test('a test-only parameter · the profile codec, the parameters section, the st
   const result = resolveCatalog(profile, { business: 'gaps', registries: { parameters: registry.PARAMETERS } });
   assert.equal(result.ok, true, JSON.stringify(!result.ok && result.problems));
   if (!result.ok) return;
-  assert.deepEqual(result.catalog.parameters.get('wallGap').range, { min: 3, max: 10 });
+  assert.deepEqual(result.catalog.parameters.get('wallGap').limit, { kind: 'range', min: 3, max: 10, step: 1 });
   assert.equal(result.catalog.parameters.list.at(-1)?.key, 'wallGap', 'the catalog lists it, in registry order');
   const stamped = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog);
   assert.deepEqual(stamped.skipped, []);
