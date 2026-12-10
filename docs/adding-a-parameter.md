@@ -14,7 +14,7 @@ another company's workshop, it is a parameter. (Maths, physics, unit conversions
 | File | Holds |
 |---|---|
 | `src/domain/construction/parameter-registry.ts` | The types, `defineParameter`, the lookups (`parameterRegistry`), `toMillimetres` / `fromMillimetres`. No entries. |
-| `src/domain/kitchen/kitchen-parameters.ts`, `src/domain/make/board-parameters.ts` | The entries, next to what they describe. |
+| `src/domain/kitchen/kitchen-parameters.ts`, `src/domain/make/board-parameters.ts`, `back-parameters.ts`, `front-parameters.ts` | The entries, next to what they describe. |
 | `src/domain/construction/parameters.ts` | Gathers the entries into `PARAMETERS`; exports `parameter(key)`, `param`, `parameterRange`, `applies`. |
 | `src/domain/construction/piece-construction.ts` | `pieceConstruction(design)`: every applicable value of one piece in a frozen object. |
 | `src/domain/construction/field-descriptors.ts` | The number field descriptor (unit, min, max, step, label, help) made from an entry. |

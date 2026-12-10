@@ -1175,6 +1175,34 @@ takes (26 mm on the platform's) hangs on it, through a new `HINGE_RULES` entry a
 **Verify.** `door-geometry.test.ts`, `front-styles.test.ts`, `kitchen-registries.test.ts`, `handle-positions.test.ts`,
 `buildability.test.ts`, `golden.test.ts`.
 
+**As built.**
+- `front-values.ts` gains the leaf readers: `FRONT_REVEAL_MM` (2–4 mm, classified `parameter: frontReveal`),
+  `frontRevealFallbackMm` (kitchen: the hinge entry's 3 mm; else 2), `savedFrontRevealMm`, `frontRevealMmOf`,
+  `frontRevealOf` (cm), `frontRevealSteps` / `isFrontRevealIn` (a range's steps), `innerFrontFitMm` / `innerFrontFit`
+  (gap 3, reveal the hinge's 3, side 2 mm), `handleHeightMmOf` / `handleHeightOf` (a kitchen always 1000 mm) and
+  `innerFrontThickness` (today's drawings rule, never glass). No cycle: it needed neither `make/board-values.ts` changes nor
+  the registry.
+- `make/front-parameters.ts`: `frontReveal` (saved at `fronts.reveal`, applies to every piece with fronts, old whole-piece
+  stocks included), `innerFrontGap`, `innerFrontReveal`, `innerFrontSideGap`, `handleHeight` (wardrobes and storage
+  pieces). `Construction` gains `innerFrontGapMm`, `innerFrontRevealMm`, `innerFrontSideGapMm`, `handleHeightMm`, ranges in
+  `FRONT_CONSTRUCTION_MM` (classified `parameter: innerFrontGap`); `constructionOf` keeps a value only on its range's steps,
+  and `parameterSchema` now checks a whole-mm setting's step too (the handle height's 10 mm).
+- Gone: `FRONT_REVEALS_MM`, `FrontRevealMm`, `isFrontReveal`, `DEFAULT_FRONT.revealMm`, `KITCHEN_REVEAL_MM`, `FRONT_GAP`,
+  `kitchenReveal`, `INNER_FRONT_GAP`, `INNER_FRONT_REVEAL`, `HANDLE_HEIGHT`. `HANDLE_HEIGHT_MM` is read only as the
+  `handleHeight` fallback. The `front-reveals` closed list and its migration owner are gone; the ratchet lists 90 older
+  entries (97 before).
+- Bugs fixed, by test (`front-reveals.test.ts`, `inner-fronts.test.ts`, `stamp-joinery.test.ts`): a kitchen at 2 mm saves
+  and reloads at 2 (was 3); `withFrontStyle(kitchen, 'shaker')` writes no reveal; a default kitchen base has
+  `doorFit.reveal` 0.3 and Make hinge `revealMm` 3 (was 0.2 / 2), cut 59.7 × 77.7 as before; a handleless kitchen's 3D
+  front is 59.7 wide (was 59.8); inner drawer fronts are 1.8 in drawings, Make and 3D on the joinery wardrobe (3D drew
+  1.9) and under glass doors with a glass front material (drawings and Make cut 0.6).
+- D1 is keyed and titled by the units' reveal (`D1 Fronts at a joint · 18mm front · 3 mm reveal`); D2 and D3 draw with it
+  and name it only when the kitchens use more than one.
+- The picker's gap buttons follow `parameterRange(design, 'frontReveal')` (2, 3, 4 mm, markup unchanged). The fronts codec
+  checks the reveal as a number on the parameter's steps, keeping its message; the agent JSON schema now says `number`
+  with the values in its description (was an enum).
+- Joinery fixture: `frontReveal` 2–4 with `defaults.kitchen: 2`.
+
 ### B14 Interior: rail drop, fitting sizes, kitchen shelves
 
 **Size** M · **Depends on** B07

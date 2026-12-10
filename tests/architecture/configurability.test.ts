@@ -149,9 +149,9 @@ test('a closed list must name a registered collection or its specific migration 
     listClassificationIssues(schemaFile, lists, { options: { collection, opens } }, ['options'], taskIds, collectionIds);
 
   assert.deepEqual(check('front-styles', 'B20'), []);
-  assert.deepEqual(check('front-reveals', 'B49'), []);
-  assert.match(check('front-reveals', 'B20').join('\n'), /Set opens to B49/);
-  assert.match(check('front-reveal', 'B49').join('\n'), /unknown collection "front-reveal"/);
+  assert.deepEqual(check('cargo-baskets', 'B21'), []);
+  assert.match(check('cargo-baskets', 'B20').join('\n'), /Set opens to B21/);
+  assert.match(check('cargo-basket', 'B21').join('\n'), /unknown collection "cargo-basket"/);
   assert.match(check('front-style', 'B20').join('\n'), /unknown collection "front-style"/);
 });
 

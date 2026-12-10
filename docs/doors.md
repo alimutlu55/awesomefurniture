@@ -75,12 +75,31 @@ shelf or a partition (`door-groups.ts`). Its leaves (one, or a pair meeting in t
   to the thick-door hinge's, where the two meet (`pieceHardwareLimits`): 16–28 mm on the platform. A door over a pull-out or
   at a tight wall keeps its zero or wide hinge's 16–28 mm.
 
+## Reveals, inner fronts and the handle height
+
+- **The reveal** (B49): the gap round each front, between leaves and drawer fronts and between kitchen units, is the
+  `frontReveal` parameter, saved on the fronts as `fronts.reveal` in mm (2–4 on the platform). Unsaved it is 2 mm on a
+  wardrobe or storage piece and the hinge entry's 3 mm on a kitchen unit (`frontRevealMmOf` in `front-values.ts`); the
+  door layout, Make's hinges, the drawings, D1–D3 and the 3D view all read it. A reveal equal to the piece's own fallback
+  is never written. The Doors & handles picker offers the range's steps (2, 3, 4 mm); kitchens have no picker, a business
+  sets their reveal (stamping) or the agent API does.
+- **A drawer's own front behind the doors** (`innerFront`): its thickness is `innerFrontThickness`: the item's own board,
+  else the front material's on a stock-backed carcass (never glass: a glass or mirror front material gives the item's
+  board), else the carcass board. It does not follow `frontThickness`. Its fit is `innerFrontFit`: the gap behind the
+  carcass front (`innerFrontGap`, 3 mm), the reveal between stacked fronts (`innerFrontReveal`, the hinge's 3 mm) and the
+  gap each side (`innerFrontSideGap`, 2 mm), saved on `Construction` in whole mm for wardrobes and storage pieces.
+- **Handle height**: a door's handle sits at the piece's `handleHeight` (`construction.handleHeightMm`, 800–1200 mm in
+  10 mm steps, 1000 mm unsaved) where the leaf spans it (`handlePlacement`); a kitchen unit keeps 1000 mm, and its 3D view
+  still places handles by unit (`HANDLE_REACH`).
+
 ## Tests
 
 `tests/architecture/door-shaping.test.ts` (joins, separate, take off, put on, saving, limits, buildability in every joint
 system), `door-plans.test.ts` (layouts offered and hung, tall pieces, drags over doors, buildability), `front-commands.test.ts`, `contextual-actions.test.cjs`; in the browser `scripts/check-door-shaping.cjs`
 (1440×900 mouse, 375×812 touch). Thickness and hinge choice: `parameter-fronts.test.ts` and, with a business's catalog,
-`parameter-fronts-catalog.test.ts`; `hinge-choice.test.ts`, `door-geometry.test.ts`.
+`parameter-fronts-catalog.test.ts`; `hinge-choice.test.ts`, `door-geometry.test.ts`. Reveals, inner fronts and the
+handle height: `front-reveals.test.ts`, `parameter-fronts-fit.test.ts`, `inner-fronts.test.ts`, `handle-positions.test.ts`,
+and the joinery rows in `stamp-joinery.test.ts`.
 
 ## Known limits
 

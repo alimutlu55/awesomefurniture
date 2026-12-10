@@ -74,9 +74,6 @@
     "src/domain/planner/wardrobe-planner.js": 1
   },
   "constantUses": {
-    "src/app/agent-api.ts": {
-      "FRONT_REVEALS_MM": 1
-    },
     "src/application/commands/sliding-commands.ts": {
       "MIN_HANGING_DEPTH": 3
     },
@@ -100,9 +97,6 @@
     },
     "src/domain/geometry/wardrobe-rules/clearances.js": {
       "RAIL_DROP": 1
-    },
-    "src/domain/geometry/wardrobe-rules/sliding-access.ts": {
-      "INNER_FRONT_REVEAL": 1
     },
     "src/domain/make/make-cut-layout.ts": {
       "STOCK": 1
@@ -138,23 +132,12 @@
       "RAIL_DROP": 2
     },
     "src/domain/wardrobe/carcass.ts": {
-      "INNER_FRONT_GAP": 3,
-      "INNER_FRONT_REVEAL": 2,
       "MIN_HANGING_DEPTH": 1,
       "RAIL_DROP": 1
     },
     "src/domain/wardrobe/catalog.js": {
       "PANEL": 1,
       "PLINTH": 1
-    },
-    "src/domain/wardrobe/front-styles.ts": {
-      "FRONT_REVEALS_MM": 4
-    },
-    "src/infrastructure/serialization/fronts-schema.ts": {
-      "FRONT_REVEALS_MM": 2
-    },
-    "src/presentation/editor/door-style-picker.ts": {
-      "FRONT_REVEALS_MM": 1
     },
     "src/presentation/make/make-export.ts": {
       "STOCK": 4
@@ -174,16 +157,9 @@
       "BOARD_MINUTES",
       "FIT_MINUTES"
     ],
-    "src/domain/hardware/handles-hardware.ts": [
-      "HANDLE_HEIGHT_MM"
-    ],
     "src/domain/kitchen/cargo-pullout.ts": [
       "CARGO_TIERS",
       "TALL_CARGO_HEIGHT"
-    ],
-    "src/domain/kitchen/kitchen-fronts.ts": [
-      "FRONT_GAP",
-      "KITCHEN_REVEAL_MM"
     ],
     "src/domain/kitchen/kitchen-units.ts": [
       "WORKTOP"
@@ -216,14 +192,9 @@
       "DEFAULT_BOX"
     ],
     "src/domain/wardrobe/carcass.ts": [
-      "INNER_FRONT_GAP",
-      "INNER_FRONT_REVEAL",
       "MIN_HANGING_DEPTH",
       "RAIL_DROP",
       "RAIL_RADIUS"
-    ],
-    "src/domain/wardrobe/front-styles.ts": [
-      "FRONT_REVEALS_MM"
     ]
   },
   "collectionLists": {
@@ -322,8 +293,7 @@
     ],
     "src/infrastructure/serialization/fronts-schema.ts": [
       "build",
-      "carriage",
-      "reveal"
+      "carriage"
     ],
     "src/infrastructure/serialization/materials-schema.ts": [
       "frontProfile"

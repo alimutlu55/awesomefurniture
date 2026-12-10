@@ -52,14 +52,14 @@ export function frontsSchemaFor(known: KnownItems): z.ZodType<DesignFronts> {
     join: z.array(z.enum(DOOR_JOINS, oneOf('join side', DOOR_JOINS)))
       .describe('Only on an opening ("bay.row"): its door carries on over the opening above ("up") and/or to its right ("right"), across the board between').optional(),
   });
-  // The reveals the frontReveal parameter's platform range offers (2, 3, 4 mm), each a literal so the JSON schema lists them.
+  // The reveals the frontReveal parameter's platform range offers (2, 3, 4 mm): a number on one of its steps.
   const reveals = frontRevealSteps(parameter('frontReveal').platform);
   const schema = z.strictObject({
     style: collectionId(known, 'front-styles', { message: oneOfMessage('front style', FRONT_STYLES.map(s => s.key)) })
       .describe('How the fronts are made: ' + FRONT_STYLES.map(s => `"${s.key}" (${s.name})`).join(', ')).optional(),
     overlay: collectionId(known, 'front-overlays', { message: oneOfMessage('front overlay', FRONT_OVERLAYS.map(o => o.key)) })
       .describe('How the fronts sit on the carcass: ' + FRONT_OVERLAYS.map(o => `"${o.key}" (${o.name})`).join(', ')).optional(),
-    reveal: z.union(reveals.map(r => z.literal(r)) as unknown as [z.ZodLiteral<number>, z.ZodLiteral<number>], oneOf('reveal (mm)', reveals))
+    reveal: z.number().refine(mm => reveals.includes(mm), oneOf('reveal (mm)', reveals))
       .describe('The gap round each leaf, in millimetres: ' + reveals.join(', ')).optional(),
     leaves: z.record(z.string(), leaf).describe('Settings per door opening, keyed "bay.row" (bays from 0 on the left, rows from 0 at the bottom), or per leaf "bay.row.leaf"').optional(),
     openByDefault: z.boolean().describe('true: an opening without its own "leaves" has no door, so doors go only where set; left out, every opening has doors').optional(),

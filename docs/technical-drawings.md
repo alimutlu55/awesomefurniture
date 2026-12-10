@@ -54,7 +54,9 @@ Screen and PDF share paper marks; viewport zoom/scroll cannot crop the exported 
    setback, carcass front, front) and the shelf heights.
 5. **Construction details at 1:2**, at most three to a sheet, only those that apply: fronts at a joint
    between units, plinth and base, worktop edge (kitchens); shelf and door (wardrobes); back panel. They
-   are drawn from the same constants the model is built with, to the half millimetre.
+   are drawn from the same values the model is built with, to the half millimetre. D1 is drawn once for each front
+   thickness, board and reveal the kitchen units use and names its reveal (`D1 Fronts at a joint · 18mm front · 3 mm
+   reveal`); D2 and D3 draw the units' reveal too and name it when the kitchens use more than one.
 6. **Cutting list**: every board of every piece, identical boards counted together, length with the
    grain, width, thickness, material and finish, edge banding (L1 = one long edge, L2 W2 = all four);
    each kitchen run's worktop (with its sink and hob cut-outs named) and plinth; the area of each
@@ -86,8 +88,10 @@ The boards come from `cabinetBoards` (`cabinet-boards.ts`), which follows the 3D
 over the sides (`shapeBoards` under a shaped top), the sides under them, the base board between the sides
 from the back board's face to the partition setback, the back between the sides, a wardrobe's plinth as a
 frame of rails and bearers, the partitions, the fitting boards (`fittingPanels`), shelves and dividers,
-the fronts 3 mm smaller than their openings (`kitchenFrontRect`, `FRONT_GAP`) and wardrobe doors
-(`DOOR`). A fitting's hardware, whether its front is the appliance's own (`ownFront`) and whether a
+a kitchen unit's fronts one reveal smaller than their openings (`kitchenFrontRect`, the piece's reveal: `frontRevealOf` in
+`front-values.ts`, 3 mm unless its fronts set another), wardrobe doors (`doorFit`: the piece's `frontThickness` and
+reveal) and a wardrobe drawer's own front (`innerFront`: `innerFrontThickness` and `innerFrontFit`, the same in the 3D
+view and Make). A fitting's hardware, whether its front is the appliance's own (`ownFront`) and whether a
 wardrobe drawer has a front cut from board (`innerFront`) are in `fittings.ts`; the registry tests check
 them.
 

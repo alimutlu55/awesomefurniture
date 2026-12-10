@@ -340,10 +340,6 @@
     "size": {
       "platform": "A handle spans either a numeric millimetre length or the full height of the door."
     },
-    "reveal": {
-      "collection": "front-reveals",
-      "opens": "B49"
-    },
     "tracks": {
       "platform": "Track count selects the platform two- or three-track sliding geometry."
     }

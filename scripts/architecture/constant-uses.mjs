@@ -4,12 +4,9 @@ import { lineAt, walk } from './source.mjs';
 const tasks = {
   PANEL: 'B08, B09',
   PLINTH: 'B11',
-  INNER_FRONT_GAP: 'B49',
-  INNER_FRONT_REVEAL: 'B49',
   RAIL_DROP: 'B14',
   MIN_HANGING_DEPTH: 'B14',
   SYSTEM_LINE: 'B31',
-  FRONT_REVEALS_MM: 'B49',
   STOCK: 'B16',
   LIFT_TRAVEL: 'B17',
   FLOOR_CLEAR: 'B17',

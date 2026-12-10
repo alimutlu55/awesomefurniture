@@ -209,7 +209,6 @@ export function constantClassificationIssues(file: string, exports: string[], en
 const migrationOwners = new Map([
   ['back-methods', 'B26'],
   ['cargo-baskets', 'B21'],
-  ['front-reveals', 'B49'],
   ['joint-methods', 'B26'],
   ['material-families', 'B20'],
   ['wardrobe-shapes', 'B24'],
