@@ -332,7 +332,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B66 | The public app is a configured studio | 6 | B35, B45, B70 | L | — |
-| B37 | Database: businesses and each design's business | 6 | B35 | M | — |
+| B37 | Database: businesses and each design's business | 6 | B35 | M | In progress (worker `session_01AfDXVnwzQMQYxawtSH8wx6`) |
 | B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
