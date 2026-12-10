@@ -13,6 +13,7 @@ const { createEditorModel } = require('../src/application/projects/editor-model.
 const { createProject } = require('../src/domain/project/project.ts');
 const { sceneToProject, projectToScene } = require('../src/application/projects/editor-mapper.ts');
 const { serializeProject, deserializeProject } = require('../src/infrastructure/serialization/project-codec.ts');
+const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 
 test('all wall utility kinds can be added, stacked vertically at the same horizontal offset, and persisted', () => {
     let room = createStudio('bedroom');
@@ -59,7 +60,7 @@ test('selecting or dragging a wall utility shows all four distances (left, right
     assert.ok(movingRulers.every(r => r.text !== '24 cm' && r.text !== '20 cm'));
 
     // Edit each of the four distances and dimensions via createSceneMeasurements.
-    const sm = createSceneMeasurements(() => model.scene);
+    const sm = createSceneMeasurements(() => model.scene, defaultCatalogPort());
     const ref = field => ({ kind: 'studio', selection: 'opening', id: opening.id, field });
     assert.equal(sm.apply(ref('left'), 80), true);
     assert.equal(sm.read(ref('left')), 80);

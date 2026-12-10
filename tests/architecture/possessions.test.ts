@@ -16,6 +16,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createAddSuggestions } from '../../src/presentation/editor/add-suggestions.js';
 import { zoneColor, zoneText, ICONP } from '../../src/presentation/editor/editor-format.js';
 import { possessionFields, withPossessionFields, POSSESSION_FIELDS_MARKER } from '../../src/presentation/editor/possession-fields';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /**
  * Adding a possession means adding one entry to src/domain/wardrobe/possessions.ts. These tests walk
@@ -142,7 +143,7 @@ for (const p of SHELF_POSSESSIONS) {
     assert.equal(entry.fit, true);
     assert.equal(entry.why, p.menu.why);
     const messages: string[] = [];
-    const commands = createDesignCommands(() => state, { report: m => messages.push(m) });
+    const commands = createDesignCommands(() => state, { report: m => messages.push(m) }, { items: defaultCatalogPort() });
     commands.addPossessionShelf(p.key);
     const added = state.secs[0]!.at(-1)!;
     assert.equal(added.purpose, p.key);

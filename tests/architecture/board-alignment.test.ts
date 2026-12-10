@@ -7,6 +7,7 @@ import { createDesignCommands } from '../../src/application/commands/design-comm
 import { createDividerAlign } from '../../src/application/commands/divider-align';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { PANEL as T } from '../fixtures/platform-carcass';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /** Boards (shelf boards and dividers) line up through the shared alignment rule while they are dragged. */
 
@@ -48,7 +49,7 @@ function twoBays() {
   state.secs = [[], [], [], [], [], []];
   const ws = createWardrobeGeometry(() => state).widths();
   state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: ws[0]!, y: 100 }, { i: 1, orientation: 'horizontal', x0: 0, x1: ws[1]!, y: 120 }] as typeof state.dividers;
-  return { state, commands: createDesignCommands(() => state), rules: createWardrobeGeometry(() => state), ws };
+  return { state, commands: createDesignCommands(() => state, {}, { items: defaultCatalogPort() }), rules: createWardrobeGeometry(() => state), ws };
 }
 
 test('dragged near the shelf next door, a shelf board lands exactly level with it and shows one guide across both', () => {

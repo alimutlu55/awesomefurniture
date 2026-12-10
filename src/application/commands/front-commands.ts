@@ -6,21 +6,31 @@ import { frontRevealChoices } from '../../domain/construction/front-reveal-choic
 import { frontStyle, leafKey, MAX_LEAVES, withFrontOverlay, withFrontSettings, withFrontStyle,
     type FrontOverlay, type FrontStyle, type LeafHandleOverride, type LeafSettings } from '../../domain/wardrobe/front-styles';
 import type { EditorState } from '../projects/editor-scene';
+import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
+import type { CollectionKey } from '../../domain/catalog/collections-section';
 
 type Ports = {
     getDesign(): EditorState;
     /** The cabinet's bay widths, as the doors are laid out on them. */
     widths(): readonly number[];
     run(fn: () => void): void;
-    /** Says why a door could not be shaped so. */
+    /** Says why a door could not be shaped so, or why an item cannot be chosen. */
     report?(message: string): void;
+    /** What the business offers: a style, overlay, handle, handle finish or decor it does not offer is refused (B68). */
+    items: ItemOffer;
 };
 /**
  * One door leaf's own settings, chosen on the leaf: which side it hangs on, and how many leaves its opening is split
  * into. Leaves are named by their front-styles key (bay.row.leaf). Each change is one undo step, written in the design's
  * fronts (`fronts.leaves`) as a saved design reads them.
  */
-export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
+export function createFrontCommands({ getDesign, widths, run, report, items }: Ports) {
+    /** False, with the reason said, when the business does not offer `id` (offeredItem). */
+    const offers = (collection: CollectionKey, id: string) => {
+        const offer = offeredItem(items, collection, id);
+        if (offer.ok === false) report?.(offer.message);
+        return offer.ok;
+    };
     const leafOf = (key: string) => getDesign().doors === 'none' ? undefined : cabinetDoorLeaves(getDesign(), widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key);
     const write = (edit: (leaves: Record<string, LeafSettings>) => void) => run(() => {
         const design = getDesign(), leaves = { ...design.fronts?.leaves };
@@ -79,11 +89,11 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     };
     /** The doors' style. A style hangs only its own overlays: an overlay it cannot take becomes its first. */
     function setFrontStyle(style: FrontStyle) {
-        return editFronts(design => withFrontStyle(design, style));
+        return offers('front-styles', style) && editFronts(design => withFrontStyle(design, style));
     }
     /** How the doors sit on the carcass, if the style can hang them so. */
     function setFrontOverlay(overlay: FrontOverlay) {
-        return editFronts(design => withFrontOverlay(design, overlay));
+        return offers('front-overlays', overlay) && editFronts(design => withFrontOverlay(design, overlay));
     }
     /** The gap round each door, one of the reveals the frontReveal parameter offers this piece (mm). */
     function setFrontReveal(reveal: number) {
@@ -92,7 +102,7 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     /** Sets or clears (null) one door leaf's own style (Slab, Shaker, Profiled edge, Handle rail). */
     function setLeafStyle(key: string, style: FrontStyle | null) {
         if (!leafOf(key)) return false;
-        if (style !== null && !frontStyle(style)) return false;
+        if (style !== null && (!frontStyle(style) || !offers('front-styles', style))) return false;
         write(leaves => {
             const next = { ...leaves[key] };
             if (style === null) delete next.style; else next.style = style;
@@ -103,6 +113,8 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     /** Sets or clears (null) one door leaf's own handle override (kind, size, finish, or push-to-open). */
     function setLeafHandle(key: string, handle: LeafHandleOverride | null) {
         if (!leafOf(key)) return false;
+        if (handle?.kind !== undefined && !offers('handles', handle.kind)) return false;
+        if (handle?.finish !== undefined && !offers('handle-finishes', handle.finish)) return false;
         write(leaves => {
             const next = { ...leaves[key] };
             if (handle === null) delete next.handle; else next.handle = { ...next.handle, ...handle };
@@ -113,6 +125,7 @@ export function createFrontCommands({ getDesign, widths, run, report }: Ports) {
     /** Sets or clears (null) one door leaf's own decor/material. */
     function setLeafDecor(key: string, decorId: string | null) {
         if (!leafOf(key)) return false;
+        if (decorId !== null && !offers('materials', decorId)) return false;
         write(leaves => {
             const next = { ...leaves[key] };
             if (decorId === null) delete next.decor; else next.decor = decorId;

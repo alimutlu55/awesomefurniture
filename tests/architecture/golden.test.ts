@@ -9,6 +9,7 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { maxHeight, type ShapeTemplateId } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /**
  * Golden tests: they lock what the app produces today, so a refactor that only moves code cannot
@@ -77,7 +78,7 @@ for (const [name, c] of Object.entries(CASES)) {
   });
 
   test(`golden · applied design: layout, cost, stats, Add item suggestions · ${name}`, () => {
-    const state = design(c), geometry = createWardrobeGeometry(() => state), commands = createDesignCommands(() => state);
+    const state = design(c), geometry = createWardrobeGeometry(() => state), commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort() });
     const best = generateDesignedLayouts(geometry.plannerConfig())[0];
     if (best) commands.applyProposal(best as never);
     const sections = Array.from({ length: state.n }, (_, i) => i);

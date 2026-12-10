@@ -15,6 +15,7 @@ import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { resolveFronts, type DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /** Fronts (style, overlay, reveal, per-opening settings) save, load and travel in specs; defaults are never written,
  * and every design saved before fronts existed opens and saves to the same bytes. */
@@ -30,7 +31,7 @@ function fixtures(): EditorState[] {
     const state = createEditorState(), start = createFromTemplate(t.id, { w: state.w, h: state.h, maxN: 6 });
     Object.assign(state, { shape: start.shape, n: start.n, wt: start.wt, h: maxHeight(start.shape) });
     const best = generateDesignedLayouts(createWardrobeGeometry(() => state).plannerConfig())[0];
-    if (best) createDesignCommands(() => state).applyProposal(best as never);
+    if (best) createDesignCommands(() => state, {}, { items: defaultCatalogPort() }).applyProposal(best as never);
     return state;
   });
   const kitchens = KITCHEN_PRESETS.map(p => Object.assign(createEditorState(), createKitchenDesign(p.unit as never, p.key)) as EditorState);

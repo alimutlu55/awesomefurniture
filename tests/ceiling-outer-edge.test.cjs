@@ -12,6 +12,7 @@ const { createSceneMeasurements } = require('../src/application/commands/scene-m
 const { ceilingClearance } = require('../src/domain/studio/studio-clearance.ts');
 const { regularShape, resolveShape } = require('../src/domain/wardrobe/shape/wardrobe-shape.ts');
 const { roomRenderFixture } = require('./helpers/room-render-fixture.cjs');
+const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 
 function room(profile = [{ t: 30, y: 180 }, { t: 370, y: 220 }]) {
     return { ...rectangleStudio(400, 250), ceilings: [{ id: 'k1', wall: 'w1', run: 'along', depth: 100, profile }] };
@@ -103,7 +104,7 @@ for (const [width, pointerType] of [[1280, 'mouse'], [375, 'touch']]) {
 }
 
 test('typing outer edge height uses the anchored operation and point dimensions reflect the new visible height', t => {
-    const f = roomRenderFixture(t, { wardrobes: 0 }), measurements = createSceneMeasurements(() => f.model.scene);
+    const f = roomRenderFixture(t, { wardrobes: 0 }), measurements = createSceneMeasurements(() => f.model.scene, defaultCatalogPort());
     const ref = { kind: 'studio', selection: 'ceiling', id: 'k1', field: 'outer' }, before = structuredClone(f.model.scene.studio.ceilings[0].profile);
     const height = measurements.read(ref);
     assert.equal(measurements.apply(ref, height + 25), true);

@@ -150,10 +150,10 @@ export function buildFromSpec(
     } else if (w.autoDesign ?? !!w.for) {
       const geometry = createWardrobeGeometry(() => cabinet.state, undefined, fittings), best = generateDesignedLayouts(geometry.plannerConfig())[0];
       if (!best) return problems.push({ path: path + '.for', message: 'Auto design found no layout for this wardrobe. Make it larger or ask for less.' });
-      createDesignCommands(() => cabinet.state, {}, fittings).applyProposal(best as never);
+      createDesignCommands(() => cabinet.state, {}, { ...fittings, items: offer.known }).applyProposal(best as never);
     }
     // Doors and handles with the editor's own commands, then the fronts' settings.
-    const design = createDesignCommands(() => cabinet.state);
+    const design = createDesignCommands(() => cabinet.state, {}, { items: offer.known });
     // A drawn layout's doors follow its spaces; "glass" still glazes them.
     if (w.doors && (!w.layout || (w.doors === 'glass' && cabinet.state.doors !== 'none'))) cabinet.state.doors = w.doors;
     if (w.handle?.kind || w.handle?.size !== undefined) design.setHandle(w.handle.kind ?? 'bar', w.handle.size);

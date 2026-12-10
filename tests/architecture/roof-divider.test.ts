@@ -11,12 +11,13 @@ import { sceneToProject, projectToScene } from '../../src/application/projects/e
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createProject } from '../../src/domain/project/project';
 import { dividerRoofPatches } from '../../src/domain/wardrobe/shape/roof-divider';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 function fixture() {
   const state = { ...createEditorState(), w: 200, h: 240, d: 80, n: 1, sel: 0,
     shape: { template: 'custom' as const, top: [{ x: 0, y: 240 }, { x: 200, y: 240 }], back: [140, 140] } };
   state.secs = [[], [], [], [], [], []];
-  return { state, commands: createDesignCommands(() => state), rules: createWardrobeGeometry(() => state) };
+  return { state, commands: createDesignCommands(() => state, {}, { items: defaultCatalogPort() }), rules: createWardrobeGeometry(() => state) };
 }
 
 test('a newly added divider fills the roof across its depth, following the exact underside', () => {

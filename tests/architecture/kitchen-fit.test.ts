@@ -12,6 +12,7 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { PANEL } from '../fixtures/platform-carcass';
 import type { EditorCabinet, EditorScene } from '../../src/application/projects/editor-scene';
 import type { ItemKind } from '../../src/domain/wardrobe/wardrobe';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /**
  * A kitchen unit is closed by its fronts from its bottom board to its top board (domain/kitchen/kitchen-fit.ts):
@@ -28,7 +29,7 @@ function unitScene(unitKey: KitchenUnitKey, w: number, h?: number) {
   const scene: EditorScene = { wardrobes: [cabinet], activeWardrobe: 1, nextWardrobeId: 2 };
   const reports: string[] = [];
   const scenes = createSceneCommands(() => scene, { report: m => reports.push(m) });
-  const commands = { design: createDesignCommands(() => state, { report: m => reports.push(m) }), setCabinetSize: scenes.setCabinetSize };
+  const commands = { design: createDesignCommands(() => state, { report: m => reports.push(m) }, { items: defaultCatalogPort() }), setCabinetSize: scenes.setCabinetSize };
   return { state, commands, reports, inside: () => kitchenInside(state.h, unitKey) };
 }
 const filled = (state: { secs: { h: number }[][] }) => Math.round(state.secs[0]!.reduce((s, it) => s + it.h, 0) * 100) / 100;

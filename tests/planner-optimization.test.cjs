@@ -2,6 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {designAll,selectSpecialists}=require('../src/domain/planner/selection-planner.ts');
 const {modulesFor}=require('../src/domain/planner/selection-modules.ts');
+const { defaultCatalogPort } = require('../src/domain/catalog/catalog-port.ts');
 const base={w:80,h:180,d:60,reach:150,growth:0,upper:'none',needs:{short:0,long:0,pants:0,folded:0,shoes:0,small:0}};
 test('Best Overall prioritizes coverage among partial layouts',()=>{
  const plan={id:'a',complete:false,score:90,partCount:2,positionSum:0,archetype:'balanced',metrics:{coverage:{total:.5}},heroes:{},dna:require('../src/domain/planner/layout-dna.ts').layoutDNA([],base),variations:[]};
@@ -49,7 +50,7 @@ test('shoe-heavy inventory fits completely without filler and still applies vali
  const {createDesignCommands}=require('../src/application/commands/design-commands.ts');
  const {createWardrobeGeometry}=require('../src/domain/geometry/wardrobe-geometry.js');
  const state=createEditorState();Object.assign(state,{w:cfg.w,h:cfg.h,d:cfg.d});state.profile={...state.profile,...cfg};
- createDesignCommands(()=>state).applyProposal(p);
+ createDesignCommands(()=>state, {}, { items: defaultCatalogPort() }).applyProposal(p);
  const geometry=createWardrobeGeometry(()=>state);
  for(let i=0;i<state.n;i++)assert.ok(geometry.sectionLayoutValid(i));
 });

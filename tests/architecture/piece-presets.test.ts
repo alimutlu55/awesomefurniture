@@ -16,6 +16,7 @@ import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts empty and offers compatible fittings and plans`, () => {
   const scene = startingScene(), undo: number[] = [];
@@ -35,7 +36,7 @@ for (const preset of PIECE_PRESETS) test(`piece preset · ${preset.name} starts 
   const geometry = createWardrobeGeometry(() => piece.state);
   const suggestions = createAddSuggestions(() => piece.state, geometry, PLATFORM_OFFER.offersFitting).addSuggestions().list;
   assert.deepEqual(suggestions.filter(item => item.k !== 'divider').map(item => item.k).sort(), [...preset.fittings].sort());
-  const designCommands = createDesignCommands(() => piece.state);
+  const designCommands = createDesignCommands(() => piece.state, {}, { items: defaultCatalogPort() });
   designCommands.addMod('short');
   assert.ok(piece.state.secs.every(items => items.length === 0), 'hanging rail is rejected');
   const ideas = generateDesignedLayouts(geometry.plannerConfig());

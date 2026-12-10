@@ -16,6 +16,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
 import { drawingFixture, drawingInput } from '../../scripts/professional-drawing-fixtures.mjs';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /** Manufacturing validation: checked independently of the drawings, and failing closed. */
 
@@ -56,7 +57,7 @@ test('a piece taller than its room, or with no real size, blocks the export', ()
 
 test('assembly: fittings that overlap or bays that do not add up to the width block the export', () => {
   const state = createEditorState();
-  createDesignCommands(() => state);
+  createDesignCommands(() => state, {}, { items: defaultCatalogPort() });
   state.secs[0] = [{ k: 'drawer', h: 40, y: 0 }, { k: 'drawer', h: 40, y: 20 }] as typeof state.secs[0];
   const overlap = critical(validateForManufacture({ pieces: [wardrobe(1, 0, state)] }));
   assert.ok(overlap.some(f => f.id === 'fit:W1:0'), JSON.stringify(overlap));

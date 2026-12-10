@@ -8,11 +8,14 @@ import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess, type
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import type { CommandEffects } from './command-effects';
 import type { EditorState } from '../projects/editor-scene';
+import { offeredItem, type ItemOffer } from '../../domain/catalog/offered-item';
 
 type Ports = {
     getDesign(): EditorState;
     run(fn: () => void): void;
     effects: Pick<Required<CommandEffects>, 'report' | 'changed' | 'checkpoint' | 'milestone'> & Pick<CommandEffects, 'resizeCabinet'>;
+    /** What the business offers: a leaf or panel decor it does not offer is refused (B68). */
+    items: ItemOffer;
 };
 
 /** The short words on a remedy's button. */
@@ -23,7 +26,13 @@ export const remedyButton = (r: SlidingRemedy) => r.kind === 'leaves' ? `Use ${r
  * gear, frame and panels, and the one-tap changes that free a drawer the doors stand in front of
  * (geometry/wardrobe-rules/sliding-access.ts). Each change is one undo step; one that cannot be made says why.
  */
-export function createSlidingCommands({ getDesign, run, effects }: Ports) {
+export function createSlidingCommands({ getDesign, run, effects, items }: Ports) {
+    /** False, with the reason said, when the business does not offer the decor (offeredItem). */
+    const offersDecor = (decorId: string) => {
+        const offer = offeredItem(items, 'materials', decorId);
+        if (offer.ok === false) effects.report(offer.message);
+        return offer.ok;
+    };
     /** The design as it would be with these sliding settings. */
     const next = (change: SlidingFronts | null): EditorState => {
         const d = getDesign();
@@ -68,6 +77,7 @@ export function createSlidingCommands({ getDesign, run, effects }: Ports) {
     /** A leaf's own decor (a mirror leaf), or back to the cabinet's front decor (null). */
     function setSlidingLeafDecor(index: number, decorId: string | null): boolean {
         if (!slides(getDesign())) return false;
+        if (decorId && !offersDecor(decorId)) return false;
         const decors = { ...getDesign().fronts?.sliding?.decors };
         if (decorId) decors[String(index)] = decorId; else delete decors[String(index)];
         return setSlidingDoors({ decors });
@@ -92,6 +102,7 @@ export function createSlidingCommands({ getDesign, run, effects }: Ports) {
     function setSlidingPanelDecor(index: number, panel: number, decorId: string | null): boolean {
         const d = getDesign(), split = d.fronts?.sliding?.panels?.[String(index)];
         if (!slides(d) || !split || panel > split.at.length) return false;
+        if (decorId && !offersDecor(decorId)) return false;
         const decors = Array.from({ length: split.at.length + 1 }, (_, k) => split.decors?.[k] ?? null);
         decors[panel] = decorId;
         return setSlidingDoors({ panels: { ...d.fronts?.sliding?.panels, [String(index)]: { at: split.at, ...(decors.some(x => x) ? { decors } : {}) } } });

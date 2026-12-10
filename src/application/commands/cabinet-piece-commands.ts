@@ -13,8 +13,7 @@ import { createFromTemplate } from '../../domain/wardrobe/shape/shape-templates'
 import { friendlyProblem, resolveShape, regularShape, shapePanels, maxHeight, resizeShape, shapeProblems, type ShapeTemplateId, type WardrobeShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { namePiece } from './piece-preset-commands';
 import { resolveCabinetBoardDecor } from './board-finish-command';
-import { activeCatalog } from '../../domain/catalog/active-catalog';
-import { catalogPort } from '../../domain/catalog/catalog-port';
+import type { ItemOffer } from '../../domain/catalog/offered-item';
 import { placeCreatedCabinet, type CreationSize } from './place-created-cabinet';
 import type { createCeilingCommands } from './ceiling-commands';
 import { createDesignCommands } from './design-commands';
@@ -32,12 +31,14 @@ interface CabinetCommandOptions {
   blockedMessage(change: string, candidate: EditorCabinet): string;
   growFrontShape(cabinet: EditorCabinet, shape: WardrobeShape, original: WardrobeShape, frame: { w: number; x: number; z: number }): WardrobeShape;
   duplicateKitchenUnit(id?: number): EditorCabinet | null;
+  /** What the studio offers: a piece's finish and every design command keep to it (B68). */
+  items: ItemOffer;
 }
 
 /** Cabinet construction and installation adapters for the shared piece commands. */
 export function createCabinetPieceCommands(getScene: () => EditorScene, options: CabinetCommandOptions) {
   const { active, initialDesign, collision, ceilings, blockedMessage, growFrontShape, duplicateKitchenUnit,
-    checkpoint, discardCheckpoint, report } = options;
+    checkpoint, discardCheckpoint, report, items } = options;
   const room = () => roomOf(getScene().studio, getScene().wardrobes);
 
   function commitPose(cabinet: EditorCabinet, pose: Pose) {
@@ -93,7 +94,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
             Object.assign(cabinet.state, sectionsUnder(cabinet.state.shape, cabinet.state.w, geometry.maxN(), wardrobePanelThickness(cabinet.state)));
             cabinet.state.sel = Math.min(cabinet.state.sel, cabinet.state.n - 1);
         }
-        createDesignCommands(() => cabinet.state, { report }).fitToShape(); if (!copy && size.preset) namePiece(cabinet, size.preset);
+        createDesignCommands(() => cabinet.state, { report }, { items }).fitToShape(); if (!copy && size.preset) namePiece(cabinet, size.preset);
         checkpoint();
         applyMaxReach(cabinet.state, scene.maxReach);
         scene.wardrobes.push(cabinet);
@@ -156,7 +157,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
         return commitPose(cabinet, pieceOf(cabinet).turnTo(room(), angle, from ?? null));
     },
     setCabinetFinish(cabinet: EditorCabinet, group: string, id: string, recordHistory = true) {
-        const result = resolveCabinetBoardDecor(cabinet.state, group, id, catalogPort(activeCatalog()));
+        const result = resolveCabinetBoardDecor(cabinet.state, group, id, items);
         if (result.ok === false) {
             if (result.message) report(result.message);
             return false;
@@ -169,7 +170,7 @@ export function createCabinetPieceCommands(getScene: () => EditorScene, options:
     setCabinetSize(key: string, value: number, recordHistory = true, cabinet = active()) {
         const state = cabinet.state, selected = cabinet.id === getScene().activeWardrobe;
         const geometry = selected ? options.geometry : createWardrobeGeometry(() => state);
-        const design = selected ? options.design : createDesignCommands(() => state, { report });
+        const design = selected ? options.design : createDesignCommands(() => state, { report }, { items });
         const piece = pieceOf(cabinet), axis = key === 'w' ? 'width' : key === 'd' ? 'depth' : key === 'h' ? 'height' : null;
         const range = axis && piece.limits()[axis];
         if (!axis || !range || !Number.isFinite(value)) {

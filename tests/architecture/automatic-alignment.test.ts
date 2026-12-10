@@ -13,6 +13,7 @@ import { alignRoomField } from '../../src/presentation/editor/room-field-alignme
 import { autoProfileValue, snapCorner, snapMove } from '../../src/presentation/editor/surface-shape-snap';
 import { createEditorGestures } from '../../src/presentation/editor/editor-gestures.js';
 import type { Studio } from '../../src/domain/studio/studio';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 const frame = (x: number, y: number) => ({ x, y, z: 0 });
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} != ${b}`);
@@ -42,7 +43,7 @@ test('divider gap controls automatically match another shelf at 1 mm and release
     state.dividers = [{ i: 0, orientation: 'horizontal', x0: 0, x1: geometry.widths()[0]!, y: 100 },
         { i: 1, orientation: 'horizontal', x0: 0, x1: geometry.widths()[1]!, y: 120 }];
     state.dividers.forEach(d => { d.area = { x0: 0, x1: geometry.widths()[d.i]!, y0: 0, y1: geometry.ih() }; });
-    const commands = createDesignCommands(() => state);
+    const commands = createDesignCommands(() => state, {}, { items: defaultCatalogPort() });
     commands.setDividerClearance(0, 'before', 119); near(state.dividers[0]!.y!, 120);
     commands.setDividerClearance(0, 'before', 118.9); near(state.dividers[0]!.y!, 119.8);
 });

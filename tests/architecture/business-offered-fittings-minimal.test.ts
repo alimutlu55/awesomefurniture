@@ -29,7 +29,7 @@ import { fitting } from '../../src/domain/wardrobe/fittings';
 const text = readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8');
 installCatalog({ business: 'minimal', profile: deserializeBusinessProfile(text) });
 const offer = furnitureOffer(catalogPort(activeCatalog()));
-const options = { fittings: offer.fittingLimit };
+const options = { fittings: offer.fittingLimit, items: catalogPort(activeCatalog()) };
 const LEFT_OUT = ['pants', 'basket', 'lift'];
 
 const wardrobe = (w: number): EditorState => {

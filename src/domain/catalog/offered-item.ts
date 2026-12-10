@@ -10,6 +10,9 @@ export type OfferedItem<K extends CollectionKey> =
   | { readonly ok: true; readonly entry: CollectionEntry<CollectionItem<K>> }
   | { readonly ok: false; readonly message: string };
 
+/** Offers nothing: for a caller whose commands set no item id (placing a piece fits its shape and nothing else). */
+export const NOTHING_OFFERED: ItemOffer = Object.freeze({ offered: () => [] }) as ItemOffer;
+
 /** The known entry's label when `items` can name it (a `CatalogPort`'s `known`, a `KnownItems`' `get`), else the id. */
 function labelOf(items: ItemOffer, collection: string, id: string): string {
   const named = items as ItemOffer & {

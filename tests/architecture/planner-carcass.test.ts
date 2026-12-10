@@ -19,6 +19,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { alone, GOLDEN, goldenBlank } from './rule-fixtures';
+import { defaultCatalogPort } from '../../src/domain/catalog/catalog-port';
 
 /**
  * B17: both planners plan on the piece's own carcass (board thickness and interior floor), carried in the planner
@@ -47,7 +48,7 @@ function firstProposal(make: () => Blank): { design: Blank; count: number } | un
   const proposals = generateDesignedLayouts(config(make()));
   if (!proposals.length) return undefined;
   const design = make();
-  createDesignCommands(() => design).applyProposal(proposals[0] as never);
+  createDesignCommands(() => design, {}, { items: defaultCatalogPort() }).applyProposal(proposals[0] as never);
   return { design, count: proposals.length };
 }
 
