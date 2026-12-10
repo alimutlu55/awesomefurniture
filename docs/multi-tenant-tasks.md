@@ -2839,8 +2839,8 @@ preset's template is drawn with its B74 layout, decided by the orchestrator, 202
   start at.
 
 **Acceptance criteria.**
-- [ ] On the platform, the chest template in Sketch makes a chest of drawers (`piecePreset: 'chest'`).
-- [ ] Under joinery, the Oak chest is a Sketch template and makes an Oak chest at 100 cm.
+- [x] On the platform, the chest template in Sketch makes a chest of drawers (`piecePreset: 'chest'`).
+- [x] Under joinery, the Oak chest is a Sketch template and makes an Oak chest at 100 cm.
 
 **Verify.** `sketch-*.test.ts`, the Sketch Playwright script.
 

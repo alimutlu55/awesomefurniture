@@ -596,7 +596,7 @@ B63. A business adds storage pieces of its own to `piece-presets` (`PIECE_PRESET
   the platform's presets read from `PIECE_PRESETS`, not a collection reference: a piece-preset field cannot point at its
   own collection, and an own preset is never a base. `build` gives `{ ...base, id, name, description, category, basedOn,
   size, ownSize }`, `ownSize` holding the axes the business set, and the layout, front style and handle below when
-  given. Own presets in Sketch are B75.
+  given. Own presets in Sketch are B75 (below).
 - **Lookups.** `piecePreset(id)` reads the registry, else the installed catalog's known items (`installed-items.ts`),
   retired ones included, so a saved design of an own preset keeps opening after the business retires it (D3).
   `createPresetDesign(id)` returns `undefined` for an id nothing knows: Reset then resets the piece as a plain design and
@@ -633,6 +633,13 @@ B63. A business adds storage pieces of its own to `piece-presets` (`PIECE_PRESET
   the business later does with the preset; a changed layout under the same id is refused by `checkRetirement` (B71),
   which compares it as data. A new piece that the layout does not fit throws rather than opening empty; the catalog
   check builds the same piece, so a profile it accepts does not reach that.
+- **In Sketch (B75).** Each offered own preset is a storage template in Sketch's "Start from", after the platform's
+  templates and in the collection's order (`sketchCatalog(startOf, own)`, the sheet passing
+  `offer.storagePresets.filter(p => p.basedOn)`): its id and name, at the size it starts at, drawn with its layout
+  (`presetLayoutSketch`, the one way a layout is drawn out, shared with `presetLayoutDesign`) or else its base preset's
+  (`STORAGE_LAYOUTS`). It is offered when the preset is (`offersPreset`) and its kind and fittings are; the
+  `sketch-templates` collection lists the platform's templates only and narrows only those. Built, it makes a piece of
+  the preset ("Oak chest 2"), as every storage template now makes its own preset's piece (see [Sketch](sketch.md)).
 
 ## Own kitchen unit types
 
