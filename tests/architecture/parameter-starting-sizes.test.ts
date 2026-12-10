@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSceneCommands } from '../../src/application/commands/scene-commands';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
+import { stampNewPiece } from '../../src/domain/catalog/stamp';
+import { presetStartingSize, presetStartingValues, startingElevation } from '../../src/domain/catalog/starting-values';
 import { defineParameter, type ParameterDefinition } from '../../src/domain/construction/parameter-registry';
 import { PARAMETERS, parameter } from '../../src/domain/construction/parameters';
 import { FURNITURE, furnitureModule } from '../../src/domain/furniture/furniture';
@@ -11,7 +14,7 @@ import {
   ELEVATION_PARAMETERS, PRESET_SIZE_PARAMETERS, STARTING_PARAMETERS, STARTING_SIZE_PARAMETERS,
 } from '../../src/domain/furniture/starting-size-parameters';
 import { FITTING_HEIGHT_PARAMETERS } from '../../src/domain/make/fitting-size-parameters';
-import { createKitchenDesign, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
+import { createKitchenDesign, kitchenPreset, KITCHEN_PRESETS } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenUnit } from '../../src/domain/kitchen/kitchen-units';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -173,4 +176,60 @@ test('starting sizes · a duplicated wall unit keeps the height of the unit it c
   assert.equal(scene.wardrobes.length, 3);
   // A new wall unit still hangs at the registry's 142 cm.
   assert.equal(commands.addKitchenUnit('upper')?.y, 142);
+});
+
+const resolve = (parameters: Record<string, unknown>, presets?: readonly string[]) => resolveCatalog({
+  schemaVersion: 1, parameters, ...(presets ? { collections: { 'kitchen-presets': { allow: presets } } } : {}),
+} as never, { business: 'probe' });
+const catalogOf = (parameters: Record<string, unknown>, presets?: readonly string[]) => {
+  const result = resolve(parameters, presets);
+  assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
+  return result.catalog;
+};
+/** A new unit as the kitchen command makes it: the preset's design, stamped with the preset's own starting values. */
+const newUnit = (key: string, catalog: Catalog) => {
+  const preset = kitchenPreset(key)!;
+  return stampNewPiece(createKitchenDesign(preset.unit, preset.key), catalog, presetStartingValues(preset, catalog.parameters));
+};
+const size = (design: EditorDesign) => [design.w, design.h, design.d];
+
+test('starting sizes · the stamp takes a piece\'s own values instead of the business defaults, checked the same way', () => {
+  const catalog = catalogOf({ baseUnitDefaultWidth: { defaults: { kitchen: 900 } } });
+  const base = createKitchenDesign('base', 'base');
+  assert.equal(stampNewPiece(base, catalog).design.w, 90);
+  assert.equal(stampNewPiece(base, catalog, { baseUnitDefaultWidth: 450 }).design.w, 45);
+  // Without a business default, an own value is still applied.
+  assert.equal(stampNewPiece(base, catalogOf({}), { baseUnitDefaultWidth: 450 }).design.w, 45);
+  // Checked against the business's range like its own default.
+  const narrow = catalogOf({ baseUnitDefaultWidth: { min: 400, max: 900, defaults: { kitchen: 600 } } });
+  assert.deepEqual(stampNewPiece(base, narrow, { baseUnitDefaultWidth: 300 }).skipped,
+    [{ key: 'baseUnitDefaultWidth', value: 300, reason: 'outside-range' }]);
+});
+
+test('starting sizes · a new base unit takes the business width, unless what it holds is not made in it', () => {
+  const catalog = catalogOf({ baseUnitDefaultWidth: { defaults: { kitchen: 900 } } });
+  assert.deepEqual(size(newUnit('base', catalog).design), [90, 86, 58]);
+  const dishwasher = newUnit('dishwasher', catalog);
+  assert.equal(dishwasher.design.w, 60);
+  assert.deepEqual(dishwasher.skipped, [{ key: 'baseUnitDefaultWidth', value: 900, reason: 'does-not-fit' }]);
+});
+
+test('starting sizes · a preset keeps its own size over the unit\'s, unless the business sets the preset\'s', () => {
+  const units = catalogOf({ upperUnitDefaultWidth: { defaults: { kitchen: 900 } } });
+  assert.equal(newUnit('upper', units).design.w, 90);
+  assert.deepEqual(size(newUnit('lift', units).design), [80, 40, 35]);
+  // A hood's width is the preset's own: the unit default does not reach it.
+  assert.equal(newUnit('hood', units).design.w, 60);
+  const hoods = catalogOf({ upperUnitDefaultWidth: { defaults: { kitchen: 900 } }, hoodPresetWidth: { defaults: { kitchen: 900 } } });
+  assert.equal(newUnit('hood', hoods).design.w, 90);
+  assert.deepEqual(presetStartingSize(kitchenPreset('hood')!, hoods.parameters), { w: 90, h: 40, d: 35 });
+});
+
+test('starting sizes · a new wall unit hangs at the business height; a shelf and a sink keep their own', () => {
+  const catalog = catalogOf({ upperUnitElevation: { defaults: { kitchen: 1500 } } });
+  assert.equal(startingElevation('upper', catalog.parameters), 150);
+  assert.equal(startingElevation('shelf', catalog.parameters), 142);
+  assert.equal(startingElevation('sink-top', catalog.parameters), 90);
+  assert.equal(startingElevation('base', catalog.parameters), 0);
+  assert.equal(startingElevation('upper', catalogOf({}).parameters), 142);
 });

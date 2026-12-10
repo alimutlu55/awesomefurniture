@@ -1,0 +1,59 @@
+import type { ParameterKey } from '../construction/parameters';
+import { furnitureModule } from '../furniture/furniture';
+import { SIZE_AXES, SIZE_KINDS, type SizeAxis } from '../furniture/size-kinds';
+import { elevationKeyOf, presetSizeKeyOf, startingSizeKeyOf } from '../furniture/starting-size-parameters';
+import { createKitchenDesign, presetSize, type KITCHEN_PRESETS } from '../kitchen/kitchen-design';
+import { kitchenUnit, type KitchenUnitKey } from '../kitchen/kitchen-units';
+import { activeCatalog } from './active-catalog';
+import type { ResolvedParameters } from './parameters-section';
+
+/**
+ * What a new kitchen unit starts at under a business (B51), for its creator (the kitchen command) and the catalog
+ * checks. A preset's own size wins over its unit's starting size: the creator hands it to the stamp as the piece's own
+ * value for that starting-size parameter (`stampNewPiece`'s `own`). Reads the business's resolved parameters, the active
+ * catalog's unless given; never the registries' numbers retyped.
+ */
+
+type KitchenPreset = Pick<typeof KITCHEN_PRESETS[number], 'key' | 'unit'> & { readonly size?: object };
+/** Values a new piece starts with instead of the business's defaults for those parameters, by parameter key (mm). */
+export type OwnStartingValues = Readonly<Partial<Record<ParameterKey, number>>>;
+
+const kindOfUnit = (unit: string) => SIZE_KINDS.find(kind => kind.unit === unit);
+/** The furniture kind a kitchen unit's business defaults are kept under, asked of its new design. */
+const furnitureOf = (unit: KitchenUnitKey) => furnitureModule(createKitchenDesign(unit)).key;
+
+/** For each axis on which a preset declares its own size: its unit kind's starting-size key, and the business's preset
+ * size for kitchens, else the preset's own (mm). A plain preset gives none. */
+export function presetStartingValues(preset: KitchenPreset, parameters: ResolvedParameters = activeCatalog().parameters): OwnStartingValues {
+  const kind = kindOfUnit(preset.unit), own: Partial<Record<SizeAxis, number>> = presetSize(preset);
+  if (!kind) return {};
+  const furniture = furnitureOf(preset.unit);
+  return Object.fromEntries((['w', 'h'] as const).flatMap(axis => {
+    const key = presetSizeKeyOf(preset, axis);
+    if (!key || own[axis] === undefined) return [];
+    return [[startingSizeKeyOf(kind.key, axis), parameters.get(key).defaultFor(furniture) ?? Math.round(own[axis] * 10)]];
+  }));
+}
+
+/** How high a new unit of `unitKey` hangs (cm): the business's height for kitchens, else the unit's registry elevation. A
+ * unit with no such parameter (a sink, a shelf, a floor unit) keeps the registry's. */
+export function startingElevation(unitKey: KitchenUnitKey, parameters: ResolvedParameters = activeCatalog().parameters): number {
+  const kind = kindOfUnit(unitKey), key = kind ? elevationKeyOf(kind) : undefined;
+  const mm = key ? parameters.get(key).defaultFor(furnitureOf(unitKey)) : undefined;
+  return mm === undefined ? kitchenUnit(unitKey).elevation : mm / 10;
+}
+
+/** The size a new unit of `preset` will have (cm): its new design, with on each axis the value the stamp would apply (the
+ * preset's own from `presetStartingValues`, else the business's unit default) through the module's `startAt`. An axis
+ * the piece refuses keeps its size. */
+export function presetStartingSize(preset: KitchenPreset, parameters: ResolvedParameters = activeCatalog().parameters): { w: number; h: number; d: number } {
+  let design = createKitchenDesign(preset.unit, preset.key);
+  const kind = kindOfUnit(preset.unit), own = presetStartingValues(preset, parameters), module = furnitureModule(design);
+  for (const axis of kind ? SIZE_AXES : []) {
+    const key = startingSizeKeyOf(kind!.key, axis);
+    const mm = Object.hasOwn(own, key) ? own[key] : parameters.get(key).defaultFor(module.key);
+    if (mm === undefined) continue;
+    design = module.startAt(design, { [axis]: mm / 10 }) ?? design;
+  }
+  return { w: design.w, h: design.h, d: design.d };
+}

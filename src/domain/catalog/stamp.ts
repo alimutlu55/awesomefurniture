@@ -12,6 +12,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
 import { activeCatalog } from './active-catalog';
 import { COLLECTIONS } from './collections';
 import type { Catalog } from './resolve-catalog';
+import type { OwnStartingValues } from './starting-values';
 
 interface SkippedDefault {
   readonly key: ParameterKey;
@@ -32,12 +33,14 @@ interface StampedPiece {
   readonly skipped: readonly SkippedDefault[];
 }
 
-/** Apply this business's explicit defaults once while creating a piece. */
-export function stampNewPiece(design: EditorDesign, catalog = activeCatalog()): StampedPiece {
-  return applyDefaults(design, catalog);
+/** Apply this business's explicit defaults once while creating a piece. `own`: values this piece starts with instead of
+ * the business default for those parameters (a kitchen preset's own size, catalog/starting-values.ts). They are checked
+ * and assigned like the business's own. */
+export function stampNewPiece(design: EditorDesign, catalog = activeCatalog(), own: OwnStartingValues = {}): StampedPiece {
+  return applyDefaults(design, catalog, own);
 }
 
-function applyDefaults(initial: EditorDesign, catalog: Catalog, rejectedCarcass?: SkippedDefault): StampedPiece {
+function applyDefaults(initial: EditorDesign, catalog: Catalog, own: OwnStartingValues, rejectedCarcass?: SkippedDefault): StampedPiece {
   let design = initial;
   const skipped: SkippedDefault[] = rejectedCarcass ? [rejectedCarcass] : [];
   const kind = furnitureModule(initial).key;
@@ -53,7 +56,7 @@ function applyDefaults(initial: EditorDesign, catalog: Catalog, rejectedCarcass?
   const retryWithOriginalCarcass = (value: number, reason: ParameterAssignRejectReason) => {
     const rejection = skipped.find(entry => entry.key === 'carcassThickness') ?? { key: 'carcassThickness', value, reason };
     // Replay the other defaults once so their stock and fitting geometry use the retained carcass.
-    return applyDefaults(initial, catalog, rejection);
+    return applyDefaults(initial, catalog, own, rejection);
   };
 
   const validateCarcassSlot = (): ParameterAssignRejectReason | undefined => {
@@ -135,7 +138,7 @@ function applyDefaults(initial: EditorDesign, catalog: Catalog, rejectedCarcass?
   for (const entry of PARAMETERS) {
     const { key, assign } = entry;
     if (rejectedCarcass && key === 'carcassThickness') continue;
-    const setting = catalog.parameters.get(key), value = setting.defaultFor(kind);
+    const setting = catalog.parameters.get(key), value = Object.hasOwn(own, key) ? own[key] : setting.defaultFor(kind);
     if (value === undefined || !assign || !entry.appliesTo(design)) continue;
     const { min, max } = setting.rangeFor(design);
     if (value < min || value > max) {
