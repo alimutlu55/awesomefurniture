@@ -271,6 +271,10 @@
     }
   },
   "src/domain/wardrobe/front-values.ts": {
+    "FRONT_REVEAL_MM": {
+      "reason": "platform-proven-limit",
+      "note": "The saved format's range for the reveal round each front (frontReveal's platform range)."
+    },
     "FRONT_THICKNESS_CM": {
       "reason": {
         "parameter": "frontThickness"

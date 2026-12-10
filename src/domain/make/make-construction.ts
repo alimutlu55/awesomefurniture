@@ -35,6 +35,14 @@ export interface Construction {
   readonly partitionSetbackMm?: number | undefined;
   /** How far shelves and fitting boards stop behind the front edge, in whole millimetres. */
   readonly fittingSetbackMm?: number | undefined;
+  /** How far a drawer's own front inside the carcass stands behind the front edge, in whole millimetres. */
+  readonly innerFrontGapMm?: number | undefined;
+  /** The reveal between stacked inner drawer fronts, in whole millimetres. */
+  readonly innerFrontRevealMm?: number | undefined;
+  /** The gap each side of an inner drawer front, in whole millimetres. */
+  readonly innerFrontSideGapMm?: number | undefined;
+  /** The door handle's height from the floor, in whole millimetres. */
+  readonly handleHeightMm?: number | undefined;
 }
 export const DEFAULT_CONSTRUCTION: Construction = { joints: 'confirmat', back: 'nailed' };
 

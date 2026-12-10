@@ -1,14 +1,20 @@
 import { isKitchen } from '../furniture/furniture-module';
+import { HANDLE_HEIGHT_MM } from '../hardware/handles-hardware';
 import { HINGE_ENTRY } from '../hardware/hinges-hardware';
 import { DEFAULT_BOARD_MM } from '../make/board-stock';
-import { hasLegacyWholePieceStock, wardrobePanelThickness, type PanelStockDesign } from '../make/board-values';
-import { resolveMaterials } from '../materials/configured-materials';
+import {
+  hasLegacyWholePieceStock, hasStockBackedRole, wardrobeItemThickness, wardrobePanelThickness, type PanelStockDesign,
+} from '../make/board-values';
+import { constructionOf } from '../make/make-construction';
+import { defaultMaterials, resolveMaterials, type LegacyFinish } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 
 /**
  * A piece's fronts: how thick they are and how far a closed door stands off the carcass. One source for the parameter,
  * the door layout, kitchen fronts, drawings, Make and the 3D view. Kept free of the parameter registry and hardware
  * limits (like back-values.ts) so every reader stays acyclic. Saved on the piece as `frontThickness`, in centimetres.
+ * The reveal round the fronts (`fronts.reveal`), a drawer's own front behind the doors and the door handle's height are
+ * read here too (B49): the reveal in mm on the fronts, the others in whole mm on the piece's construction.
  */
 
 /** The narrowest design the front's thickness depends on. */
@@ -49,3 +55,62 @@ export const frontThicknessOf = (d: FrontDesign) => savedFrontThickness(d) ?? fr
 /** The door's standoff: how far its middle stands in front of the carcass (behind it when inset). The hinge's
  * clearances, never a setting (D5). Centimetres. */
 export const doorStandoff = (t: number, inset: boolean) => inset ? -t / 2 : Math.max(HINGE_STANDOFF_CM, t / 2 + BUMPER_CM);
+
+/** The hinge's reveal between fronts: a kitchen's reveal and the reveal between stacked inner fronts. Mm. */
+const HINGE_REVEAL_MM = HINGE_ENTRY.rules.clearanceMm.reveal ?? 3;
+/** A wardrobe's or storage piece's reveal round its doors when its fronts save none. Mm. */
+const CABINET_REVEAL_MM = 2;
+/** How far an inner drawer front's face stands behind the carcass's front edge, when the piece saves none. Mm. */
+const INNER_FRONT_GAP_MM = 3;
+/** The gap each side of an inner drawer front, when the piece saves none. Mm. */
+const INNER_FRONT_SIDE_GAP_MM = 2;
+
+/** What the saved format and the domain accept for the reveal round each front: 2 to 4 mm. Mm. */
+export const FRONT_REVEAL_MM = { min: 2, max: 4, step: 1 } as const;
+
+/** The narrowest design the reveal depends on. */
+export type RevealDesign = Pick<PanelStockDesign, 'product' | 'unit'> & {
+  readonly fronts?: { readonly reveal?: number | undefined } | undefined;
+};
+
+/** The reveal when the fronts save none: a kitchen unit the hinge entry's (3 mm), any other piece 2 mm. Mm. */
+export const frontRevealFallbackMm = (d: Pick<PanelStockDesign, 'product' | 'unit'>): number =>
+  isKitchen(d) ? HINGE_REVEAL_MM : CABINET_REVEAL_MM;
+/** The reveal the piece's fronts saved, in mm. */
+export const savedFrontRevealMm = (d: RevealDesign): number | undefined => d.fronts?.reveal;
+/** The piece's reveal round each front: saved, else the fallback. Mm. */
+export const frontRevealMmOf = (d: RevealDesign): number => savedFrontRevealMm(d) ?? frontRevealFallbackMm(d);
+/** The piece's reveal round each front. Centimetres. */
+export const frontRevealOf = (d: RevealDesign): number => frontRevealMmOf(d) / 10;
+
+/** Where a drawer's own front inside the carcass sits: `gap` its face behind the front edge, `reveal` between stacked
+ * fronts, `side` each side. Centimetres. */
+export interface InnerFrontFit { readonly gap: number; readonly reveal: number; readonly side: number }
+/** The piece's inner front fit: saved on its construction, else 3 mm, the hinge entry's reveal (3 mm) and 2 mm. Cm. */
+export function innerFrontFit(d: PanelStockDesign): InnerFrontFit {
+  const c = constructionOf(d);
+  return {
+    gap: (c.innerFrontGapMm ?? INNER_FRONT_GAP_MM) / 10,
+    reveal: (c.innerFrontRevealMm ?? HINGE_REVEAL_MM) / 10,
+    side: (c.innerFrontSideGapMm ?? INNER_FRONT_SIDE_GAP_MM) / 10,
+  };
+}
+
+/** The door handle's height from the floor: saved on the piece's construction, else HANDLE_HEIGHT_MM. A kitchen unit
+ * always takes HANDLE_HEIGHT_MM. Centimetres. */
+export const handleHeightOf = (d: PanelStockDesign): number =>
+  (isKitchen(d) ? HANDLE_HEIGHT_MM : constructionOf(d).handleHeightMm ?? HANDLE_HEIGHT_MM) / 10;
+
+/** The part an inner front is cut for: its own board thickness and its own finish, if any. */
+export interface InnerFrontItem { readonly thicknessMm?: number | undefined; readonly f?: LegacyFinish | null | undefined }
+/** A drawer's own front inside the carcass: its own board thickness, an old whole-piece stock, a piece with no materials or
+ * with no stock-backed carcass take the item's board thickness; else the front material's (the item's own finish's,
+ * else the piece's). A glass or mirror front material is never an inner front: the item's board thickness again. It
+ * does not follow `frontThickness`: it sits behind the doors and is not hung on hinges. Centimetres. */
+export function innerFrontThickness(d: PanelStockDesign, item?: InnerFrontItem): number {
+  if (item?.thicknessMm !== undefined || !d.materials || !hasStockBackedRole(d, 'carcass') || hasLegacyWholePieceStock(d)) {
+    return wardrobeItemThickness(d, item);
+  }
+  const decor = getDecor(item?.f ? defaultMaterials(item.f).frontDecorId : d.materials.frontDecorId);
+  return decor.category === 'glass_mirror' ? wardrobeItemThickness(d, item) : decor.thicknessMm / 10;
+}
