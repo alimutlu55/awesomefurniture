@@ -328,5 +328,9 @@ the owner in one line.
   business's plinth does not raise it. `WARDROBE_MODULE.newDesigns()` holds one design per preset, so the catalog and
   profile checks cover them. Public designs are deep-equal to before. Joinery: chest 100 wide (max 120), TV unit 55
   high. B23 inherits offered presets, own presets' kinds, the Add cards' sizes and the Sketch catalogue's storage sizes.
+- **B16 handoff written** (2026-12-10): `stockLength`, `stockWidth`, `sawKerf`, `stockTrim` stamped on every piece with
+  boards (not a sink or hob), saved on `Construction`, read by one leaf `stockSheetOf(design)` in `make/stock-sheet.ts`
+  (`STOCK` renamed `PLATFORM_SHEET`, ratchet zero); each laid sheet carries its `stock`; the passport groups pieces by
+  sheet; one `onStep` rule lets the kerf take 0.1 mm. Sheet sizes per material are left for later (D4).
 - **Next, in the Overview order:** B16, then B17.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

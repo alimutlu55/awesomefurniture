@@ -1681,6 +1681,17 @@ storage templates at the registry sizes (B23); Auto design is unchanged.
 **Do.** `stockLength`, `stockWidth`, `sawKerf`, `stockTrim` (`STOCK` in `make/stock-sheet.ts:7`), with the `business`
 level. (The derived material thicknesses of `decor-catalog.ts` are stocks of materials, handled in B19.)
 
+Handoff: [B16-stock-sheet.md](handoffs/B16-stock-sheet.md). Decided by the orchestrator (2026-12-10):
+- The four are `business` and `piece` level, stamped on every new piece with boards (D3), and saved on
+  `Construction` as `stockLengthMm`, `stockWidthMm`, `sawKerfMm` and `stockTrimMm`. They have no editor field.
+- The cut layout, the split over a partition, the stock-size check, the passport, the quote's sheet area, the Cutting tab
+  and the PDF read the piece's own sheet through one leaf reader, `stockSheetOf`. The server Worker graph reaches it, so
+  it never reads the active catalog.
+- The kerf takes a 0.1 mm step (a 3.2 mm blade), through one shared step rule (`onStep`).
+- The passport lays out pieces with an equal sheet together.
+- Sheet sizes per material (a decor sold in several sheet sizes) are a later extension of the materials collection (D4),
+  not B16.
+
 **Acceptance criteria.**
 - [ ] Ratchet zero for `STOCK`.
 - [ ] A 3050 × 1300 sheet with a 3.2 mm kerf changes the cut layout and the sheet count, and nothing else.
