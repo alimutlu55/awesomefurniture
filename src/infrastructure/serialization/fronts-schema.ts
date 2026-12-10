@@ -1,16 +1,16 @@
 import { z } from 'zod';
 import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
-import { DOOR_JOINS, FRONT_OVERLAYS, FRONT_STYLES, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts } from '../../domain/wardrobe/front-styles';
+import { DOOR_JOINS, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts } from '../../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { parameter } from '../../domain/construction/parameters';
-import { HINGES, HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinges';
-import { HANDLES, HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
+import { HINGE_RULES, type HingeRole } from '../../domain/wardrobe/hinges';
 import { collectionId } from './collection-id';
 
 /**
  * A cabinet's fronts, as saved in a project and written in a design spec. Collection IDs are checked against the
  * catalog's known items; how they combine (a style's overlays, leaf keys within the bays) is `frontsProblems`, which
- * both codecs run with the cabinet in hand.
+ * both codecs run with the cabinet in hand. The texts (an unknown id's "use …", the descriptions) name what the catalog
+ * offers, so on the platform they list the registries in their order.
  */
 const oneOfMessage = (what: string, keys: readonly (string | number)[]) =>
   (input: unknown) => `Unknown ${what} ${JSON.stringify(input)}: use ${keys.join(', ')}.`;
@@ -36,18 +36,21 @@ const cache = new WeakMap<KnownItems, z.ZodType<DesignFronts>>();
 export function frontsSchemaFor(known: KnownItems): z.ZodType<DesignFronts> {
   const existing = cache.get(known);
   if (existing) return existing;
+  const ids = (collection: Parameters<KnownItems['offered']>[0]) => known.offered(collection).map(entry => entry.id);
+  const hinges = known.offered('hinges'), styles = known.offered('front-styles');
+  const styleMessage = oneOfMessage('front style', ids('front-styles'));
   const leaf = z.strictObject({
     leaves: z.number().int().min(0).describe('How many leaves this opening is split into; 0 leaves it open, with no door').optional(),
     hinge: z.enum(['left', 'right']).describe('The side the leaf hinges on').optional(),
-    hingeKind: collectionId(known, 'hinges', { message: oneOfMessage('hinge', HINGES.map(h => h.key)) })
-      .describe('The hinge it hangs on: ' + HINGES.map(h => `"${h.key}" (${h.name}: ${h.use.toLowerCase()})`).join(', ')).optional(),
+    hingeKind: collectionId(known, 'hinges', { message: oneOfMessage('hinge', ids('hinges')) })
+      .describe('The hinge it hangs on: ' + hinges.map(h => `"${h.id}" (${h.label}${h.item.use ? ': ' + h.item.use.toLowerCase() : ''})`).join(', ')).optional(),
     decor: z.string().describe('Its own front decor id (a glass or mirror leaf among wood ones); left out, the cabinet\'s front decor').optional(),
-    style: collectionId(known, 'front-styles', { message: oneOfMessage('front style', FRONT_STYLES.map(s => s.key)) })
+    style: collectionId(known, 'front-styles', { message: styleMessage })
       .describe('Its own front style; left out, the cabinet\'s front style').optional(),
     handle: z.strictObject({
-      kind: collectionId(known, 'handles', { message: oneOfMessage('handle', HANDLES.map(h => h.key)) }).optional(),
+      kind: collectionId(known, 'handles', { message: oneOfMessage('handle', ids('handles')) }).optional(),
       size: z.union([z.number().int().positive(), z.literal('full')]).optional(),
-      finish: collectionId(known, 'handle-finishes', { message: oneOfMessage('handle finish', HANDLE_FINISH_DEFS.map(f => f.key)) }).optional(),
+      finish: collectionId(known, 'handle-finishes', { message: oneOfMessage('handle finish', ids('handle-finishes')) }).optional(),
     }).describe('Its own handle override; left out, the cabinet\'s handle').optional(),
     join: z.array(z.enum(DOOR_JOINS, oneOf('join side', DOOR_JOINS)))
       .describe('Only on an opening ("bay.row"): its door carries on over the opening above ("up") and/or to its right ("right"), across the board between').optional(),
@@ -55,16 +58,17 @@ export function frontsSchemaFor(known: KnownItems): z.ZodType<DesignFronts> {
   // The reveals the frontReveal parameter's platform range offers (2, 3, 4 mm): a number on one of its steps.
   const reveals = frontRevealSteps(parameter('frontReveal').platform);
   const schema = z.strictObject({
-    style: collectionId(known, 'front-styles', { message: oneOfMessage('front style', FRONT_STYLES.map(s => s.key)) })
-      .describe('How the fronts are made: ' + FRONT_STYLES.map(s => `"${s.key}" (${s.name})`).join(', ')).optional(),
-    overlay: collectionId(known, 'front-overlays', { message: oneOfMessage('front overlay', FRONT_OVERLAYS.map(o => o.key)) })
-      .describe('How the fronts sit on the carcass: ' + FRONT_OVERLAYS.map(o => `"${o.key}" (${o.name})`).join(', ')).optional(),
+    style: collectionId(known, 'front-styles', { message: styleMessage })
+      .describe('How the fronts are made: ' + styles.map(s => `"${s.id}" (${s.label})`).join(', ')).optional(),
+    overlay: collectionId(known, 'front-overlays', { message: oneOfMessage('front overlay', ids('front-overlays')) })
+      .describe('How the fronts sit on the carcass: ' + known.offered('front-overlays').map(o => `"${o.id}" (${o.label})`).join(', ')).optional(),
     reveal: z.number().refine(mm => reveals.includes(mm), oneOf('reveal (mm)', reveals))
       .describe('The gap round each leaf, in millimetres: ' + reveals.join(', ')).optional(),
     leaves: z.record(z.string(), leaf).describe('Settings per door opening, keyed "bay.row" (bays from 0 on the left, rows from 0 at the bottom), or per leaf "bay.row.leaf"').optional(),
     openByDefault: z.boolean().describe('true: an opening without its own "leaves" has no door, so doors go only where set; left out, every opening has doors').optional(),
     hinges: z.strictObject(Object.fromEntries(
-      HINGE_RULES.map(r => [r.role, collectionId(known, 'hinges', { message: oneOfMessage('hinge', HINGES.map(h => h.key)) })
+      // An unknown hinge for a role lists the offered hinges of that role, as hingeRoleProblem does.
+      HINGE_RULES.map(r => [r.role, collectionId(known, 'hinges', { message: oneOfMessage('hinge', hinges.filter(h => h.item.role === r.role).map(h => h.id)) })
         .superRefine((id, ctx) => {
           const problem = hingeRoleProblem(r.role, id, known);
           if (problem) ctx.addIssue({ code: 'custom', message: problem });

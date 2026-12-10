@@ -8,7 +8,7 @@ import { POSSESSIONS, POSSESSION_KEYS } from '../../domain/wardrobe/possessions'
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { frontsSchemaFor } from './fronts-schema';
 import { sketchNodeSchema } from './sketch-schema';
-import { HANDLES, HANDLE_FINISH_DEFS, handleKind, handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
+import { handleKind, handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
 
 /**
@@ -71,9 +71,9 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
     doors: z.enum(['none', 'hinged', 'glass']).describe('Its doors: "none" (open, the default), "hinged", or "glass"').optional(),
     fronts: frontsSchemaFor(known).optional(),
     handle: z.strictObject({
-      kind: collectionId(known, 'handles').describe('The handle: ' + HANDLES.map(h => `"${h.key}" (${h.name})`).join(', ')).optional(),
+      kind: collectionId(known, 'handles').describe('The handle: ' + known.offered('handles').map(h => `"${h.id}" (${h.label})`).join(', ')).optional(),
       size: z.union([z.number().int().positive(), z.literal('full')]).describe('Centre-to-centre in mm, or "full" for a full-height handle').optional(),
-      finish: collectionId(known, 'handle-finishes').describe('Its finish: ' + HANDLE_FINISH_DEFS.map(f => `"${f.key}" (${f.name})`).join(', ')).optional(),
+      finish: collectionId(known, 'handle-finishes').describe('Its finish: ' + known.offered('handle-finishes').map(f => `"${f.id}" (${f.label})`).join(', ')).optional(),
     }).describe('Its handles; left out, a 128 mm bar').optional(),
   }).superRefine((w, context) => {
     if (w.fronts) for (const message of frontsProblems(w.fronts, undefined, known)) context.addIssue({ code: 'custom', path: ['fronts'], message });
