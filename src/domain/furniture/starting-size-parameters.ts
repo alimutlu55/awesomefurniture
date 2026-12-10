@@ -3,7 +3,7 @@ import { KITCHEN_PRESETS } from '../kitchen/kitchen-design';
 import { kitchenUnit, type KITCHEN_UNITS } from '../kitchen/kitchen-units';
 import { createInitialDesign } from '../wardrobe/default-design';
 import { furnitureModule } from './furniture';
-import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
+import { camelCase, SIZE_AXES, SIZE_KINDS, sizeKindOf, type CamelCase, type SizeAxis, type SizeKind, type SizeKindKey } from './size-kinds';
 
 /**
  * What size a new piece starts at, as business values (B51), generated from the size kinds and the kitchen presets:
@@ -20,10 +20,6 @@ import { SIZE_AXES, SIZE_KINDS, sizeKindOf, type SizeAxis, type SizeKind, type S
 const AXIS_KEY = { w: 'Width', h: 'Height', d: 'Depth' } as const;
 const AXIS_LABEL = { w: 'width', h: 'height', d: 'depth' } as const;
 type PresetAxis = 'w' | 'h';
-
-/** `cargo-tall` → `cargoTall`. */
-type CamelCase<S extends string> = S extends `${infer Head}-${infer Tail}` ? `${Head}${Capitalize<CamelCase<Tail>>}` : S;
-const camelCase = <S extends string>(key: S) => key.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()) as CamelCase<S>;
 
 type StartingSizeKey<Kind extends SizeKindKey = SizeKindKey, Axis extends SizeAxis = SizeAxis> = `${Kind}Default${typeof AXIS_KEY[Axis]}`;
 /** A kitchen preset that declares its own size, on a unit that is a size kind. */

@@ -16,6 +16,10 @@ export const SIZE_AXES = ['w', 'h', 'd'] as const satisfies readonly SizeAxis[];
 export type SizeSide = 'min' | 'max';
 export type SizeRanges = { readonly [A in SizeAxis]: readonly [number, number] };
 
+/** `cargo-tall` → `cargoTall`. */
+export type CamelCase<S extends string> = S extends `${infer Head}-${infer Tail}` ? `${Head}${Capitalize<CamelCase<Tail>>}` : S;
+export const camelCase = <S extends string>(key: S) => key.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()) as CamelCase<S>;
+
 /** A kitchen unit a workshop sizes: neither a fixture nor an installation. */
 type CabinetUnit = Exclude<typeof KITCHEN_UNITS[number], { readonly fixture: string } | { readonly installation: string }>;
 export type SizeKindKey = 'wardrobe' | `${CabinetUnit['key']}Unit`;
