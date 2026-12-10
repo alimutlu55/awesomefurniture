@@ -5,6 +5,7 @@ import { projectToScene } from '../application/projects/editor-mapper';
 import { designInput } from '../application/engine/engine-service';
 import { type EngineReport, engineReport } from '../application/engine/engine-report';
 import { activeCatalog } from '../domain/catalog/active-catalog';
+import { knownItems, type KnownItems } from '../domain/catalog/known-items';
 import type { BoardDecorSKU } from '../domain/materials/decor-types';
 import type { ProjectDocument } from '../domain/project/project';
 import type { DesignSpec, SpecProblem } from '../domain/spec/design-spec';
@@ -13,11 +14,10 @@ import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
 import { POSSESSIONS } from '../domain/wardrobe/possessions';
-import { FRONT_OVERLAYS, FRONT_STYLES, MAX_LEAVES } from '../domain/wardrobe/front-styles';
+import { MAX_LEAVES } from '../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../domain/wardrobe/front-values';
 import { parameter } from '../domain/construction/parameters';
-import { HINGES, HINGE_SOURCE } from '../domain/wardrobe/hinges';
-import { HANDLES, HANDLE_FINISH_DEFS } from '../domain/wardrobe/handles';
+import { HINGE_SOURCE } from '../domain/wardrobe/hinges';
 import { DOOR_LIMITS } from '../domain/wardrobe/door-layout';
 import type { TrackEvent } from '../application/analytics/analytics-port';
 import { defaultFeaturesPort, type FeaturesPort } from '../domain/features/feature-on';
@@ -57,8 +57,29 @@ export function specFromLink(hash: string): unknown {
 
 const list = (items: readonly { id: string; description: string }[]) => items.map(t => `- \`${t.id}\`: ${t.description}`).join('\n');
 
-/** The guide, with every allowed name read from the registries. */
-export function agentGuide({ priceEstimates = true }: { readonly priceEstimates?: boolean } = {}): string {
+/** The guide lists the business's front decors by name only when it offers this many or fewer (the platform's
+ * hundreds stay out of the guide; an agent finds them by id). */
+const LISTED_FRONT_DECORS = 40;
+
+/** The fronts part of the guide: what the business offers (`known`), in registry order, then its own. */
+function frontNames(known: KnownItems) {
+  const overlays = known.offered('front-overlays'), offeredOverlay = new Set(overlays.map(o => o.id));
+  const styles = known.offered('front-styles').map(s => {
+    const hung = (s.item.overlays as readonly string[]).filter(key => offeredOverlay.has(key));
+    return `\`${s.id}\` (${s.label}${hung.length ? `; hung ${hung.join(' or ')}` : ''})`;
+  }).join(', ');
+  const hinges = known.offered('hinges').map(h => `  - \`${h.id}\`: ${h.item.use ? `${h.label}. ${h.item.use}.` : `${h.label} (${h.item.role} role).`}`).join('\n');
+  const handles = known.offered('handles').map(h => `\`${h.id}\` ${h.label}${h.item.sizes.length ? ': ' + (h.item.sizes as readonly (number | string)[]).join(', ') : ''}`).join('; ');
+  const finishes = known.offered('handle-finishes').map(f => `\`${f.id}\``).join(', ');
+  const decors = known.offered('materials').filter(m => m.item.allowedZones.includes('fronts'));
+  const decorList = decors.length <= LISTED_FRONT_DECORS ? ': ' + decors.map(d => `\`${d.id}\` (${d.label})`).join(', ') : '';
+  return { styles, overlays: overlays.map(o => `\`${o.id}\` (${o.label})`).join(', '), hinges, handles, finishes, decorList };
+}
+
+/** The guide, with every allowed name read from the registries, and every front item from what `known` (the business's
+ * catalog) offers. */
+export function agentGuide({ priceEstimates = true, known }: { readonly priceEstimates?: boolean; readonly known: KnownItems }): string {
+  const fronts = frontNames(known);
   const inspectLine = priceEstimates
     ? '- `inspect(spec?, currency?)`: the design check of a spec (or, without one, of the design shown now): `ready` to build or not,\n'
       + '  every finding (manufacturing, drilling, loads) with why and its fixes, the passport (parts, sheets, holes, hardware, weight,\n'
@@ -132,15 +153,15 @@ the top make the bays (at most 6). Each space's door follows its \`front\`; \`fr
 
 ## Doors, fronts and handles (on a wardrobe)
 - \`doors\`: \`"none"\` (open, the default), \`"hinged"\` or \`"glass"\`; with a \`layout\`, each space's \`front\` decides and \`"glass"\` glazes them.
-- \`fronts.style\`: ${FRONT_STYLES.map(s => `\`${s.key}\` (${s.name}; hung ${s.overlays.join(' or ')})`).join(', ')}.
-- \`fronts.overlay\`: ${FRONT_OVERLAYS.map(o => `\`${o.key}\` (${o.name})`).join(', ')}. \`fronts.reveal\`: the gap round each leaf, ${frontRevealSteps(parameter('frontReveal').platform).join(', ')} mm.
+- \`fronts.style\`: ${fronts.styles}.
+- \`fronts.overlay\`: ${fronts.overlays}. \`fronts.reveal\`: the gap round each leaf, ${frontRevealSteps(parameter('frontReveal').platform).join(', ')} mm.
 - \`fronts.leaves\`: settings per door opening, keyed \`"bay.row"\` (\`"0.0"\` is the bottom opening of the left bay), or per
   leaf \`"bay.row.leaf"\`: \`leaves\` (up to ${MAX_LEAVES}; an opening wider than ${DOOR_LIMITS.width} cm gets ${MAX_LEAVES} on its own), \`hinge\`
-  (\`"left"\` or \`"right"\`), \`hingeKind\` and \`decor\` (a front decor id, for a glass or mirror leaf among wood ones).
+  (\`"left"\` or \`"right"\`), \`hingeKind\` and \`decor\` (a front decor id, for a glass or mirror leaf among wood ones${fronts.decorList}).
 - Hinges (\`hingeKind\`; chosen for each leaf when left out):
-${HINGES.map(h => `  - \`${h.key}\`: ${h.name}. ${h.use}.`).join('\n')}
-- \`handle\`: \`kind\` (${HANDLES.map(h => `\`${h.key}\` ${h.name}${h.sizes.length ? ': ' + (h.sizes as readonly (number | string)[]).join(', ') : ''}`).join('; ')}), \`size\` (centre-to-centre mm, or
-  \`"full"\`) and \`finish\` (${HANDLE_FINISH_DEFS.map(f => `\`${f.key}\``).join(', ')}). Left out: a 128 mm bar.
+${fronts.hinges}
+- \`handle\`: \`kind\` (${fronts.handles}), \`size\` (centre-to-centre mm, or
+  \`"full"\`) and \`finish\` (${fronts.finishes}). Left out: a 128 mm bar.
 - Hardware values follow ${HINGE_SOURCE}.
 
 ## Example
@@ -199,7 +220,7 @@ export function createAgentApi(
   };
   const api = {
     version: 1,
-    help: () => refused('design_guide') ?? (once('help'), agentGuide({ priceEstimates: getFeatures().on('price-estimates') })),
+    help: () => refused('design_guide') ?? (once('help'), agentGuide({ priceEstimates: getFeatures().on('price-estimates'), known: knownItems(activeCatalog()) })),
     schema: designSpecJsonSchema,
     example: () => structuredClone(EXAMPLE_SPEC),
     check: (spec: unknown) => {

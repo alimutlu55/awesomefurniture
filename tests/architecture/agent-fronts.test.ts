@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -41,7 +42,7 @@ test('check explains what is wrong with fronts and handles, with the path and wh
 });
 
 test('the guide and /llms.txt name every style, overlay, hinge, handle and finish', () => {
-  const guide = agentGuide();
+  const guide = agentGuide({ known: platformKnownItems() });
   for (const key of [...FRONT_STYLES.map(s => s.key), ...FRONT_OVERLAYS.map(o => o.key), ...HINGES.map(h => h.key), ...HANDLES.map(h => h.key), ...HANDLE_FINISH_DEFS.map(f => f.key)])
     assert.ok(guide.includes('`' + key + '`'), `the guide names ${key}`);
   assert.match(guide, /common practice; check the maker's template/);
