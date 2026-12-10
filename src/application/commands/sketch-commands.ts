@@ -14,8 +14,10 @@ import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 
 /** A new piece a sketch makes is built on: a new piece of its storage preset as Add furniture makes one (B75), else the
  * plain stamped wardrobe. */
-export const newSketchPiece = (preset?: string): EditorDesign =>
-  preset === undefined ? stampNewPiece(createInitialDesign()).design : createEditorState(preset);
+export function newSketchPiece(preset?: string): EditorDesign {
+  if (preset !== undefined) return createEditorState(preset);
+  return stampNewPiece(createInitialDesign()).design;
+}
 
 export interface SketchCheck { readonly design: EditorDesign; readonly problems: readonly SketchProblem[] }
 
