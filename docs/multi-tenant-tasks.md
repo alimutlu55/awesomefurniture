@@ -286,7 +286,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B69 | Setting limits are a range or a list, and they bind clients' edits | 1 | B56 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B70 | No silent fallback to the platform's configuration | 1 | B23, B67, B68 | L | — |
 | B76 | The editor's fields show the business's limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | In progress (worker `session_01AfDXVnzJ52jBp92tmuBZit`) |
+| B77 | Choosing a material keeps the business's thickness limit | 1 | B69 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B08 | Board thickness: domain | 2 Every dimension a parameter | B07, B19 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B09 | Board thickness everywhere else: drawings, Make, sketch, commands, studio, viewport, editor | 2 | B08 | L | Done (in `feature/business-studios`, 2026-12-09) |
 | B10 | ~~Board thickness: viewport and editor~~ | 2 | — | — | Merged into B09 |
@@ -1160,6 +1160,15 @@ for each changed stock thickness, in place of swapping `rangeForParameter` insid
 orchestrator, 2026-12-10). Differs from the handoff (worker, in the PR): only a `not-offered` refusal counts, because the
 platform's own piece check would refuse a 6 mm glass front over drawers (the runner's 1.6–2.5 cm) that the public app
 takes today; adding a drawer asks the check too, since `ensureDrawerStock` can move the boxes to an 18 mm sibling.
+
+**As built** (`becffd7b`, PR #83, one review round): `application/commands/stock-limits.ts` `stockLimitRefusal(limits,
+before, after)` asks `refusal` for each `stock` parameter whose value the choice changes, and counts only the business's
+(`not-offered`): a value the piece cannot be built with stays the stock selection's to refuse (on the platform a 6 mm glass
+front over drawers is taken today, which B69's piece check would refuse). Glass is skipped (`make/stock-role-material.ts`
+`cutFromBoardStock`, added in review). Asked by `resolveCabinetBoardDecor` (which now takes `limits`), the palette (built
+whole by `dress`, which in review learned to write the front thickness and slab profile the stock selection chose, a
+fix of an older gap) and `resolveDrawerStockForFitting` / `ForItems` (`ensureDrawerStock` can move drawer boxes to an 18 mm
+sibling), so the item and layout commands take `limits`. The platform walk (over 10,000 choices) is identical.
 
 ---
 
