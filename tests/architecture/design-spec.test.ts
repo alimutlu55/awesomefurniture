@@ -153,5 +153,5 @@ test('spec · a drawn Hanging space takes the rail the business offers: no long 
   assert.deepEqual(projectToScene(platform.project)!.wardrobes[0]!.state.secs[0]!.map(it => it.k), ['long'], 'the platform hangs a long rail there');
   // No rail offered at all: the Hanging space is a problem, at its layout.
   const noRails = buildFromSpec(spec, 's', { offer: specOffer(null, { fittings: { retired: ['long', 'short'] } }) });
-  assert.deepEqual(noRails.ok ? [] : noRails.problems.map(p => p.path), ['wardrobes[0].layout']);
+  assert.deepEqual(noRails.ok ? [] : noRails.problems, [{ path: 'wardrobes[0].layout', message: 'No hanging rail is offered here.' }]);
 });

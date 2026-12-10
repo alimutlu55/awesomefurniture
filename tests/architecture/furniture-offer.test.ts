@@ -287,7 +287,8 @@ test('the platform offers every fitting, kitchen preset and storage piece, and n
   assert.deepEqual(offer.kitchenPresets.map(entry => entry.item), KITCHEN_PRESETS);
   for (const preset of KITCHEN_PRESETS) assert.ok(offer.offersKitchenPreset(preset.key), preset.key);
   assert.ok(!offer.offersKitchenPreset('no-such-preset'));
-  assert.equal(offer.offersFitting('no-such-fitting'), fittingOffered(undefined, 'no-such-fitting'), 'an unnarrowed offer answers as an absent limit');
+  assert.ok(!offer.offersFitting('no-such-fitting'), 'a kind the registry does not know is never offered');
+  assert.ok(!plannerTakes({}, 'no-such-fitting') && !fittingOffered(undefined, 'no-such-fitting'));
 });
 
 test('kitchen-studio: its four kitchen presets, every fitting', () => {

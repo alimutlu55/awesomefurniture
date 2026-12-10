@@ -92,8 +92,11 @@ export function sketchProblems(s: Sketch, design: EditorDesign, offersFitting: O
     }
     if (cell.fill === 'fittings') out.push(...fittingProblems(rules, cell, w, h, panel, shelf).map(message => ({ path, message })));
     if (cell.fill === 'rail' && !railKind(design, rect, offersFitting)) {
-      const least = Math.min(...(FITTINGS as readonly FittingDef[]).filter(f => hasTrait(f.key, 'fixedRail')).map(f => rules.effectiveMin(f.key)));
-      out.push({ path, message: h < least ? `A rail needs ${least} cm of height; this space has ${Math.round(h)} cm.` : 'This space is too narrow or the piece too shallow for a rail.' });
+      // Measured against the rails the business offers; with none offered, that is the reason.
+      const rails = (FITTINGS as readonly FittingDef[]).filter(f => hasTrait(f.key, 'fixedRail') && offersFitting(f.key));
+      const least = Math.min(...rails.map(f => rules.effectiveMin(f.key)));
+      out.push({ path, message: !rails.length ? 'No hanging rail is offered here.'
+        : h < least ? `A rail needs ${least} cm of height; this space has ${Math.round(h)} cm.` : 'This space is too narrow or the piece too shallow for a rail.' });
     }
   }
   for (const leaf of leaves) {
