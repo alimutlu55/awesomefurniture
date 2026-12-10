@@ -1,4 +1,4 @@
-import { mountEditor } from '../presentation/editor/mount-editor';
+import { mountEditor, type EditorCatalog } from '../presentation/editor/mount-editor';
 import { bindPageViewport } from '../presentation/editor/page-viewport';
 import { mountDesignLibrary } from '../presentation/designs/design-library';
 import { designPreview } from '../presentation/designs/design-preview';
@@ -15,13 +15,11 @@ import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
-import type { CatalogPort } from '../domain/catalog/catalog-port';
 import type { StudioIdentity } from '../domain/catalog/platform-catalog';
 import type { FeaturesPort } from '../domain/features/feature-on';
 import { appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
-import type { SpecOffer } from '../application/spec/build-from-spec';
 
-interface WorkspaceOptions {
+interface WorkspaceBase {
   root: HTMLElement;
   platform: SessionPlatform;
   changed(editor: ReturnType<typeof mountEditor> | null): void;
@@ -34,11 +32,11 @@ interface WorkspaceOptions {
   /** A guest who may be offered an account once, in the first design this visit opens. */
   keepWork?: KeepWorkOffer | null;
   features?: FeaturesPort;
-  catalog?: CatalogPort;
-  /** What the welcome's spec is held to: the active catalog's offer and the items it knows (B67). */
-  specOffer?: SpecOffer;
   studio?: StudioIdentity;
 }
+
+/** `catalog` and `specOffer` come from one catalog (B67): both, or neither for the active catalog's. */
+export type WorkspaceOptions = WorkspaceBase & EditorCatalog;
 
 /** The app owns document navigation. A fresh editor mount owns each design's Undo. */
 export function createDesignWorkspace({

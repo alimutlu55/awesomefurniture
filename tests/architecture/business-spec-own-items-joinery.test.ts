@@ -5,6 +5,11 @@ import { checkSpec } from '../../src/app/agent-api';
 import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { specOffer } from '../../src/application/spec/build-from-spec';
+import type { MountEditorOptions } from '../../src/presentation/editor/mount-editor';
+import type { WorkspaceOptions } from '../../src/app/design-workspace';
 
 /** B67 with joinery installed: a spec (the agent API, #spec links) that names the business's own hinge or handle builds,
  * and a wrong one is refused naming what joinery offers (own file: it installs a catalog for the whole process). */
@@ -53,4 +58,19 @@ test('an unknown hinge for a role names only the offered hinges of that role', (
 test('the business\'s own handle and front decor build', () => {
   assert.ok(checkSpec(spec(undefined, { handle: { kind: 'b:joinery:oak-bar' } })).result.ok);
   assert.ok(checkSpec(spec({ leaves: { '0.0': { decor: 'b:joinery:oak' } } })).result.ok);
+});
+
+test('the editor and the workspace take a catalog only with its spec offer (types)', () => {
+  const root = {} as HTMLElement, catalog = catalogPort(activeCatalog()), offer = specOffer(activeCatalog());
+  const both: MountEditorOptions = { root, catalog, specOffer: offer };
+  const neither: MountEditorOptions = { root };
+  // @ts-expect-error a catalog without its spec offer would hold the welcome to the platform's items
+  const catalogOnly: MountEditorOptions = { root, catalog };
+  // @ts-expect-error a spec offer without its catalog
+  const offerOnly: MountEditorOptions = { root, specOffer: offer };
+  const base = { root, platform: {} as WorkspaceOptions['platform'], changed: () => {}, initialLink: async () => {} };
+  // @ts-expect-error the workspace too: a catalog without its spec offer
+  const workspaceCatalogOnly: WorkspaceOptions = { ...base, catalog };
+  const workspaceBoth: WorkspaceOptions = { ...base, catalog, specOffer: offer };
+  assert.ok([both, neither, catalogOnly, offerOnly, workspaceCatalogOnly, workspaceBoth].every(Boolean));
 });
