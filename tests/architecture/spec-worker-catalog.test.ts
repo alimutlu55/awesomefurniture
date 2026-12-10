@@ -25,8 +25,9 @@ test('the spec worker refuses jobs before install and builds with the page’s c
   assert.deepEqual(replies[0], { id: 1, result: null });
   assert.equal(installedCatalogSource(), undefined);
 
-  const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/kitchen-studio.json', import.meta.url), 'utf8'));
-  const catalog = { business: 'kitchen-studio', profile };
+  const profile = deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8'));
+  // A business that offers wardrobes (B23: kitchen-studio's spec builds no wardrobe).
+  const catalog = { business: 'minimal', profile };
   send({ catalog });
   assert.equal(activeCatalog().business, catalog.business);
   assert.deepEqual(installedCatalogSource(), catalog);
