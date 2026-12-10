@@ -4,7 +4,8 @@ import {
   FRONT_REVEAL_MM, frontRevealFallbackMm, innerFrontFitMm, savedFrontRevealMm, type InnerFrontFit,
 } from '../wardrobe/front-values';
 import { hasFronts, isCabinetPiece } from './board-values';
-import { FRONT_CONSTRUCTION_MM, type Construction, constructionOf } from './make-construction';
+import { saveField, savedField } from './construction-fields';
+import { FRONT_CONSTRUCTION_MM } from './make-construction';
 
 /**
  * The fronts' fit as parameters (B49): the reveal round each front, saved on the fronts in mm (`fronts.reveal`, D10), and
@@ -18,14 +19,6 @@ const hasRevealFronts = (d: ParameterDesign) => hasFronts(d, { legacy: true });
 /** A wardrobe or storage piece: its inner drawer fronts and its door handles. Kitchen units keep their own. */
 const cabinetPiece = isCabinetPiece;
 
-type SavedField = 'innerFrontGapMm' | 'innerFrontRevealMm' | 'innerFrontSideGapMm' | 'handleHeightMm';
-const saveField = (field: SavedField) => (design: ParameterDesign, mm: number): ParameterDesign | null => {
-  if (!cabinetPiece(design)) return null;
-  const construction: Construction = constructionOf({ construction: { ...constructionOf(design), [field]: mm } });
-  return { ...structuredClone(design), construction };
-};
-const savedField = (field: SavedField) => (design: ParameterDesign) =>
-  cabinetPiece(design) ? constructionOf(design)[field] : undefined;
 /** An inner front's fit when the piece saves none. */
 const innerFallback = (key: keyof InnerFrontFit) => (design: ParameterDesign) =>
   innerFrontFitMm({ product: design.product, unit: design.unit })[key];
@@ -44,9 +37,9 @@ export const FRONT_REVEAL_PARAMETER = defineParameter({
 export const INNER_FRONT_GAP_PARAMETER = defineParameter({
   key: 'innerFrontGap', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.innerFrontGapMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Inner front gap', field: false,
-  saved: savedField('innerFrontGapMm'),
+  saved: savedField('innerFrontGapMm', cabinetPiece),
   fallback: innerFallback('gap'),
-  assign: saveField('innerFrontGapMm'),
+  assign: saveField('innerFrontGapMm', cabinetPiece),
   appliesTo: cabinetPiece,
 });
 
@@ -54,9 +47,9 @@ export const INNER_FRONT_GAP_PARAMETER = defineParameter({
 export const INNER_FRONT_REVEAL_PARAMETER = defineParameter({
   key: 'innerFrontReveal', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.innerFrontRevealMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Inner front reveal', field: false,
-  saved: savedField('innerFrontRevealMm'),
+  saved: savedField('innerFrontRevealMm', cabinetPiece),
   fallback: innerFallback('reveal'),
-  assign: saveField('innerFrontRevealMm'),
+  assign: saveField('innerFrontRevealMm', cabinetPiece),
   appliesTo: cabinetPiece,
 });
 
@@ -64,9 +57,9 @@ export const INNER_FRONT_REVEAL_PARAMETER = defineParameter({
 export const INNER_FRONT_SIDE_GAP_PARAMETER = defineParameter({
   key: 'innerFrontSideGap', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.innerFrontSideGapMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Inner front side gap', field: false,
-  saved: savedField('innerFrontSideGapMm'),
+  saved: savedField('innerFrontSideGapMm', cabinetPiece),
   fallback: innerFallback('side'),
-  assign: saveField('innerFrontSideGapMm'),
+  assign: saveField('innerFrontSideGapMm', cabinetPiece),
   appliesTo: cabinetPiece,
 });
 
@@ -74,9 +67,9 @@ export const INNER_FRONT_SIDE_GAP_PARAMETER = defineParameter({
 export const HANDLE_HEIGHT_PARAMETER = defineParameter({
   key: 'handleHeight', unit: 'mm', platform: FRONT_CONSTRUCTION_MM.handleHeightMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Handle height', field: false,
-  saved: savedField('handleHeightMm'),
+  saved: savedField('handleHeightMm', cabinetPiece),
   fallback: () => HANDLE_HEIGHT_MM,
-  assign: saveField('handleHeightMm'),
+  assign: saveField('handleHeightMm', cabinetPiece),
   appliesTo: cabinetPiece,
 });
 

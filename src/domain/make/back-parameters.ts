@@ -1,4 +1,4 @@
-import { defineParameter, type ParameterAssignContext, type ParameterDesign } from '../construction/parameter-registry';
+import { defineParameter, type ParameterAssignContext } from '../construction/parameter-registry';
 import { isKitchen } from '../furniture/furniture-module';
 import { resolveMaterials } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
@@ -7,21 +7,13 @@ import {
 } from '../wardrobe/back-values';
 import { resolveBoardStock, withBackStock } from './board-stock-selection';
 import { hasCarcass, hasLegacyWholePieceStock } from './board-values';
-import { BACK_CONSTRUCTION_MM, type Construction, constructionOf } from './make-construction';
+import { saveField, savedField } from './construction-fields';
+import { BACK_CONSTRUCTION_MM, constructionOf } from './make-construction';
 
 /**
  * The back and the setbacks as parameters, saved under `design.construction` in whole millimetres (back-values.ts reads
  * them). None has an editor field: a business sets them (B42's admin), and new pieces are stamped with them.
  */
-
-type SavedField = 'backLipMm' | 'partitionSetbackMm' | 'fittingSetbackMm';
-const saveField = (field: SavedField) => (design: ParameterDesign, mm: number): ParameterDesign | null => {
-  if (!hasCarcass(design)) return null;
-  const construction: Construction = constructionOf({ construction: { ...constructionOf(design), [field]: mm } });
-  return { ...structuredClone(design), construction };
-};
-const savedField = (field: SavedField) => (design: ParameterDesign) =>
-  hasCarcass(design) ? constructionOf(design)[field] : undefined;
 
 /** The back's thickness is the backing material's stock (D4). With offered materials (stamping, a business's choice) it
  * picks the backing of the same board at that thickness; a nailed back stops at the nail's 8 mm (`boards: ['back']`), so a
@@ -60,9 +52,9 @@ export const BACK_THICKNESS = defineParameter({
 export const BACK_GROOVE_LIP = defineParameter({
   key: 'backGrooveLip', unit: 'mm', platform: BACK_CONSTRUCTION_MM.backLipMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Back groove lip', field: false,
-  saved: savedField('backLipMm'),
+  saved: savedField('backLipMm', hasCarcass),
   fallback: () => DEFAULT_BACK_LIP_MM,
-  assign: saveField('backLipMm'),
+  assign: saveField('backLipMm', hasCarcass),
   appliesTo: hasCarcass,
 });
 
@@ -70,9 +62,9 @@ export const BACK_GROOVE_LIP = defineParameter({
 export const PARTITION_SETBACK_PARAMETER = defineParameter({
   key: 'partitionSetback', unit: 'mm', platform: BACK_CONSTRUCTION_MM.partitionSetbackMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Partition setback', field: false,
-  saved: savedField('partitionSetbackMm'),
+  saved: savedField('partitionSetbackMm', hasCarcass),
   fallback: () => DEFAULT_PARTITION_SETBACK_MM,
-  assign: saveField('partitionSetbackMm'),
+  assign: saveField('partitionSetbackMm', hasCarcass),
   appliesTo: hasCarcass,
 });
 
@@ -80,9 +72,9 @@ export const PARTITION_SETBACK_PARAMETER = defineParameter({
 export const FITTING_SETBACK_PARAMETER = defineParameter({
   key: 'fittingSetback', unit: 'mm', platform: BACK_CONSTRUCTION_MM.fittingSetbackMm, levels: ['business', 'piece'],
   group: 'boards', label: 'Fitting setback', field: false,
-  saved: savedField('fittingSetbackMm'),
+  saved: savedField('fittingSetbackMm', hasCarcass),
   fallback: () => DEFAULT_FITTING_SETBACK_MM,
-  assign: (design, mm) => isKitchen(design) ? null : saveField('fittingSetbackMm')(design, mm),
+  assign: (design, mm) => isKitchen(design) ? null : saveField('fittingSetbackMm', hasCarcass)(design, mm),
   appliesTo: design => hasCarcass(design) && !isKitchen(design),
 });
 
