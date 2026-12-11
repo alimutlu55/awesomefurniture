@@ -199,7 +199,9 @@ test('a sink and a hob are placed on their own on a worktop, sized by themselves
     assert.equal(unit.elevation, 90, `${key}: its underside is the worktop's top (86 cm unit and 4 cm worktop)`);
     assert.ok(!unit.worktop && !unit.plinth, `${key}: no worktop or plinth of its own`);
     assert.ok(unit.sizes.w[1] > 100 && unit.sizes.w[0] < 50, `${key}: any width a person wants`);
-    assert.equal(KITCHEN_PRESETS.filter(p => p.unit === key).length, 1, `${key}: one card`);
+    // One card among the kitchen's; the laundry has its own sink card (B80).
+    const { KITCHEN_MODULE, kitchenPresetCategory } = await import('../../src/domain/kitchen/kitchen-module');
+    assert.equal(KITCHEN_PRESETS.filter(p => p.unit === key && kitchenPresetCategory(p) === KITCHEN_MODULE.category).length, 1, `${key}: one card`);
   }
   const shelf = kitchenUnit('shelf'), shelfDesign = createKitchenDesign('shelf', 'shelf');
   assert.ok(isFixture(shelfDesign), 'a wall shelf is a fixture: a board with no inside');

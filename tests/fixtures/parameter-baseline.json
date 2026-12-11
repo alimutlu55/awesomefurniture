@@ -5000,5 +5000,691 @@
    "item0": 36,
    "divider0": 22
   }
+ },
+ "kitchen-preset:laundry-washer": {
+  "plinthHeight": {
+   "value": 8,
+   "range": {
+    "min": 0,
+    "max": 22
+   },
+   "visible": true
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": true
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 0.4,
+    "max": 5
+   },
+   "visible": true
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": true
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 60
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 8
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 86
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  }
+ },
+ "kitchen-preset:laundry-dryer": {
+  "plinthHeight": {
+   "value": 8,
+   "range": {
+    "min": 0,
+    "max": 22
+   },
+   "visible": true
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": true
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 0.4,
+    "max": 5
+   },
+   "visible": true
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": true
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 60
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 8
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 86
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  }
+ },
+ "kitchen-preset:laundry-tower": {
+  "plinthHeight": {
+   "value": 8,
+   "range": {
+    "min": 0,
+    "max": 30
+   },
+   "visible": true
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": true
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 0.4,
+    "max": 5
+   },
+   "visible": true
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": false
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 60
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 8
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 215
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  }
+ },
+ "kitchen-preset:laundry-cleaning": {
+  "plinthHeight": {
+   "value": 8,
+   "range": {
+    "min": 0,
+    "max": 30
+   },
+   "visible": true
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": true
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 1.6,
+    "max": 2.8
+   },
+   "visible": true
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": false
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 60
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 8
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 215
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  }
+ },
+ "kitchen-preset:laundry-baskets": {
+  "plinthHeight": {
+   "value": 8,
+   "range": {
+    "min": 0,
+    "max": 22
+   },
+   "visible": true
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": true
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 0.4,
+    "max": 5
+   },
+   "visible": true
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": true
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 60
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 8
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 86
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  }
+ },
+ "kitchen-preset:laundry-sink": {
+  "plinthHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 0
+   },
+   "visible": false
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": false
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": false
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": false
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 0.4,
+    "max": 5
+   },
+   "visible": false
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": false
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 80
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 0
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 30
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 40
+   },
+   "visible": false
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 40
+   },
+   "visible": false
+  }
+ },
+ "kitchen-preset:laundry-wall": {
+  "plinthHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 30
+   },
+   "visible": false
+  },
+  "cornerStrip": {
+   "value": 4,
+   "range": {
+    "min": 0.1,
+    "max": 30
+   },
+   "visible": true
+  },
+  "leftPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "rightPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": true
+  },
+  "endPanelThickness": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 10
+   },
+   "visible": null
+  },
+  "frontThickness": {
+   "value": 1.8,
+   "range": {
+    "min": 1.6,
+    "max": 2.8
+   },
+   "visible": true
+  },
+  "worktopThickness": {
+   "value": 4,
+   "range": {
+    "min": 1,
+    "max": 15
+   },
+   "visible": false
+  },
+  "ventilationWidth": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 60
+   },
+   "visible": false
+  },
+  "ventilationHeight": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 0
+   },
+   "visible": false
+  },
+  "fridgeSplit": {
+   "value": 0,
+   "range": {
+    "min": 0,
+    "max": 70
+   },
+   "visible": false
+  },
+  "carcassThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  },
+  "shelfThickness": {
+   "value": 18,
+   "range": {
+    "min": 18,
+    "max": 25
+   },
+   "visible": true
+  }
  }
 }

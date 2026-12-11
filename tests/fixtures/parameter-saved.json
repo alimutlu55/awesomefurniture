@@ -50,7 +50,14 @@
   "wardrobe:shelf-25-stock-22": "60a1e8be962bca494731e6f8f2610f10434d77aa7ce71e0886069556a09cd154",
   "wardrobe:shelf-18-stock-30": "98c36d7a2a1e60b2760cd250827016d1c043ce4948d32c71e1780ebeecfff3bf",
   "wardrobe:invalid-saved": "rejected",
-  "wardrobe:part-overrides": "7bc56e6aa79c05ae272632fedf916bc2577838c1b18dee1002c7190de54a5aaf"
+  "wardrobe:part-overrides": "7bc56e6aa79c05ae272632fedf916bc2577838c1b18dee1002c7190de54a5aaf",
+  "kitchen-preset:laundry-washer": "edadc726a8cb8d24b67739a725ee0fce6ac06d3642444910d726bace56e1896f",
+  "kitchen-preset:laundry-dryer": "7466d77038759957b39e4a5766f167bea82afb70019cdf070c9a83214ef61da6",
+  "kitchen-preset:laundry-tower": "706513a633fb3f4ebb404bcfcc8178efdf2aca68ed197a009b451b5caecf85de",
+  "kitchen-preset:laundry-cleaning": "b039ad2575dc63615aa12d1f6496aedfe5f6824b77d8fd54ca8bc6b3c60f4734",
+  "kitchen-preset:laundry-baskets": "30dacc58dc2ed7e06731a7cb14b056493e01570ee817fed7d0cf7164971c511a",
+  "kitchen-preset:laundry-sink": "eba02c9f39da0345025f82ec7730ea29d70913864cc21c98e4b56b8e479758c2",
+  "kitchen-preset:laundry-wall": "bc7c2eb5f7c4c90b40ea7902f1d932428713e124b1778a897156fef48d1bfb22"
  },
  "cases": {
   "front thinner than any board": {

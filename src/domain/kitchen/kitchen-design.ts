@@ -40,6 +40,14 @@ export const KITCHEN_PRESETS = [
   { key: 'fridge-tall', unit: 'tall', name: 'Tall fridge-freezer', parts: [['fridge', 1]], size: { h: 190 } },
   { key: 'oven-tower', unit: 'tall', name: 'Oven tower', parts: [['pan', 28], ['cupboard', 52.4], ['oven', 60], ['microwave', 38], ['cupboard', 25]] },
   { key: 'larder', unit: 'tall', name: 'Pantry', parts: [['pantry', 160], ['cupboard', 43.4]] },
+  // B80: the laundry, filed under its own category. A pair side by side is two units: a preset fills one bay.
+  { key: 'laundry-washer', unit: 'base', name: 'Washer under the worktop', parts: [['washer', 1]], category: 'laundry' },
+  { key: 'laundry-dryer', unit: 'base', name: 'Dryer under the worktop', parts: [['dryer', 1]], category: 'laundry' },
+  { key: 'laundry-tower', unit: 'tall', name: 'Washer and dryer tower', parts: [['washer', 85], ['basket', 33.4], ['dryer', 85]], category: 'laundry' },
+  { key: 'laundry-cleaning', unit: 'tall', name: 'Cleaning cupboard', parts: [['basket', 40], ['cupboard', 163.4]], category: 'laundry' },
+  { key: 'laundry-baskets', unit: 'base', name: 'Laundry baskets', parts: [['basket', 1], ['basket', 1]], category: 'laundry' },
+  { key: 'laundry-sink', unit: 'sink-top', name: 'Laundry sink', parts: [], category: 'laundry' },
+  { key: 'laundry-wall', unit: 'upper', name: 'Laundry wall cupboard', parts: [['cupboard', 1]], category: 'laundry' },
 ] as const satisfies readonly { key: string; unit: KitchenUnitKey; name: string; parts: readonly (readonly [string, number])[]; size?: { w?: number; h?: number };
   category?: FurnitureCategoryId }[];
 export type KitchenPresetKey = typeof KITCHEN_PRESETS[number]['key'];

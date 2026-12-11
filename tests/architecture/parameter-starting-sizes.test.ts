@@ -341,5 +341,7 @@ test('starting sizes · every preset at its unit\'s lowest and highest height la
     }));
   assert.deepEqual(table.filter(row => row.result === 'broken'), []);
   assert.deepEqual(table.filter(row => row.result === 'refused').map(row => `${row.preset} ${row.h}`),
-    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'microwave 35', 'oven-tower 150']);
+    ['oven-under 70', 'dishwasher 70', 'fridge-under 70', 'microwave 35', 'oven-tower 150',
+      // B80: a washer or dryer under the worktop, and the tower's two machines, do not fit their unit's lowest inside.
+      'laundry-washer 70', 'laundry-dryer 70', 'laundry-tower 150']);
 });
