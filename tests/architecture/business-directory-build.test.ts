@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildBusinessDirectory, resolveDevBusinessHost } from '../../scripts/business-directory';
@@ -155,6 +155,100 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
       );
     });
   }
+});
+
+test('a record\'s pilot limits are its own: pilot false may agree price-estimates, pilot omitted may not (B86)', async () => {
+  const profile = { schemaVersion: 1, studio: { name: 'Operator Woodwork' } };
+  // pilot: false holds an operator grant and the features that need a business id.
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'op.json'), JSON.stringify(profile));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'operator', status: 'active', name: 'Operator', pilot: false, agreement: ['studio', 'price-estimates', 'account', 'analytics'], profile: 'op.json' }],
+    }));
+    const index = await buildBusinessDirectory({ sourceDirs: [src], outputDir: out });
+    assert.deepEqual(index.businesses.map(b => b.id), ['operator']);
+    assert.deepEqual(index.businesses[0]!.agreement, ['studio', 'price-estimates', 'account', 'analytics']);
+  });
+  // pilot omitted (and pilot: true) keep the pilot limits.
+  for (const pilot of [undefined, true]) {
+    await withTempDir(async dir => {
+      const src = join(dir, 'src'), out = join(dir, 'out');
+      mkdirSync(src, { recursive: true });
+      writeFileSync(join(src, 'op.json'), JSON.stringify(profile));
+      writeFileSync(join(src, 'directory.json'), JSON.stringify({
+        businesses: [{ id: 'piloted', status: 'active', name: 'Piloted', ...(pilot === undefined ? {} : { pilot }), agreement: ['studio', 'price-estimates'], profile: 'op.json' }],
+      }));
+      await assert.rejects(
+        () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+        (error: Error) => /piloted/.test(error.message)
+          && error.message.includes('Price estimates is granted by the operator only and cannot be agreed in the pilot directory (B38)'),
+        `expected pilot ${String(pilot)} to refuse price-estimates`,
+      );
+    });
+  }
+  // pilot must be a boolean.
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'op.json'), JSON.stringify(profile));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'odd', status: 'active', name: 'Odd', pilot: 'no', agreement: ['studio'], profile: 'op.json' }],
+    }));
+    await assert.rejects(
+      () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+      (error: Error) => /odd/.test(error.message) && /pilot must be true or false/.test(error.message),
+    );
+  });
+});
+
+test('assets is optional: a record without it copies nothing and may reference no asset (B86)', async () => {
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'plain.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Plain Woodwork' } }));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'plain', status: 'active', name: 'Plain Woodwork', agreement: ['studio'], profile: 'plain.json' }],
+    }));
+    const index = await buildBusinessDirectory({ sourceDirs: [src], outputDir: out });
+    assert.equal(index.businesses[0]!.assets, 'plain/assets/');
+    assert.equal(existsSync(join(out, '_businesses/plain/assets')), false, 'nothing is copied');
+    assert.equal(readFileSync(join(out, '_businesses/plain/profile.json'), 'utf8'), readFileSync(join(src, 'plain.json'), 'utf8'));
+  });
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'logo.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Logo Woodwork', logo: 'asset:studio/logo.png' } }));
+    writeFileSync(join(src, 'directory.json'), JSON.stringify({
+      businesses: [{ id: 'logoless', status: 'active', name: 'Logo Woodwork', agreement: ['studio'], profile: 'logo.json' }],
+    }));
+    await assert.rejects(
+      () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+      (error: Error) => /logoless/.test(error.message) && /studio\.logo/.test(error.message) && /no assets folder/.test(error.message),
+    );
+  });
+});
+
+test('only one entry may hold the marketing site, across every source directory (B86)', async () => {
+  await withTempDir(async dir => {
+    const first = join(dir, 'first'), second = join(dir, 'second'), out = join(dir, 'out');
+    for (const [src, id] of [[first, 'site-a'], [second, 'site-b']] as const) {
+      mkdirSync(src, { recursive: true });
+      writeFileSync(join(src, 'site.json'), JSON.stringify({ schemaVersion: 1, studio: { name: `Site ${id}` } }));
+      writeFileSync(join(src, 'directory.json'), JSON.stringify({
+        businesses: [{ id, status: 'active', name: `Site ${id}`, pilot: false, agreement: ['studio', 'marketing-site'], profile: 'site.json' }],
+      }));
+    }
+    // One holder builds.
+    const one = await buildBusinessDirectory({ sourceDirs: [first], outputDir: out });
+    assert.deepEqual(one.businesses.map(b => b.id), ['site-a']);
+    // A second holder in another source directory is refused.
+    await assert.rejects(
+      () => buildBusinessDirectory({ sourceDirs: [first, second], outputDir: out }),
+      (error: Error) => error.message.includes('only one entry may hold the marketing site: site-a, site-b'),
+    );
+  });
 });
 
 test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 pilot limits as the build', async () => {

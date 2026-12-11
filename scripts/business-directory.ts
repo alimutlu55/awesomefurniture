@@ -74,15 +74,38 @@ function isPrivateBusinessSourcePath(pathname: string): boolean {
     || normalized.startsWith('/dist/_businesses/');
 }
 
+export interface SourceDirectoryFile {
+  readonly businesses: readonly SourceDirectoryRecord[];
+}
+
 export interface BuildBusinessDirectoryOptions {
   readonly sourceDirs: readonly string[];
   readonly outputDir: string;
 }
 
+/** A record as an operator writes it in a source `directory.json`, before the build normalizes it. */
+export interface SourceDirectoryRecord {
+  readonly id: string;
+  readonly status: 'active' | 'suspended';
+  readonly name: string;
+  readonly agreement: readonly string[];
+  readonly profile: string;
+  /** The record's assets folder, relative to its directory. Optional (B86): a record without one may reference no
+   * `asset:` file, nothing is copied, and `/business-assets/*` answers 404 on its host. */
+  readonly assets?: string | undefined;
+  /** Whether B35's pilot limits (`checkPilotAgreement`) hold this record's agreement: true unless the record says
+   * `false` (B86, furnidraw's own record). B38 removes this field and the limits for every record. */
+  readonly pilot?: boolean | undefined;
+}
+
+/** The feature only one entry may hold: its pages are the build's (B86). */
+export const MARKETING_SITE: FeatureKey = 'marketing-site';
+
 export interface ValidatedBusiness {
   readonly record: DirectoryRecord;
   readonly rawProfile: string;
-  readonly sourceAssetsDir: string;
+  /** The record's source assets folder, absent when the record has none. */
+  readonly sourceAssetsDir?: string | undefined;
 }
 
 /**
@@ -93,7 +116,7 @@ export interface ValidatedBusiness {
 export async function loadValidatedBusiness(
   dir: string,
   indexPath: string,
-  record: DirectoryRecord,
+  record: SourceDirectoryRecord,
 ): Promise<ValidatedBusiness> {
   const id = record.id;
   if (typeof id !== 'string' || !isBusinessRecordId(id)) {
@@ -109,7 +132,15 @@ export async function loadValidatedBusiness(
     throw new Error(`Business "${id}" (${indexPath}): agreement must be a list of feature keys`);
   }
 
-  const pilotProblems = checkPilotAgreement(record.agreement);
+  if (record.pilot !== undefined && typeof record.pilot !== 'boolean') {
+    throw new Error(`Business "${id}" (${indexPath}): pilot must be true or false`);
+  }
+  if (record.assets !== undefined && (typeof record.assets !== 'string' || !record.assets)) {
+    throw new Error(`Business "${id}" (${indexPath}): assets must be a folder path when given`);
+  }
+
+  // B35's pilot limits are a record's own: they hold unless the record says `pilot: false` (B38 lifts them for all).
+  const pilotProblems = record.pilot === false ? [] : checkPilotAgreement(record.agreement as readonly FeatureKey[]);
   if (pilotProblems.length > 0) {
     const detail = pilotProblems.map(p => `${p.path}: ${p.message}`).join('; ');
     throw new Error(`Business "${id}" (${indexPath}): ${detail}`);
@@ -140,7 +171,7 @@ export async function loadValidatedBusiness(
 
   const resolved = resolveCatalog(profile, {
     business: id,
-    agreement: record.agreement,
+    agreement: record.agreement as readonly FeatureKey[],
     assets: BUSINESS_ASSETS_PREFIX,
   });
   if (!resolved.ok) {
@@ -148,10 +179,13 @@ export async function loadValidatedBusiness(
     throw new Error(`Business "${id}" (${record.profile}): ${detail}`);
   }
 
-  const assetsDir = resolve(dir, record.assets);
+  const assetsDir = record.assets === undefined ? undefined : resolve(dir, record.assets);
   const assetRefs: { path: string; ref: string }[] = [];
   collectAssetRefs(profileJson, '', assetRefs);
   for (const { path, ref } of assetRefs) {
+    if (assetsDir === undefined) {
+      throw new Error(`Business "${id}" (${path}): asset "${ref}" but the record has no assets folder`);
+    }
     const rel = ref.slice('asset:'.length);
     const assetFile = resolve(assetsDir, rel);
     if (!assetFile.startsWith(assetsDir + '/') && assetFile !== assetsDir) {
@@ -193,12 +227,13 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
   const seen = new Set<string>();
   const builtRecords: DirectoryRecord[] = [];
   const staged: ValidatedBusiness[] = [];
+  const marketing: string[] = [];
 
   for (const dir of sourceDirs) {
     const indexPath = resolve(dir, 'directory.json');
     if (!(await exists(indexPath))) continue;
     const rawIndex = await readFile(indexPath, 'utf8');
-    const parsedIndex = JSON.parse(rawIndex) as Partial<DirectoryFile>;
+    const parsedIndex = JSON.parse(rawIndex) as Partial<SourceDirectoryFile>;
     if (!Array.isArray(parsedIndex.businesses)) {
       throw new Error(`Business directory ${indexPath}: "businesses" must be an array`);
     }
@@ -208,6 +243,10 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
         throw new Error(`Business "${record.id}" (${indexPath}): duplicate business id`);
       }
       const validated = await loadValidatedBusiness(dir, indexPath, record);
+      if (validated.record.agreement.includes(MARKETING_SITE)) marketing.push(validated.record.id);
+      if (marketing.length > 1) {
+        throw new Error(`Business directory: only one entry may hold the marketing site: ${marketing.join(', ')}`);
+      }
       seen.add(validated.record.id);
       builtRecords.push(validated.record);
       staged.push(validated);
@@ -223,7 +262,7 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
     const bizRoot = join(targetRoot, item.record.id);
     await mkdir(bizRoot, { recursive: true });
     await writeFile(join(bizRoot, 'profile.json'), item.rawProfile);
-    if (await exists(item.sourceAssetsDir)) {
+    if (item.sourceAssetsDir !== undefined && await exists(item.sourceAssetsDir)) {
       await cp(item.sourceAssetsDir, join(bizRoot, 'assets'), { recursive: true });
     }
   }
@@ -256,7 +295,7 @@ export async function resolveDevBusinessHost(
   for (const dir of sourceDirs) {
     const indexPath = resolve(dir, 'directory.json');
     if (!(await exists(indexPath))) continue;
-    const parsed = JSON.parse(await readFile(indexPath, 'utf8')) as Partial<DirectoryFile>;
+    const parsed = JSON.parse(await readFile(indexPath, 'utf8')) as Partial<SourceDirectoryFile>;
     const record = Array.isArray(parsed.businesses)
       ? parsed.businesses.find(entry => entry.id === matched.id)
       : undefined;
