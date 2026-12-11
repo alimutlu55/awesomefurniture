@@ -25,6 +25,11 @@ function reportProblems(context: z.RefinementCtx, problems: readonly FieldProble
 
 function fieldObject(fields: readonly FieldDescriptor[]) {
   return z.strictObject(Object.fromEntries(fields.map(field => {
+    // A list's rows, their fields, how many and which repeat are checkField's (checkRows), reported through superRefine.
+    if (field.kind === 'list') {
+      const rows = z.array(z.record(z.string(), z.unknown()));
+      return [field.key, field.optional ? rows.optional() : rows];
+    }
     if (field.kind === 'number') return [field.key, field.optional ? z.number().optional() : z.number()];
     // A layout's shape is checkField's (sketchNodeShapeProblems), reported through superRefine: no rule restated here.
     if (field.kind === 'sketch') return [field.key, field.optional ? z.unknown().optional() : z.unknown()];

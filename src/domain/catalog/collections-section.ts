@@ -41,7 +41,7 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
       problems.push(...prefixProblems(path, unexpectedKeys(item, fields.map(field => field.key))));
       for (const field of fields) {
         if (item[field.key] === null && field.kind !== 'number' && field.optional) {
-          problems.push({ path: `${path}.${field.key}`, message: 'must be text' });
+          problems.push({ path: `${path}.${field.key}`, message: field.kind === 'list' ? 'must be a list of rows' : 'must be text' });
         }
       }
     }
@@ -103,7 +103,7 @@ function resolutionOrder(collections: readonly AnyCollection[]): AnyCollection[]
     const collection = byKey.get(key);
     if (!collection) throw new Error(`Unknown collection dependency: ${[...visiting, key].join(' -> ')}`);
     visiting.add(key);
-    for (const field of collection.ownItem?.fields ?? []) {
+    for (const field of (collection.ownItem?.fields ?? []).flatMap(field => field.kind === 'list' ? field.fields : [field])) {
       if (field.kind === 'choice' && 'collection' in field.from) visit(field.from.collection);
     }
     visiting.delete(key);
