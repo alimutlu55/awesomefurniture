@@ -322,7 +322,7 @@ export function drawerMaterialPopover(
     const own = it?.decor;
     const mats = resolveMaterials(design);
     const currentId = own ?? mats.drawerDecorId ?? mats.carcassDecorId;
-    wrap.innerHTML = scopeBar(!!own, 'this drawer')
+    wrap.innerHTML = scopeBar(!!own, 'this front')
       + `<input type="search" class="lp-search" placeholder="Search wood, linen, leather, colour…" value="${esc(query)}">`
       + '<div class="mp-body" data-drawer-body></div>';
 

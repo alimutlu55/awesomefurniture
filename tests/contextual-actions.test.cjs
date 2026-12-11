@@ -5,7 +5,7 @@ const {fixturePiece,furnishingPiece}=require('../src/domain/pieces/pieces');
 const toilet=fixturePiece({id:'f1',kind:'toilet',type:'wall-hung'}).capabilities;
 // Auto design and Sketch (redrawing from the front) are available for wardrobes, but not kitchen cabinets.
 const FURNITURE_TOOLS=['add-item','resize','make','drawings','more'];
-for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','sketch','make','drawings','more']],['kitchen',FURNITURE_TOOLS],['item',['open-drawer','resize','drawer-material','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
+for(const [selection,expected] of [['none',['add','more']],['studio',['new']],['room-fixture',['fixture-type','fixture-size','fixture-finish','more']],['wardrobe',['auto','add-item','resize','sketch','make','drawings','more']],['kitchen',FURNITURE_TOOLS],['item',['open-drawer','item-hinge','resize','drawer-material','duplicate','remove','more']],['divider',['resize','duplicate','remove']]]) {
  test(selection+' exposes its editing commands with persistent history',()=>assert.deepEqual(contextualActions(selection,selection==='room-fixture'?toilet:undefined).map(([key])=>key),[...expected,'undo','redo']));
 }
 test('compact wardrobe keeps Sketch and Drawings visible and puts Auto design first in More',()=>{

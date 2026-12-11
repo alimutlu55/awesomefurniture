@@ -44,7 +44,7 @@ export function createContextualToolbar({ document, root, app, undo, redo, getSe
         'make-done':icon('done'),'make-assembly':icon('apart'),'make-apart':icon('apart'),'make-fronts':icon('doors'),'make-measures':icon('dims'),'make-view':icon('view'),'make-parts':icon('parts'),
         'leaf-open':icon('open'),'leaf-hinge':icon('flip'),'leaf-style':icon('doors'),'leaf-handle':icon('sliders'),
         'leaf-material':icon('material'),'leaf-leaves':icon('split'),'leaf-facts':icon('view'),
-        'open-drawer':icon('open'),'drawer-material':icon('material')};
+        'open-drawer':icon('open'),'item-hinge':icon('flip'),'drawer-material':icon('material')};
     const menuIcons = {auto:icon('spark'),'add-item':icon('plus'),new:icon('plus'),
         shape:icon('wardrobe'),sections:icon('divider'),fronts:icon('material'),handles:icon('doors'),material:icon('material'),doors:icon('doors'),duplicate:ibIcon('dup'),reset:icon('reset'),remove:ibIcon('del'),
         stores:icon('drawer'),replace:ibIcon('typ'),turn:icon('turn'),door:icon('room-door'),window:icon('room-window'),archway:icon('room-archway'),

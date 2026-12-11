@@ -29,6 +29,7 @@ import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import type { createViewportResources } from './viewport-resources.js';
 import type { BoxBuilder } from './frame-geometry';
 import { createKitchenFittingRenderer } from './kitchen-fitting-renderer';
+import { resolveHinge } from '../../domain/wardrobe/hinges';
 import { fullHeightFridgeHousing } from '../../domain/kitchen/kitchen-fronts';
 import { kitchenShelfSpan } from '../../domain/kitchen/kitchen-shelves';
 import { frontRevealOf, handleHeightOf, innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
@@ -86,6 +87,15 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     let cutDrawerFronts: ReturnType<typeof drawerFronts> | undefined;
     const drawerFrontAt = (x0: number, x1: number, y0: number) => (cutDrawerFronts ??= drawerFronts(getRenderDesign()))
         .find(b => b.x0 < x1 && b.x1 > x0 && Math.abs(b.y0 - y0) < .05);
+    // A kitchen fitting's front in its own decor, cut at the unit's front thickness as the cutting list cuts it (cabinet-boards.ts):
+    // one material per decor, made once per build.
+    const ownFronts = new Map<string, THREE.Material | undefined>();
+    const kitchenOwnFront = (id: string) => ownFronts.has(id) ? ownFronts.get(id) : ownFronts.set(id, (() => {
+        let decor; try { decor = getDecor(id); } catch { return undefined; }
+        const m = owned(createDecorMaterial(resources, decor));
+        m.userData.panelThickness = mf.userData.panelThickness;
+        return m;
+    })()).get(id);
     // Kitchen cabinets draw their own fronts (drawers, doors, appliances).
     const design = getRenderDesign(), kitchen = isKitchen(design)
         ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
@@ -94,7 +104,8 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
             fridgeFrontToTop: fullHeightFridgeHousing(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),
-            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), seatSpan: { z0: backFaceOf(design), z1: baseDepthOf(design).z1 }, frontStyle: f => frontMadeStyle(design, f), styleMaterials }) : null;
+            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), seatSpan: { z0: backFaceOf(design), z1: baseDepthOf(design).z1 }, frontStyle: f => frontMadeStyle(design, f), styleMaterials,
+            ownFront: kitchenOwnFront, hingeAngle: leaf => resolveHinge(leaf, design, false).angle * Math.PI / 180 }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
