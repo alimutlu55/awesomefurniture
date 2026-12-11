@@ -3,9 +3,10 @@ import { esc } from './editor-format.js';
 
 
 /** A preset's card: its front to scale in the Add sheet's product style, drawers as rows or a pair of doors, at `size`
- * (the size it starts at; default: the preset's own). */
+ * (the size it starts at; default: the preset's own). Pieces up to 130 cm tall share one scale, so a chest reads lower than
+ * a cabinet; a taller one (a dressing unit) is drawn to the card's height, never past it. */
 export function piecePresetArt(preset: Pick<PiecePreset, 'size' | 'look'>, size: { readonly w: number; readonly h: number } = preset.size): string {
-  const W = 146, H = 110, pad = 14, { w, h } = size, scale = Math.min((W - 2 * pad - 10) / w, (H - 2 * pad) / 130);
+  const W = 146, H = 110, pad = 14, { w, h } = size, scale = Math.min((W - 2 * pad - 10) / w, (H - 2 * pad) / Math.max(130, h));
   const fw = w * scale, fh = h * scale, x = (W - fw) / 2 - 5, y = H - pad - fh, legs = 4;
   const rows = preset.look === 'drawers' ? Math.max(2, Math.min(4, Math.round(h / 22))) : 0;
   const fronts = preset.look === 'doors'
