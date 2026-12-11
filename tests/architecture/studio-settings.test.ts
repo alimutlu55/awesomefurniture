@@ -55,18 +55,18 @@ test('the registries\' catalog has no studio, and a business\'s catalog carries 
   assert.equal(studio.supportEmail, 'bonjour@atelier-du-bois.example');
 });
 
-test('marksToPdf writes the supplied studio name as PDF Producer and defaults to FurniDraw', () => {
+test('marksToPdf writes the supplied studio name as PDF Producer, which every caller passes (B66)', () => {
   const decoder = new TextDecoder('latin1');
-  const defaultPdf = decoder.decode(marksToPdf([[]], { w: 420, h: 297 }, 'Test Sheet'));
-  assert.match(defaultPdf, /\/Producer \(FurniDraw\)/);
+  const furnidrawPdf = decoder.decode(marksToPdf([[]], { w: 420, h: 297 }, 'Test Sheet', 'FurniDraw'));
+  assert.match(furnidrawPdf, /\/Producer \(FurniDraw\)/);
 
-  const studioPdf = decoder.decode(marksToPdf([[]], { w: 420, h: 297 }, 'Test Sheet', [], 'Atelier du Bois'));
+  const studioPdf = decoder.decode(marksToPdf([[]], { w: 420, h: 297 }, 'Test Sheet', 'Atelier du Bois'));
   assert.match(studioPdf, /\/Producer \(Atelier du Bois\)/);
   assert.doesNotMatch(studioPdf, /\/Producer \(FurniDraw\)/);
 
   // Non-ASCII studio names (e.g. Łódź Joinery) are encoded as UTF-16BE PDF hex strings with BOM.
   const unicodeName = 'Łódź Joinery';
-  const unicodePdf = decoder.decode(marksToPdf([[]], { w: 420, h: 297 }, 'Test Sheet', [], unicodeName));
+  const unicodePdf = decoder.decode(marksToPdf([[]], { w: 420, h: 297 }, 'Test Sheet', unicodeName));
   const match = unicodePdf.match(/\/Producer <FEFF([0-9A-F]+)>/);
   assert.ok(match, 'expected UTF-16BE hex string with FEFF BOM for non-ASCII producer');
   const decoded = Array.from(match[1]!.matchAll(/[0-9A-F]{4}/g), m => String.fromCharCode(parseInt(m[0], 16))).join('');

@@ -37,5 +37,5 @@ export interface MakeViewPorts {
   /** What the person does in Make and Assembly Studio, one note at a time (product analytics: application/analytics/make-usage.ts). */
   note?(note: import('../../application/analytics/make-usage').MakeNote): void;
   /** PDF Producer metadata (studio name). */
-  readonly producer?: string | undefined;
+  readonly producer: string;
 }

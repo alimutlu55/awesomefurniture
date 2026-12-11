@@ -137,7 +137,7 @@ test('time and hands are counted from the piece: a lock plate is half a minute, 
 
 test('the drawings print the plan: how it is built, then every step with its set-out', () => {
   const mp = make(wardrobe), plan = assemblyPlan(mp, { ceiling: 260 });
-  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(mp.parts, PLATFORM_SHEET), plan }), text = new TextDecoder('latin1').decode(pdf);
+  const pdf = makePdf(mp, { title: 'Wardrobe', material: id => id, band: 0, cut: cutLayout(mp.parts, PLATFORM_SHEET), plan, producer: 'FurniDraw' }), text = new TextDecoder('latin1').decode(pdf);
   assert.ok(text.startsWith('%PDF'));
   assert.ok((text.match(/\/Type\s*\/Page\b/g) ?? []).length >= 4, 'parts, cut layout, hardware and steps, assembly');
 });

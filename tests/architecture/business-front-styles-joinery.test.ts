@@ -118,7 +118,7 @@ test('joinery · Make and the cut list name each front by its style and numbers:
     assert.ok(doors.length && doors.every(p => p.name === `Door, ${label}`), `${id}: Make's parts (${doors.map(p => p.name)})`);
     assert.ok(cuttingList(placePieces(input)).flatMap(t => t.rows).some(r => r[1] === `Door, ${label}`), `${id}: the cutting list`);
     assert.ok(cutListCsv(piece, d => d, 0).includes(`Door, ${label}`) && partsListCsv(piece, d => d).includes(`Door, ${label}`), `${id}: Make's CSV`);
-    const pdf = Buffer.from(makePdf(piece, { title: 'W', material: d => d, band: 0, cut: cutLayout(piece.parts, PLATFORM_SHEET) })).toString('latin1');
+    const pdf = Buffer.from(makePdf(piece, { title: 'W', material: d => d, band: 0, cut: cutLayout(piece.parts, PLATFORM_SHEET), producer: 'Atelier du Bois' })).toString('latin1');
     assert.ok(pdf.toLowerCase().includes(Buffer.from(`Door, ${label}`, 'latin1').toString('hex')), `${id}: Make's PDF (its text, as the PDF writes it)`);
     assert.ok(materialSchedule(placePieces(input)).flatMap(t => t.rows).some(r => r[1] === 'Front style' && r[2] === label), `${id}: the material schedule`);
   }

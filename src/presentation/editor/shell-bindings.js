@@ -44,7 +44,7 @@ export function bindHelpMenu({ dom, shell, lifetime }) {
     });
 }
 /** @param {import('./shell-bindings.ports').BindSupportMenuPorts} ports */
-export function bindSupportMenu({ dom, shell, lifetime, supportEmail = 'support@furnidraw.com', studioName = 'FurniDraw' }) {
+export function bindSupportMenu({ dom, shell, lifetime, supportEmail, studioName }) {
     const { document, navigator } = dom;
     const item = /** @type {HTMLAnchorElement | null} */ (document.getElementById('support-menu'));
     if (!item) return;

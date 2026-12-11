@@ -329,7 +329,7 @@ test('the cut list has a line a part in millimetres and the drawings are one PDF
   const side = mp.parts.find(p => p.name === 'Side')!, row = csv.find(r => r.startsWith(side.n + ',Side,'))!;
   assert.ok(row.includes(',"Oak, natural",'), 'a comma in a value is quoted');
   assert.ok(row.includes(',' + String(Math.round(side.cut.length * 100) / 10) + ','));
-  const pdf = new TextDecoder().decode(makePdf(mp, { title: 'Wardrobe', material: () => 'Oak', band: 1, cut: cutLayout(mp.parts, PLATFORM_SHEET) }));
+  const pdf = new TextDecoder().decode(makePdf(mp, { title: 'Wardrobe', material: () => 'Oak', band: 1, cut: cutLayout(mp.parts, PLATFORM_SHEET), producer: 'FurniDraw' }));
   assert.ok(pdf.startsWith('%PDF-1.4') && pdf.trimEnd().endsWith('%%EOF'));
   const pages = Number(/\/Type \/Pages \/Kids \[[^\]]*\] \/Count (\d+)/.exec(pdf)![1]);
   // Parts six to a page, stock sheets two to a page, the hardware, the steps two to a page, then the assembly plan written out.

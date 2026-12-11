@@ -30,7 +30,7 @@ test('a set with a clash is NOT FOR MANUFACTURE on every sheet, ends with the Ma
   assert.equal(check.title, 'Manufacturing check');
   assert.ok(check.table!.rows.some(row => row[0] === 'BLOCKING' && /W1 and W2/.test(row[2]!)), JSON.stringify(check.table!.rows));
   assert.ok(r.marks.every(m => texts(m).some(t => t.includes(r.validation.revision))), 'every title block names the model revision');
-  const pdf = Buffer.from(marksToPdf(r.marks, { w: 420, h: 297 }, 'test')).toString('latin1');
+  const pdf = Buffer.from(marksToPdf(r.marks, { w: 420, h: 297 }, 'test', 'FurniDraw')).toString('latin1');
   // Text is written as hex glyph codes.
   assert.ok(pdf.includes(pdfHex('NOT FOR MANUFACTURE')), 'the saved file carries the stamp');
 });

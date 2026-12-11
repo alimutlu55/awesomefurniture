@@ -135,7 +135,7 @@ test('step pictures go on their page as JPEGs, the close-up framed with each fas
   const pictures = mp.steps.map(() => ({ whole: { jpeg, width: 1500, height: 1000 }, detail: { jpeg, width: 900, height: 900, ways: [{ from: [.2, .2] as const, to: [.5, .5] as const }] } }));
   const pages = stepPages(mp, { x: 0, y: 0, w: 400, h: 260 }, pictures);
   assert.ok(pages.every(p => p.images.length >= 2));
-  const pdf = marksToPdf(pages.map(p => p.marks), { w: 420, h: 297 }, 'Steps', pages.map(p => p.images));
+  const pdf = marksToPdf(pages.map(p => p.marks), { w: 420, h: 297 }, 'Steps', 'FurniDraw', pages.map(p => p.images));
   const text = new TextDecoder('latin1').decode(pdf);
   assert.match(text, /\/Subtype \/Image \/Width 1500 \/Height 1000 .*\/Filter \/DCTDecode/);
   assert.match(text, /\/XObject << \/Im0 \d+ 0 R/);

@@ -49,7 +49,7 @@ test('bindSupportMenu closes menu, copies support email, and triggers toast', as
         }
     };
 
-    bindSupportMenu({ dom: mockDom, shell: mockShell, lifetime: mockLifetime });
+    bindSupportMenu({ dom: mockDom, shell: mockShell, lifetime: mockLifetime, supportEmail: 'support@furnidraw.com', studioName: 'FurniDraw' });
 
     assert.ok(listeners.has('click'));
     const clickHandler = listeners.get('click');

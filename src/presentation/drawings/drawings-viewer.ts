@@ -27,7 +27,7 @@ interface Ports {
   credits?: CreditWalletApi | null;
   track?: TrackEvent | undefined;
   /** PDF Producer metadata (studio name). */
-  producer?: string | undefined;
+  producer: string;
 }
 const FEATURE: CreditFeatureKey = 'technical-drawings';
 
@@ -41,9 +41,9 @@ function project(scene: EditorScene) {
 }
 
 /** Every sheet as one page of an A3 landscape PDF, the same marks the screen shows. */
-export function drawingsPdf(sheets: readonly Sheet[], info: SheetSetInfo, offsets: AnnotationOffsets = {}, producer?: string) {
+export function drawingsPdf(sheets: readonly Sheet[], info: SheetSetInfo, producer: string, offsets: AnnotationOffsets = {}) {
   const pages = paginateDrawingSheets(sheets), set = { ...info, total: pages.length };
-  return marksToPdf(pages.map(s => sheetMarks(s, set, offsets)), { w: PAPER.w, h: PAPER.h }, info.project + ' - technical drawings', [], producer);
+  return marksToPdf(pages.map(s => sheetMarks(s, set, offsets)), { w: PAPER.w, h: PAPER.h }, info.project + ' - technical drawings', producer);
 }
 /** A file name for the set: "cabinets-design-technical-drawings.pdf". */
 const fileName = (project: string) => project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-technical-drawings.pdf';
@@ -134,7 +134,7 @@ export function bindDrawingsViewer({ dom, lifetime, scene, closeMenu, credits = 
   async function savePdf() {
     if (!current) return;
     if (!releaseCurrent(current, scene())) build();
-    const name = fileName(current.info.project), bytes = marksToPdf(current.marks, { w: PAPER.w, h: PAPER.h }, current.info.project + ' - technical drawings', [], producer);
+    const name = fileName(current.info.project), bytes = marksToPdf(current.marks, { w: PAPER.w, h: PAPER.h }, current.info.project + ' - technical drawings', producer);
     await saveFile(page, name, new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }));
     track('drawings_pdf_exported', { sheet_count: current.pages.length, ready_for_manufacture: current.validation.ready,
       blocking_findings_count: current.validation.findings.filter(f => f.severity === 'critical').length });

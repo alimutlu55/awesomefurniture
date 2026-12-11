@@ -61,8 +61,9 @@ export function marksToPdf(
   pages: readonly (readonly Mark[])[],
   size: { w: number; h: number },
   title: string,
+  /** PDF Producer metadata: the studio's name. */
+  producer: string,
   images: readonly (readonly PdfImage[] | undefined)[] = [],
-  producer = 'FurniDraw',
 ): Uint8Array {
   const W = size.w * K, H = size.h * K, objects: (string | { head: string; bytes: Uint8Array })[] = [];
   const add = (body: string | { head: string; bytes: Uint8Array }) => { objects.push(body); return objects.length; };

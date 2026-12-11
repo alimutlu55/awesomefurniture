@@ -23,8 +23,9 @@ export interface BindSupportMenuPorts {
 readonly dom: ReturnType<typeof import('./editor-dom.js').createEditorDom>;
 readonly shell: Readonly<Pick<ReturnType<typeof import('./editor-shell.js').createEditorShell>, 'closeDD' | 'toast'>>;
 readonly lifetime: Readonly<Pick<ReturnType<typeof import('../viewport/editor-lifetime.js').createEditorLifetime>, 'listen'>>;
-readonly supportEmail?: string | null | undefined;
-readonly studioName?: string | undefined;
+/** The studio's support address; null hides the menu item. */
+readonly supportEmail: string | null;
+readonly studioName: string;
 }
 
 export interface BindResetClosesDropdownPorts {

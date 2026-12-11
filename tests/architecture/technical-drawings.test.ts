@@ -129,7 +129,7 @@ test('every dimension string is whole millimetres (half in a construction detail
 
 test('the PDF is one A3 landscape page per sheet, a valid file made from the sheets, not the screen', () => {
   const sheets = technicalDrawings({ studio: room(), pieces: kitchen() });
-  const pdf = new TextDecoder().decode(drawingsPdf(sheets, { project: 'Kitchen (test)', date: '19.10.2026', total: sheets.length }));
+  const pdf = new TextDecoder().decode(drawingsPdf(sheets, { project: 'Kitchen (test)', date: '19.10.2026', total: sheets.length }, 'FurniDraw'));
   assert.ok(pdf.startsWith('%PDF-1.4') && pdf.trimEnd().endsWith('%%EOF'));
   assert.equal(pdf.match(/\/Type \/Page /g)?.length, paginateDrawingSheets(sheets).length, 'a page for every paginated sheet');
   assert.equal(pdf.match(/\/MediaBox \[0 0 1190\.551 841\.89\]/g)?.length, paginateDrawingSheets(sheets).length, 'every page A3 landscape: 420 × 297 mm');
