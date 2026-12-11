@@ -1,5 +1,5 @@
 import { access, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { extname, join, resolve } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import type { BusinessPageStudio, HostAnswer } from '../src/application/business/business-directory';
 import {
@@ -512,6 +512,29 @@ export async function resolveDevBusinessHost(
   return { answer: { kind: 'unknown' } };
 }
 
+/**
+ * The dev server's host answers (`resolveDevBusinessHost`), each kept until a file under a source directory changes.
+ * Resolving reads and validates the directory and the business's profile: too slow to repeat for each of the ~1,300 modules
+ * a page loads, which made a page take ~20 s. A failed answer is not kept, so a fixed profile is read again at once.
+ */
+export function devHostAnswers(dirs: readonly string[], resolveHost: typeof resolveDevBusinessHost = resolveDevBusinessHost) {
+  const answers = new Map<string, ReturnType<typeof resolveDevBusinessHost>>();
+  return {
+    answer(host: string): ReturnType<typeof resolveDevBusinessHost> {
+      const kept = answers.get(host);
+      if (kept) return kept;
+      const answer = resolveHost(host, dirs);
+      answers.set(host, answer);
+      answer.catch(() => { if (answers.get(host) === answer) answers.delete(host); });
+      return answer;
+    },
+    /** A file was added, changed or removed: one under a source directory forgets every answer. */
+    changed(file: string): void {
+      if (dirs.some(dir => file === dir || file.startsWith(dir + sep))) answers.clear();
+    },
+  };
+}
+
 const VITE_DEFAULT_FS_DENY = [
   '.env',
   '.env.*',
@@ -572,12 +595,14 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
     },
     configureServer(server) {
       const marketingPagePaths = new Set(marketingPaths());
+      const hosts = devHostAnswers(sourceDirs());
+      server.watcher.on('all', (_event, file) => hosts.changed(resolve(file)));
       server.middlewares.use(async (request, response, next) => {
         try {
           const url = new URL(request.url ?? '/', 'http://local.test');
           const path = url.pathname;
           const host = request.headers.host ?? '';
-          const { answer, assetDir } = await resolveDevBusinessHost(host, sourceDirs());
+          const { answer, assetDir } = await hosts.answer(host);
 
           const notFound = () => {
             response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
