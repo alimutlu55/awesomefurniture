@@ -305,15 +305,15 @@ test('the platform offers every fitting, kitchen preset and storage piece, and n
   assert.ok(!plannerTakes({}, 'no-such-fitting') && !fittingOffered(undefined, 'no-such-fitting'));
 });
 
-test('kitchen-studio: its four kitchen presets and its own unit type\'s card, every fitting but two appliances', () => {
+test('kitchen-studio: its four kitchen presets and its own unit type\'s card, every fitting but two appliances and the flap', () => {
   const offer = fixture('kitchen-studio');
   assert.deepEqual(ids(offer.kitchenPresets), ['base', 'drawers', 'upper', 'tall', 'b:kitchen-studio:b45']);
   assert.deepEqual(labels(offer.kitchenPresets), ['Base cabinet', 'Drawer unit', 'Wall cabinet', 'Tall cabinet', 'Base 45']);
   assert.ok(offer.offersKitchenPreset('b:kitchen-studio:b45'));
   assert.ok(!offer.offersKitchenPreset('oven-tower'));
-  // B47: it retires the microwave and the dishwasher, and offers every other fitting.
-  assert.deepEqual(offer.fittingLimit, FITTINGS.map(f => f.key).filter(k => k !== 'microwave' && k !== 'dishwasher'));
-  assert.ok(!offer.offersFitting('microwave') && !offer.offersFitting('dishwasher') && offer.offersFitting('oven'));
+  // B47: it retires the microwave and the dishwasher; B48: it offers no lift fitting, so no flap. Every other fitting stays.
+  assert.deepEqual(offer.fittingLimit, FITTINGS.map(f => f.key).filter(k => k !== 'microwave' && k !== 'dishwasher' && k !== 'flap'));
+  assert.ok(!offer.offersFitting('microwave') && !offer.offersFitting('dishwasher') && !offer.offersFitting('flap') && offer.offersFitting('oven'));
 });
 
 test('minimal: eight wardrobe fittings, told to Auto design; free space is never refused', () => {
