@@ -1,5 +1,5 @@
-import { defineCollection, everyKind, type CollectionSlot } from '../catalog/collection-registry';
-import type { FieldDescriptor } from '../construction/field-descriptors';
+import { defineCollection, everyKind, type CollectionSlot, type OwnItemExpansion } from '../catalog/collection-registry';
+import type { FieldDescriptor, ListFieldDescriptor, NumberFieldDescriptor } from '../construction/field-descriptors';
 import { HANDLE_FINISH_CATALOG } from '../hardware/handles-hardware';
 import { decorCatalog, type TargetZone } from './decor-catalog';
 import { CATEGORY_PHYSICS } from './decor-factory';
@@ -22,27 +22,67 @@ const zoneSlot = (zone: TargetZone): CollectionSlot<BoardDecorSKU> => ({
 const CATEGORY_OPTIONS = (Object.entries(MATERIAL_FAMILIES) as [DecorCategory, string][]).map(([value, label]) => ({ value, label }));
 const ZONE_OPTIONS = zones.map(zone => ({ value: zone, label: zone[0]!.toUpperCase() + zone.slice(1) }));
 
+const ZONES_FIELD: FieldDescriptor = { kind: 'choice', key: 'zones', label: 'Zones', multiple: true, from: { options: ZONE_OPTIONS } };
+const THICKNESS_FIELD: NumberFieldDescriptor = { kind: 'number', key: 'thicknessMm', label: 'Thickness', unit: 'mm', min: 3, max: 60, step: 1 };
+const EDGE_BAND_FIELD: NumberFieldDescriptor = { kind: 'number', key: 'edgeBandMm', label: 'Edge band thickness', unit: 'mm', min: 0, max: 3, step: 0.5 };
+const NAME_FIELD: FieldDescriptor = { kind: 'text', key: 'name', label: 'Name', maxLength: 60 };
+const EDGE_BANDING_FIELD: FieldDescriptor = { kind: 'text', key: 'edgeBanding', label: 'Edge banding', maxLength: 120 };
+const DESCRIPTION_FIELD: FieldDescriptor = { kind: 'text', key: 'description', label: 'Description', maxLength: 200 };
+
+/**
+ * Every thickness a business stocks of one material (B84): a row per stock, its thickness on the platform's limits and
+ * named once, and where a stock differs from the material its own id, name, description, zones and edge band.
+ */
+const THICKNESSES_FIELD: ListFieldDescriptor = {
+  kind: 'list', key: 'thicknesses', label: 'Thicknesses', optional: true, unique: 'thicknessMm',
+  help: 'Every thickness you stock of this material, instead of one thickness. Each becomes a stock with the id <id>-<thickness> unless you give it one.',
+  fields: [
+    // The stock's own id; the registry checks every stock's id, given or derived, as any own item's (OWN_ID_FIELD).
+    { kind: 'code', key: 'id', label: 'Id', maxLength: 40, optional: true }, THICKNESS_FIELD, { ...NAME_FIELD, optional: true }, { ...DESCRIPTION_FIELD, optional: true },
+    { ...ZONES_FIELD, optional: true }, { ...EDGE_BAND_FIELD, optional: true }, { ...EDGE_BANDING_FIELD, optional: true },
+  ],
+};
+
+/** One stock per row of `thicknesses`, the row's values over the material's; an entry with one `thicknessMm` is one stock. */
+function expandThicknesses(values: Readonly<Record<string, unknown>>): OwnItemExpansion {
+  const { thicknesses, ...material } = values;
+  if (thicknesses === undefined) {
+    return values['thicknessMm'] === undefined
+      ? { ok: false, problems: [{ path: 'thicknessMm', message: 'is required: give thicknessMm, or thicknesses for several stocks' }] }
+      : { ok: true, parts: [{ id: values['id'], values }] };
+  }
+  if (values['thicknessMm'] !== undefined) return { ok: false, problems: [{ path: 'thicknesses', message: 'give thicknessMm or thicknesses, not both' }] };
+  const parts = (thicknesses as readonly Readonly<Record<string, unknown>>[]).map(({ id, ...stock }, index) => ({
+    id: id ?? `${String(values['id'])}-${String(stock['thicknessMm'])}`,
+    values: { ...material, ...stock },
+    path: `thicknesses[${index}]`,
+  }));
+  return { ok: true, parts };
+}
+
 const OWN_MATERIAL_FIELDS: readonly FieldDescriptor[] = [
-  { kind: 'text', key: 'name', label: 'Name', maxLength: 60 },
+  NAME_FIELD,
   { kind: 'code', key: 'code', label: 'Code', maxLength: 40 },
   { kind: 'text', key: 'supplier', label: 'Supplier', maxLength: 60 },
   { kind: 'text', key: 'surface', label: 'Surface', maxLength: 20, optional: true },
   { kind: 'choice', key: 'category', label: 'Category', from: { options: CATEGORY_OPTIONS } },
   { kind: 'choice', key: 'construction', label: 'Construction', from: { options: CONSTRUCTIONS } },
-  { kind: 'choice', key: 'zones', label: 'Zones', multiple: true, from: { options: ZONE_OPTIONS } },
-  { kind: 'number', key: 'thicknessMm', label: 'Thickness', unit: 'mm', min: 3, max: 60, step: 1 },
-  { kind: 'number', key: 'edgeBandMm', label: 'Edge band thickness', unit: 'mm', min: 0, max: 3, step: 0.5 },
+  ZONES_FIELD,
+  // One thickness, or several stocks in `thicknesses` (B84): `expandThicknesses` asks for exactly one of the two.
+  { ...THICKNESS_FIELD, optional: true },
+  THICKNESSES_FIELD,
+  EDGE_BAND_FIELD,
   { kind: 'choice', key: 'edgeBandMatching', label: 'Edge band match', from: { options: [
     { value: 'matching', label: 'Matching' }, { value: 'contrasting', label: 'Contrasting' },
   ] } },
-  { kind: 'text', key: 'edgeBanding', label: 'Edge banding', maxLength: 120 },
+  EDGE_BANDING_FIELD,
   { kind: 'choice', key: 'grain', label: 'Grain direction', from: { options: [
     { value: 'vertical', label: 'Vertical' }, { value: 'horizontal', label: 'Horizontal' }, { value: 'none', label: 'None' },
   ] } },
   { kind: 'colour', key: 'colour', label: 'Colour' },
   { kind: 'asset', key: 'texture', label: 'Texture', optional: true },
   { kind: 'asset', key: 'swatch', label: 'Swatch', optional: true },
-  { kind: 'text', key: 'description', label: 'Description', maxLength: 200 },
+  DESCRIPTION_FIELD,
 ];
 
 export const MATERIALS = defineCollection({
@@ -53,6 +93,7 @@ export const MATERIALS = defineCollection({
   slots: zones.map(zoneSlot),
   ownItem: {
     fields: OWN_MATERIAL_FIELDS,
+    expand: expandThicknesses,
     build(values, id, { asset }) {
       const category = values['category'] as DecorCategory;
       const texture = values['texture'] as string | undefined;
