@@ -25,18 +25,20 @@ function reportProblems(context: z.RefinementCtx, problems: readonly FieldProble
 
 function fieldObject(fields: readonly FieldDescriptor[]) {
   return z.strictObject(Object.fromEntries(fields.map(field => {
+    // A field that belongs only to some values of another (`when`) may be absent here: checkField says when it is needed.
+    const optional = field.optional || field.when !== undefined;
     // A list's rows, their fields, how many and which repeat are checkField's (checkRows), reported through superRefine.
     if (field.kind === 'list') {
       const rows = z.array(z.record(z.string(), z.unknown()));
-      return [field.key, field.optional ? rows.optional() : rows];
+      return [field.key, optional ? rows.optional() : rows];
     }
-    if (field.kind === 'number') return [field.key, field.optional ? z.number().optional() : z.number()];
+    if (field.kind === 'number') return [field.key, optional ? z.number().optional() : z.number()];
     // A layout's shape is checkField's (sketchNodeShapeProblems), reported through superRefine: no rule restated here.
-    if (field.kind === 'sketch') return [field.key, field.optional ? z.unknown().optional() : z.unknown()];
+    if (field.kind === 'sketch') return [field.key, optional ? z.unknown().optional() : z.unknown()];
     if (field.kind === 'choice' && field.multiple) {
-      return [field.key, field.optional ? z.array(z.string()).optional() : z.array(z.string())];
+      return [field.key, optional ? z.array(z.string()).optional() : z.array(z.string())];
     }
-    return [field.key, field.optional ? z.string().optional() : z.string()];
+    return [field.key, optional ? z.string().optional() : z.string()];
   })));
 }
 

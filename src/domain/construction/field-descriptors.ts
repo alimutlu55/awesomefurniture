@@ -6,6 +6,10 @@ import { sketchNodeShapeProblems } from '../sketch/sketch-shape';
 /** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
 export type FieldUnit = ParameterUnit | 'deg' | 'kg';
 
+/** A field that belongs only to some values of another field of the same item (a geometry's numbers, only for that
+ * geometry): `key` names the other field, `values` the values it applies to. */
+export interface FieldCondition { readonly key: string; readonly values: readonly string[] }
+
 /** What a number field needs to be drawn: the editor builds the control, the admin builds its form, from this alone. */
 export interface NumberFieldDescriptor {
   readonly kind: 'number';
@@ -20,6 +24,8 @@ export interface NumberFieldDescriptor {
   readonly limitedBy?: LimitedParameterRange['limitedBy'];
   /** How a parameter's value is shown: in the studio's length unit, or as board stock in whole millimetres. */
   readonly measure?: ParameterMeasure | undefined;
+  /** It is a field of the item only when another of its fields has one of these values (see FieldCondition). */
+  readonly when?: FieldCondition | undefined;
 }
 
 /** The number field for a parameter: its platform range, or the range this piece offers when a design and the entry's
@@ -44,6 +50,9 @@ interface FieldBase {
   readonly help?: string | undefined;
   /** A missing value is fine (a texture a material may do without). Default: the field is required. */
   readonly optional?: boolean | undefined;
+  /** It is a field of the item only when another of its fields has one of these values: a value is refused otherwise,
+   * and a required field is required only then. The admin hides it otherwise. */
+  readonly when?: FieldCondition | undefined;
 }
 
 /** Plain text a person reads: a name, a description. No markup, no control characters. */
@@ -159,6 +168,18 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
   }
 }
 
+/**
+ * The problems with an item's values (an own item, or a list's row): every field checked by `checkField`, and a field
+ * whose `when` does not hold refused if it has a value and not required. Keys that are not fields are the caller's.
+ */
+export function checkFieldValues(fields: readonly FieldDescriptor[], record: Readonly<Record<string, unknown>>, lookup: CollectionLookup, at: string): FieldProblem[] {
+  return fields.flatMap(field => {
+    const path = `${at}.${field.key}`, when = field.when;
+    if (!when || when.values.includes(record[when.key] as string)) return checkField(field, record[field.key], lookup, path);
+    return record[field.key] === undefined ? [] : [{ path, message: `is not a field of a ${String(record[when.key])} ${when.key}` }];
+  });
+}
+
 /** A list field's rows: at least `minRows`, each an object of the row's fields only, `unique` never repeated. */
 function checkRows(descriptor: ListFieldDescriptor, value: unknown, lookup: CollectionLookup, path: string): FieldProblem[] {
   const minRows = descriptor.minRows ?? 1;
@@ -173,7 +194,7 @@ function checkRows(descriptor: ListFieldDescriptor, value: unknown, lookup: Coll
     const record = row as Readonly<Record<string, unknown>>;
     const problems: FieldProblem[] = Object.keys(record).filter(key => !keys.has(key))
       .map(key => ({ path: `${at}.${key}`, message: 'is not a field of this row' }));
-    for (const field of descriptor.fields) problems.push(...checkField(field, record[field.key], lookup, `${at}.${field.key}`));
+    problems.push(...checkFieldValues(descriptor.fields, record, lookup, at));
     if (unique && problems.length === 0 && record[unique.key] !== undefined) {
       const earlier = seen.get(record[unique.key]);
       if (earlier === undefined) seen.set(record[unique.key], index);

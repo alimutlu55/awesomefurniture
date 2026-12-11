@@ -1,5 +1,5 @@
 import {
-  checkField, type CodeFieldDescriptor, type TextFieldDescriptor, type CollectionLookup, type FieldDescriptor, type FieldProblem,
+  checkField, checkFieldValues, type CodeFieldDescriptor, type TextFieldDescriptor, type CollectionLookup, type FieldDescriptor, type FieldProblem,
 } from '../construction/field-descriptors';
 import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { FurnitureKind } from '../furniture/furniture-module';
@@ -191,7 +191,7 @@ function checkValues(fields: readonly FieldDescriptor[], record: Readonly<Record
   const problems: FieldProblem[] = [];
   problems.push(...checkField(OWN_ID_FIELD, record['id'], lookup, `${at}.id`));
   for (const key of Object.keys(record)) if (key !== 'id' && !fieldKeys.has(key)) problems.push({ path: `${at}.${key}`, message: 'is not a field of this item' });
-  for (const field of fields) problems.push(...checkField(field, record[field.key], lookup, `${at}.${field.key}`));
+  problems.push(...checkFieldValues(fields, record, lookup, at));
   return problems;
 }
 
