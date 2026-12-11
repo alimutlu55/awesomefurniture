@@ -351,7 +351,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B89 | Every host is served from its entry | 6 | B86 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B87 | No catalog fallback | 6 | B66, B90 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | In progress (worker `session_01AfDXVnkDEMnqAZbho7n7GR`) |
+| B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B38 | Designs belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89, B90 | L | In progress (worker `session_01AfDXVnHwghZWFN9QcVpbBx`) |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
@@ -4359,7 +4359,7 @@ addresses or audit; a non-member reads nothing.
 **Verify.** New `feature-endpoints.test.ts`, `credits.test.ts`, `ai-design-images.test.ts`, `security-hardening.test.ts`,
 `analytics.test.ts`, golden tests.
 
-**As built** (2026-12-11):
+**As built** (2026-12-11, PR #107, `c645048aec4729628ba9db15c9a68fb21dba89bb`, 2 review rounds):
 - **Catalog.** `entryCatalog(entry)` (`src/infrastructure/business/entry-catalog.ts`; beside the directory adapter, since
   `parseBusinessProfile` is infrastructure and application may not import it) parses and resolves an entry's profile,
   cached per isolate by id and by the agreement, assets and profile text; a failure logs `business_catalog_failed` with
