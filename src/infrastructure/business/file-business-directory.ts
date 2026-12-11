@@ -1,5 +1,5 @@
 import type { BusinessDirectory, BusinessPageStudio, HostAnswer } from '../../application/business/business-directory';
-import { businessHost } from '../../domain/business/business-host';
+import { businessHost, type DevelopmentHosts } from '../../domain/business/business-host';
 import type { FeatureKey } from '../../domain/features/feature-registry';
 
 export const BUSINESS_ASSETS_PREFIX = '/business-assets/';
@@ -24,10 +24,15 @@ export interface DirectoryRecord {
   readonly assets: string;
   /** Pre-resolved branding emitted into the built index by `businessDirectory()`. */
   readonly studio?: BusinessPageStudio | undefined;
+  /** The record's own exact hosts (B89). A record with hosts is served on them only, never on a label; the build writes
+   * an empty list for a record served on its label. */
+  readonly hosts?: readonly string[] | undefined;
 }
 
 export interface DirectoryFile {
   readonly businesses: readonly DirectoryRecord[];
+  /** The development hosts and the entry they serve (B89), when a source directory maps them. */
+  readonly development?: DevelopmentHosts | undefined;
 }
 
 export interface FileBusinessDirectoryOptions {

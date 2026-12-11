@@ -23,7 +23,9 @@
         "account",
         "analytics"
       ],
-      "profile": "furnidraw/profile.json"
+      "profile": "furnidraw/profile.json",
+      "hosts": ["furnidraw.com", "www.furnidraw.com"]
     }
-  ]
+  ],
+  "development": { "entry": "furnidraw", "hosts": ["localhost", "127.0.0.1", "[::1]"], "hostSuffixes": [".workers.dev"] }
 }

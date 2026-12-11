@@ -33,6 +33,14 @@ test('buildBusinessDirectory validates and copies the fixture folder and passes 
       readFileSync(resolve('businesses/furnidraw/profile.json'), 'utf8'),
     );
     assert.equal(existsSync(join(out, '_businesses/furnidraw/assets')), false);
+    // Every record carries its own hosts, and the index the development mapping (B89).
+    assert.deepEqual(emittedIndex.businesses.map((b: { id: string; hosts: string[] }) => [b.id, b.hosts]), [
+      ['furnidraw', ['furnidraw.com', 'www.furnidraw.com']],
+      ['joinery', []], ['kitchen-studio', []], ['minimal', []], ['closed', []],
+    ]);
+    assert.deepEqual(emittedIndex.development, {
+      entry: 'furnidraw', hosts: ['localhost', '127.0.0.1', '[::1]'], hostSuffixes: ['.workers.dev'],
+    });
     assert.equal(emittedIndex.businesses[1].profile, 'joinery/profile.json');
     assert.equal(emittedIndex.businesses[1].assets, 'joinery/assets/');
     assert.deepEqual(emittedIndex.businesses[1].studio, {
@@ -285,6 +293,125 @@ test('only one entry may hold the marketing site, across every source directory 
     ]) {
       await assert.rejects(run, (error: Error) => error.message.includes("the marketing site's entry must be active: site-z"));
     }
+  });
+});
+
+/** Writes a source directory with `directory.json` and one shared profile, for the host refusals below. */
+function writeSource(src: string, directory: object): void {
+  mkdirSync(src, { recursive: true });
+  writeFileSync(join(src, 'p.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Hosted Woodwork' } }));
+  writeFileSync(join(src, 'directory.json'), JSON.stringify(directory));
+}
+const hosted = (id: string, hosts: unknown, extra: object = {}) =>
+  ({ id, status: 'active', name: id, pilot: false, agreement: ['studio'], profile: 'p.json', hosts, ...extra });
+const labelled = (id: string, extra: object = {}) => ({ id, status: 'active', name: id, agreement: ['studio'], profile: 'p.json', ...extra });
+const DEVELOPMENT = { entry: 'site', hosts: ['localhost', '127.0.0.1', '[::1]'], hostSuffixes: ['.workers.dev'] };
+
+test('a record\'s own hosts and the development mapping are written to the index (B89)', async () => {
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    writeSource(src, { businesses: [hosted('site', ['site.example', 'www.site.example']), labelled('plain', { pilot: false })], development: DEVELOPMENT });
+    const index = await buildBusinessDirectory({ sourceDirs: [src], outputDir: out });
+    assert.deepEqual(index.businesses.map(b => [b.id, b.hosts]), [['site', ['site.example', 'www.site.example']], ['plain', []]]);
+    assert.deepEqual(index.development, DEVELOPMENT);
+    assert.deepEqual(JSON.parse(readFileSync(join(out, '_businesses/index.json'), 'utf8')).development, DEVELOPMENT);
+  });
+  // A source with no development mapping serves no development host: the index has none.
+  await withTempDir(async dir => {
+    const src = join(dir, 'src'), out = join(dir, 'out');
+    writeSource(src, { businesses: [labelled('plain')] });
+    assert.equal((await buildBusinessDirectory({ sourceDirs: [src], outputDir: out })).development, undefined);
+  });
+});
+
+test('the build refuses bad hosts and a bad development mapping (B89 decisions 1 and 2)', async () => {
+  const cases: [string, (dir: string) => string[], RegExp][] = [
+    ['a host that is not a host name', dir => { writeSource(join(dir, 'a'), { businesses: [hosted('site', ['https://site.example'])] }); return [join(dir, 'a')]; },
+      /"https:\/\/site\.example" is not a host name/],
+    ['a host with a port', dir => { writeSource(join(dir, 'a'), { businesses: [hosted('site', ['site.example:443'])] }); return [join(dir, 'a')]; },
+      /"site\.example:443" is not a host name/],
+    ['a wildcard host', dir => { writeSource(join(dir, 'a'), { businesses: [hosted('site', ['*.site.example'])] }); return [join(dir, 'a')]; },
+      /"\*\.site\.example" is not a host name/],
+    ['an uppercase host', dir => { writeSource(join(dir, 'a'), { businesses: [hosted('site', ['Site.example'])] }); return [join(dir, 'a')]; },
+      /"Site\.example" is not a host name/],
+    ['hosts that are not a list', dir => { writeSource(join(dir, 'a'), { businesses: [hosted('site', 'site.example')] }); return [join(dir, 'a')]; },
+      /hosts must be a list of host names/],
+    ['a host twice in one record', dir => { writeSource(join(dir, 'a'), { businesses: [hosted('site', ['site.example', 'site.example'])] }); return [join(dir, 'a')]; },
+      /host "site\.example" is listed twice/],
+    ['a host in two records', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('site', ['site.example'])] });
+      writeSource(join(dir, 'b'), { businesses: [hosted('other', ['site.example'])] });
+      return [join(dir, 'a'), join(dir, 'b')];
+    }, /host "site\.example" is listed by both site and other/],
+    ['a development host as a record\'s own', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('site', ['localhost'])], development: DEVELOPMENT });
+      return [join(dir, 'a')];
+    }, /"localhost" is a development host and may not be site's own/],
+    ['a host under a development suffix as a record\'s own', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('site', ['preview.site.workers.dev'])], development: DEVELOPMENT });
+      return [join(dir, 'a')];
+    }, /"preview\.site\.workers\.dev" is a development host and may not be site's own/],
+    ['hosts on a pilot record (the fixtures)', dir => {
+      writeSource(join(dir, 'a'), { businesses: [labelled('pilot', { hosts: ['pilot.example'] })] });
+      return [join(dir, 'a')];
+    }, /"pilot".*a pilot record may not list hosts/],
+    ['development in two source directories', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('site', [])], development: DEVELOPMENT });
+      writeSource(join(dir, 'b'), { businesses: [hosted('other', [])], development: { ...DEVELOPMENT, hosts: [], hostSuffixes: [] } });
+      return [join(dir, 'a'), join(dir, 'b')];
+    }, /only one source directory may map the development hosts/],
+    ['development in a pilot directory (the fixtures)', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('site', [])] });
+      writeSource(join(dir, 'b'), { businesses: [labelled('pilot')], development: DEVELOPMENT });
+      return [join(dir, 'a'), join(dir, 'b')];
+    }, /a pilot directory may not map the development hosts/],
+    ['a development entry that names no record', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('other', [])], development: DEVELOPMENT });
+      return [join(dir, 'a')];
+    }, /development\.entry "site" names no active record/],
+    ['a development entry that is suspended', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('site', [], { status: 'suspended' })], development: DEVELOPMENT });
+      return [join(dir, 'a')];
+    }, /development\.entry "site" names no active record/],
+    ['a development host that is not a host name', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('site', [])], development: { ...DEVELOPMENT, hosts: ['localhost:5173'] } });
+      return [join(dir, 'a')];
+    }, /"localhost:5173" is not a host name/],
+    ['a development suffix without its dot', dir => {
+      writeSource(join(dir, 'a'), { businesses: [hosted('site', [])], development: { ...DEVELOPMENT, hostSuffixes: ['workers.dev'] } });
+      return [join(dir, 'a')];
+    }, /"workers\.dev" is not a host suffix/],
+  ];
+  for (const [name, setUp, message] of cases) {
+    await withTempDir(async dir => {
+      const sourceDirs = setUp(dir);
+      await assert.rejects(() => buildBusinessDirectory({ sourceDirs, outputDir: join(dir, 'out') }),
+        (error: Error) => message.test(error.message), `expected the build to refuse ${name}`);
+    });
+  }
+});
+
+test('a production build fails without an active marketing-site entry that lists hosts (B89 decision 7)', async () => {
+  const site = (hosts?: string[]) => ({
+    id: 'site', status: 'active', name: 'Site', pilot: false, agreement: ['studio', 'marketing-site'], profile: 'p.json', ...(hosts ? { hosts } : {}),
+  });
+  for (const businesses of [[labelled('plain')], [site()], [site([])]]) {
+    await withTempDir(async dir => {
+      writeSource(join(dir, 'src'), { businesses });
+      await assert.rejects(() => buildBusinessDirectory({ sourceDirs: [join(dir, 'src')], outputDir: join(dir, 'out'), production: true }),
+        (error: Error) => /a production build needs an active marketing-site entry that lists hosts/.test(error.message));
+      // A preview build still builds: production alone needs the site's hosts.
+      await buildBusinessDirectory({ sourceDirs: [join(dir, 'src')], outputDir: join(dir, 'out') });
+    });
+  }
+  await withTempDir(async dir => {
+    writeSource(join(dir, 'src'), { businesses: [site(['site.example'])] });
+    const index = await buildBusinessDirectory({ sourceDirs: [join(dir, 'src')], outputDir: join(dir, 'out'), production: true });
+    assert.deepEqual(index.businesses[0]!.hosts, ['site.example']);
+  });
+  // The repository's own production directory passes.
+  await withTempDir(async dir => {
+    await buildBusinessDirectory({ sourceDirs: [resolve('businesses')], outputDir: dir, production: true });
   });
 });
 

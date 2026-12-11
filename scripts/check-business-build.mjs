@@ -44,6 +44,18 @@ export function auditBuiltBusinessDist(dist = resolve('dist')) {
   assert.equal(builtHtml.split(siteScript).length - 1, 1, `the built editor page must carry ${site.id}'s entry verbatim, once`);
   assert.equal(pageEntries(builtHtml).length, 1, 'the built editor page must carry exactly one #fd-business');
 
+  // Every host is served from its entry (B89): furnidraw.com and www are the marketing-site entry's own hosts, and the
+  // development hosts are mapped once, to an active entry.
+  for (const host of ['furnidraw.com', 'www.furnidraw.com']) {
+    const owners = index.businesses.filter(record => (record.hosts ?? []).includes(host)).map(record => record.id);
+    assert.deepEqual(owners, [site.id], `${host} must be served from the marketing-site entry ${site.id}, found ${owners.join(', ') || 'none'}`);
+  }
+  const development = index.development;
+  assert.ok(development, 'the built index must carry the development mapping');
+  assert.ok(index.businesses.some(record => record.id === development.entry && record.status === 'active'),
+    `the development mapping's entry ${development.entry} must be an active record`);
+  assert.ok(development.hosts.length > 0 && development.hostSuffixes.length > 0, 'the development mapping lists hosts and suffixes');
+
   let activeCount = 0;
   for (const record of index.businesses) {
     if (record.status !== 'active' || record === site) continue;

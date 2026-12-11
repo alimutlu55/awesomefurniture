@@ -2,7 +2,14 @@ import { access, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { BusinessPageStudio, HostAnswer } from '../src/application/business/business-directory';
-import { businessHost, isBusinessRecordId } from '../src/domain/business/business-host';
+import {
+  businessHost,
+  hasHostSuffix,
+  isBusinessRecordId,
+  isHostName,
+  isHostSuffix,
+  type DevelopmentHosts,
+} from '../src/domain/business/business-host';
 import { resolveCatalog } from '../src/domain/catalog/resolve-catalog';
 import { checkPilotAgreement } from '../src/domain/features/features-section';
 import type { FeatureKey } from '../src/domain/features/feature-registry';
@@ -77,11 +84,17 @@ function isPrivateBusinessSourcePath(pathname: string): boolean {
 
 export interface SourceDirectoryFile {
   readonly businesses: readonly SourceDirectoryRecord[];
+  /** The development hosts and the entry they serve (B89). Only in `businesses/directory.json`: one source directory at
+   * most, never a pilot directory. A source without one serves no development host. */
+  readonly development?: DevelopmentHosts | undefined;
 }
 
 export interface BuildBusinessDirectoryOptions {
   readonly sourceDirs: readonly string[];
   readonly outputDir: string;
+  /** A production (`main`) build: it fails without an active marketing-site entry that lists hosts, because production
+   * would otherwise answer 404 on every host (B89). */
+  readonly production?: boolean | undefined;
 }
 
 /** A record as an operator writes it in a source `directory.json`, before the build normalizes it. */
@@ -97,6 +110,9 @@ export interface SourceDirectoryRecord {
   /** Whether B35's pilot limits (`checkPilotAgreement`) hold this record's agreement: true unless the record says
    * `false` (B86, furnidraw's own record). B38 removes this field and the limits for every record. */
   readonly pilot?: boolean | undefined;
+  /** The record's own exact hosts (B89): served on these only, never on a label. Only a record with `pilot: false` may
+   * list them: a pilot business is served on its label only, until B38. */
+  readonly hosts?: readonly string[] | undefined;
 }
 
 /** The feature only one entry may hold: its pages are the build's (B86). */
@@ -139,6 +155,7 @@ export async function loadValidatedBusiness(
   if (record.assets !== undefined && (typeof record.assets !== 'string' || !record.assets)) {
     throw new Error(`Business "${id}" (${indexPath}): assets must be a folder path when given`);
   }
+  const hosts = recordHosts(record, indexPath);
 
   // B35's pilot limits are a record's own: they hold unless the record says `pilot: false` (B38 lifts them for all).
   const pilotProblems = record.pilot === false ? [] : checkPilotAgreement(record.agreement as readonly FeatureKey[]);
@@ -213,10 +230,108 @@ export async function loadValidatedBusiness(
       profile: `${id}/profile.json`,
       assets: `${id}/assets/`,
       studio,
+      hosts,
     },
     rawProfile,
     sourceAssetsDir: assetsDir,
   };
+}
+
+/** A record's own hosts, checked one by one (B89): exact host names, none twice, and only on a record that is not a
+ * pilot's. Across records and against the development mapping is `directoryHosts`'. */
+function recordHosts(record: SourceDirectoryRecord, indexPath: string): readonly string[] {
+  if (record.hosts === undefined) return [];
+  const where = `Business "${record.id}" (${indexPath})`;
+  if (!Array.isArray(record.hosts)) throw new Error(`${where}: hosts must be a list of host names`);
+  if (record.pilot !== false) {
+    throw new Error(`${where}: a pilot record may not list hosts: a pilot business is served on its label only, until B38`);
+  }
+  const seen = new Set<string>();
+  for (const host of record.hosts as readonly unknown[]) {
+    if (!isHostName(host)) {
+      throw new Error(`${where}: "${String(host)}" is not a host name (lowercase, no scheme, port, path or wildcard)`);
+    }
+    if (seen.has(host)) throw new Error(`${where}: host "${host}" is listed twice`);
+    seen.add(host);
+  }
+  return [...seen];
+}
+
+/** What the directories say about hosts (B89): each record's id, status and own hosts, and the development mapping. */
+export interface DirectoryHosts {
+  readonly records: readonly { readonly id: string; readonly status: string; readonly hosts: readonly string[] }[];
+  readonly development?: DevelopmentHosts | undefined;
+}
+
+function developmentMapping(value: unknown, indexPath: string): DevelopmentHosts {
+  const where = `Business directory ${indexPath}: development`;
+  const mapping = value as Partial<Record<keyof DevelopmentHosts, unknown>> | null;
+  if (!mapping || typeof mapping !== 'object' || Array.isArray(mapping)) throw new Error(`${where} must be an object`);
+  if (typeof mapping.entry !== 'string') throw new Error(`${where}.entry must name a record`);
+  const hosts = mapping.hosts ?? [];
+  const hostSuffixes = mapping.hostSuffixes ?? [];
+  if (!Array.isArray(hosts)) throw new Error(`${where}.hosts must be a list of host names`);
+  if (!Array.isArray(hostSuffixes)) throw new Error(`${where}.hostSuffixes must be a list of host suffixes`);
+  const seen = new Set<string>();
+  for (const host of hosts as readonly unknown[]) {
+    if (!isHostName(host)) throw new Error(`${where}: "${String(host)}" is not a host name`);
+    if (seen.has(host)) throw new Error(`${where}: host "${host}" is listed twice`);
+    seen.add(host);
+  }
+  for (const suffix of hostSuffixes as readonly unknown[]) {
+    if (!isHostSuffix(suffix)) throw new Error(`${where}: "${String(suffix)}" is not a host suffix (a dot, then a host name)`);
+    if (seen.has(suffix)) throw new Error(`${where}: suffix "${suffix}" is listed twice`);
+    seen.add(suffix);
+  }
+  return { entry: mapping.entry, hosts: hosts as readonly string[], hostSuffixes: hostSuffixes as readonly string[] };
+}
+
+/**
+ * Reads every source directory's hosts and checks them together (B89), as the build and the dev server both read them:
+ * each record's own hosts (`recordHosts`), no host listed by two records, one `development` mapping at most and never in
+ * a pilot directory (one that holds a pilot record: the fixtures), its entry an active record, and no development host
+ * (exact, or under a development suffix) listed as a record's own. Profiles are not read: the dev server validates only
+ * the record a host names.
+ */
+export async function directoryHosts(sourceDirs: readonly string[]): Promise<DirectoryHosts> {
+  const records: { id: string; status: string; hosts: readonly string[] }[] = [];
+  const owners = new Map<string, string>();
+  let development: { mapping: DevelopmentHosts; indexPath: string } | undefined;
+  for (const dir of sourceDirs) {
+    const indexPath = resolve(dir, 'directory.json');
+    if (!(await exists(indexPath))) continue;
+    const parsed = JSON.parse(await readFile(indexPath, 'utf8')) as Partial<SourceDirectoryFile>;
+    if (!Array.isArray(parsed.businesses)) throw new Error(`Business directory ${indexPath}: "businesses" must be an array`);
+    for (const record of parsed.businesses) {
+      const hosts = recordHosts(record, indexPath);
+      for (const host of hosts) {
+        const owner = owners.get(host);
+        if (owner !== undefined) throw new Error(`Business directory: host "${host}" is listed by both ${owner} and ${record.id}`);
+        owners.set(host, record.id);
+      }
+      records.push({ id: record.id, status: record.status, hosts });
+    }
+    if (parsed.development === undefined) continue;
+    if (development) {
+      throw new Error(`Business directory: only one source directory may map the development hosts: ${development.indexPath}, ${indexPath}`);
+    }
+    if (parsed.businesses.some(record => record.pilot !== false)) {
+      throw new Error(`Business directory ${indexPath}: a pilot directory may not map the development hosts`);
+    }
+    development = { mapping: developmentMapping(parsed.development, indexPath), indexPath };
+  }
+  if (!development) return { records };
+  const { mapping } = development;
+  const entry = records.find(record => record.id === mapping.entry);
+  if (!entry || entry.status !== 'active') {
+    throw new Error(`Business directory ${development.indexPath}: development.entry "${mapping.entry}" names no active record`);
+  }
+  for (const [host, owner] of owners) {
+    if (mapping.hosts.includes(host) || mapping.hostSuffixes.some(suffix => hasHostSuffix(host, suffix))) {
+      throw new Error(`Business directory: "${host}" is a development host and may not be ${owner}'s own`);
+    }
+  }
+  return { records, development: mapping };
 }
 
 /** A record as it stands in its source dir, before validation. */
@@ -277,12 +392,16 @@ export async function marketingSitePageEntry(sourceDirs: readonly string[]): Pro
  * `<outputDir>/_businesses/{index.json,<id>/profile.json,<id>/assets/**}`.
  * Throws naming the business and path on any problem so bad data fails the build.
  */
-export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBusinessDirectoryOptions): Promise<DirectoryFile> {
+export async function buildBusinessDirectory({ sourceDirs, outputDir, production = false }: BuildBusinessDirectoryOptions): Promise<DirectoryFile> {
   const seen = new Set<string>();
   const builtRecords: DirectoryRecord[] = [];
   const staged: ValidatedBusiness[] = [];
   // Who holds the marketing site: the same rule the page stamp reads (one holder at most, and active).
-  await marketingSiteHolder(sourceDirs);
+  const site = await marketingSiteHolder(sourceDirs);
+  if (production && !(Array.isArray(site?.record.hosts) && site.record.hosts.length > 0)) {
+    throw new Error('Business directory: a production build needs an active marketing-site entry that lists hosts, or every host answers 404');
+  }
+  const { development } = await directoryHosts(sourceDirs);
 
   for (const dir of sourceDirs) {
     const indexPath = resolve(dir, 'directory.json');
@@ -306,7 +425,7 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir }: BuildBus
 
   const targetRoot = resolve(outputDir, BUSINESSES_DIST_DIR);
   await mkdir(targetRoot, { recursive: true });
-  const index: DirectoryFile = { businesses: builtRecords };
+  const index: DirectoryFile = development ? { businesses: builtRecords, development } : { businesses: builtRecords };
   await writeFile(join(targetRoot, 'index.json'), JSON.stringify(index, null, 2) + '\n');
 
   for (const item of staged) {
@@ -519,7 +638,7 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
       sequential: true,
       order: 'post',
       async handler() {
-        await buildBusinessDirectory({ sourceDirs: sourceDirs(), outputDir: output });
+        await buildBusinessDirectory({ sourceDirs: sourceDirs(), outputDir: output, production: !includeFixtureBusinesses() });
       },
     },
   };

@@ -57,7 +57,7 @@ test('a main build carries furnidraw\'s record only while non-main builds also i
     try {
       const sourceDirs = [resolve('businesses')];
       if (includeFixtureBusinesses(branch)) sourceDirs.push(resolve('tests/fixtures/businesses'));
-      await buildBusinessDirectory({ sourceDirs, outputDir: out });
+      await buildBusinessDirectory({ sourceDirs, outputDir: out, production: branch === 'main' });
       const emitted = JSON.parse(readFileSync(join(out, '_businesses/index.json'), 'utf8'));
       assert.deepEqual(emitted.businesses.map((b: { id: string }) => b.id), ids, branch);
       if (branch === 'main') {
@@ -70,7 +70,9 @@ test('a main build carries furnidraw\'s record only while non-main builds also i
             profile: 'furnidraw/profile.json',
             assets: 'furnidraw/assets/',
             studio: { name: 'FurniDraw' },
+            hosts: ['furnidraw.com', 'www.furnidraw.com'],
           }],
+          development: { entry: 'furnidraw', hosts: ['localhost', '127.0.0.1', '[::1]'], hostSuffixes: ['.workers.dev'] },
         });
       }
     } finally {

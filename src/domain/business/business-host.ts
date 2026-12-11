@@ -57,6 +57,38 @@ export function isBusinessRecordId(id: string): boolean {
   return BUSINESS_ID_PATTERN.test(id);
 }
 
+const HOST_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+const DNS_HOST_NAME = new RegExp(`^${HOST_LABEL}(?:\\.${HOST_LABEL})*$`);
+const BRACKETED_IPV6 = /^\[[0-9a-f:.]+\]$/;
+
+/** Whether `value` is an exact host as a directory lists it (B89): a lowercase DNS name or IPv4 address, or a bracketed
+ * IPv6 address, with no scheme, port, path or wildcard. */
+export function isHostName(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 253) return false;
+  return DNS_HOST_NAME.test(value) || BRACKETED_IPV6.test(value);
+}
+
+/** Whether `value` is a host suffix as the development mapping lists it (B89): a dot, then a host name. */
+export function isHostSuffix(value: unknown): value is string {
+  return typeof value === 'string' && value.startsWith('.') && DNS_HOST_NAME.test(value.slice(1));
+}
+
+/** Whether `hostname` ends with `suffix` and has at least one label before it. */
+export function hasHostSuffix(hostname: string, suffix: string): boolean {
+  return hostname.endsWith(suffix) && hostname.length > suffix.length;
+}
+
+/** The development hosts, mapped once to one entry (B89): what `localhost`, a loopback address or a preview host serves.
+ * Written only in `businesses/directory.json`. */
+export interface DevelopmentHosts {
+  /** The id of the active record these hosts serve. */
+  readonly entry: string;
+  /** Exact hosts (`isHostName`). */
+  readonly hosts: readonly string[];
+  /** Host suffixes (`isHostSuffix`): any host with a label before one. */
+  readonly hostSuffixes: readonly string[];
+}
+
 /**
  * Maps an HTTP Host header to either the public platform, a candidate business id, or unknown.
  * Pure: does not consult the directory.
