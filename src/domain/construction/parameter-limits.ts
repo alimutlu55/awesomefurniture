@@ -8,7 +8,7 @@ import { pieceHardwareLimits, hasGlassFronts, type HardwareThicknessRecord } fro
 import type { HardwareEntry, MountTarget } from '../hardware/hardware-types';
 import type { ParameterDefinition, ParameterDesign, ParameterRange } from './parameter-types';
 import { fromMillimetres } from './parameter-units';
-import { limitEnds } from './parameter-limit';
+import { allows, limitEnds, limitText, type ParameterLimit } from './parameter-limit';
 import type { MethodRegistry } from './method-registry';
 import { methodLimitsFor, type VariantOf } from './piece-methods';
 import { pieceVariant } from '../hardware/piece-variants';
@@ -109,3 +109,35 @@ export function isOff(parameter: Pick<ParameterDefinition, 'off' | 'platform'>, 
   const { off, platform } = parameter;
   return off !== undefined && Math.abs(value - off) <= 1e-9 && off >= platform.min && off <= platform.max;
 }
+
+/** A value a piece's methods or hardware cannot build (B32): what sets the limit, and the value against it. */
+export interface MethodLimitBreach {
+  /** What sets the limit: a method's label (`Plinth frame`) or a hardware variant's name (`Sockel 120`). */
+  readonly label: string;
+  /** The value against the limit, as the profile check writes it: "16 cm cannot be built on Sockel 120 (10–15 cm; 0 for none)". */
+  readonly text: string;
+}
+
+/**
+ * The first of the piece's method limits (`methodLimitsFor`: a method's own, then its hardware's height) that `value`
+ * lies outside, with its text; `undefined` when every limit allows it or the value is the parameter's `off`. Only what a
+ * method or a piece of hardware builds: the platform's and the business's ranges are not buildability (D3). The profile
+ * check (`parameterDefaultsBuildOnMethods`) and the `methodLimits` manufacturing rule both read it, so the text is built
+ * once.
+ */
+export function methodLimitBreach(
+  design: ParameterDesign, parameter: Pick<ParameterDefinition, 'key' | 'unit' | 'off' | 'platform'>, value: number,
+  registry: MethodRegistry = METHODS, variantOf: VariantOf = pieceVariant,
+): MethodLimitBreach | undefined {
+  if (isOff(parameter, value)) return undefined;
+  const found = methodLimitsFor(design, parameter, registry, variantOf).find(limit => !allows(rangeOf(limit.limit), value));
+  if (!found) return undefined;
+  const { min, max } = limitEnds(found.limit), { unit } = parameter;
+  const ends = found.limit.kind === 'list' ? limitText(found.limit, unit) : max === Infinity ? `${min} ${unit} or more` : `${min}–${max} ${unit}`;
+  const none = parameter.off === undefined ? '' : `; ${parameter.off} for none`;
+  return { label: found.label, text: `${value} ${unit} cannot be built on ${found.label} (${ends}${none})` };
+}
+
+/** A method's limit as it bounds a value: a range as it is, a list by its lowest and highest (`rangeForParameter`'s rule). */
+const rangeOf = (limit: ParameterLimit): ParameterLimit =>
+  limit.kind === 'range' ? limit : { kind: 'range', ...limitEnds(limit), step: 1 };
