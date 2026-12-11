@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { glassDecors } from '../../src/domain/materials/decor-library';
+import { slidingStart } from '../../src/domain/wardrobe/sliding-doors';
+import { slidingChoices } from '../../src/presentation/editor/sliding-doors-choices';
+
+/** B83 on the public app: the sliding panel offers what it offered before the choices became collections. */
+const port = catalogPort(platformCatalog());
+const piece = () => {
+  const state = createEditorState(port);
+  Object.assign(state, { w: 240, h: 240, d: 64, doors: 'hinged', fronts: { ...state.fronts, sliding: {} } });
+  return state;
+};
+
+test('platform · both builds, the four layouts and the four systems are offered; a piece starts sliding as today', () => {
+  assert.deepEqual(port.offered('sliding-leaf-builds').map(e => e.id), ['board', 'aluminium']);
+  assert.deepEqual(port.offered('panel-layouts').map(e => e.id), ['one', 'two', 'three', 'five']);
+  assert.deepEqual(port.offered('sliding-systems').map(e => e.id), ['double-track', 'triple-track', 'top-hung-double', 'top-hung-triple']);
+  assert.deepEqual(slidingStart(port.offered('sliding-leaf-builds').map(e => e.id), port.offered('sliding-systems').map(e => e.item)), {});
+});
+
+test('platform · the panel shows the same cards, in the same order, with the same names', () => {
+  const choices = slidingChoices(piece(), port);
+  assert.equal(choices.offered, true);
+  assert.deepEqual(choices.builds.map(c => c.name), ['Plain', 'Aluminium frame']);
+  assert.deepEqual(choices.layouts.map(c => c.name), ['One', 'Two', 'Three', 'Five']);
+  assert.deepEqual(choices.carriages.map(c => c.name), ['Bottom-running', 'Top-hung']);
+  assert.deepEqual(choices.glasses.map(c => c.key), glassDecors.map(g => g.id), 'the same glasses, in the same order');
+  assert.deepEqual(choices.glasses.map(c => c.name), glassDecors.map(g => g.name.replace(/ Glass$/, '')));
+  assert.ok([...choices.builds, ...choices.carriages, ...choices.glasses].every(c => !c.kept));
+  assert.equal(choices.threeTracks, true, 'a 240 cm front takes three leaves, and the bottom-running gear comes in three tracks');
+});

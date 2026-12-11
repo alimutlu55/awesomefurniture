@@ -76,7 +76,7 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPort
   });
   handles.replaceChildren(doors.element);
   appendDoorStyle(doors.doors, commands, catalog);
-  appendSlidingDoors(doors.doors, commands);
+  appendSlidingDoors(doors.doors, commands, catalog);
   handlePanels.set(root, { panel: doors, root: handles, limits: catalog.limits });
 }
 

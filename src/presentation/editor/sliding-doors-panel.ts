@@ -1,7 +1,6 @@
-import { PANEL_LAYOUTS, SLIDING_CARRIAGES, SLIDING_LEAF_BUILDS, slides, slidingLeafCounts, slidingLeafWidth, slidingLeaves, slidingProblem, slidingPull, slidingSetup, slidingSpan,
-  type PanelLayout, type SlidingLeaf } from '../../domain/wardrobe/sliding-doors';
+import { SLIDING_CARRIAGES, slides, slidingLeafCounts, slidingLeafWidth, slidingLeaves, slidingProblem, slidingPull, slidingSetup, slidingSpan,
+  type SlidingLeaf } from '../../domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess } from '../../domain/geometry/wardrobe-rules/sliding-access';
-import { glassDecors } from '../../domain/materials/decor-library';
 import { getDecor } from '../../domain/materials/decor-catalog';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { handleFinishDef, handleLabel } from '../../domain/wardrobe/handles';
@@ -9,6 +8,8 @@ import { SLIDING_TRACKS, type SlidingFronts } from '../../domain/wardrobe/front-
 import { remedyButton } from '../../application/commands/sliding-commands';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import type { createDesignCommands } from '../../application/commands/design-commands';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { slidingChoices, type SlidingChoice } from './sliding-doors-choices';
 
 export type SlidingPanelCommands = Pick<ReturnType<typeof createDesignCommands>,
   'setSlidingDoors' | 'setSlidingLeafDecor' | 'setSlidingPanels' | 'setSlidingPanelDecor' | 'applyRemedy'>;
@@ -40,7 +41,7 @@ function paint(pic: HTMLElement, id: string) {
 }
 
 type Picked = { leaf: number; panel: number | null } | null;
-interface Mounted { section: HTMLElement; commands: SlidingPanelCommands; pick: Picked; design: EditorDesign | null }
+interface Mounted { section: HTMLElement; commands: SlidingPanelCommands; catalog: CatalogPort; pick: Picked; design: EditorDesign | null }
 const sections = new WeakMap<HTMLElement, Mounted>();
 
 /**
@@ -51,49 +52,70 @@ const sections = new WeakMap<HTMLElement, Mounted>();
  * the gear (tracks, carriage, soft close) folded under one line that says what it is; and, only when it happens, each
  * drawer the doors stand in front of with the changes that free it, one tap each
  * (geometry/wardrobe-rules/sliding-access.ts). The cards and swatches are the door layouts' (.dm-layout) and the handle
- * colours' (.hp-dot).
+ * colours' (.hp-dot). It offers the builds, layouts, gear and glasses the business offers (`slidingChoices`), and keeps
+ * the piece's own where it no longer offers them.
  */
-export function appendSlidingDoors(root: HTMLElement, commands: SlidingPanelCommands) {
+export function appendSlidingDoors(root: HTMLElement, commands: SlidingPanelCommands, catalog: CatalogPort) {
   const document = root.ownerDocument;
   const section = document.createElement('div');
   section.className = 'sd'; section.dataset.slidingDoors = ''; section.hidden = true;
   const seg = (label: string, name: string, values: readonly { value: string; text: string; title?: string }[]) =>
     `<div class="door-hang" role="group" aria-label="${label}"><span>${label}</span><div class="door-hang-seg">`
     + values.map(v => `<button type="button" data-${name}="${v.value}"${v.title ? ` title="${esc(v.title)}"` : ''}>${v.text}</button>`).join('') + '</div></div>';
-  const card = (attr: string, value: string, art: string, name: string, title: string) =>
-    `<button type="button" class="dm-layout" data-${attr}="${value}" title="${esc(title)}">${art}<span>${name}</span></button>`;
   section.innerHTML = '<h5>Leaves</h5><div class="dm-layouts" data-sd-leaves></div>'
-    + '<h5>Leaf</h5><div class="dm-layouts">' + SLIDING_LEAF_BUILDS.map(b => card('sd-build', b.key, buildArt(b.key === 'aluminium'), b.key === 'aluminium' ? 'Aluminium frame' : 'Plain', b.use)).join('') + '</div>'
-    + '<div data-sd-row="panels"><h5>Panels in each leaf</h5><div class="dm-layouts">'
-    + PANEL_LAYOUTS.map(l => card('sd-panels', l.key, panelsArt(l.shares), l.name.replace(/ panels?$/, ''), l.name + ' in every leaf')).join('') + '</div></div>'
+    + '<h5>Leaf</h5><div class="dm-layouts" data-sd-builds></div>'
+    + '<div data-sd-row="panels"><h5>Panels in each leaf</h5><div class="dm-layouts" data-sd-layouts></div></div>'
     + '<h5>Finish <small data-sd-picked></small></h5><div class="sd-front" data-sd-front role="group" aria-label="The leaves: tap one to give it its own finish"></div>'
     + '<div class="hp-dots sd-swatches" data-sd-swatches></div>'
     + '<details class="sd-gear"><summary><b>Gear</b><small data-sd-gear></small></summary>'
     + seg('Tracks', 'sd-tracks', SLIDING_TRACKS.map(t => ({ value: String(t), text: String(t), title: t === 3 ? 'Three leaves, one on each track: any one passes the other two' : 'Leaves alternate back and front' })))
-    + seg('Carriage', 'sd-carriage', SLIDING_CARRIAGES.map(c => ({ value: c.key, text: c.key === 'bottom' ? 'Bottom-running' : 'Top-hung', title: c.use })))
+    + '<div class="door-hang" role="group" aria-label="Carriage"><span>Carriage</span><div class="door-hang-seg" data-sd-carriages></div></div>'
     + seg('Soft close', 'sd-soft', [{ value: 'on', text: 'On', title: 'A damper at each end of every leaf\'s run' }, { value: 'off', text: 'Off' }])
     + '<p class="sd-note" data-sd-depth></p></details>'
     + '<div class="sd-access" data-sd-access aria-live="polite"></div>';
-  const mounted: Mounted = { section, commands, pick: null, design: null };
+  const mounted: Mounted = { section, commands, catalog, pick: null, design: null };
   const set = (change: SlidingFronts) => commands.setSlidingDoors(change);
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-tracks]')) b.onclick = () => set(b.dataset.sdTracks === '3' ? { tracks: 3, leaves: 3 } : { tracks: 2 });
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-carriage]')) b.onclick = () => set({ carriage: b.dataset.sdCarriage as 'bottom' | 'top' });
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-build]')) b.onclick = () => { mounted.pick = null; set({ build: b.dataset.sdBuild as 'aluminium' | 'board' }); };
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-soft]')) b.onclick = () => set({ softClose: b.dataset.sdSoft === 'on' });
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-panels]')) b.onclick = () => { mounted.pick = null; commands.setSlidingPanels(0, b.dataset.sdPanels as PanelLayout, true); };
-  // The swatches: the fronts' own decor, then the catalogue's glasses and mirrors.
-  const swatches = section.querySelector<HTMLElement>('[data-sd-swatches]')!;
-  for (const g of [null, ...glassDecors]) {
-    const b = document.createElement('button'), pic = document.createElement('i'), name = document.createElement('span');
-    b.type = 'button'; b.className = 'hp-dot'; b.dataset.sdDecor = g?.id ?? '';
-    name.textContent = g ? g.name.replace(/ Glass$/, '') : 'Front';
-    if (g) paint(pic, g.id);
-    b.append(pic, name);
-    b.onclick = () => applyDecor(mounted, g?.id ?? null);
-    swatches.append(b);
-  }
   root.appendChild(section);
   sections.set(root, mounted);
+}
+
+/** A choice's button: chosen when it is the piece's own the business no longer offers, which it says in its title. */
+function choiceButton(document: Document, className: string, attr: string, c: SlidingChoice, inner: string, onclick: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button'; if (className) b.className = className; b.dataset[attr] = c.key; b.innerHTML = inner;
+  const title = c.kept ? `${c.title ? c.title + ' ' : ''}No longer offered: kept on this piece.` : c.title;
+  if (title) b.title = title;
+  if (c.kept) b.dataset.sdKept = '';
+  b.onclick = onclick;
+  return b;
+}
+/** Redraws a row from its choices only when they changed (a kept choice comes or goes), as the leaves row does. */
+function rowOf(section: HTMLElement, at: string, choices: readonly SlidingChoice[], draw: (c: SlidingChoice) => HTMLElement, extra: readonly HTMLElement[] = []) {
+  const row = section.querySelector<HTMLElement>(`[${at}]`)!, key = JSON.stringify(choices);
+  if (row.dataset.shown === key) return;
+  row.dataset.shown = key;
+  row.replaceChildren(...extra, ...choices.map(draw));
+}
+/** The build cards, the layout cards, the carriage buttons and the swatches the business offers, kept ones first. */
+function syncChoices(mine: Mounted, design: EditorDesign) {
+  const { section, commands } = mine, document = section.ownerDocument, choices = slidingChoices(design, mine.catalog);
+  const set = (change: SlidingFronts) => commands.setSlidingDoors(change);
+  rowOf(section, 'data-sd-builds', choices.builds, c => choiceButton(document, 'dm-layout', 'sdBuild', c, `${buildArt(c.key === 'aluminium')}<span>${esc(c.name)}</span>`,
+    () => { mine.pick = null; set({ build: c.key as 'aluminium' | 'board' }); }));
+  rowOf(section, 'data-sd-layouts', choices.layouts, c => choiceButton(document, 'dm-layout', 'sdPanels', c,
+    `${panelsArt(choices.layouts.find(l => l.key === c.key)!.shares)}<span>${esc(c.name)}</span>`, () => { mine.pick = null; commands.setSlidingPanels(0, c.key, true); }));
+  rowOf(section, 'data-sd-carriages', choices.carriages, c => choiceButton(document, '', 'sdCarriage', c, esc(c.name), () => set({ carriage: c.key as 'bottom' | 'top' })));
+  const front = choiceButton(document, 'hp-dot', 'sdDecor', { key: '', name: 'Front', title: '', kept: false }, '<i></i><span>Front</span>', () => applyDecor(mine, null));
+  rowOf(section, 'data-sd-swatches', choices.glasses, c => {
+    const b = choiceButton(document, 'hp-dot', 'sdDecor', c, `<i></i><span>${esc(c.name)}</span>`, () => applyDecor(mine, c.key));
+    paint(b.querySelector('i')!, c.key);
+    return b;
+  }, [front]);
+  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-tracks="3"]')) b.disabled = !choices.threeTracks;
+  for (const b of section.querySelectorAll<HTMLElement>('[data-sd-panels]')) mark(b, b.dataset.sdPanels === choices.layout);
+  return choices;
 }
 
 /** The chosen decor on what is picked: every leaf (one undo step), one leaf, or one panel of a framed leaf. */
@@ -130,7 +152,12 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
   const { section, commands } = mine, on = slides(design);
   mine.design = design;
   const card = slidingCard(root, commands);
-  if (card) { mark(card, on); card.hidden = design.product === 'kitchen'; card.title = on ? '' : slidingProblem({ ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, fronts: { ...design.fronts, sliding: {} } }) ?? ''; }
+  if (card) {
+    mark(card, on);
+    // Not offered on a piece without sliding doors when the business offers none (slidingStart).
+    card.hidden = design.product === 'kitchen' || (!on && !slidingChoices(design, mine.catalog).offered);
+    card.title = on ? '' : slidingProblem({ ...design, doors: design.doors === 'none' ? 'hinged' : design.doors, fronts: { ...design.fronts, sliding: {} } }) ?? '';
+  }
   section.hidden = !on;
   if (!on) { mine.pick = null; return; }
   const setup = slidingSetup(design), { x0, x1 } = slidingSpan(design), counts = slidingLeafCounts(design);
@@ -146,16 +173,13 @@ export function syncSlidingDoors(root: HTMLElement, design: EditorDesign) {
     }));
   }
   for (const b of section.querySelectorAll<HTMLElement>('[data-sd-leaves]>button')) mark(b, Number(b.dataset.sdLeaves) === setup.leaves);
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-tracks]')) { mark(b, Number(b.dataset.sdTracks) === setup.system.tracks); b.disabled = b.dataset.sdTracks === '3' && !counts.includes(3); }
+  syncChoices(mine, design);
+  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-sd-tracks]')) mark(b, Number(b.dataset.sdTracks) === setup.system.tracks);
   for (const b of section.querySelectorAll<HTMLElement>('[data-sd-carriage]')) mark(b, b.dataset.sdCarriage === setup.system.carriage);
   for (const b of section.querySelectorAll<HTMLElement>('[data-sd-build]')) mark(b, b.dataset.sdBuild === setup.build);
   for (const b of section.querySelectorAll<HTMLElement>('[data-sd-soft]')) mark(b, (b.dataset.sdSoft === 'on') === setup.softClose);
-  const framed = setup.build === 'aluminium', split = design.fronts?.sliding?.panels ?? {};
-  section.querySelector<HTMLElement>('[data-sd-row="panels"]')!.hidden = !framed;
-  const layoutOf = (k: number) => PANEL_LAYOUTS.find(l => l.shares.length === (split[String(k)]?.at.length ?? 0))?.key;
-  const shared = Array.from({ length: setup.leaves }, (_, k) => layoutOf(k)).every((l, _, all) => l === all[0]) ? layoutOf(0) : undefined;
-  for (const b of section.querySelectorAll<HTMLElement>('[data-sd-panels]')) mark(b, b.dataset.sdPanels === shared);
-  const carriage = setup.system.carriage === 'top' ? 'Top-hung' : 'Bottom-running';
+  section.querySelector<HTMLElement>('[data-sd-row="panels"]')!.hidden = setup.build !== 'aluminium';
+  const carriage = SLIDING_CARRIAGES.find(c => c.key === setup.system.carriage)?.name ?? setup.system.carriage;
   section.querySelector<HTMLElement>('[data-sd-gear]')!.textContent = `${carriage} · ${setup.system.tracks} tracks · ${setup.softClose ? 'soft close' : 'no soft close'} · ${handleLabel(slidingPull(design))}`;
   syncFinish(mine, design, slidingLeaves(design));
   syncAccess(mine, design);
