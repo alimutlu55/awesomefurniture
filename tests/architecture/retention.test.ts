@@ -13,6 +13,11 @@ import { ANALYTICS_EVENTS } from '../../src/domain/analytics/analytics-events';
 import { noopAnalytics } from '../../src/application/analytics/analytics-port';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { installCatalog } from '../../src/domain/catalog/active-catalog';
+import { furnidrawSource } from '../../src/app/furnidraw';
+
+// The app installs the public app's source at start (B66): the start-up paths read its studio (appStudio fails closed).
+installCatalog(furnidrawSource());
 const platformPort = catalogPort(platformCatalog());
 
 /** Coming back (docs/retention.md): visits, the next step, the return card's decision, and the visit summary. */
