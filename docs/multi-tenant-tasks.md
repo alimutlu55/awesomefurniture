@@ -351,7 +351,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B89 | Every host is served from its entry | 6 | B86 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B87 | No catalog fallback | 6 | B66, B90 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B91 | Every profile is complete | 6 | B87 | L | In progress (worker `session_01AfDXVmvuu4kz7utCfoMdMb`) |
+| B91 | Every profile is complete | 6 | B87 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B38 | Designs belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89, B90 | L | Done (in `feature/business-studios`, 2026-12-11) |
@@ -4317,7 +4317,7 @@ behaves as before.
 
 **Verify.** `resolved-catalogs.test.ts`, `profile-completeness.test.ts`, the business profile tests, `npm run check`.
 
-**As built** (2026-12-11, worker `session_01AfDXVmvuu4kz7utCfoMdMb`):
+**As built** (2026-12-11, PR #110, `1e959a2bcfe2b7320fd4ac9c126abaf308f53c48`, 2 review rounds):
 - **Gate.** `resolved-catalogs.test.ts` records platform, furnidraw, joinery, kitchen-studio and minimal, each in its own
   process (`tests/helpers/resolved-catalog-record.ts`): every collection's known, offered, retired and slot defaults,
   every parameter's limit and each kind's start, `featureOn`, methods, the studio as the app reads it and the 54 creation

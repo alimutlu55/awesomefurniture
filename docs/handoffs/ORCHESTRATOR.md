@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89, B90, B38, B87 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89, B90, B38, B87, B91 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -652,6 +652,19 @@ the owner in one line.
   platform items not offered until a profile says so, furnidraw.com unchanged, one task, payment choice left out). The
   orchestrator made `accent` required (`null` for the app's colours) and the starting kitchen preset a profile setting.
 - **B91 started** (2026-12-11, worker `session_01AfDXVmvuu4kz7utCfoMdMb`, branch `claude/biz-B91-every-profile-is-complete`).
-- **Next, in the Order of work:** B91 in progress, alone. After it, the pilot with the customer (B00, human-led), and the Conditional
-  tasks, which start only when the owner says so.
+- **B91 merged** (2026-12-11, `1e959a2bcfe2b7320fd4ac9c126abaf308f53c48`, PR #110, 2 review rounds): every profile
+  (furnidraw's and the fixtures') states every parameter, collection (`allow` and `declined` by exact id, slot defaults),
+  feature and method, and the studio's name, length unit, accent and starting room (`null` for none). A setting left out
+  is refused at its path by the codec, `resolveCatalog` and the directory build (`profileGaps`,
+  `catalog/profile-completeness.ts`), all gaps in one parse; a new platform item is a gap in every profile until
+  `npm run profile -- adopt|decline` states it. `"unsaved"` states that a piece follows its material (9 parameters); the
+  stamp writes only what differs; the kitchen's starting preset is the kitchen-presets `starting` slot
+  (`startingKitchenPreset(catalog)`). `platformCatalog()` resolves `registryProfile` (only `platform-catalog.ts` imports it
+  in `src/`). The equality gate (`resolved-catalogs.test.ts`) proved every source's catalog and 54 creation paths
+  unchanged. Later tasks: a new collection, parameter, feature or method needs every profile updated with the generator in
+  the same PR. Round 1: CI's 40 ms budget (now about 12 ms), the codec's "each id once", one parse telling every gap,
+  the starting-preset docs.
+- **Next, in the Order of work:** nothing qualifies. The First customer order is done; what is left is the pilot with the
+  customer (B00, human-led), and the Conditional tasks, which start only when the owner says so. The loop looks again
+  every hour.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
