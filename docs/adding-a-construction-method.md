@@ -86,7 +86,7 @@ The three fields B28 added, for every later family:
   (`plinthHeight`: 0) stays buildable whatever the method says; `refusal` checks it against the business's own limit. A
   business default its default methods cannot build is refused by `parameterDefaultsBuildOnMethods` (`catalog-checks.ts`).
 - `hardwareLimits` (B85) names the hardware whose height limits a parameter: parameter key → a key in the method's own
-  `hardware` (`defineMethod` refuses any other). While the method is the piece's and the piece builds its family, the
+  `hardware` (`defineMethod` refuses any other). While the method is the piece's (even at a 0 cm plinth, where its family builds nothing), the
   piece's variant of that hardware (`pieceVariant`) limits the parameter to the variant's `heightMm`, in the parameter's
   unit, named by the variant (`Sockel 120`); a variant with no `heightMm`, as every platform variant, limits nothing.
   `methodLimitsFor(design, parameter, registry, variantOf)` lists, in family order, each method's own limit and then its

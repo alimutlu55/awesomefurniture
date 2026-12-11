@@ -35,6 +35,9 @@ export function hardwareCollectionKey(entry: HardwareEntry): HardwareCollectionK
 
 const sameVariant = (variant: HardwareVariantSpec) => variant;
 
+/** The key of a generated collection's one slot: the piece's choice (`construction.hardware`). */
+export const HARDWARE_PIECES_SLOT = 'pieces';
+
 /** The collection of an entry that declares `collection`: its variants themselves, and its own products. */
 function hardwareCollection(entry: CollectedEntry): Collection<HardwareVariantSpec, HardwareCollectionKey> {
   return defineCollection<HardwareVariantSpec, HardwareCollectionKey>({
@@ -45,7 +48,7 @@ function hardwareCollection(entry: CollectedEntry): Collection<HardwareVariantSp
     // One optional slot: the piece's choice (`construction.hardware`); a business may offer none, and then the fittings
     // built with the entry are not offered (`fittingHardwareOffered`).
     slots: [{
-      key: 'pieces', label: entry.collection.label, kinds: everyKind, optional: true,
+      key: HARDWARE_PIECES_SLOT, label: entry.collection.label, kinds: everyKind, optional: true,
       platformDefault: design => pieceVariant(design, entry).key,
       assign: (design, id) => withHardwareVariant(design, entry.key, id),
     }],

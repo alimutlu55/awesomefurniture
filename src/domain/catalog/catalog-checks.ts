@@ -15,8 +15,8 @@ import type { ResolvedParameter, ResolvedParameters } from './parameters-section
 import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from './starting-values';
 import { applyDefaults, type StampCatalog } from './stamp-defaults';
 import { stampMethods, type ResolvedMethods } from '../construction/methods-section';
-import { methodHardware, methodLimitsFor, type VariantOf } from '../construction/piece-methods';
-import { hardwareCollectionKey } from '../hardware/hardware-collections';
+import { methodLimitsFor, pieceMethods, type VariantOf } from '../construction/piece-methods';
+import { HARDWARE_PIECES_SLOT, hardwareCollectionKey } from '../hardware/hardware-collections';
 import { hardware } from '../hardware/hardware-registry';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import { pieceVariant, withHardwareVariant } from '../hardware/piece-variants';
@@ -336,10 +336,11 @@ export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, coll
  * `pieces` slot), and nothing else of the stamp. */
 function withDefaultHardware(piece: EditorDesign, collections: ResolvedCollections | undefined, kind: string, registries: Required<ProfileRegistries>): EditorDesign {
   if (!collections) return piece;
-  return methodHardware(piece, registries.methods).reduce((design, key) => {
+  const fitted = Object.entries(pieceMethods(piece, registries.methods)).flatMap(([family, method]) => registries.methods.method(family, method).hardware);
+  return [...new Set(fitted)].reduce((design, key) => {
     const entry = hardware(key), collection = entry && hardwareCollectionKey(entry);
     // A test's own registries may hold no such collection.
-    const id = collection !== undefined && collections.keys.includes(collection) ? collections.get(collection).defaultFor('pieces', kind) : undefined;
+    const id = collection !== undefined && collections.keys.includes(collection) ? collections.get(collection).defaultFor(HARDWARE_PIECES_SLOT, kind) : undefined;
     return id === undefined ? design : withHardwareVariant(design, key, id);
   }, piece);
 }

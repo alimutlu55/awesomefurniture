@@ -45,7 +45,7 @@ export interface MethodDefinition<Family extends string = string, Key extends st
   /** Limits the method puts on parameters, by parameter key. */
   readonly limits?: Readonly<Record<string, ParameterLimit>> | undefined;
   /** B85: the hardware whose height limits a parameter, parameter key → a `HARDWARE` key in `hardware`. While the method
-   * is the piece's and builds, the piece's variant of that hardware limits the parameter to its `heightMm` (in the
+   * is the piece's, the piece's variant of that hardware limits the parameter to its `heightMm` (in the
    * parameter's unit), named by the variant; a variant with no height limits nothing. */
   readonly hardwareLimits?: Readonly<Record<string, string>> | undefined;
 }

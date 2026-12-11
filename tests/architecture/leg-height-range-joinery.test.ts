@@ -51,6 +51,14 @@ for (const [name, piece] of [
   });
 }
 
+test('joinery · a wardrobe on Sockel 120 set to a 0 cm plinth still cannot be raised past its leg', () => {
+  const piece = { ...added(commands => commands.addCabinet()), plinthHeight: 0 } as EditorDesign;
+  const sixteen = limits.refusal('plinthHeight', piece, 16);
+  assert.equal(sixteen?.reason, 'cannot-be-built');
+  assert.equal(sixteen?.limitedBy, 'Sockel 120');
+  assert.equal(limits.refusal('plinthHeight', piece, 12), undefined, '0 → 12 is taken');
+});
+
 test('joinery · the profile check refuses a 16 cm wardrobe default on Sockel 120, as with the platform installed', () => {
   // leg-height-range.test.ts runs the same check with the platform catalog installed: the installed catalog changes nothing.
   const plinth = (profile.parameters as Record<string, object>)['plinthHeight']!;

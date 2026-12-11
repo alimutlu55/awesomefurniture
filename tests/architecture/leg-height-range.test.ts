@@ -90,8 +90,8 @@ test('methodLimitsFor · a test registry: the method\'s own limit, then its hard
     { kind: 'range', min: 100, max: 150, step: 1 }, 'in the parameter\'s unit');
   assert.deepEqual(methodLimitsFor(raised, plinth, registry, legOf(PLAIN)).map(found => found.label), ['Raised'], 'a leg with no height');
   assert.deepEqual(methodLimitsFor(raised, plinth, registry).map(found => found.label), ['Raised'], 'the platform leg');
-  assert.deepEqual(methodLimitsFor(withPlinth(raised, 0), plinth, registry, legOf(TALL)).map(found => found.label), ['Raised'],
-    'a family the piece does not build has no leg');
+  assert.deepEqual(methodLimitsFor(withPlinth(raised, 0), plinth, registry, legOf(TALL)).map(found => found.label), ['Raised', 'Tall leg'],
+    'at a 0 cm plinth the family builds nothing, but the piece still stands on its leg once raised');
   assert.deepEqual(methodLimitsFor(withPlinth(createInitialDesign(), 10), plinth, registry, legOf(TALL)), [], 'flat fits no leg');
   // Each end is named by the entry that set it: 10 by the leg, 12 by the method.
   assert.deepEqual(rangeForParameter(plinth, raised, undefined, registry, legOf(TALL)),
@@ -107,8 +107,8 @@ test('the platform · an own leg with a range narrows the plinth on legs and nam
     'a wardrobe on a plinth frame stands on no leg');
   assert.deepEqual(rangeForParameter(plinth, withMethod(wardrobe, 'base', 'legs'), undefined, METHODS, legOf(TALL)),
     { min: 10, max: 15, limitedBy: { min: 'Tall leg', max: 'Tall leg' } });
-  assert.deepEqual(rangeForParameter(plinth, createKitchenDesign('upper'), undefined, METHODS, legOf(TALL)),
-    rangeForParameter(plinth, createKitchenDesign('upper')), 'a wall unit has no leg');
+  // A wall unit has no plinth at all: plinthHeight does not apply to it, so no leg limits it (`hasPlinth`).
+  assert.equal(plinth.appliesTo(createKitchenDesign('upper')), false, 'a wall unit takes no plinth height');
 });
 
 test('no range, no change · an own leg with no range gives every piece the platform leg\'s range, on its base and on legs', () => {

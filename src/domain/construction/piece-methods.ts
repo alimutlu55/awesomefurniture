@@ -88,20 +88,20 @@ export type VariantOf = (design: HardwareChoiceDesign, entry: HardwareEntry) => 
 
 /**
  * The limits the piece's methods put on `parameter`, in family order: each method's own `limits[key]`, labelled by the
- * method, then its `hardwareLimits[key]` (B85), where the piece builds the family and its variant of that hardware
- * (`variantOf`) gives a `heightMm`, in the parameter's unit and labelled by the variant's name. `rangeForParameter` and
- * the profile check narrow by each.
+ * method, then its `hardwareLimits[key]` (B85), where the piece's variant of that hardware (`variantOf`) gives a
+ * `heightMm`, in the parameter's unit and labelled by the variant's name. Like a method's own limits, a hardware limit
+ * applies whether or not the piece builds the family now: a piece on legs at a 0 cm plinth still stands on its leg once
+ * it has a plinth. `rangeForParameter` and the profile check narrow by each.
  */
 export function methodLimitsFor(
   design: EditorDesign, parameter: { readonly key: string; readonly unit: ParameterUnit }, registry: MethodRegistry = METHODS,
   variantOf: VariantOf = pieceVariant,
 ): readonly MethodLimit[] {
   const { key, unit } = parameter;
-  const built = new Set(builtMethods(design, registry));
   return Object.entries(pieceMethods(design, registry)).flatMap(([family, method]) => {
     const entry = registry.method(family, method), found: MethodLimit[] = [];
     if (Object.hasOwn(entry.limits, key)) found.push({ limit: entry.limits[key]!, label: entry.label });
-    const hardwareKey = built.has(entry) && Object.hasOwn(entry.hardwareLimits, key) ? entry.hardwareLimits[key]! : undefined;
+    const hardwareKey = Object.hasOwn(entry.hardwareLimits, key) ? entry.hardwareLimits[key]! : undefined;
     const variant = hardwareKey === undefined ? undefined : variantOf(design, hardwareEntry(hardwareKey));
     if (variant?.heightMm) {
       const { min, max } = variant.heightMm;

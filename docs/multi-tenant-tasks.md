@@ -3666,15 +3666,14 @@ extra?)` take an `OwnProductExtra` (fields, build, check), and only `LEG_ENTRY` 
 (`heightMinMm`, `heightMaxMm`, 20–400 mm); the board and height ranges share `rangeFrom` / `rangeProblems`.
 `MethodDefinition.hardwareLimits` (refused by `defineMethod` unless the key is one of the method's `hardware`); `legs` has
 `{ plinthHeight: 'leg' }`. `methodLimitsFor(design, { key, unit }, registry, variantOf)` replaces `methodLimitFor`: per
-method in family order, its own limit, then (where the piece builds the family) its hardware variant's height in the
-parameter's unit, named by the variant. `rangeForParameter` narrows by each and takes `variantOf`.
+method in family order, its own limit, then its hardware variant's height in the parameter's unit, named by the variant
+(whether or not the piece builds the family now: a piece at a 0 cm plinth still cannot be raised past its leg). `rangeForParameter` narrows by each and takes `variantOf`.
 `parameterDefaultsBuildOnMethods` (name kept) stamps the business's default methods and its default variant of each
 hardware they fit, read from the profile's own collections. `joinery`'s Sockel 120 is 100–150 mm; its kitchen units and
 wardrobes take 10–15 cm (`leg-height-range-joinery.test.ts`), and `business-parameter-limits-joinery.test.ts` shows the
 studio's 10–16 cm message on the platform leg. Known gaps: only the leg declares a height (a hanger's adjustment or a
 castor is not covered); a piece whose saved plinth lies outside its leg's range keeps it (D3) and nothing flags it in the
-editor; the field still cannot offer `off` beside the range (B42); a piece on a 0 cm plinth builds no base, so its leg
-limits nothing while it has none (`builtMethods`): a joinery wardrobe at 0 cm takes 16 cm unrefused.
+editor; the field still cannot offer `off` beside the range (B42).
 
 ### B29 Edge banding
 
