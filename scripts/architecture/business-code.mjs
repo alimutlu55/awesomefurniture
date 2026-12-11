@@ -11,6 +11,9 @@ const catalogWorkers = new Set([
 /** The platform studio's identity, removed by B66: the studio is the installed profile's. Exact names only
  * (isPlatformFamily, isPlatformUnit and isPlatformFrontDecor are about platform items, not the platform studio). */
 const PLATFORM_STUDIO_NAMES = new Set(['isPlatform', 'PLATFORM_STUDIO', 'StudioIdentity']);
+/** The page signals and the registry flag that told furnidraw from a business, removed by B88: what differs is a
+ * feature the installed catalog's agreement holds. Exact names only. */
+const PAGE_SIGNAL_NAMES = new Set(['platformOnly', 'hasBusinessScript']);
 const equality = new Set([
   ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsToken,
   ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken,
@@ -74,6 +77,9 @@ export function businessCodeIssues(source, publicId) {
       : undefined;
     if (name !== undefined && PLATFORM_STUDIO_NAMES.has(name)) {
       add(node, `Platform studio identity ${name}. Read the studio from the installed profile (B66).`);
+    }
+    if (name !== undefined && PAGE_SIGNAL_NAMES.has(name)) {
+      add(node, `Page signal ${name}. Ask the installed catalog's agreement (appAgrees) (B88).`);
     }
     if (callsNamed(node, 'installCatalog') && !file.startsWith('src/app/') && !catalogWorkers.has(file)) {
       add(node, 'Catalog installation outside an entry point. Install in src/app/ or a design worker entry point.');

@@ -118,6 +118,24 @@ test('no platform studio identity: isPlatform, PLATFORM_STUDIO and StudioIdentit
   }
 });
 
+test('no page signal: platformOnly and hasBusinessScript are refused by exact name (B88)', () => {
+  const issues = (file: string, text: string) => businessCodeIssues(parseSource(file, text), publicId);
+  for (const [file, text, name] of [
+    ['src/domain/features/feature-registry.ts', 'export interface Feature { readonly platformOnly?: true }', 'platformOnly'],
+    ['src/domain/features/features-section.ts', 'const keys = features.filter(entry => !entry.platformOnly);', 'platformOnly'],
+    ['src/domain/features/feature-registry.ts', "const entry = { key: 'price-estimates', 'platformOnly': true };", 'platformOnly'],
+    ['src/app/editor.ts', "const hasBusinessScript = !!document.getElementById('fd-business');", 'hasBusinessScript'],
+    ['scripts/lib/platform-mount.mjs', 'if (page.hasBusinessScript) skip();', 'hasBusinessScript'],
+  ] as const) {
+    const found = issues(file, text);
+    assert.equal(found.length, 1, text);
+    assert.equal(found[0], `${file}:1 Page signal ${name}. Ask the installed catalog's agreement (appAgrees) (B88).`);
+  }
+  for (const text of ['const grant = entry.operatorGrant;', 'appAgrees(\'analytics\');', 'const hasBusinessScripts = 1;']) {
+    assert.deepEqual(issues('src/app/editor.ts', text), [], text);
+  }
+});
+
 test('infrastructure and the app take no platform default', () => {
   const codec = 'src/infrastructure/serialization/project-codec.ts';
   const link = 'src/app/design-link.ts';
