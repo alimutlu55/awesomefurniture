@@ -155,6 +155,35 @@ their unit (`…Mm`, `…Deg`); a field two geometries share (`frameMm`, `recess
 - **The guard**: `npm run check:architecture` rule 10 refuses a style or geometry key, or a style's number read by name,
   outside the registry, the geometries, their 3D builders and card drawings.
 
+## Sliding doors: what a business offers (B83)
+
+Sliding leaves run across a wardrobe's whole front (`src/domain/wardrobe/sliding-doors.ts`, the one place their geometry
+comes from). What a business offers of them is three collections (`front-collections.ts`):
+
+- **Leaf builds** (`sliding-leaf-builds`): Plain (`board`) and Aluminium frame (`aluminium`), platform items only: a
+  build is a geometry in code (frame depth, infill, mass). A business narrows them with `allow`.
+- **Panel layouts** (`panel-layouts`): how an aluminium leaf is split by transoms, as shares of its height from the
+  bottom (`PanelLayoutDef`): One, Two, Three and Five panels, and a business's own (a name and its transom heights in %,
+  checked by `panelLayoutProblems`: at most 9, each 10 to 90 %, neighbours at least 10 % apart). A layout is how the
+  panel picks heights: a design saves the heights (`panels[i].at`, `panelHeights`), never the layout, and the panel
+  tells a split's layout by its heights (`panelLayoutOf`).
+- **Gear** (`sliding-systems`): a carriage and a track count name one system (`slidingSystem`), so a business narrows
+  both by the systems it offers (`offeredSlidingGear`). `SLIDING_CARRIAGES` only names the two carriages.
+
+**Where a piece starts.** `slidingStart(builds, systems)` is the one rule: board leaves on the bottom-running two tracks
+where both are offered (the platform, `{}`), else the first offered build and the carriage of the first offered two-track
+system; none when no build or no two-track system is offered (the business offers no sliding doors, and the Sliding card
+is hidden). `setSlidingDoors` and the design spec ask it; the catalog check `offeredSlidingCanStart` refuses a profile
+that offers sliding systems but no two-track one or no build.
+
+**A new choice keeps to the offer; a saved one stays.** `setSlidingDoors` refuses a build or a system the business does
+not offer when the change chooses it (`offeredItem`, "Aluminium frame is not offered here."), and `setSlidingPanels` a
+layout. A piece saved with a build, carriage, split or glass no longer offered opens, draws and goes through Make and
+the drawings as before, takes other changes (decors, soft close, leaves on the same gear), and shows its own build,
+carriage or glass first and marked in Doors & handles (`sliding-doors-choices.ts` `slidingChoices`); choosing another
+works, choosing it back is refused. The glass swatches are the offered materials whose category is `glass_mirror`.
+A design spec is held to the same choices at `.fronts.sliding.build` and `.fronts.sliding.carriage`.
+
 ## Tests
 
 `tests/architecture/door-shaping.test.ts` (joins, separate, take off, put on, saving, limits, buildability in every joint
@@ -167,7 +196,9 @@ and the joinery rows in `stamp-joinery.test.ts`. Front styles: `front-geometries
 `front-styles.test.ts`, `door-styles-3d.test.ts` (every geometry's draws and bounds), `front-style-agreement.test.ts` (3D,
 Make and the hardware list agree on every leaf), `front-style-readers.test.ts`, `front-styles-own.test.ts`,
 `front-styles-installed.test.ts`, `front-geometry-number.test.ts`, `front-style-guard.test.ts`, and with a business's
-catalog `business-front-styles-joinery.test.ts` and `business-door-style-picker-minimal.test.ts`.
+catalog `business-front-styles-joinery.test.ts` and `business-door-style-picker-minimal.test.ts`. Sliding doors: `sliding-doors.test.ts`
+(geometry, Make, the start and layout rules), `sliding-spec.test.ts`, `sliding-choices-platform.test.ts`, and with a
+business's catalog `business-sliding-doors-minimal.test.ts` and `business-sliding-doors-joinery.test.ts`.
 
 ## Known limits
 

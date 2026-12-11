@@ -2715,10 +2715,33 @@ offer them. The panel shows only offered items. Commands refuse an item that is 
 designs keep opening.
 
 **Acceptance criteria.**
-- [ ] A fixture that retires the aluminium leaf build shows no aluminium choice, and a saved aluminium leaf still opens.
-- [ ] The closed-list ratchet has no sliding-door entry left that is not classified as platform.
+- [x] A fixture that retires the aluminium leaf build shows no aluminium choice, and a saved aluminium leaf still opens.
+- [x] The closed-list ratchet has no sliding-door entry left that is not classified as platform.
 
 **Verify.** `sliding-doors*.test.ts`, `fronts-saving.test.ts`.
+
+**As built** (branch `claude/biz-B83-sliding-choices`):
+- **Collections.** `sliding-leaf-builds` (platform only, no slot) and `panel-layouts` (own items: `name`, `transoms` as a
+  `list` of `heightPercent`; `PanelLayoutDef`, `PanelLayout` a string; checked by `panelLayoutProblems`), appended to
+  `COLLECTIONS`. `FieldUnit` gains `%`. Carriages and track counts are narrowed through `sliding-systems`.
+- **Rules** (`sliding-doors.ts`): `offeredSlidingGear`, `slidingStart` (with `SLIDING_START_BUILD` and
+  `SLIDING_START_CARRIAGE`, which `slidingSetup` reads), `panelHeights`, `panelLayoutOf` (by heights, within 0.05 cm).
+- **Commands.** `setSlidingDoors` starts a piece on `slidingStart` ("Sliding doors are not offered here.") and refuses a
+  new build or system through `offeredItem`; `setSlidingPanels` takes an offered layout. Both are in
+  `item-setting-commands.test.ts` (its guard names them).
+- **Spec.** `buildFromSpec` applies `fronts.sliding` over `slidingStart` and refuses at `.fronts.sliding`,
+  `.fronts.sliding.build` and `.fronts.sliding.carriage`.
+- **Panel.** `slidingChoices` (`editor/sliding-doors-choices.ts`, no DOM) gives the build, layout, carriage and glass
+  rows, the piece's own retired choice first and marked (`data-sd-kept`); the rows are drawn in `syncSlidingDoors` when
+  they change; `decor-picker.ts` passes its catalog. The Sliding card is hidden on a piece without sliding doors where
+  the business offers none.
+- **Check and lists.** `offeredSlidingCanStart` in `CATALOG_CHECKS`; fronts-schema `build` and `carriage` are platform.
+- **Fixtures.** minimal offers board leaves only; joinery its own layout Low rail (30 %).
+- **Tests:** `sliding-doors`, `sliding-spec`, `sliding-choices-platform`, `business-sliding-doors-minimal`,
+  `business-sliding-doors-joinery`, rows in `item-setting-commands` and `resolve-catalog`.
+- **Later tasks inherit:** a slot for `sliding-systems` (a business's default gear) is still undecided (B21): today the
+  start is `slidingStart`'s rule. A split no offered layout gives (a piece resized after it was split) marks no layout
+  card. Sketch still makes no sliding doors.
 
 ### B84 One own material, several stock thicknesses
 

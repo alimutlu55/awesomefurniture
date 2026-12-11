@@ -797,6 +797,23 @@ with own items (`src/domain/materials/material-collections.ts`). Every lookup by
 - **Fixtures.** joinery offers Smoked bronze (`ADB-SB`, its wardrobes' handle-finish default), the family Oiled wood
   (based on real wood veneer) and an oiled walnut in it (`business-finishes-joinery.test.ts`).
 
+## Sliding-door choices
+
+B83 makes what a business offers of sliding doors collections (`src/domain/wardrobe/front-collections.ts`; see
+[doors.md](doors.md#sliding-doors-what-a-business-offers-b83)).
+
+- **`sliding-leaf-builds`**: Plain and Aluminium frame, platform items only (a build is a geometry in code), no slot.
+  A business narrows them with `allow`.
+- **`panel-layouts`**: One, Two, Three and Five panels, and own items: `name` and `transoms` (a `list` of
+  `heightPercent`, 10 to 90 %, each once), built as shares of the leaf's height and checked by `panelLayoutProblems`.
+- **Gear through `sliding-systems`**: a carriage and a track count name one system, so the offered systems say both
+  (`offeredSlidingGear`); there is no carriage collection.
+- **Start and refusal.** `slidingStart` decides the build and gear a piece starts sliding on from the offer, read by
+  `setSlidingDoors` and `buildFromSpec`; a profile that offers sliding systems must offer a two-track one and a build
+  (`offeredSlidingCanStart`). A new build, system or layout goes through `offeredItem`; a saved one is kept (D3).
+- **Fixtures.** minimal offers board leaves only; joinery offers its own layout Low rail (one transom at 30 %)
+  (`business-sliding-doors-minimal.test.ts`, `business-sliding-doors-joinery.test.ts`).
+
 ## Features
 
 The feature registry (`src/domain/features/feature-registry.ts`) classifies every optional tool, panel, link, agent tool and endpoint into thirteen features, with everything else recorded in `CORE_ACTIONS` and `CORE_PANELS`:
