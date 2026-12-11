@@ -13,7 +13,7 @@ import {
   SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { backFaceOf, hasPlinth, interiorFloorOf, type PanelStockDesign, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, hasPlinth, type PanelStockDesign, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '../wardrobe/fittings';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
@@ -297,7 +297,8 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   }
   // Sets bought whole and mounted by their maker's template (pull-down rails, trouser racks, baskets, flap lifts, corner
   // mechanisms): one for each fitting that names it, on the uprights of its bay, with its screws from the registry.
-  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing), floor = kitchen ? 0 : interiorFloorOf(design);
+  // The layout's `y0` is already from the floor (wardrobe-rules/layout.js), in a wardrobe as in a kitchen unit.
+  const editing = { ...design, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing);
   const stock = wardrobePanelThickness(design);
   let bayLeft = stock;
   if (!installationKind(design) && !piece.fixture) geometry.widths().forEach((sw: number, i: number) => {
@@ -306,7 +307,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
       for (const key of (it ? fitting(it.k)?.hardware ?? [] : []) as readonly FittingHardware[]) {
         if (!isSet(key)) continue;
         const kind = FITTING_HARDWARE_KEYS[key] as Fitting['kind'];
-        const x = bayLeft + pos.off + pos.w / 2, y = floor + pos.y0 + (it?.h ?? 0) / 2, { left, right } = uprightsAround(boards, x, y, h);
+        const x = bayLeft + pos.off + pos.w / 2, y = pos.y0 + (it?.h ?? 0) / 2, { left, right } = uprightsAround(boards, x, y, h);
         const front = boards.findIndex(b => b.stock === 'front' && b.x0 <= x && b.x1 >= x && b.y0 <= y && b.y1 >= y);
         const base = boards.findIndex(b => b.name === 'Base');
         // A flap's lift fitting carries its front; so does a pull-out set behind a kitchen front (B80: the basket on its runners).

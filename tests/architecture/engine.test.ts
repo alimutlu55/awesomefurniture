@@ -259,6 +259,16 @@ test('engine · a kitchen run\'s worktop, backsplash and plinth are in the model
   assert.ok(boardEurM2(splash, .6) > boardEurM2('unknown-decor', .6));
 });
 
+test('make · a set mounted whole sits in its own fitting\'s space, in a wardrobe as in a kitchen unit', () => {
+  const piece = buildModel(one(wide([[{ k: 'basket', h: 32 }, { k: 'pants', h: 75 }, { k: 'lift', h: 106 }]], 104))).pieces[0]!;
+  const sets = piece.make.fittings.filter(f => ['basket', 'trouserRack', 'pullDownRail'].includes(f.kind));
+  assert.equal(sets.length, 3);
+  sets.forEach((f, j) => {
+    const box = piece.contents[j]!.box;
+    assert.ok(Math.abs(f.at[1] - (box.y0 + box.y1) / 2) < .01, `${f.kind} at ${f.at[1]} is mid-height of its space ${box.y0}–${box.y1}`);
+  });
+});
+
 test('passport · counts what Make builds and lays out', () => {
   const model = buildModel(one(wardrobes.regular)), p = passport(model), parts = allParts(model);
   assert.equal(p.parts, model.pieces.reduce((s, q) => s + q.make.parts.length, 0));
