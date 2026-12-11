@@ -12,6 +12,16 @@ The old `fin`/`finish` fields remain for version-1 document/pricing compatibilit
 exists it owns the appearance. Per-fitting legacy finish overrides also resolve through the catalog.
 Changing a SKU is a normal undoable command and triggers the existing render/autosave workflow.
 
+## Families: `category` and `family`
+
+A decor's `category` (`DecorCategory`) is the platform family it is made as: `CATEGORY_PHYSICS` gives each its look, and
+the zones a new decor takes, glass doors and the browser's type filters (`material-browser.ts`) read it. The eight
+families are the platform items of the `material-families` collection (B82), named by `MATERIAL_FAMILIES`. A business's
+own family is based on one of them; a material it enters in that family keeps the base family as its `category` and the
+own family's id as `family`, so every behaviour reads it as the base family. A front style is made in a material when it
+names either (`madeIn`). Mirror against glass is `isMirror` (how the decor is made), never its name. See
+[business-studios.md](business-studios.md#own-finishes-and-material-families).
+
 ## The wider collection
 
 `src/domain/materials/decor-collection.ts` adds 118 Egger decors (woodgrains across ST9 to ST40 Feelwood, unicolors

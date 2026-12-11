@@ -255,7 +255,8 @@ own items, including retired ones.
 the platform's catalog, built as normal `BoardDecorSKU` values with IDs `b:<business>:<id>`:
 
 - **Fields.** `name`, `code`, `supplier` (free text — `BoardManufacturer` is open), optional `surface`, `category`
-  (the `DecorCategory` keys until B20 moves it to the `material-families` collection), `construction` (from
+  (a `material-families` id: a platform family or the business's own, B82; the material is made as the family's
+  `basedOn`, see [own finishes and material families](#own-finishes-and-material-families)), `construction` (from
   `CONSTRUCTIONS` in `decor-types.ts`, including `plywood`), `zones` (a multiple choice over `TargetZone`, checked as a
   non-empty list of unique values), `thicknessMm` (3–60 mm, step 1), `edgeBandMm` (0–3 mm, step 0.5),
   `edgeBandMatching` (`matching` or `contrasting`), `edgeBanding` (display text), `grain` (`vertical`, `horizontal`,
@@ -760,6 +761,41 @@ for the datasheet fields and rules.
 - **Make and the cut list** name an own style by `styleLabel` (joinery's `Door, Shaker 80/8`).
 - **Fixtures.** joinery offers Shaker 80/8, Slatted oak and Glazed frame (`front-styles.own`); minimal offers Shaker
   alone (`tests/fixtures/businesses/README.md`).
+
+## Own finishes and material families
+
+B82 opens the handle finishes, the accessory finishes (the fittings inside) and the material families as collections
+with own items (`src/domain/materials/material-collections.ts`). Every lookup by id reads the installed catalog.
+
+- **Own finishes.** `handle-finishes` and `accessory-finishes` take `name`, `code`, `colour`, `sheen` (`matte`, `satin`
+  or `polished`: `FINISH_SHEENS` in `hardware/handles-hardware.ts`, a fixed platform list because it is how a metal takes
+  light in 3D) and an optional `swatch` picture; a handle finish also an optional `frameColour`, the aluminium frame of a
+  sliding leaf (absent: `#242426`). The platform entries carry the same fields, so each draws as before: matte black is
+  `matte`, the other handle metals `satin`, champagne's frame `#c2b69c`; the three accessory finishes are `satin`, the
+  one look the fittings always had.
+- **One lookup each.** `findHandleFinish(id)` (`wardrobe/handles.ts`) and `findAccessoryFinish(id)`
+  (`materials/configured-materials.ts`) read the installed catalog's known items, then the platform list;
+  `handleFinishDef` / `accessoryFinishDef` draw an unknown id as the platform's first finish and never throw.
+  `HandleFinish` and `AccessoryFinish` are string ids. `withHandleFinish` / `withAccessoryFinish` accept a known id; the
+  3D view (`cabinet-materials.ts`, a leaf's own handle, the trouser rack), `handleLabel`, the hardware and accessory
+  descriptions (material schedule, image prompt) and the panels read the item. Lists print a finish by its name in lower
+  case with an own finish's code (`smoked bronze (ADB-SB)`); a platform accessory finish keeps the words it always had
+  (`brushed steel`).
+- **Push to open** stays the platform finish `handleless_tip_on` (`PUSH_TO_OPEN`), compared through
+  `resolveHandle(...).none`. Doors & handles and a leaf's handle popover show its card only where it is offered (a piece
+  already on it keeps it); an own finish is always a colour.
+- **Material families.** `material-families` holds the eight platform families, each `{ id, name, basedOn: id }`, and a
+  business's own: `name` and `basedOn`, a fixed choice of the platform families because it chooses physics. An own
+  material's `category` and an own front style's `decors` ("Made in") choose from it; an unknown family is refused at
+  its field. The material's build reads the family through `OwnItemBuildContext.item` and sets `category` to its
+  `basedOn` (physics, zones, glass behaviour and the browser's filters all read `category`, unchanged) and `family` to
+  the own family's id. `madeIn(style, decor)` (`front-styles.ts`) is the one rule for whether a style is made in a
+  material: the style names the decor's `family` or its `category`.
+- **Glass** stays a filter over materials. A sketch's `glass: 'glass' | 'mirror'` is a kind of door: `glassDecor` takes
+  the first glass or mirror front among the business's offered materials, and `isMirror` (`decor-types.ts`: made as a
+  mirror, or a mirror `glassStyle`) tells them apart, never a name.
+- **Fixtures.** joinery offers Smoked bronze (`ADB-SB`, its wardrobes' handle-finish default), the family Oiled wood
+  (based on real wood veneer) and an oiled walnut in it (`business-finishes-joinery.test.ts`).
 
 ## Features
 

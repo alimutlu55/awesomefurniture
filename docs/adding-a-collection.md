@@ -97,7 +97,7 @@ adds only what is truly its own.
 
 ## Adding own items to a collection (`ownItem`)
 
-The task that builds a library's own items declares `ownItem` on its collection: B19 materials and stocks, B20 front styles, B21 hardware and handles, B23 presets and unit types, B24 categories.
+The task that builds a library's own items declares `ownItem` on its collection: B19 materials and stocks, B20 front styles, B21 hardware and handles, B23 presets and unit types, B24 categories, B82 handle and accessory finishes and material families.
 
 ```ts
 ownItem: {
@@ -115,8 +115,18 @@ spec's `layout` writes it, a `SketchNode`; its shape is `sketchNodeShapeProblems
 any kind but a list: at least `minRows`, default 1; a key that is not a row field is refused; `unique` names a field no two
 rows may repeat; a problem names its row, `own[0].thicknesses[2].thicknessMm`). `checkField(descriptor, value, lookup)` is the only place these
 rules live: the domain has no zod, and the business profile codec calls it. `build` receives a third argument
-`{ asset(ref) }` (`OwnItemBuildContext`) that resolves validated `asset:` references under `CatalogSource.assets`;
-calling `asset(ref)` when no `assets` prefix was provided records a problem at that field's path.
+`{ asset(ref), item(collection, id) }` (`OwnItemBuildContext`). `asset(ref)` resolves validated `asset:` references under
+`CatalogSource.assets`; calling it when no `assets` prefix was provided records a problem at that field's path.
+
+### A build that reads another collection's item (`item`)
+
+`item(collection, id)` (B82) gives an item of a collection one of the entry's choice fields names (`from: { collection }`,
+a list's rows included: `chosenCollections`). `resolutionOrder` resolves that collection first, so the item is there,
+platform or own; an id it does not know gives `undefined`. In the profile's shape check (`checkCollectionShape`) no other
+collection is resolved and `item` always gives `undefined`: the build must still build, because that item is thrown away.
+Asking for a collection no field names throws, and the entry is refused at its path. An own material uses it to be made as
+its family's `basedOn` (`material-collections.ts`). `item` is generic: neither `collection-registry.ts` nor
+`resolve-collection.ts` names a collection; `own-item-build-context.test.ts` drives it with test-only collections.
 
 ### One entry, several items (`expand`)
 
@@ -161,14 +171,14 @@ Deciding what each entry's variants are, and giving the rest of the hardware its
 
 - The other hardware (connectors, screws, dowels, runners, legs, brackets, mechanisms...): B21 first decides what each
   entry's variants are.
-- Glass: glass is materials (`category: 'glass_mirror'`, `glassStyle`); whether glass styles need a collection is B20's call.
-- Material families (`MATERIAL_FAMILIES`): derived from materials; B20.
+- Glass: glass is materials (`category: 'glass_mirror'`, `glassStyle`), a filter over them, not a collection (B20, B82). A
+  sketch's `glass` is a kind of door whose decor is the first glass or mirror front among the business's materials;
+  `isMirror` (`decor-types.ts`) tells a mirror from glass by how it is made, never by its name.
 - Front reveals (`FRONT_REVEALS_MM`): a number, so a parameter (B13).
 - Possessions and purposes: what people own and the planner's vocabulary, not a business's library.
 - Wall paints, fixtures and furnishings: Studio rooms, outside the businesses' request.
 
-The trouser rack's steel (`#b4b8bd`, `trouser-renderer.ts`) differs from the accessory catalog's `#b9bdc2`; B20 decides
-whether that is a darker render on purpose.
+Material families are a collection, `material-families` (B82): see [business-studios.md](business-studios.md#own-finishes-and-material-families).
 
 ## Renaming a key
 

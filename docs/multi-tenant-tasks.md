@@ -2661,13 +2661,34 @@ embossed surfaces (these are materials); a face frame (part of the carcass, not 
     designs saved before the catalog", or opened.
 
 **Acceptance criteria.**
-- [ ] The closed-list ratchet has no finish, glass or family entry left, except legacy mappings classified as platform
+- [x] The closed-list ratchet has no finish, glass or family entry left, except legacy mappings classified as platform
       with their reason.
-- [ ] `joinery`'s own handle finish shows by its name in Doors & handles, renders in its colour and is named in the
+- [x] `joinery`'s own handle finish shows by its name in Doors & handles, renders in its colour and is named in the
       hardware list.
-- [ ] An own material family shows in the own material's category options and is refused where it is not known.
+- [x] An own material family shows in the own material's category options and is refused where it is not known.
 
 **Verify.** `handles.test.ts`, `material-collections` tests, `fronts-saving.test.ts`.
+
+**As built** (branch `claude/biz-B82-own-finishes`):
+- **Build context.** `OwnItemBuildContext.item(collection, id)` gives an item of a collection the entry's choice fields
+  name, resolved first by `resolutionOrder`; `undefined` in the shape check. Generic (`own-item-build-context.test.ts`).
+- **Families.** `material-families` (platform: the eight, each based on itself; own: `name`, `basedOn`). An own material's
+  `category` and an own style's `decors` choose from it. `BoardDecorSKU.family` is the own family; `category` stays the
+  base family, so every behaviour read is unchanged. `madeIn` replaces the five `decors.includes(category)` sites.
+- **Finishes.** `sheen` (`FINISH_SHEENS`) and `frameColour` on the platform entries; own items on `handle-finishes` and
+  `accessory-finishes`; `findHandleFinish` / `findAccessoryFinish` with `handleFinishDef` / `accessoryFinishDef` (an
+  unknown id draws as the first finish); string ids; `HANDLE_FINISHES` and `ACCESSORY_FINISHES` deleted. Push to open
+  goes through `resolveHandle(...).none` and shows only where offered. The three platform accessory finishes are `satin`
+  (the fittings always drew at one sheen), and a platform accessory finish keeps its old words in the schedule.
+- **Visible change.** The trouser rack's steel draws the catalog's `#b9bdc2` (was `#b4b8bd`), keeping roughness .4 and
+  metalness .6.
+- **Glass.** `isMirror` (`decor-types.ts`) is the one rule; `glassDecor`, `glassKind` and `isMirrorSku` use it. Every
+  `glassDecor` caller passes the business's offered materials (the catalogue offer check passes none on purpose).
+- **Ratchet.** `DecorCategory`, `LegacyFinish`, `f`, `finish` and the sketch's `glass` are classified platform; the platform
+  styles' `decors` lists are classified platform once `material-families` is registered.
+- **Fixtures.** joinery: Smoked bronze (its wardrobes' handle-finish default), Oiled wood, an oiled walnut in it.
+- **Tests:** `own-item-build-context`, `material-families`, `finish-looks`, `own-finishes`, `own-mirror`,
+  `business-finishes-joinery`.
 
 ### B83 Sliding-door choices become collections
 
