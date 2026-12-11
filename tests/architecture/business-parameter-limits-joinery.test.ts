@@ -29,7 +29,6 @@ const room = () => {
 test('joinery · the base unit\'s plinth keeps to 10–16 cm, named with the studio; on Sockel 120 to its 10–15 cm (B85)', () => {
   const { commands, said } = room();
   const base = commands.addKitchenUnit('base')!;
-  assert.equal(catalog.limits.studio, 'Atelier du Bois');
   // B85: joinery's units stand on Sockel 120, which winds from 10 to 15 cm, inside the studio's 10–16 cm.
   for (const value of [20, 16]) {
     assert.equal(commands.setKitchenConstruction('plinthHeight', value), false, String(value));

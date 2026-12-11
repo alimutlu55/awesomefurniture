@@ -1,6 +1,6 @@
 import { activeCatalog } from '../domain/catalog/active-catalog';
 import { catalogPort, type CatalogPort } from '../domain/catalog/catalog-port';
-import { studioOf, type StudioIdentity } from '../domain/catalog/platform-catalog';
+import type { StudioSettings } from '../domain/catalog/business-profile';
 import { featuresPort, type FeatureAudience, type FeaturesPort } from '../domain/features/feature-on';
 import { specOffer, type SpecOffer } from '../application/spec/build-from-spec';
 
@@ -24,7 +24,9 @@ export function appSpecOffer(): SpecOffer {
   return specOffer(activeCatalog());
 }
 
-/** Active studio identity (the installed business's studio settings, or FurniDraw's platform defaults). */
-export function appStudio(): StudioIdentity {
-  return studioOf(activeCatalog());
+/** The installed profile's studio (furnidraw's own, or the business's). Fails closed: every installed profile has one (B66). */
+export function appStudio(): StudioSettings {
+  const { studio } = activeCatalog();
+  if (!studio) throw new Error('The installed profile has no studio section.');
+  return studio;
 }

@@ -36,5 +36,5 @@ readonly features: import('../../domain/features/feature-on').FeaturesPort;
 readonly catalog: import('../../domain/catalog/catalog-port').CatalogPort;
 /** What the business offers: the toolbar's new opens Add furniture for a kind it no longer offers, and a fitting's type changes only to an offered one. */
 readonly offer: import('../../domain/furniture/furniture-offer').FurnitureOffer;
-readonly studio: import('../../domain/catalog/platform-catalog').StudioIdentity;
+readonly studio: import('../../domain/catalog/business-profile').StudioSettings;
 }

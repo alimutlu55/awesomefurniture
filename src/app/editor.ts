@@ -55,11 +55,9 @@ async function main(): Promise<void> {
  const businessSource = readBusinessCatalogSource(document);
  installCatalog(businessSource ?? furnidrawSource());
  const studio = appStudio();
- setDocumentTitle(studio.isPlatform ? null : studio.name);
+ setDocumentTitle(studio.title ?? studio.name);
  if (studio.lengthUnit) useFirstVisitLengthUnit(studio.lengthUnit);
- console.info(studio.isPlatform
-  ? 'FurniDraw: AI agents can design here. Call window.furnidraw.help() for the guide, or read /llms.txt.'
-  : `${studio.name}: AI agents can design here. Call window.furnidraw.help() for the guide.`);
+ console.info(`${studio.name}: AI agents can design here. Call window.furnidraw.help() for the guide${businessSource ? '.' : ', or read /llms.txt.'}`);
  await initializeLanguage({ firstVisit: studio.language });
  const url=new URL(location.href);
  preloadOakTextures(document);

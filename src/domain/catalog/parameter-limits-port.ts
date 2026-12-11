@@ -3,7 +3,6 @@ import { allows, limitEnds, limitText, type ParameterLimit } from '../constructi
 import type { ParameterDesign } from '../construction/parameter-registry';
 import type { StudioSettings } from './business-profile';
 import type { ResolvedParameters } from './parameters-section';
-import { PLATFORM_STUDIO, studioOf } from './platform-catalog';
 
 /** Why a value may not be set on a piece: the piece cannot be built with any value, or with this one (the hardware's
  * limits, today's messages), or the business does not allow it (its range or list, named with the studio). */
@@ -20,8 +19,6 @@ export type LimitRefusal = {
  * Built from one catalog by `parameterLimits`, and carried on its `CatalogPort` as `limits`.
  */
 export interface ParameterLimits {
-  /** The studio's name, which a refusal by the business starts with ("Atelier du Bois: …"). */
-  readonly studio: string;
   limitFor(key: string, design: ParameterDesign): ParameterLimit;
   /** Why `value` may not be set on this piece, or undefined when it may. */
   refusal(key: string, design: ParameterDesign, value: number): LimitRefusal | undefined;
@@ -43,23 +40,22 @@ const nothingBuildable = (limitedBy: LimitedBy): LimitRefusal => {
 /** Allows nothing: for a caller whose commands set no setting (placing a piece fits its shape and nothing else), as
  * `NOTHING_OFFERED` offers no item. */
 export const NOTHING_ALLOWED: ParameterLimits = Object.freeze({
-  studio: PLATFORM_STUDIO.name,
   limitFor: (): ParameterLimit => ({ kind: 'list', values: [] }),
   refusal: (): LimitRefusal => nothingBuildable(undefined),
 });
 
 export function parameterLimits(catalog: { readonly parameters: ResolvedParameters; readonly studio?: StudioSettings | undefined }): ParameterLimits {
-  // A catalog with no studio is the platform's (studioOf): its refusals start with the platform's name.
-  const studio = studioOf(catalog).name;
+  // A refusal by the business starts with the catalog's studio ("FurniDraw: …", "Atelier du Bois: …"); a catalog with no
+  // studio (the registries' own, in a test or a script) gives the message alone (B66).
+  const named = (message: string) => catalog.studio ? `${catalog.studio.name}: ${message}` : message;
   const limitFor = (key: string, design: ParameterDesign) => catalog.parameters.get(key).limitFor(design);
   return Object.freeze({
-    studio,
     limitFor,
     refusal(key: string, design: ParameterDesign, value: number): LimitRefusal | undefined {
       const resolved = catalog.parameters.get(key), { parameter, limit: chosen } = resolved, { unit, label } = parameter;
       // The value that leaves the part out (no plinth) is buildable on every piece: only the business's own limit decides.
       if (isOff(parameter, value) && parameter.appliesTo(design)) {
-        return allows(chosen, value) ? undefined : { reason: 'not-offered', message: `${studio}: ${label} is ${limitText(chosen, unit)} here.` };
+        return allows(chosen, value) ? undefined : { reason: 'not-offered', message: named(`${label} is ${limitText(chosen, unit)} here.`) };
       }
       // First the piece: a value it cannot be built with keeps today's message, whatever the business allows.
       const piece = resolved.pieceRange(design);
@@ -68,8 +64,8 @@ export function parameterLimits(catalog: { readonly parameters: ResolvedParamete
       if (ends.min > ends.max) {
         // The piece takes other values: it is the business's own limit that leaves none of them.
         const names = hardwareNames(limit.limitedBy);
-        return { reason: 'not-offered', message: `${studio}: ${label} is ${limitText(chosen, unit)} here, and this piece cannot be built with any of it`
-          + (names ? ` (${names})` : '') + '.' };
+        return { reason: 'not-offered', message: named(`${label} is ${limitText(chosen, unit)} here, and this piece cannot be built with any of it`
+          + (names ? ` (${names})` : '') + '.') };
       }
       if (!(value >= piece.min - TOLERANCE && value <= piece.max + TOLERANCE)) {
         const limitedBy = value < piece.min ? piece.limitedBy?.min : piece.limitedBy?.max;
@@ -80,7 +76,7 @@ export function parameterLimits(catalog: { readonly parameters: ResolvedParamete
       }
       // Then the business: a value the piece could take but its range or list leaves out.
       if (allows(limit, value)) return undefined;
-      return { reason: 'not-offered', message: `${studio}: ${label} is ${limitText(limit, unit)} here.` };
+      return { reason: 'not-offered', message: named(`${label} is ${limitText(limit, unit)} here.`) };
     },
   });
 }

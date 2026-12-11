@@ -7,7 +7,7 @@ import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { piecePresetButtons } from '../../src/presentation/editor/piece-preset-art';
 import { storagePieceSize } from '../../src/domain/catalog/stamp';
 import { catalogPort, type CatalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformCatalog, studioOf } from '../../src/domain/catalog/platform-catalog';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog, type Catalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { createEditorModel, untouchedStart } from '../../src/application/projects/editor-model';
@@ -44,7 +44,7 @@ const DRESSINGS = PIECE_PRESETS.filter(preset => preset.category === 'dressings'
 const emptyProject = () => createProject('empty', 'Untitled design');
 /** A session as the editor opens it: the project it was given (an empty one here), under the business's offer and room. */
 const freshSession = (catalog: Catalog) => {
-  const port = catalogPort(catalog), room = studioOf(catalog).startingRoom;
+  const port = catalogPort(catalog), room = catalog.studio?.startingRoom;
   return createEditorModel(port, projectToScene(emptyProject(), room), undefined, furnitureOffer(port).firstKind, room).scene;
 };
 /** A session with nothing in it, before B81: no starting room. */
@@ -86,7 +86,7 @@ for (const preset of DRESSINGS) test(`dressings · ${preset.name} opens furnishe
 
 test('minimal: a session with nothing in it starts in the walk-in, its first offered dressing against wall 1; a dressing unit is a second piece in the room', () => {
   const minimal = catalogOf('minimal'), port = catalogPort(minimal), offer = furnitureOffer(port);
-  assert.equal(studioOf(minimal).startingRoom, 'walk-in');
+  assert.equal(minimal.studio?.startingRoom, 'walk-in');
   // It offers no Wardrobes category: the first piece is the first storage piece it offers, in offer order.
   assert.ok(!offer.categories.some(category => category.id === 'wardrobe'));
   assert.equal(offer.firstPreset?.id, offer.storagePresets[0]!.id);
@@ -107,13 +107,13 @@ test('minimal: a session with nothing in it starts in the walk-in, its first off
 
 test('the platform, joinery and kitchen-studio start a session as before: a wardrobe with no room, a kitchen in the bedroom', () => {
   for (const catalog of [platform, catalogOf('joinery'), catalogOf('kitchen-studio')]) {
-    const port = catalogPort(catalog), name = studioOf(catalog).name;
-    assert.equal(studioOf(catalog).startingRoom, undefined, name);
+    const port = catalogPort(catalog), name = catalog.studio?.name ?? catalog.business;
+    assert.equal(catalog.studio?.startingRoom, undefined, name);
     assert.equal(furnitureOffer(port).firstPreset, undefined, `${name}: the first piece is its first kind's own`);
-    assert.equal(untouchedStart(port, studioOf(catalog).startingRoom), undefined, name);
+    assert.equal(untouchedStart(port, catalog.studio?.startingRoom), undefined, name);
     // The editor's own path: an empty project is today's empty bedroom, and a session given no scene makes its first piece.
-    assert.deepEqual(projectToScene(emptyProject(), studioOf(catalog).startingRoom), startingScene(), name);
-    assert.deepEqual(createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind, studioOf(catalog).startingRoom).scene,
+    assert.deepEqual(projectToScene(emptyProject(), catalog.studio?.startingRoom), startingScene(), name);
+    assert.deepEqual(createEditorModel(port, undefined, undefined, furnitureOffer(port).firstKind, catalog.studio?.startingRoom).scene,
       firstPiecesBefore(port), name);
   }
   const wardrobe = firstPiecesBefore(catalogPort(platform));

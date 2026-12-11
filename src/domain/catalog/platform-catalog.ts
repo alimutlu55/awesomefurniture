@@ -1,27 +1,12 @@
-import { CURRENT_PROFILE_VERSION, type StudioSettings } from './business-profile';
+import { CURRENT_PROFILE_VERSION } from './business-profile';
 import { resolveCatalog, type Catalog } from './resolve-catalog';
 
 export const PUBLIC_BUSINESS = 'furnidraw';
 
-export interface StudioIdentity extends StudioSettings {
-  readonly isPlatform: boolean;
-}
-
-export const PLATFORM_STUDIO: StudioIdentity = Object.freeze({
-  name: 'FurniDraw',
-  supportEmail: 'support@furnidraw.com',
-  isPlatform: true,
-});
-
-export function studioOf(catalog: { readonly studio?: StudioSettings | undefined }): StudioIdentity {
-  return catalog.studio
-    ? Object.freeze({ ...catalog.studio, isPlatform: false })
-    : PLATFORM_STUDIO;
-}
-
 let cached: Catalog | undefined;
 
-/** Resolve on first use, once the registries and furniture creators are ready. */
+/** The registries' catalog, resolved from an empty profile, for tests and build scripts: it has no studio (the public
+ * app installs furnidraw's own profile, B66). Resolve on first use, once the registries and furniture creators are ready. */
 export function platformCatalog(): Catalog {
   if (cached) return cached;
   const result = resolveCatalog({ schemaVersion: CURRENT_PROFILE_VERSION }, { business: PUBLIC_BUSINESS });

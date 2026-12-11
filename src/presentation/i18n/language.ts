@@ -26,7 +26,8 @@ export async function setLanguage(next: AppLanguage, persist = true): Promise<vo
   messages = loaded; language = next;
   if (typeof document !== 'undefined') {
     document.documentElement.lang = next;
-    document.title = fixedDocumentTitle ?? translate('FurniDraw Studio — Furniture Designer');
+    // The studio's page title (B66): furnidraw's is one of the app's messages, so it is translated; a business's name shows as written.
+    document.title = fixedDocumentTitle === null ? document.title : translate(fixedDocumentTitle);
   }
   if (persist) {
     try { localStorage.setItem(LANGUAGE_KEY, next); } catch { /* Preferences can be unavailable in private mode. */ }

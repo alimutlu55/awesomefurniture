@@ -1,9 +1,10 @@
 import {mountEditor} from '../src/presentation/editor/mount-editor';
 import {specOffer} from '../src/application/spec/build-from-spec';
-import {PLATFORM_STUDIO,platformCatalog} from '../src/domain/catalog/platform-catalog';
+import {platformCatalog} from '../src/domain/catalog/platform-catalog';
+import {furnidrawSource} from '../src/app/furnidraw';
 import {featuresPort} from '../src/domain/features/feature-on';
 /** The platform's ports, named: the editor takes no default (B79). */
-const platform={features:featuresPort(platformCatalog(),'clients'),specOffer:specOffer(platformCatalog()),studio:PLATFORM_STUDIO};
+const platform={features:featuresPort(platformCatalog(),'clients'),specOffer:specOffer(platformCatalog()),studio:furnidrawSource().profile.studio!};
 const first=document.querySelector<HTMLElement>('#first')!;
 const second=document.querySelector<HTMLElement>('#second')!;
 const status=document.querySelector<HTMLOutputElement>('#mount-status')!;

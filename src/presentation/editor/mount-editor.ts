@@ -41,7 +41,7 @@ import insightStylesheet from '../insight/insight.css?raw';
 import backdropStylesheet from './studio-backdrop.css?raw';
 import returnCardStylesheet from '../retention/return-card.css?raw';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
-import type { StudioIdentity } from '../../domain/catalog/platform-catalog';
+import type { StudioSettings } from '../../domain/catalog/business-profile';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import type { FeaturesPort } from '../../domain/features/feature-on';
 export interface MountEditorOptions {
@@ -67,7 +67,7 @@ export interface MountEditorOptions {
     /** The business's feature switches for this session's audience. */
     features: FeaturesPort;
     /** The business's studio identity (name, logo, accent, support email). */
-    studio: StudioIdentity;
+    studio: StudioSettings;
     /**
      * What the welcome's spec is held to (the offer and the items it knows, B67) and, as its `port`, the catalog the
      * editor's lists read (B79): one catalog, so the lists and the welcome never read two.
@@ -98,11 +98,10 @@ export function mountEditor({
     style.textContent = ':host{display:block;position:relative;container-type:size;overflow:hidden;height:100%;width:100%}\n' + styles;
     shadow.innerHTML = markup;
     shadow.prepend(style);
-    if (!studio.isPlatform) {
-        const title = shadow.querySelector('#menu .dd-title');
-        const version = title?.querySelector('small');
-        if (title) title.replaceChildren(studio.name, ...(version ? [' ', version] : []));
-    }
+    // The menu title is the studio's name, keeping the version: FurniDraw's own profile gives the markup's text (B66).
+    const title = shadow.querySelector('#menu .dd-title');
+    const version = title?.querySelector('small');
+    if (title) title.replaceChildren(studio.name, ...(version ? [' ', version] : []));
     const language = createLanguageControl(root.ownerDocument);
     shadow.querySelector('[data-menu-group="preferences"]')!.append(language.element);
     const dom = createEditorDom(shadow);

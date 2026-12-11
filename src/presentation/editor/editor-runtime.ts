@@ -77,7 +77,7 @@ import { watchKeepWorkOffer } from '../retention/keep-work-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../retention/return-card.ports';
 import { emptyPieceIndex, type NextStep } from '../../domain/project/next-step';
 import { furnitureOffer } from '../../domain/furniture/furniture-offer';
-import type { StudioIdentity } from '../../domain/catalog/platform-catalog';
+import type { StudioSettings } from '../../domain/catalog/business-profile';
 import type { SpecOffer } from '../../application/spec/build-from-spec';
 import { storagePieceSize } from '../../domain/catalog/stamp';
 import type { FeaturesPort } from '../../domain/features/feature-on';
@@ -85,7 +85,7 @@ import type { FeaturesPort } from '../../domain/features/feature-on';
 export function startEditor(initialScene: EditorScene | undefined, dom: ReturnType<typeof createEditorDom>, shareLink: ((scene: EditorScene) => Promise<string>) | undefined,
     creditsPlatform: CreditsPlatform | undefined, accountPlatform: AccountPlatform | undefined, cameraPerspective: 'front' | 'scene' | undefined, track: TrackEvent = () => {},
     onDesignEdit: ((pieceCount: number) => void) | undefined, returnVisit: ReturnVisit | undefined, keepWork: KeepWorkOffer | undefined, features: FeaturesPort,
-    studio: StudioIdentity, specOffered: SpecOffer) {
+    studio: StudioSettings, specOffered: SpecOffer) {
     // The editor's catalog is its spec offer's port (B79): the lists and the welcome read one catalog.
     const catalog = specOffered.port;
     const studioOn = features.on('studio'), makeOn = features.on('make'), drawingsOn = features.on('drawings'),

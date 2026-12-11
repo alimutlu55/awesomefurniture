@@ -6,7 +6,7 @@ import { installCatalog } from '../../src/domain/catalog/active-catalog';
 import type { DesignFronts } from '../../src/domain/wardrobe/front-styles';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
-import { studioOf } from '../../src/domain/catalog/platform-catalog';
+import { appStudio } from '../../src/app/audience';
 import { featuresPort } from '../../src/domain/features/feature-on';
 import { specOffer } from '../../src/application/spec/build-from-spec';
 import type { MountEditorOptions } from '../../src/presentation/editor/mount-editor';
@@ -63,7 +63,7 @@ test('the business\'s own handle and front decor build', () => {
 
 test('the editor and the workspace take their spec offer, features and studio, and no catalog beside it (types, B79)', () => {
   const root = {} as HTMLElement, offer = specOffer(activeCatalog());
-  const features = featuresPort(activeCatalog(), 'clients'), studio = studioOf(activeCatalog());
+  const features = featuresPort(activeCatalog(), 'clients'), studio = appStudio();
   const editor: MountEditorOptions = { root, features, studio, specOffer: offer };
   // @ts-expect-error a mount without its spec offer would read no business's catalog
   const forgetful: MountEditorOptions = { root, features, studio };

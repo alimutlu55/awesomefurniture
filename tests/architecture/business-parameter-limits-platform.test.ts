@@ -25,7 +25,6 @@ test('the platform limit on every new piece is today\'s parameterRange', () => {
 
 test('on the platform the port refuses only what the piece cannot be built with, in today\'s words', () => {
   const limits = catalogPort(platformCatalog()).limits;
-  assert.equal(limits.studio, 'FurniDraw');
   const base = createKitchenDesign('base');
   const range = parameterRange(base, 'frontThickness');
   assert.equal(limits.refusal('frontThickness', base, range.min), undefined);

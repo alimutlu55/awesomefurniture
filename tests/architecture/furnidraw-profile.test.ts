@@ -1,18 +1,21 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { appStudio } from '../../src/app/audience';
 import { furnidrawSource } from '../../src/app/furnidraw';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { knownItems } from '../../src/domain/catalog/known-items';
+import { parameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { PUBLIC_BUSINESS, platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { withHardwareVariant } from '../../src/domain/hardware/piece-variants';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import { stampNewPiece } from '../../src/domain/catalog/stamp';
-import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 
 /** B66: FurniDraw is one configured studio. Its identity is its profile file; the profile has a studio and nothing else,
  * so the public app's catalog is the registries' own and a new public design saves as before (D3). Own file: it installs
@@ -53,4 +56,22 @@ test('D3: with furnidraw installed, a new public wardrobe and kitchen unit are t
   for (const { key } of KITCHEN_UNITS) {
     assert.deepEqual(stampNewPiece(createKitchenDesign(key), port.stamp), stampNewPiece(createKitchenDesign(key), platform.stamp), key);
   }
+});
+
+test('with furnidraw installed, the app\'s studio is furnidraw\'s profile, and a business\'s refusal is named "FurniDraw: "', () => {
+  installCatalog(furnidrawSource());
+  assert.deepEqual(appStudio(), FURNIDRAW_STUDIO);
+  // furnidraw limits nothing, so no refusal of its own reaches a client; its studio names a limit's refusal as a
+  // business's does. Joinery's plinth range (10–16 cm) under furnidraw's studio, and under the registries' catalog.
+  const joinery = resolveCatalog(deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8')),
+    { business: 'joinery', assets: '/businesses/joinery/' });
+  assert.ok(joinery.ok);
+  const onLegs = withHardwareVariant(createKitchenDesign('base'), 'leg', 'adjustable-leg');
+  const named = parameterLimits({ parameters: joinery.catalog.parameters, studio: activeCatalog().studio });
+  assert.equal(named.refusal('plinthHeight', onLegs, 20)?.message, 'FurniDraw: Plinth height is 10–16 cm here.');
+  const plain = parameterLimits({ parameters: joinery.catalog.parameters, studio: platformCatalog().studio });
+  assert.equal(plain.refusal('plinthHeight', onLegs, 20)?.message, 'Plinth height is 10–16 cm here.');
+  // Every refusal furnidraw gives on its own pieces is the piece's, in today's words: none is the business's.
+  const limits = parameterLimits(activeCatalog());
+  assert.equal(limits.refusal('plinthHeight', onLegs, 20), undefined);
 });

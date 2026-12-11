@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import type { Plugin } from 'vite';
@@ -10,12 +11,19 @@ import { homeBody } from '../src/presentation/marketing/home-page';
 import { seoHead, siteOrigin, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
 import { specOffer } from '../src/application/spec/build-from-spec';
-import { platformCatalog } from '../src/domain/catalog/platform-catalog';
-import { platformKnownItems } from '../src/domain/catalog/known-items';
+import { PUBLIC_BUSINESS } from '../src/domain/catalog/platform-catalog';
+import { resolveCatalog } from '../src/domain/catalog/resolve-catalog';
+import { knownItems } from '../src/domain/catalog/known-items';
 import { parameterLimits } from '../src/domain/catalog/parameter-limits-port';
+import { parseBusinessProfile } from '../src/infrastructure/serialization/business-profile-codec';
 
-/** The marketing site is the platform's own: its figures are built under the platform's offer (B23). */
-const siteOffer = specOffer(platformCatalog());
+/** The marketing site is furnidraw's own: its figures are built under furnidraw's profile (B23, B66), read from the
+ * same file the editor installs. */
+const furnidrawProfile = parseBusinessProfile(JSON.parse(readFileSync(new URL('../src/app/furnidraw-profile.json', import.meta.url), 'utf8')));
+const resolvedSite = resolveCatalog(furnidrawProfile, { business: PUBLIC_BUSINESS });
+if (resolvedSite.ok === false) throw new Error(`Invalid furnidraw profile: ${resolvedSite.problems.map(({ path, message }) => `${path}: ${message}`).join(', ')}`);
+const siteCatalog = resolvedSite.catalog;
+const siteOffer = specOffer(siteCatalog);
 
 const contentPages = [...guides, ...informationPages];
 export const publicPaths = () => [...languages.map(c => homePath(c.lang)), ...contentPages.map(g => `/${g.slug}/`)];
@@ -67,7 +75,7 @@ export function marketingSite(): Plugin {
           return;
         }
         if (path === '/llms.txt') {
-          response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end(agentGuide({ known: platformKnownItems(), limits: parameterLimits(platformCatalog()) })); return;
+          response.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); response.end(agentGuide({ known: knownItems(siteCatalog), limits: parameterLimits(siteCatalog) })); return;
         }
         if (path === '/editor/' || path === '/editor') {
           request.url = '/editor.html' + (request.url?.slice(path.length) ?? ''); next(); return;
@@ -106,7 +114,7 @@ export function marketingSite(): Plugin {
           + `<link rel="canonical" href="${siteOrigin}/kitchen-cabinet-design-software/"></head>`
           + `<body><a href="/kitchen-cabinet-design-software/">Redirecting...</a></body></html>`);
         await writeFile(resolve(output, 'sitemap.xml'), sitemap());
-        await writeFile(resolve(output, 'llms.txt'), agentGuide({ known: platformKnownItems(), limits: parameterLimits(platformCatalog()) }));
+        await writeFile(resolve(output, 'llms.txt'), agentGuide({ known: knownItems(siteCatalog), limits: parameterLimits(siteCatalog) }));
         await writeFile(resolve(output, 'robots.txt'), isIndexableBuild()
           ? `User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${siteOrigin}/sitemap.xml\n`
           : 'User-agent: *\nDisallow: /\n');

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { platformCatalog, PLATFORM_STUDIO, studioOf } from '../../src/domain/catalog/platform-catalog';
+import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { marksToPdf } from '../../src/presentation/drawings/pdf-writer';
@@ -42,15 +42,13 @@ test('a studio may name its page title: optional text up to 80 characters, kept 
   assert.throws(() => parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Number', title: 42 } }), /title/);
 });
 
-test('studioOf returns PLATFORM_STUDIO for the public catalog and the resolved studio for a business', () => {
-  assert.deepEqual(studioOf(platformCatalog()), PLATFORM_STUDIO);
-  assert.equal(studioOf(platformCatalog()).isPlatform, true);
+test('the registries\' catalog has no studio, and a business\'s catalog carries its resolved studio (B66)', () => {
+  assert.equal(platformCatalog().studio, undefined);
 
   const joineryProfile = deserializeBusinessProfile(readFileSync('tests/fixtures/businesses/joinery.json', 'utf8'));
   const resolved = resolveCatalog(joineryProfile, { business: 'joinery', assets: '/business-assets/' });
   assert.ok(resolved.ok);
-  const studio = studioOf(resolved.catalog);
-  assert.equal(studio.isPlatform, false);
+  const studio = resolved.catalog.studio!;
   assert.equal(studio.name, 'Atelier du Bois');
   assert.equal(studio.logo, '/business-assets/studio/atelier-du-bois.png');
   assert.equal(studio.accent, '#315d49');

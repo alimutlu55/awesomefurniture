@@ -15,7 +15,7 @@ import type { AnalyticsEventMap } from '../domain/analytics/analytics-events';
 import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import type { KeepWorkOffer, ReturnVisit } from '../presentation/retention/return-card.ports';
-import type { StudioIdentity } from '../domain/catalog/platform-catalog';
+import type { StudioSettings } from '../domain/catalog/business-profile';
 import type { FeaturesPort } from '../domain/features/feature-on';
 import type { SpecOffer } from '../application/spec/build-from-spec';
 
@@ -32,7 +32,7 @@ export interface WorkspaceOptions {
   /** A guest who may be offered an account once, in the first design this visit opens. */
   keepWork?: KeepWorkOffer | null;
   features: FeaturesPort;
-  studio: StudioIdentity;
+  studio: StudioSettings;
   /** What a spec is held to (B67); its `port` is the catalog the editor's lists read (B79). */
   specOffer: SpecOffer;
 }
