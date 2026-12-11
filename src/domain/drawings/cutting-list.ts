@@ -2,7 +2,7 @@ import { decorCode, getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { kitchenSpans, unitAxes } from '../kitchen/kitchen-runs';
-import { plinthSetbackOf } from '../wardrobe/plinth-values';
+import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import type { Board, BoardStock } from './cabinet-boards';
 import { makePlacedPiece } from '../make/make-parts';

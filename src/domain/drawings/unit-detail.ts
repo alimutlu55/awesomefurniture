@@ -1,6 +1,7 @@
 import { installationKind } from '../kitchen/kitchen-units';
 import { worktopThickness } from '../materials/configured-materials';
-import { backFaceOf, backLipOf, isGroovedBack, plinthOf, plinthSetbackOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, backLipOf, isGroovedBack, plinthOf, wardrobeBackThickness, wardrobePanelThickness } from '../wardrobe/carcass';
+import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { fittingDepthOf } from '../wardrobe/door-layout';
 import { resolveShape } from '../wardrobe/shape/wardrobe-shape';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';

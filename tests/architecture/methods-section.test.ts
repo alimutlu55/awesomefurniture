@@ -76,8 +76,9 @@ test('methods section · the schema checks the section with the same paths', () 
     'the platform knows no family, so its schema refuses one');
 });
 
-test('methods section · the platform catalog has the section and no family', () => {
+test('methods section · the platform catalog has the section and the platform\'s families (B28: the base)', () => {
   const { methods } = platformCatalog();
-  assert.deepEqual(methods.registry.families, []);
+  assert.deepEqual(methods.registry.families.map(family => family.key), ['base']);
+  assert.deepEqual(methods.offered('base').map(method => method.key), ['plinth', 'legs']);
   assert.throws(() => methods.offered('test-base'), /Unknown method family/);
 });

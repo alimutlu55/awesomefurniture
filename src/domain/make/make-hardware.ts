@@ -13,7 +13,7 @@ import {
   SHELF_PIN_ENTRY, WALL_BRACKET_ENTRY, hardware as hardwareEntry,
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
-import { backFaceOf, interiorFloorOf, type PanelStockDesign, wardrobePanelThickness } from '../wardrobe/carcass';
+import { backFaceOf, hasPlinth, interiorFloorOf, type PanelStockDesign, wardrobePanelThickness } from '../wardrobe/carcass';
 import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '../wardrobe/fittings';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
@@ -347,7 +347,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   // A wall shelf stands on its brackets (below); only a cabinet hangs on hangers.
   if (piece.hung && piece.fixture !== 'shelf') fittings.push({ kind: 'hanger', at: [design.w / 2, design.h - hangerDrop, 0], axis: 2, boards: [], size: CABINET_HANGER_ENTRY.display.listLine.defaultSpec });
   const bracketInset = (WALL_BRACKET_ENTRY.rules.edgeInsetMm ?? 100) / 10;
-  if (!kitchen || (unit && !unit.worktop && unit.plinth)) for (const x of [bracketInset, design.w - bracketInset]) {
+  if (!kitchen || (unit && !unit.worktop && hasPlinth(design))) for (const x of [bracketInset, design.w - bracketInset]) {
     const roof = boards.findIndex(b => b.name === 'Top' && b.x0 <= x && b.x1 >= x);
     if (roof >= 0) fittings.push({ kind: 'bracket', at: [x, heightsAt(boards[roof]!, x)[0], 0], axis: 2, boards: [roof] });
   }

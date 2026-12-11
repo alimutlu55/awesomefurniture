@@ -31,7 +31,9 @@ const parameters = parameterRegistry(gateByMethods([...PARAMETERS, raiseHeight] 
 const registries = { parameters: parameters.PARAMETERS, methods };
 
 test('method stamp · nothing is gated when no method declares a parameter', () => {
-  assert.equal(gateByMethods(PARAMETERS), PARAMETERS, 'the platform list comes back as it was');
+  assert.equal(gateByMethods(PARAMETERS, methodRegistry([], [])), PARAMETERS, 'with no method, the list comes back as it was');
+  assert.equal(gateByMethods(PARAMETERS).find(parameter => parameter.key === 'plinthHeight'), PARAMETERS.find(parameter => parameter.key === 'plinthHeight'),
+    'a parameter no platform method declares is not gated');
   const gated = gateByMethods([...PARAMETERS, raiseHeight], methods);
   assert.equal(gated.find(parameter => parameter.key === 'plinthHeight'), PARAMETERS.find(parameter => parameter.key === 'plinthHeight'));
   assert.notEqual(gated.at(-1), raiseHeight);

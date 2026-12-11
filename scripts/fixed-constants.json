@@ -1,4 +1,10 @@
 {
+  "src/domain/construction/base-methods.ts": {
+    "PLINTH_FRAME_MIN_CM": {
+      "reason": "platform-proven-limit",
+      "note": "The plinth frame method's lowest height (B28): measured, the frame's bores break out of or run into each other at 4.7 cm and below and it builds from 4.8 cm in every joint system, back and carcass board; rounded up to 5 cm. The method's own limit, not a business choice."
+    }
+  },
   "src/domain/furniture/piece-envelope.ts": {
     "SCENE_EXTENT": {
       "reason": "not-construction",

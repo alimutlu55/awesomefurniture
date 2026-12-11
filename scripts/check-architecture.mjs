@@ -36,7 +36,7 @@ import { parseSource, sourceFiles } from './architecture/source.mjs';
 const MAX_LINES = 400, MAX_LINE = 240;
 const ROOT = 'src', REGISTRY_FILES = new Set(['src/domain/wardrobe/fittings.ts', 'src/domain/wardrobe/possessions.ts', 'src/domain/wardrobe/purposes.ts', 'src/domain/make/make-construction.ts',
   'src/domain/construction/parameter-registry.ts', 'src/domain/kitchen/kitchen-parameters.ts', 'src/domain/make/board-parameters.ts',
-  'src/domain/construction/method-registry.ts', 'src/domain/construction/methods.ts']);
+  'src/domain/construction/method-registry.ts', 'src/domain/construction/methods.ts', 'src/domain/construction/base-methods.ts']);
 const baseline = JSON.parse(readFileSync('scripts/architecture-baseline.json', 'utf8'));
 const report = process.argv.includes('--report');
 

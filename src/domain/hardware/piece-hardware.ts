@@ -4,7 +4,8 @@ import { ventilationGrille } from '../kitchen/ventilation';
 import { constructionOf } from '../make/make-construction';
 import { resolveMaterials } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
-import { plinthOf } from '../wardrobe/carcass';
+import { hasPlinth } from '../wardrobe/carcass';
+import { methodHardware } from '../construction/piece-methods';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { fitting, FITTING_HARDWARE_KEYS } from '../wardrobe/fittings';
 import { resolveHandle } from '../wardrobe/handles';
@@ -13,8 +14,8 @@ import { hingesByThickness, type HingeDef, type HingeLeaf, type SideRoom } from 
 import { slidingSetup } from '../wardrobe/sliding-doors';
 import {
   APPLIANCE_KIT_ENTRY, BOLT_ENTRY, CABINET_HANGER_ENTRY, CAM_ENTRY, CARGO_MECHANISM_ENTRY,
-  CONFIRMAT_ENTRY, DOWEL_ENTRY, DRAWER_LOCK_ENTRY, HANDLE_ENTRY, HINGE_ENTRY, LEG_ENTRY,
-  NAIL_ENTRY, PLATE_ENTRY, PLINTH_CLIP_ENTRY, RAIL_ENTRY, RAIL_SUPPORT_ENTRY, RUNNER_ENTRY,
+  CONFIRMAT_ENTRY, DOWEL_ENTRY, DRAWER_LOCK_ENTRY, HANDLE_ENTRY, HINGE_ENTRY,
+  NAIL_ENTRY, PLATE_ENTRY, RAIL_ENTRY, RAIL_SUPPORT_ENTRY, RUNNER_ENTRY,
   SCREW_ENTRY, SHELF_BRACKET_ENTRY, SHELF_PIN_ENTRY, SLIDING_DAMPER_ENTRY, SLIDING_PROFILE_ENTRY,
   SLIDING_TRACK_ENTRY, VENT_GRILLE_ENTRY, WALL_BRACKET_ENTRY, requireHardware,
 } from './hardware-registry';
@@ -83,8 +84,9 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
 
   if (!unit) entries.add(SCREW_ENTRY).add(WALL_BRACKET_ENTRY);
   if (unit?.elevation) entries.add(CABINET_HANGER_ENTRY);
-  if (unit?.plinth && plinthOf(design) > 0) entries.add(LEG_ENTRY).add(PLINTH_CLIP_ENTRY);
-  if (unit?.plinth && !unit.worktop) entries.add(WALL_BRACKET_ENTRY);
+  // What the piece's methods fit (the legs and their clips), for every family whose part the piece builds.
+  for (const key of methodHardware(design)) entries.add(requireHardware(key));
+  if (unit && hasPlinth(design) && !unit.worktop) entries.add(WALL_BRACKET_ENTRY);
   if (ventilationGrille(design)) entries.add(VENT_GRILLE_ENTRY);
   if ([...entries].some(entry => entry.fixings.some(fixing => fixing.fastenerKind === SCREW_ENTRY.key))) entries.add(SCREW_ENTRY);
   return [...entries];

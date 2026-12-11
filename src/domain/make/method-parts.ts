@@ -1,8 +1,7 @@
 import type { BoardMaker, MountedBoard } from '../drawings/cabinet-boards';
 import type { Board } from '../drawings/cabinet-boards';
-import { isKitchen } from '../furniture/furniture-module';
+import { builtMethods } from '../construction/piece-methods';
 import { LEG_ENTRY } from '../hardware/legs-brackets-hardware';
-import { kitchenUnit } from '../kitchen/kitchen-units';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { plinthOf } from '../wardrobe/plinth-values';
 import { slides } from '../wardrobe/sliding-doors';
@@ -79,10 +78,9 @@ const LEGS: MethodParts = {
 /** Every method's parts builder by its `parts` key: one entry per key, so a new method adds an entry, never a branch. */
 export const METHOD_PARTS: Readonly<Record<string, MethodParts>> = Object.freeze({ 'plinth-frame': PLINTH_FRAME, legs: LEGS });
 
-/** The builders of the piece's methods, in family order. Until the base family is registered: today's kind rule. */
+/** The builders of the piece's methods in the families whose part it builds (`builtMethods`), in family order. */
 function pieceParts(design: EditorDesign): readonly MethodParts[] {
-  if (isKitchen(design)) return kitchenUnit(design.unit).plinth && plinthOf(design) > 0 ? [LEGS] : [];
-  return plinthOf(design) > 0 ? [PLINTH_FRAME] : [];
+  return builtMethods(design).flatMap(method => method.parts && Object.hasOwn(METHOD_PARTS, method.parts) ? [METHOD_PARTS[method.parts]!] : []);
 }
 
 /** The piece's sides start: the most any built method asks (the floor when none asks). */

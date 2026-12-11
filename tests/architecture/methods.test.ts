@@ -20,7 +20,7 @@ import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
-import { METHOD_MODELS, renderPieceMethods, type MethodModel } from '../../src/presentation/viewport/method-models';
+import { renderPieceMethods, type MethodModel } from '../../src/presentation/viewport/method-models';
 import { cabinetLegMesh } from '../../src/presentation/viewport/hardware-models';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
@@ -138,20 +138,15 @@ test('a test-only family · certification fails closed on a method that empties 
     'the wardrobe is reported once; the sink top, empty either way, is left out');
 });
 
-test('the public app · no family: nothing stamped, saved, drawn or gated', () => {
-  assert.deepEqual(METHODS.families, []);
-  assert.deepEqual(Object.keys(METHOD_MODELS), []);
-  assert.equal(gateByMethods(PARAMETERS), PARAMETERS);
+test('the public app · the base family: each kind reads its default, nothing is stamped or saved', () => {
+  assert.deepEqual(METHODS.families.map(family => family.key), ['base']);
   const port = catalogPort(platformCatalog());
-  for (const fresh of [createInitialDesign(), createKitchenDesign('base')]) {
+  for (const [fresh, base] of [[createInitialDesign(), 'plinth'], [createKitchenDesign('base'), 'legs']] as const) {
     const { design } = stampNewPiece(fresh, port.stamp);
     assert.equal(design.construction?.methods, undefined, 'nothing stamped');
-    assert.deepEqual(pieceMethods(design), {});
-    assert.deepEqual(Object.keys(pieceConstruction(withMethod(design, 'test-base', 'raised'))), Object.keys(pieceConstruction(design)),
+    assert.deepEqual(pieceMethods(design), { base });
+    assert.deepEqual(pieceConstruction(withMethod(design, 'test-base', 'raised')), pieceConstruction(design),
       'a saved method the platform does not know changes no parameter');
-    const group = new THREE.Group();
-    renderPieceMethods(withMethod(design, 'test-base', 'raised'), group);
-    assert.equal(group.children.length, 0, 'nothing drawn');
   }
   const scene = startingScene(), known = platformKnownItems();
   [createInitialDesign(), createKitchenDesign('base')].forEach((state, i) =>

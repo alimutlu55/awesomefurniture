@@ -27,7 +27,7 @@ test('piece methods · the saved one, else the family default, for families that
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised'), registry), { 'test-base': 'raised' });
   assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'gone'), registry), { 'test-base': 'flat' }, 'an unknown key reads as the default');
   assert.deepEqual(pieceMethods(createKitchenDesign('base'), registry), {}, 'the family does not apply to a kitchen unit');
-  assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised')), {}, 'the platform registers no family');
+  assert.deepEqual(pieceMethods(withMethod(wardrobe, 'test-base', 'raised')), { base: 'plinth' }, 'the platform knows no test-base family');
   assert.deepEqual(methodHardware(withMethod(wardrobe, 'test-base', 'raised'), registry), ['leg']);
   assert.deepEqual(methodHardware(wardrobe, registry), []);
   assert.deepEqual(methodLimits(withMethod(wardrobe, 'test-base', 'raised'), registry), { plinthHeight: { kind: 'range', min: 8, max: 12, step: 1 } });

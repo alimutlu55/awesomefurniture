@@ -5,7 +5,8 @@ import { hasFronts, hasLegacyWholePieceStock, isKitchenCarcass } from '../make/b
 import { resolveMaterials } from '../materials/configured-materials';
 import { findDecor } from '../materials/decor-catalog';
 import { FRONT_THICKNESS_CM, frontThicknessFallback, savedFrontThickness } from '../wardrobe/front-values';
-import { hasPlinth, hasPlinthSetback, plinthOf, plinthSetbackOf, savedPlinthHeight, savedPlinthSetback } from '../wardrobe/plinth-values';
+import { hasPlinth, plinthOf, savedPlinthHeight } from '../wardrobe/plinth-values';
+import { hasPlinthSetback, plinthSetbackOf, savedPlinthSetback } from '../wardrobe/plinth-setback';
 import { resizeHeightMinimum } from '../wardrobe/cabinet-size-limits';
 import { MAX_OUTER_HEIGHT } from '../wardrobe/shape/wardrobe-shape';
 import { cornerStripWidth } from './corner-widths';
@@ -42,6 +43,8 @@ export const PLINTH_HEIGHT = defineParameter({
   help: 'How tall the plinth under a floor-standing piece is, from the floor to the underside of the carcass.',
   /** 0 is no plinth (legs or a wall unit); kitchen plinths are 10–15 cm, adjustable legs reach 30 cm. */
   platform: { min: 0, max: 30, step: CM },
+  /** No plinth: buildable on every piece with one, whatever its base method's lowest height (B28). */
+  off: 0,
   saved: savedPlinthHeight,
   fallback: d => plinthOf({ ...d, plinthHeight: undefined }),
   assign: (design, plinthHeight) => {
@@ -74,7 +77,8 @@ export const PLINTH_SETBACK = defineParameter({
   fallback: d => plinthSetbackOf({ ...d, plinthSetback: undefined }),
   assign: (design, plinthSetback) => hasPlinthSetback(design) ? { ...design, plinthSetback } : null,
   range: (d, platform) => ({ min: platform.min, max: Math.min(platform.max, round(d.d / 2)) }),
-  appliesTo: hasPlinthSetback,
+  // The legs method's own parameter (base-methods.ts): `gateByMethods` makes it apply only on legs.
+  appliesTo: hasPlinth,
 });
 
 export const CORNER_STRIP = defineParameter({

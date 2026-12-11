@@ -1,5 +1,6 @@
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { plinthOf, plinthSetbackOf } from '../wardrobe/carcass';
+import { plinthOf } from '../wardrobe/carcass';
+import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { isKitchenCarcass } from '../make/board-values';
 import { savedField } from '../make/construction-fields';
 

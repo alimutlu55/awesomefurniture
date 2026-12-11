@@ -7,6 +7,7 @@ const wardrobe = domainPath + 'wardrobe/';
 const constructionFiles = new Set([
   wardrobe + 'carcass.ts', wardrobe + 'catalog.js', wardrobe + 'front-styles.ts', wardrobe + 'plinth-values.ts',
   wardrobe + 'back-values.ts', wardrobe + 'front-values.ts',
+  wardrobe + 'plinth-setback.ts', domainPath + 'construction/base-methods.ts',
 ]);
 const constructionDirectories = ['kitchen', 'make', 'furniture', 'planner', 'hardware'];
 

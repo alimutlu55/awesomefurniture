@@ -8,7 +8,8 @@ import { createEditorState } from '../../src/application/projects/editor-state';
 import { createKitchenDesign, createKitchenFiller } from '../../src/domain/kitchen/kitchen-design';
 import { KITCHEN_UNIT_KEYS } from '../../src/domain/kitchen/kitchen-units';
 import { PIECE_PRESETS } from '../../src/domain/furniture/piece-presets';
-import { DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, interiorFloorOf, plinthOf, plinthSetbackOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
+import { DEFAULT_PLINTH_CM, DEFAULT_PLINTH_SETBACK_CM, interiorFloorOf, plinthOf, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
+import { plinthSetbackOf } from '../../src/domain/wardrobe/plinth-setback';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { cabinetDoorAreas, cabinetDoorLeaves } from '../../src/domain/wardrobe/door-layout';
 import { sectionWidths, shapeProblems } from '../../src/domain/wardrobe/shape/wardrobe-shape';
@@ -52,11 +53,12 @@ test('plinth · the defaults come from the leg, and every floor-standing piece h
   assert.equal(DEFAULT_PLINTH_CM, 8);
   assert.equal(DEFAULT_PLINTH_SETBACK_CM, 6);
   assert.equal(pieceConstruction(createEditorState(platformPort)).plinthHeight, 8);
-  assert.equal(pieceConstruction(createEditorState(platformPort)).plinthSetback, undefined, 'a wardrobe plinth is not a kitchen run');
+  assert.equal(pieceConstruction(createEditorState(platformPort)).plinthSetback, undefined, 'a wardrobe on a plinth frame has no plinth board');
   for (const preset of PIECE_PRESETS) {
     const design = { ...createEditorState(platformPort), ...preset.size, piecePreset: preset.id } as EditorDesign;
     assert.equal(pieceConstruction(design).plinthHeight, 8, preset.id);
-    assert.deepEqual(parameterRange(design, 'plinthHeight'), { min: 0, max: 30 }, preset.id);
+    // B28: a storage piece stands on a plinth frame, which cannot be built below 5 cm (0, no plinth, is its `off`).
+    assert.deepEqual(parameterRange(design, 'plinthHeight'), { min: 5, max: 30, limitedBy: { min: 'Plinth frame' } }, preset.id);
   }
   for (const unit of KITCHEN_UNIT_KEYS) {
     const design = createKitchenDesign(unit), built = pieceConstruction(design), floor = plinthOf(design) > 0;
@@ -67,12 +69,14 @@ test('plinth · the defaults come from the leg, and every floor-standing piece h
 });
 
 test('plinth · a wardrobe ranges over the heights it can be made in', () => {
-  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 220 }, 'plinthHeight'), { min: 0, max: 30 });
-  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 295 }, 'plinthHeight'), { min: 0, max: 13 });
-  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 300 }, 'plinthHeight'), { min: 0, max: 8 });
+  // B28: the plinth frame's lowest height is 5 cm (0, no plinth, stays buildable as the parameter's `off`).
+  const frame = { min: 'Plinth frame' };
+  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 220 }, 'plinthHeight'), { min: 5, max: 30, limitedBy: frame });
+  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 295 }, 'plinthHeight'), { min: 5, max: 13, limitedBy: frame });
+  assert.deepEqual(parameterRange({ ...createEditorState(platformPort), h: 300 }, 'plinthHeight'), { min: 5, max: 8, limitedBy: frame });
   assert.equal(parameter('plinthHeight').assign!({ ...createEditorState(platformPort), h: 295 }, 20), null, 'past 300 cm');
   assert.equal(parameter('plinthHeight').assign!(createKitchenDesign('upper'), 10), null, 'a wall unit has no plinth');
-  assert.equal(parameter('plinthSetback').assign!(createEditorState(platformPort), 8), null, 'a wardrobe has no run plinth');
+  assert.equal(parameter('plinthSetback').assign!(createEditorState(platformPort), 8), null, 'a wardrobe on a plinth frame has no plinth board');
   assert.equal(parameterRange(createKitchenDesign('base'), 'plinthSetback').max, 15);
   assert.equal(parameterRange({ ...createKitchenDesign('base'), d: 20 }, 'plinthSetback').max, 10, 'never past half a shallow unit');
 });

@@ -1,4 +1,5 @@
-import { plinthOf, plinthSetbackOf, type PanelStockDesign } from '../wardrobe/carcass';
+import { plinthOf, type PanelStockDesign } from '../wardrobe/carcass';
+import { plinthSetbackOf, sharesRunPlinth } from '../wardrobe/plinth-setback';
 import { worktopThickness, type ConfiguredMaterialsState } from '../materials/configured-materials';
 import { getDecor } from '../materials/decor-catalog';
 import { kitchenUnit, installationKind } from './kitchen-units';
@@ -108,7 +109,7 @@ export function kitchenSpans(units: readonly UnitPose[]): KitchenSpan[] {
     const thickness = getDecor(first.state.materials!.backsplashDecorId!).thicknessMm / 10;
     spans.push(span('backsplash', run, top(first) + worktopThickness(first.state), 60, back, thickness));
   }
-  const floor = units.filter(c => isKitchenUnit(c) && kitchenUnit(c.state.unit).plinth && plinthOf(c.state) > 0 && onFloor(c));
+  const floor = units.filter(c => isKitchenUnit(c) && sharesRunPlinth(c.state) && plinthOf(c.state) > 0 && onFloor(c));
   // One plinth joins units of the same carcass finish, plinth height and setback.
   const samePlinth = (a: UnitPose, b: UnitPose) => a.state.materials?.carcassDecorId === b.state.materials?.carcassDecorId
     && plinthOf(a.state) === plinthOf(b.state) && plinthSetbackOf(a.state) === plinthSetbackOf(b.state);
