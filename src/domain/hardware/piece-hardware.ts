@@ -66,7 +66,7 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
 
   const materials = resolveMaterials(design);
   const handled = made.some(front => !front.label && front.opens !== 'fixed' && front.opens !== 'slide'
-    && !(front.opens === 'side' && styleGrips(madeStyle({ ...design, materials }, front.decorId))));
+    && !(front.opens === 'side' && styleGrips(madeStyle({ ...design, materials }, front.decorId, front.style))));
   const openDrawer = !unit && design.doors === 'none' && items.some(item => fitting(item.k)?.innerFront);
   if (!resolveHandle(materials).none && (handled || openDrawer)) entries.add(HANDLE_ENTRY);
   const slides = made.flatMap(front => front.sliding ? [front.sliding] : []);

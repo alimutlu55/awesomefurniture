@@ -74,3 +74,18 @@ test('a handle-rail door has no handle on the hardware list, in Make or in its d
   const slab = { ...design, fronts: undefined };
   assert.ok(hardwareList(placePieces({ pieces: [{ ...input.pieces[0]!, design: slab }] })).flatMap(t => t.rows).some(r => r[0] === 'Handle'));
 });
+
+test('a leaf\'s own handle-rail style reaches the hardware list and the piece\'s hardware, as it reaches 3D and Make', async () => {
+  const { hardwareList } = await import('../../src/domain/drawings/hardware-list');
+  const { placePieces } = await import('../../src/domain/drawings/room-pieces');
+  const { makePiece } = await import('../../src/domain/make/make-parts');
+  const { pieceHardware } = await import('../../src/domain/hardware/piece-hardware');
+  const design = { ...createEditorState(platform), w: 100, doors: 'hinged' as const, fronts: { leaves: { '0.0.0': { style: 'rail' as const }, '0.0.1': { style: 'rail' as const } } } };
+  design.materials = { ...defaultMaterials(), frontDecorId: 'egger-u702-st9', linkedDecors: false };
+  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design }] }, rows = hardwareList(placePieces(input)).flatMap(t => t.rows);
+  assert.equal(Number(rows.find(r => r[0] === 'Handle rail profile')?.[2]), 2, 'both leaves are handle rails');
+  assert.ok(!makePiece(input, 1)!.fittings.some(f => f.kind === 'handle'), 'none drilled');
+  const { HANDLE_ENTRY } = await import('../../src/domain/hardware/hardware-registry');
+  assert.ok(!pieceHardware(design).includes(HANDLE_ENTRY), 'no handle among the piece\'s hardware');
+  assert.ok(pieceHardware({ ...design, fronts: undefined }).includes(HANDLE_ENTRY), 'as slabs, it takes handles');
+});
