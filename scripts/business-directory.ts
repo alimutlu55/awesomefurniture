@@ -17,6 +17,8 @@ import {
   businessEditorPage,
   businessManifest,
   unavailablePage,
+  withPageEntry,
+  type PageEntry,
 } from '../src/infrastructure/business/business-page';
 import { parseBusinessProfile } from '../src/infrastructure/serialization/business-profile-codec';
 
@@ -239,6 +241,19 @@ export async function marketingSiteEntry(sourceDirs: readonly string[]): Promise
   return holder && loadValidatedBusiness(holder.dir, holder.indexPath, holder.record);
 }
 
+/** The page entry of the record that holds the marketing site in `sourceDirs`: what every page the build and the dev
+ * server make carries in `#fd-business` (B86). Throws when no record holds it. */
+export async function marketingSitePageEntry(sourceDirs: readonly string[]): Promise<PageEntry> {
+  const validated = await marketingSiteEntry(sourceDirs);
+  if (!validated) throw new Error('Business directory: no entry holds the marketing site, so the pages have no studio entry');
+  return {
+    id: validated.record.id,
+    agreement: validated.record.agreement,
+    assets: BUSINESS_ASSETS_PREFIX,
+    profile: validated.rawProfile,
+  };
+}
+
 /**
  * Validates every business profile, agreement and asset file in `sourceDirs`, then emits
  * `<outputDir>/_businesses/{index.json,<id>/profile.json,<id>/assets/**}`.
@@ -364,6 +379,11 @@ export interface BusinessDirectoryOptions {
 export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions): Plugin {
   let root = resolve('.');
   let output = resolve('dist');
+  let command: 'build' | 'serve' = 'build';
+  // The directories a page's entry is read from: the build's (fixtures only off main), and every one in dev.
+  const sourceDirs = () => command === 'serve' || includeFixtureBusinesses()
+    ? [resolve(root, 'businesses'), resolve(root, 'tests/fixtures/businesses')]
+    : [resolve(root, 'businesses')];
   return {
     name: 'furnidraw-business-directory',
     config(userConfig) {
@@ -379,6 +399,13 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
     configResolved(config) {
       root = config.root;
       output = resolve(config.root, config.build.outDir);
+      command = config.command;
+    },
+    // Every page the build or the dev server makes (index.html, editor.html, the examples; the marketing pages inherit
+    // it from the built index.html) carries the marketing-site entry, so the browser installs from the page only (B86).
+    // A business's page replaces it with its own (businessEditorPage).
+    async transformIndexHtml(html) {
+      return withPageEntry(html, await marketingSitePageEntry(sourceDirs()));
     },
     configureServer(server) {
       const marketingPagePaths = new Set(marketingPaths());
@@ -478,11 +505,7 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
       sequential: true,
       order: 'post',
       async handler() {
-        const sourceDirs = [resolve(root, 'businesses')];
-        if (includeFixtureBusinesses()) {
-          sourceDirs.push(resolve(root, 'tests/fixtures/businesses'));
-        }
-        await buildBusinessDirectory({ sourceDirs, outputDir: output });
+        await buildBusinessDirectory({ sourceDirs: sourceDirs(), outputDir: output });
       },
     },
   };

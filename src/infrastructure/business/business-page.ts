@@ -21,11 +21,35 @@ function replaceOnce(
   const globalPattern = new RegExp(pattern.source, flags);
   const matches = [...html.matchAll(globalPattern)];
   if (matches.length !== 1) {
-    throw new Error(`businessEditorPage: expected exactly 1 ${label} in editor HTML, found ${matches.length}`);
+    throw new Error(`business page: expected exactly 1 ${label} in editor HTML, found ${matches.length}`);
   }
   // Always use a replacer function so `$` sequences (e.g. `$$`, `$&`) in studio names or profile JSON are inserted literally.
   const replacer = typeof replacement === 'string' ? () => replacement : replacement;
   return html.replace(globalPattern, replacer);
+}
+
+/** What a page's entry carries: the record's id, agreement, assets prefix and profile text (`readBusinessCatalogSource`). */
+export type PageEntry = Pick<BusinessEntry, 'id' | 'agreement' | 'assets' | 'profile'>;
+
+const PAGE_ENTRY_PATTERN = /<script type="application\/json" id="fd-business">[\s\S]*?<\/script>/;
+
+/** The page's entry as the one `<script type="application/json" id="fd-business">`, with `<` escaped. Every page the
+ * build, the dev server and the Worker write carries exactly one (B86). */
+export function pageEntryScript(entry: PageEntry): string {
+  const payload = JSON.stringify({
+    id: entry.id,
+    agreement: entry.agreement,
+    assets: entry.assets,
+    profile: entry.profile,
+  }).replaceAll('<', '\\u003c');
+  return `<script type="application/json" id="fd-business">${payload}</script>`;
+}
+
+/** Inserts the page's entry before `</head>` in a page that has none: the build's and the dev server's pages carry the
+ * marketing-site entry (B86). Throws when the page already has an entry or not exactly one `</head>`. */
+export function withPageEntry(html: string, entry: PageEntry): string {
+  if (PAGE_ENTRY_PATTERN.test(html)) throw new Error('withPageEntry: the page already carries an #fd-business entry');
+  return replaceOnce(html, /<\/head>/, `${pageEntryScript(entry)}</head>`, '</head> closing tag');
 }
 
 /** A clean SVG data URI showing the studio's first letter on its accent colour when it has no logo file. */
@@ -47,7 +71,7 @@ function imageMimeType(url: string): string {
 
 /**
  * Rewrites the built editor HTML for a business studio: sets title, description, noindex, studio icon,
- * accent CSS variable on `<html>`, removes `/llms.txt` help link, and embeds `#fd-business`.
+ * accent CSS variable on `<html>`, removes `/llms.txt` help link, and replaces the page's one `#fd-business` with its own.
  * Every replacement must match its target exactly once or this throws.
  */
 export function businessEditorPage(html: string, studio: PageStudio, entry: BusinessEntry): string {
@@ -92,18 +116,8 @@ export function businessEditorPage(html: string, studio: PageStudio, entry: Busi
     'icon links block',
   );
 
-  const payload = JSON.stringify({
-    id: entry.id,
-    agreement: entry.agreement,
-    assets: entry.assets,
-    profile: entry.profile,
-  }).replaceAll('<', '\\u003c');
-  out = replaceOnce(
-    out,
-    /<\/head>/,
-    `<script type="application/json" id="fd-business">${payload}</script></head>`,
-    '</head> closing tag',
-  );
+  // The page carries the marketing-site entry (B86); the business's replaces it, so there is still exactly one.
+  out = replaceOnce(out, PAGE_ENTRY_PATTERN, pageEntryScript(entry), '#fd-business entry');
 
   return out;
 }

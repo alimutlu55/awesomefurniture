@@ -8,8 +8,17 @@ import { buildBusinessDirectory } from '../../scripts/business-directory';
 import {
   businessEditorPage,
   businessManifest,
+  pageEntryScript,
+  withPageEntry,
 } from '../../src/infrastructure/business/business-page';
 import { withSecurityHeaders } from '../../src/infrastructure/http/security-headers';
+import { marketingSitePageEntry } from '../../scripts/business-directory';
+
+/** The marketing-site entry every built page carries (B86), and the source editor.html as the build writes it. */
+const siteEntry = await marketingSitePageEntry([resolve('businesses')]);
+const builtEditorHtml = () => withPageEntry(readFileSync(resolve('editor.html'), 'utf8'), siteEntry);
+const pageEntries = (html: string) => [...html.matchAll(/<script type="application\/json" id="fd-business">([\s\S]*?)<\/script>/g)]
+  .map(match => JSON.parse(match[1]!) as { id: string; profile: string });
 
 const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -21,7 +30,7 @@ const MIME: Readonly<Record<string, string>> = {
 };
 
 function createFakeEnv(businessesDir: string): WorkerEnvironment {
-  const editorHtml = readFileSync(resolve('editor.html'), 'utf8');
+  const editorHtml = builtEditorHtml();
   const manifestJson = readFileSync(resolve('public/manifest.json'), 'utf8');
   const marketingHome = '<!doctype html><html><head><title>FurniDraw</title></head><body>Marketing Home</body></html>';
   const marketingGuide = '<!doctype html><html><head><title>Guide</title></head><body>Guide</body></html>';
@@ -67,10 +76,9 @@ function createFakeEnv(businessesDir: string): WorkerEnvironment {
 }
 
 test('businessEditorPage rewrites editor.html literally (including $ sequences) and throws if any target is missing', () => {
-  const editorHtml = readFileSync(
-    existsSync(resolve('dist/editor/index.html')) ? resolve('dist/editor/index.html') : resolve('editor.html'),
-    'utf8',
-  );
+  const editorHtml = existsSync(resolve('dist/editor/index.html'))
+    ? readFileSync(resolve('dist/editor/index.html'), 'utf8')
+    : builtEditorHtml();
   const rawProfile = readFileSync(resolve('tests/fixtures/businesses/joinery.json'), 'utf8');
   const studio = {
     name: 'Atelier du Bois',
@@ -94,6 +102,11 @@ test('businessEditorPage rewrites editor.html literally (including $ sequences) 
   assert.match(out, /<link rel="icon" href="\/business-assets\/studio\/atelier-du-bois\.png">/);
   assert.match(out, /<script type="application\/json" id="fd-business">/);
   assert.doesNotMatch(out, /favicon\.ico/);
+  // The business's entry replaces the page's marketing-site entry: still exactly one, its own (B86).
+  assert.deepEqual(pageEntries(out).map(e => [e.id, e.profile]), [['joinery', rawProfile]]);
+  assert.throws(() => businessEditorPage(readFileSync(resolve('editor.html'), 'utf8'), studio, {
+    id: 'joinery', agreement: ['studio'], assets: '/business-assets/', studio, profile: rawProfile,
+  }), /#fd-business entry/, 'a page without an entry is refused');
 
   // Dollar sequences ($$, $&, $') in studio names and profile JSON must be inserted literally.
   const dollarName = "Cabinets $$ & $' $&";
@@ -125,6 +138,19 @@ test('businessEditorPage rewrites editor.html literally (including $ sequences) 
   assert.equal(manifest.icons[0].src, '/business-assets/studio/atelier-du-bois.png');
 });
 
+test('pageEntryScript writes the one #fd-business; withPageEntry inserts it before </head> once (B86)', () => {
+  const entry = { id: 'furnidraw', agreement: ['studio'] as const, assets: '/business-assets/', profile: '{"studio":{"name":"</script><b>"}}' };
+  const script = pageEntryScript(entry);
+  assert.equal(script.startsWith('<script type="application/json" id="fd-business">'), true);
+  assert.equal(script.includes('</script><b>'), false, '< is escaped in the payload');
+  const source = readFileSync(resolve('editor.html'), 'utf8');
+  const page = withPageEntry(source, entry);
+  assert.equal(page, source.replace('</head>', `${script}</head>`));
+  assert.deepEqual(pageEntries(page).map(e => e.profile), [entry.profile]);
+  assert.throws(() => withPageEntry(page, entry), /already carries/);
+  assert.deepEqual(pageEntries(builtEditorHtml()).map(e => e.id), ['furnidraw']);
+});
+
 test('Worker routes business, suspended, unknown and platform hosts according to decision 4', async () => {
   const out = mkdtempSync(join(tmpdir(), 'furnidraw-worker-test-'));
   try {
@@ -142,7 +168,7 @@ test('Worker routes business, suspended, unknown and platform hosts according to
       assert.match(html, /<title>Atelier du Bois<\/title>/);
       assert.match(html, /style="--acc:#315d49"/);
       assert.match(html, /\/business-assets\/studio\/atelier-du-bois\.png/);
-      assert.match(html, /<script type="application\/json" id="fd-business">/);
+      assert.deepEqual(pageEntries(html).map(e => e.id), ['joinery'], `${path}: exactly one #fd-business, joinery's`);
       assert.ok(res.headers.get('Content-Security-Policy'));
       const reportOnly = res.headers.get('Content-Security-Policy-Report-Only') ?? '';
       assert.ok(reportOnly.includes("default-src 'self'"), 'business page keeps CSP directives');

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { buildBusinessDirectory, resolveDevBusinessHost } from '../../scripts/business-directory';
+import { buildBusinessDirectory, marketingSitePageEntry, resolveDevBusinessHost } from '../../scripts/business-directory';
+import { pageEntryScript, withPageEntry } from '../../src/infrastructure/business/business-page';
 import { auditBuiltBusinessDist } from '../../scripts/check-business-build.mjs';
 import { startDevServer } from '../../scripts/vite-dev-server.mjs';
 import { auditPublicAssets } from '../../scripts/security-build';
@@ -349,12 +350,24 @@ test('Vite dev middleware chain enforces business routing before API and static 
       assert.ok(fsRes.status === 403 || fsRes.status === 404, `/@fs${absPath} must be denied (got ${fsRes.status})`);
     }
 
-    // Business host root still serves the studio page without /llms.txt.
+    // Business host root still serves the studio page without /llms.txt, with exactly one #fd-business, its own (B86).
+    const entryIds = (html: string) => [...html.matchAll(/<script type="application\/json" id="fd-business">([\s\S]*?)<\/script>/g)]
+      .map(match => (JSON.parse(match[1]!) as { id: string }).id);
     const pageRes = await request(`http://joinery.localhost:${port}/`);
     assert.equal(pageRes.status, 200);
     const pageHtml = pageRes.text;
     assert.match(pageHtml, /<title>Atelier du Bois<\/title>/);
     assert.ok(!pageHtml.includes('/llms.txt'), 'business page must not reference /llms.txt');
+    assert.deepEqual(entryIds(pageHtml), ['joinery']);
+
+    // Every page the dev server makes on localhost carries the marketing-site entry verbatim, once (B86).
+    const siteScript = pageEntryScript(await marketingSitePageEntry([resolve('businesses')]));
+    for (const path of ['/', '/editor.html', '/editor/', '/guides/', '/examples/multiple-editors.html']) {
+      const res = await request(`http://localhost:${port}${path}`);
+      assert.equal(res.status, 200, path);
+      assert.equal(res.text.split(siteScript).length - 1, 1, `${path} carries furnidraw's entry once`);
+      assert.deepEqual(entryIds(res.text), ['furnidraw'], path);
+    }
   } finally {
     await close();
   }
@@ -365,7 +378,9 @@ test('auditBuiltBusinessDist accepts valid studio names containing HTML entities
     const src = join(dir, 'src'), dist = join(dir, 'dist');
     mkdirSync(src, { recursive: true });
     mkdirSync(join(dist, 'editor'), { recursive: true });
-    writeFileSync(join(dist, 'editor/index.html'), readFileSync(resolve('editor.html'), 'utf8'));
+    // The built page carries the marketing-site entry (B86).
+    writeFileSync(join(dist, 'editor/index.html'),
+      withPageEntry(readFileSync(resolve('editor.html'), 'utf8'), await marketingSitePageEntry([resolve('businesses')])));
     writeFileSync(join(dist, 'manifest.json'), readFileSync(resolve('public/manifest.json'), 'utf8'));
     writeFileSync(join(src, 'mills.json'), JSON.stringify({
       schemaVersion: 1,
@@ -381,7 +396,10 @@ test('auditBuiltBusinessDist accepts valid studio names containing HTML entities
         { id: 'literal-entity', status: 'active', name: 'Mills &lt; Joinery', agreement: ['studio'], profile: 'literal-entity.json', assets: 'assets/literal-entity/' },
       ],
     }));
-    await buildBusinessDirectory({ sourceDirs: [src], outputDir: dist });
+    await buildBusinessDirectory({ sourceDirs: [resolve('businesses'), src], outputDir: dist });
     assert.equal(auditBuiltBusinessDist(dist), 2);
+    // A built page without the marketing-site entry fails the audit.
+    writeFileSync(join(dist, 'editor/index.html'), readFileSync(resolve('editor.html'), 'utf8'));
+    assert.throws(() => auditBuiltBusinessDist(dist), /furnidraw's entry verbatim/);
   });
 });

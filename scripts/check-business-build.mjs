@@ -2,15 +2,20 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { businessEditorPage, businessManifest } from '../src/infrastructure/business/business-page.ts';
+import { businessEditorPage, businessManifest, pageEntryScript } from '../src/infrastructure/business/business-page.ts';
 import { BUSINESS_ASSETS_PREFIX } from '../src/infrastructure/business/file-business-directory.ts';
 
 const HTML_ENTITIES = { '&amp;': '&', '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>' };
 const decodeHtml = text => text.replace(/&(?:amp|quot|#39|lt|gt);/g, entity => HTML_ENTITIES[entity]);
+const PAGE_ENTRIES = /<script type="application\/json" id="fd-business">([\s\S]*?)<\/script>/g;
+const pageEntries = html => [...html.matchAll(PAGE_ENTRIES)].map(match => JSON.parse(match[1]));
 
 /**
  * Post-build audit: verifies businessEditorPage and businessManifest against the actual generated
  * `dist/editor/index.html` and `dist/manifest.json` (never falling back to source `editor.html`).
+ * The built page carries the marketing-site record's entry verbatim (B86); that record's page is the build's own, so it
+ * is not rewritten. Every other active record's rewrite carries exactly one `#fd-business`, its own. Returns how many
+ * business pages were rewritten.
  */
 export function auditBuiltBusinessDist(dist = resolve('dist')) {
   const builtEditorPath = resolve(dist, 'editor/index.html');
@@ -25,13 +30,25 @@ export function auditBuiltBusinessDist(dist = resolve('dist')) {
   const builtManifest = readFileSync(builtManifestPath, 'utf8');
   const index = JSON.parse(readFileSync(builtIndexPath, 'utf8'));
 
-  let activeCount = 0;
-  for (const record of index.businesses) {
-    if (record.status !== 'active') continue;
-    activeCount++;
+  const readProfile = record => {
     const profilePath = resolve(dist, '_businesses', record.profile);
     assert.ok(existsSync(profilePath), `missing emitted profile ${record.profile}`);
-    const profile = readFileSync(profilePath, 'utf8');
+    return readFileSync(profilePath, 'utf8');
+  };
+
+  // The built editor page carries the marketing-site record's entry, verbatim and once (B86).
+  const sites = index.businesses.filter(record => record.agreement.includes('marketing-site'));
+  assert.equal(sites.length, 1, `exactly one record holds the marketing site, found ${sites.length}`);
+  const [site] = sites;
+  const siteScript = pageEntryScript({ id: site.id, agreement: site.agreement, assets: BUSINESS_ASSETS_PREFIX, profile: readProfile(site) });
+  assert.equal(builtHtml.split(siteScript).length - 1, 1, `the built editor page must carry ${site.id}'s entry verbatim, once`);
+  assert.equal(pageEntries(builtHtml).length, 1, 'the built editor page must carry exactly one #fd-business');
+
+  let activeCount = 0;
+  for (const record of index.businesses) {
+    if (record.status !== 'active' || record === site) continue;
+    activeCount++;
+    const profile = readProfile(record);
     const entry = {
       id: record.id,
       agreement: record.agreement,
@@ -46,9 +63,10 @@ export function auditBuiltBusinessDist(dist = resolve('dist')) {
     assert.ok(page.includes('<meta name="robots" content="noindex,nofollow">'), `${record.id}: missing noindex in built page`);
     assert.ok(!page.includes('rel="help"'), `${record.id}: rel="help" must be stripped from built page`);
     assert.ok(!page.includes('/llms.txt'), `${record.id}: /llms.txt must not appear in built business page`);
-    const scriptMatch = page.match(/<script type="application\/json" id="fd-business">([\s\S]*?)<\/script>/);
-    assert.ok(scriptMatch, `${record.id}: missing #fd-business script in built page`);
-    assert.equal(JSON.parse(scriptMatch[1]).profile, profile, `${record.id}: embedded profile must match verbatim`);
+    const entries = pageEntries(page);
+    assert.equal(entries.length, 1, `${record.id}: the built page must carry exactly one #fd-business`);
+    assert.equal(entries[0].id, record.id, `${record.id}: the page's entry must be its own`);
+    assert.equal(entries[0].profile, profile, `${record.id}: embedded profile must match verbatim`);
 
     const manifest = JSON.parse(businessManifest(builtManifest, record.studio));
     assert.equal(manifest.name, record.studio.name, `${record.id}: manifest name mismatch`);
@@ -68,14 +86,14 @@ export function auditBuiltBusinessDist(dist = resolve('dist')) {
   assert.ok(syntheticTitle);
   assert.equal(decodeHtml(syntheticTitle[1]), syntheticStudio.name, 'built HTML rewrite must preserve & and $ sequences literally');
   assert.ok(!syntheticPage.includes('/llms.txt'), 'built business page must not point to /llms.txt');
-  const syntheticScript = syntheticPage.match(/<script type="application\/json" id="fd-business">([\s\S]*?)<\/script>/);
-  assert.ok(syntheticScript);
-  assert.equal(JSON.parse(syntheticScript[1]).profile, syntheticProfile);
+  const syntheticEntries = pageEntries(syntheticPage);
+  assert.equal(syntheticEntries.length, 1, 'the synthetic page must carry exactly one #fd-business');
+  assert.equal(syntheticEntries[0].profile, syntheticProfile);
 
   return activeCount;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const activeCount = auditBuiltBusinessDist();
-  console.log(`Built business page audit passed (dist/editor/index.html + ${activeCount} active businesses).`);
+  console.log(`Built business page audit passed (dist/editor/index.html carries the marketing-site entry + ${activeCount} active businesses).`);
 }
