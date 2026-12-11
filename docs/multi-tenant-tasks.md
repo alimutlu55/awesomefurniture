@@ -401,8 +401,9 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
 - **B76** with B72: B76 is the editor's fields (`kitchen-construction-fields.ts`, `wardrobe-shelf-thickness.ts`); B72 is
   drawer boxes, drawings and stock selection (decided by the orchestrator, 2026-12-10).
 - **B47** with B26; **B33** with B28; **B32** with B66.
-- **B86** with B87: B86 is the directory, the Worker and the dev server; B87 is the catalog fallback and the id lookups
-  (decided by the orchestrator, 2026-12-11). Both touch `src/app/editor.ts` lightly; the second to merge merges the first in.
+- **B88**, **B86** and **B89** run alone, one after the other: each changes the page entry, the directory build or the
+  serving the next one reads. B87 runs after B38 (decided by the orchestrator, 2026-12-11; this replaces the B86 with
+  B87 pair).
 - **B84** with B81: B84 is the materials collection's own-item fields and stocks (`material-collections.ts`,
   `material-stocks.ts`, joinery's materials); B81 is the taxonomy, piece presets, the profile's starting room and
   `minimal.json` (decided by the orchestrator, 2026-12-11).
@@ -4121,6 +4122,8 @@ platform-or-business branch in the code. Its construction values, libraries and 
 `cloudflare-production.test.ts`, the feature tests, `npm run check`.
 
 ### B86 FurniDraw is a directory entry
+
+**Handoff** [B86-furnidraw-directory-entry.md](handoffs/B86-furnidraw-directory-entry.md)
 
 **Size** L · **Depends on** B66, B88 (split from B66 by the orchestrator, 2026-12-11; the page signals and the
 operator's grant moved to B88, which runs first because B86 puts `#fd-business` on furnidraw's pages; hosts and serving

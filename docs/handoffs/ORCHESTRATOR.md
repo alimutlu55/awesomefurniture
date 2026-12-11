@@ -599,5 +599,10 @@ the owner in one line.
 - **B86 split** (2026-12-11): B86 is furnidraw's directory entry (its profile, agreement and `pilot: false`, its
   `#fd-business` stamped into the pages the build makes, the editor and marketing client installing from the page only);
   B89 is hosts and one serving path from the entry's agreement. B38 depends on B89.
+- **B86 handoff written** (2026-12-11): a record may be named `furnidraw` (the host label stays reserved); furnidraw's
+  record with `pilot: false` and an agreement of every feature; optional `assets`; one `marketing-site` grant; one
+  `transformIndexHtml` hook stamps that entry into every built and dev page, a business's rewrite replaces it;
+  `editor.ts` and `main.ts` install from the page only; scripts and tests read the entry through `siteEntry()`. Start it
+  when B88 is merged.
 - **Next, in the Order of work:** B88 (in progress), then B86, B89, B38, B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
