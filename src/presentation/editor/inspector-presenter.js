@@ -32,7 +32,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             }, get divWord() {
                 return divWord;
             } } });
-    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar } = createItemActions({ dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
+    const { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf } = createItemActions({ dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks: { get inside() {
                 return inside;
             }, get divWord() {
                 return divWord;
@@ -265,7 +265,7 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             add('Space', lvl > 1 ? () => goUp('section') : null);
         }
         if (lvl > 1) {
-            add(model.activeCabinet().state.divider >= 0 ? capWord(divWord(model.activeCabinet().state.divider)) : 'Item');
+            add(model.activeCabinet().state.divider >= 0 ? capWord(divWord(model.activeCabinet().state.divider)) : chosenShelf() ? 'Shelf' : 'Item');
         }
     }
     function clearFocus() {

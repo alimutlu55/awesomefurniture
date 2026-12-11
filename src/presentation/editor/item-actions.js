@@ -2,9 +2,11 @@ import { offersItemType } from './item-type-choices';
 import * as THREE from "three";
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { capWord } from './editor-format.js';
+import { chosenBoard } from './board-focus';
 /** @param {Pick<import('./inspector-presenter.ports').CreateInspectorPresenterPorts, 'dom' | 'selectionState' | 'model' | 'commands' | 'interactions' | 'interactionState' | 'renderState' | 'geometry' | 'resources' | 'offer'> & { callbacks: Pick<ReturnType<typeof import('./inspector-presenter.js').createInspectorPresenter>, 'inside' | 'divWord'> }} ports */
 export function createItemActions({ dom, selectionState, model, commands, interactions, interactionState, renderState, geometry, resources, offer, callbacks }) {
     const { $, document } = dom;
+    const chosenShelf = () => chosenBoard(selectionState, model.scene.activeWardrobe, model.activeCabinet().state, renderState.buildStamp);
     function closeItemMenus() {
         if (selectionState.itemTypeMenu) {
             selectionState.itemTypeMenu.hidden = true;
@@ -18,11 +20,17 @@ export function createItemActions({ dom, selectionState, model, commands, intera
         if (model.activeCabinet().state.item < 0) {
             return;
         }
+        // A chosen shelf board (board-focus.ts) is taken out as a board: its two rooms join. It has no copy of its own.
+        const board = chosenShelf();
         if (a === 'dup') {
-            commands.duplicateItem();
+            if (!board) commands.duplicateItem();
         }
         else if (a === 'del') {
-            commands.deleteItem();
+            // Once it is out no board is chosen: the room its rooms became is. A board that has to stay stays chosen.
+            const held = selectionState.board;
+            if (board) selectionState.board = null;
+            if (board && !commands.removeShelfBoard(board)) selectionState.board = held;
+            if (!board) commands.deleteItem();
         }
         else if (a === 'swap') {
             interactions.armMovement('swap');
@@ -85,14 +93,15 @@ export function createItemActions({ dom, selectionState, model, commands, intera
                 return;
             }
             {
-                const dup = selectionState.itemBar.querySelector('[data-ib=dup]'), typ = selectionState.itemBar.querySelector('[data-ib=typ]'), w = dvt ? callbacks.divWord(model.activeCabinet().state.divider) : 'item';
+                const dup = selectionState.itemBar.querySelector('[data-ib=dup]'), typ = selectionState.itemBar.querySelector('[data-ib=typ]'), shelf = !dvt && !!chosenShelf(), w = dvt ? callbacks.divWord(model.activeCabinet().state.divider) : shelf ? 'shelf' : 'item';
                 dup.disabled = !selectionState.itemBarCache.canDup;
-                typ.hidden = !!dvt;
-                if (dvt) {
+                dup.hidden = shelf;
+                typ.hidden = !!dvt || shelf;
+                if (dvt || shelf) {
                     closeItemMenus();
                 }
                 dup.title = selectionState.itemBarCache.canDup || !dvt ? 'Duplicate' + (dvt ? ' this ' + w : ' (Ctrl/Cmd+D)') : 'No room for another ' + w + ' here';
-                selectionState.itemBar.querySelector('[data-ib=del]').title = 'Remove' + (dvt ? ' this ' + w : ' (Delete)');
+                selectionState.itemBar.querySelector('[data-ib=del]').title = 'Remove' + (dvt || shelf ? ' this ' + w : ' (Delete)');
                 selectionState.itemBar.setAttribute('aria-label', capWord(w) + ' actions');
             }
             selectionState.itemBar.hidden = false;
@@ -115,5 +124,5 @@ export function createItemActions({ dom, selectionState, model, commands, intera
             selectionState.itemBar.hidden = true;
         }
     }
-    return { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar };
+    return { closeItemMenus, itemAction, placeFloating, placeItemTypeMenu, updateItemBar, chosenShelf };
 }

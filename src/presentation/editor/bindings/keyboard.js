@@ -1,3 +1,4 @@
+import { boardHeld } from '../board-focus';
 import { optionalControl } from '../editor-dom.js';
 import { quarterTurnCabinet } from '../../../application/commands/cabinet-turn';
 import { cabinetPiece } from '../../../domain/pieces/pieces';
@@ -30,6 +31,11 @@ export function bindEscapeKey({ dom, interactions, inspector, planner, shell, in
             else if (chosenLeaf(selectionState, model.scene.activeWardrobe, model.activeCabinet().state)) {
                 // A chosen door leaf lets go first, back to the bay it closes.
                 selectionState.leaf = null;
+                inspector.update();
+            }
+            else if (boardHeld(selectionState, model.scene.activeWardrobe, model.activeCabinet().state)) {
+                // A chosen shelf board lets go first, back to the room it lies over.
+                selectionState.board = null;
                 inspector.update();
             }
             else if (model.activeCabinet().state.item >= 0 || model.activeCabinet().state.divider >= 0) {
@@ -98,7 +104,10 @@ export function bindEscapeKey({ dom, interactions, inspector, planner, shell, in
         }
         else if (e.key === 'Backspace' || (e.key === 'Delete' && model.activeCabinet().state.item >= 0)) {
             e.preventDefault();
-            if (selectionState.focusOn) {
+            if (selectionState.focusOn && boardHeld(selectionState, model.scene.activeWardrobe, model.activeCabinet().state)) {
+                inspector.itemAction('del');
+            }
+            else if (selectionState.focusOn) {
                 commands.removeTop();
             }
             else {

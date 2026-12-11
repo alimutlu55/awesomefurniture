@@ -18,7 +18,8 @@ export function sceneGeometryFingerprint(scene, selectionState, interactionState
                 s.shape, s.fin, s.materials, s.plinthHeight, s.plinthSetback, s.cornerStrip, s.construction,
                 s.leftPanelThickness, s.rightPanelThickness, s.endPanelThickness, s.endPanelSides,
                 s.fridgeSplit, s.frontThickness, s.worktopThickness, s.ventilationWidth, s.ventilationHeight, s.doors, s.doorHang, s.unit, s.product, s.fronts,
-                isAct ? [focus, shape, dims, move, selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.placingDoors, selectionState?.doorDraft] : null,
+                isAct ? [focus, shape, dims, move, selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board,
+                    selectionState?.placingDoors, selectionState?.doorDraft] : null,
                 s.dividers,
                 s.secs
             ];
@@ -36,7 +37,7 @@ export function wardrobeDesignFingerprint(w, activeId, selectionState, interacti
             selectionState?.shapeEditing ?? false,
             selectionState?.showDimensions ?? false,
             interactionState?.moveMode ? 'm' : '',
-            selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.placingDoors, selectionState?.doorDraft
+            selectionState?.deep, selectionState?.pillOn, s.sel, s.item, s.divider, s.space, selectionState?.leaf?.key, selectionState?.board, selectionState?.placingDoors, selectionState?.doorDraft
         ] : null,
         s.w, s.h, s.d, s.n, s.wt,
         s.shape, s.fin, s.materials, s.plinthHeight, s.plinthSetback, s.cornerStrip, s.construction,

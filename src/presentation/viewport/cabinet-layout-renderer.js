@@ -18,13 +18,15 @@ import { measureNumber, unitSuffix } from '../editor/editor-format.js';
 import { WardrobePlanner } from '../../domain/planner/wardrobe-planner.js';
 import { fittingPanels, sectionDividerBoards, sectionUprights } from '../../domain/geometry/shared-board-spans';
 import { createItemDimensions } from './item-dimensions.js';
+import { chosenBoard } from '../editor/board-focus';
 import { isKitchen } from '../../domain/furniture/furniture';
 import { kitchenUnit as kitchenUnitDef } from '../../domain/kitchen/kitchen-units';
 import { drawKitchenFixture } from './kitchen-fixture-renderer';
 import { decorateMeasurementBadge } from '../components/measurement-badge';
 export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWidthSegments = () => [], dom, createDividerClearances, renderState, geometry, resources, getRenderDesign, box, prism, flatShape, shapeInspector, picking, label, garment, handbag, trouserPullOut, bindRuler, dimensionStroke, inspector, selectionState, interactions, commands, interactionState }) {
     const minFittingDepth = () => fittingDepth(MIN_CABINET_DEPTH, 0, backFaceOf(getRenderDesign()), fittingSetbackOf(getRenderDesign())).depth; // in the shallowest cabinet
-    const drawItemDims = createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth });
+    const boardFocus = () => chosenBoard(selectionState, renderState.renderCabinet?.id, getRenderDesign(), renderState.buildStamp);
+    const drawItemDims = createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth, boardFocus });
     const { $, document } = dom;
     const { shapeHandle, splitHandle, shapeHandlePool, splitPool } = createShapeHandleButtons({ document, shapeInspector });
     /** Takes a handle off the model. A focused one is blurred first: its blur handler rebuilds the model, which may
@@ -230,9 +232,7 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
                 renderState.Gr.add(io);
                 im.userData.o = io;
                 renderState.itemGroups.push({ it, i, j, group, x: ix, y: iy0, hit: im });
-                if (isel) {
-                    itemDims(i, j);
-                }
+                if (isel) itemDims(i, j);
             });
             panels.forEach((p, j) => {
                 const now = getRenderDesign(), sd = besideInnerFrontDepth(d, frontInside(now), backFaceOf(now), innerFrontFit(now), innerFrontThickness(now, now.secs[i][j]));

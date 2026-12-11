@@ -26,6 +26,8 @@ const actions = {
     item: [['open-drawer', 'Open', 'Open or close this front'], ['item-hinge', 'Hinge side', 'Hang on the other side'], ['resize', 'Size'],
         ['drawer-material', 'Material', 'Finish for this front'], ['duplicate', 'Duplicate'], ['remove', 'Remove'], ['more', 'More']],
     divider: [['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
+    // The shelf board an opening brings with it (board-focus.ts): Size is the room under it, Remove joins its two rooms.
+    shelf: [['resize', 'Size'], ['remove', 'Remove']],
     // A chosen door leaf: every action is scoped strictly to this selected door leaf.
     leaf: [['leaf-open', 'Open', 'Open or close this door'], ['leaf-hinge', 'Hinge side', 'Hang on the other side'],
         ['leaf-style', 'Style', 'Door style'], ['leaf-handle', 'Handle', 'Handle for this door'],

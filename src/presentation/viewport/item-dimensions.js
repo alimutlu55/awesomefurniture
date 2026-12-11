@@ -12,8 +12,8 @@ import { createComponentDimensions } from './component-dimensions.js';
  * drag ends.
  * @param {{ geometry: any; renderState: any; interactionState: any; inspector: any; label: (p: THREE.Vector3, text: string, cls: string) => HTMLElement;
  *   bindRuler: (el: HTMLElement, a: THREE.Vector3, b: THREE.Vector3, axis: string) => void; dimensionStroke: (points: THREE.Vector3[], group?: THREE.Object3D, order?: number) => THREE.LineSegments;
- *   minFittingDepth: () => number }} ports */
-export function createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth }) {
+ *   minFittingDepth: () => number; boardFocus?: () => import('../editor/board-focus').BoardFocus | null }} ports */
+export function createItemDimensions({ geometry, renderState, interactionState, inspector, label, bindRuler, dimensionStroke, minFittingDepth, boardFocus }) {
     const V = THREE.Vector3, f = measureNumber, componentDims = createComponentDimensions({ geometry, label, bindRuler });
     /** The clear run beside the fitting in its section: to the next fitting or divider, or to the side panels. */
     function sideGaps(i, j, g) {
@@ -40,6 +40,18 @@ export function createItemDimensions({ geometry, renderState, interactionState, 
         renderState.selMarks = [];
         const zf = g.z1 - d / 2, Pt = (x, y, z = zf) => new V(-w / 2 + x, y, z), mid = (g.x0 + g.x1) / 2;
         const gesture = interactionState.itemEdgeGesture, edge = gesture?.moved && gesture.section === i && gesture.index === j ? gesture.edge : null;
+        // A chosen shelf board (board-focus.ts) shows as the board it is: its outline and width, not the room's sizes.
+        // While it is dragged the room's height and the gap it closes show, as for any edge.
+        const board = boardFocus?.();
+        if (board && board.bay === i && board.item === j && !edge) {
+            const glow = renderState.itemGroups[renderState.itemGroups.length - 1]?.hit.userData.o;
+            if (glow) glow.visible = glow.userData.s = false;
+            const at = (x, y) => new V(x, y, zf), A = at(board.x0, board.y0), B = at(board.x1, board.y0), C = at(board.x1, board.y1), D = at(board.x0, board.y1);
+            renderState.selMarks.push(dimensionStroke([A, B, B, C, C, D, D, A], renderState.Gr, 14));
+            const el = label(A.clone().add(B).multiplyScalar(.5), 'W ' + f(board.x1 - board.x0) + unitSuffix(), 'lbl dim space-ruler item-dimension item-width shelf-board-width');
+            bindRuler(el, A, B, 'under');
+            return;
+        }
         // Individual size rulers use the same fine lines as selected free spaces; the size being dragged is a dark tag.
         const ruler = (a, b, text, axis, dragged) => {
             // Nothing to measure, nothing shown: a size of 0 is never drawn.

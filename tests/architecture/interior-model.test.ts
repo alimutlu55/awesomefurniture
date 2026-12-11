@@ -14,6 +14,7 @@ import { isKitchen } from '../../src/domain/furniture/furniture';
 /** The interior model (domain/interior/interior.ts): a piece read as boards, products and the openings between them.
  * It must see exactly what is cut, leave no room unaccounted for, and give every opening fitting its opening. */
 
+const rules = (design: EditorDesign) => createWardrobeGeometry(() => ({ ...design, sel: 0, item: -1, divider: -1, space: null }));
 const key = (r: Rect) => [r.x0, r.x1, r.y0, r.y1].map(v => Math.round(v * 100) / 100).join(' ');
 const area = (r: Rect) => Math.max(0, r.x1 - r.x0) * Math.max(0, r.y1 - r.y0);
 const cross = (a: Rect, b: Rect) => area({ x0: Math.max(a.x0, b.x0), x1: Math.min(a.x1, b.x1), y0: Math.max(a.y0, b.y0), y1: Math.min(a.y1, b.y1) });
@@ -49,7 +50,7 @@ test('boards, products and openings fill each bay once: nothing overlaps and no 
     for (const o of bay.openings) for (const s of solids) assert.ok(cross(o, s) < .05, `${at}: an opening runs into a solid`);
     for (const [n, a] of bay.openings.entries()) for (const b of bay.openings.slice(n + 1)) assert.ok(cross(a, b) < .05, `${at}: two openings overlap`);
     // Under a flat top the solids and the openings add up to the whole bay.
-    const g = createWardrobeGeometry(() => design), floor = g.interiorFloor(), high = g.ceilingTop(bay.index, 0, bay.width), low = g.ceilingIn(bay.index, 0, bay.width);
+    const g = rules(design), floor = g.interiorFloor(), high = g.ceilingTop(bay.index, 0, bay.width), low = g.ceilingIn(bay.index, 0, bay.width);
     if (Math.abs(high - low) > .01) continue;
     flat++;
     const whole = { x0: 0, x1: bay.width, y0: floor, y1: floor + high }, filled = [...solids, ...bay.openings].reduce((sum, r) => sum + cross(r, whole), 0);
@@ -84,7 +85,7 @@ test('a shelf is a board whoever put it there: a loose board and a fitting\'s ow
   const [bay] = interiorOf(byFitting);
   const lid = bay!.boards.find(b => 'item' in b.owner && b.owner.item === 1)!;
   // Add item's way: the same board put in by hand over the drawer, and nothing said of the room under it.
-  const floor = createWardrobeGeometry(() => byFitting).interiorFloor();
+  const floor = rules(byFitting).interiorFloor();
   const byHand = wardrobe({ ...base, secs: [[{ k: 'drawer', h: 22, purpose: 'folded' }]], dividers: [{ i: 0, orientation: 'horizontal', x0: lid.x0, x1: lid.x1, y: horizontalDividerOrdinate(lid.y0 - floor) }] });
   const [hand] = interiorOf(byHand);
   const loose = hand!.boards.find(b => 'divider' in b.owner)!;
@@ -93,5 +94,5 @@ test('a shelf is a board whoever put it there: a loose board and a fitting\'s ow
   assert.equal(key(under(hand!, loose)), key(under(bay!, lid)), 'and the same opening under it');
   assert.deepEqual(under(bay!, lid).uses.map(u => u.kind), ['folded'], 'one says what it is for');
   assert.deepEqual(under(hand!, loose).uses, [], 'the other is free room until someone says');
-  assert.ok(FITTINGS.some(f => f.traits.includes('opening')));
+  assert.ok(FITTINGS.some(f => hasTrait(f.key, 'opening')));
 });

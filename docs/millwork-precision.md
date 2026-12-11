@@ -103,6 +103,45 @@ drawer under a shelf space, and of a shelf space under a drawer and under a shel
 keyboard input, reversals, cancellation and undo at phone and desktop widths, including an item between
 neighbors, a fitted drawer below its catalogue minimum, a wall unit, and a shelf board under a slope.
 
+## Shelf boards and rooms
+
+A piece's inside is boards, the products mounted between them (a drawer, a rail, a pull-out) and the open rooms the
+boards leave. The design saves it another way, for good reasons: as fittings with a height (a pitch: from what the
+fitting stands on to the top of the board over it, which is what a business's least and most heights measure) and as
+loose boards. `interiorOf(design)` (`src/domain/interior/interior.ts`) reads both as the one thing they are:
+
+- **Boards.** A loose board (Add item › Shelf) and a fitting's own top or bottom board are the same board, each with
+  its owner. The model's boards are exactly the shelf boards the cut list holds (`interior-model.test.ts` checks this
+  in every design the app builds).
+- **Products** are the fittings with a body. **Openings** are the open rectangles left; an opening carries the uses
+  the fittings with the `opening` trait give it (`void`, `shelf`, `shoe`, `folded`, `seasonal`), or none when it is
+  free room. A use is a label on a room: it adds no part.
+
+The editor works on a board as a board (`src/domain/interior/shelf-boards.ts`, `presentation/editor/board-focus.ts`):
+
+- **A tap on a shelf board chooses the board**, whoever put it there; a tap in the room chooses the room. For a board
+  an opening brings with it, the choice is kept in the editor's selection state (`selectionState.board`: the fitting
+  and the edge the board lies on) and nothing is saved. A product's own boards stay part of the product.
+- **The board is dragged where it lies**, or by its one handle: that is the fitting's edge, solved by the edge rule
+  above, so the room on its other side gives the same amount back and every height set for the piece holds.
+- **Remove takes the board out and joins the two rooms it parted** (`removeShelfBoard`). No other board changes: the
+  result is checked against the model, board by board. The joined room keeps a use where one fits the heights set
+  for the piece (a use before a room left free on purpose, then the larger room's); under a rail the rail's room
+  reaches down. Where no use fits, the room is left free, the reason is said ("Folded shelf: 38 cm at most, so the
+  room is left free."), and a board the freed fittings carried stays as a loose board. A board a product stands on
+  stays, and the answer names the product. No limit is passed or changed.
+- **A use given to a chosen room takes the room** (`roomHeight` in `item-commands.ts`): Add item › Folded shelf, Boxes
+  or Shoes in a room whose height the use allows fills it from board to board and adds no board. A taller room gets
+  a room of the usual height with the board that closes it, as before.
+
+Free room carries nothing in the engine (the `free` purpose weighs nothing, `purposes.ts`) and is not counted as
+storage: a room on a hand-placed shelf counts once it is given a use.
+
+Regression coverage: `tests/architecture/interior-model.test.ts`, `shelf-board-removal.test.ts` (hand cases, and every
+opening's board in every design the app builds: the board comes out alone, the bay stays valid, no fitting passes its
+most height) and `room-use.test.ts`; `scripts/check-shelf-board.cjs` taps, drags and removes boards with a real mouse
+and finger at phone and desktop widths.
+
 ## Focus tiers (as built)
 
 | Focus | Shown |
