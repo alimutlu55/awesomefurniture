@@ -82,3 +82,21 @@ test('joinery · its Slatted oak is offered and drawn from its numbers: one rhyt
   const gaps = (offsetCm: number) => styleLines(leaf, style, { offsetCm }).runs.map(r => Math.round((r[0]!.x + offsetCm) * 10));
   assert.ok([...gaps(1.9), ...gaps(52)].every(x => (x % 40 + 40) % 40 === 35), 'every gap on the row\'s 40 mm grid');
 });
+
+test('joinery · its Glazed frame holds the platform glass: each leaf a frame and a glass pane, two draws', () => {
+  const state = wardrobe();
+  state.fronts = { style: 'b:joinery:glazed-frame' };
+  assert.ok(doorStyleHtml(port).includes('>Glazed frame<'));
+  const M = (color: string) => new THREE.MeshStandardMaterial({ color });
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent?: THREE.Object3D) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mesh.position.set(x, y, z); parent?.add(mesh); return mesh;
+  };
+  const materials = createCabinetMaterials({ M }, state);
+  const pivots = renderCabinetDoors(state, createWardrobeGeometry(() => state).widths(), new THREE.Group(), box, () => new THREE.Group(), { M }, materials.front, materials.hardware);
+  assert.ok(pivots.length > 0);
+  for (const pivot of pivots) {
+    const meshes = pivot.children.filter(c => c instanceof THREE.Mesh) as THREE.Mesh[];
+    assert.equal(meshes.length, 2, 'its frame and its glass');
+    assert.ok(meshes[0]!.material === materials.front && meshes[1]!.material !== materials.front, 'the frame in the fronts\' board, the pane in the glass');
+  }
+});

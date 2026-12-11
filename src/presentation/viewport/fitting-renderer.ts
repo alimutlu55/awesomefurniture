@@ -38,6 +38,7 @@ import type { FaceWidth } from '../../domain/kitchen/corner-widths';
 import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
 import { styleGrips } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
+import { frameMetal } from './front-surface';
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
@@ -74,6 +75,12 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     const cloth = (color: string) => resources.fabric ? resources.fabric(color) : resources.M(color);
     /** Leather by colour, made once per build: a shoe shelf holds many shoes. */
     const leathers = new Map<string, THREE.Material>(), leather = (color: string) => leathers.get(color) ?? leathers.set(color, resources.M(color, { roughness: .6 })).get(color)!;
+    // A front style's aluminium frame and its infill (glass, mirror, cane), made once per build and owned by the group.
+    const owned = (m: THREE.Material) => { ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(m); return m; };
+    const infills = new Map<string, THREE.Material>();
+    let metal: THREE.Material | undefined;
+    const styleMaterials = { metal: () => metal ??= owned(frameMetal(mf)),
+        infill: (id: string) => infills.get(id) ?? infills.set(id, owned(createDecorMaterial(resources, getDecor(id)))).get(id)! };
     // Kitchen cabinets draw their own fronts (drawers, doors, appliances).
     const design = getRenderDesign(), kitchen = isKitchen(design)
         ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
@@ -82,7 +89,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
             fridgeFrontToTop: fullHeightFridgeHousing(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),
-            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), frontStyle: f => frontMadeStyle(design, f) }) : null;
+            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), frontStyle: f => frontMadeStyle(design, f), styleMaterials }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
@@ -150,7 +157,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             const behind = innerFrontBehindDoor(getRenderDesign(), it), rect = { x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1 };
             const made = behind || cut ? undefined : frontMadeStyle(rd, { ...rect, ...(it.decor ? { decorId: it.decor } : {}) });
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
-            if (!(made && styledPanel(outline, frontStock, front!.centre, made, override ? P : mf, slide)))
+            if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide)))
                 slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
             const handle = resolveHandle(resolveMaterials(design)), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, mh, false);
             if (pull) {

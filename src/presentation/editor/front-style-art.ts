@@ -43,6 +43,10 @@ const FRONT_ART: Record<FrontGeometryKey, (n: FrontNumbers) => string> = {
     const s = art(frontNumber(n, 'frameMm')), y0 = DOOR.y + s, y1 = DOOR.y + DOOR.h - s, count = Math.max(2, Math.floor((y1 - y0) / 2.6));
     return frame(s, s) + Array.from({ length: count - 1 }, (_, i) => `<path d="M${DOOR.x + s} ${y0 + (i + 1) * (y1 - y0) / count}l${DOOR.w - 2 * s} -1" stroke-width=".6"/>`).join('');
   },
+  'framed-infill': n => frame(art(frontNumber(n, 'frameMm')), art(frontNumber(n, 'frameMm')))
+    + `<path d="M${DOOR.x + 6} ${DOOR.y + 16}l6 -6M${DOOR.x + 8} ${DOOR.y + 26}l8 -8" stroke="#9fb8c8" stroke-width=".8"/>`,
+  'aluminium-frame': n => frame(art(frontNumber(n, 'profileWidthMm'), 3), art(frontNumber(n, 'profileWidthMm'), 3))
+    + `<path d="M${DOOR.x + 6} ${DOOR.y + 16}l6 -6M${DOOR.x + 8} ${DOOR.y + 26}l8 -8" stroke="#9fb8c8" stroke-width=".8"/>`,
   grip: n => {
     const drop = art(frontNumber(n, 'heightMm'), 6), y = frontChoice(n, 'side') === 'bottom' ? DOOR.y + DOOR.h - drop : DOOR.y + drop;
     return `<path d="M${DOOR.x} ${y}h${DOOR.w}" stroke-width="2.2"/>`;

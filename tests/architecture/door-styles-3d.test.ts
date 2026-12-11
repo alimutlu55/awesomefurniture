@@ -119,7 +119,11 @@ const SAMPLES: Record<string, Record<string, number | string>> = {
   grooved: { grooveShape: 'v', grooveWidthMm: 6, grooveDepthMm: 3, pitchMm: 100, direction: 'vertical', remainder: 'ends', rhythm: 'leaf' },
   slatted: { slatWidthMm: 30, gapMm: 10, slatDepthMm: 8, direction: 'vertical', backing: 'board', remainder: 'ends', rhythm: 'leaf' },
   louvre: { frameMm: 60, slatWidthMm: 40, gapMm: 10, angleDeg: 45, remainder: 'ends' },
+  'framed-infill': { frameMm: 60 },
+  'aluminium-frame': { profileWidthMm: 20 },
 };
+/** The infill a sample of a geometry that holds one is given: a platform glass. */
+const INFILLS: Record<string, string> = { 'framed-infill': 'agc-glass-planibel-grey-float', 'aluminium-frame': 'agc-glass-imagin-flutes-reeded' };
 const sampleStyle = async (geometry: string) => {
   const { frontGeometry } = await import('../../src/domain/wardrobe/front-geometries');
   const numbers = SAMPLES[geometry]!, fields = frontGeometry(geometry)!.numbers.map(f => f.key);
@@ -131,11 +135,13 @@ test('each new geometry draws a 60 × 90 cm leaf as one geometry per material, i
   const { styledFront, styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
   const outline = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 90 }, { x: 0, y: 90 }];
   for (const geometry of Object.keys(SAMPLES)) {
-    const style = await sampleStyle(geometry), drawn = styledFront(outline, 1.8, style)!;
+    const style = { ...await sampleStyle(geometry), ...(INFILLS[geometry] ? { infill: INFILLS[geometry] } : {}) }, drawn = styledFront(outline, 1.8, style)!;
+    // One geometry per material: the leaf's own face (or an aluminium frame's metal), and an infill where it holds one.
     const meshes = [drawn.face, drawn.metal, drawn.infill].filter(g => g !== null);
-    assert.ok(drawn.face && meshes.length === 1, `${geometry}: one draw for its face`);
-    drawn.face.computeBoundingBox();
-    const box = drawn.face.boundingBox!;
+    assert.equal(meshes.length, INFILLS[geometry] ? 2 : 1, `${geometry}: its draws`);
+    assert.ok(!!drawn.face !== !!drawn.metal && !!drawn.infill === !!INFILLS[geometry], `${geometry}: face or frame, and its infill`);
+    const box = new THREE.Box3();
+    for (const g of meshes) { g.computeBoundingBox(); box.union(g.boundingBox!); }
     assert.ok(box.min.x >= -1e-6 && box.max.x <= 60 + 1e-6 && box.min.y >= -1e-6 && box.max.y <= 90 + 1e-6, `${geometry}: inside the leaf`);
     assert.ok(Math.abs(box.min.z + .9) < 1e-6 && Math.abs(box.max.z - .9) < 1e-6, `${geometry}: 18 mm thick (${box.min.z}, ${box.max.z})`);
     const lines = styleLines(outline, style);

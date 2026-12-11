@@ -248,6 +248,19 @@
           "decors": [
             "natural_veneer"
           ]
+        },
+        {
+          "id": "glazed-frame",
+          "name": "Glazed frame",
+          "code": "ADB-GF60",
+          "supplier": "Atelier du Bois",
+          "geometry": "framed-infill",
+          "frameMm": 60,
+          "decors": [
+            "natural_veneer",
+            "unicolor_matte"
+          ],
+          "infill": "agc-glass-planibel-grey-float"
         }
       ]
     },
