@@ -4149,6 +4149,8 @@ an entry fails closed; a second `marketing-site` grant is refused by the build.
 
 ### B89 Every host is served from its entry
 
+**Handoff** [B89-every-host-from-its-entry.md](handoffs/B89-every-host-from-its-entry.md)
+
 **Size** L · **Depends on** B86 (split from B86 by the orchestrator, 2026-12-11).
 
 **Do.** B66's Do items about hosts and serving:
