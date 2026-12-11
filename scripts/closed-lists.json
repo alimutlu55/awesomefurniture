@@ -80,10 +80,6 @@
     }
   },
   "src/domain/materials/configured-materials.ts": {
-    "ACCESSORY_FINISHES": {
-      "collection": "accessory-finishes",
-      "opens": "B20"
-    },
     "LegacyFinish": {
       "collection": "materials",
       "opens": "B20"
@@ -240,10 +236,6 @@
     }
   },
   "src/domain/wardrobe/handles.ts": {
-    "HANDLE_FINISHES": {
-      "collection": "handle-finishes",
-      "opens": "B20"
-    },
     "HANDLE_KINDS": {
       "collection": "handles",
       "opens": "B21"

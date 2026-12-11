@@ -90,7 +90,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     const design = getRenderDesign(), kitchen = isKitchen(design)
         ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
             materials: { front: mf, inside: mp, drawer: md, door, hardware: mh, M: resources.M },
-            handleless: resolveMaterials(design).handleFinish === 'handleless_tip_on',
+            handleless: resolveHandle(resolveMaterials(design)).none,
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
             fridgeFrontToTop: fullHeightFridgeHousing(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),

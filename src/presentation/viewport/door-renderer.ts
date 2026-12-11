@@ -6,7 +6,7 @@ import type { EditorState } from '../../application/projects/editor-scene';
 import type { BoxBuilder, PrismBuilder } from './frame-geometry';
 import { meshBoundsIn, panelBuilder } from './frame-geometry';
 import { handleMesh } from './hardware';
-import { HANDLE_FINISH_DEFS, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
+import { findHandleFinish, handlePlacement, resolveLeafHandle } from '../../domain/wardrobe/handles';
 import { handleHeightOf } from '../../domain/wardrobe/front-values';
 import { createDecorMaterial } from './cabinet-materials';
 import { getDecor } from '../../domain/materials/decor-catalog';
@@ -174,7 +174,7 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         // The leaf's own handle (or cabinet default) where handlePlacement puts it (Make drills it there), in pivot space.
         const edgeTop = top[left ? top.length - 1 : 0]!.y, materials = resolveMaterials(design);
         const handle = resolveLeafHandle(materials, area.handle);
-        const finishDef = area.handle?.finish ? HANDLE_FINISH_DEFS.find(f => f.key === area.handle!.finish) : undefined;
+        const finishDef = area.handle?.finish ? findHandleFinish(area.handle.finish) : undefined;
         const handleMat = finishDef && area.handle!.finish !== materials.handleFinish ? (() => {
             const m = resources.M(finishDef.colour, { roughness: .35, metalness: .72 });
             ((group.userData.ownedMaterials ??= []) as Material[]).push(m);

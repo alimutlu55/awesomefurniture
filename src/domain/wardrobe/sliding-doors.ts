@@ -20,7 +20,7 @@ import { getDecor } from '../materials/decor-catalog';
 import { resolveMaterials } from '../materials/configured-materials';
 import { hasLegacyWholePieceStock } from '../make/board-values';
 import { interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
-import { HANDLE_FINISHES, HANDLES, resolveHandle, type HandleSize } from './handles';
+import { HANDLE_FINISH_DEFS, HANDLES, resolveHandle, type HandleSize } from './handles';
 import { MAX_SLIDING_LEAVES, type SlidingFronts, type SlidingTracks } from './front-styles';
 import { isRegularShape } from './shape/wardrobe-shape';
 import type { EditorDesign } from './editor-design';
@@ -81,7 +81,7 @@ export function slidingPull(design: Pick<EditorDesign, 'materials' | 'doors'>): 
   if (!chosen.none && chosen.kind.projectionMm === 0) return chosen;
   const kind = HANDLES.find(h => h.projectionMm === 0 && h.fixing === 'none' && h.sizes.length > 1) ?? chosen.kind;
   const sizes = kind.sizes as readonly HandleSize[], size = chosen.size !== undefined && sizes.includes(chosen.size) ? chosen.size : sizes[Math.min(1, sizes.length - 1)];
-  return { ...chosen, kind, size, finish: chosen.none ? HANDLE_FINISHES[0] : chosen.finish, none: false };
+  return { ...chosen, kind, size, finish: chosen.none ? HANDLE_FINISH_DEFS[0]!.key : chosen.finish, none: false };
 }
 
 /** How the leaves are carried: rollers on a bottom track, or hangers in the head track. */

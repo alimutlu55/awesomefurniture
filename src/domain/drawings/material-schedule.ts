@@ -2,6 +2,7 @@ import { cornerStripWidth } from '../kitchen/corner-widths';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { kitchenFrontThickness, installationSlab } from '../kitchen/installation-parts';
 import { worktopThickness } from '../materials/configured-materials';
+import { resolveHandle } from '../wardrobe/handles';
 import { plinthOf } from '../wardrobe/carcass';
 import { doorThickness } from '../wardrobe/door-layout';
 import { decorCode, getDecor } from '../materials/decor-catalog';
@@ -54,7 +55,7 @@ export function materialSchedule(pieces: readonly PlacedPiece[]): Table[] {
     rows.push([piece.mark, 'Hardware Spec', hardwareDescription(materials.handleFinish), '—',
       (glazed ? 'Frame/carrier-compatible glass or mirror door hinges; glazing rebates and safety backing confirmed by fabricator. '
         : 'Concealed hinges, 35mm cup, each door\'s kind on the hardware list; ') + 'Drawer runners where configured: bottom-mounted pairs with a rear hook and a front lock. '
-      + (materials.handleFinish === 'handleless_tip_on' ? 'Use push-to-open compatible hinges and runners; confirm load rating and drilling with supplier.' : 'Confirm hinge/runner load rating and drilling with supplier.')]);
+      + (resolveHandle(materials).none ? 'Use push-to-open compatible hinges and runners; confirm load rating and drilling with supplier.' : 'Confirm hinge/runner load rating and drilling with supplier.')]);
     rows.push([piece.mark, 'Internal accessories', accessoryDescription(materials.internalAccessoryFinish), '—', 'Rails and internal metal fittings.']);
     for (const style of madeStyles(piece, pieces)) rows.push([piece.mark, 'Front style', styleLabel(style), '—',
       `${frontGeometry(style.geometry)?.describe(style.numbers) ?? style.name}; preserve the configured door outlines.`]);

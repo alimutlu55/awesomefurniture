@@ -1,6 +1,6 @@
 import { defineCollection, everyKind, type CollectionSlot, type OwnItemExpansion } from '../catalog/collection-registry';
 import type { FieldDescriptor, ListFieldDescriptor, NumberFieldDescriptor } from '../construction/field-descriptors';
-import { HANDLE_FINISH_CATALOG } from '../hardware/handles-hardware';
+import { FINISH_SHEENS, HANDLE_FINISH_CATALOG, type HandleFinishDef, type MetalFinishDef } from '../hardware/handles-hardware';
 import { decorCatalog, type TargetZone } from './decor-catalog';
 import { CATEGORY_PHYSICS } from './decor-factory';
 import {
@@ -161,10 +161,35 @@ export const MATERIAL_FAMILIES_COLLECTION = defineCollection({
   },
 });
 
+/**
+ * The fields of a business's own metal finish (B82): its name, code, colour, how it takes light (a fixed platform list:
+ * a rendering property) and optionally a picture for the picker.
+ */
+const OWN_FINISH_FIELDS: readonly FieldDescriptor[] = [
+  { kind: 'text', key: 'name', label: 'Name', maxLength: 40 },
+  { kind: 'code', key: 'code', label: 'Code', maxLength: 40 },
+  { kind: 'colour', key: 'colour', label: 'Colour' },
+  { kind: 'choice', key: 'sheen', label: 'Sheen', help: 'How the metal takes light in 3D.', from: { options: FINISH_SHEENS } },
+  { kind: 'asset', key: 'swatch', label: 'Swatch', optional: true },
+];
+const optionalValue = <K extends string>(key: K, value: unknown) => value === undefined ? {} : { [key]: value } as Record<K, string>;
+const buildFinish = (values: Readonly<Record<string, unknown>>, id: string, asset: (ref: string) => string): MetalFinishDef => ({
+  key: id, name: values['name'] as string, code: values['code'] as string, colour: values['colour'] as string,
+  sheen: values['sheen'] as MetalFinishDef['sheen'],
+  ...optionalValue('swatch', values['swatch'] === undefined ? undefined : asset(values['swatch'] as string)),
+});
+const finishPicture = (finish: MetalFinishDef) => finish.swatch ? { image: finish.swatch } : { colour: finish.colour };
+
 export const HANDLE_FINISHES_COLLECTION = defineCollection({
   key: 'handle-finishes', label: 'Handle finishes',
   items: () => HANDLE_FINISH_CATALOG,
-  idOf: finish => finish.key, labelOf: finish => finish.name, pictureOf: finish => ({ colour: finish.colour }),
+  idOf: finish => finish.key, labelOf: finish => finish.name, pictureOf: finishPicture,
+  // An own finish is always a colour: push to open stays the platform's (PUSH_TO_OPEN).
+  ownItem: {
+    fields: [...OWN_FINISH_FIELDS, { kind: 'colour', key: 'frameColour', label: 'Sliding frame colour', optional: true,
+      help: 'The aluminium frame of a sliding leaf with this finish; absent: black.' }],
+    build: (values, id, { asset }): HandleFinishDef => ({ ...buildFinish(values, id, asset), ...optionalValue('frameColour', values['frameColour']) }),
+  },
   slots: [{ key: 'handles', label: 'Handles', kinds: everyKind, platformDefault: design => resolveMaterials(design).handleFinish,
     assign: (design, id) => resolveMaterials(design).handleFinish === id ? design : withHandleFinish(design, id) ?? design }],
 });
@@ -172,7 +197,8 @@ export const HANDLE_FINISHES_COLLECTION = defineCollection({
 export const ACCESSORY_FINISHES_COLLECTION = defineCollection({
   key: 'accessory-finishes', label: 'Accessory finishes',
   items: () => ACCESSORY_FINISH_CATALOG,
-  idOf: finish => finish.key, labelOf: finish => finish.name, pictureOf: finish => ({ colour: finish.colour }),
+  idOf: finish => finish.key, labelOf: finish => finish.name, pictureOf: finishPicture,
+  ownItem: { fields: OWN_FINISH_FIELDS, build: (values, id, { asset }) => buildFinish(values, id, asset) },
   slots: [{ key: 'accessories', label: 'Rails and brackets', kinds: everyKind, platformDefault: design => resolveMaterials(design).internalAccessoryFinish,
     assign: (design, id) => resolveMaterials(design).internalAccessoryFinish === id ? design : withAccessoryFinish(design, id) ?? design }],
 });

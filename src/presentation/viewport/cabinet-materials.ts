@@ -1,12 +1,20 @@
 import * as THREE from 'three';
-import { HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
+import { handleFinishDef } from '../../domain/wardrobe/handles';
+import type { FinishSheen } from '../../domain/hardware/handles-hardware';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { getDecor, type BoardDecorSKU } from '../../domain/materials/decor-catalog';
-import { resolveMaterials, ACCESSORY_FINISH_CATALOG, type LegacyFinish } from '../../domain/materials/configured-materials';
+import { accessoryFinishDef, resolveMaterials, type LegacyFinish } from '../../domain/materials/configured-materials';
 import type { createViewportResources } from './viewport-resources.js';
 import { applyBoardColorRendering } from './board-color-rendering';
 import { applyMaterialRelief } from './material-relief';
 import { startLoadingShimmer } from './loading-shimmer';
+
+/** How a metal of each sheen takes light in 3D. */
+const SHEEN_LOOK: Readonly<Record<FinishSheen, { readonly metalness: number; readonly roughness: number }>> = {
+  matte: { metalness: .35, roughness: .75 }, satin: { metalness: .8, roughness: .4 }, polished: { metalness: .95, roughness: .15 },
+};
+/** A sliding leaf's aluminium frame where its handle finish gives none. */
+const FRAME_COLOUR = '#242426';
 
 type Resources = Pick<ReturnType<typeof createViewportResources>, 'M'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'decorTexture' | 'boardLight'>>;
 /** Plain finishes never borrow generic oak grain. A verified albedo uses white tint. */
@@ -48,13 +56,12 @@ export function createCabinetMaterials(resources: Resources, design: Pick<Editor
   const panel = createDecorMaterial(resources, carcass), door = createDecorMaterial(resources, fronts);
   const front = fronts.category === 'glass_mirror' ? createDecorMaterial(resources, carcass) : door;
   if (typeof design !== 'string' && design.frontThickness !== undefined) door.userData.panelThickness = front.userData.panelThickness = design.frontThickness;
-  door.userData.frameColor = materials.handleFinish === 'anodized_champagne' ? '#c2b69c' : '#242426';
+  // The handle's and the fittings' metal: their finish's colour and sheen (an unknown finish draws as the first).
+  const handleFinish = handleFinishDef(materials.handleFinish), accessoryFinish = accessoryFinishDef(materials.internalAccessoryFinish);
+  door.userData.frameColor = handleFinish.frameColour ?? FRAME_COLOUR;
   const back = createDecorMaterial(resources, getDecor(materials.backingDecorId ?? carcass.id)), plinth = createDecorMaterial(resources, carcass);
   const drawer = createDecorMaterial(resources, getDecor(materials.drawerDecorId ?? carcass.id));
-  const hardwareColor = HANDLE_FINISH_DEFS.find(f => f.key === materials.handleFinish)!.colour;
-  const hardware = resources.M(hardwareColor,
-    { metalness: materials.handleFinish === 'matte_black' ? .35 : .8, roughness: materials.handleFinish === 'matte_black' ? .75 : .4 });
-  const accessoryColor = ACCESSORY_FINISH_CATALOG.find(f => f.key === materials.internalAccessoryFinish)?.colour;
-  const accessory = resources.M(accessoryColor, { metalness: .8, roughness: .4 });
+  const hardware = resources.M(handleFinish.colour, { ...SHEEN_LOOK[handleFinish.sheen] });
+  const accessory = resources.M(accessoryFinish.colour, { ...SHEEN_LOOK[accessoryFinish.sheen] });
   return { panel, front, door, back, drawer, plinth, hardware, accessory, owned: [...new Set([panel, front, door, back, drawer, plinth, hardware, accessory])] };
 }

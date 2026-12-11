@@ -2,7 +2,7 @@ import { decorCode, getDecor, type BoardDecorSKU } from '../../domain/materials/
 import { accessoryDescription, hardwareDescription, resolveMaterials, type ConfiguredMaterialsState, type LegacyFinish } from '../../domain/materials/configured-materials';
 import { frontOverlay, madeStyle, resolveFronts, styleGrips, type DesignFronts, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import { frontGeometry } from '../../domain/wardrobe/front-geometries';
-import { resolveHandle } from '../../domain/wardrobe/handles';
+import { finishWords, handleFinishDef, resolveHandle } from '../../domain/wardrobe/handles';
 import { materialSurfaceRule } from './material-surface-rules';
 import { leafDecorPlaces } from './selected-decors';
 
@@ -40,7 +40,7 @@ export function handlesDescription(design: FrontsDesign): string {
   if (handle.none) return hardwareDescription(handle.finish);
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ', running the full length of each front' : `, ${handle.size}mm hole centres`;
   const proud = handle.kind.projectionMm ? `, standing ${handle.kind.projectionMm}mm proud of the face` : ', flush with the face (nothing projects)';
-  return `${handle.finish.replaceAll('_', ' ')} ${handle.kind.name.toLowerCase()}${size}${proud}; preserve configured positions and orientation`;
+  return `${finishWords(handleFinishDef(handle.finish))} ${handle.kind.name.toLowerCase()}${size}${proud}; preserve configured positions and orientation`;
 }
 
 /** Door openings and leaves with their own decor (a mirror leaf among wood ones). */

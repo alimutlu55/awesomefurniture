@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACCESSORY_FINISHES } from '../../src/domain/materials/configured-materials';
+import { ACCESSORY_FINISH_CATALOG } from '../../src/domain/materials/configured-materials';
 import { createHandlesPanel } from '../../src/presentation/editor/handles-panel';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 
 /** The metal of the interior fittings (rails, brackets) keeps its values and its picture when its names and colours move into the domain catalog. */
 test('the accessory finishes keep their values and order', () => {
-  assert.deepEqual([...ACCESSORY_FINISHES], ['matte_black', 'brushed_steel', 'anodized_champagne']);
+  assert.deepEqual(ACCESSORY_FINISH_CATALOG.map(f => f.key), ['matte_black', 'brushed_steel', 'anodized_champagne']);
 });
 
 test('the Doors & handles accessory swatches draw exactly as before', () => {

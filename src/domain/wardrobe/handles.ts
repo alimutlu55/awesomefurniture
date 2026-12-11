@@ -6,17 +6,22 @@
  * another file.
  */
 import { installedItems } from '../catalog/installed-items';
-import { HANDLE_ENTRY, HANDLE_FINISH_CATALOG } from '../hardware/handles-hardware';
+import { HANDLE_ENTRY, HANDLE_FINISH_CATALOG, type HandleFinishDef } from '../hardware/handles-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 
 export const HANDLE_SOURCE = HANDLE_ENTRY.source;
 
-/** Handle finishes, and the colour the 3D view gives each. Push-to-open has no handle at all: a latch opens the front. */
+/** The platform's handle finishes, and how the 3D view draws each. Push-to-open has no handle at all: a latch opens the front. */
 export const HANDLE_FINISH_DEFS = HANDLE_FINISH_CATALOG;
-export const HANDLE_FINISHES = HANDLE_FINISH_DEFS.map(f => f.key) as unknown as readonly [HandleFinish, ...HandleFinish[]];
-export type HandleFinish = typeof HANDLE_FINISH_DEFS[number]['key'];
+/** A handle finish's id: a platform key or a business's own (`b:<business>:<id>`, B82). */
+export type HandleFinish = string;
 /** The finish with no handle: fronts open on a push latch. */
 export const PUSH_TO_OPEN: HandleFinish = 'handleless_tip_on';
+/** A handle finish by its id: the installed catalog's (own finishes too), else the platform's; undefined when unknown. */
+export const findHandleFinish = (key: string | undefined): HandleFinishDef | undefined =>
+  key === undefined ? undefined : installedItems()?.get('handle-finishes', key)?.item ?? HANDLE_FINISH_DEFS.find(f => f.key === key);
+/** A handle finish to draw: an unknown id draws as the platform's first finish, never throws. */
+export const handleFinishDef = (key: string | undefined): HandleFinishDef => findHandleFinish(key) ?? HANDLE_FINISH_DEFS[0]!;
 
 export type HandleSize = number | 'full';
 /** How a handle is fixed: two screws through the front, one, two into the back of the front near its edge, or none (a
@@ -134,8 +139,12 @@ export const handleFittingSize = (handle: Pick<ReturnType<typeof resolveHandle>,
 
 export function handleLabel(handle: ReturnType<typeof resolveHandle>): string {
   const size = handle.size === undefined ? '' : handle.size === 'full' ? ' full height' : ` ${handle.size} mm`;
-  return handleDisplayName(handle.kind) + size + ' · ' + handle.finish.replaceAll('_', ' ');
+  return handleDisplayName(handle.kind) + size + ' · ' + finishWords(handleFinishDef(handle.finish));
 }
+
+/** How a finish is named in a line of text: its name in lower case ("brushed brass"), with an own finish's code. */
+export const finishWords = (finish: { readonly name: string; readonly code?: string | undefined }): string =>
+  finish.name.toLowerCase() + (finish.code ? ` (${finish.code})` : '');
 
 /** Whether a handle stands on the front's edge (an edge or profile pull) rather than in from it. */
 export const handleOnEdge = (kind: HandleDef) => kind.role === 'edge' || kind.role === 'profile';

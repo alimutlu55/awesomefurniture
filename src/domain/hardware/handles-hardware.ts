@@ -12,13 +12,37 @@ const HANDLE_VARIANTS: readonly HardwareVariantSpec[] = [
   { key: 'full', name: 'Full-height bar', sizeLabel: 'full', sizesMm: [], fullSpan: true, fixing: 'through', projectionMm: 30 },
 ];
 
-/** Handle finishes, and the colour the 3D view gives each. Push-to-open has no handle at all: a latch opens the front. */
-export const HANDLE_FINISH_CATALOG = [
-  { key: 'matte_black', name: 'Matte black', colour: '#242426' },
-  { key: 'brushed_brass', name: 'Brushed brass', colour: '#b99a57' },
-  { key: 'anodized_champagne', name: 'Anodized champagne', colour: '#c2b69c' },
-  { key: 'handleless_tip_on', name: 'Handleless · push-to-open', colour: '#242426' },
+/** How a metal takes light: its look in 3D (roughness and metalness). A rendering property, fixed by the platform (B82). */
+export const FINISH_SHEENS = [
+  { value: 'matte', label: 'Matte' }, { value: 'satin', label: 'Satin' }, { value: 'polished', label: 'Polished' },
 ] as const;
+export type FinishSheen = typeof FINISH_SHEENS[number]['value'];
+
+/** A metal finish: a handle's, or the fittings' inside (accessory finishes). A business adds its own (B82). */
+export interface MetalFinishDef {
+  readonly key: string;
+  readonly name: string;
+  /** An own finish's product code. */
+  readonly code?: string | undefined;
+  /** Its colour in 3D and on its swatch. */
+  readonly colour: string;
+  readonly sheen: FinishSheen;
+  /** A picture for the picker; absent: a dot in its colour. */
+  readonly swatch?: string | undefined;
+}
+
+/** A handle finish; on a sliding leaf, also the colour of its aluminium frame (absent: `#242426`). */
+export interface HandleFinishDef extends MetalFinishDef {
+  readonly frameColour?: string | undefined;
+}
+
+/** Handle finishes, and how the 3D view draws each. Push-to-open has no handle at all: a latch opens the front. */
+export const HANDLE_FINISH_CATALOG: readonly HandleFinishDef[] = [
+  { key: 'matte_black', name: 'Matte black', colour: '#242426', sheen: 'matte' },
+  { key: 'brushed_brass', name: 'Brushed brass', colour: '#b99a57', sheen: 'satin' },
+  { key: 'anodized_champagne', name: 'Anodized champagne', colour: '#c2b69c', sheen: 'satin', frameColour: '#c2b69c' },
+  { key: 'handleless_tip_on', name: 'Handleless · push-to-open', colour: '#242426', sheen: 'satin' },
+];
 
 /** The door handle's height from the floor when the piece saves none (the handleHeight parameter's fallback), and a
  * kitchen unit's always. Millimetres. */

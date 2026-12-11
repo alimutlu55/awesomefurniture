@@ -2,17 +2,27 @@ import { WORKTOP } from '../kitchen/kitchen-units';
 import { findDecor, getDecor, knownDecors, type BoardDecorSKU, type TargetZone } from './decor-catalog';
 import { withBacking } from '../make/backing-stock';
 
-import { DEFAULT_HANDLE, HANDLE_FINISHES, findHandleKind, handleSizeFits, type HandleFinish, type HandleSize } from '../wardrobe/handles';
+import { installedItems } from '../catalog/installed-items';
+import type { MetalFinishDef } from '../hardware/handles-hardware';
+import { DEFAULT_HANDLE, PUSH_TO_OPEN, findHandleFinish, findHandleKind, finishWords, handleSizeFits, type HandleFinish, type HandleSize } from '../wardrobe/handles';
 // Handle finishes, kinds and sizes are the handle registry's (domain/wardrobe/handles.ts).
-export { HANDLE_FINISHES, type HandleFinish };
-/** The metals of the interior fittings (rails, brackets), and the colour their swatch and the 3D view give each. */
-export const ACCESSORY_FINISH_CATALOG = [
-  { key: 'matte_black', name: 'Black', colour: '#242426' },
-  { key: 'brushed_steel', name: 'Steel', colour: '#b9bdc2' },
-  { key: 'anodized_champagne', name: 'Champagne', colour: '#c2b69c' },
-] as const;
-export type AccessoryFinish = typeof ACCESSORY_FINISH_CATALOG[number]['key'];
-export const ACCESSORY_FINISHES = ACCESSORY_FINISH_CATALOG.map(f => f.key) as unknown as readonly [AccessoryFinish, ...AccessoryFinish[]];
+export type { HandleFinish };
+/**
+ * The platform's metals of the interior fittings (rails, brackets), and how their swatch and the 3D view draw each. All
+ * three are satin: the 3D view has always drawn the fittings inside at one sheen.
+ */
+export const ACCESSORY_FINISH_CATALOG: readonly MetalFinishDef[] = [
+  { key: 'matte_black', name: 'Black', colour: '#242426', sheen: 'satin' },
+  { key: 'brushed_steel', name: 'Steel', colour: '#b9bdc2', sheen: 'satin' },
+  { key: 'anodized_champagne', name: 'Champagne', colour: '#c2b69c', sheen: 'satin' },
+];
+/** An accessory finish's id: a platform key or a business's own (`b:<business>:<id>`, B82). */
+export type AccessoryFinish = string;
+/** An accessory finish by its id: the installed catalog's (own finishes too), else the platform's; undefined when unknown. */
+export const findAccessoryFinish = (key: string | undefined): MetalFinishDef | undefined =>
+  key === undefined ? undefined : installedItems()?.get('accessory-finishes', key)?.item ?? ACCESSORY_FINISH_CATALOG.find(f => f.key === key);
+/** An accessory finish to draw: an unknown id draws as the platform's first finish, never throws. */
+export const accessoryFinishDef = (key: string | undefined): MetalFinishDef => findAccessoryFinish(key) ?? ACCESSORY_FINISH_CATALOG[0]!;
 export interface ConfiguredMaterialsState {
   carcassDecorId: string;
   frontDecorId: string;
@@ -96,14 +106,14 @@ export function withOwnBoardFinish<D extends BoardFinishDesign>(design: D, zone:
   return withBoardFinish({ ...design, materials }, zone, id, resolved);
 }
 
+/** A known handle finish (the installed catalog's, own ones too); null for an id no catalog knows. */
 export function withHandleFinish<D extends BoardFinishDesign>(design: D, finish: string): D | null {
-  const key = HANDLE_FINISHES.find(key => key === finish);
-  return key ? { ...design, materials: { ...resolveMaterials(design), handleFinish: key } } : null;
+  return findHandleFinish(finish) ? { ...design, materials: { ...resolveMaterials(design), handleFinish: finish } } : null;
 }
 
+/** A known accessory finish (the installed catalog's, own ones too); null for an id no catalog knows. */
 export function withAccessoryFinish<D extends BoardFinishDesign>(design: D, finish: string): D | null {
-  const key = ACCESSORY_FINISHES.find(key => key === finish);
-  return key ? { ...design, materials: { ...resolveMaterials(design), internalAccessoryFinish: key } } : null;
+  return findAccessoryFinish(finish) ? { ...design, materials: { ...resolveMaterials(design), internalAccessoryFinish: finish } } : null;
 }
 
 /** The handle's size falls back to 128 mm where offered, else the kind's first size. */
@@ -117,10 +127,17 @@ export function withHandle<D extends BoardFinishDesign>(design: D, id: string, s
   return { ...design, materials: { ...rest, ...(plain ? {} : { handleKind: def.key, ...(next === undefined ? {} : { handleSize: next }) }) } };
 }
 
-export const hardwareDescription = (finish: HandleFinish) => finish === 'handleless_tip_on'
+export const hardwareDescription = (finish: HandleFinish) => finish === PUSH_TO_OPEN
   ? 'Flush handleless push-to-open fronts with clean 2mm shadow gaps (zero visible handles)'
-  : `${finish.replaceAll('_', ' ')} pulls; preserve configured positions and orientation`;
-export const accessoryDescription = (finish: AccessoryFinish) => finish.replaceAll('_', ' ');
+  : `${finishWords(findHandleFinish(finish) ?? { name: finish })} pulls; preserve configured positions and orientation`;
+/**
+ * The fittings' metal in a line of text. A platform finish keeps the words its key has always given ("brushed steel":
+ * its name, "Steel", is the swatch's short label); an own finish is named by its name and code.
+ */
+export const accessoryDescription = (finish: AccessoryFinish) => {
+  const def = findAccessoryFinish(finish);
+  return def && ACCESSORY_FINISH_CATALOG.includes(def) ? finish.replaceAll('_', ' ') : finishWords(def ?? { name: finish });
+};
 
 /** Unselected legacy worktops keep their original 40mm geometry. */
 export const worktopThickness = (design: { materials?: ConfiguredMaterialsState | undefined; worktopThickness?: number | undefined }) =>

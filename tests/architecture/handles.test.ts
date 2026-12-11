@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_HANDLE, HANDLES, HANDLE_FINISHES, HANDLE_FINISH_DEFS, HANDLE_KINDS, HANDLE_SOURCE, handleCentres, handleKind, handleLabel, handleSizeFits,
+import { DEFAULT_HANDLE, HANDLES, HANDLE_FINISH_DEFS, HANDLE_KINDS, HANDLE_SOURCE, handleCentres, handleKind, handleLabel, handleSizeFits,
   resolveHandle, type HandleDef, type HandleSize } from '../../src/domain/wardrobe/handles';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -36,7 +36,7 @@ test('handles · kinds, sizes and finishes are complete', () => {
     for (const s of sizes) assert.ok(handleSizeFits(h.key as never, s), `${h.key}: ${s} fits`);
     assert.equal(handleKind(h.key), h);
   }
-  assert.deepEqual([...HANDLE_FINISHES], HANDLE_FINISH_DEFS.map(f => f.key), 'finishes come from the registry');
+  assert.deepEqual(HANDLE_FINISH_DEFS.map(f => f.key), ['matte_black', 'brushed_brass', 'anodized_champagne', 'handleless_tip_on'], 'saved finish keys stay');
   for (const f of HANDLE_FINISH_DEFS) assert.match(f.colour, /^#[0-9a-f]{6}$/, `${f.key}: colour`);
   assert.match(HANDLE_SOURCE, /common practice; check the maker's template/);
 });

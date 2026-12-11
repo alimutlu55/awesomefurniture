@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
+import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { knownItems } from '../../src/domain/catalog/known-items';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { projectToScene, sceneToProject } from '../../src/application/projects/editor-mapper';
+import type { EditorScene, EditorState } from '../../src/application/projects/editor-scene';
+import { createProject } from '../../src/domain/project/project';
+import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
+import { hardwareList } from '../../src/domain/drawings/hardware-list';
+import { materialSchedule } from '../../src/domain/drawings/material-schedule';
+import { placePieces } from '../../src/domain/drawings/room-pieces';
+import { accessoryDescription, hardwareDescription, withAccessoryFinish, withHandleFinish } from '../../src/domain/materials/configured-materials';
+import { findHandleFinish, handleLabel, resolveHandle } from '../../src/domain/wardrobe/handles';
+import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
+
+/** B82: a business's own handle and accessory finishes are known by their ids everywhere. Its own file: it installs a
+ * catalog for the whole process. */
+installCatalog({ business: 'acme', profile: { schemaVersion: 1, collections: {
+  'handle-finishes': { own: [{ id: 'bronze', name: 'Smoked bronze', code: 'SB-1', colour: '#4a3a2a', sheen: 'polished', frameColour: '#3a2e22' }] },
+  'accessory-finishes': { own: [{ id: 'gunmetal', name: 'Gunmetal', code: 'GM-2', colour: '#53565a', sheen: 'matte' }] },
+} } } as never);
+const BRONZE = 'b:acme:bronze', GUNMETAL = 'b:acme:gunmetal';
+const port = catalogPort(activeCatalog());
+
+const wardrobe = (): EditorState => {
+  const state = createEditorState(port);
+  Object.assign(state, { w: 60, n: 1, doors: 'hinged', secs: [[], [], [], [], [], []] });
+  return withAccessoryFinish(withHandleFinish(state, BRONZE)!, GUNMETAL)!;
+};
+
+test('own finishes are offered and known by their full ids', () => {
+  assert.deepEqual(port.offered('handle-finishes').at(-1)?.id, BRONZE);
+  assert.deepEqual(port.offered('accessory-finishes').at(-1)?.id, GUNMETAL);
+  assert.equal(findHandleFinish(BRONZE)?.name, 'Smoked bronze');
+});
+
+test('an own finish is accepted by withHandleFinish and withAccessoryFinish', () => {
+  const state = wardrobe();
+  assert.equal(state.materials!.handleFinish, BRONZE);
+  assert.equal(state.materials!.internalAccessoryFinish, GUNMETAL);
+});
+
+test('an own finish is drawn in its colour and sheen, the sliding frame in its frame colour', () => {
+  const M = (color: string, options?: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), ...options });
+  const made = createCabinetMaterials({ M }, wardrobe());
+  const hardware = made.hardware as THREE.MeshStandardMaterial, accessory = made.accessory as THREE.MeshStandardMaterial;
+  assert.equal('#' + hardware.color.getHexString(), '#4a3a2a');
+  assert.ok(hardware.metalness > .9 && hardware.roughness < .2, 'polished');
+  assert.equal('#' + accessory.color.getHexString(), '#53565a');
+  assert.deepEqual([accessory.metalness, accessory.roughness], [.35, .75], 'matte');
+  assert.equal(made.door.userData.frameColor, '#3a2e22');
+});
+
+test('an own finish is named by handleLabel, the hardware list and the material schedule', () => {
+  const state = wardrobe();
+  assert.match(handleLabel(resolveHandle(state.materials)), / · smoked bronze \(SB-1\)$/);
+  const input = { pieces: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, design: state }] };
+  const handles = hardwareList(placePieces(input)).flatMap(t => t.rows).filter(r => r[0] === 'Handle');
+  assert.ok(handles.length > 0 && handles.every(r => r[1]!.endsWith('· smoked bronze (SB-1)')), JSON.stringify(handles));
+  const schedule = materialSchedule(placePieces(input)).flatMap(t => t.rows);
+  assert.equal(schedule.find(r => r[1] === 'Hardware Spec')?.[2], hardwareDescription(BRONZE));
+  assert.equal(hardwareDescription(BRONZE), 'smoked bronze (SB-1) pulls; preserve configured positions and orientation');
+  assert.equal(schedule.find(r => r[1] === 'Internal accessories')?.[2], 'gunmetal (GM-2)');
+  assert.equal(accessoryDescription(GUNMETAL), 'gunmetal (GM-2)');
+});
+
+test('a design with own finishes saves and loads them', () => {
+  const scene: EditorScene = { wardrobes: [{ id: 1, name: 'W', x: 0, y: 0, z: 0, angle: 0, state: wardrobe() }], activeWardrobe: 1, nextWardrobeId: 2 };
+  const known = knownItems(activeCatalog());
+  const json = serializeProject(sceneToProject(createProject('p', 'P'), scene), known);
+  const back = projectToScene(deserializeProject(json, known))!.wardrobes[0]!.state;
+  assert.equal(back.materials!.handleFinish, BRONZE);
+  assert.equal(back.materials!.internalAccessoryFinish, GUNMETAL);
+});
