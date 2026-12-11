@@ -350,6 +350,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B89 | Every host is served from its entry | 6 | B86 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B87 | No catalog fallback | 6 | B66, B90 | L | Done (in `feature/business-studios`, 2026-12-11) |
+| B91 | Every profile is complete | 6 | B87 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B38 | Designs belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89, B90 | L | Done (in `feature/business-studios`, 2026-12-11) |
@@ -366,7 +367,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 
 **Milestones.**
 - **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B78, B79, B63,
-  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B88, B86, B89, B37, B90, B38, B87, then the pilot with the customer. See "First customer" at the top.
+  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B88, B86, B89, B37, B90, B38, B87, B91, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -382,7 +383,7 @@ loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, 
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
    B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B85 → B32 → B66 →
-   B88 → B86 → B89 → B90 with B38 (B38 merges after B90) → B87. (B66 split into B66, B86 and B87, and B88 from B86; B87 after B38; B90 split from B38, B87 after B90; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
+   B88 → B86 → B89 → B90 with B38 (B38 merges after B90) → B87 → B91 (added by the owner, 2026-12-11). (B66 split into B66, B86 and B87, and B88 from B86; B87 after B38; B90 split from B38, B87 after B90; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
    the orchestrator, 2026-12-11.) (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -408,7 +409,7 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
 - **B84** with B81: B84 is the materials collection's own-item fields and stocks (`material-collections.ts`,
   `material-stocks.ts`, joinery's materials); B81 is the taxonomy, piece presets, the profile's starting room and
   `minimal.json` (decided by the orchestrator, 2026-12-11).
-- **Alone:** B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B77 (the same stock
+- **Alone:** B91 (every profile, every collection and the tests' installs), B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B77 (the same stock
   selection as B72), B70, B78 and B79 (the call sites of every layer and most test files), B38 (saving, sharing and the server; needs B66 and B37), B20, B82, B83 and
   B48 (all add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
   B71 (the parameter forms every later parameter task uses).
@@ -4291,6 +4292,29 @@ business whose install throws has no `window.furnidraw`.
 - **Guard.** `platform-defaults.mjs` drops `activeCatalog`, `knownDecors` and `findDecor` from `PLATFORM_DEFINITIONS`,
   reports an optional `installedItems()` and a `.get(<collection>, id)` lookup followed by a registry (`REGISTRY_NAMES`);
   `business-code.mjs` keeps `whileResolving` to `registry-items.ts`.
+
+### B91 Every profile is complete
+
+**Handoff** [B91-every-profile-is-complete.md](handoffs/B91-every-profile-is-complete.md)
+
+**Size** L · **Depends on** B87. Added by the owner, 2026-12-11.
+
+**The owner's decisions (2026-12-11).** Every business profile is complete: it states each choice the profile sections
+cover, and nothing is decided by omission. A new platform item is not offered to a business until its profile says so.
+Nothing changes on furnidraw.com. One task, one PR; the profiles stay files in the repo. A paid feature's payment
+choice (`included` or `credits`) is not part of it.
+
+**Do.** As the handoff says: an equality gate first (every fixture's resolved catalog and creation paths recorded), the
+stamp writes only what differs, `allow` and `declined` by exact id, every profile written out complete, an absent
+choice is a refusal (`profileGaps`), a new platform item is reported, not offered. `accent` is required (`null` for the
+app's own colours) and the starting kitchen preset becomes a profile setting (decided by the orchestrator,
+2026-12-11). A generator (`npm run profile`) writes and updates profiles.
+
+**Acceptance criteria.** The handoff's. The resolved catalogs and creation paths of furnidraw, joinery, kitchen-studio
+and minimal are unchanged; a profile missing any choice is refused with the choice named; furnidraw.com looks and
+behaves as before.
+
+**Verify.** `resolved-catalogs.test.ts`, `profile-completeness.test.ts`, the business profile tests, `npm run check`.
 
 ### B37 Database: businesses and each design's business
 

@@ -648,7 +648,9 @@ the owner in one line.
   pages with the site's entry. `platform-defaults.mjs` refuses `installedItems()` treated as optional and a registry after
   an item lookup; `server-without-catalog.test.ts` proves the Worker needs no catalog. Round 1: the resolve scope's own
   test, the two scripts' fixture pages, the edited Node scripts run, two more lookups asserted.
-- **Next, in the Order of work:** nothing qualifies. The First customer order is done; what is left is the pilot with the
-  customer (B00, human-led), and the Conditional tasks, which start only when the owner says so. The loop looks again
-  every hour.
+- **B91 added and handoff written** (2026-12-11): the owner decided every profile is complete (nothing by omission, new
+  platform items not offered until a profile says so, furnidraw.com unchanged, one task, payment choice left out). The
+  orchestrator made `accent` required (`null` for the app's colours) and the starting kitchen preset a profile setting.
+- **Next, in the Order of work:** B91, alone. After it, the pilot with the customer (B00, human-led), and the Conditional
+  tasks, which start only when the owner says so.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
