@@ -3644,6 +3644,9 @@ names the hardware whose height limits a parameter, `hardwareLimits: { plinthHei
 `rangeForParameter` and by the profile check, which now stamps the business's default leg and looks it up in the profile
 being checked, not the installed catalog. `joinery`'s Sockel 120 is 100–150 mm.
 
+**Review decision** (decided by the orchestrator, 2026-12-11): a method's `hardwareLimits` apply whenever the method is
+the piece's, not only while its family builds: a piece set to a 0 cm plinth still cannot be raised past its leg's range.
+
 **Do.** An own leg (the `legs` collection, B48) may give its height range, `heightMinMm` and `heightMaxMm` (its adjustment
 range), as own-product fields of the leg entry only. On a piece that stands on legs (B28) and uses that leg
 (`pieceVariant(design, LEG_ENTRY)`), `plinthHeight` is limited to that range, named by the leg, in the same
