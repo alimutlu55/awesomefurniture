@@ -124,7 +124,7 @@ export const SLIDING_SYSTEMS: readonly SlidingSystem[] = (SLIDING_TRACK_ENTRY.va
 export const slidingSystem = (carriage: SlidingCarriage, tracks: SlidingTracks): SlidingSystem =>
   SLIDING_SYSTEMS.find(s => s.carriage === carriage && s.tracks === tracks) ?? SLIDING_SYSTEMS[0]!;
 /** What a piece's sliding front is when its fronts set nothing: board leaves, bottom-running, on two tracks. */
-const START_BUILD: SlidingLeafBuild = 'board', START_CARRIAGE: SlidingCarriage = 'bottom';
+export const SLIDING_START_BUILD: SlidingLeafBuild = 'board', SLIDING_START_CARRIAGE: SlidingCarriage = 'bottom';
 
 /** The carriages a business offers (in SLIDING_CARRIAGES order) and the track counts it offers for each (ascending): a
  * carriage and a track count name one system (`slidingSystem`), so the offered systems say both. */
@@ -144,9 +144,9 @@ export function offeredSlidingGear(systems: readonly SlidingSystem[]): { carriag
 export function slidingStart(builds: readonly string[], systems: readonly SlidingSystem[]): SlidingFronts | undefined {
   const known = builds.flatMap(id => SLIDING_LEAF_BUILDS.filter(b => b.key === id).map(b => b.key)), pair = systems.filter(s => s.tracks === 2);
   if (!known.length || !pair.length) return undefined;
-  const start = slidingSystem(START_CARRIAGE, 2);
+  const start = slidingSystem(SLIDING_START_CARRIAGE, 2);
   return {
-    ...(known.includes(START_BUILD) ? {} : { build: known[0]! }),
+    ...(known.includes(SLIDING_START_BUILD) ? {} : { build: known[0]! }),
     ...(pair.some(s => s.key === start.key) ? {} : { carriage: pair[0]!.carriage }),
   };
 }
@@ -187,7 +187,7 @@ export interface SlidingSetup {
 export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'> & PanelStockDesign, change: SlidingFronts = {}): SlidingSetup {
   const set = { ...design.fronts?.sliding, ...change }, leaves = set.leaves ?? autoSlidingLeaves(design);
   const tracks: SlidingTracks = set.tracks === 3 && leaves === 3 ? 3 : 2;
-  return { system: slidingSystem(set.carriage ?? START_CARRIAGE, tracks), leaves, build: set.build ?? START_BUILD, softClose: set.softClose ?? true };
+  return { system: slidingSystem(set.carriage ?? SLIDING_START_CARRIAGE, tracks), leaves, build: set.build ?? SLIDING_START_BUILD, softClose: set.softClose ?? true };
 }
 
 /** How deep a leaf is front to back: an aluminium frame's profile, or the board. */

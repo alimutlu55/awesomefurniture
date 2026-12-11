@@ -19,7 +19,8 @@ import { studioObstacles } from '../../domain/studio/studio-obstacles';
 import { newWallClash } from '../../domain/studio/wall-solids';
 import { generateDesignedLayouts } from '../../domain/planner/wardrobe-composer';
 import { POSSESSION_KEYS } from '../../domain/wardrobe/possessions';
-import { frontsProblems, offeredIds, savedFronts, type DesignFronts } from '../../domain/wardrobe/front-styles';
+import { frontsProblems, offeredIds, savedFronts, type DesignFronts, type SlidingFronts } from '../../domain/wardrobe/front-styles';
+import { SLIDING_START_CARRIAGE, slidingStart, slidingSystem } from '../../domain/wardrobe/sliding-doors';
 import { offeredItem } from '../../domain/catalog/offered-item';
 import type { CollectionKey } from '../../domain/catalog/collections-section';
 import { knownItems, type CatalogForKnownItems, type KnownItems } from '../../domain/catalog/known-items';
@@ -166,10 +167,14 @@ export function buildFromSpec(
     // hinge or decor the business knows but does not offer is refused at its path (B68), as the commands refuse it.
     const design = createDesignCommands(() => cabinet.state, {}, { ...fittings, items: offer.known, limits: offer.limits });
     const wrongFronts = w.fronts ? frontsProblems(w.fronts, cabinet.state.n, offer.known) : [];
+    // Sliding doors start on what the business offers (slidingStart), as the command turns them on (B83).
+    const start = w.fronts?.sliding && !wrongFronts.length
+      ? slidingStart(offer.known.offered('sliding-leaf-builds').map(entry => entry.id), offer.known.offered('sliding-systems').map(entry => entry.item)) : undefined;
+    if (w.fronts?.sliding && !wrongFronts.length && !start) return problems.push({ path: path + '.fronts.sliding', message: 'Sliding doors are not offered here.' });
     const unoffered = [
       ...(w.handle?.kind ? [{ at: '.handle.kind', collection: 'handles' as const, id: w.handle.kind }] : []),
       ...(w.handle?.finish ? [{ at: '.handle.finish', collection: 'handle-finishes' as const, id: w.handle.finish }] : []),
-      ...(w.fronts && !wrongFronts.length ? frontItems(w.fronts) : []),
+      ...(w.fronts && !wrongFronts.length ? frontItems(w.fronts, start) : []),
     ].map(({ at, collection, id, keep }) => notOffered(offer.known, path + at, collection, id, keep)).filter(p => p !== undefined);
     if (unoffered.length) return problems.push(...unoffered);
     // A reveal the business does not allow on this piece (B69), as setFrontReveal refuses it; a reveal off the platform's
@@ -185,7 +190,8 @@ export function buildFromSpec(
     if (w.handle?.finish) design.setHandleFinish(w.handle.finish as HandleFinish);
     if (w.fronts) {
       if (wrongFronts.length) return problems.push({ path: path + '.fronts', message: wrongFronts[0]! });
-      const fronts = savedFronts(w.layout ? { ...w.fronts, leaves: cabinet.state.fronts?.leaves } : w.fronts, cabinet.state);
+      const given = w.fronts.sliding ? { ...w.fronts, sliding: { ...start, ...w.fronts.sliding } } : w.fronts;
+      const fronts = savedFronts(w.layout ? { ...given, leaves: cabinet.state.fronts?.leaves } : given, cabinet.state);
       if (fronts) cabinet.state.fronts = fronts;
     }
   });
@@ -198,8 +204,9 @@ export function buildFromSpec(
 /** One item id a spec sets, at its path below the wardrobe's; `keep` narrows the "use …" list (hinges by role). */
 interface SpecItem { readonly at: string; readonly collection: CollectionKey; readonly id: string; readonly keep?: ((item: never) => boolean) | undefined }
 
-/** The item ids a spec's fronts set: their style, overlay and hinges, and each leaf's style, decor, hinge and handle. */
-function frontItems(fronts: DesignFronts): SpecItem[] {
+/** The item ids a spec's fronts set: their style, overlay and hinges, each leaf's style, decor, hinge and handle, and the
+ * sliding leaves' build and gear (the system its carriage and track count name, over where sliding starts) and decors. */
+function frontItems(fronts: DesignFronts, start: SlidingFronts | undefined): SpecItem[] {
   const items: SpecItem[] = [];
   if (fronts.style !== undefined) items.push({ at: '.fronts.style', collection: 'front-styles', id: fronts.style });
   if (fronts.overlay !== undefined) items.push({ at: '.fronts.overlay', collection: 'front-overlays', id: fronts.overlay });
@@ -213,6 +220,12 @@ function frontItems(fronts: DesignFronts): SpecItem[] {
     if (leaf.hingeKind !== undefined) items.push({ at: at + '.hingeKind', collection: 'hinges', id: leaf.hingeKind });
     if (leaf.handle?.kind !== undefined) items.push({ at: at + '.handle.kind', collection: 'handles', id: leaf.handle.kind });
     if (leaf.handle?.finish !== undefined) items.push({ at: at + '.handle.finish', collection: 'handle-finishes', id: leaf.handle.finish });
+  }
+  const sliding = fronts.sliding;
+  if (sliding?.build !== undefined) items.push({ at: '.fronts.sliding.build', collection: 'sliding-leaf-builds', id: sliding.build });
+  if (sliding?.carriage !== undefined || sliding?.tracks !== undefined) {
+    const system = slidingSystem(sliding.carriage ?? start?.carriage ?? SLIDING_START_CARRIAGE, sliding.tracks === 3 ? 3 : 2);
+    items.push({ at: '.fronts.sliding.carriage', collection: 'sliding-systems', id: system.key });
   }
   for (const [leaf, id] of Object.entries(fronts.sliding?.decors ?? {})) items.push({ at: `.fronts.sliding.decors.${leaf}`, collection: 'materials', id });
   for (const [leaf, split] of Object.entries(fronts.sliding?.panels ?? {})) {
