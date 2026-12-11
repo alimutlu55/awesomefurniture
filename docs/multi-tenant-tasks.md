@@ -332,7 +332,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B26 | Method registry kit | 4 Construction methods | B06 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
-| B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | L | Handoff ready |
+| B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | L | In progress (worker `session_01AfDXVnf8tSksp6UYGAgezV`) |
 | B85 | Own legs' height range | 4 | B28 | S | — |
 | B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
