@@ -8,6 +8,7 @@ import { boardSeed, boardUVs } from './board-geometry';
 import { GROOVE_BUILDERS } from './front-grooves-3d';
 import { SLAT_BUILDERS } from './front-slats-3d';
 import { FRAME_BUILDERS } from './front-frames-3d';
+import { PANEL_BUILDERS } from './front-panels-3d';
 
 /** A face edge rounded (R2) or chamfered: the bevel grows the inset outline back out to the leaf's own. */
 const EDGE_BEVEL: Readonly<Record<string, { size: number; segments: number }>> = { r2: { size: .2, segments: 4 }, chamfer: { size: .2, segments: 1 } };
@@ -69,6 +70,7 @@ const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
   ...GROOVE_BUILDERS,
   ...SLAT_BUILDERS,
   ...FRAME_BUILDERS,
+  ...PANEL_BUILDERS,
 };
 
 const builderOf = (style: Pick<FrontStyleDef, 'geometry'>): FrontBuilder | undefined => FRONT_BUILDERS[style.geometry as FrontGeometryKey];

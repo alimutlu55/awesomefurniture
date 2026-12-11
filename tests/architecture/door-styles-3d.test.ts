@@ -121,6 +121,8 @@ const SAMPLES: Record<string, Record<string, number | string>> = {
   louvre: { frameMm: 60, slatWidthMm: 40, gapMm: 10, angleDeg: 45, remainder: 'ends' },
   'framed-infill': { frameMm: 60 },
   'aluminium-frame': { profileWidthMm: 20 },
+  raised: { frameMm: 70, recessMm: 8, raiseMm: 35, panelEdge: 'ogee' },
+  arched: { frameMm: 70, recessMm: 6, archMm: 120 },
 };
 /** The infill a sample of a geometry that holds one is given: a platform glass. */
 const INFILLS: Record<string, string> = { 'framed-infill': 'agc-glass-planibel-grey-float', 'aluminium-frame': 'agc-glass-imagin-flutes-reeded' };
@@ -146,6 +148,19 @@ test('each new geometry draws a 60 × 90 cm leaf as one geometry per material, i
     assert.ok(Math.abs(box.min.z + .9) < 1e-6 && Math.abs(box.max.z - .9) < 1e-6, `${geometry}: 18 mm thick (${box.min.z}, ${box.max.z})`);
     const lines = styleLines(outline, style);
     assert.ok(lines.loops.length + lines.runs.length > 0, `${geometry}: its detail as lines`);
+  }
+});
+
+test('each new geometry: a sample here, fits a 60 × 90 cm leaf and not a 5 cm one, and hangs as decision 5 says', async () => {
+  const { FRONT_GEOMETRIES, styleFits, frontGeometry } = await import('../../src/domain/wardrobe/front-geometries');
+  const { FRONT_OVERLAYS } = await import('../../src/domain/wardrobe/front-styles');
+  const platform = ['slab', 'shaker', 'grip'], framed = ['louvre', 'framed-infill', 'aluminium-frame', 'raised', 'arched'];
+  assert.deepEqual(FRONT_GEOMETRIES.map(g => g.key).filter(k => !platform.includes(k)).sort(), Object.keys(SAMPLES).sort(), 'every new geometry is drawn above');
+  for (const geometry of Object.keys(SAMPLES)) {
+    const style = await sampleStyle(geometry);
+    assert.ok(styleFits(style, { width: 60, height: 90, rectangular: true }) && !styleFits(style, { width: 5, height: 5, rectangular: true }), `${geometry}: fits`);
+    const hung = FRONT_OVERLAYS.filter(o => frontGeometry(geometry)!.overlays(o, style.numbers)).map(o => o.key);
+    assert.deepEqual(hung, framed.includes(geometry) ? ['full', 'inset'] : ['full', 'half', 'inset'], `${geometry}: its overlays`);
   }
 });
 

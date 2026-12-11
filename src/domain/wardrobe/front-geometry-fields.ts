@@ -76,3 +76,4 @@ export const GROOVE_DEPTH_FIELD = mm('grooveDepthMm', 'Groove depth', 1, 8, 'How
 export const FRAME_FIELD = mm('frameMm', 'Frame width', 20, 150, 'The frame\'s width round the front.');
 export const SLAT_WIDTH_FIELD = mm('slatWidthMm', 'Slat width', 10, 120, 'How wide each slat is.');
 export const GAP_FIELD = mm('gapMm', 'Gap', 2, 40, 'The gap between two slats.');
+export const RECESS_FIELD = mm('recessMm', 'Recess', 2, 12, 'How far the centre panel sits back from the frame\'s face.');

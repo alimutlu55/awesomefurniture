@@ -15,7 +15,8 @@ import { shareMillimetres } from '../geometry/millimetres';
 import { GROOVE_GEOMETRIES } from './front-geometries-grooves';
 import { SLAT_GEOMETRIES } from './front-geometries-slats';
 import { FRAME_GEOMETRIES } from './front-geometries-frames';
-import { REMAINDERS, RHYTHMS, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
+import { PANEL_GEOMETRIES } from './front-geometries-panels';
+import { RECESS_FIELD, REMAINDERS, RHYTHMS, choice, frameFits, framed, frontChoice, frontNumber, mm, proud, type FrontGeometryDef, type FrontLeaf,
   type FrontNumbers, type OverlayHang } from './front-geometry-fields';
 
 export { REMAINDERS, RHYTHMS, frontChoice, frontNumber } from './front-geometry-fields';
@@ -47,7 +48,7 @@ export const FRONT_GEOMETRIES = [
         'Routed from one board, or a frame of stiles and rails round an inset panel.'),
       mm('stileMm', 'Stile width', 20, 150, 'The frame\'s width at the leaf\'s sides.'),
       mm('railMm', 'Rail width', 20, 150, 'The frame\'s width at the leaf\'s top and bottom.'),
-      mm('recessMm', 'Recess', 2, 12, 'How far the centre panel sits back from the frame\'s face.'),
+      RECESS_FIELD,
       choice('innerProfile', 'Inner profile', [['square', 'Square'], ['ovolo', 'Ovolo'], ['bevel', 'Bevel']],
         'The frame\'s inner edge round the panel.'),
     ],
@@ -78,6 +79,7 @@ export const FRONT_GEOMETRIES = [
   ...GROOVE_GEOMETRIES,
   ...SLAT_GEOMETRIES,
   ...FRAME_GEOMETRIES,
+  ...PANEL_GEOMETRIES,
 ] as const satisfies readonly FrontGeometryDef[];
 export type FrontGeometryKey = typeof FRONT_GEOMETRIES[number]['key'];
 

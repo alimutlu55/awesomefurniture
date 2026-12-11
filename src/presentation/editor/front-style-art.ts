@@ -47,6 +47,16 @@ const FRONT_ART: Record<FrontGeometryKey, (n: FrontNumbers) => string> = {
     + `<path d="M${DOOR.x + 6} ${DOOR.y + 16}l6 -6M${DOOR.x + 8} ${DOOR.y + 26}l8 -8" stroke="#9fb8c8" stroke-width=".8"/>`,
   'aluminium-frame': n => frame(art(frontNumber(n, 'profileWidthMm'), 3), art(frontNumber(n, 'profileWidthMm'), 3))
     + `<path d="M${DOOR.x + 6} ${DOOR.y + 16}l6 -6M${DOOR.x + 8} ${DOOR.y + 26}l8 -8" stroke="#9fb8c8" stroke-width=".8"/>`,
+  raised: n => {
+    const f = art(frontNumber(n, 'frameMm')), r = Math.min(4, art(frontNumber(n, 'raiseMm'), 4));
+    const x0 = DOOR.x + f, x1 = DOOR.x + DOOR.w - f, y0 = DOOR.y + f, y1 = DOOR.y + DOOR.h - f;
+    return frame(f, f) + frame(f + r, f + r) + `<path d="M${x0} ${y0}l${r} ${r}M${x1} ${y0}l${-r} ${r}M${x0} ${y1}l${r} ${-r}M${x1} ${y1}l${-r} ${-r}" stroke-width=".6"/>`;
+  },
+  arched: n => {
+    const f = art(frontNumber(n, 'frameMm')), x0 = DOOR.x + f, x1 = DOOR.x + DOOR.w - f, y1 = DOOR.y + DOOR.h - f, peak = DOOR.y + f;
+    const rise = Math.min((x1 - x0) / 2, art(frontNumber(n, 'archMm'), 10));
+    return `<path d="M${x0} ${y1}V${peak + rise}Q${(x0 + x1) / 2} ${peak - rise} ${x1} ${peak + rise}V${y1}z"/>`;
+  },
   grip: n => {
     const drop = art(frontNumber(n, 'heightMm'), 6), y = frontChoice(n, 'side') === 'bottom' ? DOOR.y + DOOR.h - drop : DOOR.y + drop;
     return `<path d="M${DOOR.x} ${y}h${DOOR.w}" stroke-width="2.2"/>`;
