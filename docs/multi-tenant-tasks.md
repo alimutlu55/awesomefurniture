@@ -314,7 +314,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B83 | Sliding-door choices become collections | 3 | B20 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
-| B48 | Hardware: the other types | 3 | B21 | L | Handoff ready |
+| B48 | Hardware: the other types | 3 | B21 | L | In progress (worker `session_01AfDXVizHTExtxYUiQKcFAQ`) |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
 | B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
