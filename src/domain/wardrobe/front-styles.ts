@@ -91,14 +91,15 @@ export type FrontStyle = string;
 
 /** A style by id, from the installed catalog's known items (a business's own style included); the platform's where no
  * catalog is installed (tests, the Worker). */
-export function frontStyle(key: string | undefined): FrontStyleDef | undefined {
+export function frontStyle(key: string | undefined, from?: KnownItems): FrontStyleDef | undefined {
   if (key === undefined) return undefined;
-  const known = installedItems();
+  // `from`, when given, is a server request's catalog (B90).
+  const known = from ?? installedItems();
   return known ? known.get('front-styles', key)?.item : (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === key);
 }
 /** A design's style by id, or the platform slab where the id is not known here (a style of another business's catalog). */
-const styleOrSlab = (key: string | undefined): FrontStyleDef =>
-  frontStyle(key) ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === DEFAULT_FRONT.style)!;
+const styleOrSlab = (key: string | undefined, known?: KnownItems): FrontStyleDef =>
+  frontStyle(key, known) ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === DEFAULT_FRONT.style)!;
 /**
  * The overlays a style can be hung with, in the order of `from` (FRONT_OVERLAYS, or a catalog's): those its geometry hangs
  * with (a frame refuses a part cover, an edge detail refuses inset), narrowed by the style's own list. The first is its
@@ -336,10 +337,11 @@ function savedSliding(sliding: SlidingFronts): SlidingFronts {
 }
 
 /** A design's fronts with every default filled in. A design saved before styles keeps the style its materials name. */
-export function resolveFronts(design: RevealDesign & { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined }) {
+export function resolveFronts(design: RevealDesign & { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined },
+  known?: KnownItems) {
   const fronts = design.fronts ?? {}, profile = design.materials?.frontProfile;
   const style = fronts.style ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => profile && s.materialProfile === profile)?.key as FrontStyle | undefined ?? DEFAULT_FRONT.style;
-  return { style, overlay: fronts.overlay ?? styleOverlayKeys(styleOrSlab(style))[0]!, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
+  return { style, overlay: fronts.overlay ?? styleOverlayKeys(styleOrSlab(style, known))[0]!, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
     openByDefault: !!fronts.openByDefault, ...(fronts.sliding ? { sliding: fronts.sliding } : {}) };
 }
 
@@ -377,9 +379,9 @@ export function withFrontHinge<D extends FrontDesign>(design: D, role: HingeRole
  * when its geometry fits the leaf (`fittedStyle`); else what it falls back to. The 3D view, the hardware list and Make all
  * ask this, so a handle-rail door has no handle anywhere. With no leaf, the style is not fitted (a picture prompt). */
 export function madeStyle(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined; frontDecorId?: string | undefined } | undefined; doors?: string | undefined },
-  decorId?: string | undefined, styleOverride?: FrontStyle | undefined, leaf?: FrontLeaf | undefined): FrontStyleDef {
-  const style = styleOrSlab(styleOverride ?? resolveFronts(design).style), id = decorId ?? design.materials?.frontDecorId;
-  const decor = id === undefined ? undefined : findDecor(id);
-  const made = design.doors !== 'glass' && decor && madeIn(style, decor) ? style : styleOrSlab(DEFAULT_FRONT.style);
-  return fittedStyle(made, leaf, styleOrSlab);
+  decorId?: string | undefined, styleOverride?: FrontStyle | undefined, leaf?: FrontLeaf | undefined, known?: KnownItems): FrontStyleDef {
+  const style = styleOrSlab(styleOverride ?? resolveFronts(design, known).style, known), id = decorId ?? design.materials?.frontDecorId;
+  const decor = id === undefined ? undefined : findDecor(id, known);
+  const made = design.doors !== 'glass' && decor && madeIn(style, decor) ? style : styleOrSlab(DEFAULT_FRONT.style, known);
+  return fittedStyle(made, leaf, key => styleOrSlab(key, known));
 }

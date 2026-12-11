@@ -3,6 +3,7 @@ import { libraryDecors, glassDecors } from './decor-library';
 import { collectionDecors } from './decor-collection';
 import type { BoardDecorSKU } from './decor-types';
 import { installedItems } from '../catalog/installed-items';
+import type { KnownItems } from '../catalog/known-items';
 export * from './decor-types';
 
 // Decor identity and stock assembly are separate: the same facing can cover 18mm
@@ -37,12 +38,15 @@ export function knownDecors(): readonly BoardDecorSKU[] {
   return installedItems()?.all('materials').map(entry => entry.item) ?? decorCatalog;
 }
 
-export function findDecor(id: string): BoardDecorSKU | undefined {
+/** A decor by id: from `known` when given (a server request's catalog, B90, which never falls back to the platform's),
+ * else the installed catalog's, else the platform's. */
+export function findDecor(id: string, known?: KnownItems): BoardDecorSKU | undefined {
+  if (known) return known.get('materials', id)?.item;
   return installedItems()?.get('materials', id)?.item ?? decorCatalog.find(sku => sku.id === id);
 }
 
-export function getDecor(id: string): BoardDecorSKU {
-  const decor = findDecor(id);
+export function getDecor(id: string, known?: KnownItems): BoardDecorSKU {
+  const decor = findDecor(id, known);
   if (!decor) throw new Error(`Unknown board decor SKU: ${id}`);
   return decor;
 }

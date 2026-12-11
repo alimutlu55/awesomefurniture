@@ -14,7 +14,8 @@
         "welcome",
         "moods",
         "sharing",
-        "account"
+        "account",
+        "analytics"
       ],
       "profile": "joinery.json",
       "assets": "assets/joinery/"

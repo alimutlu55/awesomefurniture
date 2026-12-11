@@ -11,7 +11,12 @@ const STATUS: Record<CreditErrorCode, number> = {
   UNKNOWN_PACK: 400, UNKNOWN_PROVIDER: 400, UNKNOWN_FEATURE: 400, INVALID_REQUEST: 400, SIGN_IN_REQUIRED: 401,
   INSUFFICIENT_CREDITS: 402, ACCOUNT_REQUIRED: 403, ORDER_NOT_FOUND: 404, RATE_LIMITED: 429, CREDITS_UNAVAILABLE: 503,
 };
-const MAX_BODY = 64 * 1024;
+/** The largest credits request body read. */
+export const MAX_CREDITS_BODY = 64 * 1024;
+const MAX_BODY = MAX_CREDITS_BODY;
+/** A payment provider's signed notification, `/api/payments/<provider>/webhook`: served whatever the business's features
+ * (B90), so a payment allowed at checkout is credited even after credits are switched off. */
+export const PAYMENT_WEBHOOK = /^\/api\/payments\/([a-z][a-z0-9-]{1,31})\/webhook$/;
 
 export const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const failure = (status: number, code: string, message: string, extra: object = {}) => json({ error: { code, message, ...extra } }, status);
@@ -59,14 +64,15 @@ function buyerCurrency(request: Request, runtime: CreditRuntime) {
   return currencyForCountry(country);
 }
 
-/** `/api/credits/*` and `/api/payments/*`. Null for any other path. */
-export async function handleCredits(request: Request, runtime: CreditRuntime | null): Promise<Response | null> {
+/** `/api/credits/*` and `/api/payments/*`. Null for any other path. `business` is the request host's entry id (B90): the
+ * analytics a checkout records carry it. */
+export async function handleCredits(request: Request, runtime: CreditRuntime | null, business: string): Promise<Response | null> {
   const url = new URL(request.url), path = url.pathname;
   if (!path.startsWith('/api/credits') && !path.startsWith('/api/payments/')) return null;
   if (!runtime) return failure(503, 'CREDITS_UNAVAILABLE', 'Credits are temporarily unavailable. Please try again later.');
   const { service } = runtime;
   try {
-    const webhook = /^\/api\/payments\/([a-z][a-z0-9-]{1,31})\/webhook$/.exec(path);
+    const webhook = PAYMENT_WEBHOOK.exec(path);
     if (webhook) {
       if (request.method !== 'POST') return failure(405, 'METHOD_NOT_ALLOWED', 'Use POST.');
       try { return json({ received: true, result: await service.receive(webhook[1]!, await readBody(request), request.headers) }); }
@@ -87,7 +93,8 @@ export async function handleCredits(request: Request, runtime: CreditRuntime | n
     if (path === '/api/credits/checkout' && request.method === 'POST') {
       const body = await readJson(request), back = new URL(returnPath(body.returnTo), url.origin);
       const link = (outcome: string) => { const u = new URL(back); u.searchParams.set('checkout', outcome); u.searchParams.set('order', '{ORDER}'); return u.href.replace('%7BORDER%7D', '{ORDER}'); };
-      return json(await service.checkout(user, { pack: body.pack, provider: body.provider, currency, links: { success: link('success'), cancel: link('cancel') } }));
+      return json(await service.checkout(user, { pack: body.pack, provider: body.provider, currency, links: { success: link('success'), cancel: link('cancel') },
+        business }));
     }
     const order = /^\/api\/credits\/orders\/([0-9a-f-]{36})$/.exec(path);
     if (order && request.method === 'GET') return json(await service.confirm(user, order[1]));

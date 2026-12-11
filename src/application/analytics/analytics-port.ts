@@ -21,6 +21,9 @@ export interface AnalyticsActor {
   readonly userId: string | null;
   readonly anonymous?: boolean | undefined;
   readonly country?: string | null | undefined;
+  /** The business of the request the event comes from (B90); absent when none is known (a webhook's order records no
+   * business), and the stored event is then the table's default business. */
+  readonly business?: string | undefined;
 }
 
 /** Events the Worker records itself (payments, image results): what a browser could not be trusted to report. */

@@ -5,7 +5,10 @@ import { ANALYTICS_EVENTS, isServerEvent, realizingEvents, viewportClass, type A
 import { cleanPath, cleanProperties, parseEnvelope } from '../../src/domain/analytics/analytics-validation';
 import { createAnalyticsClient } from '../../src/infrastructure/analytics/analytics-client';
 import { handleAnalytics } from '../../src/infrastructure/analytics/analytics-http';
-import { createServerAnalytics, type AnalyticsRuntime } from '../../src/infrastructure/analytics/analytics-store';
+
+/** A fixture entry's id: what the Worker passes from the request host's entry (B90). */
+const FIXTURE_BUSINESS = 'joinery';
+import { createServerAnalytics, supabaseAnalyticsSink, type AnalyticsRuntime } from '../../src/infrastructure/analytics/analytics-store';
 import type { StoredAnalyticsEvent } from '../../src/domain/analytics/analytics-events';
 import { analyticsAllowed, entryOf, sessionStart } from '../../src/app/analytics-platform';
 import { createAgentApi } from '../../src/app/agent-api';
@@ -88,10 +91,10 @@ test('a browser event is checked: unknown names, bad ids and odd context are dro
   assert.equal(viewportClass(375), 'phone'); assert.equal(viewportClass(768), 'tablet'); assert.equal(viewportClass(1440), 'desktop');
 });
 
-test('POST /api/analytics stores events with the verified person and the country, never what the browser claims', async () => {
+test('POST /api/analytics stores events with the verified person, the country and the request\'s business, never what the browser claims', async () => {
   const { runtime, memory } = memoryRuntime({ id: 'u0000000-0000-4000-8000-000000000001', anonymous: false });
-  const forged = { ...envelope(), userId: 'someone-else', isAnonymous: false, country: 'US' };
-  const response = await handleAnalytics(post({ events: [forged, envelope({ event: 'made_up' })] }, { 'cf-ipcountry': 'PL' }), runtime);
+  const forged = { ...envelope(), userId: 'someone-else', isAnonymous: false, country: 'US', businessId: 'someone-elses-studio' };
+  const response = await handleAnalytics(post({ events: [forged, envelope({ event: 'made_up' })] }, { 'cf-ipcountry': 'PL' }), runtime, FIXTURE_BUSINESS);
   assert.equal(response.status, 202);
   assert.deepEqual(await response.json(), { accepted: 1 });
   assert.equal(memory.length, 1);
@@ -102,19 +105,20 @@ test('POST /api/analytics stores events with the verified person and the country
   assert.equal(stored!.currency, 'pln');
   assert.equal(stored!.source, 'browser');
   assert.equal(stored!.context.referrerPath, '/de/wardrobe-designer/');
+  assert.equal(stored!.businessId, FIXTURE_BUSINESS, 'the business is the request entry\'s (B90), never the batch\'s');
 });
 
 test('POST /api/analytics refuses other sites, other methods and oversized batches, and drops quietly when off', async () => {
   const { runtime } = memoryRuntime();
-  assert.equal((await handleAnalytics(post({ events: [] }, { Origin: 'https://evil.test' }), runtime)).status, 403);
-  assert.equal((await handleAnalytics(new Request('https://furnidraw.test/api/analytics'), runtime)).status, 405);
-  assert.equal((await handleAnalytics(post({ events: Array.from({ length: 26 }, () => envelope()) }), runtime)).status, 400);
-  assert.equal((await handleAnalytics(post({ events: [envelope({ properties: { note: 'x'.repeat(40_000) } })] }), runtime)).status, 413);
-  const off = await handleAnalytics(post({ events: [envelope()] }), null);
+  assert.equal((await handleAnalytics(post({ events: [] }, { Origin: 'https://evil.test' }), runtime, FIXTURE_BUSINESS)).status, 403);
+  assert.equal((await handleAnalytics(new Request('https://furnidraw.test/api/analytics'), runtime, FIXTURE_BUSINESS)).status, 405);
+  assert.equal((await handleAnalytics(post({ events: Array.from({ length: 26 }, () => envelope()) }), runtime, FIXTURE_BUSINESS)).status, 400);
+  assert.equal((await handleAnalytics(post({ events: [envelope({ properties: { note: 'x'.repeat(40_000) } })] }), runtime, FIXTURE_BUSINESS)).status, 413);
+  const off = await handleAnalytics(post({ events: [envelope()] }), null, FIXTURE_BUSINESS);
   assert.equal(off.status, 202, 'without a store the batch is accepted and dropped, so browsers never retry');
   const failing: AnalyticsRuntime = { ...runtime, sink: { insert: async () => { throw new Error('down'); } } };
   const quiet = console.error; console.error = () => {};
-  try { assert.equal((await handleAnalytics(post({ events: [envelope()] }), failing)).status, 503); } finally { console.error = quiet; }
+  try { assert.equal((await handleAnalytics(post({ events: [envelope()] }), failing, FIXTURE_BUSINESS)).status, 503); } finally { console.error = quiet; }
 });
 
 test('the browser client batches, sends with the access token, and never throws', async () => {
@@ -249,6 +253,39 @@ test('server events are a log line and a stored row, and writing them never fail
   const quiet = console.error; console.error = () => {};
   try { broken.record('checkout_started', { pack_id: 'p', credits: 1, amount_minor: 1, currency: 'usd', provider: 'x' }, { userId: null }); await broken.drain(); }
   finally { console.error = quiet; }
+});
+
+test('server events carry the request\'s business; a payment settled by a webhook leaves it to the table\'s default (B90)', async () => {
+  const actors: { event: string; business: string | undefined }[] = [];
+  const analytics = { record: (event: string, _properties: object, actor: { business?: string | undefined }) =>
+    actors.push({ event, business: actor.business }) };
+  let next: PaymentUpdate | null = null;
+  const provider: PaymentProvider = { id: 'fake', async checkout(order) { return { url: 'https://pay.test/' + order.id, providerRef: 'cs_' + order.id }; },
+    async lookup() { return null; }, async webhook() { return next!; } };
+  const service = createCreditService({ store: createMemoryCreditStore(), providers: [provider], requireAccount: true, analytics });
+  const buyer = { id: 'b0000000-0000-4000-8000-00000000000a', anonymous: false, email: 'buyer@example.test' };
+  const links = { success: 'https://app.test/?order={ORDER}', cancel: 'https://app.test/?order={ORDER}' };
+  const { orderId } = await service.checkout(buyer, { pack: 'popular', provider: 'fake', links, currency: 'eur', business: FIXTURE_BUSINESS });
+  const amount = creditPack('popular')!.prices.eur;
+  next = { kind: 'paid', eventId: 'evt_b90', capture: { orderId, provider: 'fake', providerRef: 'cs_' + orderId, paymentRef: 'pi_b90', amount, currency: 'eur', email: null } };
+  await service.receive('fake', 'signed', new Headers());
+  assert.deepEqual(actors, [{ event: 'checkout_started', business: FIXTURE_BUSINESS }, { event: 'payment_settled', business: undefined }],
+    'orders record no business, so a settled payment is the default\'s');
+
+  const { runtime, memory } = memoryRuntime();
+  const server = createServerAnalytics(runtime, () => {});
+  server.record('checkout_started', { pack_id: 'p', credits: 1, amount_minor: 1, currency: 'usd', provider: 'x' }, { userId: null, business: FIXTURE_BUSINESS });
+  server.record('payment_settled', { pack_id: 'p', credits: 1, amount_minor: 1, currency: 'usd', settled_via: 'webhook' }, { userId: null });
+  await server.drain();
+  assert.deepEqual(memory.map(event => event.businessId), [FIXTURE_BUSINESS, undefined]);
+
+  // The row names the business when one is known, and leaves the column out (its default, furnidraw) when not.
+  const rows: Record<string, unknown>[][] = [];
+  const client = { from: () => ({ upsert: async (list: Record<string, unknown>[]) => { rows.push(list); return { error: null }; } }) };
+  const sink = supabaseAnalyticsSink(client as unknown as Parameters<typeof supabaseAnalyticsSink>[0]);
+  for (const event of memory) await sink.insert([event]);
+  assert.equal(rows[0]![0]!.business_id, FIXTURE_BUSINESS);
+  assert.equal('business_id' in rows[1]![0]!, false);
 });
 
 test('room and shape commands count only successful edits', () => {

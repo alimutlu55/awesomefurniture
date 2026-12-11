@@ -6,6 +6,7 @@
  * another file.
  */
 import { installedItems } from '../catalog/installed-items';
+import type { KnownItems } from '../catalog/known-items';
 import { HANDLE_ENTRY, HANDLE_FINISH_CATALOG, type HandleFinishDef } from '../hardware/handles-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 
@@ -18,10 +19,13 @@ export type HandleFinish = string;
 /** The finish with no handle: fronts open on a push latch. */
 export const PUSH_TO_OPEN: HandleFinish = 'handleless_tip_on';
 /** A handle finish by its id: the installed catalog's (own finishes too), else the platform's; undefined when unknown. */
-export const findHandleFinish = (key: string | undefined): HandleFinishDef | undefined =>
-  key === undefined ? undefined : installedItems()?.get('handle-finishes', key)?.item ?? HANDLE_FINISH_DEFS.find(f => f.key === key);
+/** `known`, when given, is a server request's catalog (B90): the finish is looked up there only. */
+export const findHandleFinish = (key: string | undefined, known?: KnownItems): HandleFinishDef | undefined =>
+  key === undefined ? undefined : known ? known.get('handle-finishes', key)?.item
+    : installedItems()?.get('handle-finishes', key)?.item ?? HANDLE_FINISH_DEFS.find(f => f.key === key);
 /** A handle finish to draw: an unknown id draws as the platform's first finish, never throws. */
-export const handleFinishDef = (key: string | undefined): HandleFinishDef => findHandleFinish(key) ?? HANDLE_FINISH_DEFS[0]!;
+export const handleFinishDef = (key: string | undefined, known?: KnownItems): HandleFinishDef =>
+  findHandleFinish(key, known) ?? HANDLE_FINISH_DEFS[0]!;
 
 export type HandleSize = number | 'full';
 /** How a handle is fixed: two screws through the front, one, two into the back of the front near its edge, or none (a
@@ -81,9 +85,11 @@ export const HANDLES: readonly (HandleDef & { readonly key: HandleKind })[] = (H
 );
 
 export const HANDLE_KINDS = HANDLES.map(h => h.key) as readonly HandleKind[];
-export const findHandleKind = (key: string | undefined): HandleDef | undefined =>
-  key === undefined ? undefined : installedItems()?.get('handles', key)?.item ?? HANDLES.find(h => h.key === key);
-export const handleKind = (key: string | undefined): HandleDef => findHandleKind(key) ?? HANDLES[0]!;
+/** `known`, when given, is a server request's catalog (B90): the handle is looked up there only. */
+export const findHandleKind = (key: string | undefined, known?: KnownItems): HandleDef | undefined =>
+  key === undefined ? undefined : known ? known.get('handles', key)?.item
+    : installedItems()?.get('handles', key)?.item ?? HANDLES.find(h => h.key === key);
+export const handleKind = (key: string | undefined, known?: KnownItems): HandleDef => findHandleKind(key, known) ?? HANDLES[0]!;
 export const handleDisplayName = (def: HandleDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
 /** What a design without a handle choice has: today's 128 mm bar. */
@@ -97,8 +103,9 @@ export const handleSizeFits = (kind: string | HandleDef, size: HandleSize | unde
 
 /** A design's handle: its kind, size and finish, with the defaults (128 mm bar) for designs saved before handles had a
  * kind. A size the kind does not come in falls back to the kind's nearest. */
-export function resolveHandle(materials: { handleKind?: string | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined) {
-  const kind = handleKind(materials?.handleKind ?? DEFAULT_HANDLE.kind), sizes = kind.sizes as readonly HandleSize[];
+export function resolveHandle(materials: { handleKind?: string | undefined; handleSize?: HandleSize | undefined; handleFinish: HandleFinish } | undefined,
+  known?: KnownItems) {
+  const kind = handleKind(materials?.handleKind ?? DEFAULT_HANDLE.kind, known), sizes = kind.sizes as readonly HandleSize[];
   const asked = materials?.handleKind ? materials.handleSize : DEFAULT_HANDLE.size;
   const size: HandleSize | undefined = sizes.length === 0 ? undefined : asked !== undefined && sizes.includes(asked) ? asked : sizes[0];
   const finish = materials?.handleFinish ?? 'brushed_brass';

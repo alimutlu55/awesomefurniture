@@ -7,7 +7,7 @@ import { readBoundedText, RequestBodyError } from '../../src/infrastructure/http
 import { SECURITY_HEADERS } from '../../src/infrastructure/http/security-headers';
 import { protectRequest, sensitivePath } from '../../src/infrastructure/http/request-security';
 import { auditPublicAssets } from '../../scripts/security-build';
-import { handleDesignImage } from '../../src/infrastructure/gemini/design-image-handler';
+import { handleFurnidrawImage as handleDesignImage } from './furnidraw-business';
 import { handleAccount } from '../../src/infrastructure/account/account-http';
 import { CreditError } from '../../src/application/credits/credit-service';
 import type { FeatureCharge } from '../../src/infrastructure/credits/image-charge';

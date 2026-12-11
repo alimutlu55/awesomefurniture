@@ -12,6 +12,7 @@ import { imageDesignSpecification } from '../../src/application/projects/image-d
 import { serializeDecorPromptManifest } from '../../src/application/projects/decor-prompt-manifest';
 import { generateDesignImage } from '../../src/infrastructure/gemini/generate-design-image';
 import { parseDesignImageRequest } from '../../src/infrastructure/gemini/design-image-contract';
+import { FURNIDRAW_KNOWN } from './furnidraw-business';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
 import { createFrontParts } from '../../src/presentation/viewport/furniture-parts';
@@ -107,8 +108,8 @@ test('Gemini receives exact board details and swatches while debug logs retain o
   const input = { specification, references: IMAGE_VIEWS.map(view => ({ view, mimeType: 'image/jpeg' as const, data: '/9j/2Q==',
     width: 1024 as const, height: 768 as const, camera: { position: [0, 180, 600], target: [0, 110, 0], fov: 35 } })),
     decorSwatches: [{ decorId: 'egger-h1318-st10', mimeType: 'image/webp' as const, data: '/9j/2Q==' }] };
-  assert.ok(parseDesignImageRequest(JSON.parse(JSON.stringify(input))));
-  assert.equal(parseDesignImageRequest({ ...input, decorSwatches: [{ ...input.decorSwatches[0], decorId: 'egger-h3734-st9' }] }), null);
+  assert.ok(parseDesignImageRequest(JSON.parse(JSON.stringify(input)), FURNIDRAW_KNOWN));
+  assert.equal(parseDesignImageRequest({ ...input, decorSwatches: [{ ...input.decorSwatches[0], decorId: 'egger-h3734-st9' }] }, FURNIDRAW_KNOWN), null);
   const logs: string[] = [], oldDebug = console.debug; console.debug = value => logs.push(String(value));
   try {
     await generateDesignImage(input, 'secret-key', new AbortController().signal, async (_url, init) => {
@@ -123,7 +124,7 @@ test('Gemini receives exact board details and swatches while debug logs retain o
       assert.match(body.input[6].text, /Image 4.*Egger H1318 ST10.*Wing\/module 1: carcass/);
       assert.equal(body.input[7].type, 'image'); assert.equal(body.input.length, 9);
       return Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/jpeg', data: '/9j/2Q==' }] }] });
-    }, 'debug');
+    }, 'debug', FURNIDRAW_KNOWN);
   } finally { console.debug = oldDebug; }
   assert.doesNotMatch(logs.join(''), /Egger|secret-key|\/9j\/2Q==/);
   assert.equal(JSON.parse(logs[0]!).referenceCount, 3);

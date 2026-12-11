@@ -219,6 +219,10 @@ test('Worker routes business, suspended, unknown and platform hosts according to
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/llms.txt'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/sitemap.xml'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://minimal.studio.furnidraw.com/api/credits'), env)).status, 404);
+    // joinery agrees account (B38), so its /api/credits reaches the API, which refuses credits (still a pilot limit, B90).
+    const joineryCredits = await worker.fetch(new Request('https://joinery.studio.furnidraw.com/api/credits'), env);
+    assert.equal(joineryCredits.status, 403);
+    assert.deepEqual(await joineryCredits.json(), { error: 'feature-off', feature: 'credits' });
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/_businesses/index.json'), env)).status, 404);
     assert.equal((await worker.fetch(new Request('https://joinery.studio.furnidraw.com/assets/chunk.js'), env)).status, 200);
 

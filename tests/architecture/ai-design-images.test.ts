@@ -6,7 +6,7 @@ import { buildFromSpec } from '../../src/application/spec/build-from-spec';
 import { projectToScene } from '../../src/application/projects/editor-mapper';
 import { imageDesignSpecification } from '../../src/application/projects/image-design-specification';
 import { IMAGE_VIEWS, type DesignImageRequest } from '../../src/application/projects/design-image';
-import { handleDesignImage } from '../../src/infrastructure/gemini/design-image-handler';
+import { handleFurnidrawImage as handleDesignImage } from './furnidraw-business';
 import { MAX_REQUEST_BYTES, generatedImageData, imageData } from '../../src/infrastructure/gemini/design-image-contract';
 import { modelSpecification } from '../../src/application/projects/design-image-model-specification';
 import { photoGeometry } from '../../src/presentation/viewport/capture-design-references';

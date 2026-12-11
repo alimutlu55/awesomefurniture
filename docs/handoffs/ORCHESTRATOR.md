@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88, B86, B89, B90 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -616,5 +616,12 @@ the owner in one line.
   listed and loaded with the business, drafts stay per origin, `shared_session_elsewhere` for the other-studio message,
   then the pilot limits lifted for `sharing`, `account` and `analytics`; `pilot` stays for `credits` until B61). They run
   side by side after B89; B38 merges after B90. B87 now depends on B90.
-- **Next, in the Order of work:** B90 and B38 side by side (both in progress; B38 merges after B90), then B87.
+- **B90 merged** (2026-12-11, `c645048aec4729628ba9db15c9a68fb21dba89bb`, PR #107, 2 review rounds): `entryCatalog`/`requestBusiness`
+  (`infrastructure/business/entry-catalog.ts`) resolve the entry's catalog per isolate for `/api/` requests only;
+  `handleApi` requires `{ business }`; `featureRefusal` (`src/app/api-features.ts`) answers 403 `feature-off` before any
+  handler, spend checks its `paidAs` feature, the webhook and CSP report are unowned; the image chain reads
+  `knownItems(business.catalog)` (`generateDesignImage` requires it); `analytics_events.business_id`
+  (`20261211120000_analytics_business.sql`, `payment_settled` on the column default); `designImageMiddleware` does the
+  same in dev. Round 1: `known` made required, and the dev middleware tested.
+- **Next, in the Order of work:** B38 (in progress: merge the base, agree `analytics` on joinery, then merge), then B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

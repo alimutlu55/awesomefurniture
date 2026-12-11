@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { AccountError, mergeGuest, type AccountStore, type Identity } from '../../src/application/account/account-merge';
 import { handleAccount, type AccountRuntime } from '../../src/infrastructure/account/account-http';
 import { handleApi } from '../../src/app/api-router';
+import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 import { adoptGuest, declineGuest, handOver, rememberGuest } from '../../src/infrastructure/account/guest-handover';
 import { hasDesignWork } from '../../src/application/account/guest-work';
 import { offerCopy } from '../../src/presentation/account/account-sheet';
@@ -70,7 +71,7 @@ test('the merge endpoint checks origin, both tokens and the request, and never s
 
 test('without the server secret, merging answers 503 so the browser keeps the guest and tries again', async () => {
   const response = (await handleApi(new Request('https://app.test/api/account/merge', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: '{}' }), { AI_RATE_LIMITER: { async limit() { return { success: true }; } } }))!;
+    headers: { 'content-type': 'application/json' }, body: '{}' }), { AI_RATE_LIMITER: { async limit() { return { success: true }; } } }, { business: FURNIDRAW_BUSINESS }))!;
   assert.equal(response.status, 503);
   assert.equal((await response.json() as { error: { code: string } }).error.code, 'ACCOUNTS_UNAVAILABLE');
 });

@@ -12,6 +12,7 @@ import { createStripeProvider } from '../../src/infrastructure/credits/stripe-pr
 import { featureCharge } from '../../src/infrastructure/credits/image-charge';
 import type { CreditRuntime } from '../../src/infrastructure/credits/credit-environment';
 import { handleApi } from '../../src/app/api-router';
+import { FURNIDRAW_BUSINESS } from './furnidraw-business';
 import { handleCredits } from '../../src/infrastructure/credits/credit-http';
 
 const buyer: CreditUser = { id: 'b0000000-0000-4000-8000-000000000001', anonymous: false, email: 'buyer@example.test' };
@@ -174,7 +175,7 @@ test('Stripe webhooks are verified, and checkout, refund and dispute events beco
 
 test('the API in test mode: wallet, a pretend checkout through the signed webhook path, and drawings', async () => {
   const env = { CREDITS_MODE: 'test', AI_RATE_LIMITER: { async limit() { return { success: true }; } } };
-  const api = async (path: string, init: RequestInit = {}) => (await handleApi(new Request('http://localhost:5173' + path, init), env, { allowTest: true }))!;
+  const api = async (path: string, init: RequestInit = {}) => (await handleApi(new Request('http://localhost:5173' + path, init), env, { business: FURNIDRAW_BUSINESS, allowTest: true }))!;
   const before = await (await api('/api/credits')).json() as { balance: number; packs: unknown[] };
   assert.equal(before.packs.length, CREDIT_PACKS.length);
   const post = (path: string, body: object) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -191,9 +192,9 @@ test('the API in test mode: wallet, a pretend checkout through the signed webhoo
   assert.equal((await post('/api/payments/test/webhook', { id: 'evt_forged' })).status, 400, 'an unsigned notification credits nothing');
   assert.equal((await post('/api/credits/checkout', { pack: 'starter', returnTo: '//evil.example/' })).status, 200, 'the return path falls back to the editor');
   assert.equal((await api('/api/credits', { headers: { origin: 'https://evil.example' } })).status, 403);
-  assert.equal((await handleApi(new Request('http://x.test/api/credits'), { ...env, CREDITS_MODE: 'test' }))!.status, 503,
+  assert.equal((await handleApi(new Request('http://x.test/api/credits'), { ...env, CREDITS_MODE: 'test' }, { business: FURNIDRAW_BUSINESS }))!.status, 503,
     'a deployed Worker never runs test mode');
-  assert.equal((await handleApi(new Request('http://x.test/api/credits'), { AI_RATE_LIMITER: env.AI_RATE_LIMITER }))!.status, 503,
+  assert.equal((await handleApi(new Request('http://x.test/api/credits'), { AI_RATE_LIMITER: env.AI_RATE_LIMITER }, { business: FURNIDRAW_BUSINESS }))!.status, 503,
     'without a ledger, credits are unavailable rather than free');
 });
 
@@ -210,7 +211,7 @@ test('a refused Stripe request becomes a clear 502 with a secret-free reference,
   const service = createCreditService({ store, providers: [{ ...provider, id: 'stripe' }], requireAccount: false });
   const runtime: CreditRuntime = { mode: 'live', service, authenticate: async () => buyer, test: null };
   const response = (await handleCredits(new Request('https://app.test/api/credits/checkout', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack: 'starter', returnTo: '/editor.html' }) }), runtime))!;
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack: 'starter', returnTo: '/editor.html' }) }), runtime, FURNIDRAW_BUSINESS.entry.id))!;
   const body = await response.json() as { error: { code: string; reason: string; message: string } };
   assert.equal(response.status, 502);
   assert.deepEqual([body.error.code, body.error.reason], ['CHECKOUT_FAILED', 'authentication_error:api_key_invalid']);
@@ -329,7 +330,7 @@ test('each visitor buys in their currency: zloty in Poland, euro in the EU, doll
   // The API reads the country Cloudflare reports; test mode also takes x-test-country.
   const env = { CREDITS_MODE: 'test', AI_RATE_LIMITER: { async limit() { return { success: true }; } } };
   const walletFor = async (headers: Record<string, string>) =>
-    await (await handleApi(new Request('http://localhost:5173/api/credits', { headers }), env, { allowTest: true }))!.json() as { packs: { currency: string }[] };
+    await (await handleApi(new Request('http://localhost:5173/api/credits', { headers }), env, { business: FURNIDRAW_BUSINESS, allowTest: true }))!.json() as { packs: { currency: string }[] };
   assert.equal((await walletFor({ 'cf-ipcountry': 'PL' })).packs[0]!.currency, 'pln');
   assert.equal((await walletFor({ 'x-test-country': 'ES' })).packs[0]!.currency, 'eur');
   assert.equal((await walletFor({})).packs[0]!.currency, 'usd');

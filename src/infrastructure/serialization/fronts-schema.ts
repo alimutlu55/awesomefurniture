@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { platformKnownItems, type KnownItems } from '../../domain/catalog/known-items';
+import type { KnownItems } from '../../domain/catalog/known-items';
 import { DOOR_JOINS, MAX_SLIDING_LEAVES, SLIDING_TRACKS, hingeRoleProblem, type DesignFronts } from '../../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { parameter } from '../../domain/construction/parameters';
@@ -79,5 +79,3 @@ export function frontsSchemaFor(known: KnownItems): z.ZodType<DesignFronts> {
   cache.set(known, schema);
   return schema;
 }
-
-export const frontsSchema = frontsSchemaFor(platformKnownItems());

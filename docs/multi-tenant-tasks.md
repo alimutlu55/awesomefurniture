@@ -351,7 +351,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B89 | Every host is served from its entry | 6 | B86 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B87 | No catalog fallback | 6 | B66, B90 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | In progress (worker `session_01AfDXVnkDEMnqAZbho7n7GR`) |
+| B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B38 | Designs belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89, B90 | L | In progress (worker `session_01AfDXVnHwghZWFN9QcVpbBx`) |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
@@ -4359,6 +4359,32 @@ addresses or audit; a non-member reads nothing.
 **Verify.** New `feature-endpoints.test.ts`, `credits.test.ts`, `ai-design-images.test.ts`, `security-hardening.test.ts`,
 `analytics.test.ts`, golden tests.
 
+**As built** (2026-12-11, PR #107, `c645048aec4729628ba9db15c9a68fb21dba89bb`, 2 review rounds):
+- **Catalog.** `entryCatalog(entry)` (`src/infrastructure/business/entry-catalog.ts`; beside the directory adapter, since
+  `parseBusinessProfile` is infrastructure and application may not import it) parses and resolves an entry's profile,
+  cached per isolate by id and by the agreement, assets and profile text; a failure logs `business_catalog_failed` with
+  the id and throws (500 with the request id). The Worker resolves it only for an `/api/` path, so a broken profile never
+  stops the entry's pages. `handleApi(request, env, { business: { entry, catalog }, ... })` (`RequestBusiness`,
+  `application/business/business-directory.ts`); `designImageDev()` resolves the host with `resolveDevBusinessHost`
+  over `devSourceDirs(root)` and refuses (404) what `entryRoute` does not send to the API. `sessionAudience` moved to
+  `src/app/session-audience.ts` (re-exported by `audience.ts`) so the Worker can name the audience.
+- **Endpoints.** `featureForEndpoint` matches a listed path or one under it; `account` lists `/api/account/merge`,
+  `credits` also the test-mode `/api/payments/test/checkout` and `/complete`. `featureRefusal` (`src/app/api-features.ts`)
+  runs first in `handleApi`: 403 `{ error: 'feature-off', feature }`, and for a spend the `paidAs` feature too.
+  `UNOWNED_ENDPOINTS`: `PAYMENT_WEBHOOK` (exported by `credit-http.ts`) and `/api/security/csp-report`.
+- **Images.** `parseDesignImageRequest(value, known)` with a contract built per `KnownItems`; `selectedDecors`,
+  `decorSwatchInputs`, `serializeConfigurationSummary`, `serializeConfiguredDecorManifest`, `handlesDescription` and
+  `generateDesignImage` take `known`; `findDecor`/`getDecor`, `frontStyle`, `resolveFronts`, `madeStyle`,
+  `findHandleKind`/`handleKind`, `resolveHandle`, `findHandleFinish`/`handleFinishDef`, `findAccessoryFinish`,
+  `hardwareDescription` and `accessoryDescription` take it as an optional last argument that, when given, is the only
+  source (the browser passes nothing). `handleDesignImage` requires `known` in its options. `materialsSchema` and
+  `frontsSchema` are gone.
+- **Analytics.** `20261211120000_analytics_business.sql`; `handleAnalytics(request, runtime, business)`; `checkout_started`
+  carries the request's business; orders record no business, so `payment_settled` leaves the column to its default.
+- **Tests.** `feature-endpoints.test.ts` (refusals through the Worker, the webhook on a credits-off entry, the route walk,
+  joinery's own items), `entry-catalog.test.ts`, `supabase/tests/analytics_business.sql` and an upgrade hook; tests that
+  call `handleApi` or the image handler directly pass furnidraw's through `tests/architecture/furnidraw-business.ts`.
+
 ### B38 Designs belong to their business
 
 **Handoff** [B38-designs-belong-to-their-business.md](handoffs/B38-designs-belong-to-their-business.md)
@@ -4398,7 +4424,9 @@ businesses (`design-collection.test.ts`, `automatic-session.test.ts`), `shared-s
 grants stay refused ("cannot be agreed in the pilot directory (B61)"); `pilot` stays until B61, and a pilot record still
 lists no hosts. The fixtures `joinery` and `kitchen-studio` agree `sharing` and `account` (`minimal` and `closed` do
 not), so joinery's `/api/*` reaches the API; `check-businesses.cjs` expects joinery to ask its Supabase project and
-minimal to ask nothing. `joinery` agrees `analytics` once B90 has merged (its events are tagged by B90's server).
+minimal to ask nothing. After B90 merged, `joinery` also agrees `analytics` (its events are tagged by B90's server) and
+`check-businesses.cjs` expects its events at its own `/api/analytics`; on joinery the API answers `credits` with 403
+`feature-off` (`design-image-dev.test.ts`, `business-worker.test.ts`).
 
 **Acceptance criteria.**
 - [ ] A design saved on a business's host carries its `business_id`; its library lists only that business's designs; its

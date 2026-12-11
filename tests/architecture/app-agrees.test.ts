@@ -37,11 +37,12 @@ test('furnidraw\'s own entry agrees analytics, accounts, the marketing site and 
   });
 });
 
-// Since B38 a pilot record may agree accounts (cloud saving): joinery and kitchen-studio do, minimal does not.
-for (const [id, account] of [['joinery', true], ['kitchen-studio', true], ['minimal', false]] as const) {
-  test(`${id}, from the pilot directory, agrees ${account ? 'accounts only' : 'none of them'}`, () => {
+// Since B38 a pilot record may agree accounts (cloud saving) and analytics: joinery agrees both, kitchen-studio accounts
+// only, minimal neither. The operator grants stay off.
+for (const [id, account, analytics] of [['joinery', true, true], ['kitchen-studio', true, false], ['minimal', false, false]] as const) {
+  test(`${id}, from the pilot directory, agrees ${[account && 'accounts', analytics && 'analytics'].filter(Boolean).join(' and ') || 'none of them'}`, () => {
     assert.deepEqual(agreesAfter(`installCatalog(business('${id}'));`), {
-      analytics: false, account, 'marketing-site': false, 'price-estimates': false, priceEstimatesOn: false,
+      analytics, account, 'marketing-site': false, 'price-estimates': false, priceEstimatesOn: false,
     });
   });
 }

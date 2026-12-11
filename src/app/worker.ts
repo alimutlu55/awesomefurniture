@@ -14,6 +14,7 @@ import {
   businessManifest,
   unavailablePage,
 } from '../infrastructure/business/business-page';
+import { requestBusiness } from '../infrastructure/business/entry-catalog';
 import type { BusinessDirectory, BusinessEntry } from '../application/business/business-directory';
 
 export interface WorkerEnvironment extends ApiEnvironment {
@@ -67,8 +68,9 @@ async function serveEntry(
 
   const guarded = await protectRequest(request, env.API_RATE_LIMITER);
   if (guarded) return guarded;
-  if (route.api) {
-    const api = await handleApi(request, env, { waitUntil });
+  // The entry's catalog is resolved only for an API request, so a profile that fails to resolve never stops its pages.
+  if (route.api && url.pathname.startsWith('/api/')) {
+    const api = await handleApi(request, env, { business: requestBusiness(entry), waitUntil });
     if (api) return api;
   }
 

@@ -35,6 +35,8 @@ const row = (e: StoredAnalyticsEvent) => {
     is_anonymous: e.isAnonymous, client_session_id: e.clientSessionId, design_id: e.designId, locale: page?.locale ?? null,
     country: e.country, currency: e.currency, viewport: page?.viewport ?? null, entry_source: page?.entrySource ?? null,
     referrer_path: page?.referrerPath ?? null, source: e.source, properties: e.properties,
+    // Left out when unknown, so the column's default applies (each server event is written on its own).
+    ...(e.businessId === undefined ? {} : { business_id: e.businessId }),
   };
 };
 
@@ -112,6 +114,7 @@ export function createServerAnalytics(runtime: AnalyticsRuntime | null,
         country, currency: country ? currencyForCountry(country) : null, source: 'server',
         context: { locale: 'en', viewport: 'desktop', entrySource: 'direct', referrerPath: null },
         properties: clean as StoredAnalyticsEvent['properties'],
+        ...(actor.business === undefined ? {} : { businessId: actor.business }),
       };
       const write: Promise<void> = runtime.sink.insert([stored])
         .catch(error => console.error(JSON.stringify({ event: 'analytics_write_failed', error: safeError(error) })))
