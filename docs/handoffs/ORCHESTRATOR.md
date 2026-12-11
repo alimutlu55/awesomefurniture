@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -573,9 +573,11 @@ the owner in one line.
   products (`ownProductVariant`; runners in B30); a piece saves its choice in `construction.hardware` (`pieceVariant`);
   `pieceHardwareLimits` is one step over `VARIANTS_IN_USE`; one `offeredFittings` rule drops a fitting whose hardware is
   not offered, read by `furnitureOffer` and the catalog checks. Make and the hardware list name own products.
-- **B28 handoff written** (2026-12-11): a `base` family with `plinth` (frame) and `legs`; the kit gains `builds`,
-  `Method.appliesTo` and `Method.parts` (`METHOD_PARTS`, the domain twin of `METHOD_MODELS`); `methodHardware` and
-  `methodLimits` wired once; `ParameterDefinition.off` (0: no plinth); the frame's lowest is 5 cm (measured 4.8);
-  `joinery` wardrobes on Sockel 120 legs. Size now L. The own leg's height range is split out as **B85** (S, after B28).
-- **Next, in the Order of work:** B28, B85, B32, B66, B38.
+- **B28 merged** (2026-12-11, `49b2174698449d19a1f597a24d286fe27a2a7fda`, PR #100): the first method family, `base`
+  (`plinth` frame, at least 5 cm, not for kitchen units; `legs` with a clip-on plinth board on any piece); the kit gains
+  `builds`, `Method.appliesTo` and `Method.parts` (`METHOD_PARTS`); `methodHardware` and method limits wired once;
+  `ParameterDefinition.off`; `parameterDefaultsBuildOnMethods`. Review: front legs stand behind the plinth board (kitchen
+  Make's leg positions moved on purpose), a `plinth-board` assembly stage, legs per base board, the own board split to
+  the sheet with two clips a part. `joinery` wardrobes stand on Sockel 120 legs.
+- **Next, in the Order of work:** B85, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

@@ -332,7 +332,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B26 | Method registry kit | 4 Construction methods | B06 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
-| B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | L | In progress (worker `session_01AfDXVnf8tSksp6UYGAgezV`) |
+| B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B85 | Own legs' height range | 4 | B28 | S | — |
 | B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
@@ -3610,7 +3610,7 @@ clips, the drawings show them, the 3D draws them. Since B48 the leg a piece uses
 
 **Verify.** `buildability.test.ts`, `kitchen.test.ts`, `make.test.ts`.
 
-**As built** (branch `claude/biz-B28-base-methods`): the `base` family (`construction/base-methods.ts`) with `plinth`
+**As built** (2026-12-11, PR #100, `49b2174698449d19a1f597a24d286fe27a2a7fda`, 4 review rounds): the `base` family (`construction/base-methods.ts`) with `plinth`
 (Plinth frame, `appliesTo: !sharedPlinth`, `plinthHeight` at least `PLINTH_FRAME_MIN_CM` = 5 cm) and `legs` (Adjustable
 legs, `plinthSetback`, `leg` and `plinthClip`). The kit's `MethodFamily.builds`, `Method.appliesTo` and `Method.parts`;
 `METHOD_PARTS` (`make/method-parts.ts`) builds the frame (moved from `cabinet-boards.ts`) and the legs (moved from
@@ -3627,7 +3627,9 @@ plinth clips are not set out in a unit's Make, as its plinth board is not; a fie
 the plinth board (the larger of the leg's inset and setback + board + half the leg's `footprintMm`), kitchen units
 included, an intended change to their Make leg positions; each base board of a split base stands on its own legs; a
 piece's own plinth board is split to fit the sheet; the clip-on board goes on in its own `plinth-board` stage, after the
-piece stands where it will stay.
+piece stands where it will stay. Rounds 2 and 3: where a plinth board splits over a leg and the base does not, each part
+takes its own clip beside the joint (half a clip's width in, `PLINTH_CLIP_ENTRY.rules.footprintMm`), so every part is
+held at two points and no two clips overlap.
 
 ### B85 Own legs' height range
 
