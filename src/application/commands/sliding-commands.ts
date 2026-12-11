@@ -3,7 +3,7 @@ import { minHangingDepthOf } from '../../domain/wardrobe/interior-values';
 import { fittingDepthOf } from '../../domain/wardrobe/door-layout';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import type { SlidingFronts } from '../../domain/wardrobe/front-styles';
-import { PANEL_LAYOUTS, slides, slidingDepth, slidingHeights, slidingProblem, slidingSetup, type PanelLayout } from '../../domain/wardrobe/sliding-doors';
+import { panelHeights, slides, slidingDepth, slidingProblem, slidingSetup, slidingStart, type PanelLayout } from '../../domain/wardrobe/sliding-doors';
 import { pulloutNotice, slidingAccess, slidingRemedies, type PulloutAccess, type SlidingRemedy } from '../../domain/geometry/wardrobe-rules/sliding-access';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
 import type { CommandEffects } from './command-effects';
@@ -14,7 +14,8 @@ type Ports = {
     getDesign(): EditorState;
     run(fn: () => void): void;
     effects: Pick<Required<CommandEffects>, 'report' | 'changed' | 'checkpoint' | 'milestone'> & Pick<CommandEffects, 'resizeCabinet'>;
-    /** What the business offers: a leaf or panel decor it does not offer is refused (B68). */
+    /** What the business offers: a leaf or panel decor, a leaf build, a sliding system or a panel layout it does not offer
+     * is refused (B68, B83). */
     items: ItemOffer;
 };
 
@@ -55,15 +56,33 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
         } else effects.report(`Sliding doors on. Their tracks take ${Math.round(track * 10)} mm at the front; fittings stand behind them.`);
         warnBlocked(new Set());
     }
-    /** Turns sliding doors on with `change` (or changes them), or back to hinged doors over the openings (null). False,
-     * with the reason said, when the piece cannot take them so. */
+    /** False, with the reason said, when the business does not offer this id (offeredItem). */
+    const offers = (collection: 'sliding-leaf-builds' | 'sliding-systems', id: string) => {
+        const offer = offeredItem(items, collection, id);
+        if (offer.ok === false) effects.report(offer.message);
+        return offer.ok;
+    };
+    /** Turns sliding doors on with `change` (or changes them), or back to hinged doors over the openings (null). A piece
+     * that does not slide yet starts on what the business offers (`slidingStart`). False, with the reason said, when the
+     * piece cannot take them so, or the change chooses a leaf build or gear the business does not offer: a build or gear
+     * the piece already has is kept, whatever the business offers now. */
     function setSlidingDoors(change: SlidingFronts | null): boolean {
-        const d = getDesign(), was = slides(d), target = next(change);
-        if (change !== null) {
+        const d = getDesign(), was = slides(d), before = was ? slidingSetup(d) : undefined;
+        let applied = change;
+        if (change !== null && !was) {
+            const start = slidingStart(items.offered('sliding-leaf-builds').map(e => e.id), items.offered('sliding-systems').map(e => e.item));
+            if (!start) { effects.report('Sliding doors are not offered here.'); return false; }
+            applied = { ...start, ...change };
+        }
+        const target = next(applied);
+        if (applied !== null) {
+            if (applied.build !== undefined && applied.build !== before?.build && !offers('sliding-leaf-builds', applied.build)) return false;
+            const system = slidingSetup(target).system.key;
+            if (system !== before?.system.key && !offers('sliding-systems', system)) return false;
             const problem = slidingProblem(target);
             if (problem) { effects.report(problem); return false; }
         }
-        const before = blockedKeys();
+        const blocked = blockedKeys();
         run(() => {
             const design = getDesign();
             design.doors = target.doors;
@@ -71,7 +90,7 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
             design.open = false;
         });
         if (change !== null && !was) sayDepth();
-        else if (change !== null) warnBlocked(before);
+        else if (change !== null) warnBlocked(blocked);
         return true;
     }
     /** A leaf's own decor (a mirror leaf), or back to the cabinet's front decor (null). */
@@ -82,15 +101,16 @@ export function createSlidingCommands({ getDesign, run, effects, items }: Ports)
         if (decorId) decors[String(index)] = decorId; else delete decors[String(index)];
         return setSlidingDoors({ decors });
     }
-    /** An aluminium leaf split into panels as `layout` says (PANEL_LAYOUTS), its panels' decors kept where they still are.
-     * `every` splits every leaf so. */
+    /** An aluminium leaf split into panels as `layout` says (a `panel-layouts` item the business offers), its panels'
+     * decors kept where they still are. `every` splits every leaf so. */
     function setSlidingPanels(index: number, layout: PanelLayout, every = false): boolean {
         const d = getDesign();
         if (!slides(d)) return false;
+        const offer = offeredItem(items, 'panel-layouts', layout);
+        if (offer.ok === false) { effects.report(offer.message); return false; }
         const setup = slidingSetup(d);
         if (setup.build !== 'aluminium') { effects.report('Only an aluminium frame is split into panels: choose Aluminium frame first.'); return false; }
-        const { y0, y1 } = slidingHeights(d, setup), shares = PANEL_LAYOUTS.find(l => l.key === layout)?.shares ?? [];
-        const at = shares.map(s => Math.round((y1 - y0) * s * 10) / 10), panels = { ...d.fronts?.sliding?.panels };
+        const at = panelHeights(d, offer.entry.item.shares), panels = { ...d.fronts?.sliding?.panels };
         for (const k of every ? Array.from({ length: setup.leaves }, (_, i) => i) : [index]) {
             const kept = panels[String(k)]?.decors?.slice(0, at.length + 1);
             if (at.length) panels[String(k)] = { at, ...(kept?.some(x => x) ? { decors: kept } : {}) };

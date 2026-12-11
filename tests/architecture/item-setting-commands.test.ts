@@ -31,6 +31,7 @@ const minimal = (() => {
   const profile = structuredClone(profileOf('minimal')) as BusinessProfile & { collections: Record<string, unknown> };
   profile.collections['front-overlays'] = { allow: ['full', 'inset'] };
   profile.collections['accessory-finishes'] = { allow: ['anodized_champagne', 'brushed_steel'] };
+  profile.collections['sliding-leaf-builds'] = { allow: ['board'] };
   return portOf('minimal', profile);
 })();
 /** The platform without Anodized champagne handles and without shaker fronts: every palette's decors are offered, and
@@ -42,6 +43,15 @@ const palettes = (() => {
     'front-styles': { allow: ['slab', 'profiled', 'rail'] },
   };
   return portOf('palettes', profile);
+})();
+/** Minimal with aluminium frames (B83), on the bottom-running tracks only, split as one or two panels: a frame goes on,
+ * and a top-hung gear and a three-panel split are known and not offered. */
+const framed = (() => {
+  const profile = structuredClone(profileOf('minimal')) as BusinessProfile & { collections: Record<string, unknown> };
+  delete profile.collections['sliding-leaf-builds'];
+  profile.collections['sliding-systems'] = { allow: ['double-track', 'triple-track'] };
+  profile.collections['panel-layouts'] = { allow: ['one', 'two'] };
+  return portOf('framed', profile);
 })();
 
 interface World {
@@ -81,7 +91,7 @@ interface Row {
 }
 const sliding = (w: World) => { assert.ok(w.design.setSlidingDoors({}), 'sliding doors go on'); };
 const panels = (w: World) => {
-  assert.ok(w.design.setSlidingDoors({ build: 'aluminium' } as never), 'an aluminium frame goes on');
+  assert.ok(w.design.setSlidingDoors({ build: 'aluminium' }), 'an aluminium frame goes on');
   assert.ok(w.design.setSlidingPanels(0, 'two'), 'its first leaf is split');
 };
 const cabinet = (w: World) => w.scene.wardrobes[0]!;
@@ -105,7 +115,10 @@ const TABLE: readonly Row[] = [
   { name: 'setHandleFinish', refused: w => w.design.setHandleFinish('brushed_brass'), taken: w => w.design.setHandleFinish('matte_black') },
   { name: 'setAccessoryFinish', refused: w => w.design.setAccessoryFinish('matte_black'), taken: w => w.design.setAccessoryFinish('brushed_steel') },
   { name: 'setSlidingLeafDecor', setup: sliding, refused: w => w.design.setSlidingLeafDecor(0, 'egger-h3170-st12'), taken: w => w.design.setSlidingLeafDecor(0, 'kronospan-k7166-bs') },
-  { name: 'setSlidingPanelDecor', setup: panels, refused: w => w.design.setSlidingPanelDecor(0, 0, 'egger-h3170-st12'), taken: w => w.design.setSlidingPanelDecor(0, 0, 'kronospan-k7166-bs') },
+  { name: 'setSlidingDoors (build)', setup: sliding, refused: w => w.design.setSlidingDoors({ build: 'aluminium' }), taken: w => w.design.setSlidingDoors({ build: 'aluminium' }), takenOn: 'platform' },
+  { name: 'setSlidingDoors (carriage)', on: framed, setup: sliding, refused: w => w.design.setSlidingDoors({ carriage: 'top' }), taken: w => w.design.setSlidingDoors({ carriage: 'top' }), takenOn: 'platform' },
+  { name: 'setSlidingPanels', on: framed, setup: panels, refused: w => w.design.setSlidingPanels(0, 'three', true), taken: w => w.design.setSlidingPanels(0, 'one', true) },
+  { name: 'setSlidingPanelDecor', on: framed, setup: panels, refused: w => w.design.setSlidingPanelDecor(0, 0, 'egger-h3170-st12'), taken: w => w.design.setSlidingPanelDecor(0, 0, 'kronospan-k7166-bs') },
   { name: 'editItem (decor)', refused: w => w.design.editItem(0, 0, { decor: 'egger-h3170-st12' }), taken: w => w.design.editItem(0, 0, { decor: 'kronospan-k7166-bs' }) },
   { name: 'setCabinetFinish', refused: w => w.sceneCommands.setCabinetFinish(cabinet(w), 'fronts', 'egger-h3170-st12'), taken: w => w.sceneCommands.setCabinetFinish(cabinet(w), 'fronts', 'kronospan-k7166-bs') },
   { name: 'setAllHandleFinish', refused: w => w.sceneCommands.setAllHandleFinish('brushed_brass'), taken: w => w.sceneCommands.setAllHandleFinish('matte_black') },
@@ -136,9 +149,9 @@ for (const row of TABLE) {
   });
 }
 
-const SETS_AN_ITEM = /^(set|paint).*(Decor|Style|Overlay|Handles?|Finish|Palette)$|^applyDesignerPalette$|^paint(Piece|SomePieces|EveryPiece)$/;
+const SETS_AN_ITEM = /^(set|paint).*(Decor|Style|Overlay|Handles?|Finish|Palette)$|^applyDesignerPalette$|^paint(Piece|SomePieces|EveryPiece)$|^setSliding(Doors|Panels)$/;
 test('every design and scene command whose name says it sets an item is in the table', () => {
-  const w = world(platformPort), named = new Set(TABLE.map(row => row.name));
+  const w = world(platformPort), named = new Set(TABLE.map(row => row.name.replace(/ \(.*\)$/, '')));
   // The guard names what the table holds: each row's command (before any "(…)") matches it, or the guard misses its kin.
   for (const row of TABLE) if (!row.name.startsWith('editItem')) assert.match(row.name.replace(/ \(.*\)$/, ''), SETS_AN_ITEM, row.name);
   const missing = [...Object.keys(w.design), ...Object.keys(w.sceneCommands)].filter(name => SETS_AN_ITEM.test(name) && !named.has(name));
