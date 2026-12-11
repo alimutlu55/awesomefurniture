@@ -58,9 +58,10 @@ function tokenUsage(usage: Record<string, unknown> | undefined): Record<string, 
 
 export async function generateDesignImage(
   input: { references: DesignReferenceImage[]; specification: ConfigurationForImage; renderConfig?: RenderPromptConfig | undefined; decorSwatches?: DecorSwatchReference[] | undefined },
-  apiKey: string, signal: AbortSignal, fetcher: typeof fetch = fetch, logLevel?: string,
-  /** The request business's items (B90): its own materials, front styles, handles and finishes are described. */
-  known?: KnownItems,
+  apiKey: string, signal: AbortSignal, fetcher: typeof fetch, logLevel: string | undefined,
+  /** The request business's items (B90), required: the server never describes an image with the platform's items. Its
+   * own materials, front styles, handles and finishes are described. */
+  known: KnownItems,
 ): Promise<DesignImageResponse & { usage: Record<string, number> }> {
   // Validation accepts views in any order. Keep the numbered image roles stable at the provider boundary.
   const references = [...input.references].sort((a, b) => IMAGE_VIEWS.indexOf(a.view) - IMAGE_VIEWS.indexOf(b.view));

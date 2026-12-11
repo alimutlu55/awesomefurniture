@@ -124,7 +124,7 @@ test('Gemini receives exact board details and swatches while debug logs retain o
       assert.match(body.input[6].text, /Image 4.*Egger H1318 ST10.*Wing\/module 1: carcass/);
       assert.equal(body.input[7].type, 'image'); assert.equal(body.input.length, 9);
       return Response.json({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/jpeg', data: '/9j/2Q==' }] }] });
-    }, 'debug');
+    }, 'debug', FURNIDRAW_KNOWN);
   } finally { console.debug = oldDebug; }
   assert.doesNotMatch(logs.join(''), /Egger|secret-key|\/9j\/2Q==/);
   assert.equal(JSON.parse(logs[0]!).referenceCount, 3);
