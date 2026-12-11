@@ -311,7 +311,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B82 | Own finishes, material families and glass | 3 | B20 | M | Done (in `feature/business-studios`, 2026-12-11) |
-| B83 | Sliding-door choices become collections | 3 | B20 | S | In progress (worker `session_01AfDXVnoHHa7B5RG1EudWRs`) |
+| B83 | Sliding-door choices become collections | 3 | B20 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
@@ -2720,7 +2720,7 @@ designs keep opening.
 
 **Verify.** `sliding-doors*.test.ts`, `fronts-saving.test.ts`.
 
-**As built** (branch `claude/biz-B83-sliding-choices`):
+**As built** (PR #98, `bcd0975d3987ad4682d706708bf87474d12fc73b`, 3 review rounds):
 - **Collections.** `sliding-leaf-builds` (platform only, no slot) and `panel-layouts` (own items: `name`, `transoms` as a
   `list` of `heightPercent`; `PanelLayoutDef`, `PanelLayout` a string; checked by `panelLayoutProblems`), appended to
   `COLLECTIONS`. `FieldUnit` gains `%`. Carriages and track counts are narrowed through `sliding-systems`.
@@ -2742,6 +2742,9 @@ designs keep opening.
 - **Later tasks inherit:** a slot for `sliding-systems` (a business's default gear) is still undecided (B21): today the
   start is `slidingStart`'s rule. A split no offered layout gives (a piece resized after it was split) marks no layout
   card. Sketch still makes no sliding doors.
+- **Review fixes.** One `keptFirst` rule (`presentation/editor/kept-choice.ts`) for a saved choice the business no
+  longer offers, used by the sliding panel, Doors & handles' finishes and the per-door popovers (`withCurrent`); the
+  test that pinned the number of collections pins `sketch-templates`' place instead.
 
 ### B84 One own material, several stock thicknesses
 

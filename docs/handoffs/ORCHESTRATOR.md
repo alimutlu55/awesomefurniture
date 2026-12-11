@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -562,8 +562,11 @@ the owner in one line.
   collection whose own families are based on a platform one (`category` stays the physics family, `family` the own);
   `OwnItemBuildContext.item`; one `madeIn` rule; `isMirror` tells mirror from glass by construction. Visible change:
   the trouser rack's steel draws the catalog's `#b9bdc2`.
-- **B83 handoff written** (2026-12-11): `sliding-leaf-builds` (platform only) and `panel-layouts` (own layouts as
-  transom heights) collections; carriages and tracks narrowed through `sliding-systems`; one `slidingStart` rule for
-  where a piece starts sliding; the panel, the commands and the spec build read the offer; `minimal` retires aluminium.
-- **Next, in the Order of work:** B83, B48, B28, B32, B66, B38.
+- **B83 merged** (2026-12-11, `bcd0975d3987ad4682d706708bf87474d12fc73b`, PR #98): `sliding-leaf-builds` (platform only) and `panel-layouts` (own
+  layouts: a name and transom heights in %) collections; carriages and track counts narrowed through `sliding-systems`
+  (`offeredSlidingGear`); one `slidingStart` rule for the build and gear a piece starts sliding on, read by
+  `setSlidingDoors` and `buildFromSpec`; `offeredSlidingCanStart` in `CATALOG_CHECKS`; the panel's choices come from
+  `slidingChoices` and one `keptFirst` rule keeps a saved choice no longer offered. `minimal` offers board leaves only,
+  joinery its own Low rail layout. A test must not pin the number of collections.
+- **Next, in the Order of work:** B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
