@@ -5,6 +5,7 @@ import type { KnownItems } from '../../domain/catalog/known-items';
 import { materialsSchemaFor } from './materials-schema';
 import { collectionId } from './collection-id';
 import { methodsSchema, withoutDroppedMethods } from './methods-schema';
+import { hardwareSchema } from './hardware-schema';
 import { METHODS } from '../../domain/construction/methods';
 import type { MethodRegistry } from '../../domain/construction/method-registry';
 import { fixtureSchema, furnishingSchema } from './fixture-schema';
@@ -168,7 +169,7 @@ function buildWardrobeSchema(known: KnownItems, methods: MethodRegistry) {
       fittingHeightsMm: fittingHeightsMm.optional(),
       sizeLimitsMm: sizeLimitsMm.optional(),
       stockBacked: z.array(z.enum(BOARD_STOCK_ROLES)).max(BOARD_STOCK_ROLES.length).optional(),
-      methods: methodsSchema(methods).optional() }).transform(withoutDroppedMethods).optional(),
+      methods: methodsSchema(methods).optional(), hardware: hardwareSchema(known).optional() }).transform(withoutDroppedMethods).optional(),
     materials: materialsSchemaFor(known).optional(), plinthHeight: construction('plinthHeight'), cornerStrip: construction('cornerStrip'),
     plinthSetback: construction('plinthSetback'),
     fridgeSplit: construction('fridgeSplit'),

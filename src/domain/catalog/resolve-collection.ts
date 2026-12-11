@@ -361,6 +361,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
         continue;
       }
       if (platformId === undefined) continue;
+      if (slot.optional && offered.length === 0) continue;
       if (!offeredIds.has(platformId)) {
         const noneAccepted = offered.length > 0 && slot.accepts !== undefined && !offered.some(entry => slot.accepts!(entry.item));
         add(

@@ -34,6 +34,8 @@ export interface CollectionSlot<T> {
   platformDefault(design: EditorDesign): string | undefined;
   /** Apply a default using the piece's finish or front rules. Absent until the piece can store the choice. */
   assign?(design: EditorDesign, id: string, item?: T): EditorDesign;
+  /** A business may offer no item for this slot: then it needs no default, and what needs the item is not offered (B48). */
+  readonly optional?: boolean;
 }
 
 /** Helpers passed to `ownItem.build` when resolving a business's own items. */

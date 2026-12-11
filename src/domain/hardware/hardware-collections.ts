@@ -1,7 +1,8 @@
-import { defineCollection, type Collection, type OwnItemDefinition } from '../catalog/collection-registry';
+import { defineCollection, everyKind, type Collection, type OwnItemDefinition } from '../catalog/collection-registry';
 import { HARDWARE } from './hardware-registry';
 import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
 import { OWN_PRODUCT_FIELDS } from './own-product-fields';
+import { pieceVariant, withHardwareVariant } from './piece-variants';
 
 /**
  * The ownItem of a hardware collection, from its entry's ownVariant: the shared identity fields, then the entry's;
@@ -41,12 +42,19 @@ function hardwareCollection(entry: CollectedEntry): Collection<HardwareVariantSp
     items: () => entry.variants ?? [],
     idOf: variant => variant.key, labelOf: variant => variant.name,
     pictureOf: variant => variant.picture ? { image: variant.picture } : undefined,
+    // One optional slot: the piece's choice (`construction.hardware`); a business may offer none, and then the fittings
+    // built with the entry are not offered (`fittingHardwareOffered`).
+    slots: [{
+      key: 'pieces', label: entry.collection.label, kinds: everyKind, optional: true,
+      platformDefault: design => pieceVariant(design, entry).key,
+      assign: (design, id) => withHardwareVariant(design, entry.key, id),
+    }],
     ownItem: ownProductItem(entry, sameVariant, sameVariant),
   });
 }
 
 /** One collection per entry that declares `collection`, in registry order: items its variants, id the variant key,
- *  label its name, picture its picture, own items from `ownProductItem`. */
+ *  label its name, picture its picture, own items from `ownProductItem`, and one optional slot, the piece's choice. */
 export const HARDWARE_COLLECTIONS: readonly Collection<HardwareVariantSpec, HardwareCollectionKey>[] = HARDWARE
   .filter((entry): entry is CollectedEntry => entry.collection !== undefined)
   .map(hardwareCollection);
