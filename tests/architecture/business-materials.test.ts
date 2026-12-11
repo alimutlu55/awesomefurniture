@@ -203,3 +203,13 @@ test('useInstalledItems is refused outside active-catalog.ts by the business-cod
     [],
   );
 });
+
+test('whileResolving is refused outside registry-items.ts by the business-code guard (B87)', () => {
+  const publicId = publicBusinessId();
+  const snippet = "import { whileResolving } from './installed-items'; whileResolving(known, () => resolve());";
+  assert.match(
+    businessCodeIssues(parseSource('src/domain/catalog/resolve-catalog.ts', snippet), publicId).join('\n'),
+    /Resolve with withRegistryItems \(B87\)/,
+  );
+  assert.deepEqual(businessCodeIssues(parseSource('src/domain/catalog/registry-items.ts', snippet), publicId), []);
+});

@@ -215,15 +215,53 @@ test('the domain and the application take no platform default (B78)', () => {
     assert.equal(found.length, 1, text);
     assert.match(found[0]!, new RegExp(`^${file}:1 .*${name}\\. Pass it in: the caller holds the business's\\.$`));
   }
-  // The catalog's singletons and the B19 lookups are definitions, and a value that names the platform is not a default.
-  assert.deepEqual(issues('src/domain/catalog/active-catalog.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }'), []);
-  assert.deepEqual(issues('src/domain/materials/decor-catalog.ts', 'export const findDecor = (id: string) => installedItems()?.get("materials", id)?.item ?? decorCatalog.find(d => d.id === id);'), []);
-  assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors() { return installedItems()?.all("materials") ?? decorCatalog; }').length, 1);
+  // The memoized platform names are definitions, and a value that names the platform is not a default.
+  assert.deepEqual(issues('src/domain/catalog/platform-catalog.ts', 'export function platformCatalog(): Catalog { return cached ?? resolveCatalog(); }'), []);
+  // B87: activeCatalog and the B19 lookups are no longer definitions: a platform fallback in them is reported.
+  assert.equal(issues('src/domain/catalog/active-catalog.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }').length, 1);
+  assert.equal(issues('src/domain/materials/decor-catalog.ts', 'export function decors() { return installedItems().all("materials") ?? decorCatalog; }').length, 1);
   // The same definitions anywhere else are checked like any function.
-  assert.equal(issues('src/application/commands/paint-commands.ts', 'export const findDecor = (id: string) => installedItems()?.get("materials", id)?.item ?? decorCatalog.find(d => d.id === id);').length, 1);
   assert.equal(issues('src/domain/catalog/stamp.ts', 'export function activeCatalog(): Catalog { return installed?.catalog ?? platformCatalog(); }').length, 1);
   assert.deepEqual(issues(scene, 'const platform = catalogPort(platformCatalog());'), []);
   assert.deepEqual(issues(stamp, 'export function stampNewPiece(design: EditorDesign, catalog: StampCatalog) {}'), []);
+});
+
+test('no lookup falls back to a registry, and installedItems() is never optional (B87)', () => {
+  const issues = (file: string, text: string) => platformDefaultIssues(parseSource(file, text));
+  const optional = /treats installedItems\(\) as optional\. It throws when nothing is installed \(B87\)/;
+  const fallback = (name: string) => new RegExp(`falls back to the registry's ${name} after an item lookup`);
+  for (const text of [
+    'const hinge = installedItems()?.get("hinges", key)?.item;',
+    'if (installedItems()) read();',
+    'const known = installedItems() ?? platform;',
+    'const known = installedItems() || platform;',
+    'const has = !installedItems();',
+    'const style = installedItems() ? installedItems().get("front-styles", key) : undefined;',
+  ]) {
+    const found = issues('src/domain/wardrobe/hinges.ts', text);
+    assert.equal(found.length, 1, text);
+    assert.match(found[0]!, optional, text);
+  }
+  for (const [text, name] of [
+    ['const def = known.get("handles", key)?.item ?? HANDLES[0];', 'HANDLES'],
+    ['const def = installedItems().get("hinges", key)?.item || HINGES.find(h => h.key === key);', 'HINGES'],
+    ['const style = known ? known.get("front-styles", key)?.item : FRONT_STYLES.find(s => s.key === key);', 'FRONT_STYLES'],
+    ['const style = !known ? FRONT_STYLES[0] : known.get("front-styles", key)?.item;', 'FRONT_STYLES'],
+    ['const finish = known.get("handle-finishes", key)?.item ?? HANDLE_FINISH_DEFS[0];', 'HANDLE_FINISH_DEFS'],
+    ['const finish = known.get("accessory-finishes", key)?.item ?? ACCESSORY_FINISH_CATALOG[0];', 'ACCESSORY_FINISH_CATALOG'],
+    ['const preset = known.get("piece-presets", id)?.item ?? PIECE_PRESETS[0];', 'PIECE_PRESETS'],
+  ] as const) {
+    const found = issues('src/domain/wardrobe/handles.ts', text);
+    assert.ok(found.some(issue => fallback(name).test(issue)), text);
+  }
+  // The lookup the code keeps, the draw defaults after a lookup function, and plain registry reads are not fallbacks.
+  for (const text of [
+    'const hinge = (known ?? installedItems()).get("hinges", key)?.item;',
+    'const known = installedItems();',
+    'const def = findHandleFinish(key, known) ?? HANDLE_FINISH_DEFS[0];',
+    'const def = HANDLES.find(h => raw.startsWith(h.name)) ?? handleKind("bar");',
+    'const own = map.get(key) ?? other;',
+  ]) assert.deepEqual(issues('src/domain/wardrobe/handles.ts', text), [], text);
 });
 
 test('the presentation takes no platform default (B79)', () => {

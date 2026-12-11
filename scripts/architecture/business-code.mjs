@@ -132,6 +132,9 @@ export function businessCodeIssues(source, publicId) {
     if (callsNamed(node, 'useInstalledItems') && file !== activeCatalogFile) {
       add(node, 'Installed items set outside active-catalog.ts. Only installCatalog may call useInstalledItems.');
     }
+    if (callsNamed(node, 'whileResolving') && file !== 'src/domain/catalog/registry-items.ts') {
+      add(node, 'Resolve-scoped items outside registry-items.ts. Resolve with withRegistryItems (B87).');
+    }
   });
   return issues;
 }
