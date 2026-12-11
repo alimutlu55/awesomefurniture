@@ -12,6 +12,7 @@
  */
 import type { DecorCategory } from '../materials/decor-types';
 import type { KnownItems } from '../catalog/known-items';
+import { installedItems } from '../catalog/installed-items';
 import type { CollectionItem, CollectionKey } from '../catalog/collections-section';
 import { findDecor, type BoardDecorSKU } from '../materials/decor-catalog';
 import { HINGE_RULES, type HingeRole } from './hinges';
@@ -75,9 +76,19 @@ export const FRONT_STYLES = [
   { key: 'rail', name: 'Handle rail', geometry: 'grip', numbers: { kind: 'routed', side: 'top', heightMm: 30, depthMm: 20 },
     decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'] },
 ] as const satisfies readonly FrontStyleDef[];
-export type FrontStyle = typeof FRONT_STYLES[number]['key'];
+/** A front style's id: a platform style's key or a business's own (`b:<business>:<id>`), as the catalog knows it. */
+export type FrontStyle = string;
 
-export const frontStyle = (key: string | undefined): FrontStyleDef | undefined => (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === key);
+/** A style by id, from the installed catalog's known items (a business's own style included); the platform's where no
+ * catalog is installed (tests, the Worker). */
+export function frontStyle(key: string | undefined): FrontStyleDef | undefined {
+  if (key === undefined) return undefined;
+  const known = installedItems();
+  return known ? known.get('front-styles', key)?.item : (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === key);
+}
+/** A design's style by id, or the platform slab where the id is not known here (a style of another business's catalog). */
+const styleOrSlab = (key: string | undefined): FrontStyleDef =>
+  frontStyle(key) ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === DEFAULT_FRONT.style)!;
 /**
  * The overlays a style can be hung with, in the order of `from` (FRONT_OVERLAYS, or a catalog's): those its geometry hangs
  * with (a frame refuses a part cover, an edge detail refuses inset), narrowed by the style's own list. The first is its
@@ -283,7 +294,7 @@ export function savedFronts(fronts: DesignFronts | undefined, design: RevealDesi
     .map(([key, leaf]) => [key, Object.fromEntries(Object.entries(leaf).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length)))] as const)
     .filter(([, leaf]) => Object.keys(leaf).length > 0).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
   const style = fronts.style === undefined || fronts.style === DEFAULT_FRONT.style ? undefined : fronts.style;
-  const firstOverlay = styleOverlays(frontStyle(style ?? DEFAULT_FRONT.style)!)[0]?.key;
+  const firstOverlay = styleOverlays(styleOrSlab(style ?? DEFAULT_FRONT.style))[0]?.key;
   const hinges = Object.fromEntries(Object.entries(fronts.hinges ?? {})
     .filter(([, id]) => id !== undefined).sort(([a], [b]) => a.localeCompare(b)));
   const saved = {
@@ -318,7 +329,7 @@ function savedSliding(sliding: SlidingFronts): SlidingFronts {
 export function resolveFronts(design: RevealDesign & { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined }) {
   const fronts = design.fronts ?? {}, profile = design.materials?.frontProfile;
   const style = fronts.style ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => profile && s.materialProfile === profile)?.key as FrontStyle | undefined ?? DEFAULT_FRONT.style;
-  return { style, overlay: fronts.overlay ?? styleOverlayKeys(frontStyle(style)!)[0]!, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
+  return { style, overlay: fronts.overlay ?? styleOverlayKeys(styleOrSlab(style))[0]!, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
     openByDefault: !!fronts.openByDefault, ...(fronts.sliding ? { sliding: fronts.sliding } : {}) };
 }
 
@@ -336,14 +347,14 @@ export function withFrontSettings<D extends FrontDesign>(design: D, settings: Fr
 
 /** A style that cannot take the current overlay uses its first. */
 export function withFrontStyle<D extends FrontDesign>(design: D, id: string): D {
-  const style = FRONT_STYLES.find(style => style.key === id);
+  const style = frontStyle(id);
   if (!style) return design;
   const { overlay } = resolveFronts(design), overlays = styleOverlayKeys(style);
   return withFrontSettings(design, { style: style.key, overlay: overlays.includes(overlay) ? overlay : overlays[0]! });
 }
 
 export function withFrontOverlay<D extends FrontDesign>(design: D, id: string): D {
-  const overlay = styleOverlayKeys(frontStyle(resolveFronts(design).style)!).find(key => key === id);
+  const overlay = styleOverlayKeys(styleOrSlab(resolveFronts(design).style)).find(key => key === id);
   return overlay === undefined ? design : withFrontSettings(design, { overlay });
 }
 
@@ -357,8 +368,8 @@ export function withFrontHinge<D extends FrontDesign>(design: D, role: HingeRole
  * ask this, so a handle-rail door has no handle anywhere. With no leaf, the style is not fitted (a picture prompt). */
 export function madeStyle(design: { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined; frontDecorId?: string | undefined } | undefined; doors?: string | undefined },
   decorId?: string | undefined, styleOverride?: FrontStyle | undefined, leaf?: FrontLeaf | undefined): FrontStyleDef {
-  const style = frontStyle(styleOverride ?? resolveFronts(design).style)!, id = decorId ?? design.materials?.frontDecorId;
+  const style = styleOrSlab(styleOverride ?? resolveFronts(design).style), id = decorId ?? design.materials?.frontDecorId;
   const decor = id === undefined ? undefined : findDecor(id);
-  const made = design.doors !== 'glass' && decor && (style.decors as readonly string[]).includes(decor.category) ? style : frontStyle(DEFAULT_FRONT.style)!;
-  return fittedStyle(made, leaf, frontStyle);
+  const made = design.doors !== 'glass' && decor && (style.decors as readonly string[]).includes(decor.category) ? style : styleOrSlab(DEFAULT_FRONT.style);
+  return fittedStyle(made, leaf, styleOrSlab);
 }
