@@ -68,9 +68,21 @@ export function methodDeclares(design: MethodDesign, key: string, registry: Meth
   return Object.entries(pieceMethods(design, registry)).some(([family, method]) => registry.method(family, method).parameters.includes(key));
 }
 
-/** The parameter limits the piece's methods declare, by parameter key (a later family's wins on a shared key). B28 wires
- * them into the limit checks. */
+/** The parameter limits the piece's methods declare, by parameter key (a later family's wins on a shared key).
+ * `rangeForParameter` narrows a piece's range by them (`methodLimitFor`). */
 export function methodLimits(design: MethodDesign, registry: MethodRegistry = METHODS): Readonly<Record<string, ParameterLimit>> {
   const limits = Object.entries(pieceMethods(design, registry)).map(([family, key]) => registry.method(family, key).limits);
   return Object.freeze(Object.assign({}, ...limits) as Record<string, ParameterLimit>);
+}
+
+/** The limit the piece's methods put on parameter `key`, with the label of the method that puts it (a later family's
+ * wins, as in `methodLimits`), or undefined. */
+export function methodLimitFor(design: MethodDesign, key: string, registry: MethodRegistry = METHODS):
+  { readonly limit: ParameterLimit; readonly label: string } | undefined {
+  let found: { limit: ParameterLimit; label: string } | undefined;
+  for (const [family, method] of Object.entries(pieceMethods(design, registry))) {
+    const entry = registry.method(family, method);
+    if (Object.hasOwn(entry.limits, key)) found = { limit: entry.limits[key]!, label: entry.label };
+  }
+  return found;
 }

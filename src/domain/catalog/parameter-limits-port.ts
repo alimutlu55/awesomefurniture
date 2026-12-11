@@ -1,4 +1,4 @@
-import { rangeForParameter } from '../construction/parameter-limits';
+import { isOff } from '../construction/parameter-limits';
 import { allows, limitEnds, limitText, type ParameterLimit } from '../construction/parameter-limit';
 import type { ParameterDesign } from '../construction/parameter-registry';
 import type { StudioSettings } from './business-profile';
@@ -56,9 +56,13 @@ export function parameterLimits(catalog: { readonly parameters: ResolvedParamete
     studio,
     limitFor,
     refusal(key: string, design: ParameterDesign, value: number): LimitRefusal | undefined {
-      const { parameter, limit: chosen } = catalog.parameters.get(key), { unit, label } = parameter;
+      const resolved = catalog.parameters.get(key), { parameter, limit: chosen } = resolved, { unit, label } = parameter;
+      // The value that leaves the part out (no plinth) is buildable on every piece: only the business's own limit decides.
+      if (isOff(parameter, value) && parameter.appliesTo(design)) {
+        return allows(chosen, value) ? undefined : { reason: 'not-offered', message: `${studio}: ${label} is ${limitText(chosen, unit)} here.` };
+      }
       // First the piece: a value it cannot be built with keeps today's message, whatever the business allows.
-      const piece = rangeForParameter(parameter, design);
+      const piece = resolved.pieceRange(design);
       if (piece.min > piece.max) return nothingBuildable(piece.limitedBy);
       const limit = limitFor(key, design), ends = limitEnds(limit);
       if (ends.min > ends.max) {

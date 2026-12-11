@@ -12,8 +12,10 @@ export interface ResolvedParameter<Key extends string = string> {
   readonly parameter: Parameter<Key>;
   /** The business's choice within the platform, before a piece is chosen: a range or a list (B69). */
   readonly limit: ParameterLimit;
-  /** On this piece: the business's choice within `rangeForParameter` (the entry's rule, the hardware). */
+  /** On this piece: the business's choice within `rangeForParameter` (the entry's rule, the methods, the hardware). */
   limitFor(design: ParameterDesign): ParameterLimit;
+  /** What this piece can be built with (`rangeForParameter`, with the catalog's method registry). */
+  pieceRange(design: ParameterDesign): ReturnType<typeof rangeForParameter>;
   defaultFor(kind: string): number | undefined;
 }
 
@@ -114,9 +116,10 @@ export function resolveParameters(choices: ParameterChoices | undefined, { regis
       ? { kind: 'list' as const, values: Object.freeze([...choice.values]) }
       : { kind: 'range' as const, min: choice?.min ?? platform.min, max: choice?.max ?? platform.max, step: platform.step });
     const defaults = Object.freeze({ ...choice?.defaults });
+    const pieceRange = (design: ParameterDesign) => rangeForParameter(parameter, design, undefined, registries.methods);
     const value: ResolvedParameter = Object.freeze({
-      key, parameter, limit,
-      limitFor: (design: ParameterDesign) => narrowLimit(limit, rangeForParameter(parameter, design)),
+      key, parameter, limit, pieceRange,
+      limitFor: (design: ParameterDesign) => narrowLimit(limit, pieceRange(design)),
       defaultFor: (kind: string) => Object.hasOwn(defaults, kind) ? defaults[kind] : undefined,
     });
     return [key, value] as const;

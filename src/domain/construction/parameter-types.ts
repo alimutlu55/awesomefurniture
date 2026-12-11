@@ -43,6 +43,10 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly readAtCreation?: true;
   /** Narrows the platform range for one piece (a grille no wider than the unit, the heights a unit is made in). */
   readonly range?: (design: ParameterDesign, platform: ParameterRange) => ParameterRange;
+  /** The value that leaves the part out (`plinthHeight`: 0, no plinth). On every piece the parameter applies to it is
+   * buildable whatever the entry's rule, the piece's methods and its hardware say, when the platform range holds it;
+   * whether a business offers it is its own limit's (`ParameterLimits.refusal`). */
+  readonly off?: number;
   /** The key of a parameter this one may not exceed (a lowest height under its highest): a business's defaults and range
    * are checked as a pair (catalog/parameters-section.ts). */
   readonly atMost?: string;
