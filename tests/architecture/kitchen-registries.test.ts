@@ -18,6 +18,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { resolveMaterials } from '../../src/domain/materials/configured-materials';
 const platform = catalogPort(platformCatalog());
 
 /** Kitchen fronts read the front registries (P1-17): the one leaf rule, the reveal, the hinges and handles, and styles. */
@@ -61,4 +62,7 @@ test('a kitchen unit can take Shaker fronts', () => {
   const materials = createCabinetMaterials({ M: (color: string) => new THREE.MeshStandardMaterial({ color }) } as never, unit);
   assert.equal(materials.door.userData.frontProfile, 'micro_shaker', 'the 3D fronts take the Shaker frame');
   assert.equal(createCabinetMaterials({ M: (color: string) => new THREE.MeshStandardMaterial({ color }) } as never, kitchen('base', 'base')).door.userData.frontProfile, 'slab');
+  // In a decor Shaker is not made in (a wood melamine), the fronts are made as slabs, as Make and the hardware list have them.
+  const melamine = { ...unit, materials: { ...resolveMaterials(unit), frontDecorId: 'egger-h1318-st10' } };
+  assert.equal(createCabinetMaterials({ M: (color: string) => new THREE.MeshStandardMaterial({ color }) } as never, melamine).door.userData.frontProfile, 'slab');
 });
