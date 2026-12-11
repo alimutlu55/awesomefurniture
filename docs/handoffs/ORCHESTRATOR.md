@@ -547,5 +547,6 @@ the owner in one line.
   public app is unchanged. B28 adds the first family (base: plinth, legs).
 - **B33 merged** (2026-12-11, `f4d80e689f68ce24f1c1d701723aa5a8c691cc7d`, PR #92): a washing machine and a tumble dryer as two fittings; under the
   worktop each is a base unit's whole front, in a tall unit they stack with a pull-out. No preset holds them yet (B80).
-- **Next, in the Order of work:** B80 (handoff to write), B81, B20, B48, B28, B32, B66, B38.
+- **Next, in the Order of work:** B80 (handoff written: a fitting may go in both wardrobes and kitchen units, so the
+  basket joins kitchen units; kitchen presets gain a taxonomy `category`; decided by the orchestrator, 2026-12-11), B81, B20, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
