@@ -271,7 +271,6 @@ export const offeredSlidingCanStart: CatalogCheck = ({ collections }, registries
   ];
 };
 
-/** Every catalog-wide check, in the order its problems are reported. */
 /** D4 (B69): a listed value of a stock-backed thickness (a parameter with `stock`) is a stock some offered material comes
  * in for that role's zone, or a client could pick a thickness no board is cut in. A range is not checked: its stock is
  * chosen when it is read. */
@@ -292,6 +291,7 @@ export const listedStocksAreOffered: CatalogCheck = ({ parameters, collections }
   });
 };
 
+/** Every catalog-wide check, in the order its problems are reported. */
 export const CATALOG_CHECKS: readonly CatalogCheck[] = [
   startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, offeredUnitTypesFitSizeLimits,
   ownStoragePresetsAreFiled, ownStoragePresetsOpenWithOffered, offeredFurnitureCanStart, listedStocksAreOffered,
