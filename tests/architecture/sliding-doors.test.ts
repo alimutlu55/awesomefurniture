@@ -10,7 +10,7 @@ import { boreMeetsGroove } from '../../src/domain/make/bore-clearance';
 import { SLIDING_TRACK_ENTRY } from '../../src/domain/hardware/sliding-hardware';
 import { PANEL } from '../fixtures/platform-carcass';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import { PANEL_LAYOUTS, SLIDING_SYSTEMS, panelLayoutProblems, slidingHeights, slidingLeaves, slidingProblem, slidingSetup, trackGrooves } from '../../src/domain/wardrobe/sliding-doors';
+import { PANEL_LAYOUTS, SLIDING_SYSTEMS, offeredSlidingGear, panelHeights, panelLayoutOf, panelLayoutProblems, slidingStart, slidingHeights, slidingLeaves, slidingProblem, slidingSetup, trackGrooves } from '../../src/domain/wardrobe/sliding-doors';
 import { slidingAccess, slidingRemedies, type SlidingRemedy } from '../../src/domain/geometry/wardrobe-rules/sliding-access';
 import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
 import { alone } from './rule-fixtures';
@@ -175,4 +175,38 @@ test('every platform panel layout keeps the layout rule; a crowded, low or long 
   assert.match(panelLayoutProblems({ shares: [.3, .35] })[0]!.message, /closer than 10 %/);
   assert.match(panelLayoutProblems({ shares: [.05] })[0]!.message, /10 % to 90 %/);
   assert.match(panelLayoutProblems({ shares: Array.from({ length: 10 }, (_, k) => .1 + k * .08) })[0]!.message, /at most 9 transoms/);
+});
+
+const systems = (...keys: string[]) => SLIDING_SYSTEMS.filter(s => keys.includes(s.key));
+const ALL_SYSTEMS = SLIDING_SYSTEMS.map(s => s.key);
+
+test('offeredSlidingGear: the carriages the offered systems carry, in order, and each one\'s track counts', () => {
+  const all = offeredSlidingGear(SLIDING_SYSTEMS);
+  assert.deepEqual(all.carriages, ['bottom', 'top']);
+  assert.deepEqual([all.tracks('bottom'), all.tracks('top')], [[2, 3], [2, 3]]);
+  const top = offeredSlidingGear(systems('top-hung-double'));
+  assert.deepEqual([top.carriages, top.tracks('top'), top.tracks('bottom')], [['top'], [2], []]);
+});
+
+test('slidingStart: board on the bottom-running two tracks where offered, else what is offered, else no sliding doors', () => {
+  assert.deepEqual(slidingStart(['board', 'aluminium'], SLIDING_SYSTEMS), {});
+  assert.deepEqual(slidingStart(['board'], systems(...ALL_SYSTEMS)), {});
+  assert.deepEqual(slidingStart(['aluminium'], SLIDING_SYSTEMS), { build: 'aluminium' });
+  assert.deepEqual(slidingStart(['board'], systems('top-hung-double', 'top-hung-triple')), { carriage: 'top' });
+  assert.deepEqual(slidingStart(['board'], systems('triple-track', 'top-hung-double')), { carriage: 'top' });
+  assert.equal(slidingStart([], SLIDING_SYSTEMS), undefined, 'no build');
+  assert.equal(slidingStart(['board'], systems('triple-track', 'top-hung-triple')), undefined, 'no two-track system');
+  const top = wardrobe(slidingStart(['board'], systems('top-hung-double'))!);
+  assert.equal(slidingSetup(top).system.key, 'top-hung-double');
+});
+
+test('panelHeights gives a layout\'s transoms on the leaf; panelLayoutOf tells a split\'s layout by its heights', () => {
+  const d = wardrobe({ build: 'aluminium' }), { y0, y1 } = slidingHeights(d);
+  assert.deepEqual(panelHeights(d, [.5]), [Math.round((y1 - y0) * 5) / 10]);
+  const own = { key: 'b:joinery:low-rail', shares: [.3] }, layouts = [...PANEL_LAYOUTS, own];
+  const split = (at: number[]) => wardrobe({ build: 'aluminium', panels: { '0': { at }, '1': { at } } });
+  assert.equal(panelLayoutOf(d, 0, layouts), 'one');
+  assert.equal(panelLayoutOf(split(panelHeights(d, [.5])), 0, layouts), 'two');
+  assert.equal(panelLayoutOf(split(panelHeights(d, [.3])), 1, layouts), own.key, 'one transom, told apart from Two by its height');
+  assert.equal(panelLayoutOf(split([33]), 0, layouts), undefined, 'a split no layout gives');
 });

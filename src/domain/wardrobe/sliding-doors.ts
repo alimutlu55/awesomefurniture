@@ -123,6 +123,33 @@ export const SLIDING_SYSTEMS: readonly SlidingSystem[] = (SLIDING_TRACK_ENTRY.va
 }));
 export const slidingSystem = (carriage: SlidingCarriage, tracks: SlidingTracks): SlidingSystem =>
   SLIDING_SYSTEMS.find(s => s.carriage === carriage && s.tracks === tracks) ?? SLIDING_SYSTEMS[0]!;
+/** What a piece's sliding front is when its fronts set nothing: board leaves, bottom-running, on two tracks. */
+const START_BUILD: SlidingLeafBuild = 'board', START_CARRIAGE: SlidingCarriage = 'bottom';
+
+/** The carriages a business offers (in SLIDING_CARRIAGES order) and the track counts it offers for each (ascending): a
+ * carriage and a track count name one system (`slidingSystem`), so the offered systems say both. */
+export function offeredSlidingGear(systems: readonly SlidingSystem[]): { carriages: SlidingCarriage[]; tracks(carriage: SlidingCarriage): SlidingTracks[] } {
+  return {
+    carriages: SLIDING_CARRIAGES.map(c => c.key).filter(key => systems.some(s => s.carriage === key)),
+    tracks: carriage => [...new Set(systems.filter(s => s.carriage === carriage).map(s => s.tracks))].sort((a, b) => a - b),
+  };
+}
+
+/**
+ * The sliding fronts a piece starts sliding on, given the leaf builds and systems a business offers: `{}` (board leaves on
+ * the bottom-running two tracks) where it offers both, else the first offered build and the carriage of the first offered
+ * two-track system in their place. Undefined when it offers no build or no two-track system: it offers no sliding doors.
+ * The one rule for where a piece starts: the command that turns them on and the design spec ask it.
+ */
+export function slidingStart(builds: readonly string[], systems: readonly SlidingSystem[]): SlidingFronts | undefined {
+  const known = builds.flatMap(id => SLIDING_LEAF_BUILDS.filter(b => b.key === id).map(b => b.key)), pair = systems.filter(s => s.tracks === 2);
+  if (!known.length || !pair.length) return undefined;
+  const start = slidingSystem(START_CARRIAGE, 2);
+  return {
+    ...(known.includes(START_BUILD) ? {} : { build: known[0]! }),
+    ...(pair.some(s => s.key === start.key) ? {} : { carriage: pair[0]!.carriage }),
+  };
+}
 
 /** Whether a design's doors slide: it has doors, its fronts say they slide, and it is not a kitchen unit. */
 export const slides = (design: Pick<EditorDesign, 'doors' | 'fronts' | 'product'>): boolean =>
@@ -160,7 +187,7 @@ export interface SlidingSetup {
 export function slidingSetup(design: Pick<EditorDesign, 'w' | 'fronts'> & PanelStockDesign, change: SlidingFronts = {}): SlidingSetup {
   const set = { ...design.fronts?.sliding, ...change }, leaves = set.leaves ?? autoSlidingLeaves(design);
   const tracks: SlidingTracks = set.tracks === 3 && leaves === 3 ? 3 : 2;
-  return { system: slidingSystem(set.carriage ?? 'bottom', tracks), leaves, build: set.build ?? 'board', softClose: set.softClose ?? true };
+  return { system: slidingSystem(set.carriage ?? START_CARRIAGE, tracks), leaves, build: set.build ?? START_BUILD, softClose: set.softClose ?? true };
 }
 
 /** How deep a leaf is front to back: an aluminium frame's profile, or the board. */
@@ -260,6 +287,20 @@ export const PANEL_LAYOUTS: readonly PanelLayoutDef[] = [
 ];
 /** The most transoms a layout splits a leaf with, the band its transoms stay in and the least share between neighbours. */
 export const PANEL_LAYOUT_LIMITS = { transoms: 9, lowest: .1, highest: .9, apart: .1 } as const;
+/** The transom heights a layout's `shares` give a design's leaves: centimetres from a leaf's bottom edge, to a millimetre. */
+export function panelHeights(design: Parameters<typeof slidingHeights>[0], shares: readonly number[]): number[] {
+  const { y0, y1 } = slidingHeights(design);
+  return shares.map(s => Math.round((y1 - y0) * s * 10) / 10);
+}
+/** The layout leaf `index` is split as: the first of `layouts` whose heights are the leaf's saved ones (within half a
+ * millimetre), or one with no transoms for a leaf with no split; undefined when none is. */
+export function panelLayoutOf(design: Parameters<typeof slidingHeights>[0], index: number, layouts: readonly Pick<PanelLayoutDef, 'key' | 'shares'>[]): string | undefined {
+  const at = design.fronts?.sliding?.panels?.[String(index)]?.at ?? [];
+  return layouts.find(l => {
+    const heights = panelHeights(design, l.shares);
+    return heights.length === at.length && heights.every((h, k) => Math.abs(h - at[k]!) < .05 + 1e-9);
+  })?.key;
+}
 /** What is wrong with a layout's transoms: too many, one outside the leaf's band, or two too close. */
 export function panelLayoutProblems(layout: Pick<PanelLayoutDef, 'shares'>): { path: string; message: string }[] {
   const { transoms, lowest, highest, apart } = PANEL_LAYOUT_LIMITS, shares = layout.shares, out: { path: string; message: string }[] = [];
