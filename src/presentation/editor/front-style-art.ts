@@ -1,0 +1,36 @@
+import { frontChoice, frontNumber, type FrontGeometryKey, type FrontNumbers } from '../../domain/wardrobe/front-geometries';
+import { styleGrips, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
+
+/** A door as the Doors cards draw it: 24 × 38 in a 46 × 44 view, its handle a short upright by its free edge. */
+const DOOR = { x: 11, y: 3, w: 24, h: 38 };
+const HANDLE = '<path d="M30 19v6"/>';
+/** A front's millimetres on the card: a frame or a grip reads at a glance, never thinner than a line or wider than a third. */
+const art = (mm: number, most = 8) => Math.max(1.5, Math.min(most, mm * .07));
+const rect = (inset: number, rx = 0, extra = '') =>
+  `<rect x="${DOOR.x + inset}" y="${DOOR.y + inset}" width="${DOOR.w - 2 * inset}" height="${DOOR.h - 2 * inset}"${rx ? ` rx="${rx}"` : ''}${extra}/>`;
+const frame = (sx: number, sy: number) =>
+  `<path d="M${DOOR.x + sx} ${DOOR.y + sy}h${DOOR.w - 2 * sx}v${DOOR.h - 2 * sy}h${-(DOOR.w - 2 * sx)}z"/>`;
+
+/** One card drawing per geometry (FRONT_GEOMETRIES), from the style's numbers: a new geometry must add its own. */
+const FRONT_ART: Record<FrontGeometryKey, (n: FrontNumbers) => string> = {
+  slab: n => {
+    const edge = frontChoice(n, 'edge'), width = art(frontNumber(n, 'profileMm'), 5);
+    return edge === 'moulded' ? rect(width * .55, 2.5) + rect(width, 1.5) : edge === 'r2' ? rect(.6, 1.2) : edge === 'chamfer' ? rect(.9) : '';
+  },
+  shaker: n => {
+    const sx = art(frontNumber(n, 'stileMm')), sy = art(frontNumber(n, 'railMm'));
+    const joints = frontChoice(n, 'build') === 'five-piece'
+      ? `<path d="M${DOOR.x + sx} ${DOOR.y}v${sy}M${DOOR.x + DOOR.w - sx} ${DOOR.y}v${sy}M${DOOR.x + sx} ${DOOR.y + DOOR.h}v${-sy}M${DOOR.x + DOOR.w - sx} ${DOOR.y + DOOR.h}v${-sy}" stroke-width=".6"/>` : '';
+    return frame(sx, sy) + (frontChoice(n, 'innerProfile') === 'square' ? '' : frame(sx + .9, sy + .9)) + joints;
+  },
+  grip: n => {
+    const drop = art(frontNumber(n, 'heightMm'), 6), y = frontChoice(n, 'side') === 'bottom' ? DOOR.y + DOOR.h - drop : DOOR.y + drop;
+    return `<path d="M${DOOR.x} ${y}h${DOOR.w}" stroke-width="2.2"/>`;
+  },
+};
+
+/** A style's card: its door seen from the front, drawn from its geometry and numbers, with a handle unless it is its own grip. */
+export function frontStyleArt(style: FrontStyleDef): string {
+  const detail = FRONT_ART[style.geometry as FrontGeometryKey]?.(style.numbers) ?? '';
+  return `<path d="M${DOOR.x} ${DOOR.y}h${DOOR.w}v${DOOR.h}H${DOOR.x}z"/>${detail}${styleGrips(style) ? '' : HANDLE}`;
+}

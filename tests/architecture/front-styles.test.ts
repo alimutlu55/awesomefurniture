@@ -101,3 +101,14 @@ test('front styles · the legacy frontProfile is read from the platform styles\'
   const refused = schema.safeParse({ ...materials, frontProfile: 'ogee' });
   assert.ok(!refused.success && /front profile is one of slab, micro_shaker/.test(refused.error.message));
 });
+
+test('front styles · the door picker lists the catalog\'s styles, each card drawn from its geometry, overlays by their names', async () => {
+  const { doorStyleHtml } = await import('../../src/presentation/editor/door-style-picker');
+  const { frontStyleArt } = await import('../../src/presentation/editor/front-style-art');
+  const html = doorStyleHtml(platformPort);
+  assert.deepEqual([...html.matchAll(/data-front-style="([^"]+)"/g)].map(m => m[1]), styles.map(s => s.key));
+  assert.deepEqual([...html.matchAll(/data-front-overlay="[^"]+" title="[^"]+">([^<]+)</g)].map(m => m[1]), ['Full', 'Half', 'Inset']);
+  const arts = styles.map(frontStyleArt);
+  assert.equal(new Set(arts).size, arts.length, 'each style its own picture');
+  assert.ok(!arts[styles.findIndex(s => s.key === 'rail')]!.includes('M30 19v6'), 'a handle rail is drawn without a handle');
+});

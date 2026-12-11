@@ -1,4 +1,7 @@
-import { FRONT_OVERLAYS, FRONT_STYLES, frontStyle, resolveFronts, styleOverlays, type FrontOverlay, type FrontStyle } from '../../domain/wardrobe/front-styles';
+import { frontStyle, madeStyle, resolveFronts, styleOverlays, type FrontOverlay } from '../../domain/wardrobe/front-styles';
+import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { frontStyleArt } from './front-style-art';
+import { esc } from './leaf-popover-cards';
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
@@ -13,32 +16,31 @@ type Commands = Pick<ReturnType<typeof createDesignCommands>, 'setFrontStyle' | 
 /** The gap's choices: one button for each reveal the piece's range offers. Mm. */
 const revealChoices = (reveals: readonly number[]) => reveals.map(mm => ({ value: String(mm), text: mm + ' mm', title: 'The gap round each door' }));
 
-/** Each style drawn as its door seen from the front, in the Doors cards' own size and ink. */
-const ART: Record<FrontStyle, string> = {
-  slab: '<path d="M11 3h24v38H11z"/><path d="M30 19v6"/>',
-  shaker: '<path d="M11 3h24v38H11z"/><path d="M15.5 7.5h15v29h-15z"/><path d="M30 19v6" stroke-width="1.4"/>',
-  profiled: '<path d="M11 3h24v38H11z"/><rect x="13.5" y="5.5" width="19" height="33" rx="2.5"/><rect x="15.5" y="7.5" width="15" height="29" rx="1.5"/>',
-  rail: '<path d="M11 3h24v38H11z"/><path d="M11 7.5h24" stroke-width="2.2"/>',
-};
-
-/**
- * The cabinet's door style in the Doors & handles panel: a card for each style (FRONT_STYLES, drawn), then the gap round each
- * door and how the doors sit on the carcass (the overlays the style can hang), as the panel's own segmented controls.
- * Each choice is one undo step. A style made only in some decors says so when the fronts' decor is not one of them.
- */
-export function appendDoorStyle(root: HTMLElement, commands: Commands) {
-  const document = root.ownerDocument, section = document.createElement('div');
-  section.className = 'door-style'; section.dataset.doorStyle = '';
+/** The section's markup: the offered styles' cards, the gap's and the offered overlays' buttons. */
+export function doorStyleHtml(catalog: Pick<CatalogPort, 'offered'>): string {
   const seg = (label: string, name: string, values: readonly { value: string; text: string; title?: string }[]) =>
     `<div class="door-hang" role="group" aria-label="${label}"><span>${label}</span><div class="door-hang-seg">`
-    + values.map(v => `<button type="button" data-${name}="${v.value}"${v.title ? ` title="${v.title}"` : ''}>${v.text}</button>`).join('') + '</div></div>';
-  section.innerHTML = '<div class="door-hang"><span>Door style</span></div>'
-    + `<div class="door-grid door-styles" role="group" aria-label="Door style">${FRONT_STYLES.map(s => `<button type="button" data-front-style="${s.key}">`
-      + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${ART[s.key]}</svg></span><span>${s.name}</span></button>`).join('')}</div>`
+    + values.map(v => `<button type="button" data-${name}="${esc(v.value)}"${v.title ? ` title="${esc(v.title)}"` : ''}>${esc(v.text)}</button>`).join('') + '</div></div>';
+  return '<div class="door-hang"><span>Door style</span></div>'
+    + `<div class="door-grid door-styles" role="group" aria-label="Door style">${catalog.offered('front-styles').map(s => `<button type="button" data-front-style="${esc(s.id)}">`
+      + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${frontStyleArt(s.item)}</svg></span><span>${esc(s.label)}</span></button>`).join('')}</div>`
     + '<p class="door-style-note" hidden></p>'
     + seg('Gap', 'front-reveal', revealChoices(frontRevealSteps()))
-    + seg('Overlay', 'front-overlay', FRONT_OVERLAYS.map(o => ({ value: o.key, text: o.key === 'full' ? 'Full' : o.key === 'half' ? 'Half' : 'Inset', title: o.name })));
-  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle as FrontStyle);
+    // An overlay's button reads the first word of its name (Full, Half, Inset).
+    + seg('Overlay', 'front-overlay', catalog.offered('front-overlays').map(o => ({ value: o.id, text: o.label.split(' ')[0]!, title: o.label })));
+}
+
+/**
+ * The cabinet's door style in the Doors & handles panel: a card for each style the business offers (`catalog`, each drawn
+ * from its geometry and numbers), then the gap round each door and how the doors sit on the carcass (the offered overlays
+ * the style can hang), as the panel's own segmented controls. Each choice is one undo step. A style made only in some
+ * decors says so when the fronts' decor is not one of them.
+ */
+export function appendDoorStyle(root: HTMLElement, commands: Commands, catalog: Pick<CatalogPort, 'offered'>) {
+  const document = root.ownerDocument, section = document.createElement('div');
+  section.className = 'door-style'; section.dataset.doorStyle = '';
+  section.innerHTML = doorStyleHtml(catalog);
+  for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-style]')) b.onclick = () => commands.setFrontStyle(b.dataset.frontStyle!);
   // The gap's buttons are redrawn by syncDoorStyle when the piece's range differs, so one click handler serves them all.
   const gap = section.querySelector<HTMLElement>('[data-front-reveal]')!.parentElement!;
   gap.onclick = e => {
@@ -63,7 +65,7 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign, limits: P
   if (!section) return;
   // Sliding leaves have their own settings (sliding-doors-panel.ts): no style, gap or overlay.
   section.hidden = design.doors === 'none' || design.product === 'kitchen' || slides(design);
-  const fronts = resolveFronts(design), style = frontStyle(fronts.style)!;
+  const fronts = resolveFronts(design), style = frontStyle(fronts.style) ?? madeStyle(design);
   const reveals = gapChoices(design, limits);
   const gap = section.querySelector<HTMLElement>('[data-front-reveal]')?.parentElement;
   if (gap && [...gap.querySelectorAll<HTMLElement>('[data-front-reveal]')].map(b => b.dataset.frontReveal).join() !== reveals.join()) {

@@ -1,4 +1,5 @@
-import { frontStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
+import { frontStyle, madeStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
+import { frontStyleArt } from './front-style-art';
 import { PUSH_TO_OPEN, handleOnEdge, resolveLeafHandle, type HandleDef, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
 import { createWardrobeGeometry } from '../../domain/geometry/wardrobe-geometry.js';
@@ -13,14 +14,6 @@ import { ROW_PREVIEW, ROW_TITLES, SOLID_ROW_ORDER, currentRow, decorCardHtml, es
 
 const HANDLE_ART: Partial<Record<HandleKind, readonly [number, number, boolean?]>> = {
   bar: [40, 6], knob: [12, 12, true], edge: [54, 4], recessed: [30, 10], profile: [60, 3], full: [6, 52],
-};
-
-/** Same illustrated door-style SVGs as `door-style-picker.ts`. */
-const STYLE_ART: Record<FrontStyle, string> = {
-  slab: '<path d="M11 3h24v38H11z"/><path d="M30 19v6"/>',
-  shaker: '<path d="M11 3h24v38H11z"/><path d="M15.5 7.5h15v29h-15z"/><path d="M30 19v6" stroke-width="1.4"/>',
-  profiled: '<path d="M11 3h24v38H11z"/><rect x="13.5" y="5.5" width="19" height="33" rx="2.5"/><rect x="15.5" y="7.5" width="15" height="29" rx="1.5"/>',
-  rail: '<path d="M11 3h24v38H11z"/><path d="M11 7.5h24" stroke-width="2.2"/>',
 };
 
 const TYPE_ART = {
@@ -67,7 +60,7 @@ export function leafStylePopover(
     const decor = (() => { try { return getDecor(decorId); } catch { return undefined; } })();
     const activeType = leafDoorType(design, leafKey);
     const isSolid = activeType === 'solid';
-    const styleDef = frontStyle(activeStyle)!;
+    const styleDef = frontStyle(activeStyle) ?? madeStyle(design);
     const incompatible = isSolid && decor && !(styleDef.decors as readonly string[]).includes(decor.category);
 
     const typeCards = ([
@@ -85,7 +78,7 @@ export function leafStylePopover(
         + `<div class="door-grid door-styles" role="group" aria-label="Door style">${(offeredStyles.some(s => s.key === activeStyle) ? offeredStyles : [styleDef, ...offeredStyles]).map(s => {
           const on = activeStyle === s.key;
           return `<button type="button" class="${on ? 'on' : ''}" data-style-key="${s.key}" aria-pressed="${on}">`
-            + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${(STYLE_ART as Readonly<Record<string, string>>)[s.key] ?? STYLE_ART.slab}</svg></span><span>${esc(s.name)}</span></button>`;
+            + `<span class="door-art"><svg viewBox="0 0 46 44" fill="none" stroke="#77736c" stroke-width="1">${frontStyleArt(s)}</svg></span><span>${esc(s.name)}</span></button>`;
         }).join('')}</div>`
         + `<p class="door-style-note"${incompatible ? '' : ' hidden'}>This style is not made in the current decor. Choose another in Material; until then this door renders as a slab.</p>`
       : '';

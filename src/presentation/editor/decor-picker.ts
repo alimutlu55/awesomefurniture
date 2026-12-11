@@ -75,7 +75,7 @@ export function bindDecorPicker(root: HTMLElement, piece: Commands, all: AllPort
       colour: HANDLE_FINISH_DEFS.find(f => f.key === h.finish)?.colour ?? '#77736c', name: 'these handles' }) } : {}),
   });
   handles.replaceChildren(doors.element);
-  appendDoorStyle(doors.doors, commands);
+  appendDoorStyle(doors.doors, commands, catalog);
   appendSlidingDoors(doors.doors, commands);
   handlePanels.set(root, { panel: doors, root: handles, limits: catalog.limits });
 }
