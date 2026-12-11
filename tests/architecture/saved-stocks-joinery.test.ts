@@ -47,7 +47,7 @@ const profileWith = (materials: object): BusinessProfile => deserializeBusinessP
   ...joinery, parameters,
   collections: { ...joinery.collections, materials: {
     ...joinery.collections.materials,
-    allow: [...joinery.collections.materials.allow, 'egger-f416-*', 'egger-h3157-*'], ...materials,
+    allow: [...joinery.collections.materials.allow, 'egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6'], ...materials,
   } },
 }));
 const FIRST = profileWith({ own: [...own, backing6, oak25, walnutBacking] });

@@ -26,7 +26,7 @@ const profile = {
       construction: 'plywood', zones: ['fronts'], edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm matching lipping',
       grain: 'vertical', colour: '#b38b5d', description: 'Oiled oak veneered plywood', thicknessMm: 22,
     }],
-    allow: ['egger-f416-*', 'egger-h3157-*'],
+    allow: ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6'],
     defaults: { fronts: { wardrobe: 'b:narrow:oak-22', kitchen: 'b:narrow:oak-22' }, carcass: { wardrobe: 'egger-f416-st10', kitchen: 'egger-f416-st10' } },
   } },
 } as const;

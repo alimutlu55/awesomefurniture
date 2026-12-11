@@ -141,7 +141,8 @@
   "collections": {
     "materials": {
       "allow": [
-        "egger-h3170-*",
+        "egger-h3170-st12",
+        "egger-h3170-st12-backing-6",
         "egger-u708-st9",
         "kronospan-5981-bs"
       ],

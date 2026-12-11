@@ -41,7 +41,7 @@ const profile = {
     backThickness: { min: 6, max: 8 },
   },
   collections: { materials: {
-    own, allow: ['egger-f416-*', 'egger-h3157-*', 'agc-glass-planibel-grey-float'],
+    own, allow: ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6', 'agc-glass-planibel-grey-float'],
     defaults: { fronts: { wardrobe: 'b:bench:oak', kitchen: 'b:bench:oak' }, carcass: { wardrobe: 'b:bench:birch', kitchen: 'b:bench:birch' } },
   } },
 } as const;

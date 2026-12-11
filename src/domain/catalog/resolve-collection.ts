@@ -18,7 +18,8 @@ import { resolveAssetRef } from './resolve-asset';
 
 /** What a business chose for one collection, as its profile holds it. */
 export interface CollectionChoice {
-  /** Ids, globs (`egger-*`) or layers (`layer:platform`, `layer:supplier:egger`). Absent: every platform item. */
+  /** Exact ids of the platform's items (B91: never a glob or a layer, which would offer a new item unasked). Absent: every
+   * platform item. */
   readonly allow?: readonly string[] | undefined;
   /** Values for the collection's own-item fields, each with an `id`. */
   readonly own?: readonly Readonly<Record<string, unknown>>[] | undefined;
@@ -80,11 +81,12 @@ export const checkBusinessId = (id: string) => checkField(BUSINESS_FIELD, id, ()
 
 export const ownItemId = (business: string, id: string) => `b:${business}:${id}`;
 
-const matcher = (pattern: string): ((id: string) => boolean) => {
-  const source = pattern.split('*').map(part => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
-  const expression = new RegExp(`^${source}$`);
-  return id => expression.test(id);
-};
+/** Why an `allow` entry is not an exact id: a glob or a layer would offer a platform item added later, unasked (B91). */
+export function patternProblem(entry: string): string | undefined {
+  if (entry.startsWith('layer:')) return 'must be an exact id: a layer would offer every new item of it unasked';
+  if (entry.includes('*')) return 'must be an exact id: a glob would offer every new item it matches unasked';
+  return undefined;
+}
 
 /** Freezes what this module made (the defaults). Never an item: an own item may be built from platform objects that must stay as they are. */
 function deepFreeze<V>(value: V): V {
@@ -304,20 +306,19 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const known = [...platform, ...own].map(relabel);
   const byId = new Map(known.map(entry => [entry.id, entry] as const));
 
-  // Allow: ids, globs and layers over the platform's items. An entry that matches nothing is a typo, never an empty list.
+  // Allow: exact ids of the platform's items, matched as a set. An id that is no item is a typo, never an empty list.
   let allowed: readonly CollectionEntry<T>[];
   const knownPlatform = known.slice(0, platform.length);
   if (choice.allow === undefined) allowed = knownPlatform.filter(entry => entry.layer === 'platform');
   else {
-    const hits = new Set<CollectionEntry<T>>();
+    const platformIds = new Set(knownPlatform.map(entry => entry.id)), allowIds = new Set<string>();
     choice.allow.forEach((entry, index) => {
-      const matches = entry.startsWith('layer:') ? (e: CollectionEntry<T>) => e.layer === entry.slice('layer:'.length)
-        : (e: CollectionEntry<T>) => matcher(entry)(e.id);
-      const matched = knownPlatform.filter(matches);
-      if (matched.length === 0) add(`allow[${index}]`, 'matches no item');
-      for (const e of matched) hits.add(e);
+      const pattern = patternProblem(entry);
+      if (pattern) add(`allow[${index}]`, pattern);
+      else if (!platformIds.has(entry)) add(`allow[${index}]`, 'matches no item');
+      else allowIds.add(entry);
     });
-    allowed = knownPlatform.filter(e => hits.has(e));
+    allowed = knownPlatform.filter(entry => allowIds.has(entry.id));
   }
 
   // Retire: known ids only. A retired item stays known and is not offered.

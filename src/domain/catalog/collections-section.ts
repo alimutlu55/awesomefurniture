@@ -5,7 +5,7 @@ import type { COLLECTIONS } from './collections';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import type { ProfileSectionContext, SectionResult } from './profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
-import { OWN_ID_FIELD, ownItemId, requestedOwnIds, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
+import { OWN_ID_FIELD, ownItemId, patternProblem, requestedOwnIds, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
 
 export type CollectionChoices = Readonly<Record<string, CollectionChoice>>;
 
@@ -29,7 +29,7 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
       choice[key].forEach((value, index) => {
         if (typeof value !== 'string' || value.trim() === '') {
           problems.push({ path: `${key}[${index}]`, message: 'must be a non-empty string' });
-        }
+        } else if (key === 'allow' && patternProblem(value)) problems.push({ path: `${key}[${index}]`, message: patternProblem(value)! });
       });
     }
   }

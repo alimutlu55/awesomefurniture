@@ -239,18 +239,24 @@ test('allow: absent offers every platform item; supplier items only when asked f
   assert.equal(r.get('egger-a')?.item, THINGS[0]);
 });
 
-test('allow: exact ids, globs and layers', () => {
+test('allow: exact ids, in registry order; a supplier\'s item by its id', () => {
   assert.deepEqual(offered(resolve({ allow: ['egger-b', 'egger-a'], defaults: withDefaults('egger-a') })), ['egger-a', 'egger-b'], 'registry order');
-  assert.deepEqual(offered(resolve({ allow: ['egger-*'] })), ['egger-a', 'egger-b']);
-  assert.deepEqual(offered(resolve({ allow: ['*-c', 'egger-a'], defaults: withDefaults('egger-a') })), ['egger-a', 'oak-c']);
-  assert.deepEqual(offered(resolve({ allow: ['layer:platform'] })), ['egger-a', 'egger-b', 'oak-c']);
-  assert.deepEqual(offered(resolve({ allow: ['layer:supplier:maker'], defaults: withDefaults('sup-d') })), ['sup-d']);
-  assert.deepEqual(offered(resolve({ allow: ['layer:platform', 'layer:supplier:maker'] })), ['egger-a', 'egger-b', 'oak-c', 'sup-d']);
+  assert.deepEqual(offered(resolve({ allow: ['oak-c', 'egger-a'], defaults: withDefaults('egger-a') })), ['egger-a', 'oak-c']);
+  assert.deepEqual(offered(resolve({ allow: ['sup-d'], defaults: withDefaults('sup-d') })), ['sup-d']);
+  assert.deepEqual(offered(resolve({ allow: ['egger-a', 'egger-b', 'oak-c', 'sup-d'] })), ['egger-a', 'egger-b', 'oak-c', 'sup-d']);
+});
+
+test('allow: a glob or a layer is refused, since it would offer a new platform item unasked (B91)', () => {
+  assert.deepEqual(problemsOf({ allow: ['egger-*', 'egger-a', 'layer:platform', 'layer:supplier:maker'] }).filter(p => p.startsWith('allow')), [
+    'allow[0]: must be an exact id: a glob would offer every new item it matches unasked',
+    'allow[2]: must be an exact id: a layer would offer every new item of it unasked',
+    'allow[3]: must be an exact id: a layer would offer every new item of it unasked',
+  ]);
 });
 
 test('allow: an entry that matches nothing is a problem; an explicit empty list offers no platform item', () => {
   assert.deepEqual(problemsOf({ allow: ['egger-a', 'egger-b', 'egger-z'] }), ['allow[2]: matches no item']);
-  assert.deepEqual(problemsOf({ allow: ['nothing-*', 'layer:supplier:nobody'] }).filter(p => p.startsWith('allow')), ['allow[0]: matches no item', 'allow[1]: matches no item']);
+  assert.deepEqual(problemsOf({ allow: ['nothing', 'egger-a', 'nobody'] }).filter(p => p.startsWith('allow')), ['allow[0]: matches no item', 'allow[2]: matches no item']);
   const r = resolve({ allow: [], own: [GOOD_OWN], defaults: withDefaults('b:acme:mine') });
   assert.deepEqual(offered(r), ['b:acme:mine']);
   assert.ok(problemsOf({ allow: [] }).includes('defaults.main.wardrobe: the platform default egger-a is not offered; choose one'));
