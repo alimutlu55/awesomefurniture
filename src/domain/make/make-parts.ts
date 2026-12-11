@@ -1,3 +1,4 @@
+import { derivedFor } from '../drawings/derive-once';
 import type { PaxLayout } from './pax-assembly';
 import type { Board, BoardStock } from '../drawings/cabinet-boards';
 import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
@@ -105,7 +106,12 @@ export function makePiece(input: DrawingInput, id: number): MakePiece | null {
   return makePlacedPiece(piece, pieces);
 }
 
-export function makePlacedPiece(piece: PlacedPiece, pieces: readonly PlacedPiece[] = [piece]): MakePiece | null {
+export function makePlacedPiece(piece: PlacedPiece, pieces?: readonly PlacedPiece[]): MakePiece | null {
+  // Once in a pass over the scene (derive-once.ts): the cutting list, the check's rules and the engine read one Make.
+  return pieces ? derivedFor('make', piece, pieces, () => makeOf(piece, pieces)) : makeOf(piece, [piece]);
+}
+
+function makeOf(piece: PlacedPiece, pieces: readonly PlacedPiece[]): MakePiece | null {
   const cut = pieceBoards(piece, pieces);
   if (!cut.length) return null;
   const boards = [...cut, ...drawerBoxes(piece, cut)], construction = constructionOf(piece.design);

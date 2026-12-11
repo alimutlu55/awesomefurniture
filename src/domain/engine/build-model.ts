@@ -1,5 +1,6 @@
 import { modelRevision } from '../drawings/manufacturing-validation';
-import { type DrawingInput, type PlacedPiece, placePieces } from '../drawings/room-pieces';
+import { derivingOnce } from '../drawings/derive-once';
+import { type DrawingInput, type PlacedPiece, placedOnce } from '../drawings/room-pieces';
 import { type RunPart, runParts } from '../drawings/run-parts';
 import type { Construction } from '../make/make-construction';
 import { type MakePiece, decorOf, makePlacedPiece } from '../make/make-parts';
@@ -55,9 +56,11 @@ export interface BuildOptions {
 /** The scene as a builder would build it with `construction` (or each piece's own). */
 function lowered(input: DrawingInput, construction: Construction | undefined): DrawingInput {
   if (!construction) return input;
-  const { joints, back } = construction;
+  const { joints, back } = construction, backOf = (design: DrawingInput['pieces'][number]['design']) => supportsNailedBack(design) ? back : 'grooved';
+  // Every piece already built that way: the scene as it stands, so a pass that built it does not build it again.
+  if (input.pieces.every(p => p.design.construction?.joints === joints && p.design.construction?.back === backOf(p.design))) return input;
   return { ...input, pieces: input.pieces.map(p => ({ ...p, design: {
-    ...p.design, construction: { ...p.design.construction, joints, back: supportsNailedBack(p.design) ? back : 'grooved' },
+    ...p.design, construction: { ...p.design.construction, joints, back: backOf(p.design) },
   } })) };
 }
 
@@ -88,9 +91,11 @@ function worktopShares(runs: readonly BuiltRunPart[], placed: readonly PlacedPie
 }
 
 export function buildModel(input: DrawingInput, options: BuildOptions = {}): BuildModel {
-  const source = lowered(input, options.construction), placed = placePieces(source);
-  const runs = runParts(placed).map(builtRun), onTop = worktopShares(runs, placed);
-  const pieces = placed.flatMap(p => buildPiece(p, placed, onTop.get(p.id)) ?? []);
-  const revision = modelRevision(input) + (options.construction ? ':' + options.construction.joints + '-' + options.construction.back : '');
-  return { input: source, revision, placed, pieces, runs, construction: options.construction };
+  return derivingOnce(() => {
+    const source = lowered(input, options.construction), placed = placedOnce(source);
+    const runs = runParts(placed).map(builtRun), onTop = worktopShares(runs, placed);
+    const pieces = placed.flatMap(p => buildPiece(p, placed, onTop.get(p.id)) ?? []);
+    const revision = modelRevision(input) + (options.construction ? ':' + options.construction.joints + '-' + options.construction.back : '');
+    return { input: source, revision, placed, pieces, runs, construction: options.construction };
+  });
 }

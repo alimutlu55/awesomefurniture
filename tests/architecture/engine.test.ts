@@ -21,6 +21,7 @@ import { validateForManufacture } from '../../src/domain/drawings/manufacturing-
 import { cutLayout } from '../../src/domain/make/make-cut-layout';
 import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { buildModel } from '../../src/domain/engine/build-model';
+import { derivingOnce, derivedOf } from '../../src/domain/drawings/derive-once';
 import { passport, allParts } from '../../src/domain/engine/passport';
 import { shelfSag, drawerSelfKg, weightOf, SAG_LIMIT, STAYS, CLIMB_KG } from '../../src/domain/engine/physics/structure';
 import { type StorageLoad, storedMass, stackShare, STACK_MOST } from '../../src/domain/wardrobe/storage-load';
@@ -284,6 +285,24 @@ test('quote · lines add up, services follow the profile, currencies convert at 
   assert.ok(diy!.total < workshop!.total);
   const pln = quote(buildModel(input, { construction: BUILDER_PROFILES[0].construction }), BUILDER_PROFILES[0], 'pln');
   assert.ok(Math.abs(pln.total / diy!.total - perEuro('pln')) < .01);
+});
+
+test('inspect · deriving each piece once in a pass gives what deriving it every time gives, and keeps nothing after', () => {
+  const design = wide([[{ k: 'shelf', h: 35, purpose: 'linen' }, { k: 'drawer', h: 22 }, { k: 'short', h: 106 }]]);
+  const input = one(design), whole = inspect(input);
+  // Outside a pass every call derives afresh: the same findings, numbers and prices.
+  const model = buildModel(input);
+  assert.deepEqual(evaluate(model).findings, whole.evaluation.findings);
+  const { layout: _a, ...numbers } = passport(model), { layout: _b, ...inPass } = whole.passport;
+  assert.deepEqual(numbers, inPass);
+  assert.deepEqual(BUILDER_PROFILES.map(p => quote(buildModel(input, { construction: p.construction }), p, 'eur').total), whole.quotes.map(q => q.total));
+  // Nothing is kept once the pass is over: a design changed in place is read as it is now.
+  let calls = 0;
+  const first = derivingOnce(() => [derivedOf('probe', input, () => ++calls), derivedOf('probe', input, () => ++calls)]);
+  assert.deepEqual(first, [1, 1]);
+  assert.equal(derivedOf('probe', input, () => ++calls), 2, 'outside a pass nothing is remembered');
+  (design.secs[0] as { k: string; h: number }[]).push({ k: 'shelf', h: 30 });
+  assert.equal(inspect(input).model.pieces[0]!.contents.length, whole.model.pieces[0]!.contents.length + 1);
 });
 
 test('inspect · one call gives the model, passport, findings and a quote per profile', () => {

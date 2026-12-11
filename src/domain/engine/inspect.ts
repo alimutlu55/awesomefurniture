@@ -1,4 +1,5 @@
 import type { CreditCurrency } from '../credits/credit-catalog';
+import { derivingOnce } from '../drawings/derive-once';
 import type { DrawingInput } from '../drawings/room-pieces';
 import { type BuildModel, buildModel } from './build-model';
 import { BUILDER_PROFILES, type BuilderProfile } from './catalog/builder-profiles';
@@ -27,7 +28,11 @@ export interface InspectOptions {
 }
 
 export function inspect(input: DrawingInput, options: InspectOptions = {}): Inspection {
-  const model = buildModel(input), currency = options.currency ?? 'eur';
-  const quotes = (options.profiles ?? BUILDER_PROFILES).map(profile => quote(buildModel(input, { construction: profile.construction }), profile, currency));
-  return { model, passport: passport(model), evaluation: evaluate(model), quotes };
+  // One pass (derive-once.ts): the model, the manufacturing check and a quote under the scene's own construction read
+  // each piece's boards and Make, derived once.
+  return derivingOnce(() => {
+    const model = buildModel(input), currency = options.currency ?? 'eur';
+    const quotes = (options.profiles ?? BUILDER_PROFILES).map(profile => quote(buildModel(input, { construction: profile.construction }), profile, currency));
+    return { model, passport: passport(model), evaluation: evaluate(model), quotes };
+  });
 }

@@ -41,6 +41,7 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 |---|---|
 | `domain/engine/build-model.ts` | `buildModel(input, { construction? })`: every piece from Make, its contents, loads and weight; the parts a kitchen run shares (`runs`: worktop, backsplash, plinth) with their weight; a revision |
 | `domain/drawings/run-parts.ts` | `runParts(placed)`: a kitchen run's worktop, backsplash and plinth, once, for the cutting list and the model |
+| `domain/drawings/derive-once.ts` | `derivingOnce`: one pass over a scene in which each piece's boards and Make are derived once (the check's rules, the cutting list and the model read the same ones). Nothing is kept after the pass |
 | `domain/materials/substrate.ts` | What a board is made of under its decor (density, stiffness, creep factor `kDef`), from the decor's construction; a mirror thicker than a pane is a mirror on a carrier board. `boardKgM2` weighs every board, the sliding leaf rule's too |
 | `domain/engine/physics/contents.ts` | What each fitting holds (its purpose's `load` in the registry, for the room it has: a drawer's own box, the height over a shelf, a frame's baskets) and what carries it: boards, a rail, a pull-down rail, runners, a pull-out frame |
 | `domain/engine/physics/structure.ts` | Load checks as a share of the limit: shelf sag, rail span, rated loads (rail, pull-down rail, runners, pull-out frame, shelf supports, wall hangers, legs), hinge load, tip-over |
@@ -77,6 +78,10 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 - **One source of truth.** The model wraps Make; it never re-derives boards. A new output reads the model. What no
   piece owns (a run's worktop, backsplash and plinth) comes from `runParts`, the list the cutting list writes them from,
   so the passport's weight and the quote count them (a 2.7 m laminate worktop is about 40 kg and has its own price line).
+- **One derivation a pass.** `inspect` and `validateForManufacture` run as one pass (`derivingOnce`): a piece's boards
+  and its Make are derived once and read by the cutting list, every rule and the model. It is a pass, never a store:
+  designs are changed in place by the editor, so nothing may outlive the call. A quote under a profile whose
+  construction the scene already has reuses the scene's own model.
 - **What cannot be built blocks.** A buildability defect or drilling that cannot be made is a closure that does not
   hold, not an estimate: it blocks, and closes the gate into assembly.
 - **The live check is one check, read three ways (D6, B32).** The evaluation, the assembly gate and the drawing release
