@@ -96,3 +96,29 @@ test('Doors & handles shows the offered colours and fittings; push to open only 
   assert.deepEqual(values(narrowed, 'data-accessory-finish'), ['brushed_steel']);
   assert.match(narrowed, /data-handle-none hidden>/, 'no Push to open card');
 });
+
+test('Doors & handles keeps a piece\'s finish it no longer offers: its dot first and on, then the offered ones (D3)', () => {
+  const result = resolveCatalog({ schemaVersion: 1, collections: {
+    'handle-finishes': { retired: ['brushed_brass'], defaults: { handles: { wardrobe: 'matte_black', kitchen: 'matte_black' } } },
+    'accessory-finishes': { retired: ['brushed_steel'] },
+  } } as never, { business: 'biz' });
+  if (!result.ok) assert.fail(JSON.stringify(result.problems));
+  // Just enough of a document: one element per selector, so a redrawn row can be read back.
+  const elements = new Map<string, { innerHTML: string }>();
+  const panel = { className: '', innerHTML: '', querySelectorAll: () => [],
+    querySelector: (s: string) => elements.get(s) ?? elements.set(s, { innerHTML: '', hidden: false, querySelector: () => null, classList: { toggle() {} }, setAttribute() {}, replaceChildren() {} } as never).get(s) };
+  // The panel first, then the size chips it makes.
+  let made0 = false;
+  const createElement = () => made0 ? { dataset: {}, style: {} } : (made0 = true, panel);
+  const made = createHandlesPanel({ createElement } as unknown as Document,
+    { catalog: catalogPort(result.catalog), handleFinish() {}, handle() {}, accessory() {}, pieces: () => 1 });
+  made.sync({ ...defaultDesignForPanel(), materials: { ...defaultMaterials(), handleFinish: 'brushed_brass', internalAccessoryFinish: 'brushed_steel' } } as never);
+  const colour = elements.get('[data-row="colour"] .hp-dots')!.innerHTML, fittings = elements.get('[data-row="fittings"] .hp-dots')!.innerHTML;
+  assert.deepEqual(values(colour, 'data-handle-finish'), ['brushed_brass', 'matte_black', 'anodized_champagne']);
+  assert.match(colour, /^<button type="button" class="hp-dot on" aria-pressed="true" data-handle-finish="brushed_brass" aria-label="Brushed brass"><i style="background:#b99a57"/);
+  assert.deepEqual(values(fittings, 'data-accessory-finish'), ['brushed_steel', 'matte_black', 'anodized_champagne']);
+  assert.match(fittings, /^<button type="button" class="hp-dot on" aria-pressed="true" data-accessory-finish="brushed_steel" aria-label="Steel"><i style="background:#b9bdc2"/);
+});
+
+/** A plain wardrobe as the panel reads it: a width, one bay, hinged doors. */
+const defaultDesignForPanel = () => ({ w: 100, h: 220, d: 60, n: 1, doors: 'hinged', secs: [[]] });

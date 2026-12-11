@@ -1,5 +1,5 @@
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
-import { resolveMaterials, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
+import { accessoryFinishDef, resolveMaterials, type AccessoryFinish, type HandleFinish } from '../../domain/materials/configured-materials';
 import type { MetalFinishDef } from '../../domain/hardware/handles-hardware';
 import { PUSH_TO_OPEN, handleFinishDef, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
@@ -38,9 +38,10 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
   const fittings = ports.catalog.offered('accessory-finishes').map(entry => entry.item);
   const panel = document.createElement('div');
   panel.className = 'hp';
-  const dot = (attr: string, f: MetalFinishDef) => {
+  const dot = (attr: string, f: MetalFinishDef, on?: boolean) => {
     const name = esc(f.name), look = f.swatch ? `${f.colour} url(&quot;${esc(f.swatch)}&quot;) center/cover` : f.colour;
-    return `<button type="button" class="hp-dot" data-${attr}="${esc(f.key)}" aria-label="${name}"><i style="background:${look}" aria-hidden="true"></i><span>${name}</span></button>`;
+    const state = on === undefined ? '' : on ? ' on" aria-pressed="true' : '" aria-pressed="false';
+    return `<button type="button" class="hp-dot${state}" data-${attr}="${esc(f.key)}" aria-label="${name}"><i style="background:${look}" aria-hidden="true"></i><span>${name}</span></button>`;
   };
   const handleCard = (h: typeof offeredHandles[number]) => {
     const pic = h.picture
@@ -69,8 +70,24 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     ports.handle(kind, now.kind.key === kind ? now.size : undefined);
   };
   $<HTMLButtonElement>('[data-handle-none]').onclick = () => ports.handleFinish(PUSH_TO_OPEN);
-  for (const b of all('[data-handle-finish]')) b.onclick = () => ports.handleFinish(b.dataset.handleFinish as HandleFinish);
-  for (const b of all('[data-accessory-finish]')) b.onclick = () => ports.accessory(b.dataset.accessoryFinish as AccessoryFinish);
+  const bindFinishes = () => {
+    for (const b of all('[data-handle-finish]')) b.onclick = () => ports.handleFinish(b.dataset.handleFinish as HandleFinish);
+    for (const b of all('[data-accessory-finish]')) b.onclick = () => ports.accessory(b.dataset.accessoryFinish as AccessoryFinish);
+  };
+  bindFinishes();
+  /**
+   * The piece's own finish stays shown and chosen when the business no longer offers it (D3): its dot comes first, drawn
+   * from the known item, then the offered ones. A row is redrawn only when that dot comes or goes.
+   */
+  const rowsShown = { colour: '', fittings: '' };
+  function syncRow(row: 'colour' | 'fittings', attr: string, offered: readonly MetalFinishDef[], current: string | undefined, known: (id: string) => MetalFinishDef) {
+    const extra = current !== undefined && !offered.some(f => f.key === current) ? current : '';
+    if (extra === rowsShown[row]) return;
+    rowsShown[row] = extra;
+    const shown = extra ? [{ ...known(extra), key: extra }, ...offered] : offered;
+    $<HTMLElement>(`[data-row="${row}"] .hp-dots`).innerHTML = shown.map(f => dot(attr, f, f.key === current)).join('');
+    bindFinishes();
+  }
   $<HTMLButtonElement>('[data-hp-pick]').onclick = () => {
     const h = current();
     if (design && ports.pick) ports.pick({ finish: h.finish, handle: h.kind.key, size: h.size });
@@ -101,6 +118,8 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
     }
     $<HTMLButtonElement>('[data-handle-none]').disabled = slid;
     if (slid) mark($('[data-handle-none]'), false);
+    syncRow('colour', 'handle-finish', colours, h.none ? undefined : h.finish, handleFinishDef);
+    syncRow('fittings', 'accessory-finish', fittings, m.internalAccessoryFinish, accessoryFinishDef);
     for (const b of all('[data-handle-finish]')) mark(b, !h.none && b.dataset.handleFinish === h.finish);
     for (const b of all('[data-accessory-finish]')) mark(b, b.dataset.accessoryFinish === m.internalAccessoryFinish);
     // Sizes the chosen handle comes in; none for push to open or a handle made in one size.
