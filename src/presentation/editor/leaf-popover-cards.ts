@@ -24,7 +24,6 @@ export const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
 export const SOLID_ROW_ORDER: readonly MaterialFilter[] = ['neutral', 'oak', 'dark', 'color', 'stone', 'textile', 'veneer', 'gloss', 'metal'];
 export const ROW_PREVIEW = 6;
 
-
 export const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 export const scopeBar = (own: boolean, noun = 'this door') =>
