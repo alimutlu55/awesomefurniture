@@ -246,14 +246,32 @@ function leafPanels(set: SlidingFronts, index: number, build: SlidingLeafBuild, 
   return edges.slice(1).map((top, k) => ({ y0: edges[k]!, y1: top, decorId: split?.decors?.[k] ?? decorId }));
 }
 
-/** The split-panel layouts a person picks for an aluminium leaf: transom heights as shares of the leaf's height. */
-export const PANEL_LAYOUTS = [
+/** A split-panel layout a person picks for an aluminium leaf: its transom heights as shares of the leaf's height, from its
+ * bottom edge, ascending. A platform entry or a business's own (`panel-layouts`, front-collections.ts). */
+export interface PanelLayoutDef { readonly key: string; readonly name: string; readonly shares: readonly number[] }
+/** A layout's id: a platform key or a business's own id. */
+export type PanelLayout = string;
+/** The platform's split-panel layouts. */
+export const PANEL_LAYOUTS: readonly PanelLayoutDef[] = [
   { key: 'one', name: 'One panel', shares: [] },
   { key: 'two', name: 'Two panels', shares: [.5] },
   { key: 'three', name: 'Three panels', shares: [1 / 3, 2 / 3] },
   { key: 'five', name: 'Five panels', shares: [.2, .4, .6, .8] },
-] as const;
-export type PanelLayout = typeof PANEL_LAYOUTS[number]['key'];
+];
+/** The most transoms a layout splits a leaf with, the band its transoms stay in and the least share between neighbours. */
+export const PANEL_LAYOUT_LIMITS = { transoms: 9, lowest: .1, highest: .9, apart: .1 } as const;
+/** What is wrong with a layout's transoms: too many, one outside the leaf's band, or two too close. */
+export function panelLayoutProblems(layout: Pick<PanelLayoutDef, 'shares'>): { path: string; message: string }[] {
+  const { transoms, lowest, highest, apart } = PANEL_LAYOUT_LIMITS, shares = layout.shares, out: { path: string; message: string }[] = [];
+  const pct = (s: number) => `${Math.round(s * 100)} %`;
+  if (shares.length > transoms) out.push({ path: 'transoms', message: `A leaf takes at most ${transoms} transoms, not ${shares.length}.` });
+  shares.forEach((s, k) => {
+    if (s < lowest - 1e-9 || s > highest + 1e-9) out.push({ path: 'transoms', message: `A transom stands ${pct(lowest)} to ${pct(highest)} up the leaf, not ${pct(s)}.` });
+    const below = shares[k - 1];
+    if (below !== undefined && s - below < apart - 1e-9) out.push({ path: 'transoms', message: `Transoms at ${pct(below)} and ${pct(s)} are closer than ${pct(apart)}: each panel is at least a tenth of the leaf.` });
+  });
+  return out;
+}
 
 /** A leaf's mass, kilograms: its infill panels by their decor's density, and an aluminium frame at 0.5 kg a metre. */
 export function leafKg(leaf: SlidingLeaf): number {

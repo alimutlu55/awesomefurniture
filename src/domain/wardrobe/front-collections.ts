@@ -8,7 +8,7 @@ import { FRONT_OVERLAYS, FRONT_STYLES, resolveFronts, withFrontHinge, withFrontO
 import { buildFrontStyle, frontStyleProblems, ownFrontStyleFields } from './front-style-items';
 import { HANDLES, handleFromVariant, resolveHandle, variantFromHandle, type HandleDef } from './handles';
 import { HINGES, HINGE_RULES, hingeFromVariant, variantFromHinge, type HingeDef } from './hinges';
-import { SLIDING_SYSTEMS } from './sliding-doors';
+import { PANEL_LAYOUTS, SLIDING_LEAF_BUILDS, SLIDING_SYSTEMS, panelLayoutProblems, type PanelLayoutDef } from './sliding-doors';
 
 /** The libraries of a piece's fronts and fittings, each reading the registry that owns it. */
 export const FRONT_STYLES_COLLECTION = defineCollection<FrontStyleDef, 'front-styles'>({
@@ -66,7 +66,7 @@ export const HINGES_COLLECTION = defineCollection<HingeDef, 'hinges'>({
   } : {}),
 });
 
-/** Chosen by carriage and track count today (`slidingSystem`), not by key: no slot until B21 decides. */
+/** Chosen by carriage and track count (`slidingSystem`); a business narrows both through this collection (B83). */
 export const SLIDING_SYSTEMS_COLLECTION = defineCollection({
   key: 'sliding-systems', label: 'Sliding systems',
   items: () => SLIDING_SYSTEMS,
@@ -77,4 +77,35 @@ export const FITTINGS_COLLECTION = defineCollection({
   key: 'fittings', label: 'Interior fittings',
   items: () => FITTINGS,
   idOf: fitting => fitting.key, labelOf: fitting => fitting.name,
+});
+
+/** How a sliding leaf is made (B83): a geometry in code (frame depth, infill, mass), so no own items; a piece starts on
+ * board leaves where they are offered (`slidingStart`), so no slot. A business narrows it with `allow`. */
+export const SLIDING_LEAF_BUILDS_COLLECTION = defineCollection({
+  key: 'sliding-leaf-builds', label: 'Sliding leaf builds',
+  items: () => SLIDING_LEAF_BUILDS,
+  idOf: build => build.key, labelOf: build => build.name,
+});
+
+/** The split-panel layouts an aluminium leaf is offered in (B83). A business's own: a name and its transom heights. A
+ * layout is how the panel picks heights: a design saves the heights, never the layout. */
+export const PANEL_LAYOUTS_COLLECTION = defineCollection<PanelLayoutDef, 'panel-layouts'>({
+  key: 'panel-layouts', label: 'Sliding panel layouts',
+  items: () => PANEL_LAYOUTS,
+  idOf: layout => layout.key, labelOf: layout => layout.name,
+  ownItem: {
+    fields: [
+      { kind: 'text', key: 'name', label: 'Name', maxLength: 40 },
+      {
+        kind: 'list', key: 'transoms', label: 'Transoms', minRows: 1, unique: 'heightPercent',
+        fields: [{ kind: 'number', key: 'heightPercent', label: 'Height', unit: '%', min: 10, max: 90, step: 1,
+          help: 'Transom height, as a share of the leaf\'s height from its bottom edge' }],
+      },
+    ],
+    build: (values, id) => ({
+      key: id, name: values.name as string,
+      shares: (values.transoms as readonly { heightPercent: number }[]).map(row => row.heightPercent / 100).sort((a, b) => a - b),
+    }),
+    check: panelLayoutProblems,
+  },
 });

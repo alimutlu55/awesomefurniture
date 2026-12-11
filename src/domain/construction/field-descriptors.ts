@@ -4,7 +4,7 @@ import { onStep } from './step-grid';
 import { sketchNodeShapeProblems } from '../sketch/sketch-shape';
 
 /** Units a number field can carry: parameter lengths (`cm` | `mm`) plus hardware datasheet units (`deg` | `kg`). */
-export type FieldUnit = ParameterUnit | 'deg' | 'kg';
+export type FieldUnit = ParameterUnit | 'deg' | 'kg' | '%';
 
 /** A field that belongs only to some values of another field of the same item (a geometry's numbers, only for that
  * geometry): `key` names the other field, `values` the values it applies to (on a multiple choice: any of them chosen). */

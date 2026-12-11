@@ -10,7 +10,7 @@ import { boreMeetsGroove } from '../../src/domain/make/bore-clearance';
 import { SLIDING_TRACK_ENTRY } from '../../src/domain/hardware/sliding-hardware';
 import { PANEL } from '../fixtures/platform-carcass';
 import { interiorFloorOf } from '../../src/domain/wardrobe/carcass';
-import { SLIDING_SYSTEMS, slidingHeights, slidingLeaves, slidingProblem, slidingSetup, trackGrooves } from '../../src/domain/wardrobe/sliding-doors';
+import { PANEL_LAYOUTS, SLIDING_SYSTEMS, panelLayoutProblems, slidingHeights, slidingLeaves, slidingProblem, slidingSetup, trackGrooves } from '../../src/domain/wardrobe/sliding-doors';
 import { slidingAccess, slidingRemedies, type SlidingRemedy } from '../../src/domain/geometry/wardrobe-rules/sliding-access';
 import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
 import { alone } from './rule-fixtures';
@@ -168,4 +168,11 @@ test('sliding leaves are preassembled, lifted rear first and move within the sto
     assert.ok(moving);
     assert.deepEqual(slidingFilm(assembly, 'sliding-test', 0), slidingFilm(assembly, 'sliding-test', 1));
   }
+});
+
+test('every platform panel layout keeps the layout rule; a crowded, low or long one is refused', () => {
+  for (const layout of PANEL_LAYOUTS) assert.deepEqual(panelLayoutProblems(layout), [], layout.key);
+  assert.match(panelLayoutProblems({ shares: [.3, .35] })[0]!.message, /closer than 10 %/);
+  assert.match(panelLayoutProblems({ shares: [.05] })[0]!.message, /10 % to 90 %/);
+  assert.match(panelLayoutProblems({ shares: Array.from({ length: 10 }, (_, k) => .1 + k * .08) })[0]!.message, /at most 9 transoms/);
 });
