@@ -314,7 +314,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B83 | Sliding-door choices become collections | 3 | B20 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
-| B48 | Hardware: the other types | 3 | B21 | M | — |
+| B48 | Hardware: the other types | 3 | B21 | L | Handoff ready |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
 | B23 | Offered fittings, unit types, presets and ready-made sketches | 3 | B18, B24 | L | Done (in `feature/business-studios`, 2026-12-10) |
 | B24 | Furniture kinds and categories | 3 | B18 | M | Done (in `feature/business-studios`, 2026-12-10) |
@@ -2840,7 +2840,19 @@ new `business-accessories.test.ts` and `business-accessories-joinery.test.ts`.
 
 ### B48 Hardware: the other types
 
-**Size** M · **Depends on** B21
+**Size** L (was M: the per-piece choice and the general limit step are in it, decided by the orchestrator, 2026-12-11) ·
+**Depends on** B21 · **Handoff** [B48-hardware-types.md](handoffs/B48-hardware-types.md)
+
+**Handoff decisions** (decided by the orchestrator, 2026-12-11): twelve entries become alternatives with a collection
+each, made by one generator from the entry's `collection` (`hardware/hardware-collections.ts`; own products through one
+shared builder, with an optional board range and load; runners take own items in B30); the rest are parts or sizes. A
+piece saves its choice in `construction.hardware` (entry → item), read by `pieceVariant`; each generated collection has
+one `optional` slot, so a business may offer none. `pieceHardwareLimits` becomes one general step (hinges keep their
+reader). A fitting is offered only when every alternatives entry it names offers an item (`fittingHardwareOffered`), so
+under `kitchen-studio` the flap drops. "A cargo pull-out without a pull-out mechanism" is not expressible: the cargo
+mechanism is a `parts` entry with no collection; a business leaves `cargo` and `pantry` out of `fittings`. Sliding
+systems take no slot: B83's `sliding-systems` narrowing and `slidingStart` already meet the person's carriage and track
+choice. Known gaps: an own rail uses the platform rail's front-facing needs; own products draw as the platform model.
 
 **Do.**
 - Legs and brackets, pull-outs, rails and supports get their variant structure and `variantChoice`
@@ -3538,7 +3550,8 @@ viewport, so B27 does not redo this work.
 
 **Do.** A `base` family: `plinth` (today) and `legs` with a clip-on plinth, using the leg hardware and its variants
 (B48), each with its parameters (plinth height and setback; leg height and adjustment range). Make sets out legs and
-clips, the drawings show them, the 3D draws them.
+clips, the drawings show them, the 3D draws them. Since B48 the leg a piece uses is `pieceVariant(design, LEG_ENTRY)`
+(saved in `construction.hardware`), and a business's own legs come from the `legs` collection.
 
 **Acceptance criteria.**
 - [ ] A kitchen run and a wardrobe on 120 mm legs build, draw, set out in Make and pass the live check.
@@ -3576,9 +3589,9 @@ out its box in Make (`docs/drawer-assembly.md`). The box constants (`BOTTOM_GROO
 parameters. Since B12, a drawer bottom takes the backing material's sibling at its own thickness, because the back may
 be thicker; since B72 that stock is saved with the backing (`withBacking`, `materials.drawerBottomDecorId`). Keep both
 when `BOTTOM_THICKNESS` becomes a parameter: `withBacking` reads it.
-The piece's runner limits its boards as its hinges do (B21): turn `pieceHardwareLimits`' hinge-only step
-(`piece-hardware.ts`) into one general step, where each entry says which of its variants the piece uses, so runners and
-hinges go through the same code, never a second special case.
+The piece's runner limits its boards as its hinges do (B21) through `pieceHardwareLimits`' general step, which B48 made
+(each entry's variants in use: `pieceVariant`, or a reader of its own as hinges have). The runner already has its
+`drawer-runners` collection (B48); B30 adds its `ownVariant`.
 
 **Acceptance criteria.**
 - [ ] A wardrobe and a kitchen drawer unit with side-mount runners build, set out the box with its clearances and pass

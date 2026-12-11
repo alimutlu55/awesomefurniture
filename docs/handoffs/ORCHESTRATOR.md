@@ -568,5 +568,10 @@ the owner in one line.
   `setSlidingDoors` and `buildFromSpec`; `offeredSlidingCanStart` in `CATALOG_CHECKS`; the panel's choices come from
   `slidingChoices` and one `keptFirst` rule keeps a saved choice no longer offered. `minimal` offers board leaves only,
   joinery its own Low rail layout. A test must not pin the number of collections.
+- **B48 handoff written** (2026-12-11): every entry gets variants and `variantChoice`; twelve alternatives entries
+  (runners, rails, shelf pins, legs, hangers, wall and shelf brackets, the pull-out sets, the lift fitting, the corner
+  mechanism) get collections from one generator, own products (not runners: B30), a saved choice per piece
+  (`construction.hardware`, `pieceVariant`) and an `optional` slot; one general limit step; a fitting whose hardware is
+  not offered drops from the offer. Size now L. Sliding systems need no slot (B83 settled it).
 - **Next, in the Order of work:** B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
