@@ -3,6 +3,7 @@ import type { Sheet } from '../../domain/drawings/drawing';
 import type { DrawingInput } from '../../domain/drawings/room-pieces';
 import { drawingInputOf } from '../../application/engine/scene-input';
 import { technicalDrawings } from '../../domain/drawings/technical-drawings';
+import { engineBlockers } from '../../domain/engine/release-blockers';
 import { type ManufacturingFinding, type ManufacturingValidation, modelRevision, validateForManufacture } from '../../domain/drawings/manufacturing-validation';
 import { type Mark } from './paper-marks';
 import { type SheetSetInfo, releaseStamp, sheetPresentation } from './sheet-marks';
@@ -39,20 +40,23 @@ function checkSheet(v: ManufacturingValidation): Sheet {
 
 /**
  * The drawing set of a scene, checked for manufacture and failing closed: every page is laid out against one model
- * revision; annotations the layout could not place clear of the drawing are findings too; the set ends with the
- * Manufacturing check; and unless nothing blocks it, every page carries NOT FOR MANUFACTURE.
+ * revision; annotations the layout could not place clear of the drawing are findings too, and so is every blocker the
+ * assembly gate holds (`engineBlockers`: drilling, buildability); the set ends with the Manufacturing check; and unless
+ * nothing blocks it, every page carries NOT FOR MANUFACTURE.
  */
 export function releaseDrawings(scene: EditorScene, project: string, date: string): DrawingRelease {
   const input = drawingInputOf(scene), revision = modelRevision(input), pages = paginateDrawingSheets(drawingSheets(input));
   // The check sheet's length depends on the findings, and the findings on the layout: lay out again if it grows.
   let checkPages = 1;
+  // What the assembly gate blocks beyond the manufacturing check (drilling, buildability): the set fails closed on it too.
+  const blockers = engineBlockers(input);
   for (;;) {
     const info: SheetSetInfo = { project, date, total: pages.length + checkPages, revision };
     const laid = pages.map(p => sheetPresentation(p, info));
     const drawing: ManufacturingFinding[] = laid.flatMap((l, i) => l.warnings.length ? [{ id: 'annotations:' + pages[i]!.number, severity: 'critical' as const,
       area: 'drawing' as const, marks: [], message: 'Sheet ' + pages[i]!.number + ' (' + pages[i]!.title + '): ' + l.warnings.length + ' labels could not be placed clear of the drawing',
       rule: 'No label overlaps or hides another mark' }] : []);
-    const validation = validateForManufacture(input, drawing);
+    const validation = validateForManufacture(input, [...drawing, ...blockers]);
     const check = paginateDrawingSheets([checkSheet(validation)]).map((s, i) => ({ ...s, number: pages.length + i + 1 }));
     if (check.length !== checkPages) { checkPages = check.length; continue; }
     const stamp = releaseStamp({ ready: validation.ready, revision, blocking: validation.findings.filter(f => f.severity === 'critical').length });
