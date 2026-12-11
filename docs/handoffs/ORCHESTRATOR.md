@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -587,8 +587,10 @@ the owner in one line.
   (styled fronts were refused for manufacture), one `methodLimitBreach` shared by the profile check and a new
   `methodLimits` manufacturing rule (a saved plinth past its leg is blocked), and the release fails closed on the gate's
   blockers (`engineBlockers`). Live-check tests per fixture (platform, joinery, kitchen-studio, minimal).
-- **B66 split and its handoff written** (2026-12-11): B66 is FurniDraw's identity as its profile
-  (`src/app/furnidraw-profile.json`, a studio `title` field, `PLATFORM_STUDIO`, `isPlatform` and `studioOf` gone). B86 is
-  hosts and serving from the directory, and B38 now depends on it. B87 is no catalog fallback.
-- **Next, in the Order of work:** B66 (in progress, review round 1), then B86, B87, B38.
+- **B66 merged** (2026-12-11, `632884ccb74a32c6ea96eb4dbb00dd1471a2fe99`, PR #103): FurniDraw's identity is its profile
+  (`src/app/furnidraw-profile.json`, `furnidrawSource()`, `furnidrawCatalog()`), a studio `title` field, `appStudio()`
+  fails closed, `PLATFORM_STUDIO`, `StudioIdentity`, `isPlatform` and `studioOf` gone (guarded), no FurniDraw default for
+  the support menu or the PDF producer, refusals prefixed only when the catalog has a studio. B86 is hosts and serving
+  from the directory, and B38 depends on it. B87 is no catalog fallback.
+- **Next, in the Order of work:** B86, B87, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
