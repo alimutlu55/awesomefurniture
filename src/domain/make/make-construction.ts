@@ -225,9 +225,9 @@ export function withStockBackedRole(roles: readonly BoardStockRole[] | undefined
   return normalizeStockBacked([...(roles ?? []), role])!;
 }
 
-/** Saved methods (or hardware choices) as text keys, in their saved order; nothing when none is left. Whether the
- * registry knows them is the codec's and `pieceMethods`'s (`pieceVariant`'s) question. */
-function validMethods(saved: unknown): PieceMethodKeys | undefined {
+/** A saved record of text keys to text keys (a piece's methods, its hardware choices), in its saved order; nothing when
+ * none is left. Whether the registries know them is the codec's, `pieceMethods`'s and `pieceVariant`'s question. */
+function validKeyRecord(saved: unknown): Readonly<Record<string, string>> | undefined {
   if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return undefined;
   const entries = Object.entries(saved).filter(([family, method]) => family && typeof method === 'string' && method);
   return entries.length ? Object.freeze(Object.fromEntries(entries)) : undefined;
@@ -242,8 +242,8 @@ export function constructionOf(design: { construction?: Partial<Construction> | 
   const stockBacked = normalizeStockBacked(saved.stockBacked);
   const fittingHeightsMm = validFittingHeightsMm(saved.fittingHeightsMm);
   const sizeLimitsMm = validSizeLimitsMm(saved.sizeLimitsMm);
-  const methods = validMethods(saved.methods);
-  const hardware = validMethods(saved.hardware);
+  const methods = validKeyRecord(saved.methods);
+  const hardware = validKeyRecord(saved.hardware);
   const keepMatchingShelf = stockBacked?.includes('shelf') ?? false;
   return {
     joints: JOINT_SYSTEMS.includes(saved.joints as JointSystem) ? saved.joints as JointSystem : DEFAULT_CONSTRUCTION.joints,
