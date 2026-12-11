@@ -595,6 +595,14 @@ the owner in one line.
 - **B88 split from B86 and its handoff written** (2026-12-11): B86 would put `#fd-business` on furnidraw's page, which
   the page signals read, so they go first. B88: `platformOnly` becomes `operatorGrant` (refused by the pilot directory),
   `marketing-site` and `analytics` features, `appAgrees(key)` behind analytics, cloud saving and the `/llms.txt` lines.
-  B86 and B87 then run as a pair.
-- **Next, in the Order of work:** B88, then B86 with B87, then B38.
+  B86 follows it. B87 moved after B38 (the Worker reaches the fallback until B38 threads the request's lookup).
+- **B86 split** (2026-12-11): B86 is furnidraw's directory entry (its profile, agreement and `pilot: false`, its
+  `#fd-business` stamped into the pages the build makes, the editor and marketing client installing from the page only);
+  B89 is hosts and one serving path from the entry's agreement. B38 depends on B89.
+- **B86 handoff written** (2026-12-11): a record may be named `furnidraw` (the host label stays reserved); furnidraw's
+  record with `pilot: false` and an agreement of every feature; optional `assets`; one `marketing-site` grant; one
+  `transformIndexHtml` hook stamps that entry into every built and dev page, a business's rewrite replaces it;
+  `editor.ts` and `main.ts` install from the page only; scripts and tests read the entry through `siteEntry()`. Start it
+  when B88 is merged.
+- **Next, in the Order of work:** B88 (in progress), then B86, B89, B38, B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
