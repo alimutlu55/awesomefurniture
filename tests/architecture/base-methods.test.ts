@@ -187,7 +187,9 @@ test('base · no branch on the kind or the method decides the base', () => {
     // A board's stock may be 'plinth'; a base method is never named.
     assert.doesNotMatch(readFileSync(file, 'utf8'), /(base|method)\w*(\])?\s*[=!]==?\s*'(plinth|legs)'|'legs'/, `${file} compares with a base method`);
   }  // B85: the leg's height limits the plinth through `hardwareLimits`, never by name.
-  for (const file of ['src/domain/construction/piece-methods.ts', 'src/domain/construction/parameter-limits.ts', 'src/domain/catalog/catalog-checks.ts']) {
+  // B32: the live check's method-limit rule and the release's blockers walk the registries, never naming the leg or the plinth.
+  for (const file of ['src/domain/construction/piece-methods.ts', 'src/domain/construction/parameter-limits.ts', 'src/domain/catalog/catalog-checks.ts',
+    'src/domain/drawings/manufacturing-rules/method-limits.ts', 'src/domain/engine/release-blockers.ts']) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /'(legs?|plinthHeight)'/, `${file} names the leg, the legs or the plinth height`);
   }
 });

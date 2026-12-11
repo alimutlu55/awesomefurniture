@@ -45,6 +45,7 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 | `domain/engine/physics/structure.ts` | Load checks: shelf sag, rail span, lift and runner load, hinge load, as a share of the limit |
 | `domain/engine/rules/` | `EngineFinding`, `Fix`, rule packs and `RULE_PACKS` |
 | `domain/engine/rules/buildability-pack.ts`, `domain/engine/assembly-gate.ts` | Make's proof that each piece can be built, as blocking findings; the gate into assembly ([buildability.md](buildability.md)) |
+| `domain/engine/release-blockers.ts` | `engineBlockers(input)`: every blocking finding of the packs but `manufacturing`, as manufacturing findings, so the drawing release fails closed on every blocker the gate holds (B32) |
 | `domain/engine/passport.ts` | The numbers a workshop quotes by |
 | `domain/engine/catalog/` | `price-list.ts` (dated prices), `builder-profiles.ts`, `quote.ts` |
 | `domain/engine/scene-diff.ts` | What changed between two versions |
@@ -71,6 +72,11 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 - **One source of truth.** The model wraps Make; it never re-derives boards. A new output reads the model.
 - **What cannot be built blocks.** A buildability defect or drilling that cannot be made is a closure that does not
   hold, not an estimate: it blocks, and closes the gate into assembly.
+- **The live check is one check, read three ways (D6, B32).** The evaluation, the assembly gate and the drawing release
+  read the same findings: the manufacturing pack is `validateForManufacture`, and the release adds the other packs'
+  blockers through `engineBlockers`. A saved setting outside what the piece's methods or hardware build (a plinth past its
+  leg) is the manufacturing rule `methodLimits`, so it blocks in all three. `tests/architecture/live-check*.test.ts`
+  proves it on the platform and under each fixture.
 - **Loads are estimates and never block.** Engineering findings warn (over the limit) or advise (over 85%). The blocking
   rule on spans stays D2 in the manufacturing check.
 - **Shelf sag**: a beam on two supports (conservative: fixed shelves are partly restrained by their joints), long-term

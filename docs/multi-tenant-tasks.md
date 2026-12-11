@@ -3769,6 +3769,17 @@ The fixes:
 
 **Verify.** `buildability.test.ts`, `engine.test.ts`, the new test.
 
+**As built** (2026-12-11): `listFindings` counts Make's parts (`part.name`, `part.boards.length`), as the cutting list
+does, so a styled front (`Door, Shaker 80/8`) is no longer refused. `methodLimitBreach(design, parameter, value, registry?,
+variantOf?)` in `construction/parameter-limits.ts` (with `rangeOf`) builds the breach and its text once; the profile check
+calls it. The manufacturing rule `methodLimits` (`manufacturing-rules/method-limits.ts`, after `hardwareThickness`) walks
+`PARAMETERS` for every non-fixture piece and reports `method-limit:<mark>:<key>` ("W1 Plinth height 16 cm cannot be built
+on Sockel 120 (10–15 cm; 0 for none)"), so the evaluation, the gate and the release all read it; this closes B85's gap
+that nothing flagged a saved plinth outside its leg. `engineBlockers` (`engine/release-blockers.ts`) gives the release
+every other pack's blockers. `live-check.test.ts` (platform, and every golden, welcome, construction case and Auto
+design proposal at 60–300 cm free of method-limit findings) and `live-check-{joinery,kitchen-studio,minimal}.test.ts`
+share `live-check-fixtures.ts`. B45 widened to 100 cm is blocked by both its shelves (`shelf-span:K1:5` and `:6`).
+
 ### B59 Certification sweep and coverage
 
 **Size** M · **Depends on** B32, B17, B55, B19–B24, B29–B31, B48, B58 · **Deferred** (decided by the owner for the First customer milestone, 2026-12-10)
