@@ -54,3 +54,39 @@ hinge) for every role that applies; leaving a rule slot with no offered hinge fa
 | `role` | `choice` | One of `HANDLE_ENTRY.variants` (`bar`, `knob`, `edge`, `recessed`, `profile`, `full`). Supplies fixing style, edge/face placement, full-span flag and fallback card art. |
 | `sizes` | `choice` (multiple, optional) | Subset of the role's platform centre-to-centre sizes (`96`, `128`, `160`, `192`, `320` mm; `recessed` allows `96`–`192`). Must be omitted for roles without centre sizes (`knob`, `profile`, `full`), and non-empty for roles that have them. |
 | `projectionMm` | `number` (`mm`) | 0–60 mm, step 1. Flush roles (`recessed`, `profile`) must have `0`. |
+
+## Own products of the other types (B48)
+
+Legs, wall unit hangers, wall brackets, shelf brackets, hanging rails, shelf supports, pull-down rails, trouser racks,
+pull-out baskets, lift fittings and corner mechanisms each have a collection made from their entry
+(`HARDWARE_COLLECTIONS`, `src/domain/hardware/hardware-collections.ts`): `legs`, `wall-unit-hangers`, `wall-brackets`,
+`shelf-brackets`, `wardrobe-rails`, `shelf-supports`, `pull-down-rails`, `trouser-racks`, `pull-out-baskets`,
+`lift-fittings`, `corner-mechanisms`. Drawer runners have `drawer-runners` and take no own products until B30. An own
+product of any of these is `OWN_PRODUCT_FIELDS` and one shared set, `OWN_PRODUCT_RANGE_FIELDS`
+(`own-product-fields.ts`, built by `ownProductVariant`):
+
+| Field | Kind | Rules |
+|---|---|---|
+| `boardMinMm` | `number` (`mm`, optional) | 3–60 mm, step 1. The thinnest board the product fits; give it with `boardMaxMm`. |
+| `boardMaxMm` | `number` (`mm`, optional) | 3–60 mm, step 1. The thickest board; not below `boardMinMm`. |
+| `loadKg` | `number` (`kg`, optional) | 0.5–200 kg, step 0.5. |
+
+A range given half, or with its ends the wrong way round, is refused naming the entry's rules ("the board range needs
+both ends, the lowest first (Adjustable leg rules)"). The product's list name is its `name` and its `sizeLabel` its
+`code`.
+
+- **The piece's choice.** Each of these collections has one slot, `pieces`, for every kind: a business's default is
+  stamped on a new piece into `construction.hardware` (entry key → item id), only where it differs from the platform's
+  product, and read by `pieceVariant` (`piece-variants.ts`). The slot is optional: a business may offer none of a
+  collection (`"lift-fittings": { "allow": [] }`), and then the fittings built with it are not offered
+  (`fittingHardwareOffered`: no lift fitting, no flap). A business that offers items but not the platform's names a
+  default, as for any other slot.
+- **Board range.** An own product with a range limits the boards it mounts on (`mountsOn`) through the general limit
+  step of `pieceHardwareLimits`, named by its name: `joinery`'s own leg Sockel 120 (18–22 mm) tops a kitchen base unit's
+  carcass at 22 mm, limited by "Sockel 120".
+- **By name.** Make's fittings of these entries carry the own product as `item`, so Make's buy list and panel and the
+  hardware list name it by name and code (`Sockel 120 · SK120`, `hardwareVariant`, `hardwareVariantName`).
+- **Known limits.** An own product draws as the platform's model in 3D. An own rail uses the platform rail's
+  front-facing needs (`frontRailNeeds()` stays entry-wide). The parts entries (the rail's end support, the hinge's
+  plate, the sliding leaf's profile and damper, the push latch, the plinth clip, the LED strip, the appliance kit, the
+  vent grille) take no own products: they are bought with their set.

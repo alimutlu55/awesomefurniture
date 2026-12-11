@@ -148,6 +148,8 @@ allowed by its hardware. The parameter's `boards` lists the board roles it sizes
 whose `mountsOn` overlaps those roles contributes its `boardThicknessMm`, converted to the parameter's unit.
 `parameterRange` gives the hardware key for each narrowed bound in `limitedBy`. When the minimum exceeds the
 maximum, the piece has no buildable value and the editor disables the field. Glass fronts use their own fittings.
+Since B48 the records are those of the variants the piece uses (`pieceHardwareLimits`: one per entry from
+`pieceVariant`, hinges by their rule table), so an own product with a board range narrows the range and names itself.
 
 A business's `limitFor(design)` intersects its choice with the same piece range. The profile may offer a wider
 range than a particular piece can build. Resolution refuses a default outside the hardware range of the furniture
@@ -732,6 +734,36 @@ for the datasheet fields and rules.
   view resolve them by id rather than size text. `pieceHardwareLimits` expands `HINGE_ENTRY` to each distinct
   resolved hinge on the piece's hinged leaves so own hinge board-thickness ranges narrow front/carcass limits and
   name the hinge in the hinged-leaf finding.
+
+## Other hardware types (B48)
+
+Every `HARDWARE` entry has variants and declares `variantChoice`. The twelve `'alternatives'` entries whose collection
+holds their variants declare `collection` and get it from one generator, `HARDWARE_COLLECTIONS`
+(`src/domain/hardware/hardware-collections.ts`): `drawer-runners`, `wardrobe-rails`, `shelf-supports`, `pull-down-rails`,
+`trouser-racks`, `pull-out-baskets`, `legs`, `wall-unit-hangers`, `wall-brackets`, `shelf-brackets`, `corner-mechanisms`,
+`lift-fittings`, listed in `COLLECTIONS` after the others. Their keys are branded (`HardwareCollectionKey`,
+`hardwareCollectionKey(entry)`) so `COLLECTIONS` keeps its literal keys. Own products: see
+[adding-an-accessory-for-a-business.md](adding-an-accessory-for-a-business.md#own-products-of-the-other-types-b48).
+
+- **The piece's choice.** `construction.hardware` (entry key → item id), saved only where it differs from the
+  platform's variant, read by `pieceVariant(design, entry)` (installed items first, else the entry's variants, else its
+  default) and written by `withHardwareVariant` (`hardware/piece-variants.ts`). The project codec checks it with
+  `hardwareSchema(known)` (`infrastructure/serialization/hardware-schema.ts`). A design saved before B48 has none and
+  reads every entry's platform variant. The design spec takes no hardware choice: the stamp gives a spec-built piece
+  the business's defaults.
+- **An optional slot.** Each generated collection has one slot, `pieces`, with `optional: true`
+  (`CollectionSlot.optional`): a business may offer no item for it, and then the slot needs no default and
+  `resolveCollection` raises no problem. When it offers items but not the platform's, it names a default as for any
+  slot ("the platform default adjustable-leg is not offered; choose one").
+- **The offer rule.** A fitting is offered only when every alternatives entry it names that has a collection offers
+  an item: `fittingHardwareOffered` (`wardrobe/fitting-offer.ts`), asked by `furnitureOffer` before `fittingLimitOf` and
+  `offersFitting`, so every reader of the offer follows. `kitchen-studio` offers no lift fittings, so its flap drops. A
+  cargo pull-out without its mechanism cannot be said: `cargoMechanism` is a `parts` entry with no collection; leave
+  `cargo` and `pantry` out of `fittings`.
+- **Sliding systems** take no slot: the gear follows the person's carriage and track choice (`slidingSystem`), narrowed
+  by `sliding-systems` (B83).
+- **Known limits.** An own product draws as the platform model in 3D; an own rail uses the platform rail's front-facing
+  needs; the parts entries take no own products.
 
 ## Own front styles
 

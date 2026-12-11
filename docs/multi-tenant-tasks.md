@@ -2870,6 +2870,24 @@ choice. Known gaps: an own rail uses the platform rail's front-facing needs; own
 
 **Verify.** `hardware.test.ts`, `fittings.test.ts`, new `business-hardware-types.test.ts`.
 
+**As built (2026-12-11).** All 32 entries have variants and `variantChoice` (twelve alternatives with a generated
+collection, nine parts, cam a size). `HARDWARE_COLLECTIONS` (`hardware/hardware-collections.ts`, branded keys
+`HardwareCollectionKey` so `COLLECTIONS` keeps its literal keys) with `ownProductItem` shared by hinges and handles;
+eleven entries take own products through `ownProductVariant` (`OWN_PRODUCT_RANGE_FIELDS`: an optional board range and
+load); the runner takes none until B30. `construction.hardware`, `pieceVariant` / `withHardwareVariant`
+(`hardware/piece-variants.ts`), `hardwareSchema` in the project codec, one optional `pieces` slot per generated collection
+(`CollectionSlot.optional`). `pieceHardwareLimits` is one step over `VARIANTS_IN_USE` (hinges: `hingeRecords`). Make's
+fittings carry an own product as `item` (`withPieceItem`) and Make and the hardware list name it by name and code.
+- **Offer rule (decision 5).** `fittingHardwareOffered` in `furnitureOffer`: under `kitchen-studio` (`lift-fittings`
+  allows none) the flap drops. "A cargo pull-out without a pull-out mechanism" is not expressible: `cargoMechanism` is a
+  `parts` entry (B21) with no collection; a business leaves `cargo` and `pantry` out of `fittings`, and one that offers no
+  drawer runners loses them anyway.
+- **Sliding systems (decision 7).** No slot: the gear follows the person's carriage and track choice (`slidingSystem`),
+  a business narrows both through `sliding-systems`, and a piece starts on the first offered 2-track gear
+  (`slidingStart`, B83). A slot would be a second way to pick the same thing.
+- **Known gaps (decision 8).** An own rail uses the platform rail's front-facing needs (`frontRailNeeds()` stays
+  entry-wide); an own product draws as the platform's model in 3D; the parts entries take no own products.
+
 ### B22 Supplier libraries
 
 **Size** M · **Depends on** B19, B21

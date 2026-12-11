@@ -26,18 +26,32 @@ hardware keys outside `src/domain/hardware/`.
 
 1. Add a `HardwareEntry` in the matching family file in `src/domain/hardware/` and append it
    to `HARDWARE` in `src/domain/hardware/hardware-registry.ts`:
-   - **What it is**: `key`, `category`, `name`, `unit`, `mountsOn`, `sizesMm`, and optional
-     `variants` / `defaultVariant`. Every entry with `variants` must also declare `variantChoice`:
+   - **What it is**: `key`, `category`, `name`, `unit`, `mountsOn`, `sizesMm`, `variants` (at least
+     one: the platform product, its `name` the entry's and its `sizeLabel` the list spec, with `loadKg`
+     where the rules have a load), `defaultVariant`, and `variantChoice` (every entry declares it, B48):
      `'alternatives'` (a person or rule picks between them; must have exactly one collection in
      `COLLECTIONS` whose platform ids match its variant keys), `'parts'` (pieces of one set; may
      declare `alternativeGroups` for alternatives inside the set, such as the cargo basket style),
-     or `'sizes'` (sizes the code picks). No collection reads a `'parts'` or `'sizes'` entry.
+     or `'sizes'` (sizes the code picks). No collection reads a `'parts'` or `'sizes'` entry. Variant
+     keys are unique across every entry and every collection (the alignment test compares id lists).
+     Give a new variant no `tools`, `cue` or `label` unless it differs from its entry: `fittingTools`
+     and the Make panel read them by `sizeLabel`.
+   - **Its collection (`collection`, B48)**: an `'alternatives'` entry whose collection holds its variants
+     themselves declares `collection: { key, label }` (`legs`, `lift-fittings`...). One generator,
+     `HARDWARE_COLLECTIONS` (`src/domain/hardware/hardware-collections.ts`), makes that collection: items
+     its variants, own items through `ownProductItem`, and one optional slot, `pieces`, the piece's choice
+     (`construction.hardware`, read by `pieceVariant` and written by `withHardwareVariant`,
+     `piece-variants.ts`). `COLLECTIONS` lists them after its last entry, so nothing else is written for a
+     new one. Hinges, handles and sliding gear keep their own typed collections (`front-collections.ts`).
    - **Own products (`ownVariant`, optional)**: for `'alternatives'` entries where a business can add
      its own datasheet variants (D7), declare `ownVariant: { fields, build, check }`. The entry's
      collection prepends `OWN_PRODUCT_FIELDS` (`src/domain/hardware/own-product-fields.ts`: `name`,
      `code`, `supplier`, optional `picture`), builds the variant through `ownVariant.build`, maps it
      to the collection's typed def, and validates it with `ownVariant.check`. See
      [adding-an-accessory-for-a-business.md](adding-an-accessory-for-a-business.md).
+     An entry with a generated collection takes the shared builder: wrap it in `withOwnProducts({...})`
+     (`ownProductVariant`: `OWN_PRODUCT_RANGE_FIELDS`, an optional board range and load). The runner has a
+     collection and no own products until B30.
    - **Rules (`rules`)**: `clearanceMm` (side, frontSetback, rearGap, bottomGap, topDrop,
      standoff, reveal), `boardThicknessMm` (`min`, `max`, `standard`), and optional
      `minCarcassDepthMm`, `quantityByHeightMm`, `edgeInsetMm`, `maxSpacingMm`, `maxSpanMm`,
@@ -69,6 +83,11 @@ hardware keys outside `src/domain/hardware/`.
    step if anything is missing.
 
 ## Thickness limits
+
+`pieceHardwareLimits` gives, for every entry in `pieceHardware`, the records of the variants the piece uses
+(B48): one record from `pieceVariant` (an own product with its own `boardThicknessMm` names itself, else the
+entry's key and range), or, for an entry a piece uses several variants of, its reader in `VARIANTS_IN_USE`
+(hinges: `hingeRecords`, by their rule table).
 
 `boardThicknessMm` and `mountsOn` together limit the thickness settings of every piece that uses the entry.
 Use the board roles the hardware actually fixes into. For a screw whose clearance depends on the thickness
