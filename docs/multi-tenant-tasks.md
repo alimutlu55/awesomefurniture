@@ -4147,6 +4147,22 @@ an entry fails closed; a second `marketing-site` grant is refused by the build.
 **Verify.** `business-directory-build.test.ts`, `business-worker.test.ts`, `cloudflare-production.test.ts`,
 `business-entry.test.ts`, the SEO and business-build checks, `check-businesses.cjs`.
 
+**As built** (2026-12-11): `businesses/directory.json` holds `furnidraw` (`pilot: false`, no `assets`, every `FEATURES`
+key in registry order; `furnidraw-entry.test.ts` asserts the list equals the registry's). Its profile moved to
+`businesses/furnidraw/profile.json`. A record id is `BUSINESS_ID_PATTERN` alone (`isBusinessRecordId`); the reservation
+is the host label's (`RESERVED_HOST_LABELS` in `matchSingleLabel`). A source record's `pilot` (true unless `false`) gates
+`checkPilotAgreement`, `assets` is optional (no `asset:` reference allowed without it, nothing copied, the normalized
+record still says `<id>/assets/`), and the build refuses a second `marketing-site` holder across all source dirs.
+`businessDirectory()` has one `transformIndexHtml` hook that inserts `marketingSitePageEntry` (`withPageEntry`,
+`pageEntryScript` in `business-page.ts`) before `</head>` in build and dev; `businessEditorPage` replaces the one entry;
+`check-business-build.mjs` asserts the built editor page carries furnidraw's entry verbatim and each business's rewrite
+exactly one, its own. `businessDirectory({ marketingPaths })` takes `publicPaths` from `vite.config.ts`, because
+`marketing-site.ts` now reads its catalog through `siteEntry()` (`scripts/lib/site-entry.ts`, top-level await), which
+imports the plugin module. `readBusinessCatalogSource` throws "This page has no studio entry." without an entry; `editor.ts`
+and `main.ts` install from the page only (`main.ts` analytics reads `appAgrees('analytics')`); `src/app/furnidraw.ts`
+is gone. Tests: `page-entry-install.test.ts` (fails closed; installs from the built page), `furnidraw-entry.test.ts`
+(renamed; the record, the agreement, D3 saved documents), and the directory, Worker and audit tests.
+
 ### B89 Every host is served from its entry
 
 **Size** L · **Depends on** B86 (split from B86 by the orchestrator, 2026-12-11).
