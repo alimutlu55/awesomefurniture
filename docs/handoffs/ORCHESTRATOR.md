@@ -616,5 +616,5 @@ the owner in one line.
   listed and loaded with the business, drafts stay per origin, `shared_session_elsewhere` for the other-studio message,
   then the pilot limits lifted for `sharing`, `account` and `analytics`; `pilot` stays for `credits` until B61). They run
   side by side after B89; B38 merges after B90. B87 now depends on B90.
-- **Next, in the Order of work:** B90 and B38 side by side (B38 merges after B90), then B87.
+- **Next, in the Order of work:** B90 and B38 side by side (both in progress; B38 merges after B90), then B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
