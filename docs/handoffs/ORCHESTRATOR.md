@@ -596,5 +596,8 @@ the owner in one line.
   the page signals read, so they go first. B88: `platformOnly` becomes `operatorGrant` (refused by the pilot directory),
   `marketing-site` and `analytics` features, `appAgrees(key)` behind analytics, cloud saving and the `/llms.txt` lines.
   B86 follows it. B87 moved after B38 (the Worker reaches the fallback until B38 threads the request's lookup).
-- **Next, in the Order of work:** B88 (in progress), then B86, B38, B87.
+- **B86 split** (2026-12-11): B86 is furnidraw's directory entry (its profile, agreement and `pilot: false`, its
+  `#fd-business` stamped into the pages the build makes, the editor and marketing client installing from the page only);
+  B89 is hosts and one serving path from the entry's agreement. B38 depends on B89.
+- **Next, in the Order of work:** B88 (in progress), then B86, B89, B38, B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
