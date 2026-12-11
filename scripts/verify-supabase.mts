@@ -56,8 +56,8 @@ try {
   const returning = client(publishable);
   const restored = await returning.auth.setSession({ access_token: tokens.access_token, refresh_token: tokens.refresh_token });
   assert.equal(restored.data.user?.id, users[0]!.id);
-  const repository = new SupabaseProjectRepository(owner, users[0]!.id, platformKnownItems());
-  const followerRepository = new SupabaseProjectRepository(follower, users[1]!.id, platformKnownItems());
+  const repository = new SupabaseProjectRepository(owner, users[0]!.id, PUBLIC_BUSINESS, platformKnownItems());
+  const followerRepository = new SupabaseProjectRepository(follower, users[1]!.id, PUBLIC_BUSINESS, platformKnownItems());
   const document = sceneToProject(createProject(randomUUID(), 'Integration wardrobe'), createEditorModel(catalogPort(platformCatalog())).scene);
   const first = await repository.save(document, null);
   assert.deepEqual((await repository.load(document.id))?.document, first.document);

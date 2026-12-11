@@ -9,6 +9,8 @@ import { bindShareMenu } from '../../src/presentation/editor/bindings/share.js';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { STUDIO_CLOSED_MESSAGE, SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
+import { designSessionsTable } from './design-sessions-table';
 const platformPort = catalogPort(platformCatalog());
 
 test('existing sessions save immediately, Share includes their ID, and reload reuses them', async () => {
@@ -239,3 +241,56 @@ for (const action of ['none', 'edit', 'unload-edit', 'share', 'drawing-pass'] as
     }
   });
 }
+
+test('a design is saved with the installed business, its document as furnidraw saves it, and a closed studio says so', async () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const previousLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+    setInterval: () => 0, addEventListener: () => undefined, removeEventListener: () => undefined,
+  } });
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: new URL('https://joinery.studio.test/') });
+  const table = designSessionsTable(['furnidraw', 'joinery']);
+  const memoryDisk = (): Storage => {
+    const data = new Map<string, string>();
+    return { get length() { return data.size; }, clear: () => data.clear(), key: index => [...data.keys()][index] ?? null,
+      getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); }, removeItem: key => { data.delete(key); } };
+  };
+  const model = createEditorModel(platformPort);
+  const editor = { snapshot: model.snapshot, scene: () => model.scene, notify: () => undefined };
+  const connections: ReturnType<typeof connectSessions>[] = [];
+  async function saveUnder(business: string, id: string, into = table) {
+    const repository = new SupabaseProjectRepository(into.client, 'owner', business, platformKnownItems());
+    const connection = connectSessions({ repository, drafts: createBrowserDrafts(memoryDisk(), 'owner', platformKnownItems()),
+      client: null, draft: { document: createProject(id, 'Wardrobe design'), expectedRevision: null }, saved: false } as never, editor as never);
+    connections.push(connection);
+    await connection.ready;
+    return connection;
+  }
+  try {
+    const joinery = await saveUnder('joinery', 'joinery-design');
+    // D3: business_id is a column, never part of the document: the same design saves the same bytes on the public app.
+    const publicTable = designSessionsTable();
+    const joineryTable = designSessionsTable(['joinery']);
+    await saveUnder('joinery', 'same-design', joineryTable);
+    await saveUnder('furnidraw', 'same-design', publicTable);
+    const insertOf = (requests: typeof table.requests) => requests.find(request => request.method === 'POST')!.body as Record<string, unknown>;
+    assert.equal(insertOf(table.requests).business_id, 'joinery');
+    assert.equal(insertOf(publicTable.requests).business_id, 'furnidraw');
+    assert.equal(insertOf(joineryTable.requests).business_id, 'joinery');
+    assert.equal(JSON.stringify(insertOf(joineryTable.requests).document), JSON.stringify(insertOf(publicTable.requests).document));
+    assert.equal(table.rows.find(row => row.id === 'joinery-design')?.business_id, 'joinery');
+    // Sharing publishes it under its own business.
+    const link = new URL(await joinery.share());
+    assert.equal(link.searchParams.get('session'), 'joinery-design');
+    const publish = table.requests.filter(request => request.method === 'PATCH').at(-1)!;
+    assert.equal(publish.params.get('business_id'), 'eq.joinery');
+    assert.equal(table.rows.find(row => row.id === 'joinery-design')?.visibility, 'public');
+    // A suspended or unknown business: the trigger refuses the insert, and the save error says why.
+    const closed = new SupabaseProjectRepository(table.client, 'owner', 'closed', platformKnownItems());
+    await assert.rejects(closed.save(createProject('closed-design', 'Closed'), null), new RegExp(STUDIO_CLOSED_MESSAGE));
+  } finally {
+    for (const connection of connections) connection.dispose();
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow); else Reflect.deleteProperty(globalThis, 'window');
+    if (previousLocation) Object.defineProperty(globalThis, 'location', previousLocation); else Reflect.deleteProperty(globalThis, 'location');
+  }
+});

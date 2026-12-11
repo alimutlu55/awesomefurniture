@@ -15,10 +15,19 @@ function payload(document: ProjectDocument, known: KnownItems): Json {
   if (new TextEncoder().encode(value).length > 2 * 1024 * 1024) throw new Error('Design exceeds the 2 MiB save limit.');
   return JSON.parse(value) as Json;
 }
+/** What a person sees when the database refuses a new design for its business (unknown or suspended, B37's trigger). */
+export const STUDIO_CLOSED_MESSAGE = 'This studio is not taking new designs right now.';
+
+/**
+ * The owner's designs under one business (D13, B38): every read and change names `business` (the installed catalog's,
+ * passed in by `src/app`), and a new design is saved with it. The public app's business is `furnidraw`, the column's
+ * default, so its rows and documents are as before.
+ */
 export class SupabaseProjectRepository implements ProjectRepository {
   constructor(
     private readonly client: SupabaseClient<Database>,
     private readonly ownerId: string,
+    private readonly business: string,
     private readonly known: KnownItems,
   ) {}
 
@@ -26,7 +35,7 @@ export class SupabaseProjectRepository implements ProjectRepository {
     const records = new Map<string, { id: string; name: string; revision: number; updatedAt: string }>();
     for (let offset = 0; ; offset += 100) {
       const { data, error } = await this.client.from('design_sessions')
-        .select('id,name,revision,updated_at').eq('owner_id', this.ownerId).is('deleted_at', null)
+        .select('id,name,revision,updated_at').eq('owner_id', this.ownerId).eq('business_id', this.business).is('deleted_at', null)
         .order('updated_at', { ascending: false }).order('id').range(offset, offset + 99);
       if (error) throw new Error(error.message);
       for (const row of data) records.set(row.id, {
@@ -37,30 +46,36 @@ export class SupabaseProjectRepository implements ProjectRepository {
   }
   async load(id: string) {
     const { data, error } = await this.client.from('design_sessions').select(fields)
-      .eq('id', id).eq('owner_id', this.ownerId).is('deleted_at', null).maybeSingle();
+      .eq('id', id).eq('owner_id', this.ownerId).eq('business_id', this.business).is('deleted_at', null).maybeSingle();
     if (error) throw new Error(error.message);
     return data ? record(data, this.known) : null;
   }
   async save(document: ProjectDocument, expectedRevision: number | null) {
     const query = expectedRevision === null
-      ? this.client.from('design_sessions').insert({ id: document.id, owner_id: this.ownerId, document: payload(document, this.known) })
+      ? this.client.from('design_sessions').insert({
+        id: document.id, owner_id: this.ownerId, business_id: this.business, document: payload(document, this.known),
+      })
       : this.client.from('design_sessions').update({ document: payload(document, this.known) })
-        .eq('id', document.id).eq('owner_id', this.ownerId).eq('revision', expectedRevision).is('deleted_at', null);
+        .eq('id', document.id).eq('owner_id', this.ownerId).eq('business_id', this.business)
+        .eq('revision', expectedRevision).is('deleted_at', null);
     const { data, error } = await query.select(fields).maybeSingle();
     if (error?.code === '23505') throw new ProjectConflictError();
+    if (error?.code === '42501' && expectedRevision === null) throw new Error(STUDIO_CLOSED_MESSAGE);
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
     return record(data, this.known);
   }
   async delete(id: string, expectedRevision: number) {
     const { data, error } = await this.client.from('design_sessions').update({ deleted_at: new Date().toISOString() })
-      .eq('id', id).eq('owner_id', this.ownerId).eq('revision', expectedRevision).is('deleted_at', null).select('id').maybeSingle();
+      .eq('id', id).eq('owner_id', this.ownerId).eq('business_id', this.business).eq('revision', expectedRevision)
+      .is('deleted_at', null).select('id').maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
   }
   async visibility(id: string, revision: number, visibility: 'private' | 'public') {
     const { data, error } = await this.client.from('design_sessions').update({ visibility })
-      .eq('id', id).eq('owner_id', this.ownerId).eq('revision', revision).is('deleted_at', null).select(fields).maybeSingle();
+      .eq('id', id).eq('owner_id', this.ownerId).eq('business_id', this.business).eq('revision', revision)
+      .is('deleted_at', null).select(fields).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) throw new ProjectConflictError();
     return record(data, this.known);

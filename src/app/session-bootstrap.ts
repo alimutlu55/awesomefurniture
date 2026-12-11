@@ -46,7 +46,7 @@ export async function prepareSession(url: URL, starter?: ProjectDocument | null,
     if (user && (session?.user.id ?? null) !== user.id) switched = true;
     if (event === 'TOKEN_REFRESHED' && session?.user.is_anonymous) refreshGuest(localStorage, session);
   });
-  const repository = client && user ? new SupabaseProjectRepository(client, user.id, known) : null;
+  const repository = client && user ? new SupabaseProjectRepository(client, user.id, activeCatalog().business, known) : null;
   const drafts = createBrowserDrafts(localStorage, user?.id ?? 'guest', known);
   const hasInline = allowDesignLink ? /(?:^#|&)(?:design|spec)=/.test(url.hash) : /(?:^#|&)spec=/.test(url.hash);
   const requestedId = hasInline ? null : url.searchParams.get('session') ?? url.searchParams.get('project');

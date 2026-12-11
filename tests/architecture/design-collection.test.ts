@@ -6,6 +6,8 @@ import { MemoryProjectRepository } from '../../src/infrastructure/persistence/me
 import { createProject } from '../../src/domain/project/project';
 import { ProjectConflictError } from '../../src/application/ports/project-repository';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { SupabaseProjectRepository } from '../../src/infrastructure/supabase/project-repository';
+import { designSessionsTable } from './design-sessions-table';
 
 function setup() {
   const data = new Map<string, string>();
@@ -102,4 +104,33 @@ test('a failed cloud delete does not hide the design or remove its browser recov
   }, drafts, () => 'new');
   await assert.rejects(collection.remove('one', 1), /Offline/);
   assert.ok(drafts.read('one')); assert.equal(drafts.deleted('one'), false);
+});
+
+test('a business\'s library and restore list only its own designs; furnidraw\'s lists the designs it listed before', async () => {
+  const table = designSessionsTable(['furnidraw', 'joinery']);
+  // A design saved before B38 (no business named) is furnidraw's, as B37's default makes it.
+  table.rows.push({ id: 'older', owner_id: 'owner', business_id: 'furnidraw', document: createProject('older', 'Older'),
+    name: 'Older', revision: 1, updated_at: '2026-12-01T09:00:00.000Z', deleted_at: null, visibility: 'private' });
+  const furnidraw = new SupabaseProjectRepository(table.client, 'owner', 'furnidraw', platformKnownItems());
+  const joinery = new SupabaseProjectRepository(table.client, 'owner', 'joinery', platformKnownItems());
+  await furnidraw.save(createProject('public-app', 'On furnidraw.com'), null);
+  await joinery.save(createProject('studio', 'In the joinery studio'), null);
+  assert.deepEqual(table.rows.map(row => [row.id, row.business_id]),
+    [['older', 'furnidraw'], ['public-app', 'furnidraw'], ['studio', 'joinery']]);
+  // Each business is its own origin, so its own browser drafts (decision 3).
+  const library = (repository: SupabaseProjectRepository) => createDesignCollection(repository, setup().drafts, () => 'new');
+  assert.deepEqual((await library(furnidraw).list()).items.map(row => row.id), ['public-app', 'older']);
+  assert.deepEqual((await library(joinery).list()).items.map(row => row.id), ['studio']);
+  // The restore opens the newest of this business's designs (session-bootstrap.ts), not the newest overall.
+  await joinery.save(createProject('studio-2', 'Newer studio design'), null);
+  assert.equal((await furnidraw.list())[0]?.id, 'public-app');
+  assert.equal((await joinery.list())[0]?.id, 'studio-2');
+  // Another business's design does not load, change, publish or delete here.
+  assert.equal(await furnidraw.load('studio'), null);
+  await assert.rejects(furnidraw.save(createProject('studio', 'Taken over'), 1), ProjectConflictError);
+  await assert.rejects(furnidraw.visibility('studio', 1, 'public'), ProjectConflictError);
+  await assert.rejects(furnidraw.delete('studio', 1), ProjectConflictError);
+  assert.equal(table.rows.find(row => row.id === 'studio')?.visibility, 'private');
+  assert.ok(table.requests.filter(request => request.method !== 'POST')
+    .every(request => request.params.getAll('business_id').length === 1), 'every read and change names the business');
 });
