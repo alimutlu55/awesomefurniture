@@ -12,6 +12,7 @@ for saved design sessions. See docs/supabase-architecture.md and docs/furniture.
 | `npm run dev` | Dev server (Vite, http://localhost:5173/editor.html) |
 | `npm run check` | **What CI runs.** Boundaries, architecture rules, typechecks, all tests, build. Slow: run it only when a change is broad (see How we work). |
 | `npm test` | All tests (`tests/*.test.cjs`, `tests/architecture/*.test.ts`) |
+| `node --import tsx --test tests/architecture/<name>.test.ts` | One test file. A test that builds, draws or looks up items imports `../helpers/install-platform` first (a `.test.cjs`: `require('./helpers/install-platform.cjs')`): nothing falls back to the platform when no catalog is installed (B87) |
 | `UPDATE_GOLDEN=1 npm test` | Re-record golden fixtures, only for an intended behaviour change |
 | `npm run check:architecture` | File/line size limits, no hand-written kind or possession lists, no HTML in domain |
 | `npm run check:mobile` | Phone-layout checks (Playwright) |

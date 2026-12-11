@@ -167,8 +167,31 @@ hinged-leaf thickness finding keeps its identifier and wording.
 `installCatalog({ business, profile })` takes the caller's parsed and migrated profile. Resolution errors include the
 problem paths. A runtime keeps its first successful installation. Repeating the same business and profile is a no-op,
 and changing either throws. `installCatalog` returns the installed catalog (on the same source again, the one already
-installed), the object `activeCatalog()` returns from then on. `activeCatalog()` falls back to `platformCatalog()` before
-installation.
+installed), the object `activeCatalog()` returns from then on.
+
+**Nothing installed is an error (B87).** There is no platform fallback: before an install `activeCatalog()` and every id
+lookup (`findDecor`/`getDecor`, `knownDecors`, `findHinge`/`hinge`, `findHandleKind`/`handleKind`, `frontStyle`,
+`findHandleFinish`, `findAccessoryFinish`, an own `piecePreset`, `unitTypeOf`'s own type, an own hardware variant)
+throw `No studio catalog is installed.` (`NO_CATALOG`, `installed-items.ts`). Each lookup reads `known ??
+installedItems()` and nothing after it: `known` is a server request's items (B90), and `installedItems()` throws when
+nothing is installed. `hinge()` and `handleKind()` throw `Unknown hinge: <id>` / `Unknown handle: <id>` for an id the
+catalog does not know, never the first registry item; `handleFinishDef`, `accessoryFinishDef` and `styleOrSlab` keep their
+draw defaults for an id the catalog does not know. The editor exposes `window.furnidraw` (and `window.wardrobeForge`) only
+after a successful install: `installPage(document, window, createAgents)` (`src/app/page-install.ts`) installs the page's
+entry, then makes the agent API, before the editor mounts, so agents keep working when WebGL fails and a page whose install
+throws has none. Resolving a catalog never reads the installed one: `resolveCatalog` and the profile codec's section checks
+run inside `withRegistryItems` (`registry-items.ts`), where every lookup the sections and checks reach (stamping a new piece,
+its hardware limits, an own preset's layout) answers from the registries' own items, which is what the fallback answered
+while installing; a slot's `platformDefault(design, known)` reads the items being resolved. Nothing is installed during a
+resolve, so a catalog resolves in a process with nothing installed (`installCatalog`, the server's `entryCatalog`,
+`siteEntry()`, the build). The guard (`platform-defaults.mjs`) reports `installedItems()` optional-chained, tested or on the
+left of `??`/`||`, and a `.get(<collection>, id)` lookup followed by `??`, `||` or a ternary naming a registry
+(`REGISTRY_NAMES`); `business-code.mjs` keeps `whileResolving` to `registry-items.ts`. The server proves it needs no catalog
+(`server-without-catalog.test.ts`). Tests install what they mean: `import '../helpers/install-platform'` (a `.test.cjs`:
+`require('./helpers/install-platform.cjs')`) installs the profile `platformCatalog()` resolves, first in the file; a test
+that installs a business, or proves nothing is installed, does not import it. Scripts install the entry they serve:
+`scripts/lib/platform-mount.mjs` installs the page's entry when a page imports it, `scripts/marketing-site.ts` and the Node
+scripts that build or draw designs install `(await siteEntry()).source`.
 
 The editor installs the page's entry before startup creates any pieces.
 

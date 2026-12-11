@@ -4266,6 +4266,32 @@ business whose install throws has no `window.furnidraw`.
 
 **Verify.** `active-catalog.test.ts`, the hinge and handle tests, `npm run check`.
 
+**As built** (2026-12-11, branch `claude/biz-B87-no-catalog-fallback`):
+- **No fallback.** `NO_CATALOG = 'No studio catalog is installed.'` (`installed-items.ts`); `installedItems()` returns
+  `KnownItems` and throws it, and so does `activeCatalog()`. Every lookup reads `known ?? installedItems()` and nothing
+  after it; `knownDecors`, `findHinge`/`hinge`, `accessoryFinishDef`, `piecePreset` (the registry first) and `unitTypeOf`
+  gained an optional `known`; `variantById` reads the items only for an entry with a collection. `hinge()` and
+  `handleKind()` throw `Unknown hinge: <id>` / `Unknown handle: <id>`. `design-spec-codec.ts` and `materials-schema.ts`
+  read only `known` and skip the size check for a kind it does not know (its own field refuses it).
+- **Resolution.** `platformDefault(design, known)` gets the items being resolved (`resolving-items.ts`: the collection's own
+  and those resolved before it, `ResolveOptions.resolved`); the front and handle slots pass it on. The parameters section's
+  checks, own-preset checks and the catalog checks stamp new pieces deep in the domain (hardware limits, hinge rules,
+  size kinds, every slot's `assign`), so `resolveCatalog` and the profile codec's section checks run inside
+  `withRegistryItems` (`registry-items.ts`): `whileResolving` makes `installedItems()` answer the registries' own items
+  for the resolve only and restores it after; nothing is installed and `activeCatalog()` still throws. This is what the
+  fallback answered while a page installed, so every resolve gives the same result.
+- **Editor.** `installPage(document, window, createAgents)` (`src/app/page-install.ts`) installs the page's entry, then
+  makes the agent API and defines `furnidraw` and `wardrobeForge`, inside `main()` before the editor mounts
+  (`page-install.test.ts`). Browser workers unchanged; `worker-install-fails.test.ts` covers a worker whose install throws.
+- **Tests and scripts.** `tests/helpers/install-platform.ts` (and its `.cjs` twin, which also exports `esm` for a test that
+  loads source with `import()`) is imported first by 192 test files; the fallback tests assert the throw.
+  `platform-mount.mjs` installs the page's entry on import; `marketing-site.ts` and the Node scripts that build or draw
+  designs install `(await siteEntry()).source`. `server-without-catalog.test.ts` answers an image request and joinery's
+  `/api/*` in a child process with nothing installed.
+- **Guard.** `platform-defaults.mjs` drops `activeCatalog`, `knownDecors` and `findDecor` from `PLATFORM_DEFINITIONS`,
+  reports an optional `installedItems()` and a `.get(<collection>, id)` lookup followed by a registry (`REGISTRY_NAMES`);
+  `business-code.mjs` keeps `whileResolving` to `registry-items.ts`.
+
 ### B37 Database: businesses and each design's business
 
 **Size** M · **Depends on** B35. Split (decided by the owner for the First customer milestone, 2026-12-10): addresses, members, stored profiles and the audit
