@@ -298,11 +298,11 @@
   "src/infrastructure/serialization/fronts-schema.ts": {
     "build": {
       "collection": "sliding-systems",
-      "opens": "B20"
+      "opens": "B83"
     },
     "carriage": {
       "collection": "sliding-systems",
-      "opens": "B20"
+      "opens": "B83"
     },
     "hinge": {
       "platform": "The geometry supplies a left or right side."

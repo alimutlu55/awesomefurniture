@@ -14,6 +14,8 @@
 //   8. Uses of legacy construction constants stay at or below their per-file baselines.
 //   9. No platform default (a parameter, destructuring, `??` or `||` default that names the platform's catalog, items,
 //      ports or studio) in any src/ file (PLATFORM_DEFAULT_FOLDERS in platform-defaults.mjs). Pass it in.
+//  10. No front style or geometry key named, and no style's numbers read by name, outside the front style registry, the
+//      geometries and their drawings (front-styles.mjs). Ask madeStyle, styleGrips, styleOverlays, styleLabel or the geometry.
 //   The same baseline tracks planned numeric exports and closed collection lists in configurability.test.ts.
 //
 // Older code that predates a rule is listed in scripts/architecture-baseline.json with its current
@@ -28,6 +30,7 @@ import { businessCodeIssues, publicBusinessId } from './architecture/business-co
 import { constantUseIssues, constantUseLines } from './architecture/constant-uses.mjs';
 import { featureSurfaceIssues } from './architecture/features.mjs';
 import { platformDefaultIssues } from './architecture/platform-defaults.mjs';
+import { frontStyleIssues, frontStyleKeys } from './architecture/front-styles.mjs';
 import { parseSource, sourceFiles } from './architecture/source.mjs';
 
 const MAX_LINES = 400, MAX_LINE = 240;
@@ -39,6 +42,7 @@ const report = process.argv.includes('--report');
 
 const files = sourceFiles(ROOT);
 const publicId = publicBusinessId();
+const frontKeys = frontStyleKeys();
 
 const kinds = [...readFileSync('src/domain/wardrobe/fittings.ts', 'utf8').matchAll(/^ {2}\{ key: '([a-z]+)'/gm)].map(m => m[1]);
 const possessions = [...readFileSync('src/domain/wardrobe/possessions.ts', 'utf8').matchAll(/key: '([a-z]+)', label:/g)].map(m => m[1]);
@@ -87,6 +91,7 @@ for (const file of files) {
   sourcesByFile.set(file, source);
   errors.push(...businessCodeIssues(source, publicId));
   errors.push(...platformDefaultIssues(source));
+  errors.push(...frontStyleIssues(source, frontKeys));
   const uses = constantUseLines(source);
   const limits = baseline.constantUses?.[file];
   errors.push(...constantUseIssues(file, uses, limits));
