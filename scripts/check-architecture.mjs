@@ -16,6 +16,8 @@
 //      ports or studio) in any src/ file (PLATFORM_DEFAULT_FOLDERS in platform-defaults.mjs). Pass it in.
 //  10. No front style or geometry key named, and no style's numbers read by name, outside the front style registry, the
 //      geometries and their drawings (front-styles.mjs). Ask madeStyle, styleGrips, styleOverlays, styleLabel or the geometry.
+//  11. A reader of a parameter's saved field without its fallback (`savedField(` outside a definition's `saved`) belongs to
+//      an entry that declares `unsaved` (saved-fields.mjs, B91). Read it through saved ?? fallback, or declare unsaved.
 //   The same baseline tracks planned numeric exports and closed collection lists in configurability.test.ts.
 //
 // Older code that predates a rule is listed in scripts/architecture-baseline.json with its current
@@ -29,6 +31,7 @@ import { join } from 'node:path';
 import { businessCodeIssues, hostRuleIssues, publicBusinessId } from './architecture/business-code.mjs';
 import { constantUseIssues, constantUseLines } from './architecture/constant-uses.mjs';
 import { featureSurfaceIssues } from './architecture/features.mjs';
+import { savedFieldIssues } from './architecture/saved-fields.mjs';
 import { platformDefaultIssues } from './architecture/platform-defaults.mjs';
 import { frontStyleIssues, frontStyleKeys } from './architecture/front-styles.mjs';
 import { parseSource, sourceFiles } from './architecture/source.mjs';
@@ -122,6 +125,7 @@ for (const [rule, entries] of Object.entries(baseline)) {
   for (const file of Object.keys(entries)) if (!existingFiles.has(file)) errors.push(`scripts/architecture-baseline.json lists ${file} under ${rule}, but it does not exist. Remove the entry.`);
 }
 errors.push(...featureSurfaceIssues(sourcesByFile));
+errors.push(...savedFieldIssues(sourcesByFile));
 if (errors.length) {
   console.error(`Architecture check failed:\n\n${errors.join('\n\n')}\n\nSee the rules at the top of scripts/check-architecture.mjs and in CLAUDE.md.`);
   process.exit(1);

@@ -127,6 +127,14 @@ export interface ValidatedBusiness {
   readonly sourceAssetsDir?: string | undefined;
 }
 
+/** A profile's refusal as `path: message` lines, one per problem (B91: every setting it leaves out, by its path). */
+function profileErrorText(error: unknown): string {
+  const issues = error && typeof error === 'object' && 'issues' in error && Array.isArray(error.issues)
+    ? error.issues as readonly { readonly path: readonly PropertyKey[]; readonly message: string }[] : undefined;
+  if (!issues) return error instanceof Error ? error.message : String(error);
+  return issues.map(issue => `${issue.path.map((part, i) => typeof part === 'number' ? `[${part}]` : `${i ? '.' : ''}${String(part)}`).join('') || 'profile'}: ${issue.message}`).join('; ');
+}
+
 /**
  * Shared loader and validator used by both `buildBusinessDirectory` and the Vite dev middleware:
  * validates the directory record, the pilot agreement limits, profile schema, `studio.name`,
@@ -182,7 +190,7 @@ export async function loadValidatedBusiness(
   try {
     profile = parseBusinessProfile(profileJson);
   } catch (error) {
-    throw new Error(`Business "${id}" (${record.profile}): ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(`Business "${id}" (${record.profile}): ${profileErrorText(error)}`);
   }
 
   if (!profile.studio?.name?.trim()) {
@@ -398,6 +406,7 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir, production
   const seen = new Set<string>();
   const builtRecords: DirectoryRecord[] = [];
   const staged: ValidatedBusiness[] = [];
+  const failures: string[] = [];
   // Who holds the marketing site: the same rule the page stamp reads (one holder at most, and active).
   const site = await marketingSiteHolder(sourceDirs);
   if (production && !(Array.isArray(site?.record.hosts) && site.record.hosts.length > 0)) {
@@ -418,12 +427,20 @@ export async function buildBusinessDirectory({ sourceDirs, outputDir, production
       if (typeof record.id === 'string' && seen.has(record.id)) {
         throw new Error(`Business "${record.id}" (${indexPath}): duplicate business id`);
       }
-      const validated = await loadValidatedBusiness(dir, indexPath, record);
-      seen.add(validated.record.id);
-      builtRecords.push(validated.record);
-      staged.push(validated);
+      // Every business is checked before the build fails, so a new platform item a developer lands is reported for each
+      // profile that does not state it, at once (B91).
+      try {
+        const validated = await loadValidatedBusiness(dir, indexPath, record);
+        seen.add(validated.record.id);
+        builtRecords.push(validated.record);
+        staged.push(validated);
+      } catch (error) {
+        if (typeof record.id === 'string') seen.add(record.id);
+        failures.push(error instanceof Error ? error.message : String(error));
+      }
     }
   }
+  if (failures.length) throw new Error(failures.join('\n'));
 
   const targetRoot = resolve(outputDir, BUSINESSES_DIST_DIR);
   await mkdir(targetRoot, { recursive: true });

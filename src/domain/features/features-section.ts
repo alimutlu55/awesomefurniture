@@ -93,10 +93,11 @@ export function checkFeatures(choices: FeatureChoices, { registries }: ProfileSe
 
   if (problems.length) return problems;
 
-  // A choice left out is a gap (profile-completeness.ts), never the registry's defaultFor (B91).
+  // A choice left out is a gap of its own (profile-completeness.ts), never the registry's defaultFor (B91): only a stated
+  // false keeps what requires it off here.
   const chosen = (entry: Feature, audience: typeof AUDIENCES[number]): boolean => {
     const choice = Object.hasOwn(choices, entry.key) ? choices[entry.key] : undefined;
-    return choice?.[audience] === true;
+    return choice?.[audience] !== false;
   };
 
   for (const [key, choice] of Object.entries(choices)) {
