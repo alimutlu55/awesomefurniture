@@ -4378,6 +4378,23 @@ business host). Split (decided by the owner for the First customer milestone, 20
 - **Lift B35's pilot limits** on `sharing`, `account` and `analytics`: they lose `requiresBusinessId`. `credits` (and
   `drawings`, `ai-images`) stay out until B61, so `pilot` stays until then.
 
+**As built.** `SupabaseProjectRepository(client, ownerId, business, known)`: `session-bootstrap.ts` passes
+`activeCatalog().business` (the handoff's `installedCatalogSource().business`, which is `undefined` on the public app; the
+two name the same business); the insert writes `business_id`, and `list`, `load`, the update, `delete` and `visibility`
+filter it, so the library (`createDesignCollection`) and the restore (`repository.list()[0]`) see only that business's
+designs. A refused insert (42501) throws `STUDIO_CLOSED_MESSAGE`, "This studio is not taking new designs right now.", and
+reaches people as the save error does today. Browser drafts stay per origin, keys unchanged. Shared links:
+`20261211120000_shared_session_elsewhere.sql` adds `public.shared_session_elsewhere(p_id, p_business)` (`security
+definer`, `anon` and `authenticated`, a boolean only); when `open_shared_session` returns nothing, the bootstrap asks it
+through `unopenedShareMessage` and warns "This design belongs to another studio. Open it from the link that studio gave
+you." or "This shared design is private, removed, or unavailable." (also when the question fails); `sharedSession` stays
+`'invalid'`. The follow helpers are unchanged (decision 6): their callers are the `session_follows` and
+`creator_follows` insert policies, whose rows carry no business. The guest handover's offer still lists a guest's designs
+of every business: a guest identity lives in one origin's storage, so it holds one business's designs. Tests: a fake
+`design_sessions` table behind the real client (`tests/architecture/design-sessions-table.ts`) with designs under two
+businesses (`design-collection.test.ts`, `automatic-session.test.ts`), `shared-session.test.ts`, and
+`business_sessions.sql` extended.
+
 **Acceptance criteria.**
 - [ ] A design saved on a business's host carries its `business_id`; its library lists only that business's designs; its
       share link opens only on that host.

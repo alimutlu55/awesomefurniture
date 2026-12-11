@@ -249,10 +249,17 @@ own items, including retired ones.
   Zod schemas per lookup. Infrastructure never calls `activeCatalog()`; `src/app` passes `knownItems(activeCatalog())`
   into the persistence repositories, browser drafts, guest handover, share links and agent API. An ID no catalog knows
   is refused with its field path.
-- **Why a design is never opened under another business (D13, B38).** Businesses are isolated: B38 stores `business_id`
-  on each saved design, lists only that business's designs on its host, scopes browser drafts per business and opens
-  shared links on their own host only. A design is therefore only ever parsed under the business catalog it was made
-  with.
+- **Why a design is never opened under another business (D13, B38).** Businesses are isolated. `SupabaseProjectRepository`
+  takes the installed business (`activeCatalog().business`, passed by `session-bootstrap.ts`; infrastructure never reads
+  the catalog): a new design is inserted with its `business_id`, and listing, loading, saving, deleting and sharing
+  filter it, so a business's library and the restore on return list only its designs. A refused insert (an unknown or
+  suspended business) reads "This studio is not taking new designs right now." Browser drafts are kept per origin, not
+  per business key: every business is served on its own host (B35, B89), so its own browser origin and storage; the
+  draft keys keep their names, so furnidraw's existing drafts stay where they are. A shared link opens only on its own
+  business's host: when `open_shared_session` returns nothing, `shared_session_elsewhere(id, business)` (true for a
+  public design under another business, with no business id or document) chooses between "This design belongs to
+  another studio. Open it from the link that studio gave you." and "This shared design is private, removed, or
+  unavailable." A design is therefore only ever parsed under the business catalog it was made with.
 - **What the database knows (B37).** `public.businesses` holds each business's id (the same pattern as
   `BUSINESS_ID_PATTERN`, checked by `business-database.test.ts`) and status (`active` or `suspended`), with the row
   `furnidraw`; clients never read it. Every row of `design_sessions` has a `business_id`, `furnidraw` unless the insert
@@ -260,9 +267,10 @@ own items, including retired ones.
   suspended business's designs cannot be changed. A table read is owner-only: someone else's shared design is read only
   through `open_shared_session(id, business)`, which returns nothing for another business's design, the same as for a
   private, removed or unknown one. The app asks as the installed catalog's business (`session-bootstrap.ts`), so the
-  public app's links open as before. Still to come in B38: saving with the installed business, the library and browser
-  drafts per business, and the "belongs to another studio" message. Following a design or a creator is not yet limited
-  to one business. See `supabase/migrations/20261210120000_businesses.sql` and `supabase/tests/business_sessions.sql`.
+  public app's links open as before. Since B38 the app saves and lists with the installed business, and
+  `shared_session_elsewhere` (`20261211120000_shared_session_elsewhere.sql`) tells another studio's link apart. Following
+  a design or a creator is not limited to one business: the follow policies check `session_follows` and
+  `creator_follows` rows, which carry no business to compare with. See `supabase/migrations/20261210120000_businesses.sql` and `supabase/tests/business_sessions.sql`.
 - **Retirement.** Retired items remain in `known` (so saved designs keep loading, rendering and drawing) while being
   removed from `offered` (so pickers stop offering them). `checkRetirement(previous, next)` in
   `src/domain/catalog/retirement.ts` compares two resolved catalogs and reports any previously offered or retired item
