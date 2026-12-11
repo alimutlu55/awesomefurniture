@@ -46,6 +46,9 @@ export interface ResolveOptions {
   readonly item?: ItemLookup | undefined;
   /** Another, already resolved collection: with this one, what a slot's `platformDefault` reads (B87). Default: none. */
   readonly resolved?: ResolvedLookup | undefined;
+  /** True when the caller already found the choice complete (`resolveCatalog` runs `profileGaps` per section first), so
+   * its gaps are not looked for twice. Default: a direct caller's choice is checked here. */
+  readonly complete?: boolean | undefined;
 }
 
 /** An item of an already resolved collection by its id, or undefined. */
@@ -321,7 +324,8 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const modules = options.kinds ?? FURNITURE;
   const kinds = modules.map(module => module.key);
   const items = resolvingItems(options.business, collection.key, { known, offered, get: id => byId.get(id), isKnown: id => byId.has(id) }, options.resolved);
-  problems.push(...collectionGaps(collection, choice, modules, items));
+  // A direct caller's choice is checked here; resolveCatalog has already checked it (`complete`).
+  if (!options.complete) problems.push(...collectionGaps(collection, choice, modules, items));
   const chosen = choice.defaults ?? {};
   for (const [slotKey, perKind] of Object.entries(chosen)) {
     const slot = collection.slots.find(s => s.key === slotKey);

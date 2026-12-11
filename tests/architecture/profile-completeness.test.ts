@@ -111,6 +111,28 @@ test('an allow entry with a glob or a layer is refused by the codec', () => {
   }
 });
 
+test('an id in both allow and declined is refused by the codec and by resolve, at the same path', () => {
+  const profile = furnidraw() as { collections: { hinges: { allow: string[]; declined: string[] } } };
+  const id = profile.collections.hinges.allow[0]!;
+  profile.collections.hinges.declined.push(id);
+  const expected = { path: 'collections.hinges.declined[0]', message: `"${id}" is already listed at allow[0]` };
+  assert.throws(() => parseBusinessProfile(profile), (error: unknown) => error instanceof ZodError
+    && error.issues.some(issue => issue.path.map((part, i) => typeof part === 'number' ? `[${part}]` : `${i ? '.' : ''}${String(part)}`).join('') === expected.path
+      && issue.message === expected.message));
+  const resolved = resolveCatalog(profile as never, { business: 'furnidraw' });
+  assert.deepEqual(!resolved.ok && resolved.problems, [expected]);
+});
+
+test('a profile written before B91 is told every setting it leaves out in one parse', () => {
+  assert.throws(() => parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Before' } }), (error: unknown) => {
+    assert.ok(error instanceof ZodError);
+    assert.deepEqual(error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`), [
+      'studio.accent', 'studio.lengthUnit', 'studio.startingRoom', 'parameters', 'collections', 'features', 'methods',
+    ].map(path => `${path}: is not stated: a profile states every setting`));
+    return true;
+  });
+});
+
 // A test registry with a platform item added: the hinges collection gives one more hinge.
 const TEST_HINGE = { ...HINGES[0]!, key: 'test-hinge', name: 'Test hinge' };
 const withTestHinge = { collections: COLLECTIONS.map(entry => entry.key === 'hinges'

@@ -13,6 +13,23 @@ export function patternProblem(entry: string): string | undefined {
   return undefined;
 }
 
+/** Each id an offer lists more than once across `allow` and `declined`, at its later place: the one rule the codec's shape
+ * check and the resolver share. */
+export function repeatedIds(choice: { readonly allow?: unknown; readonly declined?: unknown }): FieldProblem[] {
+  const listed = new Map<string, string>(), problems: FieldProblem[] = [];
+  for (const list of ['allow', 'declined'] as const) {
+    const entries = choice[list];
+    if (!Array.isArray(entries)) continue;
+    entries.forEach((entry: unknown, index) => {
+      if (typeof entry !== 'string') return;
+      const path = `${list}[${index}]`, earlier = listed.get(entry);
+      if (earlier !== undefined) problems.push({ path, message: `"${entry}" is already listed at ${earlier}` });
+      else listed.set(entry, path);
+    });
+  }
+  return problems;
+}
+
 export interface OfferLists {
   readonly allow: ReadonlySet<string>;
   readonly declined: ReadonlySet<string>;

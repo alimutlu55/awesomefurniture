@@ -691,8 +691,9 @@ own kitchen unit types are B73.
   "absent: everything is offered". The offer's `offersFitting` reads its offered `fittings` entries (B47); the rule
   over a limit is `fittingOffered(limit, kind)` (`wardrobe/fitting-offer.ts`), which `plannerTakes`, the add command and
   the catalog checks ask. Both answer alike for every registry fitting.
-- **What a profile must offer.** With kitchens, the preset a kitchen starts from (`STARTING_KITCHEN_PRESET`,
-  `kitchen/kitchen-design.ts`: the first plain preset of the first unit type, `base`), its unit and its fittings
+- **What a profile must offer.** With kitchens, the preset a kitchen starts from: the kitchen-presets `starting` slot's
+  stated default (B91, read by `startingKitchenPreset(catalog)`, `kitchen/kitchen-collections.ts`; furnidraw and the
+  fixtures state `base`, the slot's platform default), which the business offers with its unit and its fittings
   (`offeredFurnitureCanStart`, at `collections.kitchen-presets`).
 - **Not readers.** Saved-design codecs, `fitting()`, `kitchenPreset()`, `kitchenUnit()`, `piecePreset()`,
   duplication, Reset, `module.allows` and `module.fittingKinds` (what a piece **can** take, on every known kind), the

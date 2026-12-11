@@ -1,13 +1,12 @@
 import type { FieldProblem } from '../construction/field-descriptors';
 import type { MethodRegistry } from '../construction/method-registry';
 import type { Parameter } from '../construction/parameter-registry';
-import { withEachMethod } from '../construction/piece-methods';
 import type { FurnitureModule } from '../furniture/furniture';
 import { businessParameters } from './business-profile';
 import { platformEntries, type AnyCollection } from './collection-registry';
 import type { KnownItems } from './known-items';
-import { newDesignOf, newDesignsOf } from './new-designs';
-import { prefixProblems, isProfileRecord } from './profile-shape';
+import { newDesignOf, newDesignsWithMethodsOf } from './new-designs';
+import { NOT_STATED, prefixProblems, isProfileRecord } from './profile-shape';
 import { profileRegistries, type ProfileRegistries } from './profile-sections';
 import { registryItems, withRegistryItems } from './registry-items';
 
@@ -26,7 +25,6 @@ import { registryItems, withRegistryItems } from './registry-items';
  * The studio's own required fields are its field descriptors' (`STUDIO_FIELDS`).
  */
 
-const NOT_STATED = 'is not stated: a profile states every setting';
 const newItem = (id: string) => `"${id}" is a new platform item; add it to allow or declined`;
 const newMethod = (method: string) => `"${method}" is a new method; add it to allow or declined`;
 
@@ -37,7 +35,7 @@ const stringsOf = (value: unknown): readonly unknown[] => Array.isArray(value) ?
 
 /** Whether `parameter` applies to some new piece of `module`, with any of its methods. */
 export function appliesToKind(parameter: Parameter, module: FurnitureModule, methods: MethodRegistry): boolean {
-  return newDesignsOf(module).flatMap(design => withEachMethod(design, methods)).some(design => parameter.appliesTo(design));
+  return newDesignsWithMethodsOf(module, methods).some(design => parameter.appliesTo(design));
 }
 
 export function parameterGaps(choices: unknown, registries: Registries): FieldProblem[] {

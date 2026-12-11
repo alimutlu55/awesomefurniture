@@ -9,6 +9,9 @@ export function isProfileRecord(value: unknown): value is Record<string, unknown
 export const unexpectedKeys = (values: object, keys: readonly string[]): FieldProblem[] =>
   Object.keys(values).filter(key => !keys.includes(key)).map(path => ({ path, message: 'unknown key' }));
 
+/** What a setting a profile leaves out is told (B91: every profile states every setting). */
+export const NOT_STATED = 'is not stated: a profile states every setting';
+
 export const objectProblem = (path = ''): FieldProblem => ({ path, message: 'must be an object' });
 
 export function prefixProblems(prefix: string, problems: readonly FieldProblem[]): FieldProblem[] {

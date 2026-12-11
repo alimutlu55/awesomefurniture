@@ -63,7 +63,7 @@ export const KITCHEN_UNITS_COLLECTION = defineCollection<KitchenUnitType, 'kitch
 });
 
 /** The slot of the preset a kitchen starts from (B91): a session that starts with a kitchen, a kitchen starter link and the
- * Add sheet's Kitchen tile start one unit of it. A studio's choice, read at creation (`furnitureOffer().startingKitchenPreset`). */
+ * Add sheet's Kitchen tile start one unit of it. A studio's choice, read at creation (`startingKitchenPreset(catalog)`, below). */
 export const STARTING_KITCHEN_SLOT = 'starting';
 
 export const KITCHEN_PRESETS_COLLECTION = defineCollection({

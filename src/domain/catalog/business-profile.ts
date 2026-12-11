@@ -4,7 +4,6 @@ import { PARAMETERS } from '../construction/parameters';
 import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { MethodRegistry } from '../construction/method-registry';
 import { METHODS } from '../construction/methods';
-import { withEachMethod } from '../construction/piece-methods';
 import { LENGTH_UNITS, type LengthUnit } from '../geometry/length-units';
 import { APP_LANGUAGES, type AppLanguage } from '../language/app-languages';
 import type { AnyCollection } from './collection-registry';
@@ -12,7 +11,7 @@ import { checkOwnItem, LABEL_FIELD, type CollectionChoice } from './resolve-coll
 
 import type { ProfileChoices } from './profile-sections';
 import { STUDIO_TEMPLATES, type BuiltInStudioId } from '../studio/studio-templates';
-import { newDesignsOf } from './new-designs';
+import { newDesignsOf, newDesignsWithMethodsOf } from './new-designs';
 
 export const CURRENT_PROFILE_VERSION = 1;
 
@@ -96,8 +95,12 @@ export function checkStudioSettings(values: Readonly<Record<string, unknown>>): 
   return problems;
 }
 
+const businessLists = new WeakMap<readonly Parameter[], readonly Parameter[]>();
+
 export function businessParameters(list: readonly Parameter[] = PARAMETERS): readonly Parameter[] {
-  return list.filter(parameter => parameter.levels.includes('business'));
+  let found = businessLists.get(list);
+  if (!found) businessLists.set(list, found = Object.freeze(list.filter(parameter => parameter.levels.includes('business'))));
+  return found;
 }
 
 export function checkParameterChoice(
@@ -122,7 +125,7 @@ export function checkParameterChoice(
     const module = kinds.find(module => module.key === kind);
     if (!module) problems.push({ path, message: 'is not a kind of furniture' });
     // A method's own parameter applies to a kind when a new piece of it applies with one of the kind's methods (B26).
-    else if (!newDesignsOf(module).flatMap(piece => withEachMethod(piece, methods)).some(piece => parameter.appliesTo(piece))) {
+    else if (!newDesignsWithMethodsOf(module, methods).some(piece => parameter.appliesTo(piece))) {
       problems.push({ path, message: 'this parameter does not apply to this kind' });
     }
     if (value === UNSAVED) {

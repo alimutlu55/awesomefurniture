@@ -13,7 +13,7 @@ import { METHODS } from '../construction/methods';
 import type { MethodRegistry } from '../construction/method-registry';
 import { checkMethods, resolveMethods, type MethodChoices } from '../construction/methods-section';
 import { renameKeys, type ProfileRenames } from './profile-renames';
-import { isProfileRecord, objectProblem, unexpectedKeys } from './profile-shape';
+import { isProfileRecord, NOT_STATED, objectProblem, unexpectedKeys } from './profile-shape';
 import { resolveAssetRef } from './resolve-asset';
 
 export interface ProfileRegistries {
@@ -79,13 +79,17 @@ const studioSection = defineProfileSection({
   key: 'studio', label: 'Studio',
   check(choice: StudioChoice) {
     if (!isProfileRecord(choice)) return [objectProblem()];
+    const values = choice as Readonly<Record<string, unknown>>;
     const problems = unexpectedKeys(choice, STUDIO_FIELDS.map(field => field.key));
     for (const field of STUDIO_FIELDS) {
-      if ((choice as Readonly<Record<string, unknown>>)[field.key] === null && field.kind !== 'number' && field.optional) {
+      if (values[field.key] === null && field.kind !== 'number' && field.optional) {
         problems.push({ path: field.key, message: 'must be text' });
       }
     }
-    return [...problems, ...checkStudioSettings(choice)];
+    // A required field left out is a gap, told as every other (B91), and not again as "is required".
+    const missing = new Set(STUDIO_FIELDS.filter(field => !field.optional && values[field.key] === undefined).map(field => field.key));
+    problems.push(...[...missing].map(path => ({ path, message: NOT_STATED })));
+    return [...problems, ...checkStudioSettings(choice).filter(problem => !missing.has(problem.path))];
   },
   resolve(choice, context): SectionResult<StudioSettings | undefined> {
     if (!choice) return { ok: true, value: undefined };

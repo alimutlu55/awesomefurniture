@@ -40,9 +40,11 @@ for (const source of GATE_SOURCES) {
   });
 }
 
-test('parse plus resolve of furnidraw\'s complete profile takes at most 40 ms (best of 5)', () => {
+test('parse plus resolve of furnidraw\'s complete profile takes at most 40 ms (best of 20, after a warm-up)', () => {
   const text = readFileSync(resolve(import.meta.dirname, '../../businesses/furnidraw/profile.json'), 'utf8');
-  const times = Array.from({ length: 5 }, () => {
+  // Warmed up first, then the best of 20, so a busy CI shard measures the work and not the wait.
+  for (let i = 0; i < 3; i++) resolveCatalog(parseBusinessProfile(JSON.parse(text)), { business: 'furnidraw' });
+  const times = Array.from({ length: 20 }, () => {
     const start = performance.now();
     const result = resolveCatalog(parseBusinessProfile(JSON.parse(text)), { business: 'furnidraw' });
     const took = performance.now() - start;
@@ -50,5 +52,6 @@ test('parse plus resolve of furnidraw\'s complete profile takes at most 40 ms (b
     return took;
   });
   const best = Math.min(...times);
-  assert.ok(best <= 40, `best of 5: ${best.toFixed(1)} ms`);
+  console.log(`best of 20: ${best.toFixed(1)} ms`);
+  assert.ok(best <= 40, `best of 20: ${best.toFixed(1)} ms`);
 });

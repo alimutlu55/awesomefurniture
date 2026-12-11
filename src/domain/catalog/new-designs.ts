@@ -1,3 +1,5 @@
+import type { MethodRegistry } from '../construction/method-registry';
+import { withEachMethod } from '../construction/piece-methods';
 import type { FurnitureModule } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
@@ -7,7 +9,7 @@ import type { EditorDesign } from '../wardrobe/editor-design';
  * pieces are frozen, so nothing that reads them can change what the next reader sees.
  */
 
-interface Made { one?: EditorDesign; all?: readonly EditorDesign[] }
+interface Made { one?: EditorDesign; all?: readonly EditorDesign[]; built?: Map<MethodRegistry, readonly EditorDesign[]> }
 let made: Map<FurnitureModule, Made> | undefined;
 
 function deepFreeze<V>(value: V): V {
@@ -47,4 +49,15 @@ export function newDesignsOf(module: FurnitureModule): readonly EditorDesign[] {
   const entry = memo(module);
   if (!entry) return module.newDesigns();
   return entry.all ??= deepFreeze(module.newDesigns());
+}
+
+/** Every way a kind's new pieces could be built: each new piece as it is, then with each method of each family that
+ * applies to it (`withEachMethod`), made once per run and registry. */
+export function newDesignsWithMethodsOf(module: FurnitureModule, methods: MethodRegistry): readonly EditorDesign[] {
+  const entry = memo(module);
+  const make = () => newDesignsOf(module).flatMap(design => withEachMethod(design, methods));
+  if (!entry) return make();
+  entry.built ??= new Map();
+  if (!entry.built.has(methods)) entry.built.set(methods, deepFreeze(make()));
+  return entry.built.get(methods)!;
 }

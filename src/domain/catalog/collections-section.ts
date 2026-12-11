@@ -5,7 +5,7 @@ import type { COLLECTIONS } from './collections';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import type { ProfileSectionContext, SectionResult } from './profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
-import { patternProblem } from './offer-lists';
+import { patternProblem, repeatedIds } from './offer-lists';
 import { OWN_ID_FIELD, ownItemId, requestedOwnIds, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
 
 export type CollectionChoices = Readonly<Record<string, CollectionChoice>>;
@@ -34,6 +34,8 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
       });
     }
   }
+  // Each id once across allow and declined, as the resolver says it (offer-lists.ts).
+  problems.push(...repeatedIds(choice));
   const fields = [OWN_ID_FIELD, ...(collection.ownItem?.fields ?? [])];
   if (Array.isArray(choice.own)) choice.own.forEach((item, index) => {
     const path = `own[${index}]`;
@@ -146,7 +148,8 @@ export function resolveCollections(
     const choice = choices && Object.hasOwn(choices, key) ? choices[key]! : {};
     // A build may read an item of a collection it chooses from: resolved first, by `resolutionOrder`.
     const item = (dependency: string, id: string) => resolved.get(dependency)?.get(id)?.item;
-    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets, item, resolved: key => resolved.get(key) });
+    // resolveCatalog has checked the section's gaps before it resolves (profile-completeness.ts).
+    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets, item, resolved: key => resolved.get(key), complete: true });
     if (result.ok === true) {
       resolved.set(key, result.collection);
       known.set(key, (id, accepts) => {

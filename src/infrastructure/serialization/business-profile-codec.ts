@@ -10,6 +10,7 @@ import { OWN_ID_FIELD } from '../../domain/catalog/resolve-collection';
 import { withRegistryItems } from '../../domain/catalog/registry-items';
 import { withNewDesigns } from '../../domain/catalog/new-designs';
 import { profileGaps } from '../../domain/catalog/profile-completeness';
+import { NOT_STATED } from '../../domain/catalog/profile-shape';
 import type { FieldDescriptor, FieldProblem } from '../../domain/construction/field-descriptors';
 import type { FurnitureModule } from '../../domain/furniture/furniture';
 import { CURRENT_PROFILE_VERSION, migrateBusinessProfile } from './business-profile-migrations';
@@ -26,10 +27,11 @@ function reportProblems(context: z.RefinementCtx, problems: readonly FieldProble
   for (const problem of problems) context.addIssue(problemIssue(problem));
 }
 
-function fieldObject(fields: readonly FieldDescriptor[]) {
+/** `missingIsChecked`: a required field left out is the section check's to tell (the studio's, B91), not zod's. */
+function fieldObject(fields: readonly FieldDescriptor[], missingIsChecked = false) {
   return z.strictObject(Object.fromEntries(fields.map(field => {
     // A field that belongs only to some values of another (`when`) may be absent here: checkField says when it is needed.
-    const optional = field.optional || field.when !== undefined;
+    const optional = missingIsChecked || field.optional || field.when !== undefined;
     // A list's rows, their fields, how many and which repeat are checkField's (checkRows), reported through superRefine.
     if (field.kind === 'list') {
       const rows = z.array(z.record(z.string(), z.unknown()));
@@ -110,7 +112,7 @@ function checkEntry(key: string, choice: unknown, check: CheckChoice, context: z
 }
 
 export const PROFILE_SECTION_SCHEMAS = {
-  studio: () => fieldObject(STUDIO_FIELDS),
+  studio: () => fieldObject(STUDIO_FIELDS, true),
   parameters: ({ parameters, kinds }, check) => ({
     // Each entry alone, then the pairs one may not exceed (a lowest height under its highest).
     checkedEntries: optionalObject(businessParameters(parameters), parameter => parameter.key,
@@ -154,7 +156,9 @@ export function businessProfileSchema(
   const sectionKeys = sections.map(section => section.key);
   return z.strictObject({ schemaVersion: z.literal(CURRENT_PROFILE_VERSION, { error: 'unknown profile version' }), ...fields })
     .superRefine((profile, refinement) => {
-      if (!refinement.issues.length) reportProblems(refinement, profileGaps(profile, context.registries, sectionKeys));
+      // Gaps are told with each other in one parse; a malformed value is told first, on its own.
+      // (The studio's own gaps are its section check's; profileGaps covers the other sections.)
+      if (refinement.issues.every(issue => issue.message === NOT_STATED)) reportProblems(refinement, profileGaps(profile, context.registries, sectionKeys));
     });
 }
 

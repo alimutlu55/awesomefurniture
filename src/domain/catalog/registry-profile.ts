@@ -1,12 +1,11 @@
 import type { Parameter } from '../construction/parameter-registry';
 import { familyDefault } from '../construction/method-registry';
-import { withEachMethod } from '../construction/piece-methods';
 import type { FurnitureModule } from '../furniture/furniture';
 import { businessParameters, CURRENT_PROFILE_VERSION, UNSAVED, type BusinessProfile, type ParameterChoice, type ParameterDefault } from './business-profile';
 import { platformEntries, type AnyCollection } from './collection-registry';
 import type { CollectionChoice } from './resolve-collection';
 import { profileRegistries, type ProfileRegistries } from './profile-sections';
-import { newDesignOf, newDesignsOf } from './new-designs';
+import { newDesignOf, newDesignsWithMethodsOf } from './new-designs';
 import { registryItems, withRegistryItems } from './registry-items';
 
 /**
@@ -25,7 +24,7 @@ export const hasOffer = (collection: Pick<AnyCollection, 'offer'>) => collection
 /** The value a new piece of `module` reads for `parameter` when nothing is stated: the first of its new pieces (with any of
  * its methods) the parameter applies to; undefined when it applies to none. */
 export function registryStart(parameter: Parameter, module: FurnitureModule, registries: Required<ProfileRegistries>): number | undefined {
-  const piece = newDesignsOf(module).flatMap(design => withEachMethod(design, registries.methods)).find(design => parameter.appliesTo(design));
+  const piece = newDesignsWithMethodsOf(module, registries.methods).find(design => parameter.appliesTo(design));
   return piece === undefined ? undefined : parameter.saved(piece) ?? parameter.fallback(piece);
 }
 

@@ -5,7 +5,8 @@ import { basePresetOf, type PiecePreset } from '../furniture/piece-presets';
 import { presetLayoutProblems } from '../furniture/preset-layout';
 import { sizeLimitKeys } from '../furniture/size-limit-parameters';
 import { startingSizeKeyOf } from '../furniture/starting-size-parameters';
-import { createKitchenDesign, kitchenPreset, STARTING_KITCHEN_PRESET, unitAppliance, type KitchenPreset } from '../kitchen/kitchen-design';
+import { createKitchenDesign, kitchenPreset, unitAppliance, type KitchenPreset } from '../kitchen/kitchen-design';
+import { KITCHEN_MODULE } from '../kitchen/kitchen-module';
 import { STARTING_KITCHEN_SLOT } from '../kitchen/kitchen-collections';
 import { kitchenPresetOffered } from '../kitchen/kitchen-preset-offer';
 import { kitchenUnit } from '../kitchen/kitchen-units';
@@ -265,7 +266,7 @@ function shapesCanStart(kinds: readonly FurnitureModule[], collections: Resolved
 function kitchenCanStart(kinds: readonly FurnitureModule[], collections: ResolvedCollections, registered: (key: string) => boolean): FieldProblem[] {
   if (!registered('kitchen-presets')) return [];
   // The business's starting preset (B91); a registry without the slot's kind starts no kitchen.
-  const module = furnitureModule(createKitchenDesign(STARTING_KITCHEN_PRESET.unit)), start = collections.get('kitchen-presets').defaultFor(STARTING_KITCHEN_SLOT, module.key);
+  const module = KITCHEN_MODULE, start = collections.get('kitchen-presets').defaultFor(STARTING_KITCHEN_SLOT, module.key);
   const preset = start === undefined ? undefined : kitchenPreset(start);
   if (!kinds.includes(module) || !preset) return [];
   /** Offered in a registered collection; one the registries do not hold (a test's own) narrows nothing. */

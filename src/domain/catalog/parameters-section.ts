@@ -34,7 +34,10 @@ export interface ResolvedParameters<Keys extends string = string> {
  * of furniture and its limit's minimum may not lie above the partner's maximum. A list's first value is its minimum and
  * its last its maximum (B69). */
 export function checkParameterPairs(choices: ParameterChoices, parameters: readonly Parameter[]) {
-  return parameters.flatMap(({ key, atMost }) => {
+  // Only the pairs whose lower member the choices hold, in registry order: the codec checks one entry at a time.
+  const lower = pairsOf(parameters);
+  const held = Object.keys(choices).length < lower.length ? lower.filter(({ key }) => Object.hasOwn(choices, key)) : lower;
+  return held.flatMap(({ key, atMost }) => {
     const choice = atMost && Object.hasOwn(choices, key) ? choices[key] : undefined;
     const partner = atMost && Object.hasOwn(choices, atMost) ? choices[atMost] : undefined;
     if (!atMost || !isProfileRecord(choice) || !isProfileRecord(partner)) return [];
@@ -52,6 +55,14 @@ export function checkParameterPairs(choices: ParameterChoices, parameters: reado
       }] : [],
     ];
   });
+}
+
+const pairLists = new WeakMap<readonly Parameter[], readonly Parameter[]>();
+/** The parameters that may not exceed another, in registry order. */
+function pairsOf(parameters: readonly Parameter[]): readonly Parameter[] {
+  let found = pairLists.get(parameters);
+  if (!found) pairLists.set(parameters, found = parameters.filter(parameter => parameter.atMost));
+  return found;
 }
 
 /** A choice's lowest and highest allowed value as written: a range's ends, or a list's first and last value. */
