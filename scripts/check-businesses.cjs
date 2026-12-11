@@ -196,7 +196,8 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
       await openAction('resize');
       const plinth = page.locator('[data-construction="plinthHeight"]');
       await plinth.waitFor({ state: 'visible', ...T });
-      assert.deepEqual(await ends(plinth), { input: ['100', '160'], range: ['10', '16'] }, 'joinery plinth field: 10–16 cm, shown in mm');
+      // B85: joinery's base units stand on Sockel 120 (heightMinMm 100, heightMaxMm 150), inside the studio's 10–16 cm.
+      assert.deepEqual(await ends(plinth), { input: ['100', '150'], range: ['10', '15'] }, 'joinery plinth field: 10–15 cm on Sockel 120 (B85), shown in mm');
       assert.deepEqual(await ends(page.locator('[data-construction="frontThickness"]')), { input: ['18', '26'], range: ['1.8', '2.6'] },
         'joinery front thickness field: 1.8–2.6 cm, shown in mm');
       if (shots) await page.screenshot({ path: path.join(shots, 'joinery-5-kitchen-limits.png') });
