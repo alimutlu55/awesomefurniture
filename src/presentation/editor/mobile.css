@@ -139,6 +139,8 @@
 }
 
 @media (min-width:901px){
+ /* Auto design is a dialog over the editor: above the mode switcher (41) and the action bar (40), below menus (60+). */
+ #wizard{z-index:50}
  #app.adding #pop2>#section-meta,#app.adding #pop2>#add-intent,#app.adding #pop2>.sugg-h,
  #app.adding #pop2>#padd,#app.adding #pop2>.more-items{display:none}
  .mobile-add-browser{display:flex;flex-direction:column;gap:12px}
