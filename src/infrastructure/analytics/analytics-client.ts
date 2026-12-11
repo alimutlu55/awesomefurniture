@@ -3,8 +3,9 @@ import type { AnalyticsEntrySource, AnalyticsEnvelope, AnalyticsViewport } from 
 import { ANALYTICS_LIMITS, cleanProperties } from '../../domain/analytics/analytics-validation';
 
 export interface AnalyticsClientOptions {
-  /** False sends nothing (automated browsers, Do Not Track, Global Privacy Control): see src/app/analytics-platform.ts. */
-  enabled: boolean;
+  /** Read each time an event is tracked or sent; false sends nothing (automated browsers, Do Not Track, Global Privacy
+   * Control, a catalog that does not agree `analytics` or none installed yet): see src/app/analytics-platform.ts. */
+  enabled(): boolean;
   fetch: typeof fetch;
   /** The Supabase access token, so the Worker can tell a guest from an account without trusting the browser. */
   accessToken(): Promise<string | null>;
@@ -42,7 +43,7 @@ export function createAnalyticsClient(options: AnalyticsClientOptions): Analytic
   const clientSessionId = storedId(options.session, 'furnidraw.analytics.tab', randomId);
   let queue: { envelope: AnalyticsEnvelope; tries: number }[] = [];
   let designId: string | null = null, token: string | null = null, timer: ReturnType<typeof setInterval> | null = null;
-  let disposed = false;
+  let disposed = false, started = false;
 
   const refreshToken = () => options.accessToken().then(value => { token = value; }, () => undefined);
   async function send(batch: typeof queue, keepalive: boolean) {
@@ -62,23 +63,31 @@ export function createAnalyticsClient(options: AnalyticsClientOptions): Analytic
     }
   }
   function flush(keepalive = false) {
-    if (!options.enabled || !queue.length) return;
+    if (!queue.length) return;
+    if (!options.enabled()) { queue = []; return; }
     const batch = queue.splice(0, Math.min(queue.length, ANALYTICS_LIMITS.batchEvents));
     if (keepalive) { void send(batch, true); return; }
     void refreshToken().then(() => send(batch, false));
   }
   const onHide = () => flush(true);
   const onVisibility = () => { if (options.page?.visibilityState === 'hidden') flush(true); };
-  if (options.enabled) {
+  // The token is read ahead and the timer and page events start with the first event sent, so a client that never
+  // sends (analytics off, or not agreed) reads nothing and listens to nothing.
+  function start() {
+    if (started) return;
+    started = true;
     void refreshToken();
     timer = setInterval(() => flush(), options.intervalMs ?? 5000);
     options.page?.addEventListener('pagehide', onHide);
     options.page?.addEventListener('visibilitychange', onVisibility);
   }
+  if (options.enabled()) start();
   return {
     track(event, properties) {
-      if (!options.enabled || disposed) return;
+      if (disposed) return;
       try {
+        if (!options.enabled()) return;
+        start();
         const context = options.context();
         queue.push({ tries: 0, envelope: {
           eventId: randomId(), event, occurredAt: new Date(now()).toISOString(), anonymousId, clientSessionId, designId,

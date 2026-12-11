@@ -51,16 +51,18 @@ export function withVisitTally<T extends AnalyticsPort>(analytics: T, tally: Pic
   return { ...analytics, track(event, properties) { tally.note(event); analytics.track(event, properties); } };
 }
 
-/** The editor's analytics, sending to this site's own Worker (src/infrastructure/analytics/analytics-http.ts). */
+/** The editor's analytics, sending to this site's own Worker (src/infrastructure/analytics/analytics-http.ts). `enabled`
+ * is read each time an event is tracked or sent (the editor passes whether the installed catalog agrees `analytics`). */
 export function createAnalyticsPlatform(
   url: URL,
   platform: () => Pick<SessionPlatform, 'client'> | null,
   page: Document = document,
-  enabled = true,
+  enabled: () => boolean = () => true,
 ) {
   const storage = (name: 'localStorage' | 'sessionStorage') => { try { return window[name]; } catch { return null; } };
+  const allowed = analyticsAllowed(url, navigator as Navigator);
   return createAnalyticsClient({
-    enabled: enabled && analyticsAllowed(url, navigator as Navigator),
+    enabled: () => allowed && enabled(),
     fetch: (input, init) => fetch(input, init),
     accessToken: async () => (await platform()?.client?.auth.getSession())?.data.session?.access_token ?? null,
     local: storage('localStorage'), session: storage('sessionStorage'),

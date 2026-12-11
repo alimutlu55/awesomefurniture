@@ -3,7 +3,7 @@ import { knownItems } from '../domain/catalog/known-items';
 import { furnidrawSource } from './furnidraw';
 import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
 import { useFirstVisitLengthUnit } from '../presentation/editor/length-unit-state';
-import { BUSINESS_SCRIPT_ID, readBusinessCatalogSource } from './business-entry';
+import { readBusinessCatalogSource } from './business-entry';
 import { bindLocalizedUi } from '../presentation/i18n/localized-ui';
 import { preloadOakTextures } from '../presentation/viewport/wood-textures';
 import type { mountEditor } from '../presentation/editor/mount-editor';
@@ -22,7 +22,7 @@ import { starterDesignFromUrl } from '../domain/project/starter-design';
 import { furnitureOffer } from '../domain/furniture/furniture-offer';
 import { buildStarterDesign } from '../application/projects/build-starter-design';
 import { startupFailureProperties } from './startup-failure';
-import { appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
+import { appAgrees, appCatalog, appFeatures, appSpecOffer, appStudio } from './audience';
 import '../presentation/components/loading-state.css';
 
 const root=document.querySelector<HTMLElement>('#editor-root');
@@ -37,12 +37,12 @@ const stopStartupTranslation = bindLocalizedUi(startup);
 // ready before the editor and stay when it cannot start (agents' browsers often have no WebGL).
 let editor:ReturnType<typeof mountEditor>|null=null;
 let platform:SessionPlatform|null=null;
-// First-party product analytics (docs/analytics.md): off in automated browsers and with Do Not Track.
+// First-party product analytics (docs/analytics.md): off in automated browsers and with Do Not Track, and sent only once
+// an installed catalog agrees `analytics` (B88).
 // This browser's visits (docs/retention.md): how long the person was away, and the visit summed up when the page hides.
 const visits=openVisitHistory((()=>{try{return localStorage;}catch{return null;}})());
 const tally=createVisitTally(visits.visit.number,Date.now());
-const hasBusinessScript=!!document.getElementById(BUSINESS_SCRIPT_ID);
-const analytics=withVisitTally(createAnalyticsPlatform(new URL(location.href),()=>platform,document,!hasBusinessScript),tally);
+const analytics=withVisitTally(createAnalyticsPlatform(new URL(location.href),()=>platform,document,()=>appAgrees('analytics')),tally);
 let summarized=0;
 const summarize=()=>{if(Date.now()-summarized<2000)return;summarized=Date.now();analytics.track('editor_session_summary',tally.summary(editor?.scene()??null,Date.now()));analytics.flush();visits.touch();};
 const onPageHidden=()=>{if(document.visibilityState==='hidden')summarize();};
@@ -57,7 +57,7 @@ async function main(): Promise<void> {
  const studio = appStudio();
  setDocumentTitle(studio.title ?? studio.name);
  if (studio.lengthUnit) useFirstVisitLengthUnit(studio.lengthUnit);
- console.info(`${studio.name}: AI agents can design here. Call window.furnidraw.help() for the guide${businessSource ? '.' : ', or read /llms.txt.'}`);
+ console.info(`${studio.name}: AI agents can design here. Call window.furnidraw.help() for the guide${appAgrees('marketing-site') ? ', or read /llms.txt.' : '.'}`);
  await initializeLanguage({ firstVisit: studio.language });
  const url=new URL(location.href);
  preloadOakTextures(document);
@@ -67,7 +67,7 @@ async function main(): Promise<void> {
  // The starter is built under the same catalog's offer and items (B67).
  const starter = requestedStarter && buildStarterDesign(requestedStarter, crypto.randomUUID(), appSpecOffer(), studio.startingRoom);
  const initialFeatures = appFeatures(null);
- platform=await prepareSession(url, starter, initialFeatures.link('design'), !businessSource);
+ platform=await prepareSession(url, starter, initialFeatures.link('design'), appAgrees('account'));
  const session=platform;
  const features=appFeatures(session);
  registerWebMcpTools(agents,document,navigator,features);
@@ -123,9 +123,9 @@ void main().finally(() => { stopStartupTranslation(); startup.remove(); }).catch
   say('h1','This browser cannot show the 3D editor').role='alert';
   say('p','The browser could not start 3D graphics. Enable graphics acceleration in your browser settings, restart the browser, then try again.');
   say('p','If it still fails, update your browser and graphics driver, or open this design in another browser or device.');
-  say('p', hasBusinessScript
-   ? 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser.'
-   : 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser. The guide is at /llms.txt.');
+  say('p', appAgrees('marketing-site')
+   ? 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser. The guide is at /llms.txt.'
+   : 'AI assistants: window.furnidraw works in this browser. Call help(), check(spec) and link(spec), and give the person the link to open in their own browser.');
   // A design link is still checked, so an assistant reading this page learns whether it builds.
   if(new URLSearchParams(location.hash.slice(1)).has('spec')) {
    let built:ReturnType<typeof checkSpec>|null=null;

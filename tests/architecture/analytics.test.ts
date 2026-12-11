@@ -121,7 +121,7 @@ test('the browser client batches, sends with the access token, and never throws'
   const sent: { body: { events: { event: string; designId: string | null; properties: Record<string, unknown> }[] }; init: RequestInit }[] = [];
   const store = new Map<string, string>(), storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
   const client = createAnalyticsClient({
-    enabled: true, intervalMs: 60_000, accessToken: async () => 'token-1', local: storage, session: storage,
+    enabled: () => true, intervalMs: 60_000, accessToken: async () => 'token-1', local: storage, session: storage,
     fetch: async (_url, init) => { sent.push({ body: JSON.parse(String(init!.body)), init: init! }); return new Response(null, { status: 202 }); },
     context: () => ({ locale: 'en', viewport: 'desktop' }), entry: { source: 'direct', referrerPath: null },
   });
@@ -140,15 +140,51 @@ test('the browser client batches, sends with the access token, and never throws'
   assert.ok(store.get('furnidraw.analytics.id'));
   client.dispose();
 
-  const failing = createAnalyticsClient({ enabled: true, intervalMs: 60_000, accessToken: async () => null, local: null, session: null,
+  const failing = createAnalyticsClient({ enabled: () => true, intervalMs: 60_000, accessToken: async () => null, local: null, session: null,
     fetch: async () => { throw new Error('offline'); }, context: () => { throw new Error('no window'); }, entry: { source: 'direct', referrerPath: null } });
   assert.doesNotThrow(() => { failing.track('design_shared', { product_mix: 'empty', piece_count: 0 }); failing.flush(); failing.dispose(); });
 
   let calls = 0;
-  const off = createAnalyticsClient({ enabled: false, accessToken: async () => null, local: null, session: null,
+  const off = createAnalyticsClient({ enabled: () => false, accessToken: async () => null, local: null, session: null,
     fetch: async () => { calls++; return new Response(); }, context: () => ({ locale: 'en', viewport: 'desktop' }), entry: { source: 'direct', referrerPath: null } });
   off.track('design_shared', { product_mix: 'empty', piece_count: 0 }); off.flush(); off.dispose();
   assert.equal(calls, 0);
+});
+
+test('the client reads enabled each time: nothing before a catalog agrees analytics, nothing once it does not (B88)', async () => {
+  let agreed = false, tokenReads = 0;
+  const sent: string[][] = [];
+  const page = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+  const client = createAnalyticsClient({
+    enabled: () => agreed, intervalMs: 60_000, accessToken: async () => { tokenReads++; return null; }, local: null, session: null,
+    fetch: async (_url, init) => { sent.push(JSON.parse(String(init!.body)).events.map((e: { event: string }) => e.event)); return new Response(null, { status: 202 }); },
+    context: () => ({ locale: 'en', viewport: 'desktop' }), entry: { source: 'direct', referrerPath: null },
+    page: page as unknown as Pick<Document, 'addEventListener' | 'removeEventListener' | 'visibilityState'>,
+  });
+  // Off at creation (no catalog installed yet): nothing is read, queued or sent, even when the page hides.
+  client.track('design_shared', { product_mix: 'empty', piece_count: 0 });
+  client.flush();
+  page.dispatchEvent(new Event('pagehide'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(tokenReads, 0);
+  assert.deepEqual(sent, []);
+
+  // Agreed later: events are sent, and the page events now send the queue.
+  agreed = true;
+  client.track('design_shared', { product_mix: 'wardrobe', piece_count: 1 });
+  page.dispatchEvent(new Event('pagehide'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(sent, [['design_shared']]);
+
+  // Queued, then no longer agreed: the queue is dropped, not sent.
+  client.track('make_opened', {} as never);
+  agreed = false;
+  client.flush();
+  agreed = true;
+  client.flush();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(sent, [['design_shared']]);
+  client.dispose();
 });
 
 test('analytics stay off for automated browsers and for visitors who ask not to be tracked', () => {
