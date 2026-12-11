@@ -31,7 +31,8 @@ export function createKitchenPanel({ dom, add, offer }: KitchenPanelPorts) {
   /** The panel's sections: cabinets by where they stand, and what holds an appliance or a sink on its own. A preset filed
    * under another category than the kitchen module's (B80: Laundry) is a section of its own, named by the taxonomy. */
   const ownCategory = (p: CabinetPreset) => { const category = kitchenPresetCategory(p); return category === KITCHEN_MODULE.category ? undefined : category; };
-  const sectionOf = (p: CabinetPreset) => ownCategory(p) !== undefined ? offer.categoryLabel(ownCategory(p)!) : kitchenUnit(p.unit).installation ? 'Installation parts' :
+  const sectionOf = (p: CabinetPreset) => { const category = ownCategory(p); return category !== undefined ? offer.categoryLabel(category) : unitSection(p); };
+  const unitSection = (p: CabinetPreset) => kitchenUnit(p.unit).installation ? 'Installation parts' :
     (kitchenUnit(p.unit).fixture && p.unit !== 'shelf') || (p.parts as readonly (readonly [string, number])[]).some(([kind]) => hasTrait(kind, 'appliance')) ? 'Sinks and appliances'
     : p.unit === 'upper' || p.unit === 'shelf' ? 'Wall cabinets' : p.unit === 'tall' ? 'Tall cabinets' : 'Base cabinets';
   const categorySections = [...new Set(presets.flatMap(p => ownCategory(p) !== undefined ? [sectionOf(p)] : []))];

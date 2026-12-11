@@ -113,7 +113,9 @@ business's name for it) after Tall cabinets; the phone cards carry their preset'
 the categories of the kitchen presets a business offers, so the Laundry tile shows in the Laundry room.
 
 The pull-out laundry basket goes in kitchen base and tall units as well as wardrobes (`kitchen.inWardrobes`,
-`fitsProduct` in `fittings.ts`); in the kitchen Add item menu it follows the dryer (`kitchen.order`).
+`fitsProduct` in `fittings.ts`); in the kitchen Add item menu it follows the dryer (`kitchen.order`). In a kitchen unit
+it is a pull-out front (`kitchenFrontOpening`: a pull-out with no `opens` of its own pulls), cut in Make and carried by
+the basket set on its own runners, with no drawer box behind it; in a wardrobe it stays as it was.
 
 **Runs are not stored.** Units side by side on one back line form a run (`kitchenRuns`); each
 run of base units gets one worktop and each run of floor units one plinth (`kitchenSpans`). Moving a
@@ -197,9 +199,7 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   89 cm (`kitchenFitHeight` grows only the fitting being added). Adding the washer, the dryer, then the pull-out closes
   it, and so does a preset sharing the height (B80, `shareHeight`).
 - The pull-out basket's height parameters (`basketMinHeight`, `basketMaxHeight`, B50) apply to wardrobes and storage
-  pieces only, its home: in a kitchen unit it takes its entry's 25–45 cm whatever a business sets (B80). In a kitchen
-  unit the 3D and the front elevation draw a front over it (as over every kitchen fitting), but it has no `front` trait, so
-  Make and the cutting list set out no front board for it.
+  pieces only, its home: in a kitchen unit it takes its entry's 25–45 cm whatever a business sets (B80).
 
 
 ## Piece presets: storage furniture that is not a wardrobe

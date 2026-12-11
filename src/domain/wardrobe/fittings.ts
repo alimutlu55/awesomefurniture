@@ -263,6 +263,10 @@ const TRAIT_KINDS = Object.fromEntries((Object.keys(FITTING_TRAITS) as FittingTr
 /** Whether a fitting kind has a trait. Use this instead of listing kinds. */
 export const hasTrait = (kind: string | undefined, trait: FittingTrait) => kind !== undefined && TRAIT_KINDS[trait].has(kind);
 
+/** How a fitting's front opens in a kitchen unit, where every fitting is behind a front: its own `opens`, else `pull` for a
+ * pull-out (B80: the laundry basket, whose home is wardrobes, where its `opens` stays unset), else none (an opening). */
+export const kitchenFrontOpening = (kind: string | undefined): FrontOpening | undefined =>
+  fitting(kind)?.opens ?? (hasTrait(kind, 'pullout') ? 'pull' : undefined);
 /** Whether a fitting kind goes in a product (B80): in kitchen cabinets when it names its kitchen units, in wardrobes when
  * it names none or says `inWardrobes`. A kind may go in both. */
 export const fitsProduct = (key: string | undefined, product: 'wardrobe' | 'kitchen'): boolean => {

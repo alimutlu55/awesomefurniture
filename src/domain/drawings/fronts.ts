@@ -7,7 +7,7 @@ import { railDropOf } from '../wardrobe/interior-values';
 import { cabinetDoorLeaves, leafGlass } from '../wardrobe/door-layout';
 import type { FrontStyle, LeafHandleOverride } from '../wardrobe/front-styles';
 import { slidingLeaves, type SlidingLeaf } from '../wardrobe/sliding-doors';
-import { fitting, hasTrait, type FrontOpening } from '../wardrobe/fittings';
+import { fitting, hasTrait, kitchenFrontOpening, type FrontOpening } from '../wardrobe/fittings';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { cornerDoorSide, cornerFrontSplit, cornerPulloutGeometry, fridgeSplit, fullHeightFridgeHousing,
   hingedLeaves, itemHingeSide, kitchenFrontRect, shelfHeights } from '../kitchen/kitchen-fronts';
@@ -23,6 +23,8 @@ export interface Front extends Box {
   readonly label?: string | undefined;
   /** What it is called in the cutting list ("Cupboard door", "Drawer front"). */
   readonly name: string;
+  /** A pull-out front with nothing built behind it in Make: its fitting pulls out on its own hardware (B80: the basket). */
+  readonly drawerBox?: false | undefined;
   /** The appliance's own front (an oven): nothing is cut for it. */
   readonly own?: boolean | undefined;
   readonly installation?: boolean | undefined;
@@ -100,7 +102,7 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
       const r = kitchenFrontRect(design.unit, cx, pos.y0, pos.w, it.h, { bottom: interiorFloorOf(design), top: design.h - stock },
         { left: stock, right: design.w - stock }, fullHeightFridgeHousing(design), stock);
       if (it.k === 'fridge' && design.fridgeSplit && design.fridgeSplit >= r.y1 - r.y0) invalidFridgeSplit = true;
-      const opens = def.opens ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
+      const opens = kitchenFrontOpening(it.k) ?? 'open', label = hasTrait(it.k, 'appliance') ? def.zone.label : undefined, own = !!def.ownFront;
       const name = (def.zone.label ?? def.name) + (opens === 'side' ? ' door' : ' front'), hinge = itemHingeSide(it, design), explicit = !!(it.hinge ?? design.doorHang);
       if (it.k === 'corner') {
         let doorSide = cornerDoorSide(it);
@@ -148,7 +150,8 @@ export function piecefronts(design: EditorDesign, faceWidths: readonly FaceWidth
           else for (const leaf of hingedLeaves(a, b, hinge, explicit)) fronts.push({ ...leaf, y0: y0!, y1: y1!, opens, label, name, own });
         }
         if (!label) for (const y of shelfHeights(pos.y0, pos.y0 + it.h)) inside.push({ kind: 'shelf', x0: cx - pos.w / 2, x1: cx + pos.w / 2, y0: y, y1: y });
-      } else fronts.push({ ...r, opens, label, name, own });
+      // A pull-out on its own hardware, not on drawer runners (B80: the laundry basket on its runners): no box is built behind it.
+      } else fronts.push({ ...r, opens, label, name, own, ...(opens === 'pull' && !def.hardware?.includes('runners') ? { drawerBox: false as const } : {}) });
     }
     if (!kitchen) {
       for (const d of geometry.sectionDividers(i)) {

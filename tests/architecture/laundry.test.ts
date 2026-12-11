@@ -13,6 +13,7 @@ import { pieceSymbols } from '../../src/domain/drawings/plan-symbols';
 import { applianceAllocations, applianceSchedule } from '../../src/domain/drawings/appliance-setout';
 import { piecefronts } from '../../src/domain/drawings/fronts';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
+import { frontRevealOf } from '../../src/domain/wardrobe/front-values';
 import { makePlacedPiece } from '../../src/domain/make/make-parts';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -257,4 +258,20 @@ test('laundry · a kitchen preset filed under another category gets that categor
   assert.deepEqual(sections['Test utility'], [testPreset.key]);
   assert.deepEqual(order.slice(order.indexOf('Tall cabinets') + 1), ['Laundry', 'Test utility', 'Installation parts']);
   assert.deepEqual(phone.find(([key]) => key === testPreset.key), [testPreset.key, testCategory.id]);
+});
+
+test('laundry · a basket in a kitchen unit has a pull-out front that Make cuts, as the 3D draws it', () => {
+  const design = createKitchenDesign('base', 'laundry-baskets'), p = placed(design), gap = frontRevealOf(design) / 2;
+  const fronts = piecefronts(design).fronts;
+  assert.deepEqual(fronts.map(f => [f.name, f.opens]), [['Basket front', 'pull'], ['Basket front', 'pull']]);
+  const boards = pieceBoards(p, [p]).filter(b => b.stock === 'front');
+  assert.equal(boards.length, 2, 'one front board per basket');
+  boards.forEach((b, i) => {
+    const f = fronts[i]!, near = (a: number, e: number, what: string) => assert.ok(Math.abs(a - e) < 1e-6, `basket ${i + 1} ${what}: ${a} is not ${e}`);
+    assert.equal(b.name, 'Basket front');
+    near(b.x0, f.x0 + gap, 'left'); near(b.x1, f.x1 - gap, 'right'); near(b.y0, f.y0 + gap, 'bottom'); near(b.y1, f.y1 - gap, 'top');
+  });
+  // The plan shows its fronts pull out; a wardrobe's basket keeps its entry's unset opening, so wardrobe plans are unchanged.
+  assert.ok(pieceSymbols(p).some(s => s.kind === 'arrow'), 'a pull-out arrow on the plan');
+  assert.equal(fitting('basket')!.opens, undefined);
 });

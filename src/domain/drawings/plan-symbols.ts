@@ -3,7 +3,7 @@ import type { Studio } from '../studio/studio';
 import { gapsAround, type PlacedBox } from '../studio/scene-gaps';
 import { unitAxes } from '../kitchen/kitchen-runs';
 import { kitchenUnit } from '../kitchen/kitchen-units';
-import { fitting, hasTrait } from '../wardrobe/fittings';
+import { fitting, hasTrait, kitchenFrontOpening } from '../wardrobe/fittings';
 import { isKitchen } from '../furniture/furniture';
 import { type Item, type P, line, mm } from './drawing';
 import { piecefronts } from './fronts';
@@ -34,7 +34,9 @@ export function pieceSymbols(p: PlacedPiece, pieces: readonly PlacedPiece[] = [p
   const appliance = kinds(p).some(k => hasTrait(k, 'appliance') && !hasTrait(k, 'worktop'));
   if (tallUnit(p)) out.push(line(corners[0], corners[2], 'thin'), line(corners[1], corners[3], 'thin'));
   else if (appliance && !p.hung) out.push(line(corners[0], corners[2], 'hidden'), line(corners[1], corners[3], 'hidden'));
-  if (!p.hung && kinds(p).some(k => fitting(k)?.opens === 'pull')) out.push({ kind: 'arrow', at: at(0, d / 2), dir: dirOf(at(0, 0), at(0, 1)) });
+  // A kitchen unit's fronts open as its fittings' kitchen fronts (a basket pulls out, B80); a wardrobe's as their entries say.
+  const opening = isKitchen(p.design) ? kitchenFrontOpening : (k: string) => fitting(k)?.opens;
+  if (!p.hung && kinds(p).some(k => opening(k) === 'pull')) out.push({ kind: 'arrow', at: at(0, d / 2), dir: dirOf(at(0, 0), at(0, 1)) });
   const { cornerPullouts } = piecefronts(p.design, cornerFaceWidths(p, pieces));
   if (!p.hung) {
     for (const c of cornerPullouts) {

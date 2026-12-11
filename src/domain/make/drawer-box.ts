@@ -63,10 +63,11 @@ function part(name: string, role: 'drawer-box' | 'drawer-bottom', x0: number, x1
   return { name, role, stock: role === 'drawer-bottom' ? 'back' : 'carcass', decorId, x0, x1, y0, y1, z0, z1, cut: { length: e[along]!, width: e[across]!, thickness: e[t]! }, edges, note: 'drawer box' };
 }
 
-/** Whether `f` is a front a drawer box is built behind: a wardrobe drawer's inner front, or a pull-out front. */
+/** Whether `f` is a front a drawer box is built behind: a wardrobe drawer's inner front, or a pull-out front that runs on
+ * drawer runners (not a cargo, pantry or basket, which pull out on their own hardware). */
 function drawerFront(f: Board, piece: PlacedPiece): boolean {
-  const opening = frontOf(piecefronts(piece.design).fronts, f)?.opens;
-  return f.name === 'Drawer front' || (f.stock === 'front' && opening === 'pull' && !f.name.startsWith('Cargo') && !f.name.startsWith('Pantry'));
+  const front = frontOf(piecefronts(piece.design).fronts, f), opening = front?.opens;
+  return f.name === 'Drawer front' || (f.stock === 'front' && opening === 'pull' && front?.drawerBox !== false && !f.name.startsWith('Cargo') && !f.name.startsWith('Pantry'));
 }
 
 /**

@@ -15,7 +15,7 @@ import {
 } from '../hardware/hardware-registry';
 import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { backFaceOf, interiorFloorOf, type PanelStockDesign, plinthOf, wardrobePanelThickness } from '../wardrobe/carcass';
-import { fitting, FITTING_HARDWARE_KEYS, type FittingHardware } from '../wardrobe/fittings';
+import { fitting, FITTING_HARDWARE_KEYS, hasTrait, type FittingHardware } from '../wardrobe/fittings';
 import { drawerExtension } from '../wardrobe/drawer-runners';
 import { drawerTravel } from '../wardrobe/drawer-mechanism';
 import type { DrawerBox } from './drawer-box';
@@ -307,7 +307,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
         const x = bayLeft + pos.off + pos.w / 2, y = floor + pos.y0 + (it?.h ?? 0) / 2, { left, right } = uprightsAround(boards, x, y, h);
         const front = boards.findIndex(b => b.stock === 'front' && b.x0 <= x && b.x1 >= x && b.y0 <= y && b.y1 >= y);
         const base = boards.findIndex(b => b.name === 'Base');
-        const on = kind === 'cornerMechanism' ? (base >= 0 ? [base] : []) : [...(kind === 'liftFitting' && front >= 0 ? [front] : []), ...[left, right].flatMap(u => u ? [u.i] : [])];
+        // A flap's lift fitting carries its front; so does a pull-out set behind a kitchen front (B80: the basket on its runners).
+        const carries = kind === 'liftFitting' || (kitchen && hasTrait(it?.k, 'pullout'));
+        const on = kind === 'cornerMechanism' ? (base >= 0 ? [base] : []) : [...(carries && front >= 0 ? [front] : []), ...[left, right].flatMap(u => u ? [u.i] : [])];
         fittings.push({ kind, at: [x, y, design.d / 2], axis: kind === 'cornerMechanism' ? 1 : 0, boards: on, size: 'for ' + Math.round(pos.w * 10) + ' wide' });
       }
     });

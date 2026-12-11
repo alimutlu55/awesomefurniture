@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import assert from 'node:assert/strict';
 import { FITTINGS, KITCHEN_MENU_KINDS, MENU_KINDS, fitsProduct, type FittingDef } from '../../src/domain/wardrobe/fittings';
+import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
 import { KITCHEN_UNITS, KITCHEN_UNIT_KEYS, kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { KITCHEN_PRESETS, createKitchenDesign, duplicateKitchenDesign, kitchenInside } from '../../src/domain/kitchen/kitchen-design';
 import { FURNITURE, furnitureKind, furnitureModule } from '../../src/domain/furniture/furniture';
@@ -200,7 +201,6 @@ test('a sink and a hob are placed on their own on a worktop, sized by themselves
     assert.ok(!unit.worktop && !unit.plinth, `${key}: no worktop or plinth of its own`);
     assert.ok(unit.sizes.w[1] > 100 && unit.sizes.w[0] < 50, `${key}: any width a person wants`);
     // One card among the kitchen's; the laundry has its own sink card (B80).
-    const { KITCHEN_MODULE, kitchenPresetCategory } = await import('../../src/domain/kitchen/kitchen-module');
     assert.equal(KITCHEN_PRESETS.filter(p => p.unit === key && kitchenPresetCategory(p) === KITCHEN_MODULE.category).length, 1, `${key}: one card`);
   }
   const shelf = kitchenUnit('shelf'), shelfDesign = createKitchenDesign('shelf', 'shelf');
