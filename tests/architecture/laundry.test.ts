@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
-import { fitting, KITCHEN_MENU_KINDS } from '../../src/domain/wardrobe/fittings';
-import { createKitchenDesign, kitchenInside, reshareKitchenContents } from '../../src/domain/kitchen/kitchen-design';
+import { fitting, KITCHEN_MENU_KINDS, MENU_KINDS } from '../../src/domain/wardrobe/fittings';
+import { createKitchenDesign, kitchenInside, KITCHEN_PRESETS, reshareKitchenContents } from '../../src/domain/kitchen/kitchen-design';
 import { kitchenUnit, type KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import { takesWholeFront, wholeFrontProblem } from '../../src/domain/kitchen/kitchen-fit';
 import { createDesignCommands } from '../../src/application/commands/design-commands';
@@ -19,6 +19,16 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import type { ItemKind } from '../../src/domain/wardrobe/wardrobe';
+import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
+import { furnitureCategory } from '../../src/domain/furniture/furniture-taxonomy';
+import { kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
+import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
+import { createSceneCommands } from '../../src/application/commands/scene-commands';
+import type { EditorScene } from '../../src/application/projects/editor-scene';
+import { createEditorState } from '../../src/application/projects/editor-state';
+import { parameter } from '../../src/domain/construction/parameters';
+import { fittingHeightsOf } from '../../src/domain/wardrobe/fitting-size-values';
+import type { CatalogPort } from '../../src/domain/catalog/catalog-port';
 const platformPort = catalogPort(platformCatalog());
 
 /**
@@ -129,4 +139,122 @@ test('laundry · Make sets out the housing with no front board and no shelf behi
   // The tower's pull-out keeps its own front.
   const p = placed(tower());
   assert.equal(pieceBoards(p, [p]).filter(b => b.stock === 'front').length, 1, 'the pull-out\'s front only');
+});
+
+/**
+ * B80: the laundry presets, filed under the Laundry category and room, and the pull-out basket in kitchen units. The
+ * presets are data (`category` on a KITCHEN_PRESETS entry); the panel, the phone cards and the Add sheet's tiles read it.
+ */
+const LAUNDRY_CATEGORY = furnitureCategory('laundry')!;
+const laundryPresets = KITCHEN_PRESETS.filter(p => kitchenPresetCategory(p) === LAUNDRY_CATEGORY.id);
+/** The Cabinets panel of an offer: its sections with their cards, and the phone catalogue's cards with their category. */
+function panel(offer: Parameters<typeof createKitchenPanel>[0]['offer']) {
+  const element = { innerHTML: '' };
+  const built = createKitchenPanel({ dom: { $: () => element } as never, add: () => true, offer });
+  built.render();
+  const sections: Record<string, string[]> = {};
+  let section = '';
+  for (const m of element.innerHTML.matchAll(/<p class="kitchen-group">([^<]*)<\/p>|data-add-kitchen="([^"]*)"/g)) {
+    if (m[1] !== undefined) sections[section = m[1]] = [];
+    else sections[section]!.push(m[2]!);
+  }
+  const phone = [...built.products().matchAll(/data-add-kitchen="([^"]*)" data-product-category="([^"]*)"/g)].map(m => [m[1]!, m[2]!] as const);
+  return { sections, phone, order: Object.keys(sections) };
+}
+/** Each part of a unit's first bay is within its fitting's range in that unit. */
+const withinRanges = (design: EditorDesign, what: string) => {
+  for (const it of design.secs[0]!) {
+    const { min, max } = fittingHeightsOf(design, it.k);
+    assert.ok(it.h >= min - .01 && it.h <= max + .01, `${what}: ${it.k} ${it.h} is within ${min}–${max}`);
+  }
+};
+
+test('laundry · the platform\'s Add sheet has a Laundry tile in the Laundry room, holding the laundry presets', () => {
+  const offer = furnitureOffer(platformPort);
+  assert.ok(laundryPresets.length >= 7);
+  assert.deepEqual(offer.tilesIn('laundry').map(tile => tile.id), [LAUNDRY_CATEGORY.id]);
+  assert.ok(offer.rooms.some(room => room.id === 'laundry'), 'the Laundry room is in the room filter');
+  assert.equal(offer.tiles.find(tile => tile.id === LAUNDRY_CATEGORY.id)?.label, 'Laundry');
+  const { phone, sections, order } = panel(offer);
+  // The tile's cards are the phone catalogue's cards filed under Laundry: the laundry presets, and nothing else.
+  assert.deepEqual(phone.filter(([, category]) => category === LAUNDRY_CATEGORY.id).map(([key]) => key), laundryPresets.map(p => p.key));
+  assert.deepEqual(phone.filter(([, category]) => category !== 'kitchen' && category !== LAUNDRY_CATEGORY.id), []);
+  // In the Cabinets panel they are a section of their own, after Tall cabinets; the others keep theirs.
+  assert.deepEqual(sections.Laundry, laundryPresets.map(p => p.key));
+  assert.deepEqual(order, ['Base cabinets', 'Sinks and appliances', 'Wall cabinets', 'Tall cabinets', 'Laundry', 'Installation parts']);
+});
+
+test('laundry · a laundry room with a stacked tower and a washer under a worktop, made from the Laundry tile\'s cards', () => {
+  const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
+  const said: string[] = [];
+  const commands = createSceneCommands(() => scene, { report: message => said.push(message), catalog: platformPort });
+  const tile = panel(furnitureOffer(platformPort)).phone.filter(([, category]) => category === LAUNDRY_CATEGORY.id).map(([key]) => key);
+  const heights: Record<string, string> = {};
+  for (const key of tile) {
+    const preset = KITCHEN_PRESETS.find(p => p.key === key)!, unit = commands.addKitchenUnit(key);
+    assert.ok(unit, `${key} is added: ${said.join('; ')}`);
+    const design = unit.state as unknown as EditorDesign;
+    assert.equal(design.unit, preset.unit, `${key}: a ${preset.unit} unit`);
+    assert.deepEqual(design.secs[0]!.map(it => it.k), preset.parts.map(([k]) => k), `${key}: holds its parts`);
+    withinRanges(design, key);
+    heights[key] = contents(design).map(([k, h]) => `${k} ${h}`).join(', ');
+  }
+  assert.equal(scene.wardrobes.length, tile.length, 'one unit each');
+  // The parts and their heights in the default units (reported in the PR).
+  assert.deepEqual(heights, {
+    'laundry-washer': 'washer 74.4', 'laundry-dryer': 'dryer 74.4', 'laundry-tower': 'washer 85, basket 33.4, dryer 85',
+    'laundry-cleaning': 'basket 40, cupboard 163.4', 'laundry-baskets': 'basket 37.2, basket 37.2', 'laundry-sink': '',
+    'laundry-wall': 'cupboard ' + kitchenInside(kitchenUnit('upper').h, 'upper'),
+  });
+});
+
+test('laundry · the tower shares its height at 200, 210 and 215 cm with each part inside its range', () => {
+  const tower = createKitchenDesign('tall', 'laundry-tower');
+  for (const h of [200, 210, 215]) {
+    const shared = reshareKitchenContents(tower, h)!, inside = kitchenInside(h, 'tall');
+    assert.ok(shared, `${h} cm`);
+    assert.deepEqual(shared.secs[0]!.map(it => it.k), ['washer', 'basket', 'dryer']);
+    assert.ok(Math.abs(shared.secs[0]!.reduce((s, it) => s + it.h, 0) - inside) < .01, `${h} cm: the parts fill ${inside} cm`);
+    withinRanges(shared, `${h} cm`);
+  }
+});
+
+test('laundry · the basket goes in kitchen base and tall units, and stays in wardrobes at its place', () => {
+  const menu = KITCHEN_MENU_KINDS as readonly string[];
+  assert.equal(menu[menu.indexOf('dryer') + 1], 'basket', 'after the dryer in the kitchen menu');
+  for (const unitKey of ['base', 'tall'] as const) {
+    const card = unit(unitKey).cards().find(c => c.k === 'basket');
+    assert.ok(card?.fit, `the basket fits an empty ${unitKey} unit: ${card?.hint}`);
+    assert.equal(card.why, 'A pull-out laundry basket');
+  }
+  assert.ok(!unit('upper').cards().some(c => c.k === 'basket'), 'no basket in a wall unit');
+  const wardrobe = MENU_KINDS as readonly string[], at = wardrobe.indexOf('basket');
+  assert.deepEqual(wardrobe.slice(at - 1, at + 2), ['sdrawer', 'basket', 'lift'], 'the wardrobe menu keeps it at its place');
+  // Its height parameters apply to wardrobes and storage pieces, not to kitchen units: there it takes its entry's 25–45 cm.
+  const wardrobeDesign = createEditorState(platformPort), kitchenDesign = createKitchenDesign('tall', 'laundry-tower');
+  for (const key of ['basketMinHeight', 'basketMaxHeight'] as const) {
+    assert.ok(parameter(key).appliesTo(wardrobeDesign), `${key} applies to a wardrobe`);
+    assert.ok(!parameter(key).appliesTo(kitchenDesign), `${key} does not apply to a kitchen unit`);
+  }
+  assert.deepEqual(fittingHeightsOf(kitchenDesign, 'basket'), { min: fitting('basket')!.min, max: fitting('basket')!.max });
+});
+
+test('laundry · a kitchen preset filed under another category gets that category\'s section and tile, with no other code', () => {
+  const testPreset = { key: 'test-utility', unit: 'base', name: 'Test utility unit', parts: [], category: 'test-utility-room' } as const;
+  const testCategory = { id: 'test-utility-room', label: 'Test utility', parent: 'cabinets-storage', rooms: ['laundry'] } as const;
+  const entry = <T>(id: string, label: string, item: T) => ({ id, label, layer: 'platform', item }) as never;
+  const port: Pick<CatalogPort, 'offered' | 'known'> = {
+    offered: ((key: string) => key === 'kitchen-presets' ? [...platformPort.offered('kitchen-presets'), entry(testPreset.key, testPreset.name, testPreset)]
+      : key === 'furniture-categories' ? [...platformPort.offered('furniture-categories'), entry(testCategory.id, testCategory.label, testCategory)]
+      : platformPort.offered(key as never)) as CatalogPort['offered'],
+    known: ((key: string) => key === 'furniture-categories' ? [...platformPort.known('furniture-categories'), entry(testCategory.id, testCategory.label, testCategory)]
+      : platformPort.known(key as never)) as CatalogPort['known'],
+  };
+  const offer = furnitureOffer(port);
+  assert.ok(offer.offersKitchenPreset(testPreset.key));
+  assert.deepEqual(offer.tilesIn('laundry').map(tile => tile.id), [LAUNDRY_CATEGORY.id, testCategory.id], 'its tile, in its room');
+  const { sections, phone, order } = panel(offer);
+  assert.deepEqual(sections['Test utility'], [testPreset.key]);
+  assert.deepEqual(order.slice(order.indexOf('Tall cabinets') + 1), ['Laundry', 'Test utility', 'Installation parts']);
+  assert.deepEqual(phone.find(([key]) => key === testPreset.key), [testPreset.key, testCategory.id]);
 });
