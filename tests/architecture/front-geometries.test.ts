@@ -115,3 +115,34 @@ test('front geometries · a field key two geometries share is the same field in 
     else seen.set(f.key, json);
   }
 });
+
+test('front geometries · a run measured in centimetres is divided in whole millimetres (397.5 mm, a row from 415.4 mm)', () => {
+  const run = { widthMm: 30, gapMm: 10, rhythm: 'leaf' } as const;
+  for (const remainder of ['ends', 'centre', 'start'] as const) {
+    const parts = divideRun(397.5, { ...run, remainder });
+    assert.ok(parts.every(([a, b]) => Number.isInteger(a) && Number.isInteger(b) && a >= 0 && b <= 398), `${remainder}: whole mm inside the 398 mm run`);
+    // Ten slats and nine gaps take 390 mm: the 8 mm left over, wherever it goes, and none lost or gained.
+    const [first, last] = [parts[0]!, parts.at(-1)!], used = parts.reduce((s, [a, b]) => s + b - a, 0) + 9 * 10;
+    assert.equal(first[0] + used + (398 - last[1]), 398, `${remainder}: adds back up to the run`);
+  }
+  assert.deepEqual(divideRun(397.5, { ...run, remainder: 'start' })[0], [8, 38]);
+  const row = divideRun(200, { ...run, remainder: 'ends', rhythm: 'row', offsetMm: 415.4 });
+  assert.ok(row.every(([a, b]) => Number.isInteger(a) && Number.isInteger(b)), 'a fractional offset: whole mm');
+  assert.deepEqual(row[0], [25, 55]);
+});
+
+test('front geometries · the picture prompt\'s words follow the choices that change a front\'s look', () => {
+  assert.equal(frontGeometry('grip')!.describe({ ...rail.numbers, kind: 'j-pull' }), 'a 30mm-high aluminium J-pull profile fitted along the top edge of every front');
+  assert.match(frontGeometry('slab')!.describe({ ...slab.numbers, edge: 'r2' }), /2mm rounded face edge/);
+  assert.match(frontGeometry('slab')!.describe({ ...slab.numbers, edge: 'chamfer' }), /chamfered face edge/);
+  assert.equal(frontGeometry('slab')!.describe(slab.numbers), 'flat, unframed door and drawer fronts');
+});
+
+test('front geometries · a five-piece Shaker shows its joints only at the frame\'s four inner corners, under a peaked top too', async () => {
+  const { styleLines } = await import('../../src/presentation/viewport/front-style-geometry');
+  const style = { key: 'five', name: 'Five', geometry: 'shaker', numbers: { ...shaker.numbers, build: 'five-piece' }, decors: [] };
+  const peaked = [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 80 }, { x: 30, y: 100 }, { x: 0, y: 80 }];
+  const runs = styleLines(peaked, style).runs;
+  assert.equal(runs.length, 4, 'four joints');
+  assert.ok(runs.every(([p]) => Math.abs(p!.x - 6.5) < 1e-6 || Math.abs(p!.x - 53.5) < 1e-6), 'on the stiles\' inner edges, not at the apex');
+});

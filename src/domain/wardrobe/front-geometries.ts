@@ -36,9 +36,11 @@ export const FRONT_GEOMETRIES = [
     grips: false,
     label: n => frontChoice(n, 'edge') === 'moulded' ? `${frontNumber(n, 'profileMm')}`
       : ({ r2: 'R2', chamfer: 'chamfered' } as Record<string, string>)[frontChoice(n, 'edge')] ?? '',
-    describe: n => frontChoice(n, 'edge') === 'moulded'
-      ? `a ${frontNumber(n, 'profileMm')}mm moulded profile run round the face of every door and drawer front`
-      : 'flat, unframed door and drawer fronts',
+    describe: n => ({
+      moulded: `a ${frontNumber(n, 'profileMm')}mm moulded profile run round the face of every door and drawer front`,
+      r2: 'flat, unframed door and drawer fronts with a 2mm rounded face edge',
+      chamfer: 'flat, unframed door and drawer fronts with a chamfered face edge',
+    } as Record<string, string>)[frontChoice(n, 'edge')] ?? 'flat, unframed door and drawer fronts',
     infill: false,
   },
   {
@@ -73,7 +75,9 @@ export const FRONT_GEOMETRIES = [
     overlays: (overlay: OverlayHang) => proud(overlay),
     grips: true,
     label: n => `${frontNumber(n, 'heightMm')}/${frontNumber(n, 'depthMm')}`,
-    describe: n => `a ${frontNumber(n, 'heightMm')}mm-high, ${frontNumber(n, 'depthMm')}mm-deep finger grip routed along the ${frontChoice(n, 'side')} edge of every front`,
+    describe: n => frontChoice(n, 'kind') === 'j-pull'
+      ? `a ${frontNumber(n, 'heightMm')}mm-high aluminium J-pull profile fitted along the ${frontChoice(n, 'side')} edge of every front`
+      : `a ${frontNumber(n, 'heightMm')}mm-high, ${frontNumber(n, 'depthMm')}mm-deep finger grip routed along the ${frontChoice(n, 'side')} edge of every front`,
     infill: false,
   },
   ...GROOVE_GEOMETRIES,
@@ -125,15 +129,17 @@ export interface RunDivision {
 
 /**
  * One rule for repeated things on a front (grooves, slats, louvres): as many elements of `widthMm` with `gapMm` between
- * as fit `lengthMm`, each as `[from, to]` whole millimetres from the run's start. The millimetres left over are shared
+ * as fit the run (`runMm`, and a row's `offsetMm`, rounded to whole millimetres first), each as `[from, to]` whole
+ * millimetres from the run's start. The millimetres left over are shared
  * in whole millimetres (`shareMillimetres`) where `remainder` says. With the row rhythm, elements sit on one grid from
  * the piece's left edge, so neighbouring leaves line up; only whole elements inside the leaf are kept.
  */
-export function divideRun(lengthMm: number, division: RunDivision): [number, number][] {
-  const { widthMm: w, gapMm: g } = division, pitch = w + g;
+export function divideRun(runMm: number, division: RunDivision): [number, number][] {
+  // A leaf is measured in centimetres: its run and where it starts are first taken to whole millimetres.
+  const { widthMm: w, gapMm: g } = division, pitch = w + g, lengthMm = Math.round(runMm);
   if (!(w > 0) || g < 0 || lengthMm < w) return [];
   if (division.rhythm === 'row') {
-    const offset = division.offsetMm ?? 0, first = Math.ceil(offset / pitch), out: [number, number][] = [];
+    const offset = Math.round(division.offsetMm ?? 0), first = Math.ceil(offset / pitch), out: [number, number][] = [];
     for (let k = first; k * pitch + w <= offset + lengthMm; k++) out.push([k * pitch - offset, k * pitch + w - offset]);
     return out;
   }

@@ -45,9 +45,15 @@ export const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
       const stile = frontNumber(n, 'stileMm') / 10, rail = frontNumber(n, 'railMm') / 10, inner = inset(outline, stile, rail);
       // A profiled inner edge reads as a second line just inside the frame; a five-piece frame shows where its rails meet its stiles.
       const profiled = frontChoice(n, 'innerProfile') === 'square' ? [] : [inset(outline, stile + .4, rail + .4)];
-      const cy = (Math.min(...inner.map(p => p.y)) + Math.max(...inner.map(p => p.y))) / 2;
+      // A five-piece frame's rails meet its stiles only at the frame's four inner corners: the two lowest inner points, and
+      // the top points on the stiles' inner edges (the leftmost and rightmost of the top), never at a sloped top's apex.
+      const xs = inner.map(p => p.x), left = Math.min(...xs), right = Math.max(...xs), low = Math.min(...inner.map(p => p.y));
+      const corners = [left, right].flatMap(x => {
+        const side = inner.filter(p => Math.abs(p.x - x) < 1e-6);
+        return [side.reduce((a, b) => a.y < b.y ? a : b), side.reduce((a, b) => a.y > b.y ? a : b)];
+      });
       const joints = frontChoice(n, 'build') === 'five-piece'
-        ? inner.map(p => [p, new THREE.Vector2(p.x, p.y < cy ? p.y - rail : p.y + rail)]) : [];
+        ? corners.map(p => [p, new THREE.Vector2(p.x, Math.abs(p.y - low) < 1e-6 ? p.y - rail : p.y + rail)]) : [];
       return { loops: [inner, ...profiled], runs: joints };
     },
   },
