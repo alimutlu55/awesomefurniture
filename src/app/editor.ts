@@ -1,8 +1,8 @@
-import { activeCatalog, installCatalog } from '../domain/catalog/active-catalog';
+import { activeCatalog } from '../domain/catalog/active-catalog';
 import { knownItems } from '../domain/catalog/known-items';
 import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
 import { useFirstVisitLengthUnit } from '../presentation/editor/length-unit-state';
-import { readBusinessCatalogSource } from './business-entry';
+import { installPage } from './page-install';
 import { bindLocalizedUi } from '../presentation/i18n/localized-ui';
 import { preloadOakTextures } from '../presentation/viewport/wood-textures';
 import type { mountEditor } from '../presentation/editor/mount-editor';
@@ -32,8 +32,6 @@ startup.replaceChildren(createLoadingPlaceholder(document, 'Opening your workspa
 const startupCopy = document.createElement('p'); startupCopy.textContent = 'Opening your workspace…'; startup.append(startupCopy);
 document.body.append(startup);
 const stopStartupTranslation = bindLocalizedUi(startup);
-// AI agents are welcome: a guide and functions on window.furnidraw (WebMCP tools where offered). They are
-// ready before the editor and stay when it cannot start (agents' browsers often have no WebGL).
 let editor:ReturnType<typeof mountEditor>|null=null;
 let platform:SessionPlatform|null=null;
 // First-party product analytics (docs/analytics.md): off in automated browsers and with Do Not Track, and sent only once
@@ -46,14 +44,13 @@ let summarized=0;
 const summarize=()=>{if(Date.now()-summarized<2000)return;summarized=Date.now();analytics.track('editor_session_summary',tally.summary(editor?.scene()??null,Date.now()));analytics.flush();visits.touch();};
 const onPageHidden=()=>{if(document.visibilityState==='hidden')summarize();};
 document.addEventListener('visibilitychange',onPageHidden);
-const agents=createAgentApi(()=>editor,location,analytics.track,()=>appFeatures(platform));
-Object.defineProperty(window,'furnidraw',{value:agents,configurable:true});
-// The app's earlier name, kept so agents and links written for it still work.
-Object.defineProperty(window,'wardrobeForge',{value:agents,configurable:true});
 async function main(): Promise<void> {
  // The page's entry is the only source (B86): furnidraw's on its own pages, a business's on its host. Without one this
  // throws "This page has no studio entry." and the start-up error page shows it.
- installCatalog(readBusinessCatalogSource(document));
+ // AI agents are welcome: a guide and functions on window.furnidraw (WebMCP tools where offered), only once the page's
+ // catalog is installed (B87). They are ready before the editor and stay when it cannot start (agents' browsers often
+ // have no WebGL).
+ const agents=installPage(document,window,()=>createAgentApi(()=>editor,location,analytics.track,()=>appFeatures(platform)));
  const studio = appStudio();
  setDocumentTitle(studio.title ?? studio.name);
  if (studio.lengthUnit) useFirstVisitLengthUnit(studio.lengthUnit);
