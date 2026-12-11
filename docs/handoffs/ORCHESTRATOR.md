@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85, B32, B66, B88 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -592,10 +592,11 @@ the owner in one line.
   fails closed, `PLATFORM_STUDIO`, `StudioIdentity`, `isPlatform` and `studioOf` gone (guarded), no FurniDraw default for
   the support menu or the PDF producer, refusals prefixed only when the catalog has a studio. B86 is hosts and serving
   from the directory, and B38 depends on it. B87 is no catalog fallback.
-- **B88 split from B86 and its handoff written** (2026-12-11): B86 would put `#fd-business` on furnidraw's page, which
-  the page signals read, so they go first. B88: `platformOnly` becomes `operatorGrant` (refused by the pilot directory),
-  `marketing-site` and `analytics` features, `appAgrees(key)` behind analytics, cloud saving and the `/llms.txt` lines.
-  B86 follows it. B87 moved after B38 (the Worker reaches the fallback until B38 threads the request's lookup).
+- **B88 merged** (2026-12-11, `f5e15b2de535c886f1a29db842230919d1c52feb`, PR #104): what tells furnidraw from a
+  business is its features. `operatorGrant` (`price-estimates`, `marketing-site`) is agreed only when listed and refused
+  by the pilot directory; `analytics` needs a business id; `appAgrees(key)` (false with nothing installed) behind
+  analytics, cloud saving and the `/llms.txt` lines; the guard refuses `platformOnly` and `hasBusinessScript`. The
+  marketing page's analytics passes `() => true` until B86 installs its entry. B87 runs after B38.
 - **B86 split** (2026-12-11): B86 is furnidraw's directory entry (its profile, agreement and `pilot: false`, its
   `#fd-business` stamped into the pages the build makes, the editor and marketing client installing from the page only);
   B89 is hosts and one serving path from the entry's agreement. B38 depends on B89.
@@ -604,5 +605,5 @@ the owner in one line.
   `transformIndexHtml` hook stamps that entry into every built and dev page, a business's rewrite replaces it;
   `editor.ts` and `main.ts` install from the page only; scripts and tests read the entry through `siteEntry()`. Start it
   when B88 is merged.
-- **Next, in the Order of work:** B88 (in progress), then B86, B89, B38, B87.
+- **Next, in the Order of work:** B86 (in progress), then B89, B38, B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

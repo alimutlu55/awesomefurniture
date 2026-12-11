@@ -346,7 +346,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
 | B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Done (in `feature/business-studios`, 2026-12-11) |
-| B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | In progress (worker `session_01AfDXViSrqnSeCuASNyqusZ`) |
+| B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | — |
 | B89 | Every host is served from its entry | 6 | B86 | L | — |
 | B87 | No catalog fallback | 6 | B66, B38 | L | — |
@@ -4186,7 +4186,7 @@ refuses `price-estimates`, `marketing-site` and `analytics`; with nothing instal
 **Verify.** `features.test.ts`, `configurability.test.ts`, `business-directory-build.test.ts`, the analytics tests,
 `check-businesses.cjs`, `check-business-build.mjs`, the whole `npm test` once.
 
-**As built** (2026-12-11, this branch `claude/biz-B88-what-differs-is-features`): `Feature.operatorGrant` replaces
+**As built** (2026-12-11, PR #104, `f5e15b2de535c886f1a29db842230919d1c52feb`, 2 review rounds): `Feature.operatorGrant` replaces
 `platformOnly` (`price-estimates`, `marketing-site`); `resolveFeatures` agrees it only when the agreement lists it and no
 longer refuses it; `checkPilotAgreement` refuses it ("<label> is granted by the operator only and cannot be agreed in the
 pilot directory (B38)"). `marketing-site` (no surfaces) sits after `price-estimates`, `analytics` (`requiresBusinessId`,

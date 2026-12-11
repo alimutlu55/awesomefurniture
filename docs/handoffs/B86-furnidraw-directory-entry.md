@@ -130,7 +130,8 @@ Check each line against the base after B88 merges. B88 changes `features-section
 7. **The page is the only source in the browser.**
    - `editor.ts` installs `readBusinessCatalogSource(document)`. Without an entry it throws "This page has no studio
      entry.", which shows the start-up error page. B88's `appAgrees` then reads furnidraw's agreement.
-   - `main.ts` installs the page's entry too, and passes `appCatalog()` to `startMarketing`. Without an entry the Sketch
+   - `main.ts` installs the page's entry too, passes `appCatalog()` to `startMarketing`, and its analytics reads
+     `() => appAgrees('analytics')` instead of B88's `() => true`. Without an entry the Sketch
      does not start, and it logs the same error. `__furniShareLink` then reads the installed catalog.
    - `platform-mount.mjs` and the two examples take the studio from the page's entry.
    - `src/app/furnidraw.ts` goes.
