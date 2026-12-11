@@ -10,7 +10,7 @@ import { renderPieceMethods } from './method-models';
 import { resolveShape, isRegularShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import { renderCabinetDoors } from './door-renderer';
 import { createFittingRenderer } from './fitting-renderer.js';
-import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, plinthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
+import { backFaceOf, besideInnerFrontDepth, fittingDepth, fittingSetbackOf, interiorFloorOf, partitionDepthOf, wardrobePanelThickness, wardrobeShelfThickness } from '../../domain/wardrobe/carcass';
 import { innerFrontFit, innerFrontThickness } from '../../domain/wardrobe/front-values';
 import { fittingDepthOf, frontInside, partitionInside } from '../../domain/wardrobe/door-layout';
 import { measureNumber, unitSuffix } from '../editor/editor-format.js';
@@ -132,11 +132,9 @@ export function createCabinetLayoutRenderer({ maxReach = () => undefined, getWid
         const mf = materials.front, ma = materials.accessory;
         addCabinetLighting(getRenderDesign(), renderState.Gr);
         renderState.Gr.userData.ownedMaterials = materials.owned;
-        // A kitchen unit stands on its run's plinth (wall units hang with a light rail under them).
-        const kitchenUnit = isKitchen(getRenderDesign()) ? kitchenUnitDef(getRenderDesign().unit) : null;
-        // A wall unit has a solid bottom down to its lower edge.
-        renderCabinetFrame(getRenderDesign(), box, prism, materials, kitchenUnit ? { sidesFrom: kitchenUnit.plinth ? plinthOf(getRenderDesign()) : 0, plinth: false, base: plinthOf(getRenderDesign()) } : {});
-        renderPieceMethods(getRenderDesign(), renderState.Gr);
+        // The carcass, then the base its methods build (a plinth frame; legs and their board, a kitchen unit's board the run's).
+        renderCabinetFrame(getRenderDesign(), box, prism, materials);
+        renderPieceMethods(getRenderDesign(), renderState.Gr, { box, prism, materials });
         addCabinetVentilation(getRenderDesign(), box, mh);
         /** Section-local outline of a span under the top, in cabinet-centred coordinates. */
         const sectionOutline = (i, sx, x0, x1, y0 = 0) => [{ x: sx + x0, y: iy + y0 }, { x: sx + x1, y: iy + y0 }, ...geometry.ceilingOutline(i, x0, x1).reverse().map(p => ({ x: sx + p.x, y: iy + p.y }))];

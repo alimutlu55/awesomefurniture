@@ -1,12 +1,32 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import type { Method, MethodRegistry } from '../../domain/construction/method-registry';
 import { METHODS } from '../../domain/construction/methods';
-import { builtMethods, type MethodDesign } from '../../domain/construction/piece-methods';
+import { builtMethods } from '../../domain/construction/piece-methods';
+import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
+import { pieceMethodFittings } from '../../domain/make/method-parts';
+import { plinthOf, wardrobePanelThickness } from '../../domain/wardrobe/carcass';
+import { resolveShape } from '../../domain/wardrobe/shape/wardrobe-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import type { BoxBuilder, PrismBuilder } from './frame-geometry';
+import { panelBuilder } from './frame-geometry';
+import { cabinetLegMesh } from './hardware-models';
 
-/** What a method's model is built from: the piece and the method being drawn. */
-export interface MethodModelContext {
-  readonly design: MethodDesign;
+/** The materials a method's model is drawn in: the plinth's boards and the hardware's metal. */
+export interface MethodMaterials {
+  readonly plinth: THREE.Material;
+  readonly hardware: THREE.Material;
+}
+
+/** The builders a method's model is drawn with: the same as the cabinet frame's (`renderCabinetFrame`). */
+export interface MethodBuilders {
+  readonly box: BoxBuilder;
+  readonly prism: PrismBuilder;
+  readonly materials: MethodMaterials;
+}
+
+/** What a method's model is built from: the piece, the method being drawn and the frame's builders and materials. */
+export interface MethodModelContext extends MethodBuilders {
+  readonly design: EditorDesign;
   readonly method: Method;
 }
 
@@ -14,22 +34,55 @@ export interface MethodModelContext {
  * thing), or nothing. */
 export type MethodModel = (context: MethodModelContext) => THREE.Object3D | null;
 
+const LEG_ROD = new THREE.CylinderGeometry(1, 1, 1, 14);
+
+/** The piece's plinth-stock boards as `cabinetBoards` sets them out (a frame's rails and bearers, legs' own plinth
+ * board), drawn as the frame draws its boards: cabinet-centred, in the plinth material. */
+function plinthBoards({ design, box, prism, materials }: MethodModelContext, group: THREE.Group) {
+  const { w, d } = design, panel = panelBuilder(box, prism);
+  for (const b of cabinetBoards(design).filter(board => board.stock === 'plinth')) {
+    if (b.outline) panel(b.outline.map(p => ({ x: p.x - w / 2, y: p.y })), b.z1 - b.z0, (b.z0 + b.z1 - d) / 2, materials.plinth, group);
+    else box(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, (b.x0 + b.x1 - w) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1 - d) / 2, materials.plinth, group);
+  }
+}
+
 /**
  * The 3D model key map (B26): a method's `model3d` key to the builder that draws it. One entry per key, so a new method
- * is drawn by adding an entry, never by a branch on a method. Empty until the first family (B28). See
- * docs/adding-a-construction-method.md.
+ * is drawn by adding an entry, never by a branch on a method. See docs/adding-a-construction-method.md.
  */
-export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freeze({});
+export const METHOD_MODELS: Readonly<Record<string, MethodModel>> = Object.freeze({
+  /** A plinth frame: its rails and bearers, or under a piece with a shaped back one block (its boards follow no slope). */
+  'plinth-frame': context => {
+    const group = new THREE.Group(), { design, box, materials } = context;
+    if (!resolveShape(design).back) plinthBoards(context, group);
+    else {
+      const lift = plinthOf(design), stock = wardrobePanelThickness(design);
+      box(design.w - 2 * stock, lift, design.d - 6, 0, lift / 2, -1, materials.plinth, group);
+    }
+    return group;
+  },
+  /** Adjustable legs where Make sets them out, and the piece's own plinth board when it has one (a kitchen unit's is
+   * its run's, drawn by the run). */
+  legs: context => {
+    const group = new THREE.Group(), { design, materials } = context;
+    plinthBoards(context, group);
+    for (const leg of pieceMethodFittings({ design, boards: cabinetBoards(design) }).filter(f => f.kind === 'leg')) {
+      const at = new THREE.Vector3(leg.at[0] - design.w / 2, leg.at[1], leg.at[2] - design.d / 2);
+      group.add(cabinetLegMesh(at, plinthOf(design), LEG_ROD, materials.hardware));
+    }
+    return group;
+  },
+});
 
 /** Draws each of the piece's methods through its model key into `group`, leaving out a family whose part the piece does
  * not build (`MethodFamily.builds`). Nothing when the piece has no method; a key with no builder draws nothing (the method
  * walk refuses one). */
 export function renderPieceMethods(
-  design: EditorDesign, group: Pick<THREE.Group, 'add'>,
+  design: EditorDesign, group: Pick<THREE.Group, 'add'>, builders: MethodBuilders,
   models: Readonly<Record<string, MethodModel>> = METHOD_MODELS, registry: MethodRegistry = METHODS,
 ) {
   for (const method of builtMethods(design, registry)) {
-    const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ design, method }) : null;
+    const model = Object.hasOwn(models, method.model3d) ? models[method.model3d]!({ design, method, ...builders }) : null;
     if (model) group.add(model);
   }
 }

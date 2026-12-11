@@ -41,6 +41,7 @@ import { joinDoors } from '../../src/domain/wardrobe/door-shaping';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { createFittingRenderer } from '../../src/presentation/viewport/fitting-renderer';
 import { renderCabinetFrame, renderUpright } from '../../src/presentation/viewport/frame-geometry';
+import { renderPieceMethods } from '../../src/presentation/viewport/method-models';
 import { spanSlab } from '../../src/presentation/viewport/furniture-parts';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -228,7 +229,8 @@ test('19 mm 3D viewport boards and drawer boxes match pieceBoards and Make withi
   };
   const mats = createCabinetMaterials({ M }, state);
   const prism = () => new THREE.Mesh();
-  renderCabinetFrame(state, box, prism, { panel: mats.panel, back: mats.back, plinth: mats.plinth });
+  renderCabinetFrame(state, box, prism, { panel: mats.panel, back: mats.back });
+  renderPieceMethods(state, group, { box, prism, materials: { plinth: mats.plinth, hardware: mats.hardware } });
   const ws = geometry.widths(), stock = wardrobePanelThickness(state), floor = interiorFloorOf(state);
   // Render partitions (as cabinet-layout-renderer does)
   const pDepth = partitionDepthOf(state);

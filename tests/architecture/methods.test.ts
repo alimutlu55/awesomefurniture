@@ -30,6 +30,10 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily, type WalkProfile } from './method-walk';
 
+/** The frame's builders, as the renderer passes them; the test models draw nothing with them. */
+const builders = { box: () => new THREE.Object3D(), prism: () => new THREE.Object3D(),
+  materials: { plinth: new THREE.MeshBasicMaterial(), hardware: new THREE.MeshBasicMaterial() } };
+
 /** A test-only family: declared here and nowhere else, it reaches every consumer through the kit alone (B26). */
 type Raised = EditorDesign & { raiseHeightMm?: number };
 const raiseHeight = defineParameter({
@@ -104,8 +108,8 @@ test('a test-only family · offered by a profile, stamped with its parameter, sa
 
   drawn.length = 0;
   const group = new THREE.Group();
-  renderPieceMethods(design, group, models, methods);
-  renderPieceMethods(createInitialDesign(), group, models, methods);
+  renderPieceMethods(design, group, builders, models, methods);
+  renderPieceMethods(createInitialDesign(), group, builders, models, methods);
   assert.deepEqual(drawn, ['raised', 'flat'], 'each through its own model key');
   assert.equal(group.children.length, 1);
   assert.equal(group.children[0]!.children.length, 2, 'two legs from cabinetLegMesh');
@@ -201,8 +205,8 @@ test('a test-only family · a part the piece does not build lists no hardware an
     'test-frame': ({ method }) => { drawnStands.push(method.key); return null; },
     'test-feet': ({ method }) => { drawnStands.push(method.key); return null; },
   };
-  renderPieceMethods(narrow, group, standModels, stands);
-  renderPieceMethods(wide, group, standModels, stands);
+  renderPieceMethods(narrow, group, builders, standModels, stands);
+  renderPieceMethods(wide, group, builders, standModels, stands);
   assert.deepEqual(drawnStands, ['feet']);
   assert.equal(stands.method('test-stand', 'frame').parts, 'test-frame');
 });

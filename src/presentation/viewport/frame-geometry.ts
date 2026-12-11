@@ -1,4 +1,5 @@
 import { cabinetBoards } from '../../domain/drawings/cabinet-boards';
+import { pieceSidesFrom } from '../../domain/make/method-parts';
 import { rearShape } from '../../domain/wardrobe/shape/depth-shape';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { Box3, Matrix4, type Material, type Mesh, type Object3D } from 'three';
@@ -37,18 +38,18 @@ export function boardUnderTop(design: Pick<EditorDesign, 'w' | 'h' | 'n' | 'wt' 
     return [{ x: x0, y: y0 }, { x: x1, y: y0 }, ...top.reverse()].map(p => ({ x: p.x - design.w / 2, y: p.y }));
 }
 
-/** `sidesFrom`: where the sides start (a kitchen unit's sides stand on the run's plinth); `plinth`: whether the
- * cabinet draws its own plinth (a kitchen run draws one along all its units). Wardrobes use the defaults. */
+/** The carcass: its top, sides, base and back. The sides start where the piece's base methods put them
+ * (`pieceSidesFrom`: the floor beside a frame, the plinth over legs); the base itself (a plinth frame, legs and their
+ * board) is drawn by the methods' models (`renderPieceMethods`, method-models.ts). */
 export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism: PrismBuilder, materials: {
     panel: Material;
     back: Material;
-    plinth: Material;
-}, { sidesFrom = 0, plinth = true, base: lift = plinthOf(design) }: { sidesFrom?: number; plinth?: boolean; base?: number } = {}): void {
-    const { w, d } = design, panel = panelBuilder(box, prism), shape = resolveShape(design);
+}): void {
+    const { w, d } = design, panel = panelBuilder(box, prism), shape = resolveShape(design), sidesFrom = pieceSidesFrom(design), lift = plinthOf(design);
     if (!shape.back) {
-        const frame = cabinetBoards(design).filter(b => ['Top','Top riser','Side','Base','Back'].includes(b.name) || plinth && b.stock === 'plinth');
+        const frame = cabinetBoards(design).filter(b => ['Top','Top riser','Side','Base','Back'].includes(b.name));
         for (const b of frame) {
-            const material = b.stock === 'back' ? materials.back : b.stock === 'plinth' ? materials.plinth : materials.panel;
+            const material = b.stock === 'back' ? materials.back : materials.panel;
             if (b.outline) panel(b.outline.map(p=>({x:p.x-w/2,y:p.y})), b.z1-b.z0, (b.z0+b.z1-d)/2, material);
             else box(b.x1-b.x0,b.y1-b.y0,b.z1-b.z0,(b.x0+b.x1-w)/2,(b.y0+b.y1)/2,(b.z0+b.z1-d)/2,material);
         }
@@ -68,7 +69,6 @@ export function renderCabinetFrame(design: EditorDesign, box: BoxBuilder, prism:
     const base = baseDepthOf(design), lip = isGroovedBack(design) ? backLipOf(design) : 0;
     box(w - 2 * stock, stock, base.depth, 0, lift + stock / 2, base.centre, materials.panel);
     panel(boardUnderTop({ ...design, shape: back }, stock, w - stock, lift), backStock, -d / 2 + lip + backStock / 2, materials.back);
-    if (plinth) box(w - 2 * stock, lift, d - 6, 0, lift / 2, -1, materials.plinth);
 }
 
 /** Side panels and partitions join the independently edited front and rear. */

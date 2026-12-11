@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { METHODS } from '../../src/domain/construction/methods';
 import { PLINTH_FRAME_MIN_CM } from '../../src/domain/construction/base-methods';
@@ -22,6 +23,8 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes } from './rule-fixtures';
+import { walkMethodFamily } from './method-walk';
+import { METHOD_MODELS } from '../../src/presentation/viewport/method-models';
 
 const limits = catalogPort(platformCatalog()).limits;
 const plinth = (design: EditorDesign, cm: number) => parameter('plinthHeight').assign!(design, cm)!;
@@ -96,4 +99,25 @@ test('base · a kitchen run on 120 mm legs: four legs a unit, one plinth along t
 test('base · certified on the buildability designs (the frame not tried on kitchen units)', () => {
   const designs = [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
   assert.deepEqual(certifyFamily(METHODS, 'base', designs), { plinth: [], legs: [] });
+});
+
+test('base · walked through every consumer for both methods', () => {
+  const designs = [...constructionCases.map(([, design]) => design), ...goldenWardrobes().map(([, design]) => design)];
+  walkMethodFamily(METHODS, 'base', METHOD_MODELS, { designs });
+});
+
+test('base · no branch on the kind or the method decides the base', () => {
+  const files = ['src/domain/drawings/cabinet-boards.ts', 'src/domain/make/make-hardware.ts', 'src/domain/hardware/piece-hardware.ts',
+    'src/presentation/viewport/frame-geometry.ts', 'src/presentation/viewport/cabinet-layout-renderer.js'];
+  for (const file of files) {
+    readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+      const at = `${file}:${i + 1}: ${line.trim()}`;
+      assert.doesNotMatch(line, /\.plinth\b(?!\s*:)/, `${at}: a unit's plinth flag decides no base`);
+      if (/plinth|\blegs?\b|sidesFrom/i.test(line)) assert.doesNotMatch(line, /isKitchen|kitchenUnit\(/, `${at}: the kind decides no base`);
+    });
+  }
+  for (const file of [...files, 'src/domain/wardrobe/plinth-values.ts', 'src/domain/wardrobe/plinth-setback.ts', 'src/presentation/viewport/method-models.ts']) {
+    // A board's stock may be 'plinth'; a base method is never named.
+    assert.doesNotMatch(readFileSync(file, 'utf8'), /(base|method)\w*(\])?\s*[=!]==?\s*'(plinth|legs)'|'legs'/, `${file} compares with a base method`);
+  }
 });

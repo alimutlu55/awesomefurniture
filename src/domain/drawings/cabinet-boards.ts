@@ -133,7 +133,9 @@ export function legacyPartStock(carcassDecorId: string, thicknessMm: number): st
 export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWidth[] = []): MountedBoard[] {
   const slab = installationSlab(design);
   if (slab) return [slab];
-  const { w, d } = design, kitchen = isKitchen(design), lift = plinthOf(design), out: MountedBoard[] = [];
+  // A kitchen unit's shelves and fronts are its own (below); its base is its methods', as every piece's.
+  const kitchen = isKitchen(design);
+  const { w, d } = design, lift = plinthOf(design), out: MountedBoard[] = [];
   const shelfThickness = wardrobeShelfThickness(design);
   const stock = wardrobePanelThickness(design), back = wardrobeBackThickness(design);
   const sidesFrom = pieceSidesFrom(design), part = baseDepthOf(design), inside = frontInside(design), fit = fittingDepthOf(design);

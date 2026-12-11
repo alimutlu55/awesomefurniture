@@ -100,7 +100,7 @@ test('front and rear geometry are rendered separately, and fittings use the lowe
   assert.ok(ceilingMin(pieces, 2, 158) < 100, 'fittings cannot occupy the raised front space through the low rear');
   const geometries: ReturnType<typeof loftGeometry>[] = [];
   const prism: PrismBuilder = (points, depth, z, _m, _g, rear) => { geometries.push(loftGeometry(points, depth, z, rear)); return {} as never; };
-  renderCabinetFrame(f.state(), () => ({} as never), prism, { panel: {} as never, back: {} as never, plinth: {} as never });
+  renderCabinetFrame(f.state(), () => ({} as never), prism, { panel: {} as never, back: {} as never });
   const top = geometries[0]!, positions = top.attributes.position!;
   let rearHeight = 0, frontHeight = 0;
   for (let i = 0; i < positions.count; i++) {

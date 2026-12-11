@@ -26,6 +26,7 @@ import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { constructionDetails } from '../../src/domain/drawings/construction-details';
 import { unitDetailViews } from '../../src/domain/drawings/unit-detail';
 import { renderCabinetFrame } from '../../src/presentation/viewport/frame-geometry';
+import { renderPieceMethods } from '../../src/presentation/viewport/method-models';
 import { serializeProject, deserializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { sceneToProject, projectToScene } from '../../src/application/projects/editor-mapper';
 import { createProject } from '../../src/domain/project/project';
@@ -112,8 +113,10 @@ test('plinth · the 3D frame of a shaped wardrobe stands on its own plinth', () 
   assert.deepEqual(shapeProblems(design.shape!, design.w, stock, plinthOf(design)), []);
   const boxes: { h: number; y: number }[] = [];
   const material = {} as never;
-  renderCabinetFrame(design, (_w, h, _d, _x, y) => { boxes.push({ h, y }); return {} as never; }, () => ({}) as never,
-    { panel: material, back: material, plinth: material });
+  const box = (_w: number, h: number, _d: number, _x: number, y: number) => { boxes.push({ h, y }); return {} as never; };
+  renderCabinetFrame(design, box, () => ({}) as never, { panel: material, back: material });
+  // B28: the plinth frame is the base method's model, drawn after the frame.
+  renderPieceMethods(design, { add: () => undefined } as never, { box, prism: () => ({}) as never, materials: { plinth: material, hardware: material } });
   assert.ok(boxes.some(b => Math.abs(b.y - (15 + stock / 2)) < 1e-6), 'base board on the 150 mm plinth');
   assert.ok(boxes.some(b => Math.abs(b.h - 15) < 1e-6 && Math.abs(b.y - 7.5) < 1e-6), 'plinth box 150 mm tall');
 });
