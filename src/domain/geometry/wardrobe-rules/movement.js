@@ -2,6 +2,7 @@ import { WardrobePlanner } from '../../planner/wardrobe-planner.js';
 import { MODS } from '../../wardrobe/catalog.js';
 import { interiorFloorOf } from '../../wardrobe/carcass';
 import { fittingDepthNeed } from '../../wardrobe/interior-values';
+import { resolveVerticalEdge } from './edge-resize';
 /** @typedef {ReturnType<typeof import('./sizes.js').createSizesRules>} SizesRules */
 /** @typedef {ReturnType<typeof import('./layout.js').createLayoutRules>} LayoutRules */
 /** @typedef {ReturnType<typeof import('./fit.js').createFitRules>} FitRules */
@@ -15,7 +16,7 @@ export function createMovementRules(ctx, deps) {
     const { getDesign } = ctx;
     /** The plinth under this design's carcass (none under a wall unit). */
     const floor = () => interiorFloorOf(getDesign());
-    const { computeLayout, dividerOverlaps, dividerRect, effectiveMin, fitsCeiling, free, ih, itemFreeAbove, itemMinW, sectionDividers, widths } = deps;
+    const { computeLayout, dividerOverlaps, dividerRect, effectiveMax, effectiveMin, fitsCeiling, free, ih, itemFreeAbove, itemMinW, sectionDividers, widths } = deps;
 
     function planItemMove(from, to, slot, swap = false, align) {
         const ws = widths(), it = getDesign().secs[from.i]?.[from.j], target = getDesign().secs[to]?.[slot];
@@ -262,33 +263,27 @@ export function createMovementRules(ctx, deps) {
         }
         return { x, y: Math.round(y * 100) / 100 };
     }
-    /** @returns {Array<{x0:number;x1:number;y0:number;y1:number;relY0?:number}>} */
+    /** What an edge of a fitting in bay `i` meets: the bay's fittings in order, each with the least and most height it
+     * takes (it gives way to an edge that moves into it, edge-resize.ts), then its boards, which never move.
+     * @returns {Array<{x0:number;x1:number;y0:number;y1:number;relY0?:number;minH?:number;maxH?:number}>} */
     function resizeObstacles(i) {
-        return [...computeLayout(i), ...sectionDividers(i).map(d => {
+        const sec = getDesign().secs[i] || [];
+        return [...computeLayout(i).map((q, j) => ({ ...q, minH: effectiveMin(sec[j].k), maxH: effectiveMax(sec[j].k) })), ...sectionDividers(i).map(d => {
                 const r = dividerRect(d);
                 return { ...r, y0: floor() + r.y0, y1: floor() + r.y1 };
             })];
     }
-    /** Resolve a moving edge against its fixed opposite edge. `maxH` is the catalogue limit, never the
-     * clearance above: only the top consumes `freeTop`; the bottom consumes the gap to overlapping supports.
+    /** Resolve a moving edge against its fixed opposite edge. The top and bottom edges follow edge-resize.ts: the edge
+     * between two fittings moves both, a board and the piece's top and base stop it, and `stop` says what did. `minH`
+     * and `maxH` are the fitting's own least and most height. A side edge stops at what stands beside it.
      * Pointer, keyboard, numeric edits and snap candidates all use this solver. Existing fitted sizes remain
-     * reachable even if outside the current catalogue interval, so merely taking a handle cannot change size. */
+     * reachable even if outside the current catalogue interval, so merely taking a handle cannot change size.
+     * @returns {{h:number;y?:number;others?:import('./edge-resize').EdgeMove[];stop?:import('./edge-resize').EdgeStop;w?:undefined;x?:undefined}
+     *   | {w:number;x:number;h?:undefined;y?:undefined;others?:undefined;stop?:undefined}} */
     function itemEdgeSize(g, edge, delta, neighbors, index, minW, minH, maxH) {
         const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), round = v => Math.round(v * 10) / 10;
-        const smallestH = Math.min(minH, g.h);
-        if (edge === 'top') {
-            const cap = Math.max(g.h, Math.min(maxH, g.h + (g.freeTop ?? Infinity)));
-            return { h: clamp(round(g.h + delta), smallestH, cap) };
-        }
-        if (edge === 'bottom') {
-            // The bottom edge moves and the top stays: down to what is under it (a fitting, a board or the base board),
-            // up until the height is its smallest. `y` is where the bottom stands above the base board.
-            let base = floor();
-            neighbors.forEach((q, j) => {
-                if (j !== index && q.y1 <= g.y0 + .01 && q.x0 < g.x1 - g.bayL - .01 && g.x0 - g.bayL < q.x1 - .01) base = Math.max(base, q.y1);
-            });
-            const bottom = clamp(round(g.y0 + delta), Math.max(base, g.y1 - Math.max(g.h, maxH)), g.y1 - smallestH);
-            return { h: g.y1 - bottom, y: bottom - floor() };
+        if (edge === 'top' || edge === 'bottom') {
+            return resolveVerticalEdge(g, edge, delta, neighbors, index, minH, maxH, floor());
         }
         const left = g.x0 - g.bayL, right = g.x1 - g.bayL;
         let low = 0, high = g.bw;

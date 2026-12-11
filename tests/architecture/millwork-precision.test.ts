@@ -141,16 +141,17 @@ test('kitchen elevations reconcile: plinth, base carcass, worktop, splashback ga
   assert.equal(tall.h - (upper.elevation + upper.h), 3);
 });
 
-test('a fitting resizes from its bottom edge: the top stays, the bottom stops at what is under it', async () => {
+test('a fitting resizes from its bottom edge: the top stays, what is under it gives way to its least height', async () => {
   const { createWardrobeGeometry } = await import('../../src/domain/geometry/wardrobe-geometry.js');
   const { sectionAfterEdgeResize } = await import('../../src/application/commands/item-edge-resize');
   const S: any = { w: 200, h: 230, d: 60, n: 3, wt: [100, 100, 100], dividers: [], profile: { longDrop: 160 },
     secs: [[{ k: 'drawer', h: 22 }, { k: 'shelf', h: 30, y: 40 }], [], []] };
   const g = createWardrobeGeometry(() => S), geom = g.itemGeom(0, 1)!, layout = g.resizeObstacles(0);
   assert.equal(geom.y0, 9.8 + 40); assert.equal(geom.y1, 9.8 + 70);
-  // Down: the bottom stops on the drawer below (22 cm), the top stays at 70.
+  // Down: through the gap, then the drawer below gives way to its least 15 cm; the top stays at 70.
   const down = g.itemEdgeSize(geom, 'bottom', -100, layout, 1, 25, 15, 65);
-  assert.equal(down.y, 22); assert.equal(down.h, 48);
+  assert.equal(down.y, 15); assert.equal(down.h, 55);
+  assert.deepEqual(down.others, [{ index: 0, h: 15 }]); assert.deepEqual(down.stop, { why: 'neighbour', index: 0, limit: 15 });
   assert.ok(Math.abs(down.y + down.h - 70) < 1e-9, 'the top edge did not move');
   // Up: the smallest height (15) keeps the top where it is.
   const up = g.itemEdgeSize(geom, 'bottom', 100, layout, 1, 25, 15, 65);

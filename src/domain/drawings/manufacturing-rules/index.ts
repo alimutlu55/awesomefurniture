@@ -11,6 +11,7 @@ import { swing } from './swing';
 import { hingeDrawer } from './hinge-drawer';
 import { sliding } from './sliding';
 import { fittingSeat } from './fitting-seat';
+import { boardSlot } from './board-slot';
 
 /**
  * Engineering rules: what a piece must meet to be built, beyond the model being sound. Each rule reads the placed
@@ -32,4 +33,5 @@ export const RULES: readonly Rule[] = [
   hingeDrawer,
   sliding,
   fittingSeat,
+  boardSlot,
 ];

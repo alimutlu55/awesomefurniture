@@ -1,8 +1,18 @@
 import * as THREE from "three";
 import { wardrobePanelThickness } from '../../domain/wardrobe/carcass';
 import { INTERIOR_SNAP_CM, resolveAlignment, snapArmed, snapToleranceCm } from '../../domain/geometry/alignment';
-/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
-export function createItemResize({ dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, callbacks }) {
+import { edgeStopMessage } from '../../application/commands/item-edge-resize';
+/** @param {Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'dom' | 'geometry' | 'model' | 'picking' | 'camera' | 'cameraState' | 'interactionState' | 'commands' | 'history' | 'shellState' | 'inspector' | 'renderState'> & Partial<Pick<import('./editor-gestures.ports').CreateEditorGesturesPorts, 'shell'>> & { callbacks: Pick<ReturnType<typeof import('./editor-gestures.js').createEditorGestures>, 'cancelMovement'> }} ports */
+export function createItemResize({ dom, geometry, model, picking, camera, cameraState, interactionState, commands, history, shellState, inspector, renderState, shell, callbacks }) {
+    /** Say why an edge went no further. A drag keeps the reason and says it on release (feedback is hidden while a handle
+     * is held), and only for a limit that cannot be seen (a fitting's own least or most height, or the fitting beside it
+     * at its least) once the pointer is a centimetre past it; a typed size or a key (`always`) says any stop at once. */
+    function sayStop(a, target, asked, always = false) {
+        const stop = target.stop, vertical = a.edge === 'top' || a.edge === 'bottom';
+        const said = stop && (always || (vertical && !['top', 'base', 'board'].includes(stop.why) && Math.abs(asked - target.h) > 1));
+        a.stopped = said ? edgeStopMessage(stop, a.original, a.index) : '';
+        if (always && a.stopped) shell?.toast(a.stopped);
+    }
     function beginItemEdgeResize(e, edge, handle) {
         if (e.button !== 0) {
             return;
@@ -52,6 +62,7 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         a.lastX = e.clientX;
         a.lastY = e.clientY;
         let target = geometry.itemEdgeSize(a.g, a.edge, a.delta, a.layout, a.index, a.minW, a.minH, a.maxH);
+        sayStop(a, target, a.g.h + (a.edge === 'top' ? a.delta : -a.delta));
         if (snapArmed(a, a.delta, a.tolerance ?? 0)) {
             const sn = snapItemEdge(a);
             if (sn) {
@@ -90,6 +101,7 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         }
         camera.moveViewOff();
         inspector.update(true);
+        if (!cancel && a.stopped) shell?.toast(a.stopped);
     }
     function buildSnapContext(a) {
         const state = model.activeCabinet().state, stock = wardrobePanelThickness(state), ws = geometry.widths(), others = [];
@@ -185,8 +197,9 @@ export function createItemResize({ dom, geometry, model, picking, camera, camera
         const before = model.snapshot(), section = model.activeCabinet().state.sel, index = model.activeCabinet().state.item;
         const a = { edge, g, section, index, delta, layout: geometry.resizeObstacles(section), original: model.activeCabinet().state.secs[section],
             minW: geometry.itemMinW(it), minH: geometry.effectiveMin(it.k), maxH: geometry.effectiveMax(it.k) };
-        const target = snapItemEdge({ ...a, snap: buildSnapContext(a), lock: null })?.target
-            ?? geometry.itemEdgeSize(g, edge, delta, a.layout, index, a.minW, a.minH, a.maxH);
+        const free = geometry.itemEdgeSize(g, edge, delta, a.layout, index, a.minW, a.minH, a.maxH);
+        const target = snapItemEdge({ ...a, snap: buildSnapContext(a), lock: null })?.target ?? free;
+        sayStop(a, free, value, true);
         if (vertical ? Math.abs(target.h - g.h) < .001 : Math.abs(target.w - g.w) < .001) {
             inspector.itemUI();
             return;
