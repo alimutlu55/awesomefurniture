@@ -132,13 +132,16 @@ function partsOf(definition: OwnItemDefinition<unknown>, record: Readonly<Record
   }
 }
 
-/** The ids an own entry asks for, before the business prefix, even when it fails its checks: its parts' where they can be read. */
-export function requestedOwnIds(collection: Collection<unknown>, values: unknown): readonly string[] {
+/** An id an own entry asks for, before the business prefix, and the path of the part that asks for it (empty for the entry). */
+export interface RequestedOwnId { readonly id: string; readonly path: string }
+
+/** The ids an own entry asks for, even when it fails its checks: its parts' where they can be read, each with its path. */
+export function requestedOwnIds(collection: Collection<unknown>, values: unknown): readonly RequestedOwnId[] {
   if (values === null || typeof values !== 'object' || Array.isArray(values)) return [];
   const record = values as Readonly<Record<string, unknown>>;
   const expanded = collection.ownItem ? partsOf(collection.ownItem, record) : { ok: false as const, problems: [] };
-  const ids = expanded.ok ? expanded.parts.map(part => part.id) : [record['id']];
-  return ids.filter((id): id is string => typeof id === 'string');
+  const parts = expanded.ok ? expanded.parts : [{ id: record['id'], path: undefined }];
+  return parts.flatMap(part => typeof part.id === 'string' ? [{ id: part.id, path: part.path ?? '' }] : []);
 }
 
 /**
@@ -167,8 +170,10 @@ export function checkOwnItem<T>(
   const seen = new Map<unknown, string>();
   for (const part of expanded.parts) {
     const partAt = part.path ? `${at}.${part.path}` : at;
-    // Each part is checked like a separate entry: its own id, and the item fields it holds (an entry's lists stay the entry's).
-    const found = checkValues(definition.fields.filter(field => field.kind !== 'list'), { ...part.values, id: part.id }, options.lookup, partAt);
+    // Each part is checked like a separate entry: its own id and fields. A part that `expand` gave leaves the entry's lists
+    // to the entry (they were checked above); without `expand` the part is the entry, lists and all.
+    const partFields = definition.expand ? definition.fields.filter(field => field.kind !== 'list') : definition.fields;
+    const found = checkValues(partFields, { ...part.values, id: part.id }, options.lookup, partAt);
     const earlier = seen.get(part.id);
     if (earlier !== undefined) found.push({ path: `${partAt}.id`, message: `is already used by ${earlier}` });
     else seen.set(part.id, partAt);
@@ -245,8 +250,10 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       const checked = checkOwnItem(collection, values, { business: options.business, lookup, path: at, assets: options.assets });
       // An entry that fails still claims the ids it asks for, so a later entry repeating one is told.
       const ids = checked.ok ? checked.items.map(item => ({ id: item.id, at: item.path }))
-        : [...new Set(requestedOwnIds(collection, values))].filter(id => checkField(OWN_ID_FIELD, id, lookup).length === 0)
-          .map(id => ({ id: ownItemId(options.business, id), at }));
+        : requestedOwnIds(collection, values)
+          // Each id once, at the first part that asks for it: a repeat inside the entry is the entry's own problem.
+          .filter(({ id }, i, all) => all.findIndex(r => r.id === id) === i && checkField(OWN_ID_FIELD, id, lookup).length === 0)
+          .map(({ id, path }) => ({ id: ownItemId(options.business, id), at: path ? `${at}.${path}` : at }));
       let repeated = false;
       for (const { id, at: itemAt } of ids) {
         const earlier = seen.get(id);

@@ -99,3 +99,36 @@ test('resolve-collection.ts names no collection: the expansion is the collection
   for (const { key } of COLLECTIONS) assert.doesNotMatch(source, new RegExp(`['"\`]${key}['"\`]`), key);
   assert.doesNotMatch(source, /thickness|material/i);
 });
+
+test('a list field without expand: the entry is one item, its list kept in its values', () => {
+  const NOTES = defineCollection({
+    key: 'noted-rods', label: 'Noted rods', items: () => [ROD], idOf: rod => rod.key, labelOf: rod => rod.name,
+    ownItem: {
+      fields: [{ kind: 'text', key: 'name', label: 'Name', maxLength: 30 }, LENGTH, { kind: 'list', key: 'notes', label: 'Notes', optional: true,
+        fields: [{ kind: 'text', key: 'text', label: 'Text', maxLength: 30 }] }],
+      build: (values, id) => ({ key: id, name: values['name'] as string, lengthCm: values['lengthCm'] as number, finish: 'steel' }),
+    },
+  });
+  const result = resolveCollection(NOTES, { own: [{ id: 'rail', name: 'Rail', lengthCm: 80, notes: [{ text: 'Cut on site' }] }] }, { business: 'acme', kinds: [] });
+  if (!result.ok) assert.fail(JSON.stringify(result.problems));
+  assert.deepEqual(result.collection.offered.map(e => e.id), ['steel-rod', 'b:acme:rail']);
+  assert.deepEqual(result.collection.get('b:acme:rail')?.values, { name: 'Rail', lengthCm: 80, notes: [{ text: 'Cut on site' }] });
+});
+
+test('a failing row that repeats an earlier entry\'s id gets both problems at the row', () => {
+  assert.deepEqual(problems([
+    { id: 'rail-60', name: 'Rail', finish: 'steel', lengthCm: 60 },
+    { id: 'rail', name: 'Rail', finish: 'steel', lengths: [{ lengthCm: 70 }, { lengthCm: 60, name: '<b>' }] },
+  ]), [
+    { path: 'own[1].lengths[1].id', message: 'is already used by own[0]' },
+    { path: 'own[1].lengths[1].name', message: 'must be plain text: no < or >' },
+  ]);
+  // A row's own id, named and repeated, the same.
+  assert.deepEqual(problems([
+    { id: 'long', name: 'Rail', finish: 'steel', lengthCm: 100 },
+    { id: 'rail', name: 'Rail', finish: 'brass', lengths: [{ id: 'long', lengthCm: 110 }] },
+  ]), [
+    { path: 'own[1].lengths[0].id', message: 'is already used by own[0]' },
+    { path: 'own[1].lengths[0].lengthCm', message: 'a brass rod is at most 100 cm' },
+  ]);
+});

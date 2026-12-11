@@ -119,7 +119,7 @@ type FindKnown = (id: string, accepts: (entry: CollectionEntry<unknown>) => bool
 
 function knownOnFailure(collection: AnyCollection, choice: CollectionChoice, business: string): FindKnown {
   const platform = new Map(platformEntries(collection).map(entry => [entry.id, entry] as const));
-  const own = new Set(choice.own?.flatMap(values => requestedOwnIds(collection, values).map(id => ownItemId(business, id))));
+  const own = new Set(choice.own?.flatMap(values => requestedOwnIds(collection, values).map(({ id }) => ownItemId(business, id))));
   return (id, accepts) => {
     const entry = platform.get(id);
     // An own item may have failed before it could be built. Its requested id is enough to avoid a secondary error.
