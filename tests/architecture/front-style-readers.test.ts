@@ -69,3 +69,12 @@ test('a wardrobe\'s drawer fronts on show take its style; behind doors they stay
   assert.ok(!makePiece(one(open('rail')), 1)!.fittings.some(f => f.kind === 'handle'), 'Make drills none');
   assert.ok(hardwareList(placePieces(one(open('rail')))).flatMap(t => t.rows).some(r => r[0] === 'Handle rail profile'));
 });
+
+test('the material schedule lists no style a front is not made in: leaves all too narrow for Shaker\'s frame are slabs', async () => {
+  const { makePiece } = await import('../../src/domain/make/make-parts');
+  const narrow = { ...wardrobe({ style: 'shaker' }), w: 64, n: 4, wt: [1, 1, 1, 1], secs: [[], [], [], []] };
+  const doors = makePiece(one(narrow), 1)!.parts.filter(p => p.stock === 'door');
+  assert.ok(doors.length && doors.every(p => p.name === 'Door' && p.boards.every(b => b.x1 - b.x0 <= 17)), 'every leaf at most 17 cm wide: a slab');
+  assert.deepEqual(styleRows(narrow), []);
+  assert.deepEqual(styleRows({ ...narrow, w: 100, n: 2, wt: [1, 1], secs: [[], []] }).map(r => r[0]), ['Shaker 65/6'], 'wider leaves are Shaker');
+});

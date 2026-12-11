@@ -45,9 +45,9 @@ export function styleLabel(style: FrontStyleDef): string {
   return !numbers || style.name.endsWith(numbers) ? style.name : `${style.name} ${numbers}`;
 }
 
-/** The style label of the style a front is made in, for its part in Make and the cut list; none for the platform's plain
- * slab, every piece's default front. */
-export function frontStyleLabel(design: Parameters<typeof frontMadeStyle>[0], front: MadeFront): string | undefined {
+/** What a front board carries of the style it is made in, for Make, the cut list and the material schedule: the style's id
+ * and label; nothing for the platform's plain slab, every piece's default front. */
+export function frontStyleMark(design: Parameters<typeof frontMadeStyle>[0], front: MadeFront): { styleKey: string; styleLabel: string } | Record<string, never> {
   const style = frontMadeStyle(design, front);
-  return style.key === DEFAULT_FRONT.style ? undefined : styleLabel(style);
+  return style.key === DEFAULT_FRONT.style ? {} : { styleKey: style.key, styleLabel: styleLabel(style) };
 }

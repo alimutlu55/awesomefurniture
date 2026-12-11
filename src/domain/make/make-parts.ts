@@ -80,7 +80,7 @@ function sameness(b: Board, decor: string, drilling: string): string {
   const outline = b.outline ? b.outline.map(p => identityNumber(p.x - x) + ',' + identityNumber(p.y - y)).join(' ') : '';
   const machining = b.machining?.map(m => ({ ...m, z0: identityNumber(m.z0-b.z0), z1: identityNumber(m.z1-b.z0),
     outline: m.outline.map(p => ({x:identityNumber(p.x-b.x0),y:identityNumber(p.y-b.y0)})) }));
-  return [b.name, b.style ?? '', b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
+  return [b.name, b.styleLabel ?? '', b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
     b.edges, decor, outline, drilling, JSON.stringify(machining)].join('|');
 }
 
@@ -94,7 +94,7 @@ export function makeParts(boards: readonly Board[], design: EditorDesign, holes:
   });
   return [...groups.values()].map((g, i) => {
     const b = g.boards[0]!;
-    return { n: i + 1, name: b.style ? `${b.name}, ${b.style}` : b.name, stock: b.stock, cut: b.cut, edges: b.edges, decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids };
+    return { n: i + 1, name: b.styleLabel ? `${b.name}, ${b.styleLabel}` : b.name, stock: b.stock, cut: b.cut, edges: b.edges, decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids };
   });
 }
 

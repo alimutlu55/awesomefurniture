@@ -55,11 +55,10 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
   fixedFront?(x0: number, x1: number): boolean;
 }) {
   const gap = reveal;
-  /** The fronts made in a style that is its own grip (a handle rail): a pull on one of them is left off. */
-  const gripping: { x0: number; x1: number; y0: number; y1: number }[] = [];
-  /** The cabinet's handle on a front `run` long along it, across (drawers, flaps) or upright (doors). */
-  const pull = (run: number, x: number, y: number, vertical = false, on: THREE.Object3D = group) => {
-    if (gripping.some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)) return;
+  /** The cabinet's handle on a front `run` long along it, across (drawers, flaps) or upright (doors); none on a front (the
+   * panel it is on, `onPanel`, as `panel` returned it) made in a style that is its own grip (a handle rail). */
+  const pull = (run: number, x: number, y: number, vertical = false, on: THREE.Object3D = group, onPanel?: THREE.Object3D) => {
+    if (onPanel?.userData.grips) return;
     const mesh = handleless ? null : handleMesh(handle, run, metal, vertical);
     if (!mesh) return;
     mesh.position.set(x, y, face + (front.userData.panelThickness ?? frontThickness) / 2);
@@ -72,9 +71,10 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
     const rect = { x0: x0 + gap / 2, x1: x1 - gap / 2, y0: y0 + gap / 2, y1: y1 - gap / 2 };
     const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
     const style = frontStyle && (material === front || material === door) ? frontStyle(rect) : undefined;
-    if (style && styleGrips(style)) gripping.push({ x0, x1, y0, y1 });
     const mesh = (style && styledPanel(outline, thickness, face, style, { ...styleMaterials, face: material }, on))
       ?? box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on);
+    // Its made style decides its own pull (`pull`'s `onPanel`): none when the front is its own grip.
+    mesh.userData.grips = !!style && styleGrips(style);
     decorateFront(outline, thickness, face, material, on);
     return mesh;
   };
@@ -84,7 +84,7 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
     for (const leaf of hingedLeaves(x0, x1, hinge, explicit)) {
       const mesh = panel(leaf.x0, leaf.x1, y0, y1, door);
       if (fixedFront(leaf.x0, leaf.x1)) { mesh.userData.fixedCornerReturn = true; continue; }
-      pull(y1 - y0, leaf.hinge === 'left' ? leaf.x1 - 4 : leaf.x0 + 4, py, true);
+      pull(y1 - y0, leaf.hinge === 'left' ? leaf.x1 - 4 : leaf.x0 + 4, py, true, group, mesh);
     }
   };
   /** Adjustable shelves inside a cupboard, about one every 34 cm, each across the span the drawings cut it to. */

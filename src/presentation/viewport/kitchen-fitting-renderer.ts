@@ -100,8 +100,8 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
       case 'cutlery': case 'pan': case 'hob': {
         // The front and its pull go on the drawer, to travel with its box.
         const slide = drawerBox(cx, y, sw, hh);
-        panel(x0, x1, y0, y1, undefined, slide);
-        pull(x1 - x0, frontCentre, it.k === 'pan' ? y1 - Math.min(7, (y1 - y0) / 3) : mid, false, slide);
+        const front = panel(x0, x1, y0, y1, undefined, slide);
+        pull(x1 - x0, frontCentre, it.k === 'pan' ? y1 - Math.min(7, (y1 - y0) / 3) : mid, false, slide, front);
         break;
       }
       case 'cupboard': case 'sink':
@@ -127,14 +127,14 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
           for (const s of faceWidths) {
             const a = Math.max(x0, s.from - cabinetWidth / 2), b = Math.min(x1, s.to - cabinetWidth / 2);
             if (b <= a || s.strip) continue;
-            panel(a, b, y0, y1);
-            if (!s.covered && !s.strip) pull(y1 - y0, cornerHinge === 'left' ? b - 4 : a + 4, y1 - Math.min(12, (y1 - y0) / 4), true);
+            const front = panel(a, b, y0, y1);
+            if (!s.covered && !s.strip) pull(y1 - y0, cornerHinge === 'left' ? b - 4 : a + 4, y1 - Math.min(12, (y1 - y0) / 4), true, undefined, front);
           }
         } else {
         panel(blind.x0, blind.x1, y0, y1);
         const leaf = panel(door.x0, door.x1, y0, y1);
         if (fixedFront(door.x0, door.x1)) leaf.userData.fixedCornerReturn = true;
-        else pull(y1 - y0, doorPullX, y1 - Math.min(12, (y1 - y0) / 4), true);
+        else pull(y1 - y0, doorPullX, y1 - Math.min(12, (y1 - y0) / 4), true, undefined, leaf);
         }
         const { post, trayW, trayD, trays } = cornerPulloutGeometry(cx, y, sw, hh, d, blind, doorSide);
         box(post.size, post.h, post.size, post.x, y + hh / 2, 0, steel);
@@ -145,8 +145,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         break;
       }
       case 'flap':
-        panel(x0, x1, y0, y1);
-        pull(x1 - x0, frontCentre, y0 + 4);
+        pull(x1 - x0, frontCentre, y0 + 4, false, undefined, panel(x0, x1, y0, y1));
         break;
       case 'niche': {
         // An open shelf: a board and a few bowls and jars on it.
@@ -171,8 +170,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
       }
       case 'dishwasher': {
         // An integrated dishwasher: a door that matches the fronts, with its handle along the top edge and a thin control strip.
-        panel(x0, x1, y0, y1);
-        pull(x1 - x0, frontCentre, y1 - 5);
+        pull(x1 - x0, frontCentre, y1 - 5, false, undefined, panel(x0, x1, y0, y1));
         break;
       }
       case 'washer': {
@@ -206,16 +204,15 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         // An integrated fridge behind a door that matches the fronts; a freezer door below in a tall unit.
         const split = fridgeSplit(y0, y1, hh, fridgeDoorSplit);
         if (split !== null) {
-          panel(x0, x1, y0, split); panel(x0, x1, split, y1);
-          pull(split - y0, pullX, split - 14, true);
-          pull(y1 - split, pullX, split + 20, true);
-        } else { panel(x0, x1, y0, y1); pull(hh, pullX, y1 - 16, true); }
+          const lower = panel(x0, x1, y0, split), upper = panel(x0, x1, split, y1);
+          pull(split - y0, pullX, split - 14, true, undefined, lower);
+          pull(y1 - split, pullX, split + 20, true, undefined, upper);
+        } else pull(hh, pullX, y1 - 16, true, undefined, panel(x0, x1, y0, y1));
         break;
       }
       case 'cargo': {
         // A slim pull-out is opened from its top edge: a bar across the middle of the front, near the top.
-        panel(x0, x1, y0, y1);
-        pull(x1 - x0, frontCentre, y1 - 5);
+        pull(x1 - x0, frontCentre, y1 - 5, false, undefined, panel(x0, x1, y0, y1));
         const geo = cargoPulloutGeometry(cx, y, sw, hh, d, {
           tiers: it.tiers,
           basketStyle: it.basketStyle,
@@ -260,9 +257,12 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
         }
         break;
       }
+      case 'basket':
+        // A laundry basket's front pulls out on its own runners (B80): its pull across it, as a drawer's, as Make drills it.
+        pull(x1 - x0, frontCentre, mid, false, undefined, panel(x0, x1, y0, y1));
+        break;
       case 'pantry':
-        panel(x0, x1, y0, y1);
-        pull(Math.min(60, hh * .35), pullX, mid, true);
+        pull(Math.min(60, hh * .35), pullX, mid, true, undefined, panel(x0, x1, y0, y1));
         shelves(cx - sw / 2, cx + sw / 2, y, y + hh);
         break;
       default:

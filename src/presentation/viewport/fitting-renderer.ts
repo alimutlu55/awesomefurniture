@@ -39,6 +39,7 @@ import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
 import { styleGrips } from '../../domain/wardrobe/front-styles';
 import { styledPanel } from './front-style-geometry';
 import { frameMetal } from './front-surface';
+import { drawerFronts } from '../../domain/drawings/drawer-fronts';
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
@@ -81,6 +82,10 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
     let metal: THREE.Material | undefined;
     const styleMaterials = { metal: () => metal ??= owned(frameMetal(mf)),
         infill: (id: string) => infills.get(id) ?? infills.set(id, owned(createDecorMaterial(resources, getDecor(id)))).get(id)! };
+    // A drawer's front as Make cuts it, found by where it is (from the piece's left face): made once per build.
+    let cutDrawerFronts: ReturnType<typeof drawerFronts> | undefined;
+    const drawerFrontAt = (x0: number, x1: number, y0: number) => (cutDrawerFronts ??= drawerFronts(getRenderDesign()))
+        .find(b => b.x0 < x1 && b.x1 > x0 && Math.abs(b.y0 - y0) < .05);
     // Kitchen cabinets draw their own fronts (drawers, doors, appliances).
     const design = getRenderDesign(), kitchen = isKitchen(design)
         ? createKitchenFittingRenderer({ box, group, d, rearFace: backFaceOf(design), unit: design.unit, doorHang: design.doorHang, fridgeDoorSplit: design.fridgeSplit, faceWidths, cabinetWidth: design.w, cabinetHeight: design.h, plinthHeight: plinthOf(design),
@@ -155,7 +160,9 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind closed doors it is a plain
             // board with a finger grip: a handle would reach through the door (D4).
             const behind = innerFrontBehindDoor(getRenderDesign(), it), rect = { x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1 };
-            const made = behind || cut ? undefined : frontMadeStyle(rd, { ...rect, ...(it.decor ? { decorId: it.decor } : {}) });
+            // Its style is decided on the front as Make cuts it (drawer-fronts.ts), the one every reader uses.
+            const cutFront = behind || cut ? undefined : drawerFrontAt(rect.x0 + rd.w / 2, rect.x1 + rd.w / 2, rect.y0);
+            const made = cutFront ? frontMadeStyle(rd, cutFront) : undefined;
             const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
             if (!(made && styledPanel(outline, frontStock, front!.centre, made, { ...styleMaterials, face: override ? P : mf }, slide)))
                 slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);

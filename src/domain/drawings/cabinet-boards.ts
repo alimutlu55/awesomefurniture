@@ -27,7 +27,7 @@ import { isKitchen } from '../furniture/furniture';
 import { innerFrontBehindDoor, piecefronts } from './fronts';
 import { infillCm, infillRects, slides } from '../wardrobe/sliding-doors';
 import type { P } from './drawing';
-import { frontStyleLabel, pieceFront } from '../wardrobe/made-fronts';
+import { frontStyleMark, pieceFront } from '../wardrobe/made-fronts';
 
 /** What a board is cut from. */
 export type BoardStock = 'carcass' | 'back' | 'front' | 'door' | 'shelf' | 'plinth';
@@ -51,8 +51,10 @@ export interface Board {
   readonly note?: string | undefined;
   /** The fitting whose own front it is (a drawer front inside a wardrobe). */
   readonly kind?: FittingKind | undefined;
-  /** A front's made style as Make and the cut list name it (Shaker 80/8); absent on a plain slab and on every other board. */
-  readonly style?: string | undefined;
+  /** A front's made style (made-fronts.ts frontStyleMark): its id, and its label as Make and the cut list name it (Shaker
+   * 80/8); absent on a plain slab and on every other board. */
+  readonly styleKey?: string | undefined;
+  readonly styleLabel?: string | undefined;
 }
 
 const span = (pts: readonly P[], axis: 'x' | 'y') => Math.max(...pts.map(p => p[axis])) - Math.min(...pts.map(p => p[axis]));
@@ -220,9 +222,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
           const extent = { x0: bayL + pos.off + sp.left + innerFit.side, x1: bayL + pos.off + pos.w - sp.right - innerFit.side, y0: front.y0, y1: front.y1, z0: front.z0, z1: front.z1 };
           const decorId = it.f ? defaultMaterials(it.f).frontDecorId : undefined, behind = innerFrontBehindDoor(design, it);
           // A drawer's front on show is made in the piece's style (made-fronts.ts); behind doors it is a plain board.
-          const style = behind ? undefined : frontStyleLabel(design, { ...extent, decorId });
+          const style = behind ? {} : frontStyleMark(design, { ...extent, decorId });
           out.push(board('Drawer front', 'front', 'front', extent, 'L2 W2', 'y', { kind: it.k, ...(decorId ? { decorId } : {}),
-            ...(behind ? { note: 'finger grip' } : {}), ...(style ? { style } : {}) }));
+            ...(behind ? { note: 'finger grip' } : {}), ...style }));
         }
       });
       for (const q of geometry.sectionDividers(i)) {
@@ -241,8 +243,8 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (f.own || f.opens === 'open') continue;
     if (kitchen) {
       const gap = f.installation ? 0 : frontRevealOf(design) / 2, box = { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap };
-      const style = f.installation ? undefined : frontStyleLabel(design, box);
-      out.push(board(f.name, 'front', f.opens === 'fixed' ? 'fixed-front' : 'front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y', style ? { style } : {}));
+      const style = f.installation ? {} : frontStyleMark(design, box);
+      out.push(board(f.name, 'front', f.opens === 'fixed' ? 'fixed-front' : 'front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y', style));
       continue;
     }
     // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is
@@ -250,9 +252,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (f.sliding) {
       const l = f.sliding;
       if (l.build === 'board') {
-        const style = frontStyleLabel(design, { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, decorId: l.decorId });
+        const style = frontStyleMark(design, { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, decorId: l.decorId });
         out.push(board('Sliding door', 'door', 'sliding-door', { x0: l.x0, x1: l.x1, y0: l.y0, y1: l.y1, z0: l.z - l.depth / 2, z1: l.z + l.depth / 2 }, 'L2 W2', 'y',
-          { ...(l.decorId ? { decorId: l.decorId } : {}), ...(style ? { style } : {}) }));
+          { ...(l.decorId ? { decorId: l.decorId } : {}), ...style }));
       } else for (const r of infillRects(l)) {
         const t = infillCm(r.decorId);
         out.push(board('Sliding door panel', 'door', 'sliding-infill', { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1, z0: l.z - t / 2, z1: l.z + t / 2 }, '—', 'y',
@@ -264,9 +266,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     const top = doorTop(design, f.x0, f.x1).map(p => ({ x: p.x, y: Math.min(p.y, f.y1) })), z = d + doorFit(design).standoff;
     const sloped = Math.max(...top.map(p => p.y)) - Math.min(...top.map(p => p.y)) > .05;
     // A leaf in its own decor (a glass or mirror leaf among wood ones) is cut from it, at its thickness.
-    const t = leafThickness(design, f), own = f.decorId ? { decorId: f.decorId } : {}, style = frontStyleLabel(design, pieceFront(design, f));
+    const t = leafThickness(design, f), own = f.decorId ? { decorId: f.decorId } : {}, style = frontStyleMark(design, pieceFront(design, f));
     out.push(board('Door', 'door', 'door', { x0: f.x0, x1: f.x1, y0: f.y0, y1: Math.max(...top.map(p => p.y)), z0: z - t / 2, z1: z + t / 2 }, 'L2 W2', 'y',
-      { ...own, ...(style ? { style } : {}), ...(sloped ? { outline: [{ x: f.x0, y: f.y0 }, { x: f.x1, y: f.y0 }, ...top.slice().reverse()], note: 'top cut to the slope, see Front' } : {}) }));
+      { ...own, ...style, ...(sloped ? { outline: [{ x: f.x0, y: f.y0 }, { x: f.x1, y: f.y0 }, ...top.slice().reverse()], note: 'top cut to the slope, see Front' } : {}) }));
   }
   return backBoards(out, design);
 }

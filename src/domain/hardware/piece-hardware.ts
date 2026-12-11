@@ -20,6 +20,7 @@ import {
 } from './hardware-registry';
 import type { HardwareEntry, MountTarget } from './hardware-types';
 import { frontGrips, pieceFront } from '../wardrobe/made-fronts';
+import { drawerFronts } from '../drawings/drawer-fronts';
 
 /** A hardware board-thickness limit for one entry or resolved variant. */
 export interface HardwareThicknessRecord {
@@ -65,10 +66,11 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
   if (inside.some(part => part.kind === 'shelf')) entries.add(SHELF_PIN_ENTRY);
 
   const materials = resolveMaterials(design);
-  const handled = made.some(front => !front.label && front.opens !== 'fixed' && front.opens !== 'slide'
+  const handled = made.some(front => front.opens !== 'fixed' && front.opens !== 'slide'
     && !frontGrips(design, pieceFront(design, front)));
-  // A drawer's own front on an open piece, unless its style is its own grip (a grip's fit reads only the front's height).
-  const openDrawer = !unit && design.doors === 'none' && items.some(item => fitting(item.k)?.innerFront && !frontGrips(design, { x0: 0, x1: design.w, y0: 0, y1: item.h }));
+  // A drawer's own front on an open piece, unless its style is its own grip: decided on the front as Make cuts it.
+  const openDrawer = !unit && design.doors === 'none' && items.some(item => fitting(item.k)?.innerFront)
+    && drawerFronts(design).some(b => !frontGrips(design, b));
   if (!resolveHandle(materials).none && (handled || openDrawer)) entries.add(HANDLE_ENTRY);
   const slides = made.flatMap(front => front.sliding ? [front.sliding] : []);
   if (slides.length) {

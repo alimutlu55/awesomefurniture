@@ -37,10 +37,11 @@ import { createWardrobeGeometry } from '../geometry/wardrobe-geometry.js';
 import { installationKind } from '../kitchen/kitchen-units';
 import { isKitchen } from '../furniture/furniture';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
-import { innerFrontBehindDoor, piecefronts } from './fronts';
+import { piecefronts } from './fronts';
 import type { PlacedPiece } from './room-pieces';
 import { cornerFaceWidths } from './corner-widths';
 import { frontGrips, pieceFront } from '../wardrobe/made-fronts';
+import { drawerFronts } from './drawer-fronts';
 
 interface Line { item: string; size: string; qty: number; marks: string[] }
 
@@ -76,17 +77,16 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
 
     }
+    // A drawer's own front on show takes a handle or, made as its own grip, its rail profile (behind doors: a finger grip, D4),
+    // decided on the front as Make cuts it (drawer-fronts.ts).
+    if (!kitchen) for (const b of drawerFronts(d).filter(b => !b.behindDoor)) {
+      if (frontGrips(d, b)) add(p, 'Handle rail profile', mm(b.x1 - b.x0) + ' mm long', 1);
+      else if (resolveHandle(resolveMaterials(d)).none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
+    }
     // Fittings: what each is built with, sized to its place.
     const editing = { ...d, sel: 0, item: -1, divider: -1, space: null }, geometry = createWardrobeGeometry(() => editing);
     geometry.widths().forEach((_, i) => geometry.computeLayout(i).forEach((pos, j) => {
       const it = d.secs[i]![j]!;
-      // A drawer's own front takes a handle, unless it is behind closed doors (a finger grip, D4).
-      if (!kitchen && fitting(it.k)?.innerFront && !innerFrontBehindDoor(d, it)) {
-        const handle = resolveHandle(resolveMaterials(d));
-        if (frontGrips(d, { x0: 0, x1: pos.w, y0: 0, y1: it.h })) add(p, 'Handle rail profile', mm(pos.w) + ' mm long', 1);
-        else if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
-
-      }
       for (const h of (fitting(it.k)?.hardware ?? []) as readonly FittingHardware[]) {
         // Runners, rails, shelf supports and the sets mounted whole are counted where Make sets them out (below).
         if (h !== 'cargoMechanism') continue;
