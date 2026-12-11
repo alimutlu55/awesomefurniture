@@ -8,6 +8,7 @@ import type { Stage } from '../../domain/make/make-assembly';
 import { supportsNailedBack } from '../../domain/wardrobe/carcass';
 import { findHandleKind, handleDisplayName } from '../../domain/wardrobe/handles';
 import { findHinge, hingeDisplayName } from '../../domain/wardrobe/hinges';
+import { hardwareVariantName, ownHardwareItem } from '../../domain/hardware/piece-variants';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -44,6 +45,9 @@ export function hardwareDisplay(b: { kind: FittingKind; size?: string; item?: st
     const def = findHandleKind(b.item);
     if (def?.code) return { name: handleDisplayName(def), size: sold(b.size) };
   }
+  // An own product of an entry with a collection (an own leg, an own flap stay) by its name and code (B48).
+  const own = ownHardwareItem(b.kind, b.item);
+  if (own) return { name: hardwareVariantName(own), size: sold(b.size) };
   if (b.size?.includes('cargo frame') || (b.kind === 'support' && b.size?.includes('cargo'))) {
     const v = CARGO_MECHANISM_ENTRY.variants?.find(x => x.key === 'frame');
     return { name: v?.name ?? 'Cargo pull-out frame', size: 'steel chassis + 4 slide brackets (2–3 pręt)' };

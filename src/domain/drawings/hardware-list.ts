@@ -27,6 +27,7 @@ import {
   WALL_BRACKET_ENTRY,
 } from '../hardware/hardware-registry';
 import { HINGES, hinge, hingeDisplayName } from '../wardrobe/hinges';
+import { hardwareVariantName, ownHardwareItem } from '../hardware/piece-variants';
 import type { FittingKind } from '../make/make-joints';
 import { ventilationGrille } from '../kitchen/ventilation';
 import { resolveMaterials } from '../materials/configured-materials';
@@ -128,7 +129,9 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
         : line.kind === 'handle' ? handleLabel(resolveHandle(resolveMaterials(d)))
         : line.kind === 'slidingProfile' ? line.size + ' mm long'
         : def ? def.cup ? def.cup.d+' mm cup' : 'compatible with frame/carrier; no cup drilling in glass' : line.kind==='runner' ? line.size+' mm' : line.size ?? '';
-      let name = def ? hingeDisplayName(def) : names[line.kind];
+      // An own product of an entry with a collection (an own leg, an own flap stay) is named by its name and code (B48).
+      const own = ownHardwareItem(line.kind, line.item);
+      let name = def ? hingeDisplayName(def) : own ? hardwareVariantName(own) : names[line.kind];
       let itemSize = size;
       const cargoVariant = (key: string) => CARGO_MECHANISM_ENTRY.variants?.find(v => v.key === key);
       if (line.size?.includes('cargo frame') || (line.kind === 'support' && line.size?.includes('cargo'))) {

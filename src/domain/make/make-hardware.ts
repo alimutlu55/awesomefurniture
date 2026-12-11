@@ -30,6 +30,7 @@ import { heightsAt, thinAxis, type Vec3 } from './make-measures';
 import { cargoPulloutGeometry, onPulloutFrame } from '../kitchen/cargo-pullout';
 import { slidingGlides, slidingHardware } from './make-sliding';
 import { frontGrips } from '../wardrobe/made-fronts';
+import { withPieceItem } from '../hardware/piece-variants';
 
 /** The System 32 line: holes for plates, runners and pins sit 37 mm in from a board's front edge. */
 export const SYSTEM_LINE = (RUNNER_ENTRY.rules.systemLineMm ?? 37) / 10;
@@ -355,7 +356,7 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
   const grooves: Groove[] = []; // a sliding front's track grooves (make-sliding.ts)
   slidingHardware(piece, boards, grooves, fittings);
   completeDrawerHardware(boards, fittings, holes);
-  return { holes, fittings, grooves };
+  return { holes, fittings: fittings.map(f => withPieceItem(design, f)), grooves };
 }
 
 export type Motion = { readonly kind: 'swing'; readonly pivot: readonly [number, number]; readonly dir: 1 | -1; readonly angle: number; readonly hinge?: HingeKinematicsConfig | undefined }

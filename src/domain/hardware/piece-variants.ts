@@ -49,3 +49,25 @@ export function hardwareVariant(entryKey: string, id: string): HardwareVariantSp
   const entry = hardware(entryKey);
   return entry ? variantById(entry, id) : undefined;
 }
+
+/** How a list names an own product: its name, and its code beside it (`Sockel 120 · SK120`), as own hinges are named. */
+export const hardwareVariantName = (variant: HardwareVariantSpec): string => variant.code ? `${variant.name} · ${variant.code}` : variant.name;
+
+/** The own product an `item` names on a fitting of an entry with a collection (B48); undefined for any other fitting, so
+ * hinges and handles keep their own lookups and a platform fitting its label. */
+export function ownHardwareItem(kind: string, item: string | undefined): HardwareVariantSpec | undefined {
+  return item !== undefined && hardware(kind)?.collection ? hardwareVariant(kind, item) : undefined;
+}
+
+/** A fitting of an entry with a generated collection (a leg, a flap stay, a rail...) carrying the product the piece uses as
+ * its `item` where that is not the platform's (B48), so Make's buy list and the hardware list name it; a platform piece's
+ * fittings come back as they are. Hinges and handles name theirs where Make pushes them. */
+export function withPieceItem<F extends { readonly kind: string; readonly item?: string | undefined; readonly cargo?: unknown }>(
+  design: HardwareChoiceDesign, fitting: F,
+): F {
+  // A cargo pull-out's slides are the cargo mechanism's own, a part of its set, not the piece's drawer runners.
+  const entry = fitting.item === undefined && fitting.cargo === undefined ? hardware(fitting.kind) : undefined;
+  if (!entry?.collection) return fitting;
+  const variant = pieceVariant(design, entry);
+  return variant.key === entry.defaultVariant ? fitting : { ...fitting, item: variant.key };
+}
