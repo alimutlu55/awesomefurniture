@@ -18,6 +18,7 @@ export const CURRENT_PROFILE_VERSION = 1;
 
 export type BusinessProfile = { readonly schemaVersion: typeof CURRENT_PROFILE_VERSION } & ProfileChoices;
 
+/** The studio as the app reads it: a choice stated as none (`null`) is left out, so it reads as before B91. */
 export interface StudioSettings {
   readonly name: string;
   /** The page title (B66): translated when it is one of the app's messages. Absent: the studio's name. */
@@ -38,6 +39,19 @@ export interface StudioSettings {
 export const UNSAVED = 'unsaved';
 export type ParameterDefault = number | typeof UNSAVED;
 
+/** The studio as a profile states it (B91): its name, length unit, accent and starting room always; `null` for no accent
+ * (the app's own colours) and no starting room (a wardrobe with no room, a kitchen in the bedroom). */
+export type StudioChoice = Omit<StudioSettings, 'accent' | 'lengthUnit' | 'startingRoom'> & {
+  readonly accent: string | null;
+  readonly lengthUnit: LengthUnit;
+  readonly startingRoom: BuiltInStudioId | null;
+};
+
+/** The studio as the app reads it: what the profile states, a choice stated as none (`null`) left out. */
+export function studioSettings(choice: StudioChoice): StudioSettings {
+  return Object.fromEntries(Object.entries(choice).filter(([, value]) => value !== null)) as unknown as StudioSettings;
+}
+
 /** A business's limit on a setting: a range (`min`, `max`) or a list of allowed values (`values`, rising), never both
  * (B69); and what a new piece of each kind starts at (`defaults`): a number, or `"unsaved"`. */
 export interface ParameterChoice {
@@ -51,9 +65,9 @@ export const STUDIO_FIELDS: readonly FieldDescriptor[] = [
   { key: 'name', kind: 'text', label: 'Studio name', maxLength: 80 },
   { key: 'title', kind: 'text', label: 'Page title', maxLength: 80, optional: true },
   { key: 'logo', kind: 'asset', label: 'Logo', optional: true },
-  { key: 'accent', kind: 'colour', label: 'Accent colour', optional: true },
+  { key: 'accent', kind: 'colour', label: 'Accent colour', nullable: true, help: 'null: the app\'s own colours.' },
   {
-    key: 'lengthUnit', kind: 'choice', label: 'Length unit', optional: true,
+    key: 'lengthUnit', kind: 'choice', label: 'Length unit',
     from: { options: LENGTH_UNITS.map(({ key, name }) => ({ value: key, label: name })) },
   },
   {
@@ -62,7 +76,8 @@ export const STUDIO_FIELDS: readonly FieldDescriptor[] = [
   },
   { key: 'supportEmail', kind: 'text', label: 'Support email', maxLength: 120, optional: true },
   {
-    key: 'startingRoom', kind: 'choice', label: 'Starting room', optional: true,
+    key: 'startingRoom', kind: 'choice', label: 'Starting room', nullable: true,
+    help: 'null: a session starts with no room for a wardrobe, and in the bedroom for a kitchen.',
     from: { options: STUDIO_TEMPLATES.map(({ id, name, description }) => ({ value: id, label: `${name}: ${description}` })) },
   },
 ];

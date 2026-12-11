@@ -8,6 +8,7 @@ import { pageEntryScript, withPageEntry } from '../../src/infrastructure/busines
 import { auditBuiltBusinessDist } from '../../scripts/check-business-build.mjs';
 import { startDevServer } from '../../scripts/vite-dev-server.mjs';
 import { auditPublicAssets } from '../../scripts/security-build';
+import { completeProfile } from '../helpers/complete-profile';
 
 function withTempDir(fn: (dir: string) => Promise<void>) {
   const dir = mkdtempSync(join(tmpdir(), 'furnidraw-biz-build-'));
@@ -72,16 +73,15 @@ test('buildBusinessDirectory validates and copies the fixture folder and passes 
 });
 
 test('buildBusinessDirectory fails naming the business and path on bad profile, missing studio name, missing asset, and platform-only agreement', async () => {
-  const validBase = {
-    schemaVersion: 1,
+  const validBase = completeProfile({
     studio: { name: 'Test Woodwork' },
-  };
+  });
 
   // 1. Bad profile
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
     mkdirSync(src, { recursive: true });
-    writeFileSync(join(src, 'bad.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Bad', unknownField: 123 } }));
+    writeFileSync(join(src, 'bad.json'), JSON.stringify(completeProfile({ studio: { name: 'Bad', unknownField: 123 } })));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
       businesses: [{ id: 'badbiz', status: 'active', name: 'Bad', agreement: ['studio'], profile: 'bad.json', assets: 'assets/badbiz/' }],
     }));
@@ -95,7 +95,7 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
     mkdirSync(src, { recursive: true });
-    writeFileSync(join(src, 'nameless.json'), JSON.stringify({ schemaVersion: 1 }));
+    writeFileSync(join(src, 'nameless.json'), JSON.stringify(completeProfile()));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
       businesses: [{ id: 'nameless', status: 'active', name: 'Nameless', agreement: ['studio'], profile: 'nameless.json', assets: 'assets/nameless/' }],
     }));
@@ -109,10 +109,9 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
     mkdirSync(src, { recursive: true });
-    writeFileSync(join(src, 'logo.json'), JSON.stringify({
-      schemaVersion: 1,
+    writeFileSync(join(src, 'logo.json'), JSON.stringify(completeProfile({
       studio: { name: 'Missing Logo Co', logo: 'asset:studio/missing.png' },
-    }));
+    })));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
       businesses: [{ id: 'nologo', status: 'active', name: 'Missing Logo Co', agreement: ['studio'], profile: 'logo.json', assets: 'assets/nologo/' }],
     }));
@@ -126,10 +125,9 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
     mkdirSync(join(src, 'assets/dirlogo/studio/logo.png'), { recursive: true });
-    writeFileSync(join(src, 'dirlogo.json'), JSON.stringify({
-      schemaVersion: 1,
+    writeFileSync(join(src, 'dirlogo.json'), JSON.stringify(completeProfile({
       studio: { name: 'Directory Logo Co', logo: 'asset:studio/logo.png' },
-    }));
+    })));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
       businesses: [{ id: 'dirlogo', status: 'active', name: 'Directory Logo Co', agreement: ['studio'], profile: 'dirlogo.json', assets: 'assets/dirlogo/' }],
     }));
@@ -193,7 +191,7 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
 });
 
 test('a record\'s pilot limits are its own: pilot false may agree price-estimates, pilot omitted may not (B86)', async () => {
-  const profile = { schemaVersion: 1, studio: { name: 'Operator Woodwork' } };
+  const profile = completeProfile({ studio: { name: 'Operator Woodwork' } });
   // pilot: false holds an operator grant and the features that need a business id.
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
@@ -242,7 +240,7 @@ test('assets is optional: a record without it copies nothing and may reference n
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
     mkdirSync(src, { recursive: true });
-    writeFileSync(join(src, 'plain.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Plain Woodwork' } }));
+    writeFileSync(join(src, 'plain.json'), JSON.stringify(completeProfile({ studio: { name: 'Plain Woodwork' } })));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
       businesses: [{ id: 'plain', status: 'active', name: 'Plain Woodwork', agreement: ['studio'], profile: 'plain.json' }],
     }));
@@ -254,7 +252,7 @@ test('assets is optional: a record without it copies nothing and may reference n
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
     mkdirSync(src, { recursive: true });
-    writeFileSync(join(src, 'logo.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Logo Woodwork', logo: 'asset:studio/logo.png' } }));
+    writeFileSync(join(src, 'logo.json'), JSON.stringify(completeProfile({ studio: { name: 'Logo Woodwork', logo: 'asset:studio/logo.png' } })));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
       businesses: [{ id: 'logoless', status: 'active', name: 'Logo Woodwork', agreement: ['studio'], profile: 'logo.json' }],
     }));
@@ -270,7 +268,7 @@ test('only one entry may hold the marketing site, across every source directory 
     const first = join(dir, 'first'), second = join(dir, 'second'), out = join(dir, 'out');
     for (const [src, id] of [[first, 'site-a'], [second, 'site-b']] as const) {
       mkdirSync(src, { recursive: true });
-      writeFileSync(join(src, 'site.json'), JSON.stringify({ schemaVersion: 1, studio: { name: `Site ${id}` } }));
+      writeFileSync(join(src, 'site.json'), JSON.stringify(completeProfile({ studio: { name: `Site ${id}` } })));
       writeFileSync(join(src, 'directory.json'), JSON.stringify({
         businesses: [{ id, status: 'active', name: `Site ${id}`, pilot: false, agreement: ['studio', 'marketing-site'], profile: 'site.json' }],
       }));
@@ -293,7 +291,7 @@ test('only one entry may hold the marketing site, across every source directory 
     const active = join(dir, 'active'), suspended = join(dir, 'suspended'), out = join(dir, 'out');
     for (const [src, id, status] of [[active, 'site-a', 'active'], [suspended, 'site-z', 'suspended']] as const) {
       mkdirSync(src, { recursive: true });
-      writeFileSync(join(src, 'site.json'), JSON.stringify({ schemaVersion: 1, studio: { name: `Site ${id}` } }));
+      writeFileSync(join(src, 'site.json'), JSON.stringify(completeProfile({ studio: { name: `Site ${id}` } })));
       writeFileSync(join(src, 'directory.json'), JSON.stringify({
         businesses: [{ id, status, name: `Site ${id}`, pilot: false, agreement: ['studio', 'marketing-site'], profile: 'site.json' }],
       }));
@@ -316,7 +314,7 @@ test('only one entry may hold the marketing site, across every source directory 
 /** Writes a source directory with `directory.json` and one shared profile, for the host refusals below. */
 function writeSource(src: string, directory: object): void {
   mkdirSync(src, { recursive: true });
-  writeFileSync(join(src, 'p.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Hosted Woodwork' } }));
+  writeFileSync(join(src, 'p.json'), JSON.stringify(completeProfile({ studio: { name: 'Hosted Woodwork' } })));
   writeFileSync(join(src, 'directory.json'), JSON.stringify(directory));
 }
 const hosted = (id: string, hosts: unknown, extra: object = {}) =>
@@ -436,9 +434,9 @@ test('resolveDevBusinessHost isolates broken profiles and enforces the same pilo
   await withTempDir(async dir => {
     const src = join(dir, 'src');
     mkdirSync(src, { recursive: true });
-    writeFileSync(join(src, 'good.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Good Woodwork', accent: '#123456' } }));
+    writeFileSync(join(src, 'good.json'), JSON.stringify(completeProfile({ studio: { name: 'Good Woodwork', accent: '#123456' } })));
     writeFileSync(join(src, 'broken.json'), '{ invalid json');
-    writeFileSync(join(src, 'shared.json'), JSON.stringify({ schemaVersion: 1, studio: { name: 'Shared Woodwork' } }));
+    writeFileSync(join(src, 'shared.json'), JSON.stringify(completeProfile({ studio: { name: 'Shared Woodwork' } })));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
       businesses: [
         { id: 'good', status: 'active', name: 'Good Woodwork', agreement: ['studio'], profile: 'good.json', assets: 'assets/good/' },
@@ -581,14 +579,12 @@ test('auditBuiltBusinessDist accepts valid studio names containing HTML entities
     writeFileSync(join(dist, 'editor/index.html'),
       withPageEntry(readFileSync(resolve('editor.html'), 'utf8'), await marketingSitePageEntry([resolve('businesses')])));
     writeFileSync(join(dist, 'manifest.json'), readFileSync(resolve('public/manifest.json'), 'utf8'));
-    writeFileSync(join(src, 'mills.json'), JSON.stringify({
-      schemaVersion: 1,
+    writeFileSync(join(src, 'mills.json'), JSON.stringify(completeProfile({
       studio: { name: 'Mills & Joinery', accent: '#234567' },
-    }));
-    writeFileSync(join(src, 'literal-entity.json'), JSON.stringify({
-      schemaVersion: 1,
+    })));
+    writeFileSync(join(src, 'literal-entity.json'), JSON.stringify(completeProfile({
       studio: { name: 'Mills &lt; Joinery', accent: '#234567' },
-    }));
+    })));
     writeFileSync(join(src, 'directory.json'), JSON.stringify({
       businesses: [
         { id: 'mills', status: 'active', name: 'Mills & Joinery', agreement: ['studio'], profile: 'mills.json', assets: 'assets/mills/' },

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CURRENT_PROFILE_VERSION } from '../../src/domain/catalog/business-profile';
 import { collection } from '../../src/domain/catalog/collections';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import type { ChoiceFieldDescriptor } from '../../src/domain/construction/field-descriptors';
@@ -10,6 +9,7 @@ import { MATERIAL_FAMILIES, type BoardDecorSKU } from '../../src/domain/material
 import { matchesMaterialFilter } from '../../src/domain/materials/material-browser';
 import { MATERIAL_FAMILIES_COLLECTION } from '../../src/domain/materials/material-collections';
 import { FRONT_STYLES, madeIn, type FrontStyleDef } from '../../src/domain/wardrobe/front-styles';
+import { completeProfile } from '../helpers/complete-profile';
 
 // B82: material families are a collection. A business adds its own family based on a platform one; its materials are
 // made as the base family, and a style is made in them when it names either.
@@ -23,14 +23,13 @@ const walnut = (category: string) => ({
 const style = (decors: string[]) => ({
   id: 'plain', name: 'Plain', code: 'P-1', supplier: 'Atelier', geometry: 'slab', edge: 'square', profileMm: 10, decors,
 });
-const profile = (category = 'b:biz:oiled-wood', decors = ['b:biz:oiled-wood']) => ({
-  schemaVersion: CURRENT_PROFILE_VERSION,
+const profile = (category = 'b:biz:oiled-wood', decors = ['b:biz:oiled-wood']) => (completeProfile({
   collections: {
     'material-families': { own: [OILED] },
     materials: { own: [walnut(category)] },
     'front-styles': { own: [style(decors)] },
   },
-});
+}));
 const resolve = (p: ReturnType<typeof profile>) => resolveCatalog(p, { business: 'biz' });
 const catalog = (p = profile()) => {
   const result = resolve(p);

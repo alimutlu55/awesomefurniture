@@ -31,6 +31,7 @@ import { JOINT_SYSTEMS } from '../../src/domain/make/make-construction';
 import { featureOn } from '../../src/domain/features/feature-on';
 import type { EditorScene } from '../../src/application/projects/editor-scene';
 import { alone } from './rule-fixtures';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B81: the Dressings category and room, the dressing presets that open furnished, and a business's starting room. */
 
@@ -183,11 +184,11 @@ test('the fresh checks: the session\'s own untouched start is no design work; mo
 
 test('a profile whose starting room is not a built-in room is refused at studio.startingRoom', () => {
   for (const startingRoom of ['cellar', 'custom', 3]) {
-    assert.throws(() => parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Dressings', startingRoom } }), (error: unknown) => {
+    assert.throws(() => parseBusinessProfile(completeProfile({ studio: { name: 'Dressings', startingRoom } })), (error: unknown) => {
       assert.ok(error instanceof ZodError);
       assert.deepEqual(error.issues.map(issue => issue.path), [['studio', 'startingRoom']]);
       return true;
     }, String(startingRoom));
   }
-  assert.equal(parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Dressings', startingRoom: 'walk-in' } }).studio?.startingRoom, 'walk-in');
+  assert.equal(parseBusinessProfile(completeProfile({ studio: { name: 'Dressings', startingRoom: 'walk-in' } })).studio?.startingRoom, 'walk-in');
 });

@@ -14,11 +14,12 @@ import type { Studio } from '../../src/domain/studio/studio';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B52 with a business overhang of 30 mm installed: new units are stamped with it, and the run's worktop, the unit section,
  * D3, the plan and the 3D sink read it (own file: it installs a catalog for the whole process). */
-installCatalog({ business: 'stone-studio', profile: { schemaVersion: 1, parameters: { worktopOverhang: { defaults: { kitchen: 30 } } } } });
+installCatalog({ business: 'stone-studio', profile: completeProfile({ parameters: { worktopOverhang: { defaults: { kitchen: 30 } } } }) });
 
 const unit = (preset: string): EditorDesign => {
   const { design, skipped } = stampNewPiece(createKitchenDesign(kitchenPreset(preset)!.unit, preset), installedPort().stamp);

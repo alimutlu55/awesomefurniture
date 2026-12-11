@@ -31,6 +31,7 @@ import { sceneToProject, startingScene } from '../../src/application/projects/ed
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily, type WalkProfile } from './method-walk';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** The frame's builders, as the renderer passes them; the test models draw nothing with them. */
 const builders = { box: () => new THREE.Object3D(), prism: () => new THREE.Object3D(),
@@ -107,11 +108,10 @@ test('a test-only family · the walk names the method and the step that is missi
 });
 
 test('a test-only family · offered by a profile, stamped with its parameter, saved, read back and drawn', () => {
-  const profile = {
-    schemaVersion: 1,
+  const profile = completeProfile({
     methods: { 'test-base': { allow: ['raised'], defaults: { wardrobe: 'raised' } } },
     parameters: { raiseHeight: { defaults: { wardrobe: 50 } } },
-  } as const;
+  }, registries);
   const result = resolveCatalog(profile, { business: 'raised', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
   assert.deepEqual(catalogPort(result.catalog).offeredMethods('test-base').map(method => method.label), ['Raised']);
@@ -196,7 +196,7 @@ test('a test-only family · a method that does not apply to a kind is never its 
     /test-stand: its default frame for kitchen does not apply to kitchen/);
   assert.doesNotThrow(() => methodRegistry(METHODS.families, METHODS.methods, FURNITURE), 'the platform\'s defaults apply to their kinds');
 
-  const refused = resolveCatalog({ schemaVersion: 1, methods: { 'test-stand': { defaults: { kitchen: 'frame' } } } },
+  const refused = resolveCatalog(completeProfile({ methods: { 'test-stand': { defaults: { kitchen: 'frame' } } } }, { methods: stands, parameters: PARAMETERS }),
     { business: 'stand', registries: { methods: stands, parameters: PARAMETERS } });
   assert.ok(!refused.ok);
   assert.deepEqual(refused.problems.map(problem => [problem.path, problem.message]),

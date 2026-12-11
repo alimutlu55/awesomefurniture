@@ -21,6 +21,7 @@ import { verifyPiece } from '../../src/domain/make/make-verify';
 import { alone, goldenWardrobes } from './rule-fixtures';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /** Sketch holds whatever the editor puts in a space: every piece opens as a sketch and comes back with every fitting where
@@ -159,7 +160,7 @@ test('boards that stand in a space without splitting it whole are kept as they a
 // ----- B23: what a business offers ----------------------------------------------------------------------------------
 
 const portWithout = (...retired: string[]) => {
-  const result = resolveCatalog({ schemaVersion: 1, collections: { fittings: { retired } } } as never, { business: 'test' });
+  const result = resolveCatalog(completeProfile({ collections: { fittings: { retired } } }) as never, { business: 'test' });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return catalogPort(result.catalog);
 };

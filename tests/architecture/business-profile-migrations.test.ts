@@ -12,6 +12,7 @@ import {
 import {
   CURRENT_PROFILE_VERSION, migrateBusinessProfile, PROFILE_MIGRATIONS, type ProfileMigration,
 } from '../../src/infrastructure/serialization/business-profile-migrations';
+import { completeProfile } from '../helpers/complete-profile';
 
 const sampleCollection = {
   key: 'surfaces', label: 'Surfaces',
@@ -100,17 +101,22 @@ const registries = {
 };
 
 test('former parameter, collection and slot keys migrate to the same catalog as current keys', () => {
-  const parameterChoice = Object.freeze({ min: 10, defaults: Object.freeze({ wardrobe: 12, kitchen: 12 }) });
-  const slotChoice = Object.freeze({ kitchen: 'plain' });
+  const parameterChoice = Object.freeze({ min: 10, max: sampleParameter.platform.max, defaults: Object.freeze({ wardrobe: 12, kitchen: 12 }) });
+  const slotChoice = Object.freeze({ wardrobe: 'plain', kitchen: 'plain' });
+  // B91: complete under this test's registries, the same profile under its former and its current keys.
+  const { schemaVersion: _version, parameters: _parameters, collections: _collections, ...sections } = completeProfile({}, registries);
+  const offer = { allow: ['plain'], declined: [] };
   const old = Object.freeze({
     schemaVersion: 1,
     parameters: Object.freeze({ baseHeight: parameterChoice }),
-    collections: Object.freeze({ boards: Object.freeze({ defaults: Object.freeze({ edges: slotChoice }) }) }),
+    collections: Object.freeze({ boards: Object.freeze({ ...offer, defaults: Object.freeze({ edges: slotChoice }) }) }),
+    ...sections,
   });
   const current = {
     schemaVersion: 1,
     parameters: { plinthHeight: parameterChoice },
-    collections: { surfaces: { defaults: { sides: slotChoice } } },
+    collections: { surfaces: { ...offer, defaults: { sides: slotChoice } } },
+    ...sections,
   };
   const saved = JSON.stringify(old);
   const migrated = migrateBusinessProfile(old, { registries });
@@ -154,7 +160,7 @@ test('former keys colliding with current keys report the full former paths', () 
 test('the codec reports rename conflicts and other errors together', () => {
   const raw = {
     schemaVersion: 1,
-    studio: { name: '<Workshop>' },
+    studio: { name: '<Workshop>', accent: null, lengthUnit: 'cm', startingRoom: null },
     parameters: { baseHeight: { max: 16 }, plinthHeight: { max: 31 } },
     collections: { surfaces: { defaults: { edges: {}, sides: { kitchen: 12 } }, invented: true } },
   };

@@ -47,7 +47,7 @@ export function registryParameter(parameter: Parameter, registries: Required<Pro
 /** Each slot's platform default for every kind it applies to and names one for, read from the kind's new piece. */
 export function registrySlotDefaults(collection: AnyCollection, registries: Required<ProfileRegistries>, business = 'platform'): NonNullable<CollectionChoice['defaults']> {
   const known = registryItems(business, registries.collections);
-  return Object.fromEntries(collection.slots.flatMap(slot => {
+  return Object.fromEntries(collection.slots.filter(slot => slot.assign || slot.readAtCreation).flatMap(slot => {
     const perKind = Object.fromEntries(registries.kinds.flatMap(module => {
       const id = slot.kinds(module.key) ? slot.platformDefault(newDesignOf(module), known) : undefined;
       return id === undefined ? [] : [[module.key, id]];

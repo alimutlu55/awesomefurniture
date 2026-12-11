@@ -9,6 +9,7 @@ import { createTrouserRenderer } from '../../src/presentation/viewport/trouser-r
 import { createHandlesPanel } from '../../src/presentation/editor/handles-panel';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 
 // B82: every platform finish draws as it did before the finishes became items with a sheen and a frame colour. The
 // expected values are the ones `cabinet-materials.ts` wrote by key before B82; no catalog is installed in this file.
@@ -78,7 +79,7 @@ test('the trouser rack takes its colour from the catalog (steel is #b9bdc2) and 
 
 /** The Doors & handles panel's markup, drawn with a stub document. */
 const panelHtml = (profile: Record<string, unknown>) => {
-  const result = resolveCatalog({ schemaVersion: 1, collections: profile } as never, { business: 'biz' });
+  const result = resolveCatalog(completeProfile({ collections: profile }) as never, { business: 'biz' });
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
   const panel = { className: '', innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] };
   createHandlesPanel({ createElement: () => panel } as unknown as Document,
@@ -99,10 +100,10 @@ test('Doors & handles shows the offered colours and fittings; push to open only 
 });
 
 test('Doors & handles keeps a piece\'s finish it no longer offers: its dot first and on, then the offered ones (D3)', () => {
-  const result = resolveCatalog({ schemaVersion: 1, collections: {
+  const result = resolveCatalog(completeProfile({ collections: {
     'handle-finishes': { retired: ['brushed_brass'], defaults: { handles: { wardrobe: 'matte_black', kitchen: 'matte_black' } } },
     'accessory-finishes': { retired: ['brushed_steel'] },
-  } } as never, { business: 'biz' });
+  } }) as never, { business: 'biz' });
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
   // Just enough of a document: one element per selector, so a redrawn row can be read back.
   const elements = new Map<string, { innerHTML: string }>();

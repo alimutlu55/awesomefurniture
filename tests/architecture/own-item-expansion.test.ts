@@ -5,6 +5,7 @@ import { defineCollection, type OwnItemExpansion } from '../../src/domain/catalo
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
 import { resolveCollection, type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
 import type { FieldDescriptor, NumberFieldDescriptor } from '../../src/domain/construction/field-descriptors';
+import { completeCollection } from '../helpers/complete-profile';
 
 // B84: one own entry may give several items (`ownItem.expand`). A test-only collection uses the step, so the registry's
 // part is proven without materials; `resolve-collection.ts` names no collection.
@@ -41,7 +42,7 @@ const RODS = defineCollection({
     check: rod => rod.finish === 'brass' && rod.lengthCm > 100 ? [{ path: 'lengthCm', message: 'a brass rod is at most 100 cm' }] : [],
   },
 });
-const resolve = (own: CollectionChoice['own']) => resolveCollection(RODS, { own }, { business: 'acme', kinds: [] });
+const resolve = (own: CollectionChoice['own']) => resolveCollection(RODS, completeCollection(RODS, { own }, { kinds: [] }), { business: 'acme', kinds: [] });
 const ok = (own: CollectionChoice['own']) => {
   const result = resolve(own);
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
@@ -109,7 +110,7 @@ test('a list field without expand: the entry is one item, its list kept in its v
       build: (values, id) => ({ key: id, name: values['name'] as string, lengthCm: values['lengthCm'] as number, finish: 'steel' }),
     },
   });
-  const result = resolveCollection(NOTES, { own: [{ id: 'rail', name: 'Rail', lengthCm: 80, notes: [{ text: 'Cut on site' }] }] }, { business: 'acme', kinds: [] });
+  const result = resolveCollection(NOTES, completeCollection(NOTES, { own: [{ id: 'rail', name: 'Rail', lengthCm: 80, notes: [{ text: 'Cut on site' }] }] }, { kinds: [] }), { business: 'acme', kinds: [] });
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
   assert.deepEqual(result.collection.offered.map(e => e.id), ['steel-rod', 'b:acme:rail']);
   assert.deepEqual(result.collection.get('b:acme:rail')?.values, { name: 'Rail', lengthCm: 80, notes: [{ text: 'Cut on site' }] });

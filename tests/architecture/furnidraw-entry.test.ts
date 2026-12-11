@@ -26,7 +26,9 @@ import { serializeProject } from '../../src/infrastructure/serialization/project
 /** B66, B86: FurniDraw is one configured studio, an entry in the business directory like any business. Its identity is
  * its profile file; since B91 the profile states every setting, each the registries' own, so the public app's catalog is
  * the registries' own and a new public design saves as before (D3). Own file: it installs a catalog for the whole process. */
-const FURNIDRAW_STUDIO = { name: 'FurniDraw', title: 'FurniDraw Studio — Furniture Designer', supportEmail: 'support@furnidraw.com' };
+/** The studio as the profile states it (B91: no accent, cm and no starting room, stated) and as the app reads it. */
+const FURNIDRAW_STUDIO_CHOICE = { name: 'FurniDraw', title: 'FurniDraw Studio — Furniture Designer', accent: null, lengthUnit: 'cm', supportEmail: 'support@furnidraw.com', startingRoom: null };
+const FURNIDRAW_STUDIO = { name: 'FurniDraw', title: 'FurniDraw Studio — Furniture Designer', lengthUnit: 'cm', supportEmail: 'support@furnidraw.com' };
 const site = await siteEntry();
 
 test('furnidraw is the directory record that holds the marketing site, out of the pilot, with its own profile file', () => {
@@ -43,7 +45,7 @@ test('furnidraw is the directory record that holds the marketing site, out of th
   const profile = parseBusinessProfile(json);
   // B91: it states every setting, as every studio's profile does.
   assert.deepEqual(Object.keys(profile).sort(), ['collections', 'features', 'methods', 'parameters', 'schemaVersion', 'studio']);
-  assert.deepEqual(profile.studio, FURNIDRAW_STUDIO);
+  assert.deepEqual(profile.studio, FURNIDRAW_STUDIO_CHOICE);
   assert.deepEqual(site.source.profile, profile);
   assert.equal(site.rawProfile, readFileSync(new URL('../../businesses/furnidraw/profile.json', import.meta.url), 'utf8'));
 });

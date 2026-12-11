@@ -16,6 +16,7 @@ import { createPresetDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { catalogMarkup } from '../../src/presentation/sketch/sketch-catalog-bar';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /** B23: the Sketch catalogue is a collection; a business shows the templates it can build, its storage pieces at the size
@@ -69,7 +70,7 @@ test('minimal shows the templates it allows and can build; a group with nothing 
 
 test('a template needs its kind, its storage preset and every fitting of its piece offered', () => {
   const offerOf = (collections: object) => {
-    const result = resolveCatalog({ schemaVersion: 1, collections } as never, { business: 'test' });
+    const result = resolveCatalog(completeProfile({ collections }) as never, { business: 'test' });
     assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
     return furnitureOffer(catalogPort(result.catalog));
   };

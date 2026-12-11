@@ -3,8 +3,9 @@ import {specOffer} from '../src/application/spec/build-from-spec';
 import {platformCatalog} from '../src/domain/catalog/platform-catalog';
 import {readBusinessCatalogSource} from '../src/app/business-entry';
 import {featuresPort} from '../src/domain/features/feature-on';
+import {studioSettings} from '../src/domain/catalog/business-profile';
 /** The platform's ports, named: the editor takes no default (B79). */
-const platform={features:featuresPort(platformCatalog(),'clients'),specOffer:specOffer(platformCatalog()),studio:readBusinessCatalogSource(document).profile.studio!};
+const platform={features:featuresPort(platformCatalog(),'clients'),specOffer:specOffer(platformCatalog()),studio:studioSettings(readBusinessCatalogSource(document).profile.studio!)};
 const first=document.querySelector<HTMLElement>('#first')!;
 const second=document.querySelector<HTMLElement>('#second')!;
 const status=document.querySelector<HTMLOutputElement>('#mount-status')!;

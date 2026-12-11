@@ -5,7 +5,7 @@ import { MATERIALS } from '../../src/domain/materials/material-collections';
 import { stocksOf } from '../../src/domain/materials/material-stocks';
 import { isPlatformFamily, type BoardDecorSKU } from '../../src/domain/materials/decor-types';
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
-import { CURRENT_PROFILE_VERSION } from '../../src/infrastructure/serialization/business-profile-migrations';
+import { completeCollection, completeProfile } from '../helpers/complete-profile';
 
 // B84: an own material entered once, with every thickness the business stocks, becomes one stock per thickness.
 
@@ -22,7 +22,7 @@ const FOUR = [
 ];
 // The category names a platform family (B82: the material-families collection, not resolved here).
 const lookup = (key: string, id: string) => key === 'material-families' && isPlatformFamily(id);
-const resolve = (own: CollectionChoice['own']) => resolveCollection(MATERIALS, { own }, { business: 'acme', kinds: [], lookup });
+const resolve = (own: CollectionChoice['own']) => resolveCollection(MATERIALS, completeCollection(MATERIALS, { own }, { kinds: [] }), { business: 'acme', kinds: [], lookup });
 const resolved = (own: CollectionChoice['own']) => {
   const result = resolve(own);
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
@@ -99,7 +99,7 @@ test('a derived id that clashes with another item is refused', () => {
 });
 
 test('the profile codec takes thicknesses and reports a stock\'s problem at its path', () => {
-  const profile = (own: unknown) => ({ schemaVersion: CURRENT_PROFILE_VERSION, collections: { materials: { own: [own] } } });
+  const profile = (own: unknown) => (completeProfile({ collections: { materials: { own: [own] } } }));
   const issues = (own: unknown) => {
     try { parseBusinessProfile(profile(own)); return []; } catch (error) { return (error as { issues: { path: unknown[] }[] }).issues.map(i => i.path.join('.')); }
   };

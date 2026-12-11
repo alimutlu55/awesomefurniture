@@ -23,6 +23,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /** B51: starting sizes stamped on a new piece, presets' own sizes and the wall unit's height read at creation. */
@@ -193,9 +194,8 @@ test('starting sizes · a duplicated wall unit keeps the height of the unit it c
   assert.equal(commands.addKitchenUnit('upper')?.y, 142);
 });
 
-const resolve = (parameters: Record<string, unknown>, presets?: readonly string[]) => resolveCatalog({
-  schemaVersion: 1, parameters, ...(presets ? { collections: { 'kitchen-presets': { allow: presets } } } : {}),
-} as never, { business: 'probe' });
+const resolve = (parameters: Record<string, unknown>, presets?: readonly string[]) => resolveCatalog(completeProfile({ parameters, ...(presets ? { collections: { 'kitchen-presets': { allow: presets } } } : {}),
+}) as never, { business: 'probe' });
 const catalogOf = (parameters: Record<string, unknown>, presets?: readonly string[]) => {
   const result = resolve(parameters, presets);
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
@@ -267,14 +267,14 @@ test('starting sizes · the catalog refuses a starting size outside the business
     path: 'parameters.baseUnitDefaultWidth.defaults.kitchen',
     message: '100 cm is outside Base cabinet widths 15–90 cm (parameters.baseUnitMaxWidth): a new one would not fit its own limits',
   }]);
-  // Today's start outside a limit the business set.
+  // Today's start outside a limit the business set (B91: the profile states that start).
   assert.deepEqual(problems({ baseUnitMinWidth: { defaults: { kitchen: 700 } } }, ['base', 'corner']), [{
-    path: 'parameters.baseUnitMinWidth.defaults.kitchen',
-    message: 'a new Base cabinet starts 60 cm wide, outside Base cabinet widths 70–150 cm: set parameters.baseUnitDefaultWidth inside it or widen the limit',
+    path: 'parameters.baseUnitDefaultWidth.defaults.kitchen',
+    message: '60 cm is outside Base cabinet widths 70–150 cm (parameters.baseUnitMinWidth): a new one would not fit its own limits',
   }]);
   assert.deepEqual(problems({ wardrobeMaxWidth: { defaults: { wardrobe: 1500 } } }), [{
-    path: 'parameters.wardrobeMaxWidth.defaults.wardrobe',
-    message: 'a new Wardrobe starts 200 cm wide, outside Wardrobe widths 20–150 cm: set parameters.wardrobeDefaultWidth inside it or widen the limit',
+    path: 'parameters.wardrobeDefaultWidth.defaults.wardrobe',
+    message: '200 cm is outside Wardrobe widths 20–150 cm (parameters.wardrobeMaxWidth): a new one would not fit its own limits',
   }]);
   assert.deepEqual(problems({ wardrobeMaxWidth: { defaults: { wardrobe: 1500 } }, wardrobeDefaultWidth: { defaults: { wardrobe: 1200 } } }), []);
   // A preset's business size outside the limit; inside it, the profile resolves.

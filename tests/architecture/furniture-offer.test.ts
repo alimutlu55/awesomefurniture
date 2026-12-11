@@ -34,12 +34,13 @@ import { createAddSuggestions } from '../../src/presentation/editor/add-suggesti
 import { KITCHEN_UNITS } from '../../src/domain/kitchen/kitchen-units';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { KITCHEN_MODULE, kitchenPresetCategory } from '../../src/domain/kitchen/kitchen-module';
+import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /** What Add furniture, the starter links and the first piece of a session offer (B24, furniture-offer.ts). */
 
 const offerOf = (profile: object, business = 'fixture') => {
-  const result = resolveCatalog({ schemaVersion: 1, ...profile } as never, { business });
+  const result = resolveCatalog(completeProfile({ ...profile }) as never, { business });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return furnitureOffer(catalogPort(result.catalog));
 };

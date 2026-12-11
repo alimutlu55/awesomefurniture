@@ -11,17 +11,17 @@ import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B11 with a business profile installed: its plinth height and setback defaults stamp new pieces (own file: it
  * installs a catalog for the whole process). */
-const profile = {
-  schemaVersion: 1,
+const profile = completeProfile({
   parameters: {
     plinthHeight: { min: 10, max: 16, defaults: { wardrobe: 15, kitchen: 10 } },
     plinthSetback: { defaults: { kitchen: 8 } },
   },
-} as const;
+});
 installCatalog({ business: 'plinth-studio', profile });
 
 test('plinth catalog · a business stamps a 150 mm wardrobe plinth, keeping the carcass', () => {

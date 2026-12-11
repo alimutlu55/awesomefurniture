@@ -14,6 +14,7 @@ import { frontStyle } from '../../src/domain/wardrobe/front-styles';
 import { findHandleFinish, findHandleKind, handleKind } from '../../src/domain/wardrobe/handles';
 import { findHinge, hinge } from '../../src/domain/wardrobe/hinges';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B87: nothing falls back to the platform. Runs first, before this file installs anything. */
 test('an uninstalled runtime has no catalog: the catalog and every id lookup throw', () => {
@@ -58,24 +59,26 @@ test('a catalog resolves with nothing installed: the platform\'s and a business\
 
 test('install validates the whole profile and accepts only equivalent repeat installs', () => {
   assert.throws(() => installCatalog({
-    business: 'test-shop', profile: {
-      schemaVersion: 1, studio: { name: '<test>' }, parameters: { plinthHeight: { max: 99 } },
-    },
+    business: 'test-shop', profile: completeProfile({ studio: { name: '<test>' }, parameters: { plinthHeight: { max: 99 } },
+    }),
   }), /studio\.name:.*parameters\.plinthHeight\.max:/);
   assert.equal(installedCatalogSource(), undefined);
 
-  const source = { business: 'test-shop', profile: { schemaVersion: 1, studio: { name: 'Test shop', language: 'en' } } } as const;
+  const source = { business: 'test-shop', profile: completeProfile({ studio: { name: 'Test shop', language: 'en' } }) } as const;
   installCatalog(source);
   const catalog = activeCatalog();
-  installCatalog({ profile: { studio: { language: 'en', name: 'Test shop' }, schemaVersion: 1 }, business: source.business });
+  // The same profile with its keys in another order (B91: the whole complete profile).
+  const reordered = Object.fromEntries(Object.entries(source.profile).reverse().map(([key, value]) =>
+    [key, key === 'studio' ? Object.fromEntries(Object.entries(value as object).reverse()) : value]));
+  installCatalog({ profile: reordered as typeof source.profile, business: source.business });
   assert.strictEqual(activeCatalog(), catalog);
   assert.deepEqual(installedCatalogSource(), source);
   assert.throws(() => installCatalog({ ...source, business: 'other-shop' }), /different catalog/);
-  assert.throws(() => installCatalog({ ...source, profile: { schemaVersion: 1 } }), /different catalog/);
+  assert.throws(() => installCatalog({ ...source, profile: completeProfile() }), /different catalog/);
 });
 
 test('catalog resolution rejects unsupported versions and platform lookups reject misspelled keys', () => {
-  const result = resolveCatalog({ schemaVersion: 2 }, { business: PUBLIC_BUSINESS });
+  const result = resolveCatalog({ ...completeProfile({}), schemaVersion: 2 } as never, { business: PUBLIC_BUSINESS });
   assert.ok(!result.ok);
   assert.deepEqual(result.problems.map(problem => problem.path), ['schemaVersion']);
 

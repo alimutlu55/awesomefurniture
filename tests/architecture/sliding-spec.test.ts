@@ -9,14 +9,15 @@ import type { DesignSpec } from '../../src/domain/spec/design-spec';
 import type { SlidingFronts } from '../../src/domain/wardrobe/front-styles';
 import { slidingSetup } from '../../src/domain/wardrobe/sliding-doors';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { changeCollections } from '../helpers/complete-profile';
+import { type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
 
 /** B83: a design spec's sliding doors keep to what the business offers, as the sliding commands do: a leaf build or gear it
  * does not offer is refused at its path, naming what it offers, and `{}` starts on what it offers (slidingStart). */
 const minimal = () => structuredClone(deserializeBusinessProfile(readFileSync(new URL('../fixtures/businesses/minimal.json', import.meta.url), 'utf8'))) as
   BusinessProfile & { collections: Record<string, unknown> };
-const offerOf = (collections: Record<string, unknown>) => {
-  const profile = minimal();
-  Object.assign(profile.collections, collections);
+const offerOf = (collections: Record<string, CollectionChoice>) => {
+  const profile = changeCollections(minimal(), collections);
   const resolved = resolveCatalog(profile, { business: 'minimal' });
   if (resolved.ok === false) throw new Error(resolved.problems.map(p => `${p.path}: ${p.message}`).join(', '));
   return specOffer(resolved.catalog);

@@ -5,12 +5,13 @@ import { knownItems } from '../../src/domain/catalog/known-items';
 import { FRONT_STYLES_COLLECTION } from '../../src/domain/wardrobe/front-collections';
 import { FRONT_GEOMETRIES } from '../../src/domain/wardrobe/front-geometries';
 import { fallbackStyles } from '../../src/domain/wardrobe/front-style-items';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B20: a business's own front style, checked like own hardware: a geometry and its numbers within their limits. */
 
 const SHAKER_80 = { id: 'shaker-80', name: 'Shaker 80/8', code: 'SH-80', supplier: 'Joinery shop', geometry: 'shaker',
   build: 'routed', stileMm: 80, railMm: 80, recessMm: 8, innerProfile: 'square', decors: ['natural_veneer', 'unicolor_matte'] };
-const resolve = (...own: Record<string, unknown>[]) => resolveCatalog({ schemaVersion: 1, collections: { 'front-styles': { own } } } as never, { business: 'acme' });
+const resolve = (...own: Record<string, unknown>[]) => resolveCatalog(completeProfile({ collections: { 'front-styles': { own } } }) as never, { business: 'acme' });
 const problems = (...own: Record<string, unknown>[]) => { const r = resolve(...own); return r.ok ? [] : r.problems.map(p => `${p.path}: ${p.message}`); };
 
 test('own front style · a Shaker 80/8 resolves under its full id, with its geometry\'s numbers', () => {

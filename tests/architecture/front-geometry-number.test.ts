@@ -14,7 +14,6 @@ const slatted = (FRONT_GEOMETRIES as readonly FrontGeometryDef[]).find(g => g.ke
 
 const OWN = { id: 'nib', name: 'Nibbed slats', code: 'N-1', supplier: 'Acme', geometry: 'slatted', slatWidthMm: 30, gapMm: 10, slatDepthMm: 8,
   direction: 'vertical', backing: 'board', remainder: 'ends', rhythm: 'leaf', testNibMm: 4, decors: ['natural_veneer'] };
-const profile = (own: Record<string, unknown>) => ({ schemaVersion: 1, collections: { 'front-styles': { own: [own] } } });
 
 test('a test-only geometry number reaches the own-item fields, their check, the codec, styleLabel and the 3D builder', async () => {
   const { FRONT_STYLES_COLLECTION } = await import('../../src/domain/wardrobe/front-collections');
@@ -23,6 +22,9 @@ test('a test-only geometry number reaches the own-item fields, their check, the 
   const { deserializeBusinessProfile } = await import('../../src/infrastructure/serialization/business-profile-codec');
   const { styleLabel } = await import('../../src/domain/wardrobe/made-fronts');
   const { FRONT_BUILDERS, styledFront } = await import('../../src/presentation/viewport/front-style-geometry');
+  // Loaded after the number is added: the helper reads the collections.
+  const { completeProfile } = await import('../helpers/complete-profile');
+  const profile = (own: Record<string, unknown>) => completeProfile({ collections: { 'front-styles': { own: [own] } } });
 
   // The own-item fields: shown for its geometry only.
   const field = FRONT_STYLES_COLLECTION.ownItem!.fields.find(f => f.key === 'testNibMm');

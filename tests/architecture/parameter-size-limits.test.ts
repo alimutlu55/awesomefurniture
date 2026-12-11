@@ -29,6 +29,7 @@ import { editorState } from '../fixtures/parameter-designs';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /** B15: each size kind's limits as generated parameters, saved as one `sizeLimitsMm` record and read by `narrowSizes`. */
@@ -183,7 +184,7 @@ test('size limits · a default for any new piece of the kind: a wall unit\'s lim
     [{ path: 'defaults.kitchen', message: 'this parameter does not apply to this kind' }]);
   assert.deepEqual(checkParameterChoice(parameter('tallUnitMinHeight'), { min: 2000, max: 2700 }),
     [{ path: 'defaults.kitchen', message: 'needs a default: a new kitchen starts at 1500 mm, outside the business range' }]);
-  const resolved = resolveCatalog({ schemaVersion: 1, parameters: { upperUnitMaxWidth: { defaults: { kitchen: 1200 } } } } as never, { business: 'probe' });
+  const resolved = resolveCatalog(completeProfile({ parameters: { upperUnitMaxWidth: { defaults: { kitchen: 1200 } } } }) as never, { business: 'probe' });
   assert.ok(resolved.ok, JSON.stringify(!resolved.ok && resolved.problems));
   // The stamp writes it on a new wall unit only.
   assert.deepEqual(stampNewPiece(createKitchenDesign('upper'), resolved.catalog).design.construction?.sizeLimitsMm, { kind: 'upperUnit', w: { max: 1200 } });
@@ -194,16 +195,17 @@ test('size limits · stamping skips a limit the new piece does not fit, and alwa
   // The profiles offer presets inside their limits (a corner unit, 100 cm, or a plain base unit), as the catalog asks, and
   // the base preset a kitchen starts from (B23).
   const resolve = (parameters: Record<string, unknown>, allow: readonly string[]) => {
-    const result = resolveCatalog({ schemaVersion: 1, parameters, collections: { 'kitchen-presets': { allow } } } as never, { business: 'probe' });
+    const result = resolveCatalog(completeProfile({ parameters, collections: { 'kitchen-presets': { allow } } }) as never, { business: 'probe' });
     assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
     return result.catalog;
   };
   // B51: a minimum above where a new base unit starts is refused by the catalog, so the stamp never meets it there...
-  const refused = resolveCatalog({ schemaVersion: 1, parameters: { baseUnitMinWidth: { defaults: { kitchen: 700 } } },
-    collections: { 'kitchen-presets': { allow: ['base', 'corner'] } } } as never, { business: 'probe' });
+  const refused = resolveCatalog(completeProfile({ parameters: { baseUnitMinWidth: { defaults: { kitchen: 700 } } },
+    collections: { 'kitchen-presets': { allow: ['base', 'corner'] } } }) as never, { business: 'probe' });
+  // B91: the profile states the 60 cm start, which its own limit refuses.
   assert.deepEqual(!refused.ok && refused.problems, [{
-    path: 'parameters.baseUnitMinWidth.defaults.kitchen',
-    message: 'a new Base cabinet starts 60 cm wide, outside Base cabinet widths 70–150 cm: set parameters.baseUnitDefaultWidth inside it or widen the limit',
+    path: 'parameters.baseUnitDefaultWidth.defaults.kitchen',
+    message: '60 cm is outside Base cabinet widths 70–150 cm (parameters.baseUnitMinWidth): a new one would not fit its own limits',
   }]);
   // ...but it still skips a limit a piece does not fit: a 50 cm unit under a 60 cm minimum.
   const narrow = furnitureModule(createKitchenDesign('base')).startAt(createKitchenDesign('base'), { w: 50 })!;
@@ -288,9 +290,8 @@ test('size limits · the modules narrow today\'s ranges by the saved limits; wit
 });
 
 test('size limits · a profile that offers a kitchen preset outside its own limits is refused', () => {
-  const resolve = (parameters: Record<string, unknown>, presets?: readonly string[]) => resolveCatalog({
-    schemaVersion: 1, parameters, ...(presets ? { collections: { 'kitchen-presets': { allow: presets } } } : {}),
-  } as never, { business: 'probe' });
+  const resolve = (parameters: Record<string, unknown>, presets?: readonly string[]) => resolveCatalog(completeProfile({ parameters, ...(presets ? { collections: { 'kitchen-presets': { allow: presets } } } : {}),
+  }) as never, { business: 'probe' });
   const limits = { baseUnitMinWidth: { defaults: { kitchen: 300 } }, baseUnitMaxWidth: { defaults: { kitchen: 900 } } };
   // Every preset is offered by default: the corner unit (100 cm) is outside a 90 cm base maximum.
   const all = resolve(limits);
@@ -305,7 +306,7 @@ test('size limits · a profile that offers a kitchen preset outside its own limi
     ['base', 'cargo', 'lift', 'microwave', 'tall', 'cargo-tall']);
   // B51: the wall unit's own start (70 cm) is reported once, by the starting-size check, whatever presets are offered.
   assert.deepEqual(!tight.ok && tight.problems.map(problem => problem.message), [
-    'a new Wall cabinet starts 70 cm high, outside Wall cabinet heights 35–45 cm: set parameters.upperUnitDefaultHeight inside it or widen the limit',
+    '70 cm is outside Wall cabinet heights 35–45 cm (parameters.upperUnitMaxHeight): a new one would not fit its own limits',
     'offers Microwave wall unit at 48 cm high, outside Wall cabinet heights 35–45 cm (parameters.upperUnitMaxHeight): leave it out or widen the limit',
     'offers Cargo pull-out at 30 cm wide, outside Base cabinet widths 40–150 cm (parameters.baseUnitMinWidth): leave it out or widen the limit',
   ]);
@@ -326,7 +327,7 @@ test('size limits · the public app fills an 80 cm base unit to 110 cm between w
 });
 
 test('size limits · a storage piece is placed as itself, never held to the wardrobe limits', () => {
-  const resolved = resolveCatalog({ schemaVersion: 1, parameters: { wardrobeMinWidth: { defaults: { wardrobe: 1000 } } } } as never, { business: 'probe' });
+  const resolved = resolveCatalog(completeProfile({ parameters: { wardrobeMinWidth: { defaults: { wardrobe: 1000 } } } }) as never, { business: 'probe' });
   assert.ok(resolved.ok);
   const scene: EditorScene = { wardrobes: [], activeWardrobe: 0, nextWardrobeId: 1 };
   const said: string[] = [];

@@ -2,7 +2,7 @@ import type { FieldProblem } from '../construction/field-descriptors';
 import type { Parameter } from '../construction/parameter-registry';
 import { PARAMETERS } from '../construction/parameters';
 import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
-import { checkStudioSettings, STUDIO_FIELDS, type StudioSettings } from './business-profile';
+import { checkStudioSettings, STUDIO_FIELDS, studioSettings, type StudioChoice, type StudioSettings } from './business-profile';
 import type { AnyCollection } from './collection-registry';
 import { COLLECTIONS } from './collections';
 import { checkCollections, renameCollections, resolveCollections } from './collections-section';
@@ -77,24 +77,26 @@ export function profileSectionRegistry<const List extends readonly AnyProfileSec
 
 const studioSection = defineProfileSection({
   key: 'studio', label: 'Studio',
-  check(choice: StudioSettings) {
+  check(choice: StudioChoice) {
     if (!isProfileRecord(choice)) return [objectProblem()];
     const problems = unexpectedKeys(choice, STUDIO_FIELDS.map(field => field.key));
     for (const field of STUDIO_FIELDS) {
-      if (choice[field.key] === null && field.kind !== 'number' && field.optional) {
+      if ((choice as Readonly<Record<string, unknown>>)[field.key] === null && field.kind !== 'number' && field.optional) {
         problems.push({ path: field.key, message: 'must be text' });
       }
     }
     return [...problems, ...checkStudioSettings(choice)];
   },
-  resolve(choice, context) {
+  resolve(choice, context): SectionResult<StudioSettings | undefined> {
     if (!choice) return { ok: true, value: undefined };
-    if (choice.logo !== undefined) {
-      const resolvedLogo = resolveAssetRef(choice.logo, context.assets, 'logo');
+    // A choice stated as none reads as left out: the app's own colours, no starting room (B91).
+    const studio = studioSettings(choice);
+    if (studio.logo !== undefined) {
+      const resolvedLogo = resolveAssetRef(studio.logo, context.assets, 'logo');
       if (resolvedLogo.ok === false) return { ok: false, problems: [resolvedLogo.problem] };
-      return { ok: true, value: Object.freeze({ ...choice, logo: resolvedLogo.url }) };
+      return { ok: true, value: Object.freeze({ ...studio, logo: resolvedLogo.url }) };
     }
-    return { ok: true, value: Object.freeze({ ...choice }) };
+    return { ok: true, value: Object.freeze({ ...studio }) };
   },
 });
 

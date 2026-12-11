@@ -15,6 +15,7 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { projectToScene, sceneToProject, startingScene } from '../../src/application/projects/editor-mapper';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
+import { completeProfile } from '../helpers/complete-profile';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 
 /** A business profile the walk adds its `methods` choice to (a fixture in tests/fixtures/businesses/), with its assets. */
@@ -58,7 +59,8 @@ export function walkMethodFamily(
     for (const { name, profile, assets } of profiles) {
       const where = `${at} (${name})`;
       // 1. A profile offers it.
-      const parsed = businessProfileSchema(registries).safeParse({ ...profile, methods: choice });
+      // B91: the profile made complete under the walk's registries, with the family's choice.
+      const parsed = businessProfileSchema(registries).safeParse(completeProfile({ ...profile, methods: choice }, registries));
       assert.ok(parsed.success, `${where}: 1. a profile offers it (${JSON.stringify(parsed.error?.issues)})`);
       const result = resolveCatalog(parsed.data as never, { business: name, registries, assets });
       assert.ok(result.ok, `${where}: 1. a profile offers it (${JSON.stringify(!result.ok && result.problems)})`);

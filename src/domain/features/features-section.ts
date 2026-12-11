@@ -93,9 +93,10 @@ export function checkFeatures(choices: FeatureChoices, { registries }: ProfileSe
 
   if (problems.length) return problems;
 
+  // A choice left out is a gap (profile-completeness.ts), never the registry's defaultFor (B91).
   const chosen = (entry: Feature, audience: typeof AUDIENCES[number]): boolean => {
     const choice = Object.hasOwn(choices, entry.key) ? choices[entry.key] : undefined;
-    return choice?.[audience] ?? entry.defaultFor[audience];
+    return choice?.[audience] === true;
   };
 
   for (const [key, choice] of Object.entries(choices)) {
@@ -148,8 +149,8 @@ export function resolveFeatures(
       key: entry.key,
       feature: entry,
       agreed,
-      clients: agreed && (choice?.clients ?? entry.defaultFor.clients),
-      staff: agreed && (choice?.staff ?? entry.defaultFor.staff),
+      clients: agreed && choice?.clients === true,
+      staff: agreed && choice?.staff === true,
     });
     return [entry.key, value] as const;
   }));

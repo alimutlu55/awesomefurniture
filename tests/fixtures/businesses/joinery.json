@@ -6,7 +6,8 @@
     "accent": "#315d49",
     "lengthUnit": "mm",
     "language": "fr",
-    "supportEmail": "bonjour@atelier-du-bois.example"
+    "supportEmail": "bonjour@atelier-du-bois.example",
+    "startingRoom": null
   },
   "parameters": {
     "plinthHeight": {

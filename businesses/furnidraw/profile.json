@@ -3,7 +3,10 @@
   "studio": {
     "name": "FurniDraw",
     "title": "FurniDraw Studio — Furniture Designer",
-    "supportEmail": "support@furnidraw.com"
+    "accent": null,
+    "lengthUnit": "cm",
+    "supportEmail": "support@furnidraw.com",
+    "startingRoom": null
   },
   "parameters": {
     "plinthHeight": {

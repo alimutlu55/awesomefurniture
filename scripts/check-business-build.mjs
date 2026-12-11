@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { businessEditorPage, businessManifest, pageEntryScript } from '../src/infrastructure/business/business-page.ts';
 import { BUSINESS_ASSETS_PREFIX } from '../src/infrastructure/business/file-business-directory.ts';
+import { registryProfile } from '../src/domain/catalog/registry-profile.ts';
 
 const HTML_ENTITIES = { '&amp;': '&', '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>' };
 const decodeHtml = text => text.replace(/&(?:amp|quot|#39|lt|gt);/g, entity => HTML_ENTITIES[entity]);
@@ -86,7 +87,8 @@ export function auditBuiltBusinessDist(dist = resolve('dist')) {
 
   // Always verify the built HTML rewrite even on main builds where index.businesses is empty.
   const syntheticStudio = { name: "Mills & Joinery $$ $'", accent: '#315d49' };
-  const syntheticProfile = JSON.stringify({ schemaVersion: 1, studio: syntheticStudio });
+  // A complete profile (B91): the registries' own, with the synthetic studio.
+  const syntheticProfile = JSON.stringify({ ...registryProfile(), studio: { ...syntheticStudio, lengthUnit: 'cm', startingRoom: null } });
   const syntheticPage = businessEditorPage(builtHtml, syntheticStudio, {
     id: 'synthetic',
     agreement: ['studio'],

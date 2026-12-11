@@ -18,6 +18,7 @@ import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infr
 import { businessCodeIssues, publicBusinessId } from '../../scripts/architecture/business-code.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 const DERIVED_SUFFIX = /-(worktop-38|backing-6|backsplash-12|compact-12)$/;
@@ -150,8 +151,7 @@ test('kitchen-studio offers only its allowed materials in every zone and stamps 
 });
 
 test('own material profile problems are refused with their field paths in both codec and resolveCatalog', () => {
-  const withOwn = (override: Record<string, unknown>) => ({
-    schemaVersion: 1 as const,
+  const withOwn = (override: Record<string, unknown>) => completeProfile({
     collections: { materials: { own: [{ ...validOwnOak(), ...override }] } },
   });
 
@@ -180,10 +180,9 @@ test('own material profile problems are refused with their field paths in both c
   );
 
   // Non-string or empty allow/retired entries are refused cleanly without crashing.
-  const badLists = resolveCatalog({
-    schemaVersion: 1,
+  const badLists = resolveCatalog(completeProfile({
     collections: { materials: { allow: [5] as unknown as string[], retired: [''] } },
-  }, { business: 'acme' });
+  }), { business: 'acme' });
   assert.ok(!badLists.ok);
   assert.deepEqual(badLists.problems, [
     { path: 'collections.materials.allow[0]', message: 'must be a non-empty string' },

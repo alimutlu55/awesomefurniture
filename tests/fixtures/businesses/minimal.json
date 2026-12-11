@@ -2,6 +2,8 @@
   "schemaVersion": 1,
   "studio": {
     "name": "Minimal Dressing",
+    "accent": null,
+    "lengthUnit": "cm",
     "startingRoom": "walk-in"
   },
   "parameters": {

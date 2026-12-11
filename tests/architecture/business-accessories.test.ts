@@ -6,6 +6,7 @@ import { knownItems, platformKnownItems } from '../../src/domain/catalog/known-i
 import { frontsProblems } from '../../src/domain/wardrobe/front-styles';
 import { businessProfileSchema } from '../../src/infrastructure/serialization/business-profile-codec';
 import { frontsSchemaFor } from '../../src/infrastructure/serialization/fronts-schema';
+import { completeProfile } from '../helpers/complete-profile';
 
 /**
  * Own hinges and own handles validation (B21): profile shape checks and `resolveCatalog` refusals.
@@ -40,15 +41,13 @@ const GOOD_HANDLE = {
   projectionMm: 25,
 };
 
-const withHinge = (hinge: Record<string, unknown>): BusinessProfile => ({
-  schemaVersion: 1,
+const withHinge = (hinge: Record<string, unknown>): BusinessProfile => (completeProfile({
   collections: { hinges: { own: [hinge] } },
-});
+}));
 
-const withHandle = (handle: Record<string, unknown>): BusinessProfile => ({
-  schemaVersion: 1,
+const withHandle = (handle: Record<string, unknown>): BusinessProfile => (completeProfile({
   collections: { handles: { own: [handle] } },
-});
+}));
 
 const schema = businessProfileSchema();
 
@@ -84,10 +83,9 @@ test('own hinge: valid concealed hinge and valid glass-role hinge resolve cleanl
     boardMinMm: 16,
     boardMaxMm: 22,
   };
-  const profile: BusinessProfile = {
-    schemaVersion: 1,
+  const profile: BusinessProfile = completeProfile({
     collections: { hinges: { own: [GOOD_HINGE, glassHinge] } },
-  };
+  });
   const parsed = schema.safeParse(profile);
   assert.equal(parsed.success, true, parsed.success ? '' : JSON.stringify(parsed.error.issues));
   const resolved = resolveCatalog(profile, { business: 'acme', assets: 'https://assets.example/acme/' });
@@ -157,14 +155,13 @@ test('fronts.hinges refuses a hinge whose role does not match its rule in both f
 });
 
 test('hinges slots: a profile leaving by-a-wall with no offered wide hinge fails naming the slot', () => {
-  const profile: BusinessProfile = {
-    schemaVersion: 1,
+  const profile: BusinessProfile = completeProfile({
     collections: {
       hinges: {
         allow: ['standard', 'glass', 'zero', 'corner'],
       },
     },
-  };
+  });
   const resolved = resolveCatalog(profile, { business: 'acme' });
   assert.equal(resolved.ok, false, 'must refuse when by-a-wall has no offered wide hinge');
   if (!resolved.ok) {

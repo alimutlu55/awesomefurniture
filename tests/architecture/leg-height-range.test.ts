@@ -20,10 +20,11 @@ import { parameterDesigns } from '../fixtures/parameter-designs';
 import { HARDWARE, LEG_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { hardwareCollectionKey } from '../../src/domain/hardware/hardware-collections';
 import type { HardwareVariantSpec } from '../../src/domain/hardware/hardware-types';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B85: an own leg may give its height range (`heightMinMm`, `heightMaxMm` → `heightMm`), and it limits the plinth of a
  * piece that stands on it. */
-const resolve = (own: object[]) => resolveCatalog({ schemaVersion: 1, collections: { legs: { own } } } as never, { business: 'fixture' });
+const resolve = (own: object[]) => resolveCatalog(completeProfile({ collections: { legs: { own } } }) as never, { business: 'fixture' });
 const LEGS = hardwareCollectionKey(LEG_ENTRY)!;
 const leg = { id: 'tall', name: 'Tall leg', code: 'T1', supplier: 'Stock' };
 
@@ -123,12 +124,12 @@ test('no range, no change · an own leg with no range gives every piece the plat
 });
 
 test('the profile check · a business default its default leg cannot reach is refused, named by the leg', () => {
-  const profile = (defaults: object, legs: object = { own: [{ ...leg, heightMinMm: 100, heightMaxMm: 150 }] }) => resolveCatalog({
-    schemaVersion: 1,
+  const profile = (defaults: object, legs: object = { own: [{ ...leg, heightMinMm: 100, heightMaxMm: 150 }] }) => resolveCatalog(completeProfile({
     collections: { legs: { ...legs, defaults: { pieces: { wardrobe: 'b:fixture:tall', kitchen: 'b:fixture:tall' } } } },
     methods: { base: { defaults: { wardrobe: 'legs' } } },
-    parameters: { plinthHeight: { defaults } },
-  } as never, { business: 'fixture' });
+    // B91: both kinds stated, each a height the tall leg reaches unless a case says otherwise.
+    parameters: { plinthHeight: { defaults: { wardrobe: 12, kitchen: 12, ...defaults } } },
+  }) as never, { business: 'fixture' });
   const problems = (result: ReturnType<typeof resolveCatalog>) => result.ok ? [] : result.problems.map(problem => [problem.path, problem.message]);
   assert.deepEqual(problems(profile({ wardrobe: 16 })),
     [['parameters.plinthHeight.defaults.wardrobe', '16 cm cannot be built on Tall leg (10–15 cm; 0 for none)']]);

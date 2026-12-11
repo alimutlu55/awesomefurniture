@@ -14,6 +14,7 @@ import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 // B87: there is no fallback to compare with any more: the installed public catalog makes the same pieces as the
@@ -56,8 +57,7 @@ test('the installed public catalog leaves fresh pieces and neighbour-matched par
 });
 
 test('defaults that do not fit are skipped without changing the piece', () => {
-  const result = resolveCatalog({
-    schemaVersion: 1,
+  const result = resolveCatalog(completeProfile({
     parameters: { plinthHeight: { defaults: { kitchen: 30 } }, carcassThickness: { defaults: { wardrobe: 25 } } },
     collections: {
       materials: {
@@ -69,7 +69,7 @@ test('defaults that do not fit are skipped without changing the piece', () => {
         }],
       },
     },
-  }, { business: 'test-shop' });
+  }), { business: 'test-shop' });
   assert.ok(result.ok);
   const kitchen = createKitchenDesign('base');
   kitchen.h = 103;

@@ -5,6 +5,7 @@ import type { EditorState } from '../../src/application/projects/editor-scene';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B77 with a listed limit (own file: it installs a catalog for the whole process): fronts 1.8 or 2.5 cm, with own front
@@ -14,8 +15,7 @@ const OAK = {
   zones: ['fronts'], edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm matching oak lipping', grain: 'vertical',
   colour: '#b38b5d', description: 'Oiled oak veneered plywood',
 };
-const profile = {
-  schemaVersion: 1,
+const profile = completeProfile({
   studio: { name: 'Listed Joinery' },
   parameters: { frontThickness: { values: [1.8, 2.5], defaults: { wardrobe: 1.8, kitchen: 1.8 } } },
   collections: { materials: {
@@ -26,7 +26,7 @@ const profile = {
     ],
     defaults: { fronts: { wardrobe: 'b:listed:oak', kitchen: 'b:listed:oak' } },
   } },
-} as const;
+});
 installCatalog({ business: 'listed', profile: profile as never });
 const catalog = catalogPort(activeCatalog());
 

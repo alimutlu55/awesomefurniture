@@ -8,6 +8,7 @@ import { hardwareThicknessLimits } from '../../src/domain/construction/parameter
 import { pieceHardwareLimits } from '../../src/domain/hardware/piece-hardware';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /**
@@ -15,8 +16,7 @@ const installedPort = () => catalogPort(activeCatalog());
  * 1. End-hinged leaves count the `by-a-wall` (`wide`) slot's hinge so tighter door limits apply before placement.
  * 2. Two distinct own hinges that share the same display name do not merge into one limit record.
  */
-const profile: BusinessProfile = {
-  schemaVersion: 1,
+const profile: BusinessProfile = completeProfile({
   collections: {
     hinges: {
       own: [
@@ -57,7 +57,7 @@ const profile: BusinessProfile = {
       },
     },
   },
-};
+});
 
 installCatalog({ business: 'limits-biz', profile });
 

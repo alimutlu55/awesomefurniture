@@ -8,11 +8,12 @@ import { panelAtSide, sidePanelThickness } from '../../src/domain/kitchen/panel-
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B54 with only a 25 mm end panel default installed: a legacy design that lists a side in `endPanelSides` with no
  * thickness takes the unit's value (own file: it installs a catalog for the whole process). */
-installCatalog({ business: 'thick-panels', profile: { schemaVersion: 1, parameters: { endPanelDefaultThickness: { defaults: { kitchen: 25 } } } } });
+installCatalog({ business: 'thick-panels', profile: completeProfile({ parameters: { endPanelDefaultThickness: { defaults: { kitchen: 25 } } } }) });
 
 test('end panels · inline 25 mm: a legacy side with no thickness derives a panel 2.5 wide', () => {
   const { design, skipped } = stampNewPiece(createKitchenDesign('base'), installedPort().stamp);

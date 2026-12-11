@@ -7,6 +7,8 @@ import { checkRetirement } from '../../src/domain/catalog/retirement';
 import { PIECE_PRESETS, type PiecePreset } from '../../src/domain/furniture/piece-presets';
 import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { completeCollection } from '../helpers/complete-profile';
+import { collection } from '../../src/domain/catalog/collections';
 
 /** B74: an own storage preset may carry a layout (the design spec's `layout`), a front style and a handle. The profile
  * holds each to its rule and says where it is wrong: the layout's shape (sketchNodeShapeProblems), whether it fits the
@@ -101,7 +103,7 @@ test('own preset layouts · a fitting the chest does not take is refused at its 
 });
 
 test('own preset layouts · a front style or handle the business does not offer is refused at its field', () => {
-  assert.deepEqual(at(joinery({ layout: drawers, frontStyle: 'shaker' }, p => { p.collections['front-styles'] = { retired: ['shaker'] }; })), [`${OWN}.frontStyle`]);
+  assert.deepEqual(at(joinery({ layout: drawers, frontStyle: 'shaker' }, p => { p.collections['front-styles'] = { ...p.collections['front-styles'], retired: ['shaker'] }; })), [`${OWN}.frontStyle`]);
   assert.deepEqual(at(joinery({ layout: drawers, handle: 'knob' }, p => { p.collections['handles']!.retired = ['knob']; })), [`${OWN}.handle`]);
   assert.deepEqual(at(joinery({ frontStyle: 'arched' })), [`${OWN}.frontStyle`], 'not a known style');
   assert.deepEqual(at(joinery({ handle: 'nope' })), [`${OWN}.handle`], 'not a known handle');
@@ -110,7 +112,7 @@ test('own preset layouts · a front style or handle the business does not offer 
 test('own preset layouts · drawers the business does not offer are refused at their space', () => {
   const allow = FITTINGS.map(f => f.key).filter(k => k !== 'drawer');
   const found = problems(joinery({ layout: { axis: 'h', at: 40, a: { ...drawers, count: 2 }, b: { fill: 'shelves', count: 1, front: 'open' } } },
-    p => { p.collections['fittings'] = { allow } as never; }));
+    p => { p.collections['fittings'] = completeCollection(collection('fittings'), { allow }) as never; }));
   const own = found.filter(p => p.path.startsWith(OWN));
   assert.deepEqual(own, [{ path: `${OWN}.layout.a`, message: 'Drawer is not offered here' }], JSON.stringify(found));
 });
@@ -135,7 +137,8 @@ test('own preset layouts · a layout that fits the chest but not a new one at th
   const layout = { axis: 'h', at: 60, a: { fill: 'drawers', count: 3, front: 'open' }, b: { fill: 'empty', front: 'open' } };
   assert.deepEqual(at(joinery({ layout })), [], 'fits at 90 cm');
   const found = problems(joinery({ layout }, p => {
-    (p as unknown as { parameters: Record<string, unknown> }).parameters['chestPieceDefaultHeight'] = { defaults: { wardrobe: 700 } };
+    const parameters = (p as unknown as { parameters: Record<string, { defaults: object }> }).parameters;
+    parameters['chestPieceDefaultHeight'] = { ...parameters['chestPieceDefaultHeight']!, defaults: { wardrobe: 700 } };
   }));
   assert.deepEqual(found, [{ path: `${OWN}.layout.b`, message: 'Two boards overlap here: move one of them.' }]);
 });
@@ -143,7 +146,7 @@ test('own preset layouts · a layout that fits the chest but not a new one at th
 test('own preset layouts · the catalog\'s refusal names the own item it is in', () => {
   const allow = FITTINGS.map(f => f.key).filter(k => k !== 'drawer');
   const found = problems(joinery({ layout: { fill: 'shelves', count: 2, front: 'open' } }, p => {
-    p.collections['fittings'] = { allow } as never;
+    p.collections['fittings'] = completeCollection(collection('fittings'), { allow }) as never;
     p.collections['piece-presets']!.own!.push({ id: 'oak-drawers', name: 'Oak drawers', basedOn: 'chest', category: 'chests', layout: drawers });
   }));
   assert.deepEqual(found.filter(p => p.path.startsWith('collections.piece-presets')),

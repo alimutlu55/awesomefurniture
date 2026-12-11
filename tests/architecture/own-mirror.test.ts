@@ -9,6 +9,7 @@ import { newSketch, type Sketch } from '../../src/domain/sketch/sketch';
 import { glassDecor, glassKind, sketchToDesign } from '../../src/domain/sketch/sketch-design';
 import { designToSketch } from '../../src/domain/sketch/sketch-read';
 import { leafStylePopover } from '../../src/presentation/editor/leaf-popovers';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B82: a mirror is told from glass by `isMirror` (how it is made), never by its name. A business's own mirror called
  * "Spiegel bronze" and its own glass called "Rauchglas" are offered alone. Its own file: it installs a catalog. */
@@ -16,10 +17,10 @@ const glazing = (id: string, name: string, construction: 'glass' | 'mirror') => 
   id, name, code: id.toUpperCase(), supplier: 'Glaserei', category: 'glass_mirror', construction, zones: ['fronts'], thicknessMm: 6,
   edgeBandMm: 0, edgeBandMatching: 'contrasting', edgeBanding: 'Polished edges', grain: 'none', colour: '#b9a58c', description: name,
 });
-installCatalog({ business: 'glaserei', profile: { schemaVersion: 1, collections: { materials: {
+installCatalog({ business: 'glaserei', profile: completeProfile({ collections: { materials: {
   retired: decorCatalog.filter(d => d.category === 'glass_mirror').map(d => d.id),
   own: [glazing('spiegel', 'Spiegel bronze', 'mirror'), glazing('rauch', 'Rauchglas', 'glass')],
-} } } } as never);
+} } }) } as never);
 const port = catalogPort(activeCatalog()), offer = furnitureOffer(port);
 const offered = port.offered('materials').map(entry => entry.item);
 const MIRROR = 'b:glaserei:spiegel', GLASS = 'b:glaserei:rauch';

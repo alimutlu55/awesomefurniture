@@ -9,6 +9,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { DEFAULT_HINGE } from '../../src/domain/wardrobe/hinges';
+import { completeProfile } from '../helpers/complete-profile';
 
 test('settable slots round-trip offered items and preserve new pieces at the platform defaults', () => {
   for (const collection of COLLECTIONS as readonly AnyCollection[]) {
@@ -32,13 +33,11 @@ test('settable slots round-trip offered items and preserve new pieces at the pla
 });
 
 test('hinge slots accept matching roles and refuse mismatched roles', () => {
-  const ok = resolveCatalog({
-    schemaVersion: 1, collections: { hinges: { defaults: { doors: { wardrobe: DEFAULT_HINGE } } } },
-  }, { business: 'test-shop' });
+  const ok = resolveCatalog(completeProfile({ collections: { hinges: { defaults: { doors: { wardrobe: DEFAULT_HINGE } } } },
+  }), { business: 'test-shop' });
   assert.equal(ok.ok, true);
-  const bad = resolveCatalog({
-    schemaVersion: 1, collections: { hinges: { defaults: { doors: { wardrobe: 'wide' } } } },
-  }, { business: 'test-shop' });
+  const bad = resolveCatalog(completeProfile({ collections: { hinges: { defaults: { doors: { wardrobe: 'wide' } } } },
+  }), { business: 'test-shop' });
   assert.deepEqual(bad, { ok: false, problems: [{
     path: 'collections.hinges.defaults.doors.wardrobe', message: 'the doors slot does not accept "wide"',
   }] });

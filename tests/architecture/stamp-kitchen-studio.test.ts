@@ -19,6 +19,7 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { changeParameters } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 /** The platform's offer and limits with kitchen-studio's stamp, as these tests ran before B78: they edit with what the
  * studio does not offer (a knob, end panels, fillers) to check what its stamp gives the pieces. */
@@ -58,8 +59,7 @@ const baseUnitLimits = { ...DEFAULT_CONSTRUCTION, sizeLimitsMm: { kind: 'baseUni
 
 test('reset replaces stock-backed construction together with the cabinet finish', () => {
   const priorDefaults = resolveCatalog({
-    ...testProfile,
-    parameters: { ...testProfile.parameters, carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
+    ...changeParameters(testProfile, { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } }),
     collections: { ...testProfile.collections, materials: {
       ...testProfile.collections.materials,
       defaults: { ...testProfile.collections.materials.defaults, carcass: { wardrobe: resetStockId, kitchen: resetStockId } },

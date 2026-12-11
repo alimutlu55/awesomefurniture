@@ -12,6 +12,7 @@ import type { BusinessProfile } from '../../src/domain/catalog/business-profile'
 import { designerPalettes } from '../../src/domain/materials/designer-palettes';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { changeCollections, completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /**
@@ -29,28 +30,29 @@ const portOf = (business: string, profile: BusinessProfile): CatalogPort => {
 /** Minimal, which narrows styles, handles, handle finishes, materials and sliding leaf builds, narrowed further to two overlays and one
  * accessory finish so that every collection a command sets has an item that is known and not offered. */
 const minimal = (() => {
-  const profile = structuredClone(profileOf('minimal')) as BusinessProfile & { collections: Record<string, unknown> };
-  profile.collections['front-overlays'] = { allow: ['full', 'inset'] };
-  profile.collections['accessory-finishes'] = { allow: ['anodized_champagne', 'brushed_steel'] };
+  const profile = changeCollections(profileOf('minimal'), {
+    'front-overlays': { allow: ['full', 'inset'] },
+    'accessory-finishes': { allow: ['anodized_champagne', 'brushed_steel'] },
+  });
   return portOf('minimal', profile);
 })();
 /** The platform without Anodized champagne handles and without shaker fronts: every palette's decors are offered, and
  * Cashmere & Wild Oak's handle finish and Classic Parisian's front style are not. */
 const palettes = (() => {
-  const profile = structuredClone(profileOf('minimal')) as BusinessProfile & { collections: Record<string, unknown> };
-  profile.collections = {
+  const profile = { ...profileOf('minimal'), collections: completeProfile({ collections: {
     'handle-finishes': { allow: ['matte_black', 'brushed_brass', 'handleless_tip_on'] },
     'front-styles': { allow: ['slab', 'profiled', 'rail'] },
-  };
+  } }).collections };
   return portOf('palettes', profile);
 })();
 /** Minimal with aluminium frames (B83), on the bottom-running tracks only, split as one or two panels: a frame goes on,
  * and a top-hung gear and a three-panel split are known and not offered. */
 const framed = (() => {
-  const profile = structuredClone(profileOf('minimal')) as BusinessProfile & { collections: Record<string, unknown> };
-  delete profile.collections['sliding-leaf-builds'];
-  profile.collections['sliding-systems'] = { allow: ['double-track', 'triple-track'] };
-  profile.collections['panel-layouts'] = { allow: ['one', 'two'] };
+  const profile = changeCollections(profileOf('minimal'), {
+    'sliding-leaf-builds': undefined,
+    'sliding-systems': { allow: ['double-track', 'triple-track'] },
+    'panel-layouts': { allow: ['one', 'two'] },
+  });
   return portOf('framed', profile);
 })();
 

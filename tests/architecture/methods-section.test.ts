@@ -5,6 +5,7 @@ import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { businessProfileSchema, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { completeProfile } from '../helpers/complete-profile';
 
 const registry = methodRegistry([
   defineMethodFamily({ key: 'test-base', label: 'Test base', appliesTo: module => module.autoDesign, default: 'flat' }),
@@ -14,7 +15,7 @@ const registry = methodRegistry([
   defineMethod({ family: 'test-base', key: 'sunk', label: 'Sunk', model3d: 'test-sunk' }),
 ]);
 const registries = { methods: registry };
-const resolve = (methods: unknown) => resolveCatalog({ schemaVersion: 1, methods } as never, { business: 'biz', registries });
+const resolve = (methods: unknown) => resolveCatalog(completeProfile({ methods }, registries) as never, { business: 'biz', registries });
 const problems = (methods: unknown) => {
   const result = resolve(methods);
   return result.ok ? [] : result.problems.map(({ path, message }) => ({ path, message }));
@@ -26,7 +27,6 @@ test('methods section · offered methods and defaults, through the port', () => 
   const { methods } = result.catalog;
   assert.deepEqual(methods.offered('test-base').map(method => method.key), ['raised', 'sunk']);
   assert.equal(methods.defaultFor('test-base', 'wardrobe'), 'raised');
-  assert.equal(methods.hasBusinessDefault('test-base', 'wardrobe'), true);
   assert.equal(methods.defaultFor('test-base', 'kitchen'), undefined, 'the family does not apply to kitchen units');
   const port = catalogPort(result.catalog);
   assert.deepEqual(port.offeredMethods('test-base').map(method => method.key), ['raised', 'sunk']);
@@ -36,7 +36,6 @@ test('methods section · offered methods and defaults, through the port', () => 
   assert.ok(plain.ok);
   assert.deepEqual(plain.catalog.methods.offered('test-base').map(method => method.key), ['flat', 'raised', 'sunk']);
   assert.equal(plain.catalog.methods.defaultFor('test-base', 'wardrobe'), 'flat');
-  assert.equal(plain.catalog.methods.hasBusinessDefault('test-base', 'wardrobe'), false);
 });
 
 test('methods section · errors name their path', () => {
@@ -50,9 +49,13 @@ test('methods section · errors name their path', () => {
   assert.deepEqual(problems({ 'test-base': { allow: ['flat', 'raised'], defaults: { wardrobe: 'sunk' } } }), [
     { path: 'methods.test-base.defaults.wardrobe', message: 'sunk is not allowed' },
   ]);
+  // B91: a default left out is a gap, never the family's.
   assert.deepEqual(problems({ 'test-base': { allow: ['raised'] } }), [
-    { path: 'methods.test-base.defaults.wardrobe', message: 'the platform default flat is not allowed; choose one' },
+    { path: 'methods.test-base.defaults.wardrobe', message: 'is not stated: a profile states every setting' },
   ]);
+  const twice = resolveCatalog({ ...completeProfile({}, registries), methods: { 'test-base': { allow: ['flat', 'raised'], declined: ['sunk', 'flat'], defaults: { wardrobe: 'flat' } } } },
+    { business: 'biz', registries });
+  assert.deepEqual(!twice.ok && twice.problems, [{ path: 'methods.test-base.declined[1]', message: 'flat is already listed at allow[0]' }]);
   assert.deepEqual(problems({ 'test-base': { defaults: { kitchen: 'flat', shed: 'flat' } } }), [
     { path: 'methods.test-base.defaults.kitchen', message: 'this family does not apply to this kind' },
     { path: 'methods.test-base.defaults.shed', message: 'is not a kind of furniture' },
@@ -65,14 +68,14 @@ test('methods section · errors name their path', () => {
 
 test('methods section · the schema checks the section with the same paths', () => {
   const schema = businessProfileSchema(registries);
-  const good = { schemaVersion: 1, methods: { 'test-base': { allow: ['raised'], defaults: { wardrobe: 'raised' } } } } as const;
+  const good = completeProfile({ methods: { 'test-base': { allow: ['raised'], defaults: { wardrobe: 'raised' } } } }, registries);
   assert.deepEqual(schema.parse(good), good);
-  const parsed = schema.safeParse({ schemaVersion: 1, methods: { 'test-base': { allow: ['raised'] } } });
+  const parsed = schema.safeParse(completeProfile({ methods: { 'test-base': { allow: ['raised'] } } }, registries));
   assert.equal(parsed.success, false);
   assert.deepEqual(parsed.error!.issues.map(issue => ({ path: issue.path, message: issue.message })), [
-    { path: ['methods', 'test-base', 'defaults', 'wardrobe'], message: 'the platform default flat is not allowed; choose one' },
+    { path: ['methods', 'test-base', 'defaults', 'wardrobe'], message: 'is not stated: a profile states every setting' },
   ]);
-  assert.throws(() => parseBusinessProfile({ schemaVersion: 1, methods: { 'test-base': {} } }), /methods/,
+  assert.throws(() => parseBusinessProfile(completeProfile({ methods: { 'test-base': {} } })), /methods/,
     'the platform knows no family, so its schema refuses one');
 });
 

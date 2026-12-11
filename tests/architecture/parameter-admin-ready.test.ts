@@ -13,6 +13,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { fromShown, parameterDisplay, toShown } from '../../src/presentation/editor/parameter-display';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** Every parameter is ready for a business to fill in and for the admin (B56, B42). */
 test('admin-ready · every parameter has a label, a unit, help, a known group and a measure', () => {
@@ -78,7 +79,7 @@ test('a test-only parameter · the display helper shows it in the studio\'s unit
 });
 
 test('a test-only parameter · the profile codec, the parameters section, the stamp and the saved file', () => {
-  const profile = { schemaVersion: 1, parameters: { wallGap: { min: 3, defaults: { wardrobe: 6 } } } } as const;
+  const profile = completeProfile({ parameters: { wallGap: { min: 3, defaults: { wardrobe: 6 } } } }, { parameters: registry.PARAMETERS });
   const schema = businessProfileSchema({ parameters: registry.PARAMETERS });
   assert.deepEqual(schema.parse(profile), profile);
   assert.throws(() => schema.parse({ ...profile, parameters: { wallGap: { defaults: { wardrobe: 11 } } } }));

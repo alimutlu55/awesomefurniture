@@ -7,6 +7,7 @@ import { planInBackground } from '../../src/presentation/editor/planner-worker-c
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { withRegistryItems } from '../../src/domain/catalog/registry-items';
+import { completeProfile } from '../helpers/complete-profile';
 const platform = catalogPort(platformCatalog());
 
 test('the planner worker requires a catalog before accepting a job', async t => {
@@ -27,7 +28,7 @@ test('the planner worker requires a catalog before accepting a job', async t => 
   assert.deepEqual(replies, [{ id: 1, result: null }]);
   assert.equal(installedCatalogSource(), undefined);
 
-  const catalog = { business: 'planner-shop', profile: { schemaVersion: 1 } };
+  const catalog = { business: 'planner-shop', profile: completeProfile() };
   send({ catalog });
   assert.equal(activeCatalog().business, catalog.business);
   assert.deepEqual(installedCatalogSource(), catalog);

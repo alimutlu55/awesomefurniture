@@ -20,6 +20,7 @@ import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
 import { ownMaterialStock } from './own-material-stock';
+import { changeParameters } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B12 with a business profile installed: joinery's oak, with an 8 mm back, 10 mm partition setback and 20 mm fitting
@@ -29,17 +30,16 @@ const oakBacking10 = { ...ownMaterialStock(joinery.collections.materials.own, 'o
   id: 'oak-backing-10', name: 'Atelier Oak backing 10mm', thicknessMm: 10 };
 // The pieces here are sized before they are stamped (a 160 × 220 wardrobe), so joinery's wardrobe starting sizes (B51,
 // 240 × 240, which the stamp applies to a new piece) are left out: they would widen its two bays past a shelf's span.
-const { wardrobeDefaultWidth: _width, wardrobeDefaultHeight: _height, ...joineryParameters } = joinery.parameters;
-const profile = deserializeBusinessProfile(JSON.stringify({
+// B91: left out means the registries' own starting size, stated.
+const profile = deserializeBusinessProfile(JSON.stringify(changeParameters({
   ...joinery,
-  parameters: {
-    ...joineryParameters,
-    backThickness: { defaults: { wardrobe: 8, kitchen: 8 } },
-    partitionSetback: { defaults: { wardrobe: 10, kitchen: 10 } },
-    fittingSetback: { defaults: { wardrobe: 20 } },
-  },
   collections: { ...joinery.collections, materials: { ...joinery.collections.materials, own: [...joinery.collections.materials.own, oakBacking10] } },
-}));
+}, {
+  wardrobeDefaultWidth: undefined, wardrobeDefaultHeight: undefined,
+  backThickness: { defaults: { wardrobe: 8, kitchen: 8 } },
+  partitionSetback: { defaults: { wardrobe: 10, kitchen: 10 } },
+  fittingSetback: { defaults: { wardrobe: 20 } },
+})));
 installCatalog({ business: 'joinery', profile, assets: 'https://assets.example/joinery/' });
 
 const BACKING_8 = 'b:joinery:oak-backing', BACKING_10 = 'b:joinery:oak-backing-10';

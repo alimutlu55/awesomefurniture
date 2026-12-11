@@ -27,6 +27,7 @@ import { parseDesignSpec } from '../../src/infrastructure/serialization/design-s
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { ownMaterialStock } from './own-material-stock';
+import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 function materialsWithOwnItem(): AnyCollection {
@@ -129,15 +130,14 @@ test('knownItems · platformKnownItems is memoized and exposes every platform it
 
 test('knownItems · includes own and retired items from a resolved catalog', () => {
   const retiredId = decorCatalog[decorCatalog.length - 1]!.id;
-  const resolved = resolveCatalog({
-    schemaVersion: 1,
+  const resolved = resolveCatalog(completeProfile({
     collections: {
       materials: {
         own: [{ id: 'oak', name: 'Joinery Oak', colour: '#8b6f4e' }],
         retired: [retiredId],
       },
     },
-  }, { business: 'joinery', registries: { collections: collectionsWithOwnMaterials() } });
+  }, { collections: collectionsWithOwnMaterials() }), { business: 'joinery', registries: { collections: collectionsWithOwnMaterials() } });
   assert.ok(resolved.ok, !resolved.ok ? JSON.stringify(resolved.problems) : '');
   const known = knownItems(resolved.catalog);
   assert.strictEqual(known, knownItems(resolved.catalog), 'memoized per catalog');
@@ -172,14 +172,13 @@ test('catalog codec · public loads every golden design and parameterDesigns() b
 });
 
 test('catalog codec · own material saves and loads under its business and is refused by public lookup with path', () => {
-  const resolved = resolveCatalog({
-    schemaVersion: 1,
+  const resolved = resolveCatalog(completeProfile({
     collections: {
       materials: {
         own: [{ id: 'oak', name: 'Joinery Oak', colour: '#8b6f4e' }],
       },
     },
-  }, { business: 'joinery', registries: { collections: collectionsWithOwnMaterials() } });
+  }, { collections: collectionsWithOwnMaterials() }), { business: 'joinery', registries: { collections: collectionsWithOwnMaterials() } });
   assert.ok(resolved.ok);
   const joineryKnown = knownItems(resolved.catalog);
 
@@ -212,8 +211,7 @@ test('catalog codec · own material saves and loads under its business and is re
 });
 
 test('catalog codec · every bound collection field accepts a test-bound own id and refuses unknown ids', () => {
-  const resolved = resolveCatalog({
-    schemaVersion: 1,
+  const resolved = resolveCatalog(completeProfile({
     collections: {
       materials: { own: [{ id: 'oak', name: 'Joinery Oak', colour: '#8b6f4e' }] },
       'handle-finishes': { own: [{ id: 'bronze', name: 'Aged Bronze' }] },
@@ -225,7 +223,7 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
       'piece-presets': { own: [{ id: 'linen', name: 'Linen Press' }] },
       'kitchen-units': { own: [{ id: 'larder', name: 'Workshop Larder' }] },
     },
-  }, { business: 'joinery', registries: { collections: collectionsWithAllOwn() } });
+  }, { collections: collectionsWithAllOwn() }), { business: 'joinery', registries: { collections: collectionsWithAllOwn() } });
   assert.ok(resolved.ok, !resolved.ok ? JSON.stringify(resolved.problems) : '');
   const joinery = knownItems(resolved.catalog);
   const pub = platformKnownItems();
@@ -292,12 +290,11 @@ test('catalog codec · every bound collection field accepts a test-bound own id 
 test('catalog codec · retired material loads, renders and appears in pieceBoards while absent from offered', () => {
   const retiredDecor = decorCatalog.find(d => d.allowedZones.includes('carcass') && d.allowedZones.includes('fronts')
     && d.id !== 'egger-h1318-st10' && d.id !== 'egger-w1100-st9')!;
-  const resolved = resolveCatalog({
-    schemaVersion: 1,
+  const resolved = resolveCatalog(completeProfile({
     collections: {
       materials: { retired: [retiredDecor.id] },
     },
-  }, { business: 'joinery' });
+  }), { business: 'joinery' });
   assert.ok(resolved.ok, !resolved.ok ? JSON.stringify(resolved.problems) : '');
   const materialsCol = resolved.catalog.collections.get('materials');
   assert.equal(materialsCol.isOffered(retiredDecor.id), false, 'retired material is not offered');
@@ -334,26 +331,24 @@ test('checkRetirement · dropping a previously offered item without retiring it 
   const retiredDecor = decorCatalog.find(d => d.allowedZones.includes('carcass') && !requiredDefaults.includes(d.id))!;
   const registries = { collections: collectionsWithOwnMaterials() };
 
-  const v1 = resolveCatalog({
-    schemaVersion: 1,
+  const v1 = resolveCatalog(completeProfile({
     collections: {
       materials: {
         allow: [...requiredDefaults, retiredDecor.id],
         own: [{ id: 'oak', name: 'Joinery Oak', colour: '#8b6f4e' }],
       },
     },
-  }, { business: 'joinery', registries });
+  }, registries), { business: 'joinery', registries });
   assert.ok(v1.ok, !v1.ok ? JSON.stringify(v1.problems) : '');
 
   // Dropping both a platform item and an own item without retiring them is refused.
-  const dropped = resolveCatalog({
-    schemaVersion: 1,
+  const dropped = resolveCatalog(completeProfile({
     collections: {
       materials: {
         allow: requiredDefaults,
       },
     },
-  }, { business: 'joinery', registries });
+  }, registries), { business: 'joinery', registries });
   assert.ok(dropped.ok, !dropped.ok ? JSON.stringify(dropped.problems) : '');
   const problems = checkRetirement(v1.catalog, dropped.catalog);
   assert.equal(problems.length, 2);
@@ -361,8 +356,7 @@ test('checkRetirement · dropping a previously offered item without retiring it 
   assert.ok(problems.some(p => p.collection === 'materials' && p.id === 'b:joinery:oak'));
 
   // Retiring them instead of dropping them is allowed.
-  const retired = resolveCatalog({
-    schemaVersion: 1,
+  const retired = resolveCatalog(completeProfile({
     collections: {
       materials: {
         allow: [...requiredDefaults, retiredDecor.id],
@@ -370,7 +364,7 @@ test('checkRetirement · dropping a previously offered item without retiring it 
         retired: [retiredDecor.id, 'b:joinery:oak'],
       },
     },
-  }, { business: 'joinery', registries });
+  }, registries), { business: 'joinery', registries });
   assert.ok(retired.ok, !retired.ok ? JSON.stringify(retired.problems) : '');
   assert.deepEqual(checkRetirement(v1.catalog, retired.catalog), []);
 
@@ -396,10 +390,9 @@ function resolvedVersion(profile: BusinessProfile, assets = 'https://assets.exam
   return resolved.catalog;
 }
 
-const withOwnMaterials = (own: readonly Record<string, unknown>[], retired?: readonly string[]) => resolvedVersion({
-  schemaVersion: 1,
+const withOwnMaterials = (own: readonly Record<string, unknown>[], retired?: readonly string[]) => resolvedVersion(completeProfile({
   collections: { materials: { own, ...(retired ? { retired } : {}) } },
-});
+}));
 
 test('checkRetirement · an own material whose thickness changes under the same id is refused', () => {
   const v1 = withOwnMaterials([JOINERY_OAK]);
@@ -430,11 +423,10 @@ test('checkRetirement · new values under a new id, with the old item kept and r
 });
 
 test('checkRetirement · renaming through labels changes no values and passes', () => {
-  const v1 = resolvedVersion({ schemaVersion: 1, collections: { 'furniture-categories': { allow: ['wardrobe', 'kitchen'] } } });
-  const v2 = resolvedVersion({
-    schemaVersion: 1,
+  const v1 = resolvedVersion(completeProfile({ collections: { 'furniture-categories': { allow: ['wardrobe', 'kitchen'] } } }));
+  const v2 = resolvedVersion(completeProfile({
     collections: { 'furniture-categories': { allow: ['wardrobe', 'kitchen'], labels: { wardrobe: 'Armoires' } } },
-  });
+  }));
   assert.equal(v2.collections.get('furniture-categories').get('wardrobe')?.label, 'Armoires', 'the rename took');
   assert.deepEqual(checkRetirement(v1, v2), []);
 });
@@ -444,7 +436,7 @@ test('checkRetirement · the joinery fixture against itself passes', () => {
 });
 
 test('checkRetirement · an own hinge whose cup depth changes under the same id is refused', () => {
-  const hinges = (hinge: Record<string, unknown>) => resolvedVersion({ schemaVersion: 1, collections: { hinges: { own: [hinge] } } });
+  const hinges = (hinge: Record<string, unknown>) => resolvedVersion(completeProfile({ collections: { hinges: { own: [hinge] } } }));
   const problems = checkRetirement(hinges(OWN_HINGE), hinges({ ...OWN_HINGE, cupDepthMm: 12 }));
   assert.deepEqual(problems.map(p => [p.path, p.collection, p.id]), [['collections.hinges.own', 'hinges', 'b:joinery:h-110']]);
 });
@@ -458,7 +450,7 @@ test('checkRetirement · the joinery fixture under two asset hosts passes: pictu
 });
 
 test('checkRetirement · an own hinge whose picture changes passes; a value changed beside it is still refused', () => {
-  const hinges = (hinge: Record<string, unknown>) => resolvedVersion({ schemaVersion: 1, collections: { hinges: { own: [hinge] } } });
+  const hinges = (hinge: Record<string, unknown>) => resolvedVersion(completeProfile({ collections: { hinges: { own: [hinge] } } }));
   const v1 = hinges(OWN_HINGE);
   assert.deepEqual(checkRetirement(v1, hinges({ ...OWN_HINGE, picture: 'asset:other.png' })), []);
   const both = checkRetirement(v1, hinges({ ...OWN_HINGE, picture: 'asset:other.png', cupDepthMm: 12 }));

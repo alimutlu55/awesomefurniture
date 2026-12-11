@@ -12,6 +12,7 @@ import { stampNewPiece } from '../../src/domain/catalog/stamp';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { completeProfile } from '../helpers/complete-profile';
 
 type Raised = EditorDesign & { raiseHeightMm?: number };
 const raiseHeight = defineParameter({
@@ -53,11 +54,10 @@ test('method stamp · a method\'s parameter applies only while it is the piece\'
 });
 
 test('method stamp · the business default method is stamped, then its own parameter', () => {
-  const profile = {
-    schemaVersion: 1,
+  const profile = completeProfile({
     methods: { 'test-base': { defaults: { wardrobe: 'raised' } } },
     parameters: { raiseHeight: { defaults: { wardrobe: 60 } } },
-  } as const;
+  }, registries);
   const result = resolveCatalog(profile, { business: 'raised', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
   const { design, skipped } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog);
@@ -69,12 +69,12 @@ test('method stamp · the business default method is stamped, then its own param
 });
 
 test('method stamp · a method the piece already reads is never written, nor a parameter of a method the piece does not have', () => {
-  const profile = { schemaVersion: 1, parameters: { raiseHeight: { defaults: { wardrobe: 60 } } } } as const;
+  const profile = completeProfile({ parameters: { raiseHeight: { defaults: { wardrobe: 60 } } } }, registries);
   const result = resolveCatalog(profile, { business: 'flat', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
   const { design } = stampNewPiece(createInitialDesign(), result.catalog as unknown as Catalog);
   assert.equal(design.construction?.methods, undefined);
   assert.equal((design as Raised).raiseHeightMm, undefined);
-  assert.deepEqual(resolveCatalog({ schemaVersion: 1, parameters: { raiseHeight: { defaults: { kitchen: 60 } } } }, { business: 'flat', registries }),
+  assert.deepEqual(resolveCatalog(completeProfile({ parameters: { raiseHeight: { defaults: { kitchen: 60 } } } }, registries), { business: 'flat', registries }),
     { ok: false, problems: [{ path: 'parameters.raiseHeight.defaults.kitchen', message: 'this parameter does not apply to this kind' }] });
 });

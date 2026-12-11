@@ -20,6 +20,7 @@ import {
 import { deserializeProject, parseProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { editorState, parameterDesigns } from '../fixtures/parameter-designs';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { completeProfile } from '../helpers/complete-profile';
 
 const documentOf = (d: EditorDesign) => sceneToProject(createProject('p', 'Heights'),
   { activeWardrobe: 1, nextWardrobeId: 2, wardrobes: [{ id: 1, name: 'Piece', x: 0, y: 0, z: 0, angle: 0, state: editorState(d) }] });
@@ -156,7 +157,7 @@ test('fitting heights · assign refuses outside the range and on an item that wo
 });
 
 test('fitting heights · a business pair whose lowest is above its highest is refused, naming both', () => {
-  const resolve = (parameters: Record<string, unknown>) => resolveCatalog({ schemaVersion: 1, parameters } as never, { business: 'probe' });
+  const resolve = (parameters: Record<string, unknown>) => resolveCatalog(completeProfile({ parameters }) as never, { business: 'probe' });
   const defaults = resolve({ drawerMinHeight: { defaults: { wardrobe: 280 } }, drawerMaxHeight: { defaults: { wardrobe: 200 } } });
   assert.ok(!defaults.ok);
   assert.ok(defaults.problems.some(p => p.path.includes('drawerMinHeight') && p.message.includes('drawerMaxHeight')), JSON.stringify(defaults.problems));
@@ -170,7 +171,7 @@ test('fitting heights · a business pair whose lowest is above its highest is re
 
 test('fitting heights · stamping takes the lowest before the highest and reports a height an item does not fit', () => {
   const resolve = (parameters: Record<string, unknown>) => {
-    const result = resolveCatalog({ schemaVersion: 1, parameters } as never, { business: 'probe' });
+    const result = resolveCatalog(completeProfile({ parameters }) as never, { business: 'probe' });
     assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
     return result.catalog;
   };
@@ -196,6 +197,7 @@ test('fitting heights · a renamed fitting keeps its former keys on its generate
   assert.deepEqual(renamed.map(p => p.formerKeys), [['chestMinHeight'], ['chestMaxHeight']]);
   assert.deepEqual(FITTING_HEIGHT_PARAMETERS.filter(p => p.formerKeys).map(p => p.key), []);
   const registries = { parameters: parameterRegistry(renamed).PARAMETERS };
+  // Only the keys move: a migration fills in nothing (B91).
   const migrated = migrateBusinessProfile({ schemaVersion: 1, parameters: { chestMinHeight: { defaults: { wardrobe: 180 } } } }, { registries });
   assert.ok(migrated.ok);
   assert.deepEqual(migrated.value, { schemaVersion: 1, parameters: { drawerMinHeight: { defaults: { wardrobe: 180 } } } });

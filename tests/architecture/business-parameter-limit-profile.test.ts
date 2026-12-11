@@ -9,11 +9,12 @@ import { allows, limitText, limitValues, type ParameterLimit } from '../../src/d
 import { parameter } from '../../src/domain/construction/parameters';
 import { parameterDesigns } from '../fixtures/parameter-designs';
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B69: a business's limit on a setting is a range or a list; the profile check refuses a bad list at its path. */
 
 const problemsOf = (parameters: Record<string, unknown>) => {
-  const result = resolveCatalog({ schemaVersion: 1, parameters } as never, { business: 'limits' });
+  const result = resolveCatalog(completeProfile({ parameters }) as never, { business: 'limits' });
   return result.ok ? [] : result.problems.map(problem => `${problem.path}: ${problem.message}`);
 };
 const pathsOf = (parameters: Record<string, unknown>) => problemsOf(parameters).map(problem => problem.split(': ')[0]);
@@ -42,8 +43,9 @@ test('a listed limit is taken with its defaults among the values', () => {
   assert.deepEqual(pathsOf({ frontReveal: { values: [2, 4] } }), ['parameters.frontReveal.defaults.kitchen']);
   const reveal = { values: [2, 4], defaults: { kitchen: 2 } };
   assert.deepEqual(problemsOf({ frontReveal: reveal }), []);
-  const parsed = parseBusinessProfile({ schemaVersion: 1, parameters: { frontReveal: reveal } });
-  assert.deepEqual(parsed.parameters?.frontReveal, reveal);
+  const parsed = parseBusinessProfile(completeProfile({ parameters: { frontReveal: reveal } }));
+  // B91: complete, it states the wardrobe's 2 mm too.
+  assert.deepEqual(parsed.parameters?.frontReveal, { values: [2, 4], defaults: { wardrobe: 2, kitchen: 2 } });
 });
 
 test('a bad list is refused at its path, by the profile section and by the codec', () => {
@@ -61,16 +63,19 @@ test('a bad list is refused at its path, by the profile section and by the codec
   for (const [parameters, path, message] of cases) {
     const problems = problemsOf(parameters);
     assert.ok(problems.some(problem => problem.startsWith(path + ': ') && message.test(problem)), `${JSON.stringify(parameters)}: ${problems.join('; ')}`);
-    assert.throws(() => parseBusinessProfile({ schemaVersion: 1, parameters }), (error: unknown) => error instanceof ZodError
+    assert.throws(() => parseBusinessProfile(completeProfile({ parameters })), (error: unknown) => error instanceof ZodError
       && error.issues.some(issue => issue.path.map(String).join('.').replace(/\.(\d+)(?=\.|$)/g, '[$1]') === path && message.test(issue.message)),
     JSON.stringify(parameters));
   }
 });
 
-test('a new piece that starts outside the listed values needs a default', () => {
-  // A new wardrobe's reveal is 2 mm, a new kitchen unit's 3 mm: only the wardrobe is left out of [3, 4].
+test('a new piece that starts outside the listed values needs a default among them', () => {
+  // A new wardrobe's reveal is 2 mm, a new kitchen unit's 3 mm: only the wardrobe is left out of [3, 4]. B91: a complete
+  // profile states the 2 mm, which the list refuses; "unsaved" is no number either, so it needs one among the values.
   assert.deepEqual(pathsOf({ frontReveal: { values: [3, 4] } }), ['parameters.frontReveal.defaults.wardrobe']);
-  assert.match(problemsOf({ frontReveal: { values: [3, 4] } })[0]!, /starts at 2 mm, outside the business values/);
+  assert.match(problemsOf({ frontReveal: { values: [3, 4] } })[0]!, /must be one of the listed values/);
+  assert.match(checkParameterChoice(parameter('frontThickness'), { values: [2.2], defaults: { wardrobe: 'unsaved', kitchen: 2.2 } })[0]!.message,
+    /starts at 1.6 cm, outside the business values/);
   assert.deepEqual(pathsOf({ frontReveal: { values: [3, 4], defaults: { wardrobe: 3 } } }), []);
 });
 
@@ -101,8 +106,8 @@ test('a list that is not a list is refused at its path, with defaults, and nothi
 });
 
 test('a limit that leaves a buildable piece no value is the studio\'s refusal, naming the hardware', () => {
-  const result = resolveCatalog({ schemaVersion: 1, studio: { name: 'Thick Fronts' },
-    parameters: { frontThickness: { min: 2.4, max: 2.6, defaults: { wardrobe: 2.4, kitchen: 2.4 } } } } as never, { business: 'thick' });
+  const result = resolveCatalog(completeProfile({ studio: { name: 'Thick Fronts' },
+    parameters: { frontThickness: { min: 2.4, max: 2.6, defaults: { wardrobe: 2.4, kitchen: 2.4 } } } }) as never, { business: 'thick' });
   assert.ok(result.ok, result.ok ? '' : result.problems.map(p => `${p.path}: ${p.message}`).join('; '));
   // The fridge preset's appliance kit holds fronts up to 2.2 cm: none of 2.4–2.6, though the piece takes 1.6–2.2.
   const fridge = parameterDesigns()['kitchen-preset:fridge']!;

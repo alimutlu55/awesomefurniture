@@ -7,7 +7,7 @@ import { chosenCollections, platformEntries, type Collection, type CollectionEnt
 import { resolvingItems, type ResolvedLookup } from './resolving-items';
 import { resolveAssetRef } from './resolve-asset';
 import { offerLists } from './offer-lists';
-import { newDesignOf } from './new-designs';
+import { collectionGaps } from './profile-completeness';
 
 /**
  * The operations a business has on one collection: **allow** some of the platform's items, **add own** items,
@@ -19,8 +19,8 @@ import { newDesignOf } from './new-designs';
 
 /** What a business chose for one collection, as its profile holds it. */
 export interface CollectionChoice {
-  /** Exact ids of the platform's items (B91: never a glob or a layer, which would offer a new item unasked). Absent: every
-   * platform item. */
+  /** Exact ids of the platform's items the business offers (B91: never a glob or a layer, which would offer a new item
+   * unasked). With `declined`, every platform item once; one in neither is a gap, never offered. */
   readonly allow?: readonly string[] | undefined;
   /** Values for the collection's own-item fields, each with an `id`. */
   readonly own?: readonly Readonly<Record<string, unknown>>[] | undefined;
@@ -64,10 +64,8 @@ export interface ResolvedCollection<T> {
   isKnown(id: string): boolean;
   isOffered(id: string): boolean;
   isRetired(id: string): boolean;
-  /** The id a new piece of this kind starts with in a slot; undefined where the slot has none. */
+  /** The id a new piece of this kind starts with in a slot, as the profile states it; undefined where the slot has none. */
   defaultFor(slot: string, kind: string): string | undefined;
-  /** Whether the profile chose this default. Inherited defaults already live on the new piece. */
-  hasBusinessDefault(slot: string, kind: string): boolean;
 }
 
 export type ResolveResult<T> =
@@ -302,12 +300,13 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const known = [...platform, ...own].map(relabel);
   const byId = new Map(known.map(entry => [entry.id, entry] as const));
 
-  // Allow and declined: exact ids of the platform's items, each once across both (offer-lists.ts).
+  // Allow and declined: exact ids of the platform's items, each once across both (offer-lists.ts); what neither lists is a
+  // gap (profile-completeness.ts), never offered.
   const knownPlatform = known.slice(0, platform.length);
-  const { allow: allowIds, declined: declinedIds, problems: listProblems } = offerLists(choice, knownPlatform.map(entry => entry.id));
+  const { allow: allowIds, problems: listProblems } = offerLists(choice, knownPlatform.map(entry => entry.id));
   problems.push(...listProblems);
-  const allowed = choice.allow === undefined ? knownPlatform.filter(entry => entry.layer === 'platform' && !declinedIds.has(entry.id))
-    : knownPlatform.filter(entry => allowIds.has(entry.id));
+  // A collection with no offer (its items are only pointed at by id from other items) states none and holds them all.
+  const allowed = collection.offer === false ? knownPlatform : knownPlatform.filter(entry => allowIds.has(entry.id));
 
   // Retire: known ids only. A retired item stays known and is not offered.
   const retired = new Set<string>();
@@ -318,13 +317,12 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   const offered = [...allowed, ...known.slice(platform.length)].filter(entry => !retired.has(entry.id));
   const offeredIds = new Set(offered.map(entry => entry.id));
 
-  // Defaults per slot and furniture kind: the business's, else the platform's, which must itself be offered.
+  // Defaults per slot and furniture kind: the business's, each offered. One it leaves out is a gap, never the platform's.
   const modules = options.kinds ?? FURNITURE;
   const kinds = modules.map(module => module.key);
-  const newDesign = (kind: FurnitureKind) => newDesignOf(modules.find(module => module.key === kind)!);
   const items = resolvingItems(options.business, collection.key, { known, offered, get: id => byId.get(id), isKnown: id => byId.has(id) }, options.resolved);
+  problems.push(...collectionGaps(collection, choice, modules, items));
   const chosen = choice.defaults ?? {};
-  const businessDefaults: Record<string, Set<string>> = Object.create(null);
   for (const [slotKey, perKind] of Object.entries(chosen)) {
     const slot = collection.slots.find(s => s.key === slotKey);
     if (!slot) { add(`defaults.${slotKey}`, 'no such slot in this collection'); continue; }
@@ -335,31 +333,15 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       else if (!slot.assign && !slot.readAtCreation) add(at, 'cannot be set on a piece yet');
       else if (!byId.has(id)) add(at, `"${id}" is not an item of this collection`);
       else if (retired.has(id)) add(at, `"${id}" is retired`);
-      else if (!offeredIds.has(id)) add(at, `"${id}" is not offered`);
+      else if (!offeredIds.has(id)) add(at, offered.length && slot.accepts && !offered.some(entry => slot.accepts!(entry.item)) ? `${slot.label}: offer an item for this` : `"${id}" is not offered`);
       else if (slot.accepts && !slot.accepts(byId.get(id)!.item)) add(at, `the ${slotKey} slot does not accept "${id}"`);
     }
   }
   const defaults: Record<string, Record<string, string>> = Object.create(null);
   for (const slot of collection.slots) {
     for (const kind of kinds) {
-      if (!slot.kinds(kind)) continue;
-      const business = chosen[slot.key]?.[kind], platformId = business === undefined ? slot.platformDefault(newDesign(kind), items) : undefined;
-      if (business !== undefined) {
-        (defaults[slot.key] ??= Object.create(null))[kind] = business;
-        (businessDefaults[slot.key] ??= new Set()).add(kind);
-        continue;
-      }
-      if (platformId === undefined) continue;
-      if (slot.optional && offered.length === 0) continue;
-      if (!offeredIds.has(platformId)) {
-        const noneAccepted = offered.length > 0 && slot.accepts !== undefined && !offered.some(entry => slot.accepts!(entry.item));
-        add(
-          `defaults.${slot.key}.${kind}`,
-          noneAccepted
-            ? `${slot.label}: offer an item for this`
-            : `the platform default ${platformId} is not offered; choose one`,
-        );
-      } else (defaults[slot.key] ??= Object.create(null))[kind] = platformId;
+      const business = slot.kinds(kind) ? chosen[slot.key]?.[kind] : undefined;
+      if (business !== undefined) (defaults[slot.key] ??= Object.create(null))[kind] = business;
     }
   }
 
@@ -378,7 +360,6 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
       isOffered: (id: string) => offeredIds.has(id),
       isRetired: (id: string) => retired.has(id),
       defaultFor: (slot: string, kind: string) => frozenDefaults[slot]?.[kind],
-      hasBusinessDefault: (slot: string, kind: string) => businessDefaults[slot]?.has(kind) ?? false,
     }),
   };
 }

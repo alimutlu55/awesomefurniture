@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { defineCollection } from '../../src/domain/catalog/collection-registry';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
-import { CURRENT_PROFILE_VERSION, checkCollectionShape } from '../../src/domain/catalog/business-profile';
+import { checkCollectionShape } from '../../src/domain/catalog/business-profile';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 
 // B82: an own item's build may read an item of a collection one of its choice fields names (`OwnItemBuildContext.item`).
 // Test-only collections use it, so the registry's part is proven without materials or families; neither
@@ -34,12 +35,11 @@ const coats = (ask = 'bases') => defineCollection({
   },
 });
 
-const profile = (base: string) => ({
-  schemaVersion: CURRENT_PROFILE_VERSION,
+const profile = (base: string, collections = [coats(), bases]) => (completeProfile({
   collections: { bases: { own: [{ id: 'eggshell', name: 'Eggshell', sheen: .4 }] }, coats: { own: [{ id: 'hall', name: 'Hall', base }] } },
-});
+}, { collections }));
 const coat = (base: string, collections = [coats(), bases]) => {
-  const result = resolveCatalog(profile(base), { business: 'biz', registries: { collections } });
+  const result = resolveCatalog(profile(base, collections), { business: 'biz', registries: { collections } });
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
   return result.catalog.collections.get('coats').get('b:biz:hall')!.item as Coat;
 };
@@ -58,7 +58,7 @@ test('the shape check resolves no other collection: item gives undefined and the
 });
 
 test('a build asking for a collection no field chooses from is refused with the entry named', () => {
-  const result = resolveCatalog(profile('gloss'), { business: 'biz', registries: { collections: [coats('paints'), bases] } });
+  const result = resolveCatalog(profile('gloss', [coats('paints'), bases]), { business: 'biz', registries: { collections: [coats('paints'), bases] } });
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.deepEqual(result.problems.map(p => p.path), ['collections.coats.own[0]']);

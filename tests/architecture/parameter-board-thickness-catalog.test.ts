@@ -24,13 +24,13 @@ import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 const near = (a: number, b: number, label: string) =>
   assert.ok(Math.abs(a - b) < 1e-6, `${label}: expected ${b}, got ${a}`);
 
-const profile = {
-  schemaVersion: 1,
+const profile = completeProfile({
   parameters: {
     carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } },
     shelfThickness: { defaults: { wardrobe: 18, kitchen: 18 } },
@@ -121,7 +121,7 @@ const profile = {
       retired: ['b:board-studio:oak-18-retired', 'b:board-studio:retired-19'],
     },
   },
-} as const;
+});
 
 installCatalog({ business: 'board-studio', profile });
 
@@ -203,7 +203,7 @@ test('saved pieces survive studio default changes and retired stock reopens with
   // Change studio defaults to 22 mm and reopen the saved project: nothing is restamped.
   const updatedProfile = {
     ...profile,
-    parameters: { carcassThickness: { defaults: { wardrobe: 22, kitchen: 22 } } },
+    parameters: completeProfile({ parameters: { carcassThickness: { defaults: { wardrobe: 22, kitchen: 22 } } } }).parameters,
   };
   const nextCatalog = resolveCatalog(updatedProfile, { business: 'board-studio' });
   assert.ok(nextCatalog.ok);
@@ -364,7 +364,7 @@ test('Size panel, per-part overrides, cabinet finish, palettes and retired SKUs 
 test('carcass-only 19 mm studio default pairs drawer box wall thickness and SKU consistently across save and reopen', () => {
   const carcassOnlyProfile = {
     ...profile,
-    parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
+    parameters: completeProfile({ parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } } }).parameters,
   };
   const resolved = resolveCatalog(carcassOnlyProfile, { business: 'board-studio' });
   assert.ok(resolved.ok);
@@ -410,7 +410,7 @@ test('carcass-only 19 mm studio default pairs drawer box wall thickness and SKU 
   // drawer box walls use 18 mm with the 18 mm drawer SKU.
   const drawerSlotProfile = {
     ...carcassOnlyProfile,
-    collections: {
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -418,7 +418,7 @@ test('carcass-only 19 mm studio default pairs drawer box wall thickness and SKU 
           drawers: { wardrobe: 'b:board-studio:oak-18', kitchen: 'b:board-studio:oak-18' },
         },
       },
-    },
+    } }).collections,
   };
   const resolvedWithSlot = resolveCatalog(drawerSlotProfile, { business: 'board-studio' });
   assert.ok(resolvedWithSlot.ok);
@@ -442,19 +442,19 @@ for (const withCarcassThickness of [false, true]) {
     };
     const resolved = resolveCatalog({
       ...profile,
-      parameters: {
+      parameters: completeProfile({ parameters: {
         ...(withCarcassThickness ? { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } } : {}),
         shelfThickness: { defaults: { wardrobe: 18, kitchen: 18 } },
         drawerThickness: { defaults: { wardrobe: 25, kitchen: 25 } },
-      },
-      collections: {
+      } }).parameters,
+      collections: completeProfile({ collections: {
         materials: {
           ...profile.collections.materials,
           allow: [...profile.collections.materials.allow, 'egger-h1318-st10', 'egger-w1100-st9'],
           own: [...profile.collections.materials.own, { ...soloCarcass, id: 'solo-18-shelf', thicknessMm: 18 }],
           defaults,
         },
-      },
+      } }).collections,
     }, { business: 'board-studio' });
     assert.ok(resolved.ok);
     const known = knownItems(resolved.catalog);
@@ -511,9 +511,9 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
     [{ shelfThickness: { defaults: { wardrobe: 22, kitchen: 22 } } }, { carcass: { wardrobe: 'b:board-studio:oak-18', kitchen: 'b:board-studio:oak-18' } }],
   ] as const) {
     const drawerOnlyProfile = {
-      schemaVersion: 1 as const,
-      parameters: params,
-      collections: {
+      ...completeProfile({}),
+      parameters: completeProfile({ parameters: params }).parameters,
+      collections: completeProfile({ collections: {
         materials: {
           own: profile.collections.materials.own,
           retired: profile.collections.materials.retired,
@@ -522,7 +522,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
             drawers: { wardrobe: 'b:board-studio:oak-19', kitchen: 'b:board-studio:oak-19' },
           },
         },
-      },
+      } }).collections,
     };
     const res = resolveCatalog(drawerOnlyProfile, { business: 'board-studio' });
     assert.ok(res.ok);
@@ -557,8 +557,8 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // Case 3: 19 mm carcass with explicit 18 mm drawer material preserves drawer choice when carcass changes.
   const explicitDrawerProfile = {
     ...profile,
-    parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
-    collections: {
+    parameters: completeProfile({ parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } } }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -566,7 +566,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           drawers: { wardrobe: 'b:board-studio:oak-18', kitchen: 'b:board-studio:oak-18' },
         },
       },
-    },
+    } }).collections,
   };
   const expRes = resolveCatalog(explicitDrawerProfile, { business: 'board-studio' });
   assert.ok(expRes.ok);
@@ -584,8 +584,8 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // Case 4: 19 mm carcass SKU restricted to `carcass`, eligible 18 mm sibling available.
   const carcassOnlySiblingProfile = {
     ...profile,
-    parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
-    collections: {
+    parameters: completeProfile({ parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } } }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -593,7 +593,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           carcass: { wardrobe: 'b:board-studio:oak-18-co', kitchen: 'b:board-studio:oak-18-co' },
         },
       },
-    },
+    } }).collections,
   };
   const coRes = resolveCatalog(carcassOnlySiblingProfile, { business: 'board-studio' });
   assert.ok(coRes.ok);
@@ -629,8 +629,8 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // Case 5: Explicit 16 mm drawer stock outside B07 range is rejected cleanly.
   const bad16Profile = {
     ...profile,
-    parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } },
-    collections: {
+    parameters: completeProfile({ parameters: { carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } } } }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -638,7 +638,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           drawers: { wardrobe: 'b:board-studio:oak-16', kitchen: 'b:board-studio:oak-16' },
         },
       },
-    },
+    } }).collections,
   };
   const bad16Res = resolveCatalog(bad16Profile, { business: 'board-studio' });
   assert.ok(bad16Res.ok);
@@ -659,8 +659,8 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // Case 6: Carcass-only SKU with NO drawer-eligible sibling is rejected on a cabinet with drawers, allowed without drawers.
   const soloProfile = {
     ...profile,
-    parameters: {},
-    collections: {
+    parameters: completeProfile({ parameters: {} }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -668,7 +668,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           carcass: { wardrobe: 'b:board-studio:solo-19-carcass', kitchen: 'b:board-studio:solo-19-carcass' },
         },
       },
-    },
+    } }).collections,
   };
   const soloRes = resolveCatalog(soloProfile, { business: 'board-studio' });
   assert.ok(soloRes.ok);
@@ -794,8 +794,8 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // Follow-up 2: A 16 mm carcass material default is rejected via carcass range checks in both wardrobe and kitchen.
   const bad16CarcassProfile = {
     ...profile,
-    parameters: {},
-    collections: {
+    parameters: completeProfile({ parameters: {} }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -803,7 +803,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           carcass: { wardrobe: 'b:board-studio:oak-16', kitchen: 'b:board-studio:oak-16' },
         },
       },
-    },
+    } }).collections,
   };
   const bad16CarcassRes = resolveCatalog(bad16CarcassProfile, { business: 'board-studio' });
   assert.ok(bad16CarcassRes.ok);
@@ -819,11 +819,11 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // keep the walnut drawer family and resolve walnut-19 instead of falling back to the carcass oak family.
   const combinedDrawerProfile = {
     ...profile,
-    parameters: {
+    parameters: completeProfile({ parameters: {
       carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } },
       drawerThickness: { min: 19, defaults: { wardrobe: 19, kitchen: 19 } },
-    },
-    collections: {
+    } }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -831,7 +831,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           drawers: { wardrobe: 'b:board-studio:walnut-18', kitchen: 'b:board-studio:walnut-18' },
         },
       },
-    },
+    } }).collections,
   };
   const combRes = resolveCatalog(combinedDrawerProfile, { business: 'board-studio' });
   assert.ok(combRes.ok);
@@ -860,8 +860,8 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // across stamp, save, reopen, and Make for both wardrobe and kitchen.
   const badCarcassGoodDrawer = resolveCatalog({
     ...profile,
-    parameters: {},
-    collections: {
+    parameters: completeProfile({ parameters: {} }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -870,7 +870,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           drawers: { wardrobe: 'b:board-studio:oak-19', kitchen: 'b:board-studio:oak-19' },
         },
       },
-    },
+    } }).collections,
   }, { business: 'board-studio' });
   assert.ok(badCarcassGoodDrawer.ok);
   const bcgdW = stampNewPiece({
@@ -906,11 +906,11 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // resolves an eligible drawer sibling (or reverts carcass if none exists) so save, reopen, and Make succeed.
   const goodCarcassBadDrawer = resolveCatalog({
     ...profile,
-    parameters: {
+    parameters: completeProfile({ parameters: {
       carcassThickness: { defaults: { wardrobe: 19, kitchen: 19 } },
       drawerThickness: { defaults: { wardrobe: 25, kitchen: 25 } },
-    },
-    collections: {
+    } }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -919,7 +919,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           drawers: { wardrobe: 'b:board-studio:oak-16', kitchen: 'b:board-studio:oak-16' },
         },
       },
-    },
+    } }).collections,
   }, { business: 'board-studio' });
   assert.ok(goodCarcassBadDrawer.ok);
   const gcbdW = stampNewPiece({
@@ -953,8 +953,8 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
   // When carcass-only SKU has NO drawer sibling and drawer default is rejected, carcass is reverted so save/Make succeed.
   const soloBadDrawer = resolveCatalog({
     ...profile,
-    parameters: {},
-    collections: {
+    parameters: completeProfile({ parameters: {} }).parameters,
+    collections: completeProfile({ collections: {
       materials: {
         ...profile.collections.materials,
         defaults: {
@@ -963,7 +963,7 @@ test('B08 follow-up acceptance: drawer-only default, carcass-only fallback, 16 m
           drawers: { wardrobe: 'b:board-studio:oak-16', kitchen: 'b:board-studio:oak-16' },
         },
       },
-    },
+    } }).collections,
   }, { business: 'board-studio' });
   assert.ok(soloBadDrawer.ok);
   const sbdW = stampNewPiece({

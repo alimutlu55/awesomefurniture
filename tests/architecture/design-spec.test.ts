@@ -15,6 +15,7 @@ import { STUDIO_TEMPLATES } from '../../src/domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../../src/domain/studio/studio-ceiling';
 import { POSSESSION_KEYS } from '../../src/domain/wardrobe/possessions';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** Design specs: a design described by its result, built with the editor's own commands, reported back in the
  * same terms, and stored as an ordinary project. */
@@ -102,7 +103,7 @@ test('the published JSON Schema names every room, ceiling shape and possession, 
 const specOffer = (business: string | null, collections: object = {}) => {
   const profile = business
     ? deserializeBusinessProfile(readFileSync(new URL(`../fixtures/businesses/${business}.json`, import.meta.url), 'utf8'))
-    : { schemaVersion: 1, collections } as never;
+    : completeProfile({ collections }) as never;
   const result = resolveCatalog(profile, { business: business ?? 'test', assets: `/businesses/${business}/` });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return offerUnder(result.catalog);

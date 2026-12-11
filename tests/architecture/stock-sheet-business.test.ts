@@ -25,6 +25,7 @@ import { editorState } from '../fixtures/parameter-designs';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /**
@@ -32,10 +33,9 @@ const installedPort = () => catalogPort(activeCatalog());
  * and the cut layout, the split over a partition, the stock-size check and the passport read it, while the parts stay the
  * public app's. Own file: it installs a catalog for the whole process.
  */
-const PROFILE = {
-  schemaVersion: 1,
+const PROFILE = completeProfile({
   parameters: { stockLength: { defaults: { wardrobe: 3050 } }, stockWidth: { defaults: { wardrobe: 1300 } }, sawKerf: { defaults: { wardrobe: 3.2 } } },
-} as const;
+});
 installCatalog({ business: 'sheet-shop', profile: PROFILE });
 
 const BUSINESS_SHEET = { length: 3050, width: 1300, kerf: 3.2, trim: 10 };
@@ -106,7 +106,7 @@ test('stock sheet · at 200 × 230 × 60 one bay\'s back is larger than the trim
 });
 
 test('stock sheet · a kitchen profile stamps every unit with boards, never a sink or hob', () => {
-  const result = resolveCatalog({ schemaVersion: 1, parameters: { stockWidth: { defaults: { kitchen: 1300 } } } }, { business: 'kitchen-sheets' });
+  const result = resolveCatalog(completeProfile({ parameters: { stockWidth: { defaults: { kitchen: 1300 } } } }), { business: 'kitchen-sheets' });
   assert.ok(result.ok);
   for (const unit of ['base', 'filler', 'end-panel', 'shelf'] as const) {
     assert.equal(stampNewPiece(createKitchenDesign(unit), result.catalog).design.construction?.stockWidthMm, 1300, unit);
@@ -136,7 +136,7 @@ test('stock sheet · a scene of a public and a stamped piece joins each group\'s
 });
 
 test('stock sheet · a 3.2 mm kerf is accepted by the profile, the stamp and the saved file; 3.25 is refused', () => {
-  const profile = (kerf: number) => resolveCatalog({ schemaVersion: 1, parameters: { sawKerf: { defaults: { wardrobe: kerf } } } }, { business: 'kerf' });
+  const profile = (kerf: number) => resolveCatalog(completeProfile({ parameters: { sawKerf: { defaults: { wardrobe: kerf } } } }), { business: 'kerf' });
   assert.ok(profile(3.2).ok);
   const refused = profile(3.25);
   assert.ok(!refused.ok);
@@ -154,7 +154,7 @@ test('stock sheet · a 3.2 mm kerf is accepted by the profile, the stamp and the
 });
 
 test('stock sheet · a whole step is unchanged: a handle height of 805 is refused, 800 accepted', () => {
-  const profile = (mm: number) => resolveCatalog({ schemaVersion: 1, parameters: { handleHeight: { defaults: { wardrobe: mm } } } }, { business: 'handles' });
+  const profile = (mm: number) => resolveCatalog(completeProfile({ parameters: { handleHeight: { defaults: { wardrobe: mm } } } }), { business: 'handles' });
   assert.ok(profile(800).ok);
   assert.ok(!profile(805).ok);
   assert.equal(constructionOf({ construction: { handleHeightMm: 805 } }).handleHeightMm, undefined);
@@ -195,7 +195,7 @@ test('stock sheet · the public Cutting tab captions the platform sheet and draw
 
 test('stock sheet · a whole-millimetre step stays exact: a value off the whole millimetre is refused everywhere', () => {
   const off = 800.0000005;
-  assert.ok(!resolveCatalog({ schemaVersion: 1, parameters: { handleHeight: { defaults: { wardrobe: off } } } }, { business: 'exact' }).ok);
+  assert.ok(!resolveCatalog(completeProfile({ parameters: { handleHeight: { defaults: { wardrobe: off } } } }), { business: 'exact' }).ok);
   assert.equal(constructionOf({ construction: { handleHeightMm: off } }).handleHeightMm, undefined);
   assert.equal(parameter('handleHeight').assign!(createInitialDesign(), off)?.construction?.handleHeightMm, undefined);
   assert.ok(!parameterSchema(parameter('handleHeight')).safeParse(off).success);

@@ -15,13 +15,14 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { accessoryDescription, hardwareDescription, withAccessoryFinish, withHandleFinish } from '../../src/domain/materials/configured-materials';
 import { findHandleFinish, handleLabel, resolveHandle } from '../../src/domain/wardrobe/handles';
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B82: a business's own handle and accessory finishes are known by their ids everywhere. Its own file: it installs a
  * catalog for the whole process. */
-installCatalog({ business: 'acme', profile: { schemaVersion: 1, collections: {
+installCatalog({ business: 'acme', profile: completeProfile({ collections: {
   'handle-finishes': { own: [{ id: 'bronze', name: 'Smoked bronze', code: 'SB-1', colour: '#4a3a2a', sheen: 'polished', frameColour: '#3a2e22' }] },
   'accessory-finishes': { own: [{ id: 'gunmetal', name: 'Gunmetal', code: 'GM-2', colour: '#53565a', sheen: 'matte' }] },
-} } } as never);
+} }) } as never);
 const BRONZE = 'b:acme:bronze', GUNMETAL = 'b:acme:gunmetal';
 const port = catalogPort(activeCatalog());
 

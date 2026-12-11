@@ -1,7 +1,7 @@
 import type { FieldProblem } from './field-descriptors';
 import type { ProfileSectionContext, SectionResult } from '../catalog/profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from '../catalog/profile-shape';
-import { familyDefault, type Method, type MethodFamily, type MethodRegistry } from './method-registry';
+import type { Method, MethodFamily, MethodRegistry } from './method-registry';
 import { pieceMethods, withMethod, type MethodDesign } from './piece-methods';
 
 /** A business's choice in one method family: the methods it allows and those it declines (B91: with `allow`, every method
@@ -19,14 +19,12 @@ export interface ResolvedMethods {
   readonly registry: MethodRegistry;
   /** The methods offered in `family`, in registry order. */
   offered(family: string): readonly Method[];
-  /** The method a new piece of `kind` gets in `family`: the business's default, else the family's (when it is offered). */
+  /** The method a new piece of `kind` gets in `family`: the business's default (B91: never the family's by omission). */
   defaultFor(family: string, kind: string): string | undefined;
-  /** Whether the business set the default for `kind` itself; only then does the stamp write it (D3). */
-  hasBusinessDefault(family: string, kind: string): boolean;
 }
 
-/** Checks the section: known families and methods, defaults for kinds the family applies to and among the allowed, and
- * an allow list that drops a family's default for a kind only where the business gives that kind its own. */
+/** Checks the section: known families and methods, each listed once across allow and declined, and defaults for kinds the
+ * family applies to and among the allowed. A family, list or default left out is a gap (profile-completeness.ts). */
 export function checkMethods(choices: MethodChoices, { registries }: ProfileSectionContext): readonly FieldProblem[] {
   if (!isProfileRecord(choices)) return [objectProblem()];
   const { methods: registry, kinds } = registries;
@@ -67,14 +65,6 @@ function checkFamily(
     else if (!registry.applies(registry.method(family.key, method), module)) problems.push({ path, message: `${method} does not apply to ${module.label}` });
     else if (!allowed(method)) problems.push({ path, message: `${method} is not allowed` });
   }
-  // The same rule as a collection's slot (resolve-collection.ts): leaving out the platform default needs the business's.
-  for (const module of allow === undefined && declined === undefined ? [] : kinds) {
-    if (!family.appliesTo(module) || Object.hasOwn(defaults ?? {}, module.key)) continue;
-    const platform = familyDefault(family, module.key);
-    if (platform !== undefined && !allowed(platform)) {
-      problems.push({ path: `defaults.${module.key}`, message: `the platform default ${platform} is not allowed; choose one` });
-    }
-  }
   return problems;
 }
 
@@ -105,12 +95,8 @@ export function resolveMethods(
       defaultFor(family: string, kind: string) {
         const entry = registry.family(family), module = registries.kinds.find(candidate => candidate.key === kind);
         if (!module || !entry.appliesTo(module)) return undefined;
-        const own = businessDefault(family, kind);
-        if (own !== undefined) return own;
-        const platform = familyDefault(entry, kind);
-        return platform !== undefined && offeredIn(family).some(method => method.key === platform) ? platform : undefined;
+        return businessDefault(family, kind);
       },
-      hasBusinessDefault: (family: string, kind: string) => businessDefault(family, kind) !== undefined,
     }),
   };
 }

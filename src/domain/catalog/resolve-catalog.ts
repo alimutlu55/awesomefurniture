@@ -14,6 +14,7 @@ import {
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
 import { checkBusinessId } from './resolve-collection';
 import { CATALOG_CHECKS, type CatalogSections } from './catalog-checks';
+import { sectionGaps } from './profile-completeness';
 
 type SectionValue<Section extends AnyProfileSection> =
   ReturnType<Section['resolve']> extends SectionResult<infer Value> ? Value : never;
@@ -46,7 +47,8 @@ interface ResolveCatalogOptions<Sections extends readonly AnyProfileSection[], R
 }
 
 /**
- * Resolves a profile against the registries. Never reads the installed catalog (B87): every lookup the sections and
+ * Resolves a complete profile against the registries (B91: a setting it leaves out is a problem, `profileGaps`). Never
+ * reads the installed catalog (B87): every lookup the sections and
  * checks reach answers from the registries' own items (`registryItems`), so a catalog resolves with nothing installed,
  * as `installCatalog` and the server's `entryCatalog` do, and resolves alike whatever is installed.
  */
@@ -83,7 +85,10 @@ function resolveWith<
   const parts: [string, unknown][] = [['business', business]];
   for (const section of list) {
     const choice = Object.hasOwn(values, section.key) ? values[section.key] : undefined;
-    const issues = choice === undefined ? [] : section.check(choice, context);
+    // B91: every setting is stated; an absent one is a problem, never the platform's (profile-completeness.ts). A section
+    // whose shape is wrong is told that first.
+    const checked = choice === undefined ? [] : section.check(choice, context);
+    const issues = checked.length ? checked : sectionGaps(section.key, choice, registries, business);
     if (issues.length) {
       problems.push(...prefixProblems(section.key, issues));
       continue;

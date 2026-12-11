@@ -31,6 +31,7 @@ import { deserializeProject, serializeProject } from '../../src/infrastructure/s
 import { actionKeyIssues, panelIssues, readDeclaredSurfaces } from '../../scripts/architecture/features.mjs';
 import { parseSource } from '../../scripts/architecture/source.mjs';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
+import { completeProfile } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 const platformFeatures = featuresPort(platformCatalog(), 'clients');
 
@@ -121,7 +122,7 @@ test('featureOn checks platform, appliesTo, agreement, audience and requires', (
   }
   assert.equal(featureOn(catalog, 'nonexistent' as never, 'clients'), false);
 
-  const noCredits = resolveCatalog({ schemaVersion: 1, features: { credits: { clients: false, staff: true } } }, { business: 'biz' });
+  const noCredits = resolveCatalog(completeProfile({ features: { credits: { clients: false, staff: true } } }), { business: 'biz' });
   assert.ok(noCredits.ok);
   assert.equal(featureOn(noCredits.catalog, 'credits', 'clients'), false);
   assert.equal(featureOn(noCredits.catalog, 'ai-images', 'clients'), false);
@@ -130,10 +131,9 @@ test('featureOn checks platform, appliesTo, agreement, audience and requires', (
   assert.equal(featureOn(noCredits.catalog, 'ai-images', 'staff'), true);
   assert.equal(featureOn(noCredits.catalog, 'drawings', 'staff'), true);
 
-  const limitedAgreement = resolveCatalog({
-    schemaVersion: 1,
+  const limitedAgreement = resolveCatalog(completeProfile({
     features: { make: { clients: true, staff: true }, assembly: { clients: true, staff: true } },
-  }, { business: 'biz', agreement: ['auto-design', 'sketch'] });
+  }), { business: 'biz', agreement: ['auto-design', 'sketch'] });
   assert.ok(limitedAgreement.ok);
   assert.equal(featureOn(limitedAgreement.catalog, 'make', 'clients'), false);
   assert.equal(featureOn(limitedAgreement.catalog, 'assembly', 'staff'), false);
@@ -147,35 +147,32 @@ test('featureOn resolves diamond dependency graphs when two requirements share a
   const combined = defineFeature({ key: 'combined', label: 'Combined', help: 'Combined.', requires: ['base', 'branch'], defaultFor: { clients: true, staff: true }, surfaces: {} });
   const registry = featureRegistry([shared, branch, combined]).FEATURES;
 
-  const allOn = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: registry } });
+  const allOn = resolveCatalog(completeProfile({}, { features: registry }), { business: 'biz', registries: { features: registry } });
   assert.ok(allOn.ok);
   assert.equal(featureOn(allOn.catalog, 'combined', 'clients', undefined, registry), true);
 
-  const baseOff = resolveCatalog({ schemaVersion: 1, features: { base: { clients: false } } }, { business: 'biz', registries: { features: registry } });
+  const baseOff = resolveCatalog(completeProfile({ features: { base: { clients: false } } }, { features: registry }), { business: 'biz', registries: { features: registry } });
   assert.ok(baseOff.ok);
   assert.equal(featureOn(baseOff.catalog, 'combined', 'clients', undefined, registry), false);
 });
 
 test('switching on a feature while something it requires is off is a profile problem naming both', () => {
-  const result = resolveCatalog({
-    schemaVersion: 1,
+  const result = resolveCatalog(completeProfile({
     features: { credits: { clients: false }, 'ai-images': { clients: true } },
-  }, { business: 'biz' });
+  }), { business: 'biz' });
   assert.ok(!result.ok);
   assert.deepEqual(result.problems, [{ path: 'features.ai-images.clients', message: 'ai-images needs credits' }]);
 
-  const parsed = businessProfileSchema().safeParse({
-    schemaVersion: 1,
+  const parsed = businessProfileSchema().safeParse(completeProfile({
     features: { make: { staff: false }, assembly: { staff: true } },
-  });
+  }));
   assert.equal(parsed.success, false);
   assert.deepEqual(parsed.error.issues.map(i => ({ path: i.path, message: i.message })), [
     { path: ['features', 'assembly', 'staff'], message: 'assembly needs make' },
   ]);
-  assert.throws(() => parseBusinessProfile({
-    schemaVersion: 1,
+  assert.throws(() => parseBusinessProfile(completeProfile({
     features: { credits: { clients: false }, drawings: { clients: true } },
-  }), /drawings needs credits/);
+  })), /drawings needs credits/);
 });
 
 test('a test-only feature works through schema, resolveCatalog and featureOn with no other code', () => {
@@ -185,16 +182,15 @@ test('a test-only feature works through schema, resolveCatalog and featureOn wit
     surfaces: { actions: ['custom-quote'] },
   });
   const registry = [...FEATURES, custom] as const;
-  const parsed = businessProfileSchema({ features: registry }).parse({
-    schemaVersion: 1,
+  const parsed = businessProfileSchema({ features: registry }).parse(completeProfile({
     features: { 'custom-quote': { clients: true } },
-  });
+  }, { features: registry }));
   const resolved = resolveCatalog(parsed, { business: 'biz', registries: { features: registry } });
   assert.ok(resolved.ok);
   assert.equal(featureOn(resolved.catalog, 'custom-quote', 'clients', undefined, registry), true);
   assert.equal(featureOn(resolved.catalog, 'custom-quote', 'staff', undefined, registry), true);
 
-  const defaulted = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: registry } });
+  const defaulted = resolveCatalog(completeProfile({}, { features: registry }), { business: 'biz', registries: { features: registry } });
   assert.ok(defaulted.ok);
   assert.equal(featureOn(defaulted.catalog, 'custom-quote', 'clients', undefined, registry), false);
   assert.equal(featureOn(defaulted.catalog, 'custom-quote', 'staff', undefined, registry), true);
@@ -203,8 +199,7 @@ test('a test-only feature works through schema, resolveCatalog and featureOn wit
 test('every surface filters disabled features through featuresPort and the registry', () => {
   assert.equal(sessionAudience({}), 'clients');
 
-  const resolved = resolveCatalog({
-    schemaVersion: 1,
+  const resolved = resolveCatalog(completeProfile({
     features: {
       'auto-design': { clients: false },
       sketch: { clients: false },
@@ -213,7 +208,7 @@ test('every surface filters disabled features through featuresPort and the regis
       studio: { clients: false },
       'design-check': { clients: false },
     },
-  }, { business: 'biz' });
+  }), { business: 'biz' });
   assert.ok(resolved.ok);
   const port = featuresPort(resolved.catalog, 'clients');
   const allowed = (actionKey: string) => port.action(actionKey);
@@ -226,7 +221,7 @@ test('every surface filters disabled features through featuresPort and the regis
   assert.deepEqual((moreActionsFor('wall', allowed) ?? []).map(([k]: readonly string[]) => k), ['remove']);
   assert.deepEqual(roomPieceMoreActions({ mobility: 'floor', turnable: true, resizable: true, duplicable: true, finishable: true, typed: true }, allowed).map(([k]) => k), ['duplicate', 'remove']);
 
-  const creditsOnlyOff = resolveCatalog({ schemaVersion: 1, features: { assembly: { clients: false }, make: { clients: true } } }, { business: 'biz' });
+  const creditsOnlyOff = resolveCatalog(completeProfile({ features: { assembly: { clients: false }, make: { clients: true } } }), { business: 'biz' });
   assert.ok(creditsOnlyOff.ok);
   const noAssemblyPort = featuresPort(creditsOnlyOff.catalog, 'clients');
   assert.ok(!contextualActions('make', undefined, false, k => noAssemblyPort.action(k)).some(([k]) => k === 'make-assembly'));
@@ -258,7 +253,7 @@ test('every surface filters disabled features through featuresPort and the regis
     surfaces: { actions: ['duplicate'] },
   });
   const testRegistry = [...FEATURES, testFeature] as const;
-  const customResolved = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', registries: { features: testRegistry } });
+  const customResolved = resolveCatalog(completeProfile({}, { features: testRegistry }), { business: 'biz', registries: { features: testRegistry } });
   assert.ok(customResolved.ok);
   const customPort = featuresPort(customResolved.catalog, 'clients', testRegistry);
   assert.ok(!(furnitureMoreFor('wardrobe', false, k => customPort.action(k)) ?? []).some(([k]) => k === 'duplicate'));
@@ -340,12 +335,12 @@ test('operator-granted features (price-estimates) are on for the public app and 
   assert.equal(featureOn(pub, 'price-estimates', 'clients'), true);
   assert.equal(featureOn(pub, 'price-estimates', 'staff'), true);
 
-  const biz = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', agreement: ['design-check', 'make'] });
+  const biz = resolveCatalog(completeProfile(), { business: 'biz', agreement: ['design-check', 'make'] });
   assert.ok(biz.ok);
   assert.equal(featureOn(biz.catalog, 'price-estimates', 'clients'), false);
   assert.equal(featureOn(biz.catalog, 'price-estimates', 'staff'), false);
 
-  const granted = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', agreement: ['design-check', 'price-estimates'] });
+  const granted = resolveCatalog(completeProfile(), { business: 'biz', agreement: ['design-check', 'price-estimates'] });
   assert.ok(granted.ok);
   assert.equal(granted.catalog.features.get('price-estimates').agreed, true);
   assert.equal(featureOn(granted.catalog, 'price-estimates', 'clients'), true);
@@ -404,7 +399,7 @@ test('marketing-site is granted by the operator, and since B38 a pilot may agree
   const pub = platformCatalog();
   assert.equal(pub.features.get('marketing-site').agreed, true);
   assert.equal(pub.features.get('analytics').agreed, true);
-  const biz = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', agreement: ['design-check'] });
+  const biz = resolveCatalog(completeProfile(), { business: 'biz', agreement: ['design-check'] });
   assert.ok(biz.ok);
   assert.equal(biz.catalog.features.get('marketing-site').agreed, false);
   assert.equal(biz.catalog.features.get('analytics').agreed, false);

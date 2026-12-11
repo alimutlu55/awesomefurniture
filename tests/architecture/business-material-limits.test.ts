@@ -8,6 +8,7 @@ import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-c
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { param } from '../../src/domain/construction/parameters';
 import { ensureDrawerStock } from '../../src/domain/make/board-stock-selection';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /**
@@ -32,8 +33,7 @@ const own = [
   { id: 'backing-4', name: 'Bench backing 4mm', code: 'BB-BAK', zones: ['backing'], thicknessMm: 4 },
   { id: 'backing-8', name: 'Bench backing 8mm', code: 'BB-BAK', zones: ['backing'], thicknessMm: 8 },
 ].map(item => ({ ...BOARD, ...item }));
-const profile = {
-  schemaVersion: 1,
+const profile = completeProfile({
   studio: { name: 'Bench and Board' },
   parameters: {
     frontThickness: { min: 1.8, max: 2.2, defaults: { wardrobe: 1.8, kitchen: 1.8 } },
@@ -44,7 +44,7 @@ const profile = {
     own, allow: ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6', 'agc-glass-planibel-grey-float'],
     defaults: { fronts: { wardrobe: 'b:bench:oak', kitchen: 'b:bench:oak' }, carcass: { wardrobe: 'b:bench:birch', kitchen: 'b:bench:birch' } },
   } },
-} as const;
+});
 installCatalog({ business: 'bench', profile: profile as never });
 const catalog = catalogPort(activeCatalog());
 const FRONTS = 'Bench and Board: Front thickness is 1.8–2.2 cm here.';

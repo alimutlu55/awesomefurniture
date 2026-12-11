@@ -25,6 +25,7 @@ import { deserializeProject, parseProject, serializeProject } from '../../src/in
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const platform = catalogPort(platformCatalog());
 
 const near = (a: number, b: number, label: string) =>
@@ -37,8 +38,7 @@ function studioCatalog(overrides: {
   carcassSlot?: { wardrobe?: string; kitchen?: string };
   retire19?: boolean;
 } = {}) {
-  const result = resolveCatalog({
-    schemaVersion: 1,
+  const result = resolveCatalog(completeProfile({
     parameters: {
       ...(overrides.carcassDefault ? { carcassThickness: { defaults: overrides.carcassDefault } } : {}),
       ...(overrides.shelfDefault ? { shelfThickness: { defaults: overrides.shelfDefault } } : {}),
@@ -108,7 +108,7 @@ function studioCatalog(overrides: {
         ...(overrides.retire19 ? { retired: ['b:studio:oak-19'] } : {}),
       },
     },
-  }, { business: 'studio' });
+  }), { business: 'studio' });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return result.catalog;
 }

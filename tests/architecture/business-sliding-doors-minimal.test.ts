@@ -15,6 +15,9 @@ import { slidingLeaves, slidingSetup } from '../../src/domain/wardrobe/sliding-d
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { slidingChoices } from '../../src/presentation/editor/sliding-doors-choices';
+import { completeCollection } from '../helpers/complete-profile';
+import { collection } from '../../src/domain/catalog/collections';
+import { type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
 
 /** B83 with minimal installed: it offers board leaves only (`sliding-leaf-builds`) and no glass. Its panel shows Plain
  * alone and no glass, an aluminium frame is refused, and a piece saved with one still opens, draws and can be changed.
@@ -27,7 +30,11 @@ const OFFERED_DECOR = 'kronospan-k7166-bs';
 /** A port over minimal with its collections changed (not installed). */
 const narrowed = (collections: Record<string, unknown>): CatalogPort => {
   const profile = structuredClone(deserializeBusinessProfile(text)) as BusinessProfile & { collections: Record<string, unknown> };
-  Object.assign(profile.collections, collections);
+  // B91: each changed collection made complete again (what it no longer allows, declined).
+  for (const [key, choice] of Object.entries(collections)) {
+    const { declined: _declined, ...kept } = (profile.collections[key] ?? {}) as CollectionChoice;
+    profile.collections[key] = completeCollection(collection(key as never), { ...kept, ...choice as CollectionChoice });
+  }
   const resolved = resolveCatalog(profile, { business: 'minimal' });
   if (resolved.ok === false) throw new Error(resolved.problems.map(p => `${p.path}: ${p.message}`).join(', '));
   return catalogPort(resolved.catalog);

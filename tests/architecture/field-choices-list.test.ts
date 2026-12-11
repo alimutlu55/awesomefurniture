@@ -4,6 +4,7 @@ import { activeCatalog, installCatalog } from '../../src/domain/catalog/active-c
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { fieldChoices } from '../../src/domain/construction/field-choices';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B76 with a listed front thickness (own file: it installs a catalog for the whole process): 1.8 or 2.5 cm, with an own
  * 25 mm front material, as B69's list test (`business-parameter-limits-list.test.ts`). */
@@ -12,15 +13,14 @@ const OAK = {
   zones: ['fronts'], edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm matching oak lipping', grain: 'vertical',
   colour: '#b38b5d', description: 'Oiled oak veneered plywood',
 };
-const profile = {
-  schemaVersion: 1,
+const profile = completeProfile({
   studio: { name: 'Listed Joinery' },
   parameters: { frontThickness: { values: [1.8, 2.5], defaults: { wardrobe: 1.8, kitchen: 1.8 } } },
   collections: { materials: {
     own: [{ id: 'oak', ...OAK, thicknessMm: 18 }, { id: 'oak-25', ...OAK, name: 'Listed Oak 25mm', thicknessMm: 25 }],
     defaults: { fronts: { wardrobe: 'b:listed:oak', kitchen: 'b:listed:oak' } },
   } },
-} as const;
+});
 installCatalog({ business: 'listed', profile: profile as never });
 const { limits } = catalogPort(activeCatalog());
 

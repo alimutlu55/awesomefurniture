@@ -19,6 +19,8 @@ import { resolveCollection } from '../../src/domain/catalog/resolve-collection';
 import { FURNITURE, type FurnitureModule } from '../../src/domain/furniture/furniture';
 
 import { parameterDesigns } from '../fixtures/parameter-designs';
+import { completeCollection, completeProfile } from '../helpers/complete-profile';
+import { registryProfile } from '../../src/domain/catalog/registry-profile';
 
 const thirdKind: FurnitureModule = {
   ...FURNITURE[0]!,
@@ -33,17 +35,18 @@ const thirdKindCollection = defineCollection({
   labelOf: item => item.id,
   slots: [{
     key: 'piece', label: 'Piece', kinds: kind => kind === thirdKind.key,
-    platformDefault: design => String(design.w),
+    platformDefault: design => String(design.w), assign: design => design,
   }],
 });
 
 test('resolveCollection reads the defaults of a supplied furniture kind', () => {
-  const resolved = resolveCollection(thirdKindCollection, {}, { business: 'biz', kinds: [...FURNITURE, thirdKind] });
+  const kinds = [...FURNITURE, thirdKind];
+  const resolved = resolveCollection(thirdKindCollection, completeCollection(thirdKindCollection, {}, { kinds }), { business: 'biz', kinds });
   assert.ok(resolved.ok);
   assert.equal(resolved.collection.defaultFor('piece', thirdKind.key), '97');
 });
 
-const empty = { schemaVersion: 1 } as const;
+const empty = completeProfile();
 
 function catalogOf<Catalog>(result: Extract<CatalogResult, { ok: false }> | { ok: true; catalog: Catalog }) {
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
@@ -58,7 +61,8 @@ function paths(result: CatalogResult) {
 test('the public profile uses all platform entries and defaults and is cached on first use', () => {
   const catalog = platformCatalog();
   assert.strictEqual(platformCatalog(), catalog);
-  const business = catalogOf(resolveCatalog(empty, { business: 'biz' }));
+  // B91: the registries' complete profile, resolved for a business, is the platform's catalog.
+  const business = catalogOf(resolveCatalog(registryProfile(), { business: 'biz' }));
   for (const entry of COLLECTIONS) {
     const expected = platformEntries<unknown>(entry);
     for (const result of [catalog, business]) {
@@ -79,13 +83,13 @@ test('the public profile uses all platform entries and defaults and is cached on
       assert.equal(resolved.parameter, parameter);
       assert.deepEqual(resolved.limit, { kind: 'range', min, max, step: parameter.platform.step });
     }
-    // B91: the public profile is the registries' own and states what each kind's new piece starts at; an empty one states none.
+    // B91: the public profile is the registries' own and states what each kind's new piece starts at.
     const business_ = parameter.levels.includes('business');
     const states = (module: typeof FURNITURE[number]) =>
       business_ ? withRegistryItems('biz', [], () => registryDefault(parameter, module, profileRegistries())) : undefined;
     for (const module of FURNITURE) {
       assert.equal(catalog.parameters.get(parameter.key).stated(module.key), states(module), `${parameter.key}.${module.key}`);
-      assert.equal(business.parameters.get(parameter.key).stated(module.key), undefined);
+      assert.equal(business.parameters.get(parameter.key).stated(module.key), states(module), `${parameter.key}.${module.key}`);
     }
   }
 });
@@ -121,19 +125,17 @@ test('business fixtures resolve to their own offers and workshop defaults', () =
 });
 
 test('refusals report every section problem with its full path', () => {
-  assert.deepEqual(paths(resolveCatalog({
-    ...empty,
+  assert.deepEqual(paths(resolveCatalog(completeProfile({
     studio: { name: '<name>' },
     parameters: { plinthHeight: { max: 31 }, fridgeSplit: {} },
     collections: { invented: {} },
-  }, { business: 'bad id' })), ['business', 'studio.name', 'parameters.plinthHeight.max', 'parameters.fridgeSplit', 'collections.invented']);
+  }), { business: 'bad id' })), ['business', 'studio.name', 'parameters.plinthHeight.max', 'parameters.fridgeSplit', 'collections.invented']);
 
-  assert.deepEqual(paths(resolveCatalog({
-    ...empty,
+  assert.deepEqual(paths(resolveCatalog(completeProfile({
     collections: { materials: {
       allow: ['no-such-item'], defaults: { fronts: { kitchen: 'egger-w1100-st9' } }, retired: ['invented'],
     } },
-  }, { business: 'biz' })).filter(path => ['collections.materials.allow[0]', 'collections.materials.retired[0]',
+  }), { business: 'biz' })).filter(path => ['collections.materials.allow[0]', 'collections.materials.retired[0]',
     'collections.materials.defaults.fronts.kitchen'].includes(path)),
   ['collections.materials.allow[0]', 'collections.materials.retired[0]', 'collections.materials.defaults.fronts.kitchen']);
 });
@@ -145,9 +147,9 @@ test('the business id is reported only once even when collections run', () => {
 test('direct callers get shape and unknown-key problems rather than exceptions', () => {
   const invalid = {
     ...empty,
-    studio: { name: 'Studio', unknown: true },
-    parameters: { plinthHeight: { defaults: null } },
-    collections: { materials: { allow: 'all', defaults: { fronts: null } } },
+    studio: { name: 'Studio', accent: null, lengthUnit: 'cm', startingRoom: null, unknown: true },
+    parameters: { ...empty.parameters, plinthHeight: { defaults: null } },
+    collections: { ...empty.collections, materials: { allow: 'all', defaults: { fronts: null } } },
     unknown: true,
   } as unknown as BusinessProfile;
   assert.deepEqual(paths(resolveCatalog(invalid, { business: 'biz' })), [
@@ -182,10 +184,10 @@ function referTo<const Key extends string>(key: Key, target: string, slot = 'fin
 const b = referTo('b', 'a');
 
 function withFinish(finish: string, id = 'x') {
-  return { ...empty, collections: {
+  return completeProfile({ collections: {
     a: { own: [{ id, name: 'Oak' }], retired: ['plain'] },
     b: { own: [{ id: 'pull', finish }] },
-  } };
+  } }, { collections: [a, b] });
 }
 
 test('dependent collections can use own items and retired platform items in any registry order', () => {
@@ -218,13 +220,13 @@ test('collection dependencies reject missing targets, self-references and cycles
     [[referTo('a', 'a')], /a.*a/],
     [[referTo('a', 'b'), b], /a.*b.*a/],
   ] as const) {
-    assert.throws(() => resolveCatalog(empty, { business: 'biz', registries: { collections } }), message);
+    assert.throws(() => resolveCatalog(completeProfile({}, { collections }), { business: 'biz', registries: { collections } }), message);
   }
   assert.doesNotThrow(platformCatalog);
 });
 
 test('catalog-owned data is frozen and borrowed objects are left alone', () => {
-  const profile = { ...empty, studio: { name: 'Studio' }, parameters: { plinthHeight: { defaults: { kitchen: 12 } } } };
+  const profile = completeProfile({ studio: { name: 'Studio' }, parameters: { plinthHeight: { defaults: { kitchen: 12 } } } });
   const catalog = catalogOf(resolveCatalog(profile, { business: 'biz', assets: '/businesses/biz/' }));
   const materials = catalog.collections.get('materials');
   const material = materials.known[0]!;
@@ -259,14 +261,14 @@ test('catalog lookups use collection keys, item ids and every parameter key', ()
 });
 
 test('the catalog passes supplied kinds through to collection defaults', () => {
-  const catalog = catalogOf(resolveCatalog(empty, {
-    business: 'biz', registries: { kinds: [...FURNITURE, thirdKind], collections: [thirdKindCollection] },
-  }));
+  const registries = { kinds: [...FURNITURE, thirdKind], collections: [thirdKindCollection] };
+  // The base family has no default of its own for a kind it does not know: the profile states one.
+  const catalog = catalogOf(resolveCatalog(completeProfile({ methods: { base: { defaults: { [thirdKind.key]: 'plinth' } } } }, registries), { business: 'biz', registries }));
   assert.equal(catalog.collections.get(thirdKindCollection.key).defaultFor('piece', thirdKind.key), '97');
 });
 
 test('the hardware rejects a 27 mm wardrobe default by name', () => {
-  const result = resolveCatalog({ schemaVersion: 1, parameters: { carcassThickness: { defaults: { wardrobe: 27 } } } }, { business: 'biz' });
+  const result = resolveCatalog(completeProfile({ parameters: { carcassThickness: { defaults: { wardrobe: 27 } } } }), { business: 'biz' });
   assert.ok(!result.ok);
   assert.deepEqual(result.problems, [{ path: 'parameters.carcassThickness.defaults.wardrobe',
     message: '27 mm cannot be built with confirmat (16–25 mm)' }]);
@@ -291,7 +293,7 @@ test('the business front range narrows separately for each kitchen design', () =
     { kind: 'range', min: 1.8, max: 2.2, step: 0.1, limitedBy: { max: 'applianceKit' } });
 });
 
-test('the features section defaults to defaultFor, rejects unknown keys and reports agreement overrides in notes', () => {
+test('the features section states both audiences, rejects unknown keys and reports agreement overrides in notes', () => {
   const pub = platformCatalog();
   assert.deepEqual(pub.notes, []);
   for (const entry of FEATURES) {
@@ -302,33 +304,37 @@ test('the features section defaults to defaultFor, rejects unknown keys and repo
     assert.ok(Object.isFrozen(resolved));
   }
 
-  const partial = catalogOf(resolveCatalog({
-    schemaVersion: 1,
+  // B91: a feature left out is refused, never its defaultFor.
+  const full = completeProfile({});
+  const { moods: _moods, ...withoutMoods } = full.features as Record<string, unknown>;
+  assert.deepEqual(paths(resolveCatalog({ ...full, features: withoutMoods } as never, { business: 'biz' })), ['features.moods']);
+  const partial = catalogOf(resolveCatalog(completeProfile({
     features: { make: { clients: false } },
-  }, { business: 'biz' }));
+  }), { business: 'biz' }));
   assert.equal(featureOn(partial, 'make', 'clients'), false);
   assert.equal(featureOn(partial, 'make', 'staff'), true);
   assert.equal(featureOn(partial, 'assembly', 'clients'), false);
   assert.equal(featureOn(partial, 'assembly', 'staff'), true);
 
-  assert.deepEqual(paths(resolveCatalog({
-    schemaVersion: 1,
+  assert.deepEqual(paths(resolveCatalog(completeProfile({
     features: { invented: { clients: false } } as never,
-  }, { business: 'biz' })), ['features.invented']);
+  }), { business: 'biz' })), ['features.invented']);
 
-  const restricted = catalogOf(resolveCatalog({
-    schemaVersion: 1,
+  const restricted = catalogOf(resolveCatalog(completeProfile({
     features: { make: { clients: true, staff: true } },
-  }, { business: 'biz', agreement: ['auto-design', 'sketch'] }));
+  }), { business: 'biz', agreement: ['auto-design', 'sketch'] }));
   assert.equal(featureOn(restricted, 'make', 'clients'), false);
   assert.equal(featureOn(restricted, 'make', 'staff'), false);
   assert.equal(featureOn(restricted, 'auto-design', 'clients'), true);
-  assert.deepEqual(restricted.notes.map(note => note.path), ['features.make.clients', 'features.make.staff']);
+  // Every feature it switches on outside the agreement is noted (B91: a complete profile states them all).
+  const noted = restricted.notes.map(note => note.path);
+  assert.ok(noted.includes('features.make.clients') && noted.includes('features.make.staff'), JSON.stringify(noted));
+  assert.ok(!noted.some(path => path.startsWith('features.auto-design.') || path.startsWith('features.sketch.')), JSON.stringify(noted));
 });
 
 test('a business offers some furniture, and wardrobes only with the regular shape they start from (B24)', () => {
   const problems = (collections: object) => {
-    const result = resolveCatalog({ schemaVersion: 1, collections } as never, { business: 'biz' });
+    const result = resolveCatalog(completeProfile({ collections }) as never, { business: 'biz' });
     return result.ok ? [] : result.problems.map(problem => `${problem.path}: ${problem.message}`);
   };
   assert.deepEqual(problems({ 'furniture-kinds': { allow: [] } }), ['collections.furniture-kinds.allow: offers no kind of furniture: offer at least one']);
@@ -341,7 +347,7 @@ test('a business offers some furniture, and wardrobes only with the regular shap
   // platform), which it offers, with its unit and fittings.
   const startsBase = ['collections.kitchen-presets: offers kitchen cabinets but not the Base cabinet preset: a kitchen starts from it; offer it, its unit and its fittings'];
   assert.deepEqual(problems({ 'kitchen-presets': { allow: ['drawers'] } }),
-    ['collections.kitchen-presets.defaults.starting.kitchen: the platform default base is not offered; choose one']);
+    ['collections.kitchen-presets.defaults.starting.kitchen: "base" is not offered']);
   assert.deepEqual(problems({ 'kitchen-presets': { allow: ['drawers'], defaults: { starting: { kitchen: 'drawers' } } } }), [], 'it starts from the drawer unit');
   assert.deepEqual(problems({ 'kitchen-presets': { allow: ['drawers'], defaults: { starting: { kitchen: 'drawers' } } }, fittings: { allow: ['shelf'] } }),
     ['collections.kitchen-presets: offers kitchen cabinets but not the Drawer unit preset: a kitchen starts from it; offer it, its unit and its fittings']);
@@ -354,7 +360,7 @@ test('a business offers some furniture, and wardrobes only with the regular shap
 
 test('a business that offers sliding systems offers a two-track one and a leaf build: a piece starts sliding on them (B83)', () => {
   const problems = (collections: object) => {
-    const result = resolveCatalog({ schemaVersion: 1, collections } as never, { business: 'biz' });
+    const result = resolveCatalog(completeProfile({ collections }) as never, { business: 'biz' });
     return result.ok ? [] : result.problems.map(problem => `${problem.path}: ${problem.message}`);
   };
   const twoTracks = 'collections.sliding-systems: Offer a 2-track sliding system: a piece starts sliding on two tracks.';

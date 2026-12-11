@@ -8,6 +8,7 @@ import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { parameterLimits, type ParameterLimits } from '../../src/domain/catalog/parameter-limits-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { getDecor } from '../../src/domain/materials/decor-catalog';
+import { completeProfile } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /**
@@ -16,8 +17,7 @@ const installedPort = () => catalogPort(activeCatalog());
  * under the platform's limits it is taken at 1.8 cm, and under the business's it is refused whole. The platform offers
  * no 22 mm front, so the piece is the business's and only the limits differ.
  */
-const profile = {
-  schemaVersion: 1,
+const profile = completeProfile({
   studio: { name: 'Narrow Fronts' },
   parameters: { frontThickness: { min: 2.0, max: 2.2, defaults: { wardrobe: 2.2, kitchen: 2.2 } } },
   collections: { materials: {
@@ -29,7 +29,7 @@ const profile = {
     allow: ['egger-f416-st10', 'egger-f416-st10-backing-6', 'egger-h3157-st12', 'egger-h3157-st12-backing-6'],
     defaults: { fronts: { wardrobe: 'b:narrow:oak-22', kitchen: 'b:narrow:oak-22' }, carcass: { wardrobe: 'egger-f416-st10', kitchen: 'egger-f416-st10' } },
   } },
-} as const;
+});
 installCatalog({ business: 'narrow', profile: profile as never });
 const catalog = catalogPort(activeCatalog());
 

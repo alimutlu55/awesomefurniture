@@ -117,9 +117,15 @@ export function resolveParameters(choices: ParameterChoices | undefined, { regis
   const resolved = new Map(registries.parameters.map(parameter => {
     const { key, platform } = parameter;
     const choice = choices && Object.hasOwn(choices, key) ? choices[key] : undefined;
-    const limit: ParameterLimit = Object.freeze(choice?.values
-      ? { kind: 'list' as const, values: Object.freeze([...choice.values]) }
-      : { kind: 'range' as const, min: choice?.min ?? platform.min, max: choice?.max ?? platform.max, step: platform.step });
+    // A business parameter's limit is the profile's (B91: profile-completeness.ts refuses one left out); a piece-only one,
+    // which no business sets, has the platform range, the outer limit of what can be built.
+    const business = parameter.levels.includes('business');
+    if (business && (!choice || (!choice.values && (choice.min === undefined || choice.max === undefined)))) {
+      throw new Error(`parameters.${key}: its limit is not stated`);
+    }
+    const limit: ParameterLimit = Object.freeze(!business ? { kind: 'range' as const, min: platform.min, max: platform.max, step: platform.step }
+      : choice!.values ? { kind: 'list' as const, values: Object.freeze([...choice!.values]) }
+      : { kind: 'range' as const, min: choice!.min!, max: choice!.max!, step: platform.step });
     const defaults = Object.freeze({ ...choice?.defaults });
     const pieceRange = (design: ParameterDesign) => rangeForParameter(parameter, design, undefined, registries.methods);
     const value: ResolvedParameter = Object.freeze({

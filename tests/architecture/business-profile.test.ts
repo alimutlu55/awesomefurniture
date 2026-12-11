@@ -20,6 +20,7 @@ import {
   businessProfileSchema, deserializeBusinessProfile, MAX_BUSINESS_PROFILE_BYTES, parseBusinessProfile, serializeBusinessProfile,
 } from '../../src/infrastructure/serialization/business-profile-codec';
 import { APP_LANGUAGES as presentationLanguages } from '../../src/presentation/i18n/languages';
+import { completeProfile } from '../helpers/complete-profile';
 
 test('business defaults belong to workshop standards that apply to a new piece', () => {
   const parameters = businessParameters();
@@ -109,7 +110,7 @@ for (const fixture of ['joinery', 'kitchen-studio', 'minimal']) {
 }
 
 test('names: a renamable collection takes labels; a profile without them is unchanged', () => {
-  const profile = { schemaVersion: 1, collections: { 'furniture-categories': { labels: { wardrobe: 'Armoires' } }, rooms: { allow: ['bedroom'] } } } as const;
+  const profile = completeProfile({ collections: { 'furniture-categories': { labels: { wardrobe: 'Armoires' } }, rooms: { allow: ['bedroom'] } } });
   assert.deepEqual(parseBusinessProfile(profile), profile);
   assert.equal(serializeBusinessProfile(parseBusinessProfile(profile)), JSON.stringify(profile, null, 2));
   assert.ok(!('labels' in parseBusinessProfile(profile).collections!['rooms']!), 'no labels key appears where none was given');
@@ -117,17 +118,17 @@ test('names: a renamable collection takes labels; a profile without them is unch
 
 test('names: the catalog refuses a name on a collection that is not renamable, and a name for an unknown item, at their paths', () => {
   const paths = (collections: object) => {
-    const result = resolveCatalog({ schemaVersion: 1, collections } as never, { business: 'fixture' });
+    const result = resolveCatalog(completeProfile({ collections }) as never, { business: 'fixture' });
     return result.ok ? [] : result.problems.map(problem => problem.path);
   };
   assert.deepEqual(paths({ 'furniture-kinds': { labels: { wardrobe: 'Armoires' } } }), ['collections.furniture-kinds.labels']);
   assert.deepEqual(paths({ 'furniture-categories': { labels: { lofts: 'Mezzanines' } } }), ['collections.furniture-categories.labels.lofts']);
-  const named = resolveCatalog({ schemaVersion: 1, collections: { 'furniture-categories': { labels: { wardrobe: 'Armoires' } } } }, { business: 'fixture' });
+  const named = resolveCatalog(completeProfile({ collections: { 'furniture-categories': { labels: { wardrobe: 'Armoires' } } } }), { business: 'fixture' });
   assert.ok(named.ok && named.catalog.collections.get('furniture-categories').get('wardrobe')?.label === 'Armoires');
 });
 
 test('the version is enough for an empty profile', () => {
-  assert.deepEqual(parseBusinessProfile({ schemaVersion: 1 }), { schemaVersion: 1 });
+  assert.deepEqual(parseBusinessProfile(completeProfile()), completeProfile());
 });
 
 type Path = readonly (string | number)[];
@@ -152,7 +153,6 @@ const invalidProfiles: readonly [string, object, Path][] = [
   ['collection kind', { collections: { materials: { defaults: { fronts: { unknown: 'oak' } } } } }, ['collections', 'materials', 'defaults', 'fronts', 'unknown']],
   ['parameter applicability', { parameters: { worktopThickness: { defaults: { wardrobe: 4 } } } }, ['parameters', 'worktopThickness', 'defaults', 'wardrobe']],
   ['slot applicability', { collections: { materials: { defaults: { worktop: { wardrobe: 'oak' } } } } }, ['collections', 'materials', 'defaults', 'worktop', 'wardrobe']],
-  ['inverted range', { parameters: { plinthHeight: { min: 12, max: 8 } } }, ['parameters', 'plinthHeight', 'max']],
   ['default outside business range', { parameters: { plinthHeight: { min: 10, defaults: { wardrobe: 12, kitchen: 8 } } } }, ['parameters', 'plinthHeight', 'defaults', 'kitchen']],
   ['missing default for a kind the range excludes', { parameters: { plinthHeight: { min: 10, max: 16, defaults: { kitchen: 12 } } } }, ['parameters', 'plinthHeight', 'defaults', 'wardrobe']],
   ['value outside platform range', { parameters: { plinthHeight: { max: 31 } } }, ['parameters', 'plinthHeight', 'max']],
@@ -176,9 +176,15 @@ const invalidProfiles: readonly [string, object, Path][] = [
   ['a name over 40 characters', { collections: { rooms: { labels: { bedroom: 'x'.repeat(41) } } } }, ['collections', 'rooms', 'labels', 'bedroom']],
   ['a name that is not text', { collections: { rooms: { labels: { bedroom: 4 } } } }, ['collections', 'rooms', 'labels', 'bedroom']],
 ];
+test('the codec refuses an inverted range at its path, and every default it leaves no room for', () => {
+  assertRefused(() => parseBusinessProfile(completeProfile({ parameters: { plinthHeight: { min: 12, max: 8 } } })), [
+    ['parameters', 'plinthHeight', 'max'], ['parameters', 'plinthHeight', 'defaults', 'wardrobe'], ['parameters', 'plinthHeight', 'defaults', 'kitchen'],
+  ]);
+});
+
 for (const [description, invalid, path] of invalidProfiles) {
   test(`the codec refuses ${description} at its path`, () => {
-    assertRefused(() => parseBusinessProfile({ schemaVersion: 1, ...invalid }), [path]);
+    assertRefused(() => parseBusinessProfile(completeProfile({ ...invalid })), [path]);
   });
 }
 
@@ -189,11 +195,11 @@ test('an unknown or missing profile version fails at schemaVersion', () => {
 });
 
 test('the size limit counts UTF-8 bytes for input text and parsed objects', () => {
-  const valid = '{"schemaVersion":1}';
-  assert.deepEqual(deserializeBusinessProfile(valid.padEnd(MAX_BUSINESS_PROFILE_BYTES)), { schemaVersion: 1 });
+  const valid = JSON.stringify(completeProfile());
+  assert.deepEqual(deserializeBusinessProfile(valid.padEnd(MAX_BUSINESS_PROFILE_BYTES)), completeProfile());
   assertRefused(() => deserializeBusinessProfile(valid.padEnd(MAX_BUSINESS_PROFILE_BYTES + 1)), [[]], /2 MB/);
 
-  const profile = { schemaVersion: 1, collections: { materials: { allow: ['é'.repeat(MAX_BUSINESS_PROFILE_BYTES / 2)] } } };
+  const profile = completeProfile({ collections: { materials: { allow: ['é'.repeat(MAX_BUSINESS_PROFILE_BYTES / 2)] } } });
   const raw = JSON.stringify(profile);
   assert.ok(raw.length < MAX_BUSINESS_PROFILE_BYTES);
   assertRefused(() => deserializeBusinessProfile(raw), [[]], /2 MB/);
@@ -201,16 +207,16 @@ test('the size limit counts UTF-8 bytes for input text and parsed objects', () =
 });
 
 test('the codec reports multiple field problems together', () => {
-  assertRefused(() => parseBusinessProfile({
-    schemaVersion: 1, studio: { name: '<name>', accent: '#fff' },
+  assertRefused(() => parseBusinessProfile(completeProfile({ studio: { name: '<name>', accent: '#fff' },
     parameters: { plinthHeight: { defaults: { kitchen: 10.01 } } },
-  }), [['studio', 'name'], ['studio', 'accent'], ['parameters', 'plinthHeight', 'defaults', 'kitchen']]);
+  })), [['studio', 'name'], ['studio', 'accent'], ['parameters', 'plinthHeight', 'defaults', 'kitchen']]);
 });
 
 test('collection selections can parse before the resolver checks their meaning', () => {
   const choice = { allow: ['matches-no-material'], defaults: { fronts: { kitchen: 'unknown' } }, retired: ['unknown'] };
-  const profile = parseBusinessProfile({ schemaVersion: 1, collections: { materials: choice } });
-  assert.deepEqual(profile.collections?.materials, choice);
+  const profile = parseBusinessProfile(completeProfile({ collections: { materials: choice } }));
+  const parsed = profile.collections!.materials!;
+  assert.deepEqual([parsed.allow, parsed.defaults?.['fronts']?.['kitchen'], parsed.retired], [choice.allow, 'unknown', choice.retired]);
   const result = resolveCollection<unknown>(collection('materials'), choice, { business: 'fixture' });
   assert.ok(!result.ok);
   for (const path of ['allow[0]', 'defaults.fronts.kitchen', 'retired[0]']) {
@@ -238,19 +244,19 @@ test('a registered parameter and a collection with own fields and a slot extend 
     },
   });
   const schema = businessProfileSchema({ parameters: [testParameter], collections: [testCollection] });
-  const valid = {
-    schemaVersion: 1,
+  const valid = completeProfile({
     parameters: { testStock: { min: 15, defaults: { wardrobe: 19 } } },
     collections: { 'test-laminate': {
       own: [{ id: 'oak', label: 'Oak', width: 3, surface: 'b:other:oak' }],
       defaults: { counter: { kitchen: 'b:fixture:oak' } },
     } },
-  };
+  }, { parameters: [testParameter], collections: [testCollection] });
   assert.deepEqual(schema.parse(valid), valid);
   assertRefused(() => schema.parse({
     ...valid,
-    parameters: { testStock: { defaults: { wardrobe: 20 } } },
+    parameters: { testStock: { ...valid.parameters['testStock'], defaults: { ...valid.parameters['testStock']!.defaults, wardrobe: 20 } } },
     collections: { 'test-laminate': {
+      ...valid.collections['test-laminate'],
       own: [{ id: 'oak/board', label: '<oak>', width: 2.5, surface: 'future-item' }],
       defaults: { counter: { wardrobe: 'b:fixture:oak' } },
     } },

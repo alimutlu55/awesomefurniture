@@ -23,6 +23,7 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
 import { ownMaterialStock } from './own-material-stock';
+import { changeParameters } from '../helpers/complete-profile';
 const installedPort = () => catalogPort(activeCatalog());
 
 /**
@@ -45,7 +46,8 @@ const oak = ownMaterialStock(own, 'oak');
 const oak25 = { ...oak, id: 'oak-25', name: 'Atelier Oiled Oak 25mm', thicknessMm: 25, zones: ['carcass'] };
 const oak25New = { ...oak25, id: 'oak-25-new', name: 'Atelier Oiled Oak 25mm, new batch' };
 // Sized before they are stamped, so joinery's wardrobe starting sizes are left out (as parameter-backs-catalog does).
-const { wardrobeDefaultWidth: _w, wardrobeDefaultHeight: _h, ...parameters } = joinery.parameters;
+// B91: left out means the registries' own starting size, stated.
+const { parameters } = changeParameters(joinery, { wardrobeDefaultWidth: undefined, wardrobeDefaultHeight: undefined });
 const profileWith = (materials: object): BusinessProfile => deserializeBusinessProfile(JSON.stringify({
   ...joinery, parameters,
   collections: { ...joinery.collections, materials: {

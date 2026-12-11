@@ -23,12 +23,13 @@ import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel'
 import { kitchenSuggestions } from '../../src/presentation/editor/kitchen-suggestions';
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B47: a business's appliances are its offered fittings with the `appliance` trait; a worktop sink or hob is offered only
  * with its fitting, and so is an own unit type based on it. */
 
 const resolved = (profile: object) => {
-  const result = resolveCatalog({ schemaVersion: 1, ...profile } as never, { business: 'fixture' });
+  const result = resolveCatalog(completeProfile({ ...profile }) as never, { business: 'fixture' });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return result.catalog;
 };
@@ -128,7 +129,7 @@ test('Add item\'s intent line names the worktop appliances the unit allows and t
 const TOASTER: FittingDef = { ...fitting('microwave')!, key: 'toaster' as never, name: 'Built-in toaster', code: 'Q', traits: ['front', 'appliance'] };
 const WITH_TOASTER = COLLECTIONS.map(c => c.key === 'fittings' ? defineCollection({ ...FITTINGS_COLLECTION, items: () => [...FITTINGS, TOASTER] }) : c);
 const withToaster = (fittings: object) => {
-  const result = resolveCatalog({ schemaVersion: 1, collections: { fittings } } as never, { business: 'fixture', registries: { collections: WITH_TOASTER } });
+  const result = resolveCatalog(completeProfile({ collections: { fittings } }, { collections: WITH_TOASTER }) as never, { business: 'fixture', registries: { collections: WITH_TOASTER } });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return { catalog: result.catalog, offer: furnitureOffer(catalogPort(result.catalog)) };
 };

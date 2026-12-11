@@ -5,16 +5,16 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { deserializeBusinessProfile, parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { marksToPdf } from '../../src/presentation/drawings/pdf-writer';
+import { completeProfile } from '../helpers/complete-profile';
 
 test('studio supportEmail is validated as an email address and studio.logo resolves through the assets prefix', () => {
-  const valid = parseBusinessProfile({
-    schemaVersion: 1,
+  const valid = parseBusinessProfile(completeProfile({
     studio: { name: 'Atelier du Bois', logo: 'asset:studio/logo.png', supportEmail: 'hello@atelier.example' },
-  });
+  }));
   assert.equal(valid.studio?.supportEmail, 'hello@atelier.example');
 
   assert.throws(
-    () => parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Bad Mail', supportEmail: 'not-an-email' } }),
+    () => parseBusinessProfile(completeProfile({ studio: { name: 'Bad Mail', supportEmail: 'not-an-email' } })),
     /must be a valid email address/,
   );
 
@@ -32,14 +32,14 @@ test('studio supportEmail is validated as an email address and studio.logo resol
 });
 
 test('a studio may name its page title: optional text up to 80 characters, kept by the codec and the catalog (B66)', () => {
-  const titled = parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Atelier du Bois', title: 'Atelier du Bois — Wardrobes' } });
+  const titled = parseBusinessProfile(completeProfile({ studio: { name: 'Atelier du Bois', title: 'Atelier du Bois — Wardrobes' } }));
   assert.equal(titled.studio?.title, 'Atelier du Bois — Wardrobes');
   const resolved = resolveCatalog(titled, { business: 'atelier' });
   assert.ok(resolved.ok);
   assert.equal(resolved.catalog.studio?.title, 'Atelier du Bois — Wardrobes');
-  assert.equal(parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Atelier du Bois' } }).studio?.title, undefined);
-  assert.throws(() => parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Long', title: 'x'.repeat(81) } }), /title/);
-  assert.throws(() => parseBusinessProfile({ schemaVersion: 1, studio: { name: 'Number', title: 42 } }), /title/);
+  assert.equal(parseBusinessProfile(completeProfile({ studio: { name: 'Atelier du Bois' } })).studio?.title, undefined);
+  assert.throws(() => parseBusinessProfile(completeProfile({ studio: { name: 'Long', title: 'x'.repeat(81) } })), /title/);
+  assert.throws(() => parseBusinessProfile(completeProfile({ studio: { name: 'Number', title: 42 } })), /title/);
 });
 
 test('the registries\' catalog has no studio, and a business\'s catalog carries its resolved studio (B66)', () => {

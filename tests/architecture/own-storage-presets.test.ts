@@ -14,6 +14,7 @@ import { furnitureOffer } from '../../src/domain/furniture/furniture-offer';
 import { starterDesignFromUrl } from '../../src/domain/project/starter-design';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { changeCollections } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /** B63: a business's own storage preset is a platform preset (`basedOn`) under its own id, name, description, category
@@ -23,9 +24,8 @@ const joinery = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.
   collections: Record<string, unknown>;
 };
 const resolveWith = (own: readonly Record<string, unknown>[], more: Record<string, unknown> = {}, collections: Record<string, unknown> = {}) => {
-  const profile = structuredClone(joinery);
-  Object.assign(profile.collections, collections);
-  profile.collections['piece-presets'] = { own, ...more };
+  // B91: each changed collection complete again (what it no longer allows, declined).
+  const profile = changeCollections(structuredClone(joinery) as never, { ...collections, 'piece-presets': { own, ...more } } as never);
   return resolveCatalog(deserializeBusinessProfile(JSON.stringify(profile)), { business: 'joinery', assets: '/businesses/joinery/' });
 };
 const pathOf = (path: readonly PropertyKey[]) => path.map(part => typeof part === 'number' ? `[${part}]` : `.${String(part)}`).join('').slice(1);

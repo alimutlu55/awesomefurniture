@@ -15,6 +15,7 @@ import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { parseDesignSpec } from '../../src/infrastructure/serialization/design-spec-codec';
 import { gapChoices } from '../../src/presentation/editor/door-style-picker';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B69 with a listed limit (own file: it installs a catalog for the whole process): fronts 1.8 or 2.5 cm (with an own
  * 25 mm front material), reveals 2 or 4 mm. A new kitchen unit's reveal is its hinge's 3 mm, so the kitchen takes a
@@ -24,8 +25,7 @@ const OAK = {
   zones: ['fronts'], edgeBandMm: 1, edgeBandMatching: 'matching', edgeBanding: '1mm matching oak lipping', grain: 'vertical',
   colour: '#b38b5d', description: 'Oiled oak veneered plywood',
 };
-const profile = {
-  schemaVersion: 1,
+const profile = completeProfile({
   studio: { name: 'Listed Joinery' },
   parameters: {
     frontThickness: { values: [1.8, 2.5], defaults: { wardrobe: 1.8, kitchen: 1.8 } },
@@ -35,7 +35,7 @@ const profile = {
     own: [{ id: 'oak', ...OAK, thicknessMm: 18 }, { id: 'oak-25', ...OAK, name: 'Listed Oak 25mm', thicknessMm: 25 }],
     defaults: { fronts: { wardrobe: 'b:listed:oak', kitchen: 'b:listed:oak' } },
   } },
-} as const;
+});
 installCatalog({ business: 'listed', profile: profile as never });
 const catalog = catalogPort(activeCatalog());
 

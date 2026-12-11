@@ -11,6 +11,7 @@ import { withMethod } from '../../src/domain/construction/piece-methods';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import { createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** A test registry (B28): a parameter with an `off` value and a family whose methods limit it as a range and as a list. */
 type Lifted = EditorDesign & { liftCm?: number };
@@ -41,7 +42,7 @@ test('method limits · a range\'s ends and a list\'s lowest and highest narrow t
 });
 
 test('method limits · refusal: below the frame cannot be built, off is always buildable, the business still decides', () => {
-  const plain = resolveCatalog({ schemaVersion: 1 }, { business: 'lift', registries: { methods, parameters } });
+  const plain = resolveCatalog(completeProfile({}, { methods, parameters }), { business: 'lift', registries: { methods, parameters } });
   assert.ok(plain.ok, JSON.stringify(!plain.ok && plain.problems));
   const limits = parameterLimits(plain.catalog);
   const three = limits.refusal('liftHeight', wardrobe, 3);
@@ -54,7 +55,7 @@ test('method limits · refusal: below the frame cannot be built, off is always b
   assert.equal(limits.refusal('liftHeight', withMethod(wardrobe, 'test-lift', 'slats'), 0), undefined, 'off beside a list');
   assert.equal(limits.refusal('liftHeight', withMethod(wardrobe, 'test-lift', 'slats'), 13)?.reason, 'cannot-be-built', 'a list narrows by its lowest and highest');
 
-  const business = resolveCatalog({ schemaVersion: 1, studio: { name: 'Lift & Co' }, parameters: { liftHeight: { min: 2, max: 20 } } },
+  const business = resolveCatalog(completeProfile({ studio: { name: 'Lift & Co' }, parameters: { liftHeight: { min: 2, max: 20 } } }, { methods, parameters }),
     { business: 'lift', registries: { methods, parameters } });
   assert.ok(business.ok, JSON.stringify(!business.ok && business.problems));
   const refused = parameterLimits(business.catalog).refusal('liftHeight', wardrobe, 0);

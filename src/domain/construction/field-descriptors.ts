@@ -50,6 +50,8 @@ interface FieldBase {
   readonly help?: string | undefined;
   /** A missing value is fine (a texture a material may do without). Default: the field is required. */
   readonly optional?: boolean | undefined;
+  /** The value may be `null`: a required field stated as none (B91: an accent of null keeps the app's own colours). */
+  readonly nullable?: boolean | undefined;
   /** It is a field of the item only when another of its fields has one of these values: a value is refused otherwise,
    * and a required field is required only then. The admin hides it otherwise. */
   readonly when?: FieldCondition | undefined;
@@ -112,6 +114,7 @@ const HIDDEN_CHARACTERS = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\
 /** The problems with `value` for this field; none when it is good. `path` names the value in messages (default: the field's key). */
 export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: CollectionLookup, path: string = descriptor.key): FieldProblem[] {
   const problem = (message: string): FieldProblem[] => [{ path, message }];
+  if (value === null && 'nullable' in descriptor && descriptor.nullable) return [];
   if (value === undefined || value === null) {
     return descriptor.optional ? [] : problem('is required');
   }

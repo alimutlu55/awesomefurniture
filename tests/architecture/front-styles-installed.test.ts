@@ -9,14 +9,15 @@ import { frontStyle, madeStyle, resolveFronts, withFrontStyle } from '../../src/
 import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
 import { renderCabinetDoors } from '../../src/presentation/viewport/door-renderer';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** B20: with a business's catalog installed, a front style is looked up in it: its own style resolves everywhere. Its own
  * file: it installs a catalog for the whole process. */
-installCatalog({ business: 'acme', profile: { schemaVersion: 1, collections: { 'front-styles': {
+installCatalog({ business: 'acme', profile: completeProfile({ collections: { 'front-styles': {
   allow: ['shaker'], defaults: { fronts: { wardrobe: 'shaker', kitchen: 'shaker' } },
   own: [{ id: 'shaker-80', name: 'Shaker 80/8', code: 'SH-80', supplier: 'Acme', geometry: 'shaker', build: 'routed', stileMm: 80, railMm: 80, recessMm: 8,
     innerProfile: 'square', decors: ['unicolor_matte'] }],
-} } } as never });
+} } }) as never });
 const OWN = 'b:acme:shaker-80';
 
 test('installed · an own style resolves by its id; a platform style the business does not offer is still known', () => {

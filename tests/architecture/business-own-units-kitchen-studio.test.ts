@@ -19,6 +19,7 @@ import { FITTINGS } from '../../src/domain/wardrobe/fittings';
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { createKitchenPanel } from '../../src/presentation/editor/kitchen-panel';
+import { changeCollections } from '../helpers/complete-profile';
 
 /** B73 with kitchen-studio installed: its own unit type Base 45 (B45, a base unit 45 cm wide) has a Cabinets card, adds
  * a base unit 45 cm wide with its type saved beside it, is named "B45 Base 45" on the drawings, takes the fittings of a
@@ -56,7 +57,7 @@ test('kitchen-studio · offer.kitchenPresets holds a Base 45 card: a plain prese
 
 test('kitchen-studio · an own unit is offered only when its base unit and that unit\'s plain preset are', () => {
   const offerWith = (collections: Record<string, CollectionChoice>) => {
-    const resolved = resolveCatalog({ ...profile, collections: { ...profile.collections, ...collections } }, { business: 'kitchen-studio' });
+    const resolved = resolveCatalog(changeCollections(profile, collections), { business: 'kitchen-studio' });
     assert.ok(resolved.ok, JSON.stringify(resolved.ok || resolved.problems));
     return furnitureOffer(catalogPort(resolved.catalog));
   };

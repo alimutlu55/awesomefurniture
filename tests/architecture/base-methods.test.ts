@@ -30,6 +30,7 @@ import { constructionCases } from './construction-cases';
 import { alone, goldenWardrobes } from './rule-fixtures';
 import { walkMethodFamily } from './method-walk';
 import { METHOD_MODELS } from '../../src/presentation/viewport/method-models';
+import { completeProfile } from '../helpers/complete-profile';
 
 const limits = catalogPort(platformCatalog()).limits;
 const plinth = (design: EditorDesign, cm: number) => parameter('plinthHeight').assign!(design, cm)!;
@@ -196,7 +197,7 @@ test('base · no branch on the kind or the method decides the base', () => {
 });
 
 test('base · a profile default its base cannot build is refused; on legs it is taken', () => {
-  const resolve = (profile: object) => resolveCatalog({ schemaVersion: 1, ...profile }, { business: 'base' });
+  const resolve = (profile: object) => resolveCatalog(completeProfile({ ...profile }), { business: 'base' });
   const frame = resolve({ parameters: { plinthHeight: { defaults: { wardrobe: 3 } } } });
   assert.ok(!frame.ok);
   assert.deepEqual(frame.problems.map(problem => [problem.path, problem.message]),

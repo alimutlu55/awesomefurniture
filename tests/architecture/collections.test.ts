@@ -29,6 +29,7 @@ import { PLATFORM_MATERIAL_FAMILIES } from '../../src/domain/materials/decor-typ
 import { HARDWARE } from '../../src/domain/hardware/hardware-registry';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { completeCollection } from '../helpers/complete-profile';
 const platformPort = catalogPort(platformCatalog());
 
 /**
@@ -64,7 +65,7 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const resolved = (c: AnyCollection, choice: CollectionChoice = {}, business = 'acme'): ResolvedCollection<any> => {
-  const result = resolveCollection(c, choice, { business });
+  const result = resolveCollection(c, completeCollection(c, choice), { business });
   assert.ok(result.ok, result.ok ? '' : JSON.stringify(result.problems));
   return result.collection;
 };
@@ -211,13 +212,15 @@ const things = defineCollection<Thing, 'things'>({
 const lookup = (name: string, id: string, slot?: string) => name === 'things' && THINGS.some(t => t.id === id && (slot !== 'main' || t.tag === 'ok'));
 const GOOD_OWN = { id: 'mine', name: 'My oak', code: 'MY-1.a', colour: '#aabbcc', grain: 'vertical', material: 'egger-a', thickness: 18, texture: 'asset:textures/oak.webp' };
 const withDefaults = (main: string): CollectionChoice['defaults'] => ({ main: { wardrobe: main, kitchen: main } });
+/** A choice made complete (B91: every item allowed or declined, every slot default stated), as a profile states it. */
+const complete = (choice: CollectionChoice, c: AnyCollection = things) => completeCollection(c, choice);
 const problemsOf = (choice: CollectionChoice, c = things) => {
-  const r = resolveCollection(c, choice, { business: 'acme', lookup });
+  const r = resolveCollection(c, complete(choice, c), { business: 'acme', lookup });
   assert.ok(!r.ok, 'expected problems');
   return r.ok ? [] : r.problems.map(p => `${p.path}: ${p.message}`);
 };
 const resolve = (choice: CollectionChoice) => {
-  const r = resolveCollection(things, choice, { business: 'acme', lookup });
+  const r = resolveCollection(things, complete(choice), { business: 'acme', lookup });
   assert.ok(r.ok, r.ok ? '' : JSON.stringify(r.problems));
   return r.collection;
 };
@@ -231,7 +234,7 @@ test('a definition is checked: kebab-case keys, unique slots, own fields', () =>
   assert.throws(() => collectionRegistry([things, things]), /share a key/);
 });
 
-test('allow: absent offers every platform item; supplier items only when asked for', () => {
+test('allow: a choice that allows every platform item offers them all; a supplier\'s only when allowed', () => {
   const r = resolve({});
   assert.deepEqual(offered(r), ['egger-a', 'egger-b', 'oak-c']);
   assert.deepEqual(r.known.map(e => e.id), ['egger-a', 'egger-b', 'oak-c', 'sup-d'], 'a supplier item is known, so a saved design keeps opening');
@@ -254,12 +257,29 @@ test('allow: a glob or a layer is refused, since it would offer a new platform i
   ]);
 });
 
+test('B91: a choice states every item and every default; one it leaves out is named, never the platform\'s', () => {
+  const r = resolveCollection(things, {}, { business: 'acme', lookup });
+  assert.deepEqual(!r.ok && r.problems.map(p => `${p.path}: ${p.message}`), [
+    'allow: is not stated: a profile states every setting',
+    'declined: is not stated: a profile states every setting',
+    ': "egger-a" is a new platform item; add it to allow or declined',
+    ': "egger-b" is a new platform item; add it to allow or declined',
+    ': "oak-c" is a new platform item; add it to allow or declined',
+    ': "sup-d" is a new platform item; add it to allow or declined',
+    'defaults.main.wardrobe: is not stated: a profile states every setting',
+    'defaults.main.kitchen: is not stated: a profile states every setting',
+  ]);
+  const twice = resolveCollection(things, { allow: ['egger-a', 'egger-b'], declined: ['oak-c', 'egger-a', 'sup-d'], defaults: { main: { wardrobe: 'egger-a', kitchen: 'egger-b' } } },
+    { business: 'acme', lookup });
+  assert.deepEqual(!twice.ok && twice.problems, [{ path: 'declined[1]', message: '"egger-a" is already listed at allow[0]' }]);
+});
+
 test('allow: an entry that matches nothing is a problem; an explicit empty list offers no platform item', () => {
   assert.deepEqual(problemsOf({ allow: ['egger-a', 'egger-b', 'egger-z'] }), ['allow[2]: matches no item']);
   assert.deepEqual(problemsOf({ allow: ['nothing', 'egger-a', 'nobody'] }).filter(p => p.startsWith('allow')), ['allow[0]: matches no item', 'allow[2]: matches no item']);
   const r = resolve({ allow: [], own: [GOOD_OWN], defaults: withDefaults('b:acme:mine') });
   assert.deepEqual(offered(r), ['b:acme:mine']);
-  assert.ok(problemsOf({ allow: [] }).includes('defaults.main.wardrobe: the platform default egger-a is not offered; choose one'));
+  assert.ok(problemsOf({ allow: [] }).includes('defaults.main.wardrobe: "egger-a" is not offered'));
 });
 
 test('own items: namespaced, known and offered after the platform\'s, in the order given', () => {
@@ -275,7 +295,7 @@ test('own items: namespaced, known and offered after the platform\'s, in the ord
   assert.equal(entry.item.source, THINGS[0]);
   assert.ok(!Object.isFrozen(THINGS[0]));
   // Another business gets another namespace.
-  const other = resolveCollection(things, { own: [GOOD_OWN] }, { business: 'zeta', lookup });
+  const other = resolveCollection(things, complete({ own: [GOOD_OWN] }), { business: 'zeta', lookup });
   assert.ok(other.ok && other.collection.isKnown('b:zeta:mine') && !other.collection.isKnown('b:acme:mine'));
 });
 
@@ -293,15 +313,15 @@ test('own items: every failure names its path', () => {
   assert.deepEqual(problemsOf({ own: [{ ...GOOD_OWN, texture: undefined, extra: 1 }] }), ['own[0].extra: is not a field of this item']);
   assert.deepEqual(problemsOf({ own: [GOOD_OWN, { ...GOOD_OWN, id: 'two', name: '' }] }), ['own[1].name: must not be empty']);
   assert.deepEqual(problemsOf({ own: [{ ...GOOD_OWN, thickness: 33 }] }), ['own[0].thickness: is not a stock thickness'], 'the collection\'s own check');
-  assert.ok(resolveCollection(things, { own: [{ ...GOOD_OWN, texture: undefined }] }, { business: 'acme', lookup }).ok, 'an optional field may be left out');
-  assert.deepEqual(resolveCollection(things, {}, { business: 'a b', lookup }).ok, false, 'the business name is a code too');
+  assert.ok(resolveCollection(things, complete({ own: [{ ...GOOD_OWN, texture: undefined }] }), { business: 'acme', lookup }).ok, 'an optional field may be left out');
+  assert.deepEqual(resolveCollection(things, complete({}), { business: 'a b', lookup }).ok, false, 'the business name is a code too');
 });
 
 test('own items are refused where a collection takes none', () => {
   const plain = defineCollection({ key: 'plain', label: 'Plain', items: () => THINGS, idOf: t => t.id, labelOf: t => t.name });
   assert.deepEqual(problemsOf({ own: [GOOD_OWN] }, plain as never), ['own: this collection takes no items of its own']);
-  assert.ok(resolveCollection(plain, { own: [] }, { business: 'acme' }).ok);
-  for (const c of COLLECTIONS) assert.deepEqual(resolveCollection(c, { own: [{ id: 'x' }] }, { business: 'acme' }).ok, false, c.key);
+  assert.ok(resolveCollection(plain, complete({ own: [] }, plain), { business: 'acme' }).ok);
+  for (const c of COLLECTIONS) assert.deepEqual(resolveCollection(c, complete({ own: [{ id: 'x' }] }, c), { business: 'acme' }).ok, false, c.key);
 });
 
 test('retire: known, not offered, never a default', () => {
@@ -309,7 +329,7 @@ test('retire: known, not offered, never a default', () => {
   assert.deepEqual(offered(r), ['egger-a']);
   assert.ok(r.isKnown('egger-b') && !r.isOffered('egger-b') && r.get('egger-b')?.item === THINGS[1], 'a retired item stays known');
   assert.deepEqual(problemsOf({ retired: ['egger-z'] }), ['retired[0]: "egger-z" is not an item of this collection']);
-  assert.deepEqual(problemsOf({ retired: ['egger-a'] }), ['defaults.main.wardrobe: the platform default egger-a is not offered; choose one']);
+  assert.deepEqual(problemsOf({ retired: ['egger-a'] }), ['defaults.main.wardrobe: "egger-a" is retired']);
   assert.deepEqual(problemsOf({ retired: ['egger-a'], defaults: withDefaults('egger-a') }), ['defaults.main.wardrobe: "egger-a" is retired', 'defaults.main.kitchen: "egger-a" is retired']);
   const own = resolve({ own: [GOOD_OWN], retired: ['b:acme:mine'] });
   assert.ok(own.isKnown('b:acme:mine') && !own.isOffered('b:acme:mine'), 'an own item can be retired too');
@@ -336,13 +356,13 @@ test('defaults: every failure names its path', () => {
   assert.deepEqual(problemsOf({ defaults: { main: { laundry: 'egger-a' } } }), ['defaults.main.laundry: is not a kind of furniture']);
   assert.deepEqual(problemsOf({ defaults: { main: { wardrobe: 'egger-z' } } }), ['defaults.main.wardrobe: "egger-z" is not an item of this collection']);
   assert.deepEqual(problemsOf({ allow: ['egger-a'], defaults: { main: { wardrobe: 'egger-b' } } }), [
-    'defaults.main.wardrobe: "egger-b" is not offered', 'defaults.main.kitchen: the platform default egger-b is not offered; choose one']);
-  assert.deepEqual(problemsOf({ allow: ['egger-a'] }), ['defaults.main.kitchen: the platform default egger-b is not offered; choose one']);
+    'defaults.main.wardrobe: "egger-b" is not offered', 'defaults.main.kitchen: "egger-b" is not offered']);
+  assert.deepEqual(problemsOf({ allow: ['egger-a'] }), ['defaults.main.kitchen: "egger-b" is not offered']);
 });
 
 test('rename: a renamable collection shows the business\'s name in known and offered; the item stays the registry\'s', () => {
   const named = defineCollection({ ...things, key: 'named', renamable: true });
-  const r = resolveCollection(named, { labels: { 'egger-a': 'Armoire', 'oak-c': 'Chêne' }, retired: ['oak-c'] }, { business: 'acme', lookup });
+  const r = resolveCollection(named, complete({ labels: { 'egger-a': 'Armoire', 'oak-c': 'Chêne' }, retired: ['oak-c'] }, named), { business: 'acme', lookup });
   assert.ok(r.ok, r.ok ? '' : JSON.stringify(r.problems));
   const { collection: c } = r;
   assert.equal(c.offered[0]!.label, 'Armoire');
@@ -352,18 +372,18 @@ test('rename: a renamable collection shows the business\'s name in known and off
   assert.equal(c.get('egger-b')!.label, 'Beta', 'an item without a name keeps the registry\'s');
   assert.equal(c.get('oak-c')!.label, 'Chêne', 'a retired item keeps its business name where it is still shown');
   assert.ok(Object.isFrozen(c.get('egger-a')));
-  const own = resolveCollection(named, { own: [GOOD_OWN], labels: { 'b:acme:mine': 'Our oak' } }, { business: 'acme', lookup });
+  const own = resolveCollection(named, complete({ own: [GOOD_OWN], labels: { 'b:acme:mine': 'Our oak' } }, named), { business: 'acme', lookup });
   assert.ok(own.ok && own.collection.get('b:acme:mine')!.label === 'Our oak', 'an own item is known, so it can be renamed too');
 });
 
 test('rename: every failure names its path', () => {
   const named = defineCollection({ ...things, key: 'named', renamable: true });
   assert.deepEqual(problemsOf({ labels: { 'egger-a': 'A' } }), ['labels: this collection cannot be renamed'], 'not renamable');
-  assert.ok(resolveCollection(things, { labels: {} }, { business: 'acme', lookup }).ok, 'an empty list of names is nothing');
+  assert.ok(resolveCollection(things, complete({ labels: {} }), { business: 'acme', lookup }).ok, 'an empty list of names is nothing');
   assert.deepEqual(problemsOf({ labels: { 'egger-z': 'Z' } }, named as never), ['labels.egger-z: "egger-z" is not an item of this collection']);
   assert.deepEqual(problemsOf({ labels: { 'egger-a': '' } }, named as never), ['labels.egger-a: must not be empty']);
   assert.deepEqual(problemsOf({ labels: { 'egger-a': 'x'.repeat(41) } }, named as never), ['labels.egger-a: must be at most 40 characters']);
-  assert.ok(resolveCollection(named, { labels: { 'egger-a': 'x'.repeat(40) } }, { business: 'acme', lookup }).ok, '40 characters fit');
+  assert.ok(resolveCollection(named, complete({ labels: { 'egger-a': 'x'.repeat(40) } }, named), { business: 'acme', lookup }).ok, '40 characters fit');
   assert.deepEqual(problemsOf({ labels: { 'egger-a': '<b>A</b>' } }, named as never), ['labels.egger-a: must be plain text: no < or >']);
 });
 

@@ -9,6 +9,7 @@ import {
 import { OWN_ID_FIELD } from '../../domain/catalog/resolve-collection';
 import { withRegistryItems } from '../../domain/catalog/registry-items';
 import { withNewDesigns } from '../../domain/catalog/new-designs';
+import { profileGaps } from '../../domain/catalog/profile-completeness';
 import type { FieldDescriptor, FieldProblem } from '../../domain/construction/field-descriptors';
 import type { FurnitureModule } from '../../domain/furniture/furniture';
 import { CURRENT_PROFILE_VERSION, migrateBusinessProfile } from './business-profile-migrations';
@@ -35,6 +36,8 @@ function fieldObject(fields: readonly FieldDescriptor[]) {
       return [field.key, optional ? rows.optional() : rows];
     }
     if (field.kind === 'number') return [field.key, optional ? z.number().optional() : z.number()];
+    // A required field stated as none (B91: an accent of null): checkField says which values it takes.
+    if (field.nullable) return [field.key, optional ? z.string().nullable().optional() : z.string().nullable()];
     // A layout's shape is checkField's (sketchNodeShapeProblems), reported through superRefine: no rule restated here.
     if (field.kind === 'sketch') return [field.key, optional ? z.unknown().optional() : z.unknown()];
     if (field.kind === 'choice' && field.multiple) {
@@ -146,7 +149,13 @@ export function businessProfileSchema(
       : built.superRefine((choice, refinement) => reportProblems(refinement, check(choice)));
     return [section.key, checked.optional()];
   }));
-  return z.strictObject({ schemaVersion: z.literal(CURRENT_PROFILE_VERSION, { error: 'unknown profile version' }), ...fields });
+  // B91: every setting is stated; one left out is reported at its path (profile-completeness.ts), once the profile's
+  // shape and values pass, as resolveCatalog tells a section's shape first.
+  const sectionKeys = sections.map(section => section.key);
+  return z.strictObject({ schemaVersion: z.literal(CURRENT_PROFILE_VERSION, { error: 'unknown profile version' }), ...fields })
+    .superRefine((profile, refinement) => {
+      if (!refinement.issues.length) reportProblems(refinement, profileGaps(profile, context.registries, sectionKeys));
+    });
 }
 
 const platformSchema = businessProfileSchema();
@@ -177,8 +186,12 @@ function parseProfileValue(value: unknown, registries?: ProfileRegistries): Busi
   // Every entry's check makes the same new pieces: once for the whole profile (B91).
   const result = withNewDesigns(() => schema.safeParse(migrated.value));
   if (!result.success) {
+    // A profile whose keys did not migrate is told that first: not what it leaves out under the keys it has (B91).
+    const gaps = migrated.ok ? new Set<string>()
+      : new Set(profileGaps(migrated.value, registries).map(({ path, message }) => `${problemIssue({ path, message }).path.join('.')}|${message}`));
     // Zod reports extra keys at their containing object. Give each key its own field path.
     for (const issue of result.error.issues) {
+      if (gaps.has(`${issue.path.join('.')}|${issue.message}`)) continue;
       if (issue.code === 'unrecognized_keys') {
         for (const key of issue.keys) issues.push({ code: 'custom', path: [...issue.path, key], message: 'unknown key' });
       } else {

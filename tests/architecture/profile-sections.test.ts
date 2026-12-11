@@ -5,6 +5,7 @@ import { defineProfileSection, PROFILE_SECTIONS, profileSection, profileSectionR
 import { z } from 'zod';
 import { migrateBusinessProfile } from '../../src/infrastructure/serialization/business-profile-migrations';
 import { businessProfileSchema, PROFILE_SECTION_SCHEMAS } from '../../src/infrastructure/serialization/business-profile-codec';
+import { completeProfile } from '../helpers/complete-profile';
 
 test('the codec and profile sections use the same keys in registry order', () => {
   const keys = PROFILE_SECTIONS.map(section => section.key);
@@ -22,10 +23,9 @@ test('profile section keys are unique and cannot replace profile metadata', () =
 });
 
 test('a malformed choice does not suppress value problems in a sibling choice', () => {
-  const result = businessProfileSchema().safeParse({
-    schemaVersion: 1,
+  const result = businessProfileSchema().safeParse(completeProfile({
     parameters: { plinthHeight: { max: 31 }, frontThickness: { min: 'thick' } },
-  });
+  }));
   assert.equal(result.success, false);
   assert.deepEqual(result.error?.issues.map(issue => issue.path), [
     ['parameters', 'plinthHeight', 'max'], ['parameters', 'frontThickness', 'min'],
@@ -48,8 +48,8 @@ test('a new profile section works in the codec, migrations and catalog via its e
   const schema = businessProfileSchema({}, sections, {
     ...PROFILE_SECTION_SCHEMAS, 'test-notes': () => z.strictObject({ text: z.string() }),
   });
-  const valid = { schemaVersion: 1, 'test-notes': { text: 'Hello' } } as const;
-  const migrated = migrateBusinessProfile({ schemaVersion: 1, 'test-notes': { note: 'Hello' } }, { sections });
+  const valid = completeProfile({ 'test-notes': { text: 'Hello' } });
+  const migrated = migrateBusinessProfile(completeProfile({ 'test-notes': { note: 'Hello' } }), { sections });
   assert.ok(migrated.ok);
   assert.deepEqual(migrated.value, valid);
   const parsedProfile = schema.parse(migrated.value);

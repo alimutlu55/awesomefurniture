@@ -13,6 +13,7 @@ import {
 } from '../../src/infrastructure/business/business-page';
 import { withSecurityHeaders } from '../../src/infrastructure/http/security-headers';
 import { marketingSitePageEntry } from '../../scripts/business-directory';
+import { completeProfile } from '../helpers/complete-profile';
 
 /** The marketing-site entry every built page carries (B86), and the source editor.html as the build writes it. */
 const siteEntry = await marketingSitePageEntry([resolve('businesses')]);
@@ -110,7 +111,7 @@ test('businessEditorPage rewrites editor.html literally (including $ sequences) 
 
   // Dollar sequences ($$, $&, $') in studio names and profile JSON must be inserted literally.
   const dollarName = "Cabinets $$ & $' $&";
-  const dollarProfile = JSON.stringify({ schemaVersion: 1, studio: { name: dollarName } });
+  const dollarProfile = JSON.stringify(completeProfile({ studio: { name: dollarName } }));
   const dollarStudio = { name: dollarName, accent: '#123456' };
   const dollarHtml = businessEditorPage(editorHtml, dollarStudio, {
     id: 'dollar',
@@ -304,7 +305,7 @@ function handMadeEnv(records: readonly object[], development?: object): WorkerEn
         const path = new URL(request.url).pathname;
         if (path === '/_businesses/index.json') return Response.json({ businesses: records, ...(development ? { development } : {}) });
         const profile = path.match(/^\/_businesses\/([a-z0-9-]+)\/profile\.json$/);
-        if (profile) return Response.json({ schemaVersion: 1, studio: { name: `Studio ${profile[1]}` } });
+        if (profile) return Response.json(completeProfile({ studio: { name: `Studio ${profile[1]}` } }));
         return env.ASSETS.fetch(request);
       },
     },
