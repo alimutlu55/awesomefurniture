@@ -348,7 +348,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B89 | Every host is served from its entry | 6 | B86 | L | — |
+| B89 | Every host is served from its entry | 6 | B86 | L | In progress (worker `session_01AfDXVkjEPq8sWMizRTVgD9`) |
 | B87 | No catalog fallback | 6 | B66, B38 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89 | L | — |
