@@ -579,5 +579,8 @@ the owner in one line.
   `ParameterDefinition.off`; `parameterDefaultsBuildOnMethods`. Review: front legs stand behind the plinth board (kitchen
   Make's leg positions moved on purpose), a `plinth-board` assembly stage, legs per base board, the own board split to
   the sheet with two clips a part. `joinery` wardrobes stand on Sockel 120 legs.
+- **B85 handoff written** (2026-12-11): a variant's `heightMm`, the leg's own height fields, a method's `hardwareLimits`
+  (`legs`: `plinthHeight` by its `leg`), one `methodLimitsFor` list read by the range and the profile check, which looks
+  the business's default leg up in the profile itself.
 - **Next, in the Order of work:** B85, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

@@ -333,7 +333,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
 | B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B85 | Own legs' height range | 4 | B28 | S | — |
+| B85 | Own legs' height range | 4 | B28 | S | Handoff ready |
 | B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
@@ -3634,7 +3634,15 @@ held at two points and no two clips overlap.
 ### B85 Own legs' height range
 
 **Size** S · **Depends on** B28 (split from B28 by the orchestrator, 2026-12-11: the leg's adjustment range limits a
-setting through hardware, a second kind of hardware limit beside board thickness)
+setting through hardware, a second kind of hardware limit beside board thickness) ·
+**Handoff** [B85-leg-height-range.md](handoffs/B85-leg-height-range.md)
+
+**Handoff decisions** (decided by the orchestrator, 2026-12-11): `HardwareVariantSpec.heightMm`; the leg's own product alone
+gains `heightMinMm`/`heightMaxMm` (`withOwnProducts` takes extra fields; one shared two-ended range helper). A method
+names the hardware whose height limits a parameter, `hardwareLimits: { plinthHeight: 'leg' }` on `legs`.
+`methodLimitsFor` lists the method's own limits and its hardware's heights (named by the variant), read by
+`rangeForParameter` and by the profile check, which now stamps the business's default leg and looks it up in the profile
+being checked, not the installed catalog. `joinery`'s Sockel 120 is 100–150 mm.
 
 **Do.** An own leg (the `legs` collection, B48) may give its height range, `heightMinMm` and `heightMaxMm` (its adjustment
 range), as own-product fields of the leg entry only. On a piece that stands on legs (B28) and uses that leg
