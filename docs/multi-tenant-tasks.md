@@ -309,7 +309,10 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B56 | Registry finish-off: parameter groups, unique labels, values in the studio's unit | 2 | B16 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
-| B20 | Finishes, front styles, glass and material families | 3 | B18, B68 | M | — |
+| B20 | Front styles and overlays: own styles with their numbers | 3 | B18, B68 | M | — |
+| B82 | Own finishes, material families and glass | 3 | B20 | M | — |
+| B83 | Sliding-door choices become collections | 3 | B20 | S | — |
+| B84 | One own material, several stock thicknesses | 3 | B19 | S | — |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
@@ -372,8 +375,9 @@ through, pointing at the task that now holds it.
 loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, step 2b); while one task is in progress,
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
-   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B20 → B48 → B26 → B28 → B32 → B66 →
-   B37 → B38. Then the pilot with the customer. (B70 after B63 and B71, so it catches their callers and B71's codec
+   B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B32 → B66 →
+   B37 → B38. Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
+   the orchestrator, 2026-12-11.) (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
 3. **Deferred:** B22, B57, B59, B60, B61, B62, B41, B42, B43, B44.
@@ -392,9 +396,12 @@ alone. Chosen by the files each touches (checked by the orchestrator at `dc4dfef
 - **B76** with B72: B76 is the editor's fields (`kitchen-construction-fields.ts`, `wardrobe-shelf-thickness.ts`); B72 is
   drawer boxes, drawings and stock selection (decided by the orchestrator, 2026-12-10).
 - **B47** with B26; **B33** with B28; **B32** with B66.
+- **B84** with B81: B84 is the materials collection's own-item fields and stocks (`material-collections.ts`,
+  `material-stocks.ts`, joinery's materials); B81 is the taxonomy, piece presets, the profile's starting room and
+  `minimal.json` (decided by the orchestrator, 2026-12-11).
 - **Alone:** B73, B74, B75 (each widens the same preset and unit lookups B63 opens), B72 (drawer boxes, the drawings' boards and the stock selection that the board tasks share), B77 (the same stock
-  selection as B72), B70, B78 and B79 (the call sites of every layer and most test files), B38 (saving, sharing and the server; needs B66 and B37), B20 and
-  B48 (both add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
+  selection as B72), B70, B78 and B79 (the call sites of every layer and most test files), B38 (saving, sharing and the server; needs B66 and B37), B20, B82, B83 and
+  B48 (all add collections and own items: the same registries, fixtures and own-item tests), B69 with anything but
   B71 (the parameter forms every later parameter task uses).
 - Files nearly every task edits (`CLAUDE.md`, `docs/business-studios.md`, the business fixtures, `scripts/closed-lists.json`,
   `collections.ts`, `parameter-registry.ts`, `editor-runtime.ts`, `mount-editor-bindings.js`): each task only adds its own
@@ -2480,33 +2487,27 @@ items from dropped ones; `MemoryProjectRepository` and `src/app/agent-api.ts` al
 **Verify.** `npm run check`; `decor-catalog.test.ts`, `decor-collection.test.ts`, `decor-textures.test.ts`, new
 `business-materials.test.ts`.
 
-### B20 Finishes, front styles, glass and material families
+### B20 Front styles and overlays: own styles with their numbers
 
-**Added for the First customer milestone** (decided by the owner for the First customer milestone, 2026-12-10): **one own material with several stock thicknesses.**
-Today an own material item is one stock (`thicknessMm`, one number, `materials/material-collections.ts:33`); the
-stocks of one board are the items sharing its maker, code and surface (`stocksOf`, `materials/material-stocks.ts`).
-A business enters its oak once with every thickness it stocks (for example 8, 19 and 38 mm); the collection expands it
-into one stock per thickness with stable derived ids, so `stocksOf` and B08's choice work unchanged. This lives here
-only, not in a separate task. Sheet sizes per material stay later (D4).
+**Size** M · **Depends on** B18, B68 (B68's offered-item check is reused here; added by the orchestrator, 2026-12-10)
 
-**Size** M · **Depends on** B18, B68 (B68's offered-item check is reused here for styles, overlays and finishes; added by the orchestrator, 2026-12-10)
+**Split** (decided by the orchestrator, 2026-12-11, from a code trace at `791b2843`). B20 was four tasks in one, so it
+now covers front styles and overlays only:
+- Handle and accessory finishes, material families and glass moved to **B82**.
+- The sliding-door choices (carriage, leaf build, panel layout) moved to **B83**.
+- The First customer milestone's "one own material with several stock thicknesses" moved to **B84**.
 
-**Do.** Open the closed lists into collections: handle finishes (`HANDLE_FINISH_CATALOG`), accessory finishes, front
-styles and profiles (`FRONT_STYLES`, `frontProfile` in `materials-schema.ts:14`), front overlays (`FRONT_OVERLAYS`),
-glass styles, material families (`DecorCategory`, `MATERIAL_FAMILIES`). Own items: a finish by name, code and colour or
-texture; a front profile by name, code and the platform profile geometry it uses; a family by name. The pickers show only
-offered items, read through B19's `CatalogPort`, and every lookup by id (finishes, front styles, overlays, glass styles, families) asks the installed
-catalog's known items through `installed-items.ts` (B19), never `activeCatalog()`, wherever the server worker reaches
-the lookup. B19's own-material `category` field (fixed options today) then reads the `material-families` collection,
-with the same ids.
-- Sliding doors: what carries the leaves (`SLIDING_CARRIAGES`), how a leaf is built (`SLIDING_LEAF_BUILDS`: board or
-  aluminium frame) and how it is split (`PANEL_LAYOUTS`), all in `sliding-doors.ts`, become collections, so a business
-  without aluminium frames does not offer them.
-- Found in B02: glass is materials (`category: 'glass_mirror'`, `glassStyle` on 4 decors); decide whether glass styles
-  need a collection of their own or stay a filter over materials. The trouser rack's steel (`trouser-renderer.ts:63`,
-  `#b4b8bd`) differs from `ACCESSORY_FINISH_CATALOG`'s (`#b9bdc2`): decide whether the darker render is on purpose,
-  then read the catalog. The push-to-open "finish" (`handleless_tip_on` in `HANDLE_FINISH_CATALOG`) is a handle choice
-  stored as a finish: decide whether it stays one.
+What the trace found:
+- `FRONT_STYLES_COLLECTION` and `FRONT_OVERLAYS_COLLECTION` exist (`front-collections.ts:13,20`), with no `ownItem`.
+- `frontStyle()`, `withFrontStyle`, `withFrontOverlay` and `madeStyle` (`front-styles.ts:74,321,328,339`) read the
+  platform `FRONT_STYLES`. `door-style-picker.ts:1,36,40` lists `FRONT_STYLES` and `FRONT_OVERLAYS` directly. Only
+  `frontsProblems` (`:186-193`) asks the catalog.
+- Closed lists left are the `overlays` arrays in `FRONT_STYLES` (`overlays` to `overlays@4`, → front-overlays) and
+  `frontProfile` in `materials-schema.ts:24` (→ front-styles).
+
+**Do.**
+- The door picker and every lookup by id (styles, overlays) read the offered and known items through B19's
+  `CatalogPort` / `installed-items.ts`, never `FRONT_STYLES` or `activeCatalog()`.
 - **An own front style sets its geometry's numbers** (decided by the orchestrator, 2026-12-10, from a gap the owner's
   product session found). Today the numbers live only in the platform entries of `FRONT_STYLES`
   (`wardrobe/front-styles.ts`): Shaker `frame` 65/65/6 mm, Profiled edge `edgeProfileMm` 10, Handle rail `grip` 30 × 20.
@@ -2516,26 +2517,116 @@ with the same ids.
     (admin-ready, rule 15). Shaker: stile, rail, recess. Profiled: edge profile. Rail: grip height and depth.
   - An own front style is its name, code, the geometry and its numbers within those limits. It is checked by the entry's
     rules like own hardware (D7), and mapped to a `FrontStyleDef` with those numbers.
-  - Every reader takes the numbers from the chosen style, never from the code. These already read the style def: the 3D
-    front (`viewport/front-style-geometry.ts`) and the image prompt (`decor-prompt-manifest.ts`). These must move to the
-    made style: the material schedule (`drawings/material-schedule.ts:48` names "Micro-Shaker" from the legacy
-    `frontProfile`), the drawings and Make where the profile shows. `materialProfile` / `frontProfile` keep mapping
-    saved designs.
+  - Every reader takes the numbers from the chosen style, never from the code.
+    - Already reading the style def: the 3D front (`viewport/front-style-geometry.ts`) and the image prompt
+      (`decor-prompt-manifest.ts`).
+    - Must move to the made style: the material schedule (`drawings/material-schedule.ts:48` names "Micro-Shaker" from
+      the legacy `frontProfile`), and the drawings and Make wherever the profile shows. `materialProfile` /
+      `frontProfile` keep mapping saved designs.
+    - The trace found no reader of `stileMm`, `recessMm` or `edgeProfileMm` in Make or the drawings. `.grip` is read
+      only as a yes/no flag.
   - Platform styles keep today's numbers, so the public app is unchanged (goldens, baseline hashes,
     `door-styles-3d.test.ts`). The numbers are the platform items' data, not loose constants: no `fixed-constants.json`
     entry.
   - Out of scope: a new geometry (raised or bevelled panel, fluted fronts) is a platform entry, written in code.
 
 **Acceptance criteria.**
-- [ ] The closed-list ratchet has no finish, front style, overlay, glass or family entry left.
+- [ ] The closed-list ratchet has no front style or overlay entry left.
 - [ ] `joinery` adds an own Shaker with 80 mm stiles and an 8 mm recess. It shows by name in Doors & handles, renders
       with 80/8 in 3D, and is named with its numbers in the drawings and the material schedule.
 - [ ] An own style's number outside its geometry's limits is refused, with the field and the limit named.
 - [ ] A test-only geometry number added to a style reaches every reader with no other code.
-- [ ] `joinery`'s own handle finish shows by its name in Doors & handles, renders in its colour and is named in the
-      hardware list. `minimal` offers one front style and its door picker shows only it.
+- [ ] `minimal` offers one front style and its door picker shows only it.
 
-**Verify.** `handles.test.ts`, `fronts-saving.test.ts`, `door-styles-3d.test.ts`.
+**Verify.** `front-styles.test.ts`, `fronts-saving.test.ts`, `door-styles-3d.test.ts`.
+
+### B82 Own finishes, material families and glass
+
+**Size** M · **Depends on** B20 (split from B20 by the orchestrator, 2026-12-11)
+
+**What exists.**
+- `HANDLE_FINISHES_COLLECTION` and `ACCESSORY_FINISHES_COLLECTION` exist (`material-collections.ts:96,104`), with no
+  `ownItem`. `handles-panel.ts:14,48,52,76` and `sliding-doors-panel.ts:169` still list the platform finishes.
+- There is no `material-families` collection. `MATERIAL_FAMILIES` (`decor-types.ts:44`) feeds the own material's fixed
+  `category` options (`material-collections.ts:22,30`). `CATEGORY_PHYSICS` (`decor-factory.ts:20`) is keyed by
+  `DecorCategory`.
+- Closed lists left:
+  - `HANDLE_FINISHES` (`handles.ts`)
+  - `ACCESSORY_FINISHES` and `LegacyFinish` (`configured-materials.ts`)
+  - `DecorCategory` (`decor-types.ts`)
+  - the legacy `f` and `finish` enums (`project-codec.ts:80,153`)
+  - `glass` (`sketch-schema.ts:14`)
+
+**Do.**
+- **Own items.** A handle or accessory finish by name, code and colour or texture. A material family by name.
+  - The pickers show only offered items, read through `CatalogPort`.
+  - Every lookup by id asks the installed catalog's known items (`installed-items.ts`).
+  - The own material's `category` reads the `material-families` collection, with the same ids. A family's physics stays
+    keyed by the platform family it is based on.
+- **Decide and record:**
+  - Whether glass styles (`glassStyle` on four `glass_mirror` decors) need a collection of their own or stay a filter
+    over materials.
+  - Whether the trouser rack's darker steel (`trouser-renderer.ts:63`, `#b4b8bd` against the catalog's `#b9bdc2`) is on
+    purpose. Then read the catalog.
+  - Whether push-to-open (`handleless_tip_on`, a handle choice stored as a finish) stays one.
+  - Classify the legacy saved-design enums (`LegacyFinish`, `f`, `finish`): either as platform with the reason "maps
+    designs saved before the catalog", or opened.
+
+**Acceptance criteria.**
+- [ ] The closed-list ratchet has no finish, glass or family entry left, except legacy mappings classified as platform
+      with their reason.
+- [ ] `joinery`'s own handle finish shows by its name in Doors & handles, renders in its colour and is named in the
+      hardware list.
+- [ ] An own material family shows in the own material's category options and is refused where it is not known.
+
+**Verify.** `handles.test.ts`, `material-collections` tests, `fronts-saving.test.ts`.
+
+### B83 Sliding-door choices become collections
+
+**Size** S · **Depends on** B20 (split from B20 by the orchestrator, 2026-12-11)
+
+**What exists.** `SLIDING_SYSTEMS_COLLECTION` (`front-collections.ts:66`) covers the track systems, with no slot ("no
+slot until B21 decides"). `SLIDING_CARRIAGES` (`sliding-doors.ts:89`), `SLIDING_LEAF_BUILDS` (`:95`) and
+`PANEL_LAYOUTS` (`:250`) are separate constant lists. They are read by `sliding-doors-panel.ts:66,68,73,155` and
+`sliding-commands.ts:92`. The closed lists left are `build` and `carriage` in `fronts-schema.ts:25-26`.
+
+**Do.** Carriages, leaf builds and panel layouts become collections, so a business without aluminium frames does not
+offer them. The panel shows only offered items. Commands refuse an item that is not offered (B68's check). Saved
+designs keep opening.
+
+**Acceptance criteria.**
+- [ ] A fixture that retires the aluminium leaf build shows no aluminium choice, and a saved aluminium leaf still opens.
+- [ ] The closed-list ratchet has no sliding-door entry left that is not classified as platform.
+
+**Verify.** `sliding-doors*.test.ts`, `fronts-saving.test.ts`.
+
+### B84 One own material, several stock thicknesses
+
+**Size** S · **Depends on** B19 (moved out of B20 by the orchestrator, 2026-12-11; added for the First customer milestone
+by the owner, 2026-12-10)
+
+**What exists.**
+- An own material item is one stock (`thicknessMm`, `material-collections.ts:33`).
+- The stocks of one board are the items sharing its maker, code and surface (`stocksOf`, `material-stocks.ts:11`).
+- `joinery.json:148-231` enters its oak as four items with code `ADB-OAK`:
+  - `oak`, 18 mm: carcass, fronts and drawers;
+  - `oak-19`, 19 mm: the same zones;
+  - `oak-22`, 22 mm: fronts only;
+  - `oak-backing`, 8 mm: backing.
+
+  Their zones and edge band differ by thickness.
+
+**Do.** A business enters its oak once, with every thickness it stocks. The collection expands it into one stock per
+thickness, with stable derived ids, so `stocksOf` and B08's choice work unchanged. A thickness may carry its own zones
+and edge band where they differ from the material's. Sheet sizes per material stay later (D4). Existing one-stock
+entries and saved designs keep working.
+
+**Acceptance criteria.**
+- [ ] `joinery`'s oak is one entry with its four thicknesses, and every saved design and test that names `oak`,
+      `oak-19`, `oak-22` or `oak-backing` resolves to the same stock as before.
+- [ ] A repeated thickness, or a thickness outside the platform's limits, is refused with the field named.
+
+**Verify.** `material-stocks` tests, `business-*joinery*` tests, `catalog-codec.test.ts`.
 
 ### B21 Hardware: own hinges and handles
 
