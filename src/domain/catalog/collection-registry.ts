@@ -42,10 +42,31 @@ export interface OwnItemBuildContext {
   asset(ref: string): string;
 }
 
+/**
+ * One item an own entry gives (B84): its id before the business prefix, its field values, and where its problems are
+ * reported, relative to the entry (`thicknesses[2]`; absent for the entry itself).
+ */
+export interface OwnItemPart {
+  readonly id: unknown;
+  readonly values: Readonly<Record<string, unknown>>;
+  readonly path?: string | undefined;
+}
+
+export type OwnItemExpansion =
+  | { readonly ok: true; readonly parts: readonly OwnItemPart[] }
+  | { readonly ok: false; readonly problems: readonly FieldProblem[] };
+
 /** How a business describes an item of its own. Declared by the task that builds each library's own items, not by the registry. */
 export interface OwnItemDefinition<T> {
   /** The values a business enters, drawn by the admin and checked by `checkField`. The item's `id` is added to them. */
   readonly fields: readonly FieldDescriptor[];
+  /**
+   * Optional: one entry gives the values of one or more items (a material entered once with every thickness it stocks
+   * gives one stock per thickness). Runs once the entry's fields are checked; each part is then checked, built and
+   * checked again like a separate entry, its problems named by its path. Problems it returns are relative to the entry.
+   * Absent: one entry, one item, with the entry's id and values.
+   */
+  expand?(values: Readonly<Record<string, unknown>>): OwnItemExpansion;
   /** The item made from them: the same type as the platform's, so every reader handles it like any other. */
   build(values: Readonly<Record<string, unknown>>, id: string, context: OwnItemBuildContext): T;
   /** Problems the domain's own rules find in the built item (for hardware, the entry's rules). */

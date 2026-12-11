@@ -22,6 +22,7 @@ import type { BusinessProfile } from '../../src/domain/catalog/business-profile'
 import { deserializeBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { deserializeProject, serializeProject } from '../../src/infrastructure/serialization/project-codec';
 import { alone } from './rule-fixtures';
+import { ownMaterialStock } from './own-material-stock';
 const installedPort = () => catalogPort(activeCatalog());
 
 /**
@@ -31,13 +32,13 @@ const installedPort = () => catalogPort(activeCatalog());
  */
 const joinery = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
 const own = joinery.collections.materials.own as { id: string }[];
-const oakBacking = own.find(m => m.id === 'oak-backing')!;
+const oakBacking = ownMaterialStock(own, 'oak-backing');
 const backing6 = { ...oakBacking, id: 'oak-backing-6', name: 'Atelier Oak backing 6mm', thicknessMm: 6 };
 const backing6New = { ...oakBacking, id: 'oak-backing-6-new', name: 'Atelier Oak backing 6mm, new batch', thicknessMm: 6 };
 // A second backing family, made in 8 mm only until a later profile adds a 6 mm stock of it.
 const walnutBacking = { ...oakBacking, id: 'walnut-backing', name: 'Atelier Walnut backing', code: 'ADB-WAL' };
 const walnutBacking6 = { ...walnutBacking, id: 'walnut-backing-6', name: 'Atelier Walnut backing 6mm', thicknessMm: 6 };
-const oak = own.find(m => m.id === 'oak')!;
+const oak = ownMaterialStock(own, 'oak');
 const oak25 = { ...oak, id: 'oak-25', name: 'Atelier Oiled Oak 25mm', thicknessMm: 25, zones: ['carcass'] };
 const oak25New = { ...oak25, id: 'oak-25-new', name: 'Atelier Oiled Oak 25mm, new batch' };
 // Sized before they are stamped, so joinery's wardrobe starting sizes are left out (as parameter-backs-catalog does).

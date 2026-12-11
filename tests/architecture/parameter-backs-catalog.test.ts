@@ -19,12 +19,13 @@ import { deserializeBusinessProfile } from '../../src/infrastructure/serializati
 import { alone } from './rule-fixtures';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { activeCatalog } from '../../src/domain/catalog/active-catalog';
+import { ownMaterialStock } from './own-material-stock';
 const installedPort = () => catalogPort(activeCatalog());
 
 /** B12 with a business profile installed: joinery's oak, with an 8 mm back, 10 mm partition setback and 20 mm fitting
  * setback for its new pieces (own file: it installs a catalog for the whole process). */
 const joinery = JSON.parse(readFileSync(new URL('../fixtures/businesses/joinery.json', import.meta.url), 'utf8'));
-const oakBacking10 = { ...joinery.collections.materials.own.find((m: { id: string }) => m.id === 'oak-backing'),
+const oakBacking10 = { ...ownMaterialStock(joinery.collections.materials.own, 'oak-backing'),
   id: 'oak-backing-10', name: 'Atelier Oak backing 10mm', thicknessMm: 10 };
 // The pieces here are sized before they are stamped (a 160 × 220 wardrobe), so joinery's wardrobe starting sizes (B51,
 // 240 × 240, which the stamp applies to a new piece) are left out: they would widen its two bays past a shelf's span.

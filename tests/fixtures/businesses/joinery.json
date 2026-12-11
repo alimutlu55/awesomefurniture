@@ -159,7 +159,38 @@
             "fronts",
             "drawers"
           ],
-          "thicknessMm": 18,
+          "thicknesses": [
+            {
+              "id": "oak",
+              "thicknessMm": 18
+            },
+            {
+              "id": "oak-19",
+              "thicknessMm": 19,
+              "name": "Atelier Oiled Oak 19mm",
+              "description": "Atelier du Bois 19mm oiled European oak veneered birch plywood with vertical grain"
+            },
+            {
+              "id": "oak-22",
+              "thicknessMm": 22,
+              "name": "Atelier Oiled Oak 22mm",
+              "zones": [
+                "fronts"
+              ],
+              "description": "Atelier du Bois 22mm oiled European oak veneered birch plywood fronts with vertical grain"
+            },
+            {
+              "id": "oak-backing",
+              "thicknessMm": 8,
+              "name": "Atelier Oiled Oak Backing",
+              "zones": [
+                "backing"
+              ],
+              "edgeBandMm": 0,
+              "edgeBanding": "8mm oiled oak birch plywood backing; concealed cut edges",
+              "description": "Atelier du Bois 8mm oiled oak birch plywood backing with vertical grain"
+            }
+          ],
           "edgeBandMm": 1,
           "edgeBandMatching": "matching",
           "edgeBanding": "1mm matching oak veneer lipping",
@@ -167,68 +198,6 @@
           "colour": "#b38b5d",
           "texture": "asset:textures/oak.webp",
           "description": "Atelier du Bois oiled European oak veneered birch plywood with vertical grain"
-        },
-        {
-          "id": "oak-19",
-          "name": "Atelier Oiled Oak 19mm",
-          "code": "ADB-OAK",
-          "supplier": "Atelier du Bois",
-          "surface": "Oiled",
-          "category": "natural_veneer",
-          "construction": "plywood",
-          "zones": [
-            "carcass",
-            "fronts",
-            "drawers"
-          ],
-          "thicknessMm": 19,
-          "edgeBandMm": 1,
-          "edgeBandMatching": "matching",
-          "edgeBanding": "1mm matching oak veneer lipping",
-          "grain": "vertical",
-          "colour": "#b38b5d",
-          "texture": "asset:textures/oak.webp",
-          "description": "Atelier du Bois 19mm oiled European oak veneered birch plywood with vertical grain"
-        },
-        {
-          "id": "oak-22",
-          "name": "Atelier Oiled Oak 22mm",
-          "code": "ADB-OAK",
-          "supplier": "Atelier du Bois",
-          "surface": "Oiled",
-          "category": "natural_veneer",
-          "construction": "plywood",
-          "zones": [
-            "fronts"
-          ],
-          "thicknessMm": 22,
-          "edgeBandMm": 1,
-          "edgeBandMatching": "matching",
-          "edgeBanding": "1mm matching oak veneer lipping",
-          "grain": "vertical",
-          "colour": "#b38b5d",
-          "texture": "asset:textures/oak.webp",
-          "description": "Atelier du Bois 22mm oiled European oak veneered birch plywood fronts with vertical grain"
-        },
-        {
-          "id": "oak-backing",
-          "name": "Atelier Oiled Oak Backing",
-          "code": "ADB-OAK",
-          "supplier": "Atelier du Bois",
-          "surface": "Oiled",
-          "category": "natural_veneer",
-          "construction": "plywood",
-          "zones": [
-            "backing"
-          ],
-          "thicknessMm": 8,
-          "edgeBandMm": 0,
-          "edgeBandMatching": "matching",
-          "edgeBanding": "8mm oiled oak birch plywood backing; concealed cut edges",
-          "grain": "vertical",
-          "colour": "#b38b5d",
-          "texture": "asset:textures/oak.webp",
-          "description": "Atelier du Bois 8mm oiled oak birch plywood backing with vertical grain"
         }
       ],
       "defaults": {

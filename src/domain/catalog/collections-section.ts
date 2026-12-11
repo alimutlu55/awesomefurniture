@@ -5,7 +5,7 @@ import type { COLLECTIONS } from './collections';
 import { renameKeys, type ProfileRenames } from './profile-renames';
 import type { ProfileSectionContext, SectionResult } from './profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from './profile-shape';
-import { OWN_ID_FIELD, ownItemId, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
+import { OWN_ID_FIELD, ownItemId, requestedOwnIds, resolveCollection, type CollectionChoice, type ResolvedCollection } from './resolve-collection';
 
 export type CollectionChoices = Readonly<Record<string, CollectionChoice>>;
 
@@ -41,7 +41,7 @@ function checkCollectionTypes(collection: AnyCollection, choice: CollectionChoic
       problems.push(...prefixProblems(path, unexpectedKeys(item, fields.map(field => field.key))));
       for (const field of fields) {
         if (item[field.key] === null && field.kind !== 'number' && field.optional) {
-          problems.push({ path: `${path}.${field.key}`, message: 'must be text' });
+          problems.push({ path: `${path}.${field.key}`, message: field.kind === 'list' ? 'must be a list of rows' : 'must be text' });
         }
       }
     }
@@ -103,7 +103,7 @@ function resolutionOrder(collections: readonly AnyCollection[]): AnyCollection[]
     const collection = byKey.get(key);
     if (!collection) throw new Error(`Unknown collection dependency: ${[...visiting, key].join(' -> ')}`);
     visiting.add(key);
-    for (const field of collection.ownItem?.fields ?? []) {
+    for (const field of (collection.ownItem?.fields ?? []).flatMap(field => field.kind === 'list' ? field.fields : [field])) {
       if (field.kind === 'choice' && 'collection' in field.from) visit(field.from.collection);
     }
     visiting.delete(key);
@@ -119,7 +119,7 @@ type FindKnown = (id: string, accepts: (entry: CollectionEntry<unknown>) => bool
 
 function knownOnFailure(collection: AnyCollection, choice: CollectionChoice, business: string): FindKnown {
   const platform = new Map(platformEntries(collection).map(entry => [entry.id, entry] as const));
-  const own = new Set(choice.own?.flatMap(({ id }) => typeof id === 'string' ? [ownItemId(business, id)] : []));
+  const own = new Set(choice.own?.flatMap(values => requestedOwnIds(collection, values).map(({ id }) => ownItemId(business, id))));
   return (id, accepts) => {
     const entry = platform.get(id);
     // An own item may have failed before it could be built. Its requested id is enough to avoid a secondary error.

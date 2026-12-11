@@ -312,7 +312,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | — |
 | B82 | Own finishes, material families and glass | 3 | B20 | M | — |
 | B83 | Sliding-door choices become collections | 3 | B20 | S | — |
-| B84 | One own material, several stock thicknesses | 3 | B19 | S | In progress (worker `session_01AfDXVnsG9VtCN1CQtZiGKa`) |
+| B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
 | B22 | Supplier libraries | 3 | B19, B21 | M | Deferred |
@@ -2687,6 +2687,24 @@ entries and saved designs keep working.
 - [ ] A repeated thickness, or a thickness outside the platform's limits, is refused with the field named.
 
 **Verify.** `material-stocks` tests, `business-*joinery*` tests, `catalog-codec.test.ts`.
+
+**As built** (PR #94, `9a205767f8d41c466653dbd348917022b1002105`, 2 review rounds):
+- **List field.** `field-descriptors.ts` gains the `list` kind (`ListFieldDescriptor`: row `fields` of any kind but a list,
+  `minRows` (default 1), `unique`). `checkField` checks it in `checkRows` and names each problem by its row
+  (`own[0].thicknesses[2].thicknessMm`). The profile codec accepts the rows as records and leaves their rules to
+  `checkField`; `resolutionOrder` follows choice fields inside rows.
+- **Expansion.** `OwnItemDefinition.expand(values)` (optional) turns one entry into parts `{ id, values, path }`.
+  `checkOwnItem` checks the entry's fields first, then expands it and checks, builds and runs `check` on each part like
+  a separate entry. Without `expand` the entry is its own single part, lists included. Every part's id is unique across
+  all entries, a clash is reported at the part's path, and each part keeps its own `values` for B71.
+  `resolve-collection.ts` names no collection (tested with a test-only collection).
+- **Materials.** An own material takes `thicknessMm` or `thicknesses`, never both. Each row gives a `thicknessMm` (3–60 mm,
+  each once) and may give its own `id`, `name`, `description`, `zones`, `edgeBandMm` and `edgeBanding`; its id is
+  `<id>-<thickness>` unless it names one.
+- **Fixtures.** joinery's oak is one entry with four stocks (`oak`, `oak-19`, `oak-22`, `oak-backing`). Each resolves field
+  by field to the stock the four old entries gave (`tests/fixtures/joinery-oak-before-b84.json`), and B71 finds no
+  change. Tests that copied one oak stock read it through `ownMaterialStock`.
+- **Tests:** `field-list.test.ts`, `own-item-expansion.test.ts`, `business-material-thicknesses(-joinery).test.ts`.
 
 ### B21 Hardware: own hinges and handles
 

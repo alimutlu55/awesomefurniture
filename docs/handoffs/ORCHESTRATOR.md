@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -549,7 +549,9 @@ the owner in one line.
   worktop each is a base unit's whole front, in a tall unit they stack with a pull-out. No preset holds them yet (B80).
 - **B80 merged** (2026-12-11, `d94bc9c8`, PR #93): seven laundry presets under a Laundry category and room. The basket
   goes in kitchen units as well as wardrobes (`fitsProduct`, `inWardrobes`), with a front Make cuts.
+- **B84 merged** (2026-12-11, `9a205767f8d41c466653dbd348917022b1002105`, PR #94): an own material entered once with every thickness it stocks, through a
+  generic `ownItem.expand` step and a new `list` field kind; joinery's oak is one entry with its four stocks.
 - **Next, in the Order of work:** B81 (in progress; handoff written: platform dressing presets carry a `layout`; the starting room is
   a profile setting, `studio.startingRoom`, not a collection; room sizes stay out of parameters; minimal turns Studio on
-  so the client can size the walk-in; decided by the orchestrator, 2026-12-11), B84 (in progress beside B81; handoff written: `thicknesses` on an own material, expanded by a generic registry step), B20 (rescoped by the owner, 2026-12-11: front styles as real geometry from their numbers, size L, runs alone), B82, B83, B48, B28, B32, B66, B38.
+  so the client can size the walk-in; decided by the orchestrator, 2026-12-11), B20 (rescoped by the owner, 2026-12-11: front styles as real geometry from their numbers, size L, runs alone), B82, B83, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

@@ -24,7 +24,7 @@ collection, the codec checks the field's type and the resolver checks the refere
 | `src/domain/catalog/resolve-collection.ts` | `resolveCollection(collection, choice, { business })`: the operations on one collection. |
 | `src/domain/catalog/collections.ts` | Gathers the entries into `COLLECTIONS`; exports `collection(key)`. Registry modules never import it. |
 | `src/domain/materials/material-collections.ts`, `wardrobe/front-collections.ts`, `kitchen/kitchen-collections.ts`, `furniture/furniture-collections.ts`, `wardrobe/shape/shape-collections.ts`, `sketch/sketch-collections.ts` | The entries, next to what they describe. |
-| `src/domain/construction/field-descriptors.ts` | The field kinds (number, text, code, choice, colour, asset, sketch) and `checkField`, the only place their rules live. |
+| `src/domain/construction/field-descriptors.ts` | The field kinds (number, text, code, choice, colour, asset, sketch, list) and `checkField`, the only place their rules live. |
 
 ## Declaring one
 
@@ -112,10 +112,29 @@ Fields are descriptors: `text` (plain, no markup), `code` (`[A-Za-z0-9._-]`), `c
 or a fixed list for platform geometry only: a list a business could extend is a collection; set `multiple: true` for a
 non-empty list of unique choices), `colour` (`#rrggbb`), `asset` (`asset:` and a relative path, never a URL), `sketch` (a piece's layout as the design
 spec's `layout` writes it, a `SketchNode`; its shape is `sketchNodeShapeProblems`, held to the spec's schema by
-`sketch-shape.test.ts`), and `number` (in range and on its step from the minimum). `checkField(descriptor, value, lookup)` is the only place these
+`sketch-shape.test.ts`), `number` (in range and on its step from the minimum), and `list` (rows of their own `fields`,
+any kind but a list: at least `minRows`, default 1; a key that is not a row field is refused; `unique` names a field no two
+rows may repeat; a problem names its row, `own[0].thicknesses[2].thicknessMm`). `checkField(descriptor, value, lookup)` is the only place these
 rules live: the domain has no zod, and the business profile codec calls it. `build` receives a third argument
 `{ asset(ref) }` (`OwnItemBuildContext`) that resolves validated `asset:` references under `CatalogSource.assets`;
 calling `asset(ref)` when no `assets` prefix was provided records a problem at that field's path.
+
+### One entry, several items (`expand`)
+
+An own entry may give more than one item: a material entered once with every thickness the business stocks is one stock
+per thickness (B84). The collection declares `ownItem.expand(values)`, which returns the parts, each `{ id, values, path }`
+(its id before the business prefix, its field values, its path relative to the entry, `thicknesses[2]`), or problems
+relative to the entry. `checkOwnItem` checks the entry's fields first (a list field's rows included), then expands it,
+then checks, builds and runs `check` on each part like a separate entry, naming each problem by the part's path. Every
+part's id is unique across all entries (`is already used by own[0].thicknesses[1]`), and each part keeps its own
+`values` for `checkRetirement`: a stock entered in a list compares equal to the same stock entered alone. Without
+`expand`, an entry is one item with its own id and values. `resolve-collection.ts` names no collection;
+`own-item-expansion.test.ts` drives the step with a test-only collection.
+
+Materials (`material-collections.ts`) take `thicknessMm` or `thicknesses`, never both. Each row of `thicknesses` has
+a `thicknessMm` (3–60 mm, each thickness once) and may give its own `id`, `name`, `description`, `zones`, `edgeBandMm`
+and `edgeBanding`; its id is `<id>-<thickness>` (`oak-19`) unless it names one. `stocksOf` sees the stocks as separate
+items, as before.
 
 ## Hardware variants mean three different things
 

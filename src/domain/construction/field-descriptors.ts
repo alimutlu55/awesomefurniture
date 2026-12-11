@@ -34,7 +34,7 @@ export const pieceNumberField = (parameter: Parameter, design: ParameterDesign):
   numberField(parameter, rangeForParameter(parameter, design));
 
 /**
- * The other kinds of field a business enters: text, a code, a choice, a colour, a picture, a layout. Each is checked by
+ * The other kinds of field a business enters: text, a code, a choice, a colour, a picture, a layout, a list of rows. Each is checked by
  * `checkField`, the only place these rules live. The domain imports no packages, so the profile codec (zod, in
  * infrastructure) calls `checkField` and never restates a rule. See docs/adding-a-collection.md.
  */
@@ -69,8 +69,22 @@ export interface AssetFieldDescriptor extends FieldBase { readonly kind: 'asset'
  * shape is `sketchNodeShapeProblems`, the spec's own rule; whether it fits a piece is the item's own check. */
 export interface SketchFieldDescriptor extends FieldBase { readonly kind: 'sketch' }
 
-export type FieldDescriptor = NumberFieldDescriptor | TextFieldDescriptor | CodeFieldDescriptor | ChoiceFieldDescriptor
+/** Any field a row of a list may hold: every kind but a list (rows do not nest). */
+export type RowFieldDescriptor = NumberFieldDescriptor | TextFieldDescriptor | CodeFieldDescriptor | ChoiceFieldDescriptor
   | ColourFieldDescriptor | AssetFieldDescriptor | SketchFieldDescriptor;
+/**
+ * A list of rows, each an object of its own fields (a material's stocks, B84). The admin draws one form per row from
+ * `fields`; `checkField` checks every row field by field, refuses keys that are not fields, needs at least `minRows` rows
+ * (default 1) and, where `unique` names a field, refuses a row that repeats another row's value of it.
+ */
+export interface ListFieldDescriptor extends FieldBase {
+  readonly kind: 'list';
+  readonly fields: readonly RowFieldDescriptor[];
+  readonly minRows?: number | undefined;
+  readonly unique?: string | undefined;
+}
+
+export type FieldDescriptor = RowFieldDescriptor | ListFieldDescriptor;
 
 /** Something wrong with a value, and where: a path such as `own[0].colour`. */
 export interface FieldProblem { readonly path: string; readonly message: string }
@@ -117,6 +131,8 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
       return ASSET_PATTERN.test(value) && !value.includes('..') ? [] : problem('must be asset: and a relative path of a-z, 0-9, / _ . -');
     case 'sketch':
       return sketchNodeShapeProblems(value, path);
+    case 'list':
+      return checkRows(descriptor, value, lookup, path);
     case 'choice': {
       const from = descriptor.from;
       const checkOne = (item: unknown): string | undefined => {
@@ -141,4 +157,28 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
       return message ? problem(message) : [];
     }
   }
+}
+
+/** A list field's rows: at least `minRows`, each an object of the row's fields only, `unique` never repeated. */
+function checkRows(descriptor: ListFieldDescriptor, value: unknown, lookup: CollectionLookup, path: string): FieldProblem[] {
+  const minRows = descriptor.minRows ?? 1;
+  if (!Array.isArray(value)) return [{ path, message: 'must be a list of rows' }];
+  if (value.length < minRows) return [{ path, message: `needs at least ${minRows} ${minRows === 1 ? 'row' : 'rows'}` }];
+  const keys = new Set(descriptor.fields.map(field => field.key));
+  const unique = descriptor.fields.find(field => field.key === descriptor.unique);
+  const seen = new Map<unknown, number>();
+  return value.flatMap((row: unknown, index): FieldProblem[] => {
+    const at = `${path}[${index}]`;
+    if (row === null || typeof row !== 'object' || Array.isArray(row)) return [{ path: at, message: 'must be an object of values' }];
+    const record = row as Readonly<Record<string, unknown>>;
+    const problems: FieldProblem[] = Object.keys(record).filter(key => !keys.has(key))
+      .map(key => ({ path: `${at}.${key}`, message: 'is not a field of this row' }));
+    for (const field of descriptor.fields) problems.push(...checkField(field, record[field.key], lookup, `${at}.${field.key}`));
+    if (unique && problems.length === 0 && record[unique.key] !== undefined) {
+      const earlier = seen.get(record[unique.key]);
+      if (earlier === undefined) seen.set(record[unique.key], index);
+      else problems.push({ path: `${at}.${unique.key}`, message: `repeats ${String(record[unique.key])} from ${path}[${earlier}]: each ${unique.label.toLowerCase()} appears once` });
+    }
+    return problems;
+  });
 }
