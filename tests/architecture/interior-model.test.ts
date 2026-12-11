@@ -1,21 +1,15 @@
 import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { constructionCases } from './construction-cases';
-import { goldenWardrobes, wardrobe, welcomeSpaces } from './rule-fixtures';
-import { createEditorState } from '../../src/application/projects/editor-state';
-import { createDesignCommands } from '../../src/application/commands/design-commands';
+import { everyDesign } from './built-designs';
+import { wardrobe } from './rule-fixtures';
 import { cabinetBoards } from '../../src/domain/drawings/cabinet-boards';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import { interiorOf, openingAt, type InteriorBay, type Rect } from '../../src/domain/interior/interior';
-import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
 import { horizontalDividerOrdinate, wardrobePanelThickness } from '../../src/domain/wardrobe/carcass';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { FITTINGS, hasTrait } from '../../src/domain/wardrobe/fittings';
 import { isKitchen } from '../../src/domain/furniture/furniture';
-import { catalogPort } from '../../src/domain/catalog/catalog-port';
-import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
-const platform = catalogPort(platformCatalog());
 
 /** The interior model (domain/interior/interior.ts): a piece read as boards, products and the openings between them.
  * It must see exactly what is cut, leave no room unaccounted for, and give every opening fitting its opening. */
@@ -24,22 +18,6 @@ const key = (r: Rect) => [r.x0, r.x1, r.y0, r.y1].map(v => Math.round(v * 100) /
 const area = (r: Rect) => Math.max(0, r.x1 - r.x0) * Math.max(0, r.y1 - r.y0);
 const cross = (a: Rect, b: Rect) => area({ x0: Math.max(a.x0, b.x0), x1: Math.min(a.x1, b.x1), y0: Math.max(a.y0, b.y0), y1: Math.min(a.y1, b.y1) });
 
-/** Every design the app builds itself: units and presets, the golden and welcome designs, Auto design by width. */
-function* build(): Generator<[string, EditorDesign]> {
-  for (const [name, design] of constructionCases) yield [name, design];
-  for (const [name, design] of goldenWardrobes()) yield [name, design];
-  for (const [name, input] of welcomeSpaces()) for (const [n, p] of input.pieces.entries()) yield [`${name} piece ${n + 1}`, p.design];
-  for (const w of [80, 120, 180, 240, 300]) {
-    const blank = () => Object.assign(createEditorState(platform), { w, h: 236, d: 60, doors: 'none' as const });
-    for (const [n, p] of generateDesignedLayouts(createWardrobeGeometry(() => blank()).plannerConfig()).slice(0, 3).entries()) {
-      const s = blank();
-      createDesignCommands(() => s, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(p as never);
-      yield [`Auto design ${w} cm, proposal ${n + 1}`, s];
-    }
-  }
-}
-let all: [string, EditorDesign][] | undefined;
-const everyDesign = () => all ??= [...build()];
 /** Each bay's left inside face from the piece's left, to compare with the boards as cut. */
 function bayLefts(design: EditorDesign, bays: readonly InteriorBay[]): number[] {
   const stock = wardrobePanelThickness(design), lefts: number[] = [];
