@@ -1,7 +1,6 @@
 import { activeCatalog, installCatalog } from '../domain/catalog/active-catalog';
 import { knownItems } from '../domain/catalog/known-items';
-import { CURRENT_PROFILE_VERSION } from '../domain/catalog/business-profile';
-import { PUBLIC_BUSINESS } from '../domain/catalog/platform-catalog';
+import { furnidrawSource } from './furnidraw';
 import { initializeLanguage, setDocumentTitle } from '../presentation/i18n/language';
 import { useFirstVisitLengthUnit } from '../presentation/editor/length-unit-state';
 import { BUSINESS_SCRIPT_ID, readBusinessCatalogSource } from './business-entry';
@@ -54,7 +53,7 @@ Object.defineProperty(window,'furnidraw',{value:agents,configurable:true});
 Object.defineProperty(window,'wardrobeForge',{value:agents,configurable:true});
 async function main(): Promise<void> {
  const businessSource = readBusinessCatalogSource(document);
- installCatalog(businessSource ?? { business: PUBLIC_BUSINESS, profile: { schemaVersion: CURRENT_PROFILE_VERSION } });
+ installCatalog(businessSource ?? furnidrawSource());
  const studio = appStudio();
  setDocumentTitle(studio.isPlatform ? null : studio.name);
  if (studio.lengthUnit) useFirstVisitLengthUnit(studio.lengthUnit);
