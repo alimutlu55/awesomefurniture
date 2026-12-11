@@ -335,7 +335,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
 | B32 | The live check reads the piece | 4 | B26, B28, B48 | M | — |
 | B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
-| B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | In progress (worker `session_01AfDXViNFHWngCdkmUZxCPf`) |
+| B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
 | B80 | Laundry presets and the Laundry category | 5 | B33 | M | — |
 | B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | — |
@@ -3433,6 +3433,17 @@ washing machine or dryer.
 
 **Verify.** `buildability.test.ts`, `fittings.test.ts`, `appliance-drawings.test.ts`, `kitchen-fit.test.ts`, new
 `laundry.test.ts`.
+
+**As built** (PR #92, `f4d80e689f68ce24f1c1d701723aa5a8c691cc7d`, 2 review rounds): two `FITTINGS` entries, `washer` and `dryer` (purpose
+`laundry`, `ownFront`, traits `front` and `appliance`, the dishwasher's widths and depth, one height range 70–89 cm with
+85 by default, `kitchen.units` base and tall, `whole` base, menu order after the dishwasher, codes `1` and `2`). Under
+the worktop each is the base unit's whole front (about 74 cm inside, a known limit until B57); in a tall unit they
+stack at 85 cm each with a pull-out closing the rest. The preset card's dark front reads `ownFront`; the 3D fronts
+(`kitchen-fitting-renderer.ts`, a porthole door) and the card art are the only code naming them. Drawings and Make read
+them through the registry: the plan's appliance cross, the allocation sheet, the housing with no front board. Tests:
+`laundry.test.ts`, three laundry cases in `construction-cases.ts` (walked by `buildability.test.ts`). Known limit
+(docs/furniture.md): Add item's washer, pull-out, dryer leaves a 1.4 cm strip in a 215 cm tall unit; B80's presets
+share the height.
 
 ### B80 Laundry presets and the Laundry category
 
