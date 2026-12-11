@@ -2,7 +2,7 @@ import { access, cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { BusinessPageStudio, HostAnswer } from '../src/application/business/business-directory';
-import { businessHost, isValidBusinessId } from '../src/domain/business/business-host';
+import { businessHost, isBusinessRecordId } from '../src/domain/business/business-host';
 import { resolveCatalog } from '../src/domain/catalog/resolve-catalog';
 import { checkPilotAgreement } from '../src/domain/features/features-section';
 import type { FeatureKey } from '../src/domain/features/feature-registry';
@@ -96,7 +96,7 @@ export async function loadValidatedBusiness(
   record: DirectoryRecord,
 ): Promise<ValidatedBusiness> {
   const id = record.id;
-  if (typeof id !== 'string' || !isValidBusinessId(id)) {
+  if (typeof id !== 'string' || !isBusinessRecordId(id)) {
     throw new Error(`Business directory ${indexPath}: invalid business id "${String(id)}"`);
   }
   if (record.status !== 'active' && record.status !== 'suspended') {

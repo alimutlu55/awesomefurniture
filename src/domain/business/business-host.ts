@@ -13,7 +13,9 @@ export const PLATFORM_HOSTS: ReadonlySet<string> = new Set([
   '[::1]',
 ]);
 
-const RESERVED_BUSINESS_IDS: ReadonlySet<string> = new Set([PUBLIC_BUSINESS]);
+/** Host labels that never name a business host: `furnidraw.<base>` and `furnidraw.localhost` stay unknown hosts (B86). A
+ * directory record may still be named `furnidraw`: the reservation is the host's, not the record's. */
+const RESERVED_HOST_LABELS: ReadonlySet<string> = new Set([PUBLIC_BUSINESS]);
 
 /** Lowercase letters, digits and single hyphens, 1–40 characters (never leading, trailing or double hyphen). The
  * `businesses` table checks the same pattern (supabase/migrations/20261210120000_businesses.sql, business-database.test.ts). */
@@ -45,12 +47,14 @@ function matchSingleLabel(hostname: string, suffix: string): string | null {
   if (!hostname.endsWith(dotSuffix)) return null;
   const label = hostname.slice(0, -dotSuffix.length);
   if (!label || label.includes('.')) return null;
-  if (!BUSINESS_ID_PATTERN.test(label) || RESERVED_BUSINESS_IDS.has(label)) return null;
+  if (!BUSINESS_ID_PATTERN.test(label) || RESERVED_HOST_LABELS.has(label)) return null;
   return label;
 }
 
-export function isValidBusinessId(id: string): boolean {
-  return BUSINESS_ID_PATTERN.test(id) && !RESERVED_BUSINESS_IDS.has(id);
+/** Whether a directory record's id is well formed: `BUSINESS_ID_PATTERN` alone, so `furnidraw` is a valid record id
+ * (B86). Whether a host label may name a business is `matchSingleLabel`'s, which refuses the reserved labels. */
+export function isBusinessRecordId(id: string): boolean {
+  return BUSINESS_ID_PATTERN.test(id);
 }
 
 /**

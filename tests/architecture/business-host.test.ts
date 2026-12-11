@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { businessHost } from '../../src/domain/business/business-host';
+import { businessHost, isBusinessRecordId } from '../../src/domain/business/business-host';
 import {
   BUSINESS_ASSETS_PREFIX,
   businessAssetRelativePath,
@@ -64,6 +64,17 @@ test('businessHost classifies platform, business and unknown hosts', () => {
   ]) {
     assert.deepEqual(businessHost(host, base), { kind: 'unknown' }, `expected unknown for ${host}`);
   }
+});
+
+test('a record id is the pattern alone: furnidraw is a record, never a host label (B86)', () => {
+  for (const id of ['furnidraw', 'joinery', 'kitchen-studio', 'a', 'b1-2c', 'a'.repeat(40)]) {
+    assert.equal(isBusinessRecordId(id), true, `expected a valid record id: ${id}`);
+  }
+  for (const id of ['', 'Furnidraw', 'bad--id', '-leading', 'trailing-', 'has_underscore', 'a.b', 'a'.repeat(41)]) {
+    assert.equal(isBusinessRecordId(id), false, `expected an invalid record id: ${id}`);
+  }
+  assert.deepEqual(businessHost('furnidraw.localhost'), { kind: 'unknown' });
+  assert.deepEqual(businessHost('furnidraw.studio.furnidraw.com', 'studio.furnidraw.com'), { kind: 'unknown' });
 });
 
 test('createFileBusinessDirectory resolves active, suspended, platform and unknown hosts from the fixture folder', async () => {
