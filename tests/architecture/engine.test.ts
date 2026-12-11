@@ -7,7 +7,11 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { createFromTemplate } from '../../src/domain/wardrobe/shape/shape-templates';
 import { maxHeight } from '../../src/domain/wardrobe/shape/wardrobe-shape';
 import { generateDesignedLayouts } from '../../src/domain/planner/wardrobe-composer';
-import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
+import { createInitialDesign, createPresetDesign } from '../../src/domain/wardrobe/default-design';
+import { decorCatalog } from '../../src/domain/materials/decor-catalog';
+import { hardware } from '../../src/domain/hardware/hardware-registry';
+import { RAIL_ENTRY } from '../../src/domain/hardware/rails-supports-hardware';
+import { CABINET_HANGER_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
 import { KITCHEN_PRESETS, createKitchenDesign } from '../../src/domain/kitchen/kitchen-design';
 import type { KitchenUnitKey } from '../../src/domain/kitchen/kitchen-units';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -18,8 +22,9 @@ import { cutLayout } from '../../src/domain/make/make-cut-layout';
 import { PLATFORM_SHEET } from '../../src/domain/make/stock-sheet';
 import { buildModel } from '../../src/domain/engine/build-model';
 import { passport, allParts } from '../../src/domain/engine/passport';
-import { shelfSag, SAG_LIMIT } from '../../src/domain/engine/physics/structure';
-import { substrateOf } from '../../src/domain/materials/substrate';
+import { shelfSag, drawerSelfKg, weightOf, SAG_LIMIT, STAYS, CLIMB_KG } from '../../src/domain/engine/physics/structure';
+import { type StorageLoad, storedMass, stackShare, STACK_MOST } from '../../src/domain/wardrobe/storage-load';
+import { substrateOf, boardKgM2, SUBSTRATES, MIRROR_GLASS } from '../../src/domain/materials/substrate';
 import { evaluate, RULE_PACKS } from '../../src/domain/engine/rules/rule-packs';
 import { BUILDER_PROFILES } from '../../src/domain/engine/catalog/builder-profiles';
 import { quote, QUOTE_GROUPS } from '../../src/domain/engine/catalog/quote';
@@ -78,7 +83,33 @@ test('engine · what is kept stands on the board under it, and its weight follow
   assert.ok(Math.abs(board.y1 - linen.box.y0) < 2.5, 'its board is the one under it');
   const load = PURPOSES.find(p => p.key === 'linen')!.load;
   assert.ok('kgPerM2' in load);
-  assert.ok(Math.abs(share!.kg - load.kgPerM2 * (board.x1 - board.x0) * (board.z1 - board.z0) / 1e4) < 1e-9);
+  // The room over it ends at the board over it: a stack a little higher than the one the figure was weighed at.
+  const area = (board.x1 - board.x0) * (board.z1 - board.z0) / 1e4;
+  const over = Math.min(...piece.make.boards.filter(b => (b.name === 'Shelf' || b.name === 'Top') && b.y0 >= board.y1).map(b => b.y0));
+  assert.ok(Math.abs(share!.kg - storedMass(load, area, 0, over - board.y1)) < 1e-9);
+  assert.ok(over - board.y1 > 30 && share!.kg > load.kgPerM2 * area, 'a space higher than the stack it was weighed at holds more');
+});
+
+test('engine · what is stacked fills the height it is given; what stands in one layer does not', () => {
+  const folded: StorageLoad = POSSESSIONS.find(p => p.key === 'folded')!.load, shoes: StorageLoad = POSSESSIONS.find(p => p.key === 'shoes')!.load;
+  assert.ok('kgPerM2' in folded && folded.stackCm !== undefined && 'kgPerM2' in shoes && shoes.stackCm === undefined);
+  assert.equal(stackShare(folded, folded.stackCm), 1);
+  assert.equal(stackShare(folded, folded.stackCm / 2), .5);
+  assert.equal(stackShare(folded, 500), STACK_MOST);
+  assert.equal(stackShare(shoes, 5), 1);
+  assert.equal(storedMass(shoes, 1, 0, 5), storedMass(shoes, 1, 0, 60));
+  // A shallow drawer holds less than a deep one, and each drawer weighs what its own boards weigh.
+  const model = buildModel(one(wide([[{ k: 'drawer', h: 15, purpose: 'folded' }, { k: 'drawer', h: 30, purpose: 'folded' }]], 80)));
+  const piece = model.pieces[0]!, [low, high] = piece.contents;
+  assert.ok(low!.carried.kind === 'drawer' && high!.carried.kind === 'drawer' && low!.carried.drawer !== undefined && high!.carried.drawer !== undefined);
+  assert.ok(low!.kg < high!.kg * .75, `a 15 cm drawer (${low!.kg.toFixed(1)} kg) holds well under a 30 cm one (${high!.kg.toFixed(1)} kg)`);
+  const self = (c: typeof low) => drawerSelfKg(piece.make, c!.carried.kind === 'drawer' ? c!.carried.drawer : undefined);
+  const d = piece.make.drawers[low!.carried.kind === 'drawer' ? low!.carried.drawer! : 0]!, boards = piece.make.boards;
+  const cut = [d.front, ...d.sides, d.back, d.bottom].reduce((s, k) => s + weightOf(boards[k]!, 'unknown-decor'), 0);
+  assert.ok(Math.abs(self(low) - cut) < .5 && self(high) > self(low), 'the box and its front, as cut');
+  const runners = piece.loads.filter(l => l.kind === 'runner-load');
+  assert.equal(runners.length, 2);
+  assert.ok(Math.abs(runners[0]!.measured - (low!.kg + self(low))) < 1e-9);
 });
 
 test('engine · every purpose and possession says how heavy it is', () => {
@@ -101,6 +132,22 @@ test('engine · shelf sag is a beam on two supports: it grows with the fourth po
   // An 80 cm, 18 mm chipboard shelf under folded clothes stays inside the limit; at 120 cm it does not.
   const folded = (span: number) => sag(span, 1.8, 30 * span / 100 * .5) / (span * 10 * SAG_LIMIT);
   assert.ok(folded(80) < 1 && folded(120) > 1);
+  // Creep: the board's own weight stays for good and grows by (1 + kDef); what is kept grows by (1 + STAYS · kDef).
+  const chip = SUBSTRATES.chipboard, L = 800, t = 18, first = (pressure: number) => 5 * pressure * L ** 4 / (32 * chip.bendingModulusMpa * t ** 3);
+  const own = first(chip.densityKgM3 * 9.81 * t / 1e9), kept = first(12 * 9.81 / (L * 500));
+  assert.ok(Math.abs(sag(80, 1.8, 12) - (own * (1 + chip.kDef) + kept * (1 + STAYS * chip.kDef))) < 1e-9);
+  assert.ok(SUBSTRATES.plywood.kDef < chip.kDef && SUBSTRATES.glass.kDef === 0);
+});
+
+test('engine · a mirror door is a mirror on a board, not a slab of glass', () => {
+  const mirror = decorCatalog.find(d => d.construction === 'mirror')!, glass = decorCatalog.find(d => d.construction === 'glass')!;
+  assert.equal(substrateOf(mirror.id, .4).key, 'glass', 'a pane in a frame is glass');
+  const on = substrateOf(mirror.id, 1.8);
+  assert.equal(on.key, 'mirror');
+  const expected = (MIRROR_GLASS * SUBSTRATES.glass.densityKgM3 + (1.8 - MIRROR_GLASS) * SUBSTRATES.chipboard.densityKgM3) / 100;
+  assert.ok(Math.abs(boardKgM2(mirror.id, 1.8) - expected) < 1e-9);
+  assert.ok(boardKgM2(mirror.id, 1.8) < 20 && boardKgM2(mirror.id, 1.8) > boardKgM2('unknown-decor', 1.8), 'between a board and a slab of glass');
+  assert.equal(substrateOf(glass.id, 1.8).key, 'glass', 'thick glass stays glass');
 });
 
 test('engine · rule packs: the manufacturing check is shown whole, with severities mapped and a fix for the bay', () => {
@@ -124,6 +171,56 @@ test('engineering · a heavy shelf, a long rail and an overloaded pull-down rail
   assert.ok(rail.findings.some(f => f.id.startsWith('engineering:rail-span') && f.severity === 'warning'));
   const lift = evaluate(buildModel(one(wide([[{ k: 'lift', h: 100, purpose: 'long' }]], 104, 240))));
   assert.ok(lift.findings.some(f => f.id.startsWith('engineering:lift-load') && f.title.includes('% of its limit')));
+});
+
+test('engineering · a rail of coats spans less than a rail of shirts, whatever the carcass is made of', () => {
+  const spans = (k: 'short' | 'long', boardMm: number) => {
+    const design = { ...wide([[{ k, h: k === 'long' ? 160 : 106 }]], 104), thickness: boardMm / 10 } as EditorDesign;
+    return buildModel(one(design)).pieces[0]!.loads.find(l => l.kind === 'rail-span')!;
+  };
+  assert.equal(spans('short', 18).limit, RAIL_ENTRY.rules.maxSpanMm);
+  assert.equal(spans('long', 18).limit, RAIL_ENTRY.rules.heavySpan!.maxSpanMm);
+  assert.equal(spans('short', 25).limit, spans('short', 18).limit, 'a thicker carcass does not shorten a rail');
+});
+
+test('engineering · each load is said for what it is: drawers on runners, frames on their own rating, doors on their hinges', () => {
+  const kitchen = (key: string) => buildModel(one(kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === key)!)).pieces[0]!;
+  const drawers = kitchen('drawers');
+  assert.ok(drawers.contents.every(c => c.carried.kind === 'drawer' && c.carried.drawer !== undefined), 'a pan drawer is a drawer');
+  assert.deepEqual([...new Set(drawers.loads.map(l => l.kind))], ['runner-load']);
+  const cargo = kitchen('cargo'), frame = cargo.loads.find(l => l.kind === 'pullout-load')!;
+  assert.equal(frame.limit, hardware('cargoMechanism')!.variants![0]!.loadKg, 'a cargo frame is held to its own rating, not the runners\'');
+  assert.ok(!cargo.loads.some(l => l.kind === 'lift-load' || l.kind === 'runner-load'));
+  // Every hinged front is checked, a kitchen cupboard's too.
+  const hinged = kitchens.map(d => buildModel(one(d)).pieces[0]).filter(p => p?.make.fittings.some(f => f.kind === 'hinge'));
+  assert.ok(hinged.length > 0);
+  for (const p of hinged) {
+    const doors = new Set(p!.make.fittings.filter(f => f.kind === 'hinge').map(f => f.boards[0]));
+    assert.equal(p!.loads.filter(l => l.kind === 'hinge-load').length, doors.size, p!.piece.design.unit);
+  }
+});
+
+test('engineering · a wall unit hangs on its hangers with what is kept in it', () => {
+  const upper = kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === 'lift')!;
+  const at = (y: number): DrawingInput => ({ pieces: [{ id: 4, name: 'W', x: 0, y, z: 0, angle: 0, design: upper }] });
+  const hung = buildModel(at(140)).pieces[0]!, load = hung.loads.find(l => l.kind === 'hanger-load')!;
+  assert.equal(load.limit, CABINET_HANGER_ENTRY.rules.ratedLoadKg);
+  assert.ok(Math.abs(load.measured - (hung.kg + hung.contents.reduce((s, c) => s + c.kg, 0))) < 1e-9);
+  assert.ok(!hung.loads.some(l => l.kind === 'tip-over'));
+});
+
+test('engineering · a chest of drawers that would tip standing free is told to be fixed to the wall; a wardrobe is not', () => {
+  const chest = { ...createEditorState(platform), ...createPresetDesign('chest')! };
+  const best = generateDesignedLayouts(createWardrobeGeometry(() => chest).plannerConfig())[0];
+  createDesignCommands(() => chest, {}, { fittings: undefined, items: platform, limits: platform.limits }).applyProposal(best as never);
+  const model = buildModel(one(chest as unknown as EditorDesign)), tip = model.pieces[0]!.loads.find(l => l.kind === 'tip-over')!;
+  assert.ok(tip.utilisation > 1 && tip.wallFixed === true && tip.kg > CLIMB_KG);
+  const said = evaluate(model).findings.find(f => f.id.startsWith('engineering:tip-over'))!;
+  assert.equal(said.severity, 'advice');
+  assert.match(said.title, /must be fixed to the wall/);
+  assert.notEqual(passport(model).hardest?.kind, 'tip-over', 'the hardest part is a part');
+  const wardrobe = buildModel(one(wardrobes.regular)).pieces[0]!.loads.find(l => l.kind === 'tip-over');
+  assert.ok(wardrobe && wardrobe.utilisation < 1, 'a tall wardrobe with low drawers stands');
 });
 
 test('engine · default designs carry what is planned for them: no engineering warning', () => {

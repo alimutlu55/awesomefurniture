@@ -48,7 +48,10 @@ export interface HardwareRulesSpec {
     readonly standard: readonly number[];
   };
   readonly minCarcassDepthMm?: number;
+  /** The longest it spans without a support between its ends: one figure, or one per board thickness (mm) it rests in. */
   readonly maxSpanMm?: Readonly<Record<number, number>> | number;
+  /** A shorter span under a heavy load (a rail of coats): from `fromKgPerMetre` of load on it, at most `maxSpanMm`. */
+  readonly heavySpan?: { readonly fromKgPerMetre: number; readonly maxSpanMm: number };
   readonly maxLeafMm?: { readonly width: number; readonly height: number };
   /** The narrowest leaf it carries well (a sliding leaf narrower than this racks as it runs). */
   readonly minLeafWidthMm?: number;
@@ -68,7 +71,8 @@ export interface HardwareRulesSpec {
   readonly pitchMm?: number;
   readonly exclusions?: readonly HardwareExclusionRule[];
   readonly costEur?: number;
-  /** The most it carries in use, kilograms: per pair of runners, per pull-down rail (the engine's load checks). */
+  /** The most one carries in use, kilograms, counted as Make lists it: a pair of runners, a pull-down rail, a pair of
+   * wall hangers, one leg, one shelf support (the engine's load checks). A product's own `loadKg` comes before it. */
   readonly ratedLoadKg?: number;
   /** An aluminium sliding door frame's profiles (SLIDING_PROFILE_ENTRY). */
   readonly frameProfileMm?: FrameProfileGeometry;

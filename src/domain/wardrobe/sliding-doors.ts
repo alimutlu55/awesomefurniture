@@ -17,6 +17,7 @@
 import { SLIDING_PROFILE_ENTRY, SLIDING_TRACK_ENTRY } from '../hardware/sliding-hardware';
 import type { SlidingTrackGeometry, TrackGroove } from '../hardware/hardware-types';
 import { getDecor } from '../materials/decor-catalog';
+import { boardKgM2 } from '../materials/substrate';
 import { resolveMaterials } from '../materials/configured-materials';
 import { hasLegacyWholePieceStock } from '../make/board-values';
 import { interiorFloorOf, wardrobePanelThickness, type PanelStockDesign } from './carcass';
@@ -314,11 +315,12 @@ export function panelLayoutProblems(layout: Pick<PanelLayoutDef, 'shares'>): { p
   return out;
 }
 
-/** A leaf's mass, kilograms: its infill panels by their decor's density, and an aluminium frame at 0.5 kg a metre. */
+/** A leaf's mass, kilograms: its board or its infill panels weighed as every board is (`boardKgM2`: a mirror thicker
+ * than a pane is the mirror on its carrier board), and an aluminium frame at 0.5 kg a metre. */
 export function leafKg(leaf: SlidingLeaf): number {
   const area = (leaf.x1 - leaf.x0) * (leaf.y1 - leaf.y0) / 1e4;
-  if (leaf.build === 'board') return area * thicknessCm(leaf.panels[0]!.decorId) / 100 * densityOf(leaf.panels[0]!.decorId);
-  const infill = leaf.panels.reduce((s, p) => s + (leaf.x1 - leaf.x0) * (p.y1 - p.y0) / 1e4 * infillCm(p.decorId) / 100 * densityOf(p.decorId), 0);
+  if (leaf.build === 'board') return area * boardKgM2(leaf.panels[0]!.decorId, thicknessCm(leaf.panels[0]!.decorId));
+  const infill = leaf.panels.reduce((s, p) => s + (leaf.x1 - leaf.x0) * (p.y1 - p.y0) / 1e4 * boardKgM2(p.decorId, infillCm(p.decorId)), 0);
   const metres = (2 * (leaf.y1 - leaf.y0) + 2 * (leaf.x1 - leaf.x0) + (leaf.panels.length - 1) * (leaf.x1 - leaf.x0)) / 100;
   return infill + metres * .5;
 }
@@ -326,8 +328,6 @@ const isGlass = (id: string) => { try { return getDecor(id).category === 'glass_
 const thicknessCm = (id: string) => { try { return getDecor(id).thicknessMm / 10; } catch { return 1.8; } };
 /** Infill thickness in an aluminium frame: glass or mirror, else the frame's board. Centimetres. */
 export const infillCm = (decorId: string) => isGlass(decorId) ? FRAME.infill.glass : FRAME.infill.board;
-/** Kilograms a cubic metre: glass 2500, a chipboard or MDF board 700. */
-const densityOf = (id: string) => isGlass(id) ? 2500 : 700;
 
 /** Why a design cannot have sliding doors as `change` would set them, in a sentence; undefined when it can. */
 export function slidingProblem(design: SlidingDesign, change: SlidingFronts = {}): string | undefined {

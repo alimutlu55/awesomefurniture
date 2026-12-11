@@ -23,18 +23,18 @@ export interface GeneralPurposeDef {
 const TINT = { color: '#b78a4d', priority: Z.tint } as const;
 
 export const GENERAL_PURPOSES = [
-  { key: 'reserve', label: 'Adjustable storage', load: { kgPerM2: 30 }, zone: { color: '#8b9bb0', label: 'Adjustable', priority: Z.purpose } },
+  { key: 'reserve', label: 'Adjustable storage', load: { kgPerM2: 30, stackCm: 30 }, zone: { color: '#8b9bb0', label: 'Adjustable', priority: Z.purpose } },
   { key: 'free', label: 'Free space', load: { kgPerM2: 0 } },
   { key: 'accessories', label: 'Accessories', load: { kgPerM2: 25 }, zone: { color: '#6f8fa3', label: 'Spare shelf', priority: Z.purpose } },
-  { key: 'seasonal', label: 'Seasonal clothing', load: { kgPerM2: 30 }, zone: TINT },
+  { key: 'seasonal', label: 'Seasonal clothing', load: { kgPerM2: 30, stackCm: 35 }, zone: TINT },
   { key: 'luggage', label: 'Bags & luggage', load: { kgPerM2: 20 }, zone: TINT },
-  { key: 'linen', label: 'Bedding & linen', load: { kgPerM2: 35 }, zone: TINT },
-  { key: 'laundry', label: 'Laundry', load: { kgPerM2: 25 } },
+  { key: 'linen', label: 'Bedding & linen', load: { kgPerM2: 35, stackCm: 30 }, zone: TINT },
+  { key: 'laundry', label: 'Laundry', load: { kgPerM2: 25, stackCm: 30 } },
   // Kitchen cabinets.
-  { key: 'dishes', label: 'Plates & glasses', load: { kgPerM2: 80 } },
-  { key: 'utensils', label: 'Cutlery & utensils', load: { kgPerM2: 40 } },
-  { key: 'cookware', label: 'Pots & pans', load: { kgPerM2: 50 } },
-  { key: 'food', label: 'Food & pantry', load: { kgPerM2: 60 } },
+  { key: 'dishes', label: 'Plates & glasses', load: { kgPerM2: 80, stackCm: 25 } },
+  { key: 'utensils', label: 'Cutlery & utensils', load: { kgPerM2: 40, stackCm: 10 } },
+  { key: 'cookware', label: 'Pots & pans', load: { kgPerM2: 50, stackCm: 25 } },
+  { key: 'food', label: 'Food & pantry', load: { kgPerM2: 60, stackCm: 25 } },
   { key: 'cleaning', label: 'Cleaning & bins', load: { kgPerM2: 40 } },
   { key: 'appliance', label: 'Appliance', load: { kgPerM2: 0 } },
 ] as const satisfies readonly GeneralPurposeDef[];

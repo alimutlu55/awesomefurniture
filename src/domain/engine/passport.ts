@@ -32,7 +32,7 @@ export interface Passport {
   readonly kg: number;
   readonly contentsKg: number;
   readonly assemblyMinutes: number;
-  /** The part working hardest, if anything carries a load. */
+  /** The part working hardest, if anything carries a load (a part's load, not the piece's tip-over). */
   readonly hardest: LoadCheck | null;
   readonly layout: CutLayout;
 }
@@ -82,7 +82,7 @@ export function passport(model: BuildModel): Passport {
   const parts = allParts(model), layout = sceneLayout(model, parts), lines = hardwareLines(model);
   const partArea = parts.reduce((s, p) => s + p.boards.length * p.cut.length * p.cut.width * 100, 0);
   const sheetArea = layout.sheets.reduce((s, sheet) => s + sheet.stock.length * sheet.stock.width, 0);
-  const loads = model.pieces.flatMap(p => p.loads);
+  const loads = model.pieces.flatMap(p => p.loads).filter(l => l.kind !== 'tip-over');
   return {
     pieces: model.pieces.length, parts: parts.length, boards: parts.reduce((s, p) => s + p.boards.length, 0),
     sheets: layout.sheets.length, yield: sheetArea ? partArea / sheetArea : 0,

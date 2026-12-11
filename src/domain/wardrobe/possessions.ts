@@ -93,7 +93,7 @@ export const POSSESSIONS = [
     icon: 'M6.5 3h11l1 18h-4.2L12 10l-2.3 11H5.5z',
   },
   {
-    key: 'folded', label: 'T-shirts & knitwear', engine: 'bespoke', need: { default: 30, max: 200 }, planner: { frequency: 1, home: [.2, .8] }, load: { kgPerM2: 30 },
+    key: 'folded', label: 'T-shirts & knitwear', engine: 'bespoke', need: { default: 30, max: 200 }, planner: { frequency: 1, home: [.2, .8] }, load: { kgPerM2: 30, stackCm: 25 },
     icon: 'M8 4 3 7l2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 0 1-8 0z',
   },
   {
@@ -101,7 +101,7 @@ export const POSSESSIONS = [
     icon: 'M3 18v-6.5l5 .8 3-4.3 2.4 1-1 3.2 6.6 2a3 3 0 0 1 2 2.8v1zM3 15h18',
   },
   {
-    key: 'small', label: 'Underwear & socks', engine: 'bespoke', need: { default: 30, max: 200 }, planner: { frequency: 1, home: [.4, .8] }, load: { kgPerM2: 20 },
+    key: 'small', label: 'Underwear & socks', engine: 'bespoke', need: { default: 30, max: 200 }, planner: { frequency: 1, home: [.4, .8] }, load: { kgPerM2: 20, stackCm: 12 },
     zone: { color: '#c0668a', label: 'Underwear & socks', priority: ZONE_PRIORITY.purpose },
     icon: 'M9 3h6v8.5l3.2 3.6a3 3 0 0 1-2.2 4.9h-3.8a5 5 0 0 1-3.6-1.5L6.4 16.4 9 11.5z',
   },

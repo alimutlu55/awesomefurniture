@@ -140,6 +140,7 @@ export const CABINET_HANGER_ENTRY: HardwareEntry = withOwnProducts({
     },
     boardThicknessMm: { min: 16, max: 25, standard: [18] },
     costEur: 12,
+    ratedLoadKg: 65, // a pair on its wall rail (see `source`)
   },
   drilling: [],
   fixings: [

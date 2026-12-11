@@ -15,24 +15,33 @@ import { type EngineFinding, type Fix, type RulePack, type Severity, showPiece }
 export const NEAR = .85;
 
 const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string; fix?: string }>> = {
-  'shelf-sag': { what: 'bends', why: 'A shelf should not sag more than 1/' + Math.round(1 / SAG_LIMIT) + ' of its span over the years under what is kept on it '
-    + '(beam on two supports, the board\'s stiffness and creep, the planned contents).', fix: 'Split the bay' },
-  'rail-span': { what: 'spans', why: 'A hanging rail longer than its rated span bows under clothes without a centre support.', fix: 'Split the bay' },
+  'shelf-sag': { what: 'bends', why: 'A shelf should not sag more than 1/' + Math.round(1 / SAG_LIMIT) + ' of its span after years under what is kept on it '
+    + '(beam on two supports, the board\'s stiffness and creep, what the space over it holds).', fix: 'Split the bay' },
+  'rail-span': { what: 'spans', why: 'A hanging rail longer than its rated span bows under clothes without a centre support; under coats the span is shorter.', fix: 'Split the bay' },
+  'rail-load': { what: 'carries', why: 'A hanging rail carries at most what its maker rates it for.', fix: 'Split the bay' },
   'lift-load': { what: 'lifts', why: 'A pull-down rail lifts at most its rated load; heavier clothes make it drop or stick.' },
-  'runner-load': { what: 'carries', why: 'Drawer runners are rated for a load per pair, the box and front included.' },
+  'runner-load': { what: 'carries', why: 'Drawer runners are rated for a load per pair, the box and its front included.' },
+  'pullout-load': { what: 'carries', why: 'A pull-out frame is rated for what its baskets hold together; over that its slides wear and it drops out of line.' },
   'hinge-load': { what: 'weighs', why: 'Each hinge carries part of a door\'s weight; a door heavier than its hinges are rated for drops out of line.' },
+  'support-load': { what: 'puts on each support', why: 'A shelf\'s supports share its weight and what stands on it; each carries at most its rating.' },
+  'hanger-load': { what: 'hangs', why: 'A wall unit hangs on its hangers with everything kept in it; a pair carries at most its rating on the wall rail.' },
+  'leg-load': { what: 'puts on each leg', why: 'The legs share the piece\'s weight and what is kept in it; each carries at most its rating.' },
+  'tip-over': { what: 'turns over at', why: 'With every drawer and door open, the drawers full and a child\'s weight on an open drawer, the piece would '
+    + 'turn over its front edge if it stood free. It stands only as long as it is fixed to the wall.' },
 };
 
-const round = (v: number, unit: 'mm' | 'kg') => unit === 'mm' && v < 50 ? Math.round(v * 10) / 10 : Math.round(v);
+const round = (v: number, unit: LoadCheck['unit']) => unit === 'mm' && v < 50 ? Math.round(v * 10) / 10 : Math.round(v);
 /** A share of the limit as a whole percentage that never reads 100% when the limit is passed. */
 export const percentOf = (utilisation: number) => utilisation > 1 ? Math.max(101, Math.round(utilisation * 100)) : Math.round(utilisation * 100);
 /** Kinds whose measure is not the load itself, so the load is said too ("spans 1204 mm with 12 kg"). */
-const SAYS_LOAD: ReadonlySet<LoadCheckKind> = new Set(['shelf-sag', 'rail-span']);
+const SAYS_LOAD: ReadonlySet<LoadCheckKind> = new Set(['shelf-sag', 'rail-span', 'support-load', 'leg-load']);
 
+/** What a check is about, after the piece's mark: a board, a fitting in its bay, or nothing more (the piece itself). */
 function subject(p: BuiltPiece, l: LoadCheck): string {
-  if (l.board !== undefined) return p.make.boards[l.board]?.name ?? 'Board';
+  if (l.board !== undefined) return ' ' + (p.make.boards[l.board]?.name ?? 'Board');
+  if (l.bay === undefined) return '';
   const c = p.contents.find(q => q.bay === l.bay && q.item === l.item);
-  return c ? (fitting(c.fitting)?.name ?? c.fitting) + ' in bay ' + (c.bay + 1) : 'Fitting';
+  return ' ' + (c ? (fitting(c.fitting)?.name ?? c.fitting) + ' in bay ' + (c.bay + 1) : 'Fitting');
 }
 
 function fixesFor(p: BuiltPiece, l: LoadCheck): Fix[] {
@@ -43,16 +52,20 @@ function fixesFor(p: BuiltPiece, l: LoadCheck): Fix[] {
 }
 
 function finding(p: BuiltPiece, l: LoadCheck): EngineFinding | null {
-  const severity: Severity | null = l.utilisation > 1 ? 'warning' : l.utilisation > NEAR ? 'advice' : null;
+  // A piece fixed to the wall that would tip standing free is told so (its fixing is what holds it), never warned of.
+  const severity: Severity | null = l.kind === 'tip-over' && l.wallFixed ? (l.utilisation > 1 ? 'advice' : null)
+    : l.utilisation > 1 ? 'warning' : l.utilisation > NEAR ? 'advice' : null;
   if (!severity) return null;
   const k = KIND[l.kind], what = subject(p, l), unit = l.unit, held = SAYS_LOAD.has(l.kind) ? ' with ' + Math.round(l.kg) + ' kg' : '';
-  const contents = p.contents.filter(c => l.board === undefined ? c.bay === l.bay && c.item === l.item
+  const contents = l.board === undefined && l.bay === undefined ? [] : p.contents.filter(c => l.board === undefined ? c.bay === l.bay && c.item === l.item
     : c.carried.kind === 'boards' && c.carried.shares.some(s => s.board === l.board));
   const of = [...new Set(contents.map(c => purposeDef(c.purpose)?.label).filter(Boolean))].join(', ');
   return {
-    id: 'engineering:' + l.kind + ':' + p.piece.mark + ':' + (l.board ?? l.bay + '.' + l.item), pack: 'engineering', severity,
-    title: p.piece.mark + ' ' + what + ' ' + k.what + ' ' + round(l.measured, unit) + ' ' + unit + held + (of ? ' (' + of + ')' : '')
-      + ', ' + percentOf(l.utilisation) + '% of its limit',
+    id: 'engineering:' + l.kind + ':' + p.piece.mark + ':' + (l.board ?? (l.bay === undefined ? 'piece' : l.bay + '.' + l.item)), pack: 'engineering', severity,
+    title: l.kind === 'tip-over' ? p.piece.mark + ' must be fixed to the wall: standing free it tips with its drawers open'
+        + (l.wallFixed ? '' : ', and nothing fixes it') + ' (' + percentOf(l.utilisation) + '% of what holds it down)'
+      : p.piece.mark + what + ' ' + k.what + ' ' + round(l.measured, unit) + ' ' + unit + held + (of ? ' (' + of + ')' : '')
+        + ', ' + percentOf(l.utilisation) + '% of its limit',
     why: k.why, piece: p.piece.id, mark: p.piece.mark, board: l.board,
     measured: { value: round(l.measured, unit), unit }, limit: { value: round(l.limit, unit), unit }, fixes: fixesFor(p, l),
   };

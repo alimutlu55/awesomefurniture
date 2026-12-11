@@ -56,9 +56,9 @@ function lowered(input: DrawingInput, construction: Construction | undefined): D
 export function buildPiece(piece: PlacedPiece, placed: readonly PlacedPiece[]): BuiltPiece | null {
   const make = makePlacedPiece(piece, placed);
   if (!make) return null;
-  const contents = piecesContents(piece.design, make.boards);
+  const contents = piecesContents(piece.design, make.boards, make);
   const kg = make.boards.reduce((s, b) => s + weightOf(b, decorOf(b, piece.design)), 0);
-  return { piece, make, contents, loads: loadChecks(make, contents), kg };
+  return { piece, make, contents, loads: loadChecks(make, contents, { kg }), kg };
 }
 
 export function buildModel(input: DrawingInput, options: BuildOptions = {}): BuildModel {
