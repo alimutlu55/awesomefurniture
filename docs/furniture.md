@@ -178,7 +178,9 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   visible height and its fittings fill it less 3.6 cm of boards.
 - Sinks and hobs are drawn on the worktop; the worktop is not cut out under them.
 - A fixed shelf under an oven or a microwave is a whole board (`kitchen-seats.ts`): the gap an appliance maker asks for
-  behind it for air is not cut, and an appliance's space is the model's height, not a maker's niche size.
+  behind it for air is not cut, and an appliance's space is the model's height, not a maker's niche size. A dryer over a
+  washer stands on such a shelf inside its own 85 cm, so its space is 83.2 cm where a usual machine is 84 to 85 cm: make
+  its space a board higher (it goes to 89 cm) for a full-height machine.
 - The base (B28, [construction methods](business-studios.md#construction-methods)): a piece stands on a plinth frame or
   on adjustable legs, chosen per kind by a business. There is no per-piece base picker in the editor. Legs stand at a
   piece's ends and under its partitions only: no spacing rule, load or sag check for a wide bay. A kitchen run's plinth
