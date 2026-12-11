@@ -551,5 +551,5 @@ the owner in one line.
   goes in kitchen units as well as wardrobes (`fitsProduct`, `inWardrobes`), with a front Make cuts.
 - **Next, in the Order of work:** B81 (in progress; handoff written: platform dressing presets carry a `layout`; the starting room is
   a profile setting, `studio.startingRoom`, not a collection; room sizes stay out of parameters; minimal turns Studio on
-  so the client can size the walk-in; decided by the orchestrator, 2026-12-11), B84 (beside B81), B20, B82, B83, B48, B28, B32, B66, B38.
+  so the client can size the walk-in; decided by the orchestrator, 2026-12-11), B84 (in progress beside B81; handoff written: `thicknesses` on an own material, expanded by a generic registry step), B20 (rescoped by the owner, 2026-12-11: front styles as real geometry from their numbers, size L, runs alone), B82, B83, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
