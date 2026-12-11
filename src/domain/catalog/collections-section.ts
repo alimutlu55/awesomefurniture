@@ -145,7 +145,7 @@ export function resolveCollections(
     const choice = choices && Object.hasOwn(choices, key) ? choices[key]! : {};
     // A build may read an item of a collection it chooses from: resolved first, by `resolutionOrder`.
     const item = (dependency: string, id: string) => resolved.get(dependency)?.get(id)?.item;
-    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets, item });
+    const result = resolveCollection<unknown>(collection, choice, { business, kinds: registries.kinds, lookup, assets, item, resolved: key => resolved.get(key) });
     if (result.ok === true) {
       resolved.set(key, result.collection);
       known.set(key, (id, accepts) => {

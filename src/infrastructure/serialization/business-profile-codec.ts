@@ -7,6 +7,7 @@ import {
   type AnyProfileSection, type ProfileChoices, type ProfileRegistries, type ProfileSectionKey,
 } from '../../domain/catalog/profile-sections';
 import { OWN_ID_FIELD } from '../../domain/catalog/resolve-collection';
+import { withRegistryItems } from '../../domain/catalog/registry-items';
 import type { FieldDescriptor, FieldProblem } from '../../domain/construction/field-descriptors';
 import type { FurnitureModule } from '../../domain/furniture/furniture';
 import { CURRENT_PROFILE_VERSION, migrateBusinessProfile } from './business-profile-migrations';
@@ -134,7 +135,8 @@ export function businessProfileSchema(
   const fields = Object.fromEntries(sections.map(section => {
     const schema = schemas[section.key];
     if (!schema) throw new Error(`Missing schema for profile section ${section.key}`);
-    const check: CheckChoice = choice => section.check(choice, context);
+    // A check stamps new pieces (hardware limits, own presets): its lookups read the registries, never the installed catalog.
+    const check: CheckChoice = choice => withRegistryItems(context.business, context.registries.collections, () => section.check(choice, context));
     const built = schema(context.registries, check);
     const checked = 'checkedEntries' in built ? built.checkedEntries
       : built.superRefine((choice, refinement) => reportProblems(refinement, check(choice)));

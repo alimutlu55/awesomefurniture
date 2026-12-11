@@ -1,6 +1,7 @@
 import { checkFormerKeys } from '../construction/former-keys';
 import type { FieldDescriptor, FieldProblem } from '../construction/field-descriptors';
 import type { EditorDesign } from '../wardrobe/editor-design';
+import type { KnownItems } from './known-items';
 import type { FurnitureKind } from '../furniture/furniture-module';
 
 /**
@@ -30,8 +31,10 @@ export interface CollectionSlot<T> {
   kinds(kind: FurnitureKind): boolean;
   /** Whether an item may fill it (a decor allowed in the zone). Absent: any item. */
   accepts?(item: T): boolean;
-  /** The id today's code gives a new piece of that kind, read from the new piece; undefined where the slot follows something else. */
-  platformDefault(design: EditorDesign): string | undefined;
+  /** The id today's code gives a new piece of that kind, read from the new piece; undefined where the slot follows something else.
+   * `known` holds the items being resolved (this collection's and those resolved before it): a resolve never reads the
+   * installed catalog (B87). */
+  platformDefault(design: EditorDesign, known: KnownItems): string | undefined;
   /** Apply a default using the piece's finish or front rules. Absent until the piece can store the choice. */
   assign?(design: EditorDesign, id: string, item?: T): EditorDesign;
   /** A business may offer no item for this slot: then it needs no default, and what needs the item is not offered (B48). */

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import type { AnyCollection } from '../../src/domain/catalog/collection-registry';
 import type { ResolvedCollection } from '../../src/domain/catalog/resolve-collection';
 import { COLLECTIONS } from '../../src/domain/catalog/collections';
@@ -16,11 +17,11 @@ test('settable slots round-trip offered items and preserve new pieces at the pla
       for (const module of FURNITURE.filter(module => slot.kinds(module.key))) {
         const design = module.newDesign(), before = structuredClone(design);
         const label = `${collection.key}.${slot.key}.${module.key}`;
-        const platformId = slot.platformDefault(design);
+        const platformId = slot.platformDefault(design, platformKnownItems());
         for (const { id, item } of offered) {
           if (slot.accepts && !slot.accepts(item)) continue;
           const changed = slot.assign(design, id);
-          assert.equal(slot.platformDefault(changed), id, label);
+          assert.equal(slot.platformDefault(changed, platformKnownItems()), id, label);
           if (id === platformId) assert.deepEqual(changed, before, label);
         }
         assert.deepEqual(design, before, label);

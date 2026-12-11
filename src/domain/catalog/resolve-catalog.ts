@@ -1,5 +1,6 @@
 import { CURRENT_PROFILE_VERSION } from './business-profile';
 import type { COLLECTIONS } from './collections';
+import { withRegistryItems } from './registry-items';
 import type { ResolvedCollections } from './collections-section';
 import type { FeatureKey } from '../features/feature-registry';
 import type { ResolvedFeatures } from '../features/features-section';
@@ -44,15 +45,32 @@ interface ResolveCatalogOptions<Sections extends readonly AnyProfileSection[], R
   readonly assets?: string | undefined;
 }
 
+/**
+ * Resolves a profile against the registries. Never reads the installed catalog (B87): every lookup the sections and
+ * checks reach answers from the registries' own items (`registryItems`), so a catalog resolves with nothing installed,
+ * as `installCatalog` and the server's `entryCatalog` do, and resolves alike whatever is installed.
+ */
 export function resolveCatalog<
   const Sections extends readonly AnyProfileSection[] = typeof PROFILE_SECTIONS,
   const Registries extends ProfileRegistries = Record<never, never>,
 >(
   profile: { readonly schemaVersion: number } & NoInfer<ProfileChoices<Sections>>,
-  { business, registries, sections, agreement, assets }: ResolveCatalogOptions<Sections, Registries>,
+  options: ResolveCatalogOptions<Sections, Registries>,
+): CatalogResult<Sections, Registries> {
+  const registries = profileRegistries(options.registries);
+  return withRegistryItems(options.business, registries.collections, () => resolveWith(profile, options, registries));
+}
+
+function resolveWith<
+  const Sections extends readonly AnyProfileSection[],
+  const Registries extends ProfileRegistries,
+>(
+  profile: { readonly schemaVersion: number } & NoInfer<ProfileChoices<Sections>>,
+  { business, sections, agreement, assets }: ResolveCatalogOptions<Sections, Registries>,
+  registries: Required<ProfileRegistries>,
 ): CatalogResult<Sections, Registries> {
   const list = sections ?? PROFILE_SECTIONS;
-  const context = { business, registries: profileRegistries(registries), agreement, assets, resolving: true };
+  const context = { business, registries, agreement, assets, resolving: true };
   const problems = checkBusinessId(business);
   const values: unknown = profile;
   if (!isProfileRecord(values)) return { ok: false, problems: [...problems, objectProblem()] };

@@ -5,6 +5,7 @@ import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { FurnitureKind } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
 import { chosenCollections, platformEntries, type Collection, type CollectionEntry, type OwnItemBuildContext, type OwnItemDefinition, type OwnItemExpansion } from './collection-registry';
+import { resolvingItems, type ResolvedLookup } from './resolving-items';
 import { resolveAssetRef } from './resolve-asset';
 
 /**
@@ -39,6 +40,8 @@ export interface ResolveOptions {
   readonly assets?: string | undefined;
   /** An item of another, already resolved collection, for `ownItem.build` (`OwnItemBuildContext.item`). Default: none. */
   readonly item?: ItemLookup | undefined;
+  /** Another, already resolved collection: with this one, what a slot's `platformDefault` reads (B87). Default: none. */
+  readonly resolved?: ResolvedLookup | undefined;
 }
 
 /** An item of an already resolved collection by its id, or undefined. */
@@ -334,6 +337,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     if (!newDesigns.has(kind)) newDesigns.set(kind, modules.find(module => module.key === kind)!.newDesign());
     return newDesigns.get(kind)!;
   };
+  const items = resolvingItems(options.business, collection.key, { known, offered, get: id => byId.get(id), isKnown: id => byId.has(id) }, options.resolved);
   const chosen = choice.defaults ?? {};
   const businessDefaults: Record<string, Set<string>> = Object.create(null);
   for (const [slotKey, perKind] of Object.entries(chosen)) {
@@ -354,7 +358,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
   for (const slot of collection.slots) {
     for (const kind of kinds) {
       if (!slot.kinds(kind)) continue;
-      const business = chosen[slot.key]?.[kind], platformId = business === undefined ? slot.platformDefault(newDesign(kind)) : undefined;
+      const business = chosen[slot.key]?.[kind], platformId = business === undefined ? slot.platformDefault(newDesign(kind), items) : undefined;
       if (business !== undefined) {
         (defaults[slot.key] ??= Object.create(null))[kind] = business;
         (businessDefaults[slot.key] ??= new Set()).add(kind);

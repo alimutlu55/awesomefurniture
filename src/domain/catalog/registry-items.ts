@@ -1,0 +1,42 @@
+import { platformEntries, type CollectionEntry } from './collection-registry';
+import { COLLECTIONS } from './collections';
+import { whileResolving } from './installed-items';
+import type { KnownItems } from './known-items';
+
+interface RegistryCollection {
+  readonly key: string;
+}
+
+/**
+ * The registries' own items as `KnownItems`: every item of each collection as its registry lists it, nothing narrowed
+ * and no business's own items. What a catalog resolve reads (`whileResolving`, B87): the pieces it stamps and checks are
+ * new platform pieces. The first collection with a key wins (a test's own registries before the platform's).
+ */
+export function registryItems(business: string, collections: readonly RegistryCollection[]): KnownItems {
+  const byKey = new Map<string, readonly CollectionEntry<unknown>[]>();
+  const byId = new Map<string, Map<string, CollectionEntry<unknown>>>();
+  const entries = (key: string) => {
+    if (!byKey.has(key)) {
+      const collection = collections.find(c => c.key === key);
+      const list = collection ? platformEntries(collection as Parameters<typeof platformEntries>[0]) : [];
+      byKey.set(key, list);
+      byId.set(key, new Map(list.map(entry => [entry.id, entry] as const)));
+    }
+    return byKey.get(key)!;
+  };
+  return Object.freeze({
+    business,
+    has: (collection: string, id: string) => (entries(collection), byId.get(collection)!.has(id)),
+    get: (collection: string, id: string) => (entries(collection), byId.get(collection)!.get(id)),
+    all: (collection: string) => entries(collection),
+    offered: (collection: string) => entries(collection),
+  }) as KnownItems;
+}
+
+/**
+ * Runs a profile check or resolve with the registries' items answering every lookup it reaches (`whileResolving`): the
+ * given registries' collections first, then the platform's. Never reads or installs the active catalog (B87).
+ */
+export function withRegistryItems<T>(business: string, collections: readonly RegistryCollection[], run: () => T): T {
+  return whileResolving(registryItems(business, [...collections, ...COLLECTIONS]), run);
+}

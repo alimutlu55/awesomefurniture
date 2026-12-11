@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import type { BusinessProfile } from '../../src/domain/catalog/business-profile';
 import { defineCollection, platformEntries } from '../../src/domain/catalog/collection-registry';
 import { COLLECTIONS, collection } from '../../src/domain/catalog/collections';
@@ -61,7 +62,7 @@ test('the public profile uses all platform entries and defaults and is cached on
       assert.deepEqual(resolved.known.map(item => item.id), expected.map(item => item.id), entry.key);
       assert.deepEqual(resolved.offered.map(item => item.id), expected.filter(item => item.layer === 'platform').map(item => item.id), entry.key);
       for (const module of FURNITURE) for (const slot of entry.slots) {
-        const expectedDefault = slot.kinds(module.key) ? slot.platformDefault(module.newDesign()) : undefined;
+        const expectedDefault = slot.kinds(module.key) ? slot.platformDefault(module.newDesign(), platformKnownItems()) : undefined;
         assert.equal(resolved.defaultFor(slot.key, module.key), expectedDefault, `${entry.key}.${slot.key}.${module.key}`);
       }
     }

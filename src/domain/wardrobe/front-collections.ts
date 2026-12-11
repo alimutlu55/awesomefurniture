@@ -16,7 +16,7 @@ export const FRONT_STYLES_COLLECTION = defineCollection<FrontStyleDef, 'front-st
   items: () => FRONT_STYLES,
   idOf: style => style.key, labelOf: style => style.name,
   pictureOf: style => style.picture ? { image: style.picture } : undefined,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).style, assign: withFrontStyle }],
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, known) => resolveFronts(design, known).style, assign: withFrontStyle }],
   // A business's own style: a geometry and its numbers within the platform's limits (front-style-items.ts).
   ownItem: { fields: ownFrontStyleFields(), build: buildFrontStyle, check: frontStyleProblems },
 });
@@ -25,7 +25,7 @@ export const FRONT_OVERLAYS_COLLECTION = defineCollection({
   key: 'front-overlays', label: 'Front overlays',
   items: () => FRONT_OVERLAYS,
   idOf: overlay => overlay.key, labelOf: overlay => overlay.name,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveFronts(design).overlay, assign: withFrontOverlay }],
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, known) => resolveFronts(design, known).overlay, assign: withFrontOverlay }],
 });
 
 export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
@@ -33,7 +33,7 @@ export const HANDLES_COLLECTION = defineCollection<HandleDef, 'handles'>({
   items: () => HANDLES,
   idOf: handle => handle.key, labelOf: handle => handle.name,
   pictureOf: handle => handle.picture ? { image: handle.picture } : undefined,
-  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: design => resolveHandle(resolveMaterials(design)).kind.key,
+  slots: [{ key: 'fronts', label: 'Fronts', kinds: everyKind, platformDefault: (design, known) => resolveHandle(resolveMaterials(design), known).kind.key,
     assign: (design, id) => resolveHandle(resolveMaterials(design)).kind.key === id ? design : withHandle(design, id) ?? design }],
   ownItem: ownProductItem(HANDLE_ENTRY, handleFromVariant, variantFromHandle),
 });
