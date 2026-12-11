@@ -65,7 +65,8 @@ const G = 9.81;
 export const SAG_LIMIT = 1 / 100;
 /**
  * The share of what is kept that stays on a shelf for good (Eurocode 0's quasi-permanent factor for storage, ψ2 = 0.8):
- * that part creeps, the rest comes and goes. Recalled when written, as the creep factors in substrate.ts.
+ * that part creeps, the rest comes and goes. Checked in December 2026 against a published summary of EN 1990's table
+ * of ψ factors (category E, storage areas: ψ0 1.0, ψ1 0.9, ψ2 0.8), not against the standard's own text.
  */
 export const STAYS = .8;
 /** What a drawer's own box and front add to what is in it where Make built no box, kilograms. */

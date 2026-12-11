@@ -18,8 +18,9 @@ import type { BoardDecorSKU } from './decor-types';
  * `kDef` is the deformation factor of Eurocode 5 (EN 1995-1-1, table 3.2, service class 1: a dry, heated room): under a
  * load that stays for years a deflection ends at (1 + kDef) times the one seen on the first day. Particleboard and MDF
  * 2.25, hardboard 2.25, plywood 0.80; compact laminate creeps little (0.2, a design value, not from the code) and glass
- * not at all. These are the code's figures as recalled when written (December 2026): check them against the board
- * maker's declaration before relying on a result near a limit.
+ * not at all. These are the code's figures as recalled when written (December 2026). A search for the table that month
+ * found no open copy of it to check them against, so they stay recalled: check them against the code's text or the
+ * board maker's declaration before relying on a result near a limit.
  */
 export interface Substrate {
   readonly key: SubstrateKey;

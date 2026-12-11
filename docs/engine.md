@@ -107,8 +107,9 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
   one after years: the first day's, grown by the board's creep as Eurocode 5 sets it out (`kDef` 2.25 for chipboard and
   MDF, 0.8 for plywood; the board's own weight creeps whole, what is kept at 0.8 of it), against span/100. An 80 cm 18 mm
   chipboard shelf of folded clothes sags 1.8 mm on the first day and 5.3 mm in the end, 66% of its limit; a 100 cm one is
-  over, a 100 cm one in 25 mm is at 54%: consistent with D2's 800 and 1000 mm spans. The creep factors and the 0.8 are
-  the codes' figures as recalled when written, not checked against the text: check them before quoting a result.
+  over, a 100 cm one in 25 mm is at 54%: consistent with D2's 800 and 1000 mm spans. The 0.8 was checked against a
+  published summary of EN 1990's ψ factors (storage: ψ2 0.8), not the standard's text; the creep factors are Eurocode 5's
+  as recalled when written, and no open copy of its table was found to check them: check them before quoting a result.
 - **The span table follows the thickness** (`shelfSpanFor`): 18 mm spans 800 and 25 mm 1000 as D2 says; a board between
   them takes its place between (24 mm: 971), and outside them the span grows and shrinks with the thickness (40 mm:
   1600). It no longer steps: a 24 mm shelf is not held to an 18 mm one's span.
