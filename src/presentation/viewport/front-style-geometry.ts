@@ -3,7 +3,7 @@ import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtil
 import { frontChoice, frontNumber, type FrontGeometryKey } from '../../domain/wardrobe/front-geometries';
 import type { FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import type { Point2 } from './frame-geometry';
-import { inset, NO_LINES, shape, slab, type FrontBuilder, type Lines } from './front-parts-3d';
+import { inset, NO_LINES, shape, slab, type FrontAt, type FrontBuilder, type FrontParts, type Lines } from './front-parts-3d';
 import { boardSeed, boardUVs } from './board-geometry';
 
 /** A face edge rounded (R2) or chamfered: the bevel grows the inset outline back out to the leaf's own. */
@@ -17,11 +17,11 @@ const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
       const edge = frontChoice(n, 'edge');
       if (edge === 'moulded') {
         const width = frontNumber(n, 'profileMm') / 10, deep = Math.min(.45, t / 4);
-        return [slab(shape(inset(outline, width, width)), t - 2 * deep, -t / 2 + deep, { size: width, thickness: deep })];
+        return { face: [slab(shape(inset(outline, width, width)), t - 2 * deep, -t / 2 + deep, { size: width, thickness: deep })] };
       }
       const bevel = EDGE_BEVEL[edge];
-      return bevel ? [slab(shape(inset(outline, bevel.size, bevel.size)), t - 2 * bevel.size, -t / 2 + bevel.size,
-        { size: bevel.size, thickness: bevel.size, segments: bevel.segments })] : null;
+      return bevel ? { face: [slab(shape(inset(outline, bevel.size, bevel.size)), t - 2 * bevel.size, -t / 2 + bevel.size,
+        { size: bevel.size, thickness: bevel.size, segments: bevel.segments })] } : null;
     },
     lines: (outline, n) => {
       if (frontChoice(n, 'edge') !== 'moulded') return NO_LINES;
@@ -35,7 +35,7 @@ const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
       const stile = frontNumber(n, 'stileMm') / 10, rail = frontNumber(n, 'railMm') / 10, recess = Math.min(frontNumber(n, 'recessMm') / 10, t / 2);
       const outer = outline.map(p => new THREE.Vector2(p.x, p.y)), ring = shape(outer);
       ring.holes.push(new THREE.Path(inset(outline, stile, rail).reverse()));
-      return [slab(shape(outer), t - recess, -t / 2), slab(ring, recess, t / 2 - recess)];
+      return { face: [slab(shape(outer), t - recess, -t / 2), slab(ring, recess, t / 2 - recess)] };
     },
     lines: (outline, n) => {
       const stile = frontNumber(n, 'stileMm') / 10, rail = frontNumber(n, 'railMm') / 10, inner = inset(outline, stile, rail);
@@ -55,7 +55,7 @@ const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
       const bottom = frontChoice(n, 'side') === 'bottom', y0 = Math.min(...ys), top = Math.max(...ys);
       const face = new THREE.BoxGeometry(w, h - grip, t).translate(x0 + w / 2, bottom ? top - (h - grip) / 2 : y0 + (h - grip) / 2, 0);
       const cut = new THREE.BoxGeometry(w, grip, t - back).translate(x0 + w / 2, bottom ? y0 + grip / 2 : top - grip / 2, -back / 2);
-      return [face.toNonIndexed(), cut.toNonIndexed()];
+      return { face: [face.toNonIndexed(), cut.toNonIndexed()] };
     },
     lines: (outline, n) => {
       const xs = outline.map(p => p.x), ys = outline.map(p => p.y), grip = frontNumber(n, 'heightMm') / 10;
@@ -66,18 +66,25 @@ const FRONT_BUILDERS: Record<FrontGeometryKey, FrontBuilder> = {
 };
 
 const builderOf = (style: Pick<FrontStyleDef, 'geometry'>): FrontBuilder | undefined => FRONT_BUILDERS[style.geometry as FrontGeometryKey];
+const AT_LEAF: FrontAt = { offsetCm: 0 };
+
+/** Parts of one material as one geometry (one draw call). */
+function merged(parts: readonly THREE.BufferGeometry[] | undefined): THREE.BufferGeometry | null {
+  if (!parts?.length) return null;
+  const one = BufferGeometryUtils.mergeBufferGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g)));
+  parts.forEach(g => g.dispose());
+  return one;
+}
 
 /**
- * A styled door leaf as one geometry (one draw call, as a slab leaf is), `t` thick and centred on z = 0 with its face at
- * +t/2, in the leaf's own outline (a sloped top included), drawn from its style's geometry and numbers. The style is
- * the made one (`madeStyle` with the leaf), so it fits the leaf. Null for a plain slab, which the slab builder draws.
+ * A styled leaf as one geometry per material (its face, a metal frame, its infill), `t` thick and centred on z = 0 with
+ * its face at +t/2, in the leaf's own outline (a sloped top included), drawn from its style's geometry and numbers. The
+ * style is the made one (`madeStyle` with the leaf), so it fits the leaf. Null for a plain slab, which the slab builder draws.
  */
-export function styledFrontGeometry(outline: readonly Point2[], t: number, style: FrontStyleDef): THREE.BufferGeometry | null {
-  const parts = builderOf(style)?.parts(outline, t, style.numbers);
-  if (!parts) return null;
-  const merged = BufferGeometryUtils.mergeBufferGeometries(parts.map(g => (g.index ? g.toNonIndexed() : g)));
-  parts.forEach(g => g.dispose());
-  return merged;
+export function styledFront(outline: readonly Point2[], t: number, style: FrontStyleDef, at: FrontAt = AT_LEAF):
+  { face: THREE.BufferGeometry | null; metal: THREE.BufferGeometry | null; infill: THREE.BufferGeometry | null } | null {
+  const parts: FrontParts | null | undefined = builderOf(style)?.parts(outline, t, style.numbers, at);
+  return parts ? { face: merged(parts.face), metal: merged(parts.metal), infill: merged(parts.infill) } : null;
 }
 
 /**
@@ -85,23 +92,36 @@ export function styledFrontGeometry(outline: readonly Point2[], t: number, style
  * two steps, a handle rail's grip under its top. Closed loops, and open runs, of outline points (pivot space). Drawn with
  * the leaf's reveal line, so a style costs no draw call; empty for a slab.
  */
-export function styleLines(outline: readonly Point2[], style: FrontStyleDef): Lines {
-  return builderOf(style)?.lines(outline, style.numbers) ?? NO_LINES;
+export function styleLines(outline: readonly Point2[], style: FrontStyleDef, at: FrontAt = AT_LEAF): Lines {
+  return builderOf(style)?.lines(outline, style.numbers, at) ?? NO_LINES;
+}
+
+/** The materials a styled front is drawn in: its face's, and on demand a metal frame's and an infill's (by decor id). */
+export interface FrontMaterials {
+  readonly face: THREE.Material;
+  metal?(): THREE.Material;
+  infill?(decorId: string): THREE.Material;
 }
 
 /**
- * A front panel (a kitchen door or drawer, a drawer's own front, a sliding board leaf) in its made style: one mesh over
- * `outline` (the panel's own coordinates, cm), `t` thick with its back at `z - t / 2`, added to `parent`. Null when the
- * style is a plain slab: the caller's own box stands.
+ * A front (a door leaf, a kitchen door or drawer, a drawer's own front, a sliding board leaf) in its made style: one mesh
+ * per material over `outline` (its own coordinates, cm), `t` thick and centred on `z`, added to `parent`. Returns its
+ * first mesh, or null when the style is a plain slab: the caller's own box stands. `seed` places the board's grain.
  */
-export function styledPanel(outline: readonly Point2[], t: number, z: number, style: FrontStyleDef, material: THREE.Material, parent: THREE.Object3D): THREE.Mesh | null {
-  const shaped = styledFrontGeometry(outline, t, style);
+export function styledPanel(outline: readonly Point2[], t: number, z: number, style: FrontStyleDef, materials: FrontMaterials | THREE.Material,
+  parent: THREE.Object3D, at: FrontAt & { readonly seed?: number } = AT_LEAF): THREE.Mesh | null {
+  const shaped = styledFront(outline, t, style, at);
   if (!shaped) return null;
-  const xs = outline.map(p => p.x), ys = outline.map(p => p.y);
-  if (material.userData.board) boardUVs(shaped, boardSeed(Math.min(...xs), Math.min(...ys), z), material.userData.grainDirection, material.userData.boardMapping);
-  const mesh = new THREE.Mesh(shaped, material);
-  mesh.position.z = z;
-  mesh.castShadow = mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
+  const m: FrontMaterials = materials instanceof THREE.Material ? { face: materials } : materials;
+  const xs = outline.map(p => p.x), ys = outline.map(p => p.y), seed = at.seed ?? boardSeed(Math.min(...xs), Math.min(...ys), z);
+  const meshes = ([[shaped.face, m.face], [shaped.metal, m.metal?.() ?? m.face], [shaped.infill, style.infill ? m.infill?.(style.infill) ?? m.face : m.face]] as const)
+    .filter((pair): pair is readonly [THREE.BufferGeometry, THREE.Material] => pair[0] !== null).map(([geometry, material]) => {
+      if (material.userData.board) boardUVs(geometry, seed, material.userData.grainDirection, material.userData.boardMapping);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.z = z;
+      mesh.castShadow = mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    });
+  return meshes[0] ?? null;
 }

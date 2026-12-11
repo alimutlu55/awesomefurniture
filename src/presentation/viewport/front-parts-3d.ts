@@ -20,9 +20,18 @@ export function slab(s: THREE.Shape, depth: number, z: number, bevel?: { size: n
 
 export type Lines = { loops: THREE.Vector2[][]; runs: THREE.Vector2[][] };
 export const NO_LINES: Lines = { loops: [], runs: [] };
+/** Where a leaf is drawn: where it starts from the piece's left edge (so a row's repeated slats or grooves keep one
+ * rhythm across its leaves), cm. */
+export interface FrontAt { readonly offsetCm: number }
+/** A front's parts by the material each is drawn in: the leaf's own face, a metal frame, the infill it holds. */
+export interface FrontParts {
+  readonly face?: readonly THREE.BufferGeometry[];
+  readonly metal?: readonly THREE.BufferGeometry[];
+  readonly infill?: readonly THREE.BufferGeometry[];
+}
 /** One geometry's 3D: its parts on a leaf of this outline, `t` thick and centred on z = 0 (null: drawn as a plain slab),
  * and its shadow lines. The leaf is one the style fits (front-geometries.ts `fittedStyle` decided). */
 export interface FrontBuilder {
-  parts(outline: readonly Point2[], t: number, n: FrontNumbers): THREE.BufferGeometry[] | null;
-  lines(outline: readonly Point2[], n: FrontNumbers): Lines;
+  parts(outline: readonly Point2[], t: number, n: FrontNumbers, at: FrontAt): FrontParts | null;
+  lines(outline: readonly Point2[], n: FrontNumbers, at: FrontAt): Lines;
 }

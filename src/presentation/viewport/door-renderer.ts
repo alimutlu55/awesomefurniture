@@ -20,9 +20,9 @@ import { drawerPull } from '../../domain/make/make-hardware';
 import { slidingPart } from './drawer-slide';
 import { leafKey, madeStyle, styleGrips } from '../../domain/wardrobe/front-styles';
 import { frontLeafOf } from '../../domain/wardrobe/front-geometries';
-import { styledFrontGeometry, styleLines } from './front-style-geometry';
-import { boardSeed, boardUVs } from './board-geometry';
-import { decorateFront } from './front-surface';
+import { styledPanel, styleLines } from './front-style-geometry';
+import { boardSeed } from './board-geometry';
+import { decorateFront, frameMetal } from './front-surface';
 import { chosenLeaf, type createSelectionState } from '../editor/selection-state.js';
 import { renderDoorSpaces, type DoorDraft } from './door-spaces';
 import { renderSlidingDoors } from './sliding-door-renderer';
@@ -49,6 +49,9 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     const material = design.doors === 'glass' && !panel.userData.glassStyle ? resources.M('#a9d4f0', { transparent: true, opacity: .28, roughness: .1 }) : panel;
     // A leaf in its own decor (a glass or mirror leaf among wood ones): one material per decor, owned by the group.
     const own = new Map<string, Material>();
+    // An aluminium front's frame, in the fittings' metal (front-surface.ts frameMetal): one material for the piece's leaves.
+    let metal: Material | undefined;
+    const frameOf = () => metal ??= (m => { ((group.userData.ownedMaterials ??= []) as Material[]).push(m); return m; })(frameMetal(panel));
     const leafMaterial = (id: string | undefined) => {
         if (!id) return material;
         let m = own.get(id);
@@ -135,19 +138,15 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
         const t = leafThickness(design, area), face = leafMaterial(area.decorId);
         pivot.position.set(hingeX, 0, design.d / 2 + fit.standoff + t / 2);
         // The leaf's made style (in a decor it is made in, fitting the leaf; else its fallback) as one mesh, drawn from its numbers.
-        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId, area.style, frontLeafOf(outline)), shaped = styledFrontGeometry(outline, t, style);
-        if (shaped) {
-            if (face.userData.board) boardUVs(shaped, boardSeed(hingeX, base, 0), face.userData.grainDirection, face.userData.boardMapping);
-            const leafMesh = new Mesh(shaped, face);
-            leafMesh.position.z = -t / 2;
-            leafMesh.castShadow = leafMesh.receiveShadow = true;
-            pivot.add(leafMesh);
-        } else {
+        const style = madeStyle({ ...design, materials: resolveMaterials(design) }, area.decorId, area.style, frontLeafOf(outline));
+        const drawAt = { offsetCm: area.x0, seed: boardSeed(hingeX, base, 0) };
+        const shaped = styledPanel(outline, t, -t / 2, style, { face, metal: frameOf, infill: leafMaterial }, pivot, drawAt);
+        if (!shaped) {
             build(outline, t, -t / 2, face, pivot);
             decorateFront(outline, t, -t / 2, face, pivot);
         }
         // The reveal round the leaf, and a styled leaf's own shadow lines (its frame, moulding or grip), as one line.
-        const detail = shaped ? styleLines(outline, style) : { loops: [], runs: [] }, z = .02;
+        const detail = shaped ? styleLines(outline, style, drawAt) : { loops: [], runs: [] }, z = .02;
         const loop = (pts: readonly { x: number; y: number }[]) => pts.flatMap((p, k) => { const q = pts[(k + 1) % pts.length]!; return [new Vector3(p.x, p.y, z), new Vector3(q.x, q.y, z)]; });
         const edge = new LineSegments(new BufferGeometry().setFromPoints([...loop(outline), ...detail.loops.flatMap(loop),
             ...detail.runs.flatMap(r => r.slice(1).flatMap((q, k) => [new Vector3(r[k]!.x, r[k]!.y, z), new Vector3(q.x, q.y, z)]))]), reveal);
