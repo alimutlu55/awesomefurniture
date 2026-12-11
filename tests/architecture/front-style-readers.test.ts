@@ -27,12 +27,12 @@ const styleRows = (design: ReturnType<typeof wardrobe>) => materialSchedule(plac
 
 test('the material schedule lists the made style, not the saved frontProfile', () => {
   assert.deepEqual(styleRows(wardrobe({ style: 'shaker' })),
-    [['Shaker', '65mm stiles and 65mm rails framing a 6mm recessed centre panel on every door and drawer front; preserve the configured door outlines.']]);
-  assert.deepEqual(styleRows(wardrobe(undefined, 'egger-u702-st9', 'micro_shaker')).map(r => r[0]), ['Shaker'], 'a design saved before styles');
+    [['Shaker 65/6', '65mm stiles and 65mm rails framing a 6mm recessed centre panel on every door and drawer front; preserve the configured door outlines.']]);
+  assert.deepEqual(styleRows(wardrobe(undefined, 'egger-u702-st9', 'micro_shaker')).map(r => r[0]), ['Shaker 65/6'], 'a design saved before styles');
   assert.deepEqual(styleRows(wardrobe({ style: 'shaker' }, 'egger-h1318-st10')), [], 'a decor Shaker is not made in: slabs');
   assert.deepEqual(styleRows(wardrobe({ style: 'shaker', overlay: 'full' }, 'egger-h1318-st10', 'micro_shaker')), [], 'nor by its legacy profile');
-  assert.deepEqual(styleRows(wardrobe({ style: 'rail' })).map(r => r[0]), ['Handle rail']);
-  assert.deepEqual(styleRows(wardrobe({ leaves: { '0.0.0': { style: 'profiled' } } })).map(r => r[0]), ['Profiled edge'], 'a leaf\'s own style');
+  assert.deepEqual(styleRows(wardrobe({ style: 'rail' })).map(r => r[0]), ['Handle rail 30/20']);
+  assert.deepEqual(styleRows(wardrobe({ leaves: { '0.0.0': { style: 'profiled' } } })).map(r => r[0]), ['Profiled edge 10'], 'a leaf\'s own style');
   assert.deepEqual(styleRows(wardrobe(undefined)), [], 'a plain slab has no row');
 });
 

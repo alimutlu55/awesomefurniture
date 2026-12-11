@@ -39,7 +39,7 @@ function rows(p: PlacedPiece, pieces: readonly PlacedPiece[]): Row[] {
   const out: Row[] = [];
   for (const part of makePlacedPiece(p, pieces)?.parts ?? []) {
     const b = part.boards[0]!;
-    out.push({ mark: p.mark, part: b.name, qty: part.boards.length, length: b.cut.length * 10, width: b.cut.width * 10, thick: b.cut.thickness * 10,
+    out.push({ mark: p.mark, part: part.name, qty: part.boards.length, length: b.cut.length * 10, width: b.cut.width * 10, thick: b.cut.thickness * 10,
       material: material(b, p.design), edges: b.edges, note: b.note ?? '' });
   }
   return out;

@@ -4,11 +4,11 @@
  * small for its style is its fallback everywhere). Centimetres.
  */
 import { resolveMaterials } from '../materials/configured-materials';
-import { frontLeafOf, type FrontLeaf } from './front-geometries';
+import { frontGeometry, frontLeafOf, type FrontLeaf } from './front-geometries';
 import { doorLeafOutline } from './door-layout';
 import { isKitchen } from '../furniture/furniture';
 import type { EditorDesign } from './editor-design';
-import { madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef } from './front-styles';
+import { DEFAULT_FRONT, madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef } from './front-styles';
 
 /** A front as its readers have it: its box, and its outline where its top is not square (a sloped door). */
 export interface MadeFront {
@@ -37,3 +37,17 @@ export function pieceFront<F extends MadeFront & { readonly opens?: string | und
 
 /** The front is its own grip in the style it is made in (a handle rail): no handle on it in 3D, Make or the lists. */
 export const frontGrips = (design: Parameters<typeof frontMadeStyle>[0], front: MadeFront): boolean => styleGrips(frontMadeStyle(design, front));
+
+/** A style as Make and the cut list name it: its name and its geometry's short numbers (Shaker 65/6, Slatted 30/10; a plain
+ * slab has none), once: a name that already ends in them (a business's Shaker 80/8) is not given them again. */
+export function styleLabel(style: FrontStyleDef): string {
+  const numbers = frontGeometry(style.geometry)?.label(style.numbers) ?? '';
+  return !numbers || style.name.endsWith(numbers) ? style.name : `${style.name} ${numbers}`;
+}
+
+/** The style label of the style a front is made in, for its part in Make and the cut list; none for the platform's plain
+ * slab, every piece's default front. */
+export function frontStyleLabel(design: Parameters<typeof frontMadeStyle>[0], front: MadeFront): string | undefined {
+  const style = frontMadeStyle(design, front);
+  return style.key === DEFAULT_FRONT.style ? undefined : styleLabel(style);
+}

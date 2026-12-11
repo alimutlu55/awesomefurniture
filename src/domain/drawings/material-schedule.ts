@@ -10,6 +10,7 @@ import type { PlacedPiece } from './room-pieces';
 import { ROWS_PER_SHEET, type Table } from './drawing';
 import { DEFAULT_FRONT, madeStyle, type FrontStyleDef } from '../wardrobe/front-styles';
 import { frontGeometry } from '../wardrobe/front-geometries';
+import { styleLabel } from '../wardrobe/made-fronts';
 import type { EditorDesign } from '../wardrobe/editor-design';
 
 /** The styles a piece's fronts are made in (madeStyle: the cabinet's, and each leaf's own), but a plain slab: one each. */
@@ -55,7 +56,7 @@ export function materialSchedule(pieces: readonly PlacedPiece[]): Table[] {
         : 'Concealed hinges, 35mm cup, each door\'s kind on the hardware list; ') + 'Drawer runners where configured: bottom-mounted pairs with a rear hook and a front lock. '
       + (materials.handleFinish === 'handleless_tip_on' ? 'Use push-to-open compatible hinges and runners; confirm load rating and drilling with supplier.' : 'Confirm hinge/runner load rating and drilling with supplier.')]);
     rows.push([piece.mark, 'Internal accessories', accessoryDescription(materials.internalAccessoryFinish), '—', 'Rails and internal metal fittings.']);
-    for (const style of madeStyles(piece.design)) rows.push([piece.mark, 'Front style', style.name, '—',
+    for (const style of madeStyles(piece.design)) rows.push([piece.mark, 'Front style', styleLabel(style), '—',
       `${frontGeometry(style.geometry)?.describe(style.numbers) ?? style.name}; preserve the configured door outlines.`]);
     if (materials.integratedLed) rows.push([piece.mark, 'Lighting', 'Concealed warm LED, 2700K', '—', 'Under upper panels and above rails; driver and wiring by supplier.']);
   }

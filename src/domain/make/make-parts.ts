@@ -23,6 +23,7 @@ import { type BuildSequence, buildSequence, chooseConnectors, type JointChoice }
 /** One part: identical boards counted together under one number, in the order the piece is built from them. */
 export interface MakePart {
   readonly n: number;
+  /** Its name, and a front's made style where it has one (Door, Shaker 80/8). */
   readonly name: string;
   readonly stock: BoardStock;
   readonly cut: Board['cut'];
@@ -69,7 +70,7 @@ export function decorOf(b: Board, design: EditorDesign): string {
   return m.carcassDecorId;
 }
 
-/** What makes two boards the same part: name, stock, exact cutting size, banding, decor, the shape of a
+/** What makes two boards the same part: name, style, stock, exact cutting size, banding, decor, the shape of a
  * sloped outline (taken from its own corner, so a left and a right side under a slope stay apart), and its drilling. */
 // Collapse binary arithmetic noise only (about 1e-10 mm at furniture scale); never quantize to a manufacturing grid.
 const identityNumber = (n: number) => Number(n.toPrecision(12));
@@ -79,7 +80,7 @@ function sameness(b: Board, decor: string, drilling: string): string {
   const outline = b.outline ? b.outline.map(p => identityNumber(p.x - x) + ',' + identityNumber(p.y - y)).join(' ') : '';
   const machining = b.machining?.map(m => ({ ...m, z0: identityNumber(m.z0-b.z0), z1: identityNumber(m.z1-b.z0),
     outline: m.outline.map(p => ({x:identityNumber(p.x-b.x0),y:identityNumber(p.y-b.y0)})) }));
-  return [b.name, b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
+  return [b.name, b.style ?? '', b.stock, identityNumber(b.cut.length), identityNumber(b.cut.width), identityNumber(b.cut.thickness),
     b.edges, decor, outline, drilling, JSON.stringify(machining)].join('|');
 }
 
@@ -93,7 +94,7 @@ export function makeParts(boards: readonly Board[], design: EditorDesign, holes:
   });
   return [...groups.values()].map((g, i) => {
     const b = g.boards[0]!;
-    return { n: i + 1, name: b.name, stock: b.stock, cut: b.cut, edges: b.edges, decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids };
+    return { n: i + 1, name: b.style ? `${b.name}, ${b.style}` : b.name, stock: b.stock, cut: b.cut, edges: b.edges, decorId: g.decor, note: b.note, boards: g.boards, ids: g.ids };
   });
 }
 
