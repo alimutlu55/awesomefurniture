@@ -10,7 +10,8 @@ import { projectToScene, sceneToProject } from '../../src/application/projects/e
 import { createEditorState } from '../../src/application/projects/editor-state';
 import { applianceAllocations } from '../../src/domain/drawings/appliance-setout';
 import { constructionDetails } from '../../src/domain/drawings/construction-details';
-import { cuttingList, plinthBoardThickness } from '../../src/domain/drawings/cutting-list';
+import { cuttingList } from '../../src/domain/drawings/cutting-list';
+import { plinthBoardThickness } from '../../src/domain/make/board-values';
 import { pieceFront } from '../../src/domain/drawings/piece-front';
 import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';

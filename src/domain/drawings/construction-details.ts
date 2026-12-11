@@ -14,7 +14,7 @@ import {
 import { frontRevealOf } from '../wardrobe/front-values';
 import { worktopOverhangOf } from '../kitchen/worktop-values';
 import { isKitchen } from '../furniture/furniture';
-import { plinthBoardThickness } from './cutting-list';
+import { plinthBoardThickness } from '../make/board-values';
 import { type Item, type View, line, note, rect } from './drawing';
 import type { PlacedPiece } from './room-pieces';
 

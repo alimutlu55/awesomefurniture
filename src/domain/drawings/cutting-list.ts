@@ -6,14 +6,9 @@ import { plinthSetbackOf } from '../wardrobe/plinth-setback';
 import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import type { Board, BoardStock } from './cabinet-boards';
 import { makePlacedPiece } from '../make/make-parts';
-import { savedCarcassThicknessMm, wardrobePanelThickness, type PanelStockDesign } from '../make/board-values';
+import { plinthBoardThickness } from '../make/board-values';
 import type { PlacedPiece } from './room-pieces';
 
-/** A kitchen run's plinth board thickness. Centimetres. */
-const PLINTH_BOARD = 1.6;
-/** Resolved kitchen plinth board thickness (cm): 16 mm for legacy unconfigured kitchens, else the carcass stock. */
-export const plinthBoardThickness = (d: PanelStockDesign) =>
-  d.materials || savedCarcassThicknessMm(d) !== undefined ? wardrobePanelThickness(d) : PLINTH_BOARD;
 const COLUMNS = ['Mark', 'Part', 'Qty', 'Length', 'Width', 'Thick', 'Material', 'Edges', 'Note'];
 const STOCK_LABEL: Record<BoardStock, string> = { carcass: 'Board', shelf: 'Board', back: 'Back panel', front: 'Front', door: 'Door', plinth: 'Board' };
 

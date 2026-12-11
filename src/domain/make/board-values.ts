@@ -178,6 +178,12 @@ export function hasLegacyWholePieceStock(design: PanelStockDesign): boolean {
 /** Carcass board thickness in centimetres. */
 export const wardrobePanelThickness = (design: PanelStockDesign) => carcassThicknessMm(design) / 10;
 
+/** A kitchen run's plinth board thickness. Centimetres. */
+const PLINTH_BOARD = 1.6;
+/** Resolved kitchen plinth board thickness (cm): 16 mm for legacy unconfigured kitchens, else the carcass stock. */
+export const plinthBoardThickness = (d: PanelStockDesign) =>
+  d.materials || savedCarcassThicknessMm(d) !== undefined ? wardrobePanelThickness(d) : PLINTH_BOARD;
+
 /**
  * Every piece with fronts: a kitchen unit (an installation strip too, not a fixture or an end panel), and a wardrobe or
  * storage piece with a carcass, doors or not (its drawer fronts and flaps are fronts, and a business default must reach it
