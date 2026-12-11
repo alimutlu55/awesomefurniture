@@ -1,3 +1,4 @@
+require('./helpers/install-platform.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { bindSizeSlider, bindSizeNumber, sizeControlMarkup } = require('../src/presentation/editor/size-control.ts');

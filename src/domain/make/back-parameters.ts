@@ -24,6 +24,7 @@ export const BACK_THICKNESS = defineParameter({
   help: 'How thick the back board is.',
   group: 'backs', label: 'Back thickness', field: false, boards: ['back'], stock: 'back',
   saved: savedBackThicknessMm,
+  unsaved: 'The platform\'s back board, cut from no stock of its own.',
   fallback: () => DEFAULT_BACK_MM,
   assign: (design, backThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design)) return null;

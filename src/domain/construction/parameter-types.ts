@@ -65,6 +65,10 @@ export interface ParameterDefinition<Key extends string = string> {
   readonly measure?: ParameterMeasure;
   /** One plain sentence a workshop owner understands: what the value sets and where it shows on the piece. */
   readonly help: string;
+  /** What a piece reads when it saves no value, where that is a rule of its own rather than a number (the front material's
+   * stock, the grille's switch): one plain sentence. Only such an entry takes the stated default `"unsaved"` in a business's
+   * profile (B91), which leaves new pieces saving nothing; a stated number on it is always written, with its stock role. */
+  readonly unsaved?: string;
   /** The saved format raises an older value below the platform minimum to it ('raise'), or refuses the file ('reject', the default). */
   readonly belowMin?: 'reject' | 'raise';
   /** A saved 0 means "not set" and stays 0 when the format raises values below the minimum. */

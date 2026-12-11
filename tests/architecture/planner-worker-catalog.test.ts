@@ -6,6 +6,7 @@ import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geome
 import { planInBackground } from '../../src/presentation/editor/planner-worker-client';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
+import { withRegistryItems } from '../../src/domain/catalog/registry-items';
 const platform = catalogPort(platformCatalog());
 
 test('the planner worker requires a catalog before accepting a job', async t => {
@@ -19,7 +20,8 @@ test('the planner worker requires a catalog before accepting a job', async t => 
   t.after(() => { globals.onmessage = oldMessage; globals.postMessage = oldPost; });
   Object.assign(globals, scope);
   await import('../../src/presentation/editor/planner-worker');
-  const cfg = createWardrobeGeometry(() => createEditorState(platform)).plannerConfig();
+  // Nothing is installed yet: the job's piece is made and planned from the registries' own items (B87), as a resolve does.
+  const cfg = withRegistryItems(platformCatalog().business, [], () => createWardrobeGeometry(() => createEditorState(platform)).plannerConfig());
   const send = (data: unknown) => globals.onmessage({ data });
   send({ id: 1, cfg });
   assert.deepEqual(replies, [{ id: 1, result: null }]);

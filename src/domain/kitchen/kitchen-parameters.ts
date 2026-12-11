@@ -140,6 +140,7 @@ export const END_PANEL_DEFAULT_THICKNESS = defineParameter({
   /** Board stock, shown in whole mm (D4), but not yet checked against its material's stocks: it names no stock role. */
   measure: 'stock',
   saved: d => isEndPane(d) ? Math.round(d.w * 10) : savedEndPanelMm(d),
+  unsaved: 'The unit\'s own carcass board.',
   fallback: d => Math.round(wardrobePanelThickness(d) * 10),
   assign: (design, mm) => isEndPane(design) ? { ...structuredClone(design), w: mm / 10 } : saveEndPanelMm(design, mm),
   appliesTo: hasEndPanels,
@@ -177,6 +178,7 @@ export const FRONT_THICKNESS = defineParameter({
     return matches ? next : withoutFrontStock(next);
   },
   saved: savedFrontThickness,
+  unsaved: 'The front material\'s stock thickness.',
   fallback: frontThicknessFallback,
   appliesTo: hasThickFronts,
 });
@@ -188,6 +190,7 @@ export const WORKTOP_THICKNESS = defineParameter({
   platform: { min: 1, max: 15, step: CM },
   assign: (design, worktopThickness) => ({ ...design, worktopThickness }),
   saved: d => d.worktopThickness,
+  unsaved: 'The worktop material\'s thickness.',
   fallback: d => worktopThickness({ ...d, worktopThickness: undefined }),
   appliesTo: hasWorktop,
 });
@@ -235,6 +238,7 @@ export const VENT_GRILLE_WIDTH = defineParameter({
   help: 'How wide a kitchen unit\'s vent grille is when someone switches it on.',
   group: 'kitchenUnits', label: 'Vent grille width when switched on', field: false,
   saved: savedField('ventGrilleWidthMm', isKitchenCarcass),
+  unsaved: 'No size: auto-sizing stays off, and a grille switched on takes the size typed.',
   fallback: () => VENT_GRILLE_WIDTH_MM.max,
   assign: saveField('ventGrilleWidthMm', isKitchenCarcass),
   appliesTo: isKitchenCarcass,
@@ -245,6 +249,7 @@ export const VENT_GRILLE_HEIGHT = defineParameter({
   help: 'How tall a kitchen unit\'s vent grille is when someone switches it on.',
   group: 'kitchenUnits', label: 'Vent grille height when switched on', field: false,
   saved: savedField('ventGrilleHeightMm', isKitchenCarcass),
+  unsaved: 'No size: auto-sizing stays off, and a grille switched on takes the size typed.',
   /** A 10 cm slot: a common plinth grille's height. */
   fallback: () => 100,
   assign: saveField('ventGrilleHeightMm', isKitchenCarcass),

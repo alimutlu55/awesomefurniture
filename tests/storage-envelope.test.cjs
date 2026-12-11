@@ -1,3 +1,4 @@
+require('./helpers/install-platform.cjs');
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {completeStorageEnvelope,hasUnassignedCompartment}=require('../src/domain/planner/storage-envelope.ts');
 const {createSpaceModel,mergeAdjacentSpaces}=require('../src/domain/planner/selection-spaces.ts');

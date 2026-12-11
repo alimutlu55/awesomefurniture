@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createEditorState} from '../../src/application/projects/editor-state';

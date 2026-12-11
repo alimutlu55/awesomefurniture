@@ -180,7 +180,8 @@ test('fitting heights · stamping takes the lowest before the highest and report
     const catalog = resolve({ drawerMinHeight: { defaults: { wardrobe: min } }, drawerMaxHeight: { defaults: { wardrobe: max } } });
     const { design, skipped } = stampNewPiece(createInitialDesign(), catalog);
     assert.deepEqual(skipped, [], `${min}–${max}`);
-    assert.deepEqual(design.construction?.fittingHeightsMm, { drawer: { min, max } });
+    // D3: each is written only where the new piece would not already read it (150 is the entry's own lowest).
+    assert.deepEqual([param(design, 'drawerMinHeight'), param(design, 'drawerMaxHeight')], [min, max], `${min}–${max}`);
   }
   const index = (key: string) => PARAMETERS.findIndex(p => p.key === key);
   for (const kind of HEIGHT_SET_KINDS) assert.ok(index(`${kind}MinHeight`) < index(`${kind}MaxHeight`), kind);

@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { AccountError, mergeGuest, type AccountStore, type Identity } from '../../src/application/account/account-merge';

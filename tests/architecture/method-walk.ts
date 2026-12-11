@@ -66,10 +66,12 @@ export function walkMethodFamily(
       assert.deepEqual(port.offeredMethods(family).map(entry => entry.key),
         registry.methodsOf(family).map(entry => entry.key).filter(key => allow.includes(key)), `${where}: 1. a profile offers it`);
 
-      // 2. The stamp writes it.
+      // 2. The stamp gives it: written where the new piece would not already read it (D3), so a family's default is not.
       const stamped = own.map(module => {
         const { design } = stampNewPiece(module.newDesign(), port.stamp);
-        assert.equal(design.construction?.methods?.[family], method.key, `${where}: 2. the stamp writes it (${module.key})`);
+        assert.equal(pieceMethods(design, registry)[family], method.key, `${where}: 2. the stamp writes it (${module.key})`);
+        const read = familyDefault(registry.family(family), module.key) === method.key ? undefined : method.key;
+        assert.equal(design.construction?.methods?.[family], read, `${where}: 2. the stamp writes it only where it differs (${module.key})`);
         return design;
       });
 
@@ -77,9 +79,9 @@ export function walkMethodFamily(
       const scene = startingScene();
       stamped.forEach((state, i) => scene.wardrobes.push({ id: i + 1, name: `Piece ${i + 1}`, x: i * 300, y: 0, z: 0, angle: 0, state: state as EditorState }));
       const read = deserializeProject(serializeProject(sceneToProject(createProject('walk', 'Walk'), scene), known, registry), known, registry);
-      for (const wardrobe of read.wardrobes) {
-        assert.equal(wardrobe.construction?.methods?.[family], method.key, `${where}: 3. the codec saves and reads it`);
-      }
+      read.wardrobes.forEach((wardrobe, i) => {
+        assert.equal(wardrobe.construction?.methods?.[family], stamped[i]!.construction?.methods?.[family], `${where}: 3. the codec saves and reads it`);
+      });
 
       // 4. pieceMethods reads it.
       for (const { state } of projectToScene(read)!.wardrobes) {

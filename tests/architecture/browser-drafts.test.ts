@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBrowserDrafts } from '../../src/infrastructure/persistence/browser-drafts';

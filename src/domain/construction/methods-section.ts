@@ -2,7 +2,7 @@ import type { FieldProblem } from './field-descriptors';
 import type { ProfileSectionContext, SectionResult } from '../catalog/profile-sections';
 import { isProfileRecord, objectProblem, prefixProblems, unexpectedKeys } from '../catalog/profile-shape';
 import { familyDefault, type Method, type MethodFamily, type MethodRegistry } from './method-registry';
-import { withMethod, type MethodDesign } from './piece-methods';
+import { pieceMethods, withMethod, type MethodDesign } from './piece-methods';
 
 /** A business's choice in one method family: the methods it allows (all when left out) and its default per kind. */
 export interface MethodChoice {
@@ -107,14 +107,13 @@ export function resolveMethods(
   };
 }
 
-/** The stamp's part (D3): each family's method where the business set the default for `kind` itself, so a platform
- * default is never written and the public app stamps nothing. */
+/** The stamp's part (D3): each family's default method for `kind`, written only where the piece would not already read
+ * it, so a piece that already reads the stated method saves nothing new. */
 export function stampMethods<Design extends MethodDesign>(design: Design, methods: ResolvedMethods, kind: string): Design {
   let stamped = design;
   for (const family of methods.registry.families) {
-    if (!methods.hasBusinessDefault(family.key, kind)) continue;
     const method = methods.defaultFor(family.key, kind);
-    if (method !== undefined) stamped = withMethod(stamped, family.key, method);
+    if (method !== undefined && pieceMethods(stamped, methods.registry)[family.key] !== method) stamped = withMethod(stamped, family.key, method);
   }
   return stamped;
 }

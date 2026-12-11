@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { boardAlignTargets, type BayView } from '../../src/domain/geometry/board-alignment';

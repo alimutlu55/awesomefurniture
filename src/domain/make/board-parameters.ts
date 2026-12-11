@@ -67,6 +67,7 @@ export const CARCASS_THICKNESS = defineParameter({
   help: 'How thick the board stock for the sides, top, base and partitions is.',
   boards: ['side', 'partition', 'top', 'base'], stock: 'carcass',
   saved: savedCarcassThicknessMm,
+  unsaved: 'The carcass material\'s stock thickness.',
   fallback: carcassFallbackMm,
   assign: (design, panelThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(panelThicknessMm)) return null;
@@ -154,6 +155,7 @@ export const SHELF_THICKNESS = defineParameter({
   help: 'How thick the shelves and dividers inside the piece are, unless one is set on its own.',
   boards: ['shelf'], stock: 'shelf',
   saved: savedShelfThicknessMm,
+  unsaved: 'The carcass board\'s thickness, or the shelf material\'s stock.',
   fallback: shelfFallbackMm,
   assign: (design, shelfThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(shelfThicknessMm)) return null;
@@ -202,6 +204,7 @@ export const DRAWER_THICKNESS = defineParameter({
   help: 'How thick the boards of the drawer boxes are.',
   boards: ['drawer-box'], stock: 'drawer',
   saved: savedDrawerThicknessMm,
+  unsaved: 'The carcass board\'s thickness, or the drawer material\'s stock.',
   fallback: drawerFallbackMm,
   assign: (design, drawerThicknessMm, context?: ParameterAssignContext) => {
     if (!hasCarcass(design) || !validBoardMillimetres(drawerThicknessMm)) return null;

@@ -16,7 +16,8 @@ import type { OwnStartingValues } from './starting-values';
 import { stampMethods } from '../construction/methods-section';
 
 /**
- * The stamp itself (D3): a business's explicit defaults applied once to a new piece, under a catalog given in hand.
+ * The stamp itself (D3): a business's stated defaults applied once to a new piece, each written only where the piece
+ * would not already read it, under a catalog given in hand.
  * `stamp.ts` gives it the installed catalog; the catalog checks give it the sections they hold, so they can check a new
  * piece as it will really be made. It never reads the installed catalog itself.
  */
@@ -110,7 +111,7 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
   for (const { key, slots } of COLLECTIONS) {
     const collection = catalog.collections.get(key);
     for (const slot of slots) {
-      if (!slot.assign || !collection.hasBusinessDefault(slot.key, kind)) continue;
+      if (!slot.assign) continue;
       const id = collection.defaultFor(slot.key, kind);
       if (id === undefined) continue;
       const item = collection.get(id)?.item;
@@ -144,8 +145,11 @@ export function applyDefaults(initial: EditorDesign, catalog: StampCatalog, own:
   for (const setting of catalog.parameters.list) {
     const { key, parameter: entry } = setting, { assign } = entry;
     if (rejectedCarcass && key === 'carcassThickness') continue;
-    const value = Object.hasOwn(own, key) ? own[key] : setting.defaultFor(kind);
+    const ownValue = Object.hasOwn(own, key), value = ownValue ? own[key] : setting.defaultFor(kind);
     if (value === undefined || !assign || !entry.appliesTo(design)) continue;
+    // D3: a stated default is written only where the piece would not already read it. A number on an entry whose unsaved
+    // piece follows a rule of its own (`unsaved`: a material's stock, a grille's switch) is always written, with its role.
+    if (!ownValue && !entry.unsaved && value === (entry.saved(design) ?? entry.fallback(design))) continue;
     if (!allows(setting.limitFor(design), value)) {
       skipped.push({ key, value, reason: 'outside-range' });
       continue;

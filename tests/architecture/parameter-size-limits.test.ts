@@ -214,7 +214,8 @@ test('size limits · stamping skips a limit the new piece does not fit, and alwa
     const catalog = resolve({ baseUnitMinWidth: { defaults: { kitchen: min } }, baseUnitMaxWidth: { defaults: { kitchen: max } } }, ['base']);
     const { design, skipped } = stampNewPiece(createKitchenDesign('base'), catalog);
     assert.deepEqual(skipped, [], `${min}–${max}`);
-    assert.deepEqual(design.construction?.sizeLimitsMm, { kind: 'baseUnit', w: { min, max } }, `${min}–${max}`);
+    // D3: each is written only where the new piece would not already read it (150–1500 is the platform's own).
+    assert.deepEqual([param(design, 'baseUnitMinWidth'), param(design, 'baseUnitMaxWidth')], [min, max], `${min}–${max}`);
   }
   const index = (key: string) => PARAMETERS.findIndex(p => p.key === key);
   for (const kind of SIZE_KINDS) for (const { min, max } of Object.values(sizeLimitKeys(kind.key))) assert.ok(index(min) < index(max), min);

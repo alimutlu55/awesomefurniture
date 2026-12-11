@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defineMethod, defineMethodFamily, methodRegistry } from '../../src/domain/construction/method-registry';
@@ -67,7 +68,7 @@ test('method stamp · the business default method is stamped, then its own param
   assert.equal(kitchen.construction?.methods, undefined, 'no method for a kind the family does not apply to');
 });
 
-test('method stamp · a platform default is never stamped, nor a parameter of a method the piece does not have', () => {
+test('method stamp · a method the piece already reads is never written, nor a parameter of a method the piece does not have', () => {
   const profile = { schemaVersion: 1, parameters: { raiseHeight: { defaults: { wardrobe: 60 } } } } as const;
   const result = resolveCatalog(profile, { business: 'flat', registries });
   assert.ok(result.ok, JSON.stringify(!result.ok && result.problems));
