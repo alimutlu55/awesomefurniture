@@ -18,6 +18,8 @@ import { createHingeAssembly3D, type HingeAssembly3D } from './hinge-3d';
 import { hasTrait } from '../../domain/wardrobe/fittings';
 import { drawerPull } from '../../domain/make/make-hardware';
 import { slidingPart } from './drawer-slide';
+import { swingingFronts } from './front-swing';
+import { kitchenFrontSwings } from '../../domain/drawings/fronts';
 import { leafKey, madeStyle, styleGrips } from '../../domain/wardrobe/front-styles';
 import { frontLeafOf } from '../../domain/wardrobe/front-geometries';
 import { styledPanel, styleLines } from './front-style-geometry';
@@ -32,12 +34,20 @@ export function renderCabinetDoors(design: EditorState, widths: readonly number[
     picked?: { selection: ReturnType<typeof createSelectionState>; wardrobe: number | undefined; placing?: false | { readonly draft: DoorDraft | null } },
     items: readonly { readonly it: { readonly k: string }; readonly group: Object3D; readonly hit?: Object3D }[] = []): Object3D[] {
     const pivots: Object3D[] = [];
-    // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it.
-    for (const { group: fitting, hit, it } of items.filter(x => hasTrait(x.it.k, 'pullout'))) {
+    // Only what travels slides: a drawer's front, box and runner members (drawer-slide.ts), never the boards round it. A
+    // pull-out behind a door that swings (a blind corner's trays) opens by its door.
+    for (const { group: fitting, hit, it } of items.filter(x => hasTrait(x.it.k, 'pullout') && !kitchenFrontSwings(x.it.k))) {
         const { part, travel } = slidingPart(fitting, drawerPull(design));
         part.userData.item = it;
         registerFront(part, group, { kind: 'slide', by: travel }, undefined, hit);
         pivots.push(part);
+    }
+    // A kitchen fitting's door leaves swing on their hinges (front-swing.ts), each on its own: a pair opens leaf by leaf.
+    for (const { group: fitting, it } of items) for (const { pivot, swing } of swingingFronts(fitting)) {
+        pivot.userData.item = it;
+        pivot.userData.part = swing.part;
+        registerFront(pivot, group, { kind: 'swing', dir: swing.dir, angle: swing.angle, pivot: [pivot.position.x, pivot.position.z] });
+        pivots.push(pivot);
     }
     // Placing doors on the chosen piece: its open spaces and the drag (door-spaces.ts).
     if (picked?.placing) renderDoorSpaces(design, widths, group, picked.placing.draft);

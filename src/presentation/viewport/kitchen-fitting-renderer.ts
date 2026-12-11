@@ -8,6 +8,8 @@ import { createFrontParts } from './furniture-parts';
 import type { BoxBuilder } from './frame-geometry';
 import { frontCoveredByReturn, type FaceWidth } from '../../domain/kitchen/corner-widths';
 import { seatHeight } from '../../domain/kitchen/kitchen-seats';
+import { kitchenFrontSwings } from '../../domain/drawings/fronts';
+import { hingedFront } from './front-swing';
 
 /** What a kitchen front is drawn with. Fronts use the unit's finish; appliances their own metal and glass. */
 export interface KitchenFrontMaterials {
@@ -28,7 +30,12 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
-  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials }: {
+  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal, shelfSpan, seatSpan = { z0: rearFace, z1: d }, frontStyle, styleMaterials,
+  ownFront, hingeAngle }: {
+  /** A fitting's front in its own decor (its `decor`, itemFrontTools), at the unit's front thickness; absent: the unit's. */
+  ownFront?(decorId: string): THREE.Material | undefined;
+  /** How far a door leaf opens on its hinges, in radians (hinges.ts resolveHinge); absent: its doors stay shut. */
+  hingeAngle?(leaf: { x0: number; x1: number; y0: number; y1: number; hinge: 'left' | 'right'; corner?: boolean }): number;
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
   fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
   handle?: Parameters<typeof createFrontParts>[0]['handle'];
@@ -53,9 +60,23 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   /** Doors whose middle is lower than this (cm from the floor) take their handle at the top, higher ones at the bottom. */
   const HANDLE_REACH = 110;
   const fixedFront = (x0: number, x1: number) => frontCoveredByReturn(x0 + cabinetWidth / 2, x1 + cabinetWidth / 2, faceWidths);
-  const { panel, doors, shelves, drawerBox, pull } = createFrontParts({ box, group, face, depth: d, rearFace, front: materials.front, inside: materials.inside,
-    door: materials.door ?? materials.front, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
+  /** The parts fronts are made of: in the unit's front and door materials, or every front in one decor of its own. */
+  const partsIn = (front: THREE.Material, door: THREE.Material) => createFrontParts({ box, group, face, depth: d, rearFace, front, inside: materials.inside,
+    door, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
     frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), ...(frontStyle ? { frontStyle } : {}), ...(styleMaterials ? { styleMaterials } : {}), pieceLeft: -cabinetWidth / 2, reveal, shelfSpan });
+  const unitParts = partsIn(materials.front, materials.door ?? materials.front), ownParts = new Map<string, ReturnType<typeof partsIn>>();
+  const partsFor = (it: EditorItem) => {
+    const own = it.decor ? ownFront?.(it.decor) : undefined;
+    if (!own) return unitParts;
+    return ownParts.get(it.decor!) ?? ownParts.set(it.decor!, partsIn(own, own)).get(it.decor!)!;
+  };
+  const { panel } = unitParts;
+  /** A door leaf of `it` that swings open (kitchenFrontSwings), hung by its hinge edge on the front's outer face: what the
+   * leaf and its pull are drawn on. Its own place in the scene when its doors stay shut. */
+  const hang = (it: EditorItem, corner = false) => kitchenFrontSwings(it.k) && hingeAngle
+    ? (leaf: { x0: number; x1: number; y0: number; y1: number; hinge: 'left' | 'right' }, part: number) => hingedFront(group,
+      leaf.hinge === 'left' ? leaf.x0 : leaf.x1, face + frontThickness / 2, { dir: leaf.hinge === 'left' ? 1 : -1, angle: hingeAngle({ ...leaf, corner }), part })
+    : undefined;
 
   let enamel: THREE.Material | undefined;
   /** A washer's or dryer's own front: a white body, a dark control strip along its top and a round door (a steel ring
@@ -86,7 +107,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   /** Draws one kitchen fitting. `inside` is the bottom and top of the unit's inside, so the end fronts can cover the boards;
    * `outer` is where the unit's left and right faces are, so the fronts at its edges can cover the side panels. */
   function kitchenFitting(it: EditorItem, cx: number, y: number, sw: number, inside: { bottom: number; top: number }, outer?: { left: number; right: number }) {
-    const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness);
+    const hh = it.h, seat = seatHeight(it.k, y, inside.bottom, panelThickness), { panel, doors, shelves, drawerBox, pull } = partsFor(it);
     if (seat) box(sw, seat, seatSpan.z1 - seatSpan.z0, cx, y + seat / 2, (seatSpan.z0 + seatSpan.z1) / 2 - d / 2, materials.inside);
     let { x0, x1, y0, y1 } = kitchenFrontRect(unit, cx, y, sw, hh, inside, outer, fridgeFrontToTop && it.k === 'fridge', panelThickness);
     if (it.k !== 'corner' && faceWidths.some(s => s.strip)) {
@@ -112,7 +133,8 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
       case 'cupboard': case 'sink':
         // The handle goes on the edge nearest the height a hand reaches: at the top of a door below the middle of a person's
         // reach, at the bottom of one above it (a wall unit's door, the cupboard at the top of a tall unit).
-        doors(x0, x1, y0, y1, kitchenUnit(unit).elevation + mid < HANDLE_REACH, hinge, explicit);
+        const swing = hang(it);
+        doors(x0, x1, y0, y1, kitchenUnit(unit).elevation + mid < HANDLE_REACH, hinge, explicit, swing && ((leaf, part) => swing({ ...leaf, y0, y1 }, part)));
         if (it.k === 'cupboard') shelves(cx - sw / 2, cx + sw / 2, y + seat, y + hh);
         break;
       case 'corner': {
@@ -132,14 +154,15 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
           for (const s of faceWidths) {
             const a = Math.max(x0, s.from - cabinetWidth / 2), b = Math.min(x1, s.to - cabinetWidth / 2);
             if (b <= a || s.strip) continue;
-            const front = panel(a, b, y0, y1);
-            if (!s.covered && !s.strip) pull(y1 - y0, cornerHinge === 'left' ? b - 4 : a + 4, y1 - Math.min(12, (y1 - y0) / 4), true, undefined, front);
+            // The open span is the door: it swings on its hinges, its pull with it.
+            const on = s.covered ? undefined : hang(it, true)?.({ x0: a, x1: b, y0, y1, hinge: cornerHinge }, 0), front = panel(a, b, y0, y1, undefined, on);
+            if (!s.covered) pull(y1 - y0, cornerHinge === 'left' ? b - 4 : a + 4, y1 - Math.min(12, (y1 - y0) / 4), true, on, front);
           }
         } else {
         panel(blind.x0, blind.x1, y0, y1);
-        const leaf = panel(door.x0, door.x1, y0, y1);
-        if (fixedFront(door.x0, door.x1)) leaf.userData.fixedCornerReturn = true;
-        else pull(y1 - y0, doorPullX, y1 - Math.min(12, (y1 - y0) / 4), true, undefined, leaf);
+        const fixed = fixedFront(door.x0, door.x1), on = fixed ? undefined : hang(it, true)?.({ ...door, y0, y1 }, 0), leaf = panel(door.x0, door.x1, y0, y1, undefined, on);
+        if (fixed) leaf.userData.fixedCornerReturn = true;
+        else pull(y1 - y0, doorPullX, y1 - Math.min(12, (y1 - y0) / 4), true, on, leaf);
         }
         const { post, trayW, trayD, trays } = cornerPulloutGeometry(cx, y, sw, hh, d, blind, doorSide);
         box(post.size, post.h, post.size, post.x, y + hh / 2, 0, steel);

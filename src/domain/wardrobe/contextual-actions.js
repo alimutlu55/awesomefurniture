@@ -20,8 +20,11 @@ const actions = {
     // Make, open on a piece: Done goes back to Furniture; the piece taken apart, its doors solid or as outlines, its
     // measurements on or off; View holds the square views, the looks and part numbers; Parts lists every part.
     make: [['make-done', 'Done'], ['make-assembly', 'Assembly'], ['make-fronts', 'Fronts'], ['make-measures', 'Sizes'], ['make-view', 'View'], ['make-parts', 'Parts']],
-    // A selected item or divider: pull-out Open/Close first, then size, material (drawers), duplicate, remove, more.
-    item: [['open-drawer', 'Open', 'Open or close this drawer'], ['resize', 'Size'], ['drawer-material', 'Material', 'Finish for this drawer'], ['duplicate', 'Duplicate'], ['remove', 'Remove'], ['more', 'More']],
+    // A selected item or divider: Open/Close first for a front that moves (a drawer, a kitchen door), the side its door
+    // hangs on or its handle is pulled from, then size, its front's material, duplicate, remove, more. Each shows only
+    // where the chosen fitting has it (front-actions.ts leafToolState).
+    item: [['open-drawer', 'Open', 'Open or close this front'], ['item-hinge', 'Hinge side', 'Hang on the other side'], ['resize', 'Size'],
+        ['drawer-material', 'Material', 'Finish for this front'], ['duplicate', 'Duplicate'], ['remove', 'Remove'], ['more', 'More']],
     divider: [['resize', 'Size'], ['duplicate', 'Duplicate'], ['remove', 'Remove']],
     // A chosen door leaf: every action is scoped strictly to this selected door leaf.
     leaf: [['leaf-open', 'Open', 'Open or close this door'], ['leaf-hinge', 'Hinge side', 'Hang on the other side'],

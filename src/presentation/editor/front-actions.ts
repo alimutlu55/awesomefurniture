@@ -1,6 +1,8 @@
 import { leafKey, parseLeafKey } from '../../domain/wardrobe/front-styles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
-import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
+import { itemDoorLeaves, itemFrontTools } from '../../domain/drawings/fronts';
+import { itemHingeSide } from '../../domain/kitchen/kitchen-fronts';
+import type { EditorItem } from '../../domain/wardrobe/editor-design';
 import { doorAt } from '../../domain/wardrobe/door-shaping';
 import { chosenLeaf, type createSelectionState } from './selection-state.js';
 import type { createEditorModel } from '../../application/projects/editor-model.js';
@@ -99,30 +101,43 @@ function mountLeftPanel(ports: Pick<LeafActionPorts, '$' | 'openControls'>, key:
     ports.openControls(key);
 }
 
-/** A door or drawer tool from the toolbar: a chosen leaf's (leafAction), drawer Material, or Open/Close (openAction). */
+/**
+ * A door or front tool from the toolbar: a chosen leaf's (leafAction), or the chosen fitting's: its front's Material, its
+ * door's or handle's side (`item-hinge`), or Open/Close (openAction).
+ */
 export function doorToolAction(key: string, ports: LeafActionPorts): boolean {
-    if (key === 'drawer-material' && ports.model.scene.wardrobes.length) {
-        const state = ports.model.activeCabinet().state;
-        const item = state.item >= 0 ? state.secs[state.sel]?.[state.item] : undefined;
-        if (!item) return false;
-        const bay = state.sel, idx = state.item;
+    if (key === 'drawer-material' || key === 'item-hinge') {
+        const state = ports.model.scene.wardrobes.length ? ports.model.activeCabinet().state : undefined;
+        const item = state ? selectedItem(ports.model) : undefined;
+        if (!state || !item) return false;
+        const bay = state.sel, idx = state.item, tools = itemFrontTools(state, item);
+        if (key === 'item-hinge') return !!tools.side && !!ports.commands.editItem?.(bay, idx, { hinge: itemHingeSide(item, state) === 'left' ? 'right' : 'left' });
+        if (!tools.ownDecor) return false;
         mountLeftPanel(ports, key, doc => drawerMaterialPopover(doc, state, bay, idx, (b, i, decor) => !!ports.commands.editItem?.(b, i, { decor }), ports.catalog));
         return true;
     }
     return leafAction(key, ports) || openAction(key, ports);
 }
 
-function selectedPullout(model: Model) {
+/** The chosen fitting of the active piece, or undefined. */
+function selectedItem(model: Model): EditorItem | undefined {
     if (!model.scene.wardrobes.length) return undefined;
     const state = model.activeCabinet().state;
-    const item = state.secs[state.sel]?.[state.item];
-    return item && hasTrait(item.k, 'pullout') ? item : undefined;
+    return state.item >= 0 ? state.secs[state.sel]?.[state.item] : undefined;
 }
 
+/** The chosen fitting's fronts that open in the editor (a drawer, a door's leaves): none for a fitting with no moving front. */
+function selectedFronts(model: Model, frontMotion: FrontMotionState) {
+    const item = selectedItem(model);
+    return item ? frontMotion.itemFronts(model.scene.activeWardrobe, item) : [];
+}
+
+/** Opens or closes the chosen fitting's front: its drawer, or its door's leaves together. */
 export function openAction(key: string, { model, frontMotion }: Pick<LeafActionPorts, 'model' | 'frontMotion'>): boolean {
     if (key !== 'open-drawer') return false;
-    const item = selectedPullout(model);
-    return !!item && frontMotion.start([frontMotion.itemKey(model.scene.activeWardrobe, item)]);
+    const keys = selectedFronts(model, frontMotion);
+    // Leaves move together: open when any is shut, else close them all.
+    return keys.length > 0 && frontMotion.start(keys, keys.some(k => frontMotion.label(k) === 'Open') ? 1 : 0);
 }
 
 /** Popover contents for the chosen door leaf's Details (`leaf-facts`). */
@@ -149,16 +164,23 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
         const key = chosen(ports);
         return key ? cabinetDoorLeaves(ports.model.activeCabinet().state, ports.widths()).find(l => leafKey(l.bay, l.row, l.leaf) === key) : undefined;
     };
-    const selectedDrawer = () => {
-        const item = selectedPullout(ports.model);
-        return item && (fitting(item.k)?.innerFront || item.k === 'cutlery' || item.k === 'pan');
+    const frontTools = () => {
+        const item = selectedItem(ports.model);
+        return item ? itemFrontTools(ports.model.activeCabinet().state, item) : undefined;
     };
     return {
         label(key: string | undefined) {
             const cabinet = ports.model.scene.activeWardrobe;
             if (key === 'open-drawer') {
-                const item = selectedPullout(ports.model);
-                return item && ports.frontMotion.label(ports.frontMotion.itemKey(cabinet, item));
+                const keys = selectedFronts(ports.model, ports.frontMotion);
+                return keys.length ? keys.some(k => ports.frontMotion.label(k) === 'Open') ? 'Open' : 'Close' : undefined;
+            }
+            if (key === 'item-hinge') {
+                const item = selectedItem(ports.model), side = frontTools()?.side;
+                if (!item || !side) return undefined;
+                const hinge = itemHingeSide(item, ports.model.activeCabinet().state);
+                // A door hangs on its hinges; a pull-out is pulled by its handle, on the side away from them.
+                return side === 'door' ? (hinge === 'left' ? 'Hinged left' : 'Hinged right') : (hinge === 'left' ? 'Handle right' : 'Handle left');
             }
             if (key === 'leaf-open') {
                 const leaf = chosen(ports);
@@ -174,8 +196,13 @@ export function leafToolState(ports: Pick<LeafActionPorts, 'selectionState' | 'm
         },
         /** Separate only on a door over several spaces. */
         offered(key: string) {
-            if (key === 'open-drawer') return !!selectedPullout(ports.model);
-            if (key === 'drawer-material') return !!selectedDrawer();
+            if (key === 'open-drawer') return selectedFronts(ports.model, ports.frontMotion).length > 0;
+            if (key === 'drawer-material') return !!frontTools()?.ownDecor;
+            // A pair hangs one leaf each side: only a single door or pull-out has a side to choose.
+            if (key === 'item-hinge') {
+                const state = ports.model.activeCabinet().state, side = frontTools()?.side;
+                return !!side && (side === 'handle' || itemDoorLeaves(state, state.sel, state.item) === 1);
+            }
             const chosenKey = chosen(ports);
             if (!chosenKey) return undefined;
             if (!parseLeafKey(chosenKey)) return key === 'leaf-open' || key === 'more';

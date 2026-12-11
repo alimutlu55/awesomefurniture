@@ -399,7 +399,12 @@
         [
           "open-drawer",
           "Open",
-          "Open or close this drawer"
+          "Open or close this front"
+        ],
+        [
+          "item-hinge",
+          "Hinge side",
+          "Hang on the other side"
         ],
         [
           "resize",
@@ -408,7 +413,7 @@
         [
           "drawer-material",
           "Material",
-          "Finish for this drawer"
+          "Finish for this front"
         ],
         [
           "duplicate",
@@ -435,7 +440,12 @@
         [
           "open-drawer",
           "Open",
-          "Open or close this drawer"
+          "Open or close this front"
+        ],
+        [
+          "item-hinge",
+          "Hinge side",
+          "Hang on the other side"
         ],
         [
           "resize",
@@ -444,7 +454,7 @@
         [
           "drawer-material",
           "Material",
-          "Finish for this drawer"
+          "Finish for this front"
         ],
         [
           "duplicate",

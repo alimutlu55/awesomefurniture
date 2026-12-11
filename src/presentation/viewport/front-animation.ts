@@ -52,10 +52,10 @@ function moveFront(pivot: Object3D, travel: number) {
 }
 
 function frontKey(pivot: Object3D, fronts: FrontMotionState) {
-  const { wardrobe, leaf, sliding, item } = pivot.userData;
+  const { wardrobe, leaf, sliding, item, part } = pivot.userData;
   if (typeof leaf === 'string') return doorFrontKey(wardrobe, leaf);
   if (typeof sliding === 'number') return doorFrontKey(wardrobe, slidingLeafKey(sliding));
-  return fronts.itemKey(wardrobe, item);
+  return fronts.itemKey(wardrobe, item, part);
 }
 
 export function createFrontAnimation(fronts: FrontMotionState) {
@@ -98,8 +98,8 @@ export function createFrontAnimation(fronts: FrontMotionState) {
         if (!movingOwners.has(p.id)) return [];
         const boards = pieceBoards(p, placed), motions = frontMotions(p, placed, boards), { u, v } = unitAxes(p.angle);
         const { w, d } = p.design;
-        // Kitchen doors are fixed in the editor. Its drawer fronts are in the registered moving groups.
-        const still = boards.filter((_, i) => !motions[i] || (p.design.product === 'kitchen' && motions[i]?.kind === 'swing'));
+        // What moves is in the registered moving groups: drawers, door leaves (a kitchen cupboard's too, front-swing.ts).
+        const still = boards.filter((_, i) => !motions[i]);
         return frontSolids(still, { ...p, x: p.x - (u.x * w + v.x * d) / 2, z: p.z - (u.z * w + v.z * d) / 2 });
       });
       const hingeSolids = pivots.flatMap(pivot => {

@@ -39,12 +39,20 @@ export function createFrontMotionState() {
         return true;
     }
 
+    /** A fitting's front, or one leaf (`part`) of a fitting's pair of doors. */
+    function itemKey(cabinet: number, item: EditorItem, part = 0) {
+        let key = item.id ? `${cabinet}:item:${item.id}` : itemKeys.get(item);
+        if (key === undefined) { itemKeys.set(item, nextItemKey); key = nextItemKey++; }
+        const base = typeof key === 'string' ? key : `${cabinet}:legacy-item:${key}`;
+        return part ? `${base}#${part}` : base;
+    }
+
     return {
-        itemKey(cabinet: number, item: EditorItem) {
-            if (item.id) return `${cabinet}:item:${item.id}`;
-            let key = itemKeys.get(item);
-            if (key === undefined) { key = nextItemKey++; itemKeys.set(item, key); }
-            return `${cabinet}:legacy-item:${key}`;
+        itemKey,
+        /** Every moving front of a fitting that the editor can open now: its drawer, or each leaf of its doors. */
+        itemFronts(cabinet: number, item: EditorItem) {
+            const base = itemKey(cabinet, item);
+            return [...fronts.keys()].filter(key => key === base || key.startsWith(base + '#'));
         },
         bind(keys: ReadonlyMap<string, FrontGeometry>) {
             let changed = false;

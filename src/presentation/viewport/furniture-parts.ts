@@ -80,14 +80,16 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
     decorateFront(outline, thickness, face, material, on);
     return mesh;
   };
-  /** Hinged leaves across a span (hingedLeaves: one within the leaf limit, else a pair), each with its pull by its free edge. */
-  const doors = (x0: number, x1: number, y0: number, y1: number, pullAtTop: boolean, hinge: 'left' | 'right' = 'left', explicit = false) => {
+  /** Hinged leaves across a span (hingedLeaves: one within the leaf limit, else a pair), each with its pull by its free edge.
+   * `hang`, when given, is what each leaf that opens and its pull are drawn on (a pivot at its hinge edge, front-swing.ts). */
+  const doors = (x0: number, x1: number, y0: number, y1: number, pullAtTop: boolean, hinge: 'left' | 'right' = 'left', explicit = false,
+    hang?: (leaf: { x0: number; x1: number; hinge: 'left' | 'right' }, part: number) => THREE.Object3D) => {
     const py = pullAtTop ? y1 - Math.min(12, (y1 - y0) / 4) : y0 + Math.min(12, (y1 - y0) / 4);
-    for (const leaf of hingedLeaves(x0, x1, hinge, explicit)) {
-      const mesh = panel(leaf.x0, leaf.x1, y0, y1, door);
-      if (fixedFront(leaf.x0, leaf.x1)) { mesh.userData.fixedCornerReturn = true; continue; }
-      pull(y1 - y0, leaf.hinge === 'left' ? leaf.x1 - 4 : leaf.x0 + 4, py, true, group, mesh);
-    }
+    hingedLeaves(x0, x1, hinge, explicit).forEach((leaf, part) => {
+      if (fixedFront(leaf.x0, leaf.x1)) { panel(leaf.x0, leaf.x1, y0, y1, door).userData.fixedCornerReturn = true; return; }
+      const on = hang?.(leaf, part) ?? group, mesh = panel(leaf.x0, leaf.x1, y0, y1, door, on);
+      pull(y1 - y0, leaf.hinge === 'left' ? leaf.x1 - 4 : leaf.x0 + 4, py, true, on, mesh);
+    });
   };
   /** Adjustable shelves inside a cupboard, about one every 34 cm, each across the span the drawings cut it to. */
   const shelves = (x0: number, x1: number, y0: number, y1: number) => {

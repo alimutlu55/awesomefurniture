@@ -91,6 +91,13 @@ oven, microwave, fridge, dishwasher, washing machine, tumble dryer, pantry, carg
 fittings registry, each with a `kitchen` field naming the units it fits and how Add item ranks it. Traits
 carry the rules: `front` (shows its own front), `appliance` (an appliance fitting), `worktop` (sits in the worktop).
 
+A chosen kitchen fitting's front has the tools it can take, from the registry (`itemFrontTools` and `kitchenFrontSwings`
+in `drawings/fronts.ts`, shown by `front-actions.ts`): **Open** where it moves (a drawer or pull-out slides; a cupboard's
+door and a blind corner's door swing on their hinges as Make swings them, `front-swing.ts`), **Hinge side** where its
+single door or a pull-out's handle may go on either side (a pair hangs one leaf each side), and **Material** where the
+cutting list cuts its front: that front is cut from the decor chosen (the fitting's `decor`) at the unit's front
+thickness, and the 3D view draws it so. `check-fitting-tools.cjs` taps every fitting and uses each tool.
+
 Built-in appliances have a unit prepared for each (Cabinets panel, under *Sinks and appliances*): a sink unit,
 hob unit, hob and oven, dishwasher, under-counter fridge, microwave and cooker hood wall units and an oven
 tower. There is one card per kind, never one per size. There is no freestanding cooker: a hob is a fitting in a
@@ -181,6 +188,8 @@ The wall and tall units' 30 cm width floor comes from the engine's 25 cm minimum
   behind it for air is not cut, and an appliance's space is the model's height, not a maker's niche size. A dryer over a
   washer stands on such a shelf inside its own 85 cm, so its space is 83.2 cm where a usual machine is 84 to 85 cm: make
   its space a board higher (it goes to 89 cm) for a full-height machine.
+- An appliance's door stays shut in the editor (a sink's, a fridge's, a dishwasher's, an oven's), as Make keeps it, and so
+  does a lift-up flap; a hob's drawer does not open from the toolbar either.
 - The base (B28, [construction methods](business-studios.md#construction-methods)): a piece stands on a plinth frame or
   on adjustable legs, chosen per kind by a business. There is no per-piece base picker in the editor. Legs stand at a
   piece's ends and under its partitions only: no spacing rule, load or sag check for a wide bay. A kitchen run's plinth

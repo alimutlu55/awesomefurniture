@@ -246,8 +246,9 @@ export function cabinetBoards(design: EditorDesign, faceWidths: readonly FaceWid
     if (f.own || f.opens === 'open') continue;
     if (kitchen) {
       const gap = f.installation ? 0 : frontRevealOf(design) / 2, box = { x0: f.x0 + gap, x1: f.x1 - gap, y0: f.y0 + gap, y1: f.y1 - gap };
-      const style = f.installation ? {} : frontStyleMark(design, box);
-      out.push(board(f.name, 'front', f.opens === 'fixed' ? 'fixed-front' : 'front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y', style));
+      // A front in its own decor (the fitting's) is cut from it, in the unit's front thickness, as the 3D view draws it.
+      const own = f.decorId ? { decorId: f.decorId } : {}, style = f.installation ? {} : frontStyleMark(design, { ...box, ...own });
+      out.push(board(f.name, 'front', f.opens === 'fixed' ? 'fixed-front' : 'front', { ...box, z0: d, z1: d + kitchenFrontThickness(design) }, 'L2 W2', 'y', { ...own, ...style }));
       continue;
     }
     // A sliding leaf on its track: a board leaf whole, an aluminium one as the infill of each panel (its frame is
