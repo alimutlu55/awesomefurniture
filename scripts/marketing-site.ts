@@ -7,7 +7,7 @@ import { guides } from '../src/presentation/marketing/guides';
 import { informationPages } from '../src/presentation/marketing/information-pages';
 import { guideBody } from '../src/presentation/marketing/page';
 import { homeBody } from '../src/presentation/marketing/home-page';
-import { seoHead, siteOrigin, escapeHtml } from '../src/presentation/marketing/seo';
+import { seoHead, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
 import { specOffer } from '../src/application/spec/build-from-spec';
 import { siteEntry } from './lib/site-entry';
@@ -15,8 +15,9 @@ import { knownItems } from '../src/domain/catalog/known-items';
 import { parameterLimits } from '../src/domain/catalog/parameter-limits-port';
 
 /** The marketing site is its entry's: its figures and /llms.txt are built under the directory record that agrees
- * `marketing-site` (furnidraw's, B86), the same entry every built page carries in `#fd-business`. */
-const { catalog: siteCatalog } = await siteEntry();
+ * `marketing-site` (furnidraw's, B86), the same entry every built page carries in `#fd-business`, and its canonical
+ * origin is that entry's first host (B89). */
+const { catalog: siteCatalog, origin: siteOrigin } = await siteEntry();
 const siteOffer = specOffer(siteCatalog);
 
 const contentPages = [...guides, ...informationPages];
@@ -27,7 +28,7 @@ export function renderMarketing(template: string, path: string, indexable = true
   const copy = languages.find(c => homePath(c.lang) === path) ?? english;
   return template.replace(/<html lang="[^"]+"/, `<html lang="${copy.lang}"`)
     .replace(/<!--fd:head:start-->[\s\S]*?<!--fd:head:end-->/,
-      `<!--fd:head:start-->${seoHead(copy, guide, indexable)}<!--fd:head:end-->`)
+      `<!--fd:head:start-->${seoHead(siteOrigin, copy, guide, indexable)}<!--fd:head:end-->`)
     .replace(/<!--fd:body:start-->[\s\S]*?<!--fd:body:end-->/,
       `<!--fd:body:start-->${guide ? guideBody(copy, guide) : homeBody(copy, siteOffer)}<!--fd:body:end-->`);
 }

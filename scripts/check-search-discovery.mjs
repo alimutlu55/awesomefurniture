@@ -3,9 +3,11 @@ import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { publicPaths, isIndexableBuild } from './marketing-site.ts';
 import { languages, homePath } from '../src/presentation/marketing/translations.ts';
-import { siteOrigin } from '../src/presentation/marketing/seo.ts';
+import { siteEntry } from './lib/site-entry.ts';
 
 // Audit emitted HTML rather than a client-side reconstruction. Runs after the build in CI.
+// The canonical origin is the marketing-site entry's (its first host, B89).
+const { origin: siteOrigin } = await siteEntry();
 const directory = resolve('dist'), routes = publicPaths(), indexable = isIndexableBuild();
 const decode = text => text.replaceAll('&amp;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'");
 const attributes = tag => Object.fromEntries([...tag.matchAll(/([\w:-]+)="([^"]*)"/g)].map(m => [m[1], decode(m[2])]));

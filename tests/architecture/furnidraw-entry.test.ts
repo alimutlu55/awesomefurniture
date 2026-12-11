@@ -46,6 +46,11 @@ test('furnidraw is the directory record that holds the marketing site, out of th
   assert.equal(site.rawProfile, readFileSync(new URL('../../businesses/furnidraw/profile.json', import.meta.url), 'utf8'));
 });
 
+test('the marketing site\'s origin is its entry\'s first host (B89)', () => {
+  assert.deepEqual(site.record.hosts, ['furnidraw.com', 'www.furnidraw.com']);
+  assert.equal(site.origin, 'https://furnidraw.com');
+});
+
 test('furnidraw\'s agreement lists every feature in registry order: a new feature makes the operator decide', () => {
   // Operator data, not a copy of the registry's meaning: when a feature is added, this fails until the operator lists it.
   assert.deepEqual(site.source.agreement, FEATURES.map(f => f.key));

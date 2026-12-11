@@ -1,5 +1,3 @@
-export const SITE_ORIGIN = 'https://furnidraw.com';
-
 /** The suffix a label host has in development (`<id>.localhost`), beside the Worker's base domain (`<id>.<base>`). */
 const LOCAL_LABEL_SUFFIX = 'localhost';
 

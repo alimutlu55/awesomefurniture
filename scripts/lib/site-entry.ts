@@ -16,6 +16,8 @@ export interface SiteEntry {
   readonly source: CatalogSource;
   /** The source resolved, as the page installs it. */
   readonly catalog: Catalog;
+  /** The marketing site's canonical origin: `https://` and the entry's first own host (B89). */
+  readonly origin: string;
 }
 
 const cached = new Map<string, Promise<SiteEntry>>();
@@ -50,5 +52,7 @@ async function load(dir: string): Promise<SiteEntry> {
   if (!resolved.ok) {
     throw new Error(`Invalid ${record.id} entry: ${resolved.problems.map(({ path, message }) => `${path}: ${message}`).join(', ')}`);
   }
-  return { record, rawProfile, source, catalog: resolved.catalog };
+  const [host] = record.hosts ?? [];
+  if (!host) throw new Error(`Business directory ${resolve(dir, 'directory.json')}: the marketing site's entry ${record.id} lists no hosts`);
+  return { record, rawProfile, source, catalog: resolved.catalog, origin: `https://${host}` };
 }

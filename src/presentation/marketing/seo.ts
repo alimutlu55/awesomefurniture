@@ -1,14 +1,14 @@
-import { SITE_ORIGIN } from '../../domain/business/business-host';
 import { homePath, languages } from './translations';
 import type { MarketingCopy } from './copy';
 import type { Guide } from './guides';
 
-export const siteOrigin = SITE_ORIGIN;
 export const escapeHtml = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll("'", '&#39;');
 export const jsonLd = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
 
-export function seoHead(copy: MarketingCopy, guide?: Guide, indexable = true): string {
+/** The marketing page's head. `siteOrigin` is the marketing-site entry's (`https://` and its first host, B89), passed
+ * in by the build. */
+export function seoHead(siteOrigin: string, copy: MarketingCopy, guide?: Guide, indexable = true): string {
   const path = guide ? `/${guide.slug}/` : homePath(copy.lang), url = siteOrigin + path;
   const title = guide?.title ?? copy.title, description = guide?.description ?? copy.description;
   const graph: object[] = [
