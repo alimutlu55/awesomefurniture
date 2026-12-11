@@ -89,3 +89,15 @@ test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equ
   assert.ok(Math.abs(b!.x0 - a!.x1 - 2 * half) < 1e-9, 'leaves meet one reveal apart');
   assert.ok(Math.abs(a!.y0 - (PLINTH + 2 * half)) < 1e-9, 'bottom sits one reveal above the plinth');
 });
+
+test('front styles · the legacy frontProfile is read from the platform styles\' materialProfile', async () => {
+  const { materialsSchemaFor } = await import('../../src/infrastructure/serialization/materials-schema');
+  const { defaultMaterials } = await import('../../src/domain/materials/configured-materials');
+  const { platformKnownItems } = await import('../../src/domain/catalog/known-items');
+  const schema = materialsSchemaFor(platformKnownItems()), materials = defaultMaterials();
+  for (const frontProfile of styles.flatMap(s => s.materialProfile ? [s.materialProfile] : [])) {
+    assert.ok(schema.safeParse({ ...materials, frontProfile }).success, frontProfile);
+  }
+  const refused = schema.safeParse({ ...materials, frontProfile: 'ogee' });
+  assert.ok(!refused.success && /front profile is one of slab, micro_shaker/.test(refused.error.message));
+});

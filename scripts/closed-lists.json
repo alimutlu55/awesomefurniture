@@ -318,10 +318,6 @@
     }
   },
   "src/infrastructure/serialization/materials-schema.ts": {
-    "frontProfile": {
-      "collection": "front-styles",
-      "opens": "B20"
-    },
     "handleSize": {
       "platform": "The full sentinel distinguishes a full-height handle from a millimetre length."
     }

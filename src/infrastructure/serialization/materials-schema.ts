@@ -5,8 +5,15 @@ import type { AccessoryFinish, ConfiguredMaterialsState } from '../../domain/mat
 import { sameBoardStock } from '../../domain/materials/material-stocks';
 import { handleSizeFits, type HandleFinish } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
+import { FRONT_STYLES, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
 
 const cache = new WeakMap<KnownItems, z.ZodType<ConfiguredMaterialsState>>();
+
+/** The legacy `frontProfile` a design saved before front styles names: a platform style's `materialProfile` (read only by
+ * resolveFronts and material-items.ts). */
+const FRONT_PROFILES: ReadonlySet<string> = new Set((FRONT_STYLES as readonly FrontStyleDef[]).flatMap(s => s.materialProfile ? [s.materialProfile] : []));
+const legacyFrontProfile = z.custom<NonNullable<ConfiguredMaterialsState['frontProfile']>>(
+  value => typeof value === 'string' && FRONT_PROFILES.has(value), { message: `A front profile is one of ${[...FRONT_PROFILES].join(', ')}` });
 
 /** Resolve manufacturer metadata server-side: clients send IDs, never arbitrary descriptors or texture URLs. */
 export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMaterialsState> {
@@ -21,7 +28,7 @@ export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMater
     backingDecorId: decorId('backing').optional(), drawerDecorId: decorId('drawers').optional(),
     drawerBottomDecorId: decorId('backing').optional(),
     shelfDecorId: decorId('carcass').optional(), backsplashDecorId: decorId('backsplash').optional(),
-    frontProfile: z.enum(['slab', 'micro_shaker']).optional(), integratedLed: z.boolean().optional(),
+    frontProfile: legacyFrontProfile.optional(), integratedLed: z.boolean().optional(),
     handleKind: collectionId(known, 'handles').optional(),
     handleSize: z.union([z.number().int().positive(), z.literal('full')]).optional(),
   }).refine(m => !m.linkedDecors || m.carcassDecorId === m.frontDecorId, 'Linked board selections must match')

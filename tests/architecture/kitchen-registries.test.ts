@@ -7,13 +7,11 @@ import { placePieces } from '../../src/domain/drawings/room-pieces';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
 import { pieceBoards } from '../../src/domain/drawings/unit-detail';
 import { makePiece } from '../../src/domain/make/make-parts';
-import { frontsProblems, resolveFronts } from '../../src/domain/wardrobe/front-styles';
+import { frontsProblems, madeStyle, resolveFronts } from '../../src/domain/wardrobe/front-styles';
 import { frontRevealFallbackMm, frontRevealOf, isFrontRevealIn } from '../../src/domain/wardrobe/front-values';
 import { HINGE_ENTRY } from '../../src/domain/hardware/hardware-registry';
 import { DOOR_LIMITS } from '../../src/domain/wardrobe/door-layout';
 import { hinge } from '../../src/domain/wardrobe/hinges';
-import { createCabinetMaterials } from '../../src/presentation/viewport/cabinet-materials';
-import * as THREE from 'three';
 import type { EditorState } from '../../src/application/projects/editor-scene';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -59,10 +57,8 @@ test('a kitchen unit can take Shaker fronts', () => {
   unit.fronts = { style: 'shaker' };
   assert.deepEqual(frontsProblems(unit.fronts, unit.n, platformKnownItems()), []);
   assert.equal(resolveFronts(unit).style, 'shaker');
-  const materials = createCabinetMaterials({ M: (color: string) => new THREE.MeshStandardMaterial({ color }) } as never, unit);
-  assert.equal(materials.door.userData.frontProfile, 'micro_shaker', 'the 3D fronts take the Shaker frame');
-  assert.equal(createCabinetMaterials({ M: (color: string) => new THREE.MeshStandardMaterial({ color }) } as never, kitchen('base', 'base')).door.userData.frontProfile, 'slab');
+  assert.equal(madeStyle(unit).key, 'shaker', 'its fronts are made (and drawn) as Shaker');
+  assert.equal(madeStyle(kitchen('base', 'base')).key, 'slab');
   // In a decor Shaker is not made in (a wood melamine), the fronts are made as slabs, as Make and the hardware list have them.
-  const melamine = { ...unit, materials: { ...resolveMaterials(unit), frontDecorId: 'egger-h1318-st10' } };
-  assert.equal(createCabinetMaterials({ M: (color: string) => new THREE.MeshStandardMaterial({ color }) } as never, melamine).door.userData.frontProfile, 'slab');
+  assert.equal(madeStyle({ ...unit, materials: { ...resolveMaterials(unit), frontDecorId: 'egger-h1318-st10' } }).key, 'slab');
 });

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { HANDLE_FINISH_DEFS } from '../../domain/wardrobe/handles';
-import { madeStyle } from '../../domain/wardrobe/front-styles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { getDecor, type BoardDecorSKU } from '../../domain/materials/decor-catalog';
 import { resolveMaterials, ACCESSORY_FINISH_CATALOG, type LegacyFinish } from '../../domain/materials/configured-materials';
@@ -49,9 +48,6 @@ export function createCabinetMaterials(resources: Resources, design: Pick<Editor
   const panel = createDecorMaterial(resources, carcass), door = createDecorMaterial(resources, fronts);
   const front = fronts.category === 'glass_mirror' ? createDecorMaterial(resources, carcass) : door;
   if (typeof design !== 'string' && design.frontThickness !== undefined) door.userData.panelThickness = front.userData.panelThickness = design.frontThickness;
-  // The fronts' made style (front-styles.ts madeStyle: a slab where the decor is not one the style is made in), as the
-  // profile the front surface draws (a Shaker frame or a slab).
-  door.userData.frontProfile = front.userData.frontProfile = madeStyle({ ...(typeof design === 'string' ? {} : design), materials }).materialProfile ?? 'slab';
   door.userData.frameColor = materials.handleFinish === 'anodized_champagne' ? '#c2b69c' : '#242426';
   const back = createDecorMaterial(resources, getDecor(materials.backingDecorId ?? carcass.id)), plinth = createDecorMaterial(resources, carcass);
   const drawer = createDecorMaterial(resources, getDecor(materials.drawerDecorId ?? carcass.id));
