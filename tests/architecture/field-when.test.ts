@@ -41,3 +41,15 @@ test('when · checkField alone still checks the value; checkFieldValues applies 
   assert.deepEqual(checkField(list, [{ shape: 'round', diameterMm: 20 }, { shape: 'round', sideMm: 20 }], () => false).map(p => `${p.path}: ${p.message}`),
     ['rows[1].diameterMm: is required', 'rows[1].sideMm: is not a field of a round shape']);
 });
+
+test('when · on a multiple choice it holds when any chosen value is listed', () => {
+  const fields: readonly RowFieldDescriptor[] = [
+    { kind: 'choice', key: 'finishes', label: 'Finishes', multiple: true, from: { options: [{ value: 'oil', label: 'Oil' }, { value: 'wax', label: 'Wax' }, { value: 'lacquer', label: 'Lacquer' }] } },
+    { kind: 'number', key: 'coats', label: 'Coats', unit: 'mm', min: 1, max: 5, step: 1, when: { key: 'finishes', values: ['lacquer'] } },
+  ];
+  const at = (record: Record<string, unknown>) => checkFieldValues(fields, record, () => false, 'x').map(p => `${p.path}: ${p.message}`);
+  assert.deepEqual(at({ finishes: ['oil', 'lacquer'], coats: 2 }), []);
+  assert.deepEqual(at({ finishes: ['oil', 'lacquer'] }), ['x.coats: is required']);
+  assert.deepEqual(at({ finishes: ['oil', 'wax'], coats: 2 }), ['x.coats: is not a field of a oil,wax finishes']);
+  assert.deepEqual(at({ finishes: ['oil'] }), []);
+});

@@ -7,7 +7,7 @@ import { sketchNodeShapeProblems } from '../sketch/sketch-shape';
 export type FieldUnit = ParameterUnit | 'deg' | 'kg';
 
 /** A field that belongs only to some values of another field of the same item (a geometry's numbers, only for that
- * geometry): `key` names the other field, `values` the values it applies to. */
+ * geometry): `key` names the other field, `values` the values it applies to (on a multiple choice: any of them chosen). */
 export interface FieldCondition { readonly key: string; readonly values: readonly string[] }
 
 /** What a number field needs to be drawn: the editor builds the control, the admin builds its form, from this alone. */
@@ -174,8 +174,10 @@ export function checkField(descriptor: FieldDescriptor, value: unknown, lookup: 
  */
 export function checkFieldValues(fields: readonly FieldDescriptor[], record: Readonly<Record<string, unknown>>, lookup: CollectionLookup, at: string): FieldProblem[] {
   return fields.flatMap(field => {
-    const path = `${at}.${field.key}`, when = field.when;
-    if (!when || when.values.includes(record[when.key] as string)) return checkField(field, record[field.key], lookup, path);
+    const path = `${at}.${field.key}`, when = field.when, other = record[when?.key ?? ''];
+    // On a multiple choice, the condition holds when any chosen value is one of `values`.
+    const holds = !when || (Array.isArray(other) ? other.some(value => when.values.includes(value as string)) : when.values.includes(other as string));
+    if (holds) return checkField(field, record[field.key], lookup, path);
     return record[field.key] === undefined ? [] : [{ path, message: `is not a field of a ${String(record[when.key])} ${when.key}` }];
   });
 }

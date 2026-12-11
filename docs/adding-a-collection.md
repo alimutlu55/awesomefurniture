@@ -138,7 +138,8 @@ items, as before.
 ### A field for some values of another (`when`)
 
 A field may belong only to some values of another field of the same item: a front style's numbers, only for its geometry
-(B20). Give it `when: { key, values }` (any field kind, a number included): `checkOwnItem` and a list's rows
+(B20). Give it `when: { key, values }` (any field kind, a number included; on a multiple choice `key`, it holds when any chosen
+value is listed): `checkOwnItem` and a list's rows
 (`checkFieldValues`) check it as any field where `values` includes the item's value of `key`, refuse a value where it does
 not (`own[0].heightMm: is not a field of a shaker geometry`) and require a non-optional field only where it holds. The
 profile codec stays a shape check (such a field may be absent there), and the admin hides it otherwise. `when` is generic:
