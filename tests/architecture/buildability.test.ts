@@ -26,6 +26,8 @@ import { standUpHeight, tallestToStandUp } from '../../src/domain/make/stand-up'
 import { thinAxis } from '../../src/domain/make/make-measures';
 import { assemblyGate } from '../../src/domain/engine/assembly-gate';
 import { inspect } from '../../src/domain/engine/inspect';
+import { buildModel } from '../../src/domain/engine/build-model';
+import { evaluate } from '../../src/domain/engine/rules/rule-packs';
 import type { Board } from '../../src/domain/drawings/cabinet-boards';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
@@ -76,6 +78,10 @@ test('buildable as set out: Auto design from 60 to 300 cm, regular, sloped and s
   for (const [w, h, d] of [[60, 200, 45], [110, 210, 55], [150, 240, 60], [200, 230, 60], [260, 245, 65], [300, 250, 60]] as const)
     for (const template of ['regular', 'sloped', 'stepped'] as const) for (const doors of ['none', 'hinged'] as const)
       proposals(w, h, d, template, doors).forEach((design, k) => {
+        // What Auto design proposes carries what it plans: the engine's load checks find nothing over a limit in it
+        // (advice near a limit is allowed). The planner does not read the engine; this holds it to it.
+        const over = evaluate(buildModel(alone(design))).findings.filter(f => f.pack === 'engineering' && f.severity !== 'advice');
+        assert.deepEqual(over.map(f => f.title), [], `${w} × ${h} × ${d} ${template}, doors ${doors}, proposal ${k}: loads`);
         for (const joints of JOINT_SYSTEMS) {
           const mp = make({ ...design, construction: { joints, back: joints === 'dowel' ? 'grooved' : 'nailed' } })!;
           assert.deepEqual(say(mp), [], `${w} × ${h} × ${d} ${template}, doors ${doors}, proposal ${k}, ${joints}`);

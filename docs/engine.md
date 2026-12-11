@@ -137,13 +137,17 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
 
 ## Known limits
 
-- The planner does not read the engine yet: Auto design can propose a shelf the engineering pack warns about (it never
-  proposes one the manufacturing check blocks).
-- Loads: one load density per purpose; no point loads, no racking of the carcass, no calculation of the wall fixing
+- The planner does not read the engine. A test holds its proposals to it instead: from 60 to 300 cm, regular, sloped
+  and stepped, with and without doors, nothing Auto design proposes has a load finding over a limit
+  (`buildability.test.ts`); it can still propose a part the engineering pack advises on (over 85%).
+- Loads: one load density per purpose; point loads only under appliances, no racking of the carcass, no calculation of the wall fixing
   itself (the screws and the wall). Tip-over is simple statics about the front edge: no floor slope, no carpet, no
   doors' own handles. A larder-height pull-out frame is not held to a rating (the registry has only the base-unit frame).
   Legs, rails, shelf supports, trouser racks and baskets carry no rating in the platform registry, so they are checked
-  only where a business's own product says what it carries.
+  only where a business's own product says what it carries. Makers' figures differ widely by product (searched December
+  2026: plinth legs listed from 45 to 450 kg each, 5 mm shelf supports from 9 to 20 kg each, trouser racks from 10 to
+  45 kg, an oval rail at 40 kg a metre), and none of the pages could be read to check them, so the platform's generic
+  parts were given none: a rating belongs to a product.
 - Appliance weights are a usual model's, empty (ovens, dishwashers, washers, dryers and fridge-freezers from one maker's
   published net weights; sink, hob, microwave and hood as recalled). A washer's spin load and a loaded dishwasher are
   not added. A base under an appliance is taken as carried by the plinth or legs: no sag check.
