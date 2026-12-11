@@ -311,7 +311,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B82 | Own finishes, material families and glass | 3 | B20 | M | Done (in `feature/business-studios`, 2026-12-11) |
-| B83 | Sliding-door choices become collections | 3 | B20 | S | — |
+| B83 | Sliding-door choices become collections | 3 | B20 | S | Handoff ready |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B48 | Hardware: the other types | 3 | B21 | M | — |
@@ -2697,6 +2697,12 @@ embossed surfaces (these are materials); a face frame (part of the carcass, not 
 ### B83 Sliding-door choices become collections
 
 **Size** S · **Depends on** B20 (split from B20 by the orchestrator, 2026-12-11)
+
+**Handoff:** [docs/handoffs/B83-sliding-choices.md](handoffs/B83-sliding-choices.md) (written by the orchestrator at
+`1a3cead9`). Decided by the orchestrator (2026-12-11): leaf builds are a platform-only collection
+(`sliding-leaf-builds`); panel layouts a collection with own items (`panel-layouts`: a name and transom heights);
+carriages and track counts are narrowed through `sliding-systems`, not a new collection; one `slidingStart` rule
+decides the build and gear a piece starts sliding on; the glass swatches show the offered glasses.
 
 **What exists.** `SLIDING_SYSTEMS_COLLECTION` (`front-collections.ts:66`) covers the track systems, with no slot ("no
 slot until B21 decides"). `SLIDING_CARRIAGES` (`sliding-doors.ts:89`), `SLIDING_LEAF_BUILDS` (`:95`) and

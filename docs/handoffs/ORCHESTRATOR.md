@@ -562,5 +562,8 @@ the owner in one line.
   collection whose own families are based on a platform one (`category` stays the physics family, `family` the own);
   `OwnItemBuildContext.item`; one `madeIn` rule; `isMirror` tells mirror from glass by construction. Visible change:
   the trouser rack's steel draws the catalog's `#b9bdc2`.
+- **B83 handoff written** (2026-12-11): `sliding-leaf-builds` (platform only) and `panel-layouts` (own layouts as
+  transom heights) collections; carriages and tracks narrowed through `sliding-systems`; one `slidingStart` rule for
+  where a piece starts sliding; the panel, the commands and the spec build read the offer; `minimal` retires aluminium.
 - **Next, in the Order of work:** B83, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
