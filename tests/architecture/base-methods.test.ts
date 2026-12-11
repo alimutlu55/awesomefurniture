@@ -21,7 +21,7 @@ import { kitchenSpans } from '../../src/domain/kitchen/kitchen-runs';
 import { makePiece } from '../../src/domain/make/make-parts';
 import { assemblyPlan } from '../../src/domain/make/assembly-plan';
 import { plinthBoardThickness } from '../../src/domain/make/board-values';
-import { LEG_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
+import { LEG_ENTRY, PLINTH_CLIP_ENTRY } from '../../src/domain/hardware/legs-brackets-hardware';
 import { verifyPiece } from '../../src/domain/make/make-verify';
 import { createInitialDesign } from '../../src/domain/wardrobe/default-design';
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
@@ -129,6 +129,7 @@ test('base · a 360 cm three-bay wardrobe on legs: each base board on its own le
   assert.deepEqual(verifyPiece(mp), []);
   assert.deepEqual(blocking(alone(design)), []);
   // A plinth board split over a leg where the base is not (it is 3.6 cm shorter): each part still takes two clips.
+  const half = PLINTH_CLIP_ENTRY.rules.footprintMm! / 20;
   for (const [w, n] of [[281, 2], [560, 4]] as const) {
     const piece = withMethod({ ...createInitialDesign(), w, n, wt: Array(n).fill(1), plinthHeight: 12 } as EditorDesign, 'base', 'legs');
     const made = makePiece(alone(piece), 1)!;
@@ -137,8 +138,12 @@ test('base · a 360 cm three-bay wardrobe on legs: each base board on its own le
     for (const [b, i] of parts) {
       const clips = made.fittings.filter(f => f.kind === 'plinthClip' && f.boards[0] === i);
       assert.ok(clips.length >= 2, `${w} cm: the part ${b.x0}–${b.x1} on ${clips.length} clips`);
-      assert.ok(clips.every(f => f.at[0] >= b.x0 && f.at[0] <= b.x1), `${w} cm: each clip on its own part`);
+      assert.ok(clips.every(f => f.at[0] - half >= b.x0 - 1e-9 && f.at[0] + half <= b.x1 + 1e-9), `${w} cm: each clip wholly on its own part`);
     }
+    const spans = made.fittings.filter(f => f.kind === 'plinthClip').map(f => f.at[0]).sort((a, b) => a - b);
+    spans.slice(1).forEach((x, k) => assert.ok(x - spans[k]! >= 2 * half - 1e-9, `${w} cm: the clips at ${spans[k]} and ${x} do not overlap`));
+    const legs = made.fittings.filter(f => f.kind === 'leg').map(f => f.at[0]), foot = LEG_ENTRY.rules.footprintMm! / 20;
+    assert.ok(spans.every(x => legs.some(leg => Math.abs(x - leg) < foot + half)), `${w} cm: each clip reaches its leg`);
     // At 560 cm the top's joints to two partitions cannot be made on any base (the same defects on a plinth frame): legs
     // add none.
     const onFrame = makePiece(alone(withMethod(piece, 'base', 'plinth')), 1)!;

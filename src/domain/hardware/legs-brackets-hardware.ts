@@ -80,6 +80,7 @@ export const PLINTH_CLIP_ENTRY: HardwareEntry = {
       bottomGap: 80,
     },
     boardThicknessMm: { min: 16, max: 19, standard: [16, 18] },
+    footprintMm: 36,
     costEur: 1.5,
   },
   drilling: [],

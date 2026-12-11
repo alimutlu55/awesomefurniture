@@ -66,6 +66,8 @@ const PLINTH_FRAME: MethodParts = {
 
 /** The leg's foot, half across (cm): a front leg stands this far behind the back of the plinth board it is clipped to. */
 const legRadius = () => (LEG_ENTRY.rules.footprintMm ?? 0) / 20;
+/** A plinth clip, half across (cm). */
+const clipHalf = () => (PLINTH_CLIP_ENTRY.rules.footprintMm ?? 0) / 20;
 /** How far in from the front the front row of legs stands (cm): the leg's own inset, or behind the plinth board (its
  * setback, its thickness and the leg's foot), whichever is further, so a leg never stands in the board. */
 const frontRowInset = (design: EditorDesign) =>
@@ -100,12 +102,12 @@ const LEGS: MethodParts = {
     const legs = [inset, design.d - frontRowInset(design)].flatMap(z => stations.map(({ x, base }): Fitting =>
       ({ kind: 'leg', at: [x, 0, z], axis: 1, boards: [base], size })));
     // One clip per front leg, screwed to the back of the plinth board part in front of it and snapped onto the leg. Where
-    // two parts of a split board meet over a leg, each part takes its own clip on that leg, half its foot to its own side,
-    // so every part is held at its ends.
+    // two parts of a split board meet over a leg, each part takes its own clip on that leg, wholly on its own side of the
+    // joint (its centre half a clip in from it), so every part is held at its ends and no clip reaches over the joint.
     const clips = stations.flatMap(({ x }): Fitting[] => {
       const parts = boards.flatMap((b, i) => b.name === 'Plinth board' && b.x0 - near <= x && x <= b.x1 + near ? [i] : []);
       return parts.map(part => {
-        const board = boards[part]!, at = parts.length < 2 ? x : x + (board.x0 + board.x1 < 2 * x ? -r / 2 : r / 2);
+        const board = boards[part]!, at = parts.length < 2 ? x : x + (board.x0 + board.x1 < 2 * x ? -clipHalf() : clipHalf());
         return { kind: 'plinthClip', at: [Math.round(at * 100) / 100, (board.y0 + board.y1) / 2, board.z0], axis: 2, boards: [part],
           size: PLINTH_CLIP_ENTRY.display.listLine.defaultSpec };
       });
