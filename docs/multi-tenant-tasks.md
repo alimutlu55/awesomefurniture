@@ -337,7 +337,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
-| B32 | The live check reads the piece | 4 | B26, B28, B48 | M | In progress (worker `session_01AfDXVmkwcEu9J4w8mCNiDh`) |
+| B32 | The live check reads the piece | 4 | B26, B28, B48 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
 | B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
@@ -3771,7 +3771,7 @@ The fixes:
 
 **Verify.** `buildability.test.ts`, `engine.test.ts`, the new test.
 
-**As built** (2026-12-11): `listFindings` counts Make's parts (`part.name`, `part.boards.length`), as the cutting list
+**As built** (2026-12-11, PR #102, `53ea8b82c7bc2897168fb3f134ab9a49b0ce4ac2`, 1 review round): `listFindings` counts Make's parts (`part.name`, `part.boards.length`), as the cutting list
 does, so a styled front (`Door, Shaker 80/8`) is no longer refused. `methodLimitBreach(design, parameter, value, registry?,
 variantOf?)` in `construction/parameter-limits.ts` (with `rangeOf`) builds the breach and its text once; the profile check
 calls it. The manufacturing rule `methodLimits` (`manufacturing-rules/method-limits.ts`, after `hardwareThickness`) walks
