@@ -101,6 +101,11 @@ Money is only ever recorded by the Worker (`server: true`): a browser cannot cla
 
 ## Privacy
 
+- Analytics is the `analytics` feature (`src/domain/features/feature-registry.ts`, B88): the editor sends events only
+  while the installed catalog's agreement includes it (`appAgrees('analytics')`, `src/app/audience.ts`), read each time
+  an event is tracked or sent. furnidraw's own source has no agreement, so it is on; nothing is sent before the catalog
+  is installed or after an install that failed. The feature needs a business id (`requiresBusinessId`), so the pilot
+  directory refuses it and a business sends nothing until B38 tags events with their business.
 - Off in automated browsers (`navigator.webdriver`; `?analytics=1` turns it on for checking the pipeline), with Do Not
   Track or Global Privacy Control, and with `?analytics=0`.
 - The browser keeps one random id in `localStorage` (`furnidraw.analytics.id`) and one per tab in `sessionStorage`. They

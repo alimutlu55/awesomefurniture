@@ -182,9 +182,10 @@ name with the version; a refusal by the business is named with the catalog's stu
 with no studio (the registries', in a test or a script) gives the message alone. The marketing site (`app/main.ts`) and
 `scripts/marketing-site.ts` read the same file through `furnidrawCatalog()`. `platformCatalog()` stays the registries' catalog from an empty
 profile, for tests and build scripts, and has no studio. The guard (`scripts/architecture/business-code.mjs`) refuses
-`isPlatform`, `PLATFORM_STUDIO` and `StudioIdentity` by exact name. What still tells furnidraw's page from a business's
-by the page itself (`!businessSource`, `hasBusinessScript`, `PLATFORM_HOSTS`, `kind === 'platform'`, `platformOnly`) is
-B86's. The planner and spec clients use
+`isPlatform`, `PLATFORM_STUDIO` and `StudioIdentity` by exact name. What tells furnidraw's page from a business's is
+its features (B88): analytics, cloud saving and the `/llms.txt` lines ask `appAgrees(key)` (`src/app/audience.ts`), the
+installed catalog's agreement, never the page; the guard refuses `platformOnly` and `hasBusinessScript` by exact name.
+What the host serves (`PLATFORM_HOSTS`, `kind === 'platform'`) is B86's. The planner and spec clients use
 `installedCatalogSource()` to send the same business and profile in their first worker message. The workers refuse jobs
 until that installation completes. B35 supplies the business's profile at editor startup. The spec worker keeps the catalog
 `installCatalog` returns and builds each spec with `specOffer(catalog)`, as the page builds with its own spec offer, so
@@ -864,7 +865,7 @@ B83 makes what a business offers of sliding doors collections (`src/domain/wardr
 
 ## Features
 
-The feature registry (`src/domain/features/feature-registry.ts`) classifies every optional tool, panel, link, agent tool and endpoint into thirteen features, with everything else recorded in `CORE_ACTIONS` and `CORE_PANELS`:
+The feature registry (`src/domain/features/feature-registry.ts`) classifies every optional tool, panel, link, agent tool and endpoint into sixteen features, with everything else recorded in `CORE_ACTIONS` and `CORE_PANELS`:
 
 | Feature key | Requires | Applies to | Main surfaces |
 | --- | --- | --- | --- |
@@ -877,13 +878,17 @@ The feature registry (`src/domain/features/feature-registry.ts`) classifies ever
 | `ai-images` | `credits` | all | AI image button and dialog, `/api/design-images` |
 | `studio` | — | all | Studio view mode, walls/openings/ceilings/fixtures/furnishings tools and panels |
 | `design-check` | — | all | Design check panel (findings, passport, changes) and menu entry, `inspect_design` agent tool |
-| `price-estimates` | — (platform-only) | all | Design check Price tab, Make estimate card, `inspect_design` prices (never agreed for a business, D9) |
+| `price-estimates` | — (operator-granted) | all | Design check Price tab, Make estimate card, `inspect_design` prices (not agreed for a business in the pilot directory, D9) |
+| `marketing-site` | — (operator-granted) | all | No editor surface: the console line and the WebGL error page point agents to `/llms.txt`; B86 serves the marketing pages, `/llms.txt`, the sitemap and an indexable robots.txt from it |
 | `welcome` | — | all | Welcome setup, "Plan from what I own", `?welcome=`, fit reveal |
 | `moods` | — | all | Look panel, time-of-day lighting dial |
 | `sharing` | — | all | Share menu entry, `#design=` links |
-| `account` | — | all | Account sign-in / sign-up sheet and keep-work offer |
+| `account` | — | all | Account sign-in / sign-up sheet and keep-work offer; agreed, the editor saves to the cloud |
+| `analytics` | — (needs a business id) | all | First-party product analytics, `/api/analytics` ([analytics.md](analytics.md)) |
 
-Each feature resolves under `profile.features["<key>"]: { clients, staff }` (defaulting missing entries to `defaultFor`, rejecting unknown keys and rejecting switching a feature on when something in `requires` is off). `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`. Features marked `platformOnly: true` (such as `price-estimates`, D9) are agreed only when no agreement is given (the public app) and are refused if listed in any business's agreement.
+Each feature resolves under `profile.features["<key>"]: { clients, staff }` (defaulting missing entries to `defaultFor`, rejecting unknown keys and rejecting switching a feature on when something in `requires` is off). `CatalogSource.agreement` carries the operator's allowed feature keys outside the business profile; switched-on features outside `agreement` resolve off and record notes in `catalog.notes`. Features marked `operatorGrant: true` (`price-estimates`, D9, and `marketing-site`) are granted by the operator only: an agreement may list one, and it is agreed only when listed by name; with no agreement (furnidraw's own source today, `platformCatalog()`) every feature is agreed. The pilot directory (`checkPilotAgreement`) refuses them beside the features that need a business id, so a business in the file directory has neither until B38 (B86 gives furnidraw's own record the grant).
+
+What tells furnidraw from a business is these agreements, not the page (B88). `appAgrees(key)` (`src/app/audience.ts`) is `false` while nothing is installed, otherwise the installed catalog's `features.get(key).agreed`: the operator's agreement, not the audience's switches, so a business's choice for clients never switches off cloud saving. Product analytics asks `appAgrees('analytics')` each time it tracks or sends, cloud saving `appAgrees('account')` (`prepareSession`), and the console line and the WebGL error page name `/llms.txt` when `appAgrees('marketing-site')`.
 
 `featureOn(catalog, key, audience, piece?)` (`src/domain/features/feature-on.ts`) checks platform existence, `appliesTo(piece)`, operator `agreement`, business audience choice and transitive `requires` purely from the resolved catalog. `src/app/audience.ts` builds the editor's `FeaturesPort` via `sessionAudience(session)` (`'clients'` until B39). Switching a feature off hides ways in and avoids mounting panels, listeners and credit/agent surfaces while keeping any existing room, sketch or drawing data in saved designs intact.
 
@@ -968,9 +973,9 @@ A business's studio is selected by the request host through `BusinessDirectory` 
 
 - **Hosts.** `businessHost(host, baseDomain)` (`src/domain/business/business-host.ts`) classifies FurniDraw's own hosts (`furnidraw.com`, `www.furnidraw.com`, `*.workers.dev`, `localhost`, `127.0.0.1`, `[::1]`) as `platform`, a single valid business label before `BUSINESS_BASE_DOMAIN` or `localhost` as `business`, and anything else (including `furnidraw.localhost`, nested labels like `a.joinery.<base>`, or unknown ids) as `unknown` (404, never the public app). Suspended businesses return 503 with a plain noindex unavailable page naming the business and no FurniDraw branding.
 - **Folder format.** `businesses/directory.json` (empty in production for now) and `tests/fixtures/businesses/directory.json` (the pilot fixtures plus `closed`) list `{ id, status, name, agreement, profile, assets }`.
-- **Build check.** The `businessDirectory()` Vite plugin (`scripts/business-directory.ts`) validates every entry before copying into `dist/_businesses/` (`index.json`, `<id>/profile.json`, `<id>/assets/**`): it parses each profile with `parseBusinessProfile`, requires `studio.name`, resolves with `resolveCatalog` against the entry's `agreement` and `/business-assets/`, refuses platform-only agreement keys (`price-estimates`), and checks that every `asset:` reference exists on disk. `WORKERS_CI_BRANCH === 'main'` omits the fixture folder so production carries an empty index. The Worker (`src/app/worker.ts`) never parses or resolves profiles; `wrangler.jsonc` sets `run_worker_first: ["/*", "!/assets/*"]`.
+- **Build check.** The `businessDirectory()` Vite plugin (`scripts/business-directory.ts`) validates every entry before copying into `dist/_businesses/` (`index.json`, `<id>/profile.json`, `<id>/assets/**`): it parses each profile with `parseBusinessProfile`, requires `studio.name`, resolves with `resolveCatalog` against the entry's `agreement` and `/business-assets/`, refuses agreement keys the pilot cannot hold (`checkPilotAgreement`: operator-granted `price-estimates` and `marketing-site`, and every feature that needs a business id), and checks that every `asset:` reference exists on disk. `WORKERS_CI_BRANCH === 'main'` omits the fixture folder so production carries an empty index. The Worker (`src/app/worker.ts`) never parses or resolves profiles; `wrangler.jsonc` sets `run_worker_first: ["/*", "!/assets/*"]`.
 - **Page and branding.** `businessEditorPage` and `businessManifest` (`src/infrastructure/business/business-page.ts`) rewrite the built editor HTML and manifest for both the Worker and Vite dev middleware (title, description, `noindex,nofollow`, logo or generated letter SVG icon, `--acc` on `<html>`, and `<script type="application/json" id="fd-business">`). `editor.ts` reads `#fd-business` (`src/app/business-entry.ts`), installs the catalog (failing closed on error), applies first-visit `lengthUnit` and `language` without overwriting a visitor's own choice, and passes `appStudio()` (`src/app/audience.ts`) into the editor for menu title, support email, shadow-host `--acc`, document title and PDF producer.
-- **Off until B38.** Until B38 adds `business_id` to saved designs, a business host runs browser-only (`prepareSession` skips Supabase and anonymous sign-in; browser drafts are already per origin), switches product analytics off, returns 404 on `/api/*`, and rejects agreements that include `credits`, `account`, `sharing` or features that depend on them (including `drawings` and `ai-images`). The build and Vite use the same registry-based check.
+- **Off until B38.** Until B38 adds `business_id` to saved designs, a business host runs browser-only (`prepareSession` skips Supabase and anonymous sign-in; browser drafts are already per origin), switches product analytics off, returns 404 on `/api/*`, and rejects agreements that include `credits`, `account`, `sharing` or features that depend on them (including `drawings` and `ai-images`). The build and Vite use the same registry-based check. Since B88 each limit is a feature the pilot directory refuses (`checkPilotAgreement`): `credits`, `account`, `sharing` and `analytics` need a business id, and `price-estimates` and `marketing-site` are granted by the operator only; the editor reads each from the agreement (`appAgrees`), so a business has no cloud saving, analytics or `/llms.txt` line because its agreement cannot hold them.
 - **Human steps to enable a pilot domain.** Set `BUSINESS_BASE_DOMAIN` on the Worker, add a wildcard DNS record and TLS certificate for `*.<base domain>`, attach the Worker route `*.<base domain>/*`, and deploy a non-`main` build so the fixture businesses are present.
 
 ## Guards

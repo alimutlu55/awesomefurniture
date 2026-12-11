@@ -4171,6 +4171,18 @@ refuses `price-estimates`, `marketing-site` and `analytics`; with nothing instal
 **Verify.** `features.test.ts`, `configurability.test.ts`, `business-directory-build.test.ts`, the analytics tests,
 `check-businesses.cjs`, `check-business-build.mjs`, the whole `npm test` once.
 
+**As built** (2026-12-11, this branch `claude/biz-B88-what-differs-is-features`): `Feature.operatorGrant` replaces
+`platformOnly` (`price-estimates`, `marketing-site`); `resolveFeatures` agrees it only when the agreement lists it and no
+longer refuses it; `checkPilotAgreement` refuses it ("<label> is granted by the operator only and cannot be agreed in the
+pilot directory (B38)"). `marketing-site` (no surfaces) sits after `price-estimates`, `analytics` (`requiresBusinessId`,
+`/api/analytics`) after `account`. `appAgrees(key)` in `app/audience.ts`. The analytics client's `enabled` is a function
+read on every track and send; its timer, page listeners and token read start with the first event it keeps, and a queue
+it may no longer send is dropped. `editor.ts` keeps `businessSource` for the install only. The guard refuses
+`platformOnly` and `hasBusinessScript`. Tests: `app-agrees.test.ts` (one process per installed source: furnidraw,
+joinery, kitchen-studio, minimal, none, a failed install), `analytics.test.ts` (enabled read each time),
+`features.test.ts`, `business-directory-build.test.ts` (each new refusal in the build and in Vite),
+`configurability.test.ts`.
+
 ### B87 No catalog fallback
 
 **Size** M · **Depends on** B66 (split from B66 by the orchestrator, 2026-12-11).
