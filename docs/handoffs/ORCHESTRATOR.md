@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -557,8 +557,10 @@ the owner in one line.
   styles as data, with one fit rule and one division rule; every reader asks `made-fronts.ts`. Make and the cut list
   name a front by its style (`Door, Shaker 80/8`). Own styles come through `ownItem` with a generic `when` on fields,
   and `check:architecture` rule 10 guards style keys and numbers.
-- **B82 handoff written** (2026-12-11, `docs/handoffs/B82-own-finishes.md`, traced at `090ad2d6`): own handle and accessory
-  finishes, a `material-families` collection (an own family is based on a platform one; `category` stays the physics
-  family, `family` the own one), `OwnItemBuildContext.item`, one `madeIn` rule, glass told from mirror by construction.
-- **Next, in the Order of work:** B82 (running alone), then B83, B48, B28, B32, B66, B38.
+- **B82 merged** (2026-12-11, `964f7dd70a2e0d5edef81b413dbfcd5173b4ee58`, PR #97): own handle and accessory finishes (name, code, colour, sheen,
+  swatch, a handle's sliding frame colour) read through `findHandleFinish` / `findAccessoryFinish`; a `material-families`
+  collection whose own families are based on a platform one (`category` stays the physics family, `family` the own);
+  `OwnItemBuildContext.item`; one `madeIn` rule; `isMirror` tells mirror from glass by construction. Visible change:
+  the trouser rack's steel draws the catalog's `#b9bdc2`.
+- **Next, in the Order of work:** B83, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

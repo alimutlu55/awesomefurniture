@@ -310,7 +310,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B18 | Saved designs that know their catalog | 3 Every list a collection | B06 | M | Done (in `feature/business-studios`, 2026-12-08) |
 | B19 | Materials and their stock thicknesses | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
 | B20 | Front styles: real geometry from their numbers | 3 | B18, B68, B69 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B82 | Own finishes, material families and glass | 3 | B20 | M | In progress (worker `session_01AfDXVnocPANQ8RbyCx7ABX`) |
+| B82 | Own finishes, material families and glass | 3 | B20 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B83 | Sliding-door choices become collections | 3 | B20 | S | — |
 | B84 | One own material, several stock thicknesses | 3 | B19 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B21 | Hardware: own hinges and handles | 3 | B18 | L | Done (in `feature/business-studios`, 2026-12-08) |
@@ -2669,7 +2669,7 @@ embossed surfaces (these are materials); a face frame (part of the carcass, not 
 
 **Verify.** `handles.test.ts`, `material-collections` tests, `fronts-saving.test.ts`.
 
-**As built** (branch `claude/biz-B82-own-finishes`):
+**As built** (PR #97, `964f7dd70a2e0d5edef81b413dbfcd5173b4ee58`, 3 review rounds):
 - **Build context.** `OwnItemBuildContext.item(collection, id)` gives an item of a collection the entry's choice fields
   name, resolved first by `resolutionOrder`; `undefined` in the shape check. Generic (`own-item-build-context.test.ts`).
 - **Families.** `material-families` (platform: the eight, each based on itself; own: `name`, `basedOn`). An own material's
@@ -2689,6 +2689,10 @@ embossed surfaces (these are materials); a face frame (part of the carcass, not 
 - **Fixtures.** joinery: Smoked bronze (its wardrobes' handle-finish default), Oiled wood, an oiled walnut in it.
 - **Tests:** `own-item-build-context`, `material-families`, `finish-looks`, `own-finishes`, `own-mirror`,
   `business-finishes-joinery`.
+- **Review fixes.** Doors & handles keeps a piece's finish it no longer offers (its dot first, as the leaf popover
+  does); a platform accessory finish is told by its key; `isMirror` is the one name (`isMirrorSku` is gone).
+- **B83 inherits:** the sliding pull's colour reads `handleFinishDef` (`sliding-doors-panel.ts`); a sliding leaf's
+  frame colour is the handle finish's `frameColour`.
 
 ### B83 Sliding-door choices become collections
 
