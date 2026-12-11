@@ -4384,7 +4384,7 @@ two name the same business); the insert writes `business_id`, and `list`, `load`
 filter it, so the library (`createDesignCollection`) and the restore (`repository.list()[0]`) see only that business's
 designs. A refused insert (42501) throws `STUDIO_CLOSED_MESSAGE`, "This studio is not taking new designs right now.", and
 reaches people as the save error does today. Browser drafts stay per origin, keys unchanged. Shared links:
-`20261211120000_shared_session_elsewhere.sql` adds `public.shared_session_elsewhere(p_id, p_business)` (`security
+`20261211130000_shared_session_elsewhere.sql` adds `public.shared_session_elsewhere(p_id, p_business)` (`security
 definer`, `anon` and `authenticated`, a boolean only); when `open_shared_session` returns nothing, the bootstrap asks it
 through `unopenedShareMessage` and warns "This design belongs to another studio. Open it from the link that studio gave
 you." or "This shared design is private, removed, or unavailable." (also when the question fails); `sharedSession` stays

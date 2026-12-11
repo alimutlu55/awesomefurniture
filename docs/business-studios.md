@@ -268,7 +268,7 @@ own items, including retired ones.
   through `open_shared_session(id, business)`, which returns nothing for another business's design, the same as for a
   private, removed or unknown one. The app asks as the installed catalog's business (`session-bootstrap.ts`), so the
   public app's links open as before. Since B38 the app saves and lists with the installed business, and
-  `shared_session_elsewhere` (`20261211120000_shared_session_elsewhere.sql`) tells another studio's link apart. Following
+  `shared_session_elsewhere` (`20261211130000_shared_session_elsewhere.sql`) tells another studio's link apart. Following
   a design or a creator is not limited to one business: the follow policies check `session_follows` and
   `creator_follows` rows, which carry no business to compare with. See `supabase/migrations/20261210120000_businesses.sql` and `supabase/tests/business_sessions.sql`.
 - **Retirement.** Retired items remain in `known` (so saved designs keep loading, rendering and drawing) while being
