@@ -91,8 +91,7 @@
   },
   "src/domain/materials/decor-types.ts": {
     "DecorCategory": {
-      "collection": "material-families",
-      "opens": "B20"
+      "platform": "The physical families a material is made as: its physics, zones and glass behaviour. A business's own family is based on one (`material-families`, B82)."
     },
     "TargetZone": {
       "platform": "The platform defines which named surfaces can receive materials."
@@ -224,6 +223,20 @@
     },
     "whole": {
       "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
+    }
+  },
+  "src/domain/wardrobe/front-styles.ts": {
+    "ALL_FRONT_DECORS": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@2": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
+    },
+    "decors@3": {
+      "platform": "What each platform front style is made in: platform material families. A business narrows styles through front-styles, and its own styles name families, its own included, through material-families (B82)."
     }
   },
   "src/domain/wardrobe/handles.ts": {

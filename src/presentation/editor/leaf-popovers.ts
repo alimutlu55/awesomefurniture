@@ -1,4 +1,4 @@
-import { frontStyle, madeStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
+import { frontStyle, madeIn, madeStyle, resolveFronts, type FrontStyle, type LeafHandleOverride } from '../../domain/wardrobe/front-styles';
 import { frontStyleArt } from './front-style-art';
 import { PUSH_TO_OPEN, handleOnEdge, resolveLeafHandle, type HandleDef, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import { cabinetDoorLeaves } from '../../domain/wardrobe/door-layout';
@@ -61,7 +61,7 @@ export function leafStylePopover(
     const activeType = leafDoorType(design, leafKey);
     const isSolid = activeType === 'solid';
     const styleDef = frontStyle(activeStyle) ?? madeStyle(design);
-    const incompatible = isSolid && decor && !(styleDef.decors as readonly string[]).includes(decor.category);
+    const incompatible = isSolid && decor && !madeIn(styleDef, decor);
 
     const typeCards = ([
       ['solid', 'Solid'],

@@ -23,6 +23,7 @@ import { FURNITURE_CATEGORIES, ROOMS } from '../../src/domain/furniture/furnitur
 import type { EditorDesign } from '../../src/domain/wardrobe/editor-design';
 import { SKETCH_CATALOG } from '../../src/domain/sketch/sketch-catalog';
 import { SHAPE_TEMPLATES } from '../../src/domain/wardrobe/shape/shape-templates';
+import { PLATFORM_MATERIAL_FAMILIES } from '../../src/domain/materials/decor-types';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 const platformPort = catalogPort(platformCatalog());
@@ -51,6 +52,7 @@ const REGISTRIES: Record<string, { items: readonly object[]; id: string }> = {
   'rooms': { items: ROOMS, id: 'key' },
   'wardrobe-shapes': { items: SHAPE_TEMPLATES, id: 'id' },
   'sketch-templates': { items: SKETCH_CATALOG, id: 'id' },
+  'material-families': { items: PLATFORM_MATERIAL_FAMILIES, id: 'id' },
 };
 const COLLECTIONS: readonly AnyCollection[] = REAL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -60,7 +62,7 @@ const resolved = (c: AnyCollection, choice: CollectionChoice = {}, business = 'a
   return result.collection;
 };
 
-test('the seventeen collections are registered in order, with unique keys', () => {
+test('the eighteen collections are registered in order, with unique keys', () => {
   assert.deepEqual(COLLECTIONS.map(c => c.key), Object.keys(REGISTRIES));
   assert.equal(new Set(COLLECTIONS.map(c => c.key)).size, COLLECTIONS.length);
   assert.equal(collection('hinges').label, 'Hinges');
@@ -158,7 +160,7 @@ test('the real collections resolve unchanged: everything offered, known and defa
     for (const slot of c.slots) for (const kind of FURNITURE) {
       assert.equal(r.defaultFor(slot.key, kind.key), slot.kinds(kind.key) ? slot.platformDefault(kind.newDesign()) : undefined, `${c.key}.${slot.key}.${kind.key}`);
     }
-    if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles') assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
+    if (c.key === 'materials' || c.key === 'handles' || c.key === 'hinges' || c.key === 'piece-presets' || c.key === 'kitchen-units' || c.key === 'front-styles' || c.key === 'material-families') assert.ok(c.ownItem && c.ownItem.fields.length > 0, `${c.key}: declares ownItem fields`);
     else assert.equal(c.ownItem, undefined, `${c.key}: no other real collection declares own items yet`);
   }
 });

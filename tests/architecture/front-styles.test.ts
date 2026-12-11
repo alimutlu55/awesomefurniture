@@ -33,7 +33,7 @@ test('front styles · keys are unique words with names', () => {
 });
 
 test('front styles · every style names overlays, decors and handles that exist', () => {
-  const frontCategories = new Set(DECORS.filter(d => d.allowedZones.includes('fronts')).map(d => d.category));
+  const frontCategories = new Set<string>(DECORS.filter(d => d.allowedZones.includes('fronts')).map(d => d.category));
   for (const s of styles) {
     assert.ok(styleOverlays(s).length > 0, `${s.key}: it hangs with at least one overlay`);
     assert.ok(s.decors.length > 0, `${s.key}: give it at least one decor category`);

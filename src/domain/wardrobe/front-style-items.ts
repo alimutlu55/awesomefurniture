@@ -7,7 +7,6 @@ import type { FieldDescriptor, FieldProblem, NumberFieldDescriptor, ChoiceFieldD
 import { checkField } from '../construction/field-descriptors';
 import type { OwnItemBuildContext } from '../catalog/collection-registry';
 import { OWN_PRODUCT_FIELDS } from '../hardware/own-product-fields';
-import { MATERIAL_FAMILIES, type DecorCategory } from '../materials/decor-types';
 import { FRONT_GEOMETRIES, frontGeometry, styleFits, type FrontGeometryDef, type FrontNumberField } from './front-geometries';
 import { FRONT_STYLES, styleOverlays, type FrontStyleDef } from './front-styles';
 
@@ -36,8 +35,10 @@ function geometryFields(): FieldDescriptor[] {
 export function ownFrontStyleFields(): readonly FieldDescriptor[] {
   const geometry: ChoiceFieldDescriptor = { kind: 'choice', key: GEOMETRY, label: 'Geometry', help: 'How the front is shaped; its numbers follow.',
     from: { options: geometries.map(g => ({ value: g.key, label: g.name })) } };
+  // Platform families or the business's own (B82): a material is made in the style when either its family or the platform
+  // family it is made as is named (`madeIn`).
   const decors: ChoiceFieldDescriptor = { kind: 'choice', key: 'decors', label: 'Made in', multiple: true, help: 'The material families it is made in.',
-    from: { options: (Object.entries(MATERIAL_FAMILIES) as [DecorCategory, string][]).map(([value, label]) => ({ value, label })) } };
+    from: { collection: 'material-families' } };
   const overlays: ChoiceFieldDescriptor = { kind: 'choice', key: 'overlays', label: 'Hung', multiple: true, optional: true,
     help: 'Absent: every overlay its geometry hangs with.', from: { collection: 'front-overlays' } };
   const fallback: ChoiceFieldDescriptor = { kind: 'choice', key: 'fallback', label: 'On a leaf too small for it', optional: true,
@@ -56,7 +57,7 @@ export function buildFrontStyle(values: Readonly<Record<string, unknown>>, id: s
   return {
     key: id, name: values['name'] as string, geometry: geometry.key,
     numbers: Object.fromEntries(geometry.numbers.map(f => [f.key, values[f.key] as number | string])),
-    decors: [...(values['decors'] as readonly DecorCategory[])],
+    decors: [...(values['decors'] as readonly string[])],
     code: values['code'] as string, supplier: values['supplier'] as string,
     ...(values['picture'] === undefined ? {} : { picture: context.asset(values['picture'] as string) }),
     ...optional('overlays', values['overlays'] === undefined ? undefined : [...values['overlays'] as string[]]),

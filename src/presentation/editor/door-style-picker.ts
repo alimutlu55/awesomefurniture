@@ -1,4 +1,4 @@
-import { frontStyle, madeStyle, resolveFronts, styleOverlays, type FrontOverlay } from '../../domain/wardrobe/front-styles';
+import { frontStyle, madeIn, madeStyle, resolveFronts, styleOverlays, type FrontOverlay } from '../../domain/wardrobe/front-styles';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { frontStyleArt } from './front-style-art';
 import { esc } from './leaf-popover-cards';
@@ -80,6 +80,6 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign, limits: P
   }
   // A frame and panel, or a routed edge, is machined: only in the decors the style is made in.
   const decor = getDecor(resolveMaterials(design).frontDecorId), note = section.querySelector<HTMLElement>('.door-style-note')!;
-  note.hidden = (style.decors as readonly string[]).includes(decor.category);
+  note.hidden = madeIn(style, decor);
   note.textContent = note.hidden ? '' : 'This style is not made in the chosen front decor. Choose another in Finish › Fronts; until then these doors are shown as slabs.';
 }

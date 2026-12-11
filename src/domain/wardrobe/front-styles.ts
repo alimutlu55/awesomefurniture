@@ -49,8 +49,11 @@ export interface FrontStyleDef {
   readonly numbers: FrontNumbers;
   /** The overlays an own style narrows its geometry's to (front-overlays ids); absent: every overlay its geometry hangs with. */
   readonly overlays?: readonly string[] | undefined;
-  /** Decor categories it can be made from: a frame and panel, or a routed edge, needs a board that can be machined. */
-  readonly decors: readonly DecorCategory[];
+  /**
+   * The material families it can be made in (`material-families` ids: a platform family, or a business's own, B82): a frame
+   * and panel, or a routed edge, needs a board that can be machined. Asked through `madeIn`.
+   */
+  readonly decors: readonly string[];
   /** The platform style it is made as on a leaf its geometry does not fit; absent: the platform slab. */
   readonly fallback?: string | undefined;
   /** A framed infill geometry's infill: a material allowed on fronts (glass, mirror, cane). */
@@ -62,6 +65,13 @@ export interface FrontStyleDef {
   /** The `frontProfile` value in saved materials that already means this style (designs saved before styles). */
   readonly materialProfile?: 'slab' | 'micro_shaker';
 }
+
+/**
+ * Whether a style is made in a material: the style names the material's own family (B82) or the platform family it is
+ * made as. The one rule every reader asks.
+ */
+export const madeIn = (style: Pick<FrontStyleDef, 'decors'>, decor: Pick<BoardDecorSKU, 'category' | 'family'>): boolean =>
+  style.decors.includes(decor.category) || (decor.family !== undefined && style.decors.includes(decor.family));
 
 const ALL_FRONT_DECORS = ['wood_melamine', 'natural_veneer', 'unicolor_matte', 'high_gloss', 'textile_leather',
   'stone_mineral', 'metallic_brushed', 'glass_mirror'] as const satisfies readonly DecorCategory[];
@@ -241,7 +251,7 @@ export function frontsProblems(fronts: DesignFronts, bays: number | undefined, k
     if (leaf.decor !== undefined) {
       const decor = lookupDecor(leaf.decor);
       if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`"${key}": "${leaf.decor}" is not a front decor.`);
-      else if (style && !(style.decors as readonly string[]).includes(decor.category)) problems.push(`"${key}": a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
+      else if (style && !madeIn(style, decor)) problems.push(`"${key}": a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
     }
   }
   const validRoles = new Set<string>(HINGE_RULES.map(r => r.role));
@@ -281,7 +291,7 @@ function slidingProblems(
     if (!/^\d$/.test(key) || Number(key) >= MAX_SLIDING_LEAVES) { problems.push(`"${key}" is not a sliding leaf: write its place from the left, 0 to ${MAX_SLIDING_LEAVES - 1}.`); continue; }
     const decor = findDecor(id);
     if (!decor || !decor.allowedZones.includes('fronts')) problems.push(`Sliding leaf ${key}: "${id}" is not a front decor.`);
-    else if (style && decor.category !== 'glass_mirror' && !(style.decors as readonly string[]).includes(decor.category)) problems.push(`Sliding leaf ${key}: a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
+    else if (style && decor.category !== 'glass_mirror' && !madeIn(style, decor)) problems.push(`Sliding leaf ${key}: a ${style.name.toLowerCase()} front cannot be made in ${decor.name}.`);
   }
   return problems;
 }
@@ -370,6 +380,6 @@ export function madeStyle(design: { fronts?: DesignFronts | undefined; materials
   decorId?: string | undefined, styleOverride?: FrontStyle | undefined, leaf?: FrontLeaf | undefined): FrontStyleDef {
   const style = styleOrSlab(styleOverride ?? resolveFronts(design).style), id = decorId ?? design.materials?.frontDecorId;
   const decor = id === undefined ? undefined : findDecor(id);
-  const made = design.doors !== 'glass' && decor && (style.decors as readonly string[]).includes(decor.category) ? style : styleOrSlab(DEFAULT_FRONT.style);
+  const made = design.doors !== 'glass' && decor && madeIn(style, decor) ? style : styleOrSlab(DEFAULT_FRONT.style);
   return fittedStyle(made, leaf, styleOrSlab);
 }

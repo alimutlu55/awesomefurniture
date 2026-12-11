@@ -210,7 +210,6 @@ const migrationOwners = new Map([
   ['back-methods', 'B58'],
   ['cargo-baskets', 'B21'],
   ['joint-methods', 'B58'],
-  ['material-families', 'B20'],
 ]);
 
 export function listClassificationIssues(file: string, lists: ClosedList[], entries: Record<string, ListEntry>,

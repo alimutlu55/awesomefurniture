@@ -1,3 +1,7 @@
+/**
+ * The physical family a material is made as: its physics, zones and glass behaviour. A business's own family is based on
+ * one (`material-families`, B82); a material keeps the platform family here as its `category`.
+ */
 export type DecorCategory = 'wood_melamine' | 'natural_veneer' | 'unicolor_matte' | 'high_gloss'
   | 'textile_leather' | 'stone_mineral' | 'metallic_brushed' | 'glass_mirror';
 export type TargetZone = 'carcass' | 'fronts' | 'worktop' | 'backing' | 'drawers' | 'backsplash';
@@ -20,7 +24,10 @@ export interface BoardDecorSKU {
   readonly code: string;
   readonly surfaceStructure: string;
   readonly name: string;
+  /** The platform family it is made as: its physics, zones and glass behaviour. Every behaviour reads this. */
   readonly category: DecorCategory;
+  /** The business's own family it was entered in (`material-families`, B82), based on `category`; absent: `category`'s. */
+  readonly family?: string | undefined;
   readonly allowedZones: readonly TargetZone[];
   /** Configurator's finished stock/assembly thickness, not the raw laminate/veneer sheet. */
   readonly thicknessMm: number;
@@ -45,3 +52,18 @@ export const MATERIAL_FAMILIES: Readonly<Record<DecorCategory, string>> = {
   wood_melamine: 'Woodgrains', natural_veneer: 'Real wood veneers', unicolor_matte: 'Unicolor mattes', high_gloss: 'High gloss',
   textile_leather: 'Linen & leather', stone_mineral: 'Stone & marble', metallic_brushed: 'Brushed metals', glass_mirror: 'Glass & mirror',
 };
+
+/** A material family as the `material-families` collection holds it (B82): a platform family is based on itself. */
+export interface MaterialFamily {
+  readonly id: string;
+  readonly name: string;
+  /** The platform family it is made as: its materials take that family's physics, zones and glass behaviour. */
+  readonly basedOn: DecorCategory;
+}
+
+/** The platform's families as collection items, in `MATERIAL_FAMILIES`' order. */
+export const PLATFORM_MATERIAL_FAMILIES: readonly MaterialFamily[] = (Object.entries(MATERIAL_FAMILIES) as [DecorCategory, string][])
+  .map(([id, name]) => Object.freeze({ id, name, basedOn: id }));
+
+/** Whether an id is one of the platform's families, not a business's own. */
+export const isPlatformFamily = (id: string): id is DecorCategory => Object.hasOwn(MATERIAL_FAMILIES, id);

@@ -30,8 +30,9 @@ const shown = (catalog: Catalog) => offeredSketchTemplates(furnitureOffer(catalo
 const ids = (templates: readonly { id: string }[]) => templates.map(t => t.id);
 
 test('ready-made sketches are the seventeenth collection, the catalogue\'s own templates under their names', () => {
-  assert.equal(COLLECTIONS.length, 17);
-  assert.equal(COLLECTIONS.at(-1), SKETCH_TEMPLATES_COLLECTION);
+  // B82 registered material-families after it.
+  assert.equal(COLLECTIONS.length, 18);
+  assert.equal(COLLECTIONS[16], SKETCH_TEMPLATES_COLLECTION);
   assert.equal(SKETCH_TEMPLATES_COLLECTION.items(), SKETCH_CATALOG);
   assert.deepEqual(platformPort.offered('sketch-templates').map(entry => [entry.id, entry.label]), SKETCH_CATALOG.map(t => [t.id, t.name]));
 });

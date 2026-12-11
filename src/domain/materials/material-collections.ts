@@ -3,7 +3,9 @@ import type { FieldDescriptor, ListFieldDescriptor, NumberFieldDescriptor } from
 import { HANDLE_FINISH_CATALOG } from '../hardware/handles-hardware';
 import { decorCatalog, type TargetZone } from './decor-catalog';
 import { CATEGORY_PHYSICS } from './decor-factory';
-import { CONSTRUCTIONS, MATERIAL_FAMILIES, type BoardConstruction, type BoardDecorSKU, type DecorCategory } from './decor-types';
+import {
+  CONSTRUCTIONS, MATERIAL_FAMILIES, PLATFORM_MATERIAL_FAMILIES, isPlatformFamily, type BoardConstruction, type BoardDecorSKU, type DecorCategory, type MaterialFamily,
+} from './decor-types';
 import { ACCESSORY_FINISH_CATALOG, boardFinishZones, materialZoneFields, resolveMaterials, withAccessoryFinish, withHandleFinish, withOwnBoardFinish } from './configured-materials';
 
 /** The materials a business could offer: board decors, with their stocks. One slot per zone of a piece (carcass, fronts, worktop...). */
@@ -65,7 +67,8 @@ const OWN_MATERIAL_FIELDS: readonly FieldDescriptor[] = [
   { kind: 'code', key: 'code', label: 'Code', maxLength: 40 },
   { kind: 'text', key: 'supplier', label: 'Supplier', maxLength: 60 },
   { kind: 'text', key: 'surface', label: 'Surface', maxLength: 20, optional: true },
-  { kind: 'choice', key: 'category', label: 'Category', from: { options: CATEGORY_OPTIONS } },
+  // A platform family or the business's own (B82): the material is made as the family's `basedOn`.
+  { kind: 'choice', key: 'category', label: 'Category', from: { collection: 'material-families' } },
   { kind: 'choice', key: 'construction', label: 'Construction', from: { options: CONSTRUCTIONS } },
   ZONES_FIELD,
   // One thickness, or several stocks in `thicknesses` (B84): `expandThicknesses` asks for exactly one of the two.
@@ -94,8 +97,12 @@ export const MATERIALS = defineCollection({
   ownItem: {
     fields: OWN_MATERIAL_FIELDS,
     expand: expandThicknesses,
-    build(values, id, { asset }) {
-      const category = values['category'] as DecorCategory;
+    build(values, id, { asset, item }) {
+      // The family it was entered in: an own family is made as the platform family it is based on (B82). In the shape
+      // check no family is resolved: a platform family is itself, an own one builds as a plain matte (thrown away).
+      const familyId = values['category'] as string;
+      const family = item('material-families', familyId) as MaterialFamily | undefined;
+      const category: DecorCategory = family?.basedOn ?? (isPlatformFamily(familyId) ? familyId : 'unicolor_matte');
       const texture = values['texture'] as string | undefined;
       const swatch = values['swatch'] as string | undefined;
       const pbr: BoardDecorSKU['pbr'] = {
@@ -111,6 +118,7 @@ export const MATERIALS = defineCollection({
         surfaceStructure: (values['surface'] as string | undefined) ?? '',
         name: values['name'] as string,
         category,
+        ...(isPlatformFamily(familyId) ? {} : { family: familyId }),
         allowedZones: [...(values['zones'] as readonly TargetZone[])],
         thicknessMm: values['thicknessMm'] as number,
         edgeBand: {
@@ -131,6 +139,25 @@ export const MATERIALS = defineCollection({
       }
       return [];
     },
+  },
+});
+
+/**
+ * The material families (B82): the platform's eight, and a business's own, each based on a platform family whose physics,
+ * zones and glass behaviour its materials take. Read by an own material's category and an own front style's "Made in".
+ */
+export const MATERIAL_FAMILIES_COLLECTION = defineCollection({
+  key: 'material-families', label: 'Material families',
+  items: () => PLATFORM_MATERIAL_FAMILIES,
+  idOf: family => family.id, labelOf: family => family.name,
+  ownItem: {
+    fields: [
+      { kind: 'text', key: 'name', label: 'Name', maxLength: 40 },
+      // A fixed platform list: the family chooses physics, which is code.
+      { kind: 'choice', key: 'basedOn', label: 'Based on', help: 'The platform family its materials are made as: their look, zones and glass behaviour.',
+        from: { options: CATEGORY_OPTIONS } },
+    ],
+    build: (values, id): MaterialFamily => ({ id, name: values['name'] as string, basedOn: values['basedOn'] as DecorCategory }),
   },
 });
 

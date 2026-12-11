@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { resolveCollection, type CollectionChoice } from '../../src/domain/catalog/resolve-collection';
 import { MATERIALS } from '../../src/domain/materials/material-collections';
 import { stocksOf } from '../../src/domain/materials/material-stocks';
-import type { BoardDecorSKU } from '../../src/domain/materials/decor-types';
+import { isPlatformFamily, type BoardDecorSKU } from '../../src/domain/materials/decor-types';
 import { parseBusinessProfile } from '../../src/infrastructure/serialization/business-profile-codec';
 import { CURRENT_PROFILE_VERSION } from '../../src/infrastructure/serialization/business-profile-migrations';
 
@@ -20,7 +20,9 @@ const FOUR = [
   { id: 'ash-back', thicknessMm: 8, zones: ['backing'], edgeBandMm: 0, edgeBanding: 'concealed', name: 'Ash backing', description: 'Ash backing ply' },
   { thicknessMm: 19 },
 ];
-const resolve = (own: CollectionChoice['own']) => resolveCollection(MATERIALS, { own }, { business: 'acme', kinds: [] });
+// The category names a platform family (B82: the material-families collection, not resolved here).
+const lookup = (key: string, id: string) => key === 'material-families' && isPlatformFamily(id);
+const resolve = (own: CollectionChoice['own']) => resolveCollection(MATERIALS, { own }, { business: 'acme', kinds: [], lookup });
 const resolved = (own: CollectionChoice['own']) => {
   const result = resolve(own);
   if (!result.ok) assert.fail(JSON.stringify(result.problems));
