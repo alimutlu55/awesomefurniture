@@ -7,6 +7,7 @@ import { methodHardware, pieceMethods, withMethod } from '../../src/domain/const
 import { parameter, parameterRange } from '../../src/domain/construction/parameters';
 import { certifyFamily } from '../../src/domain/construction/method-certify';
 import { catalogPort } from '../../src/domain/catalog/catalog-port';
+import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { hardwareList } from '../../src/domain/drawings/hardware-list';
@@ -120,4 +121,19 @@ test('base · no branch on the kind or the method decides the base', () => {
     // A board's stock may be 'plinth'; a base method is never named.
     assert.doesNotMatch(readFileSync(file, 'utf8'), /(base|method)\w*(\])?\s*[=!]==?\s*'(plinth|legs)'|'legs'/, `${file} compares with a base method`);
   }
+});
+
+test('base · a profile default its base cannot build is refused; on legs it is taken', () => {
+  const resolve = (profile: object) => resolveCatalog({ schemaVersion: 1, ...profile }, { business: 'base' });
+  const frame = resolve({ parameters: { plinthHeight: { defaults: { wardrobe: 3 } } } });
+  assert.ok(!frame.ok);
+  assert.deepEqual(frame.problems.map(problem => [problem.path, problem.message]),
+    [['parameters.plinthHeight.defaults.wardrobe', '3 cm cannot be built on Plinth frame (5 cm or more; 0 for none)']]);
+  const legs = resolve({ parameters: { plinthHeight: { defaults: { wardrobe: 3 } } }, methods: { base: { defaults: { wardrobe: 'legs' } } } });
+  assert.ok(legs.ok, JSON.stringify(!legs.ok && legs.problems));
+  assert.ok(resolve({ parameters: { plinthHeight: { defaults: { wardrobe: 0 } } } }).ok, '0 is no plinth');
+  const kitchen = resolve({ methods: { base: { defaults: { kitchen: 'plinth' } } } });
+  assert.ok(!kitchen.ok);
+  assert.deepEqual(kitchen.problems.map(problem => [problem.path, problem.message]),
+    [['methods.base.defaults.kitchen', 'plinth does not apply to Cabinets']]);
 });

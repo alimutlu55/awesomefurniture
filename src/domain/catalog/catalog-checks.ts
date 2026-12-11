@@ -14,7 +14,10 @@ import type { ResolvedCollections } from './collections-section';
 import type { ResolvedParameter, ResolvedParameters } from './parameters-section';
 import { presetStartingSize, presetStorageStartingSize, presetStorageStartingValues } from './starting-values';
 import { applyDefaults, type StampCatalog } from './stamp-defaults';
-import type { ResolvedMethods } from '../construction/methods-section';
+import { stampMethods, type ResolvedMethods } from '../construction/methods-section';
+import { methodLimitFor } from '../construction/piece-methods';
+import { isOff } from '../construction/parameter-limits';
+import { allows, limitEnds, limitText, type ParameterLimit } from '../construction/parameter-limit';
 import { defaultMaterials } from '../materials/configured-materials';
 import { presetDesign } from '../wardrobe/default-design';
 import { fittingLimitOf, fittingOffered, offeredFittings } from '../wardrobe/fitting-offer';
@@ -299,9 +302,33 @@ export const listedStocksAreOffered: CatalogCheck = ({ parameters, collections }
   });
 };
 
+/** B28: a business's parameter default for a kind is one the kind's new piece can be built with on the business's own
+ * default methods (`stampMethods`): inside every method limit on it, or the parameter's `off` (no plinth). A wardrobe
+ * default of 3 cm is refused on a plinth frame and taken on legs. */
+export const parameterDefaultsBuildOnMethods: CatalogCheck = ({ parameters, methods }, registries) => {
+  if (!parameters) return [];
+  const known = knownParameters(parameters, registries);
+  return registries.kinds.flatMap(module => {
+    const piece = methods ? stampMethods(module.newDesign(), methods, module.key) : module.newDesign();
+    return known.list.flatMap(({ key, parameter }) => {
+      const value = known.get(key).defaultFor(module.key);
+      if (value === undefined || !parameter.appliesTo(piece) || isOff(parameter, value)) return [];
+      const limit = methodLimitFor(piece, key, registries.methods);
+      if (!limit || allows(rangeOf(limit.limit), value)) return [];
+      const { min, max } = limitEnds(limit.limit), { unit } = parameter;
+      const ends = limit.limit.kind === 'list' ? limitText(limit.limit, unit) : max === Infinity ? `${min} ${unit} or more` : `${min}–${max} ${unit}`;
+      const none = parameter.off === undefined ? '' : `; ${parameter.off} for none`;
+      return [{ path: `parameters.${key}.defaults.${module.key}`, message: `${value} ${unit} cannot be built on ${limit.label} (${ends}${none})` }];
+    });
+  });
+};
+/** A method's limit as it bounds a value: a range as it is, a list by its lowest and highest (`rangeForParameter`'s rule). */
+const rangeOf = (limit: ParameterLimit): ParameterLimit =>
+  limit.kind === 'range' ? limit : { kind: 'range', ...limitEnds(limit), step: 1 };
+
 /** Every catalog-wide check, in the order its problems are reported. */
 export const CATALOG_CHECKS: readonly CatalogCheck[] = [
   startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, offeredUnitTypesFitSizeLimits,
   ownStoragePresetsAreFiled, ownStoragePresetsOpenWithOffered, offeredFurnitureCanStart, listedStocksAreOffered,
-  offeredSlidingCanStart,
+  offeredSlidingCanStart, parameterDefaultsBuildOnMethods,
 ];
