@@ -34,7 +34,9 @@ export const decorCatalog: readonly BoardDecorSKU[] = [
     edgeBandingSpec: 'Exposed black compact HPL core; eased and polished edges' })),
 ];
 
-export function knownDecors(): readonly BoardDecorSKU[] {
+/** Every decor `known` knows (a server request's catalog, B90), else the installed catalog's, else the platform's. */
+export function knownDecors(known?: KnownItems): readonly BoardDecorSKU[] {
+  if (known) return known.all('materials').map(entry => entry.item);
   return installedItems()?.all('materials').map(entry => entry.item) ?? decorCatalog;
 }
 

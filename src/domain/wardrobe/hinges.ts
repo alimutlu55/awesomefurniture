@@ -6,6 +6,7 @@
  * another file.
  */
 import { installedItems } from '../catalog/installed-items';
+import type { KnownItems } from '../catalog/known-items';
 import { HINGE_ENTRY, PLATE_ENTRY } from '../hardware/hinges-hardware';
 import type { HardwareVariantSpec } from '../hardware/hardware-types';
 import type { FurnitureKind } from '../furniture/furniture-module';
@@ -100,9 +101,11 @@ export const HINGES: readonly (HingeDef & { readonly key: HingeKind })[] = (HING
 
 export const HINGE_KINDS = HINGES.map(h => h.key) as readonly HingeKind[];
 export const DEFAULT_HINGE: HingeKind = (HINGE_ENTRY.defaultVariant ?? 'standard') as HingeKind;
-export const findHinge = (key: string | undefined): HingeDef | undefined =>
-  key === undefined ? undefined : installedItems()?.get('hinges', key)?.item ?? HINGES.find(h => h.key === key);
-export const hinge = (key: string | undefined): HingeDef => findHinge(key) ?? HINGES[0]!;
+/** A hinge by id: `known`'s when given, else the installed catalog's (own hinges too), else the platform's. */
+export const findHinge = (key: string | undefined, known?: KnownItems): HingeDef | undefined =>
+  key === undefined ? undefined : known ? known.get('hinges', key)?.item
+    : installedItems()?.get('hinges', key)?.item ?? HINGES.find(h => h.key === key);
+export const hinge = (key: string | undefined, known?: KnownItems): HingeDef => findHinge(key, known) ?? HINGES[0]!;
 export const hingeDisplayName = (def: HingeDef): string => def.code ? `${def.name} · ${def.code}` : def.name;
 
 /** Room beside a cabinet's left and right sides (as you face it) to the nearest wall or other piece. Centimetres. */

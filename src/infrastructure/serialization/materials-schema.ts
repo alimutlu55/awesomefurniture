@@ -45,9 +45,12 @@ export function materialsSchemaFor(known: KnownItems): z.ZodType<ConfiguredMater
       return !!backing && !!bottom && sameBoardStock(backing, bottom);
     }, 'Drawer bottom stock must belong to the backing material family')
     .refine(
-      m => m.handleKind === undefined
-        ? m.handleSize === undefined
-        : handleSizeFits(known.get('handles', m.handleKind)?.item ?? m.handleKind, m.handleSize),
+      m => {
+        if (m.handleKind === undefined) return m.handleSize === undefined;
+        // A kind `known` does not know is refused by its own field (`collectionId`): no size to check here.
+        const kind = known.get('handles', m.handleKind)?.item;
+        return !kind || handleSizeFits(kind, m.handleSize);
+      },
       'The handle does not come in that size',
     ) as unknown as z.ZodType<ConfiguredMaterialsState>;
   cache.set(known, schema);

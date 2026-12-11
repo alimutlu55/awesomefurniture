@@ -25,7 +25,8 @@ export const findAccessoryFinish = (key: string | undefined, known?: KnownItems)
   key === undefined ? undefined : known ? known.get('accessory-finishes', key)?.item
     : installedItems()?.get('accessory-finishes', key)?.item ?? ACCESSORY_FINISH_CATALOG.find(f => f.key === key);
 /** An accessory finish to draw: an unknown id draws as the platform's first finish, never throws. */
-export const accessoryFinishDef = (key: string | undefined): MetalFinishDef => findAccessoryFinish(key) ?? ACCESSORY_FINISH_CATALOG[0]!;
+export const accessoryFinishDef = (key: string | undefined, known?: KnownItems): MetalFinishDef =>
+  findAccessoryFinish(key, known) ?? ACCESSORY_FINISH_CATALOG[0]!;
 export interface ConfiguredMaterialsState {
   carcassDecorId: string;
   frontDecorId: string;

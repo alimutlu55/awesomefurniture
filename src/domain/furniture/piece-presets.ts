@@ -4,6 +4,7 @@ import type { EditorProfile } from '../wardrobe/editor-design';
 import type { FittingKind } from '../wardrobe/fittings';
 import type { FurnitureCategoryId } from './furniture-taxonomy';
 import { installedItems } from '../catalog/installed-items';
+import type { KnownItems } from '../catalog/known-items';
 import type { SketchNode } from '../sketch/sketch';
 import { STUDIO_DEFAULTS } from '../studio/studio';
 import { tallestToStandUp } from '../make/stand-up';
@@ -106,9 +107,9 @@ export const PIECE_PRESET_IDS = PIECE_PRESETS.map(p => p.id);
 /** A platform preset (the registry), else a business's own one from the installed catalog's known items, retired ones
  * included, so a saved design of an own preset keeps opening after the business retires it (D3). None on the server,
  * which installs no catalog. */
-export function piecePreset(id: string | undefined): PiecePreset | undefined {
+export function piecePreset(id: string | undefined, known?: KnownItems): PiecePreset | undefined {
   if (id === undefined) return undefined;
-  return PIECE_PRESETS.find(p => p.id === id) ?? installedItems()?.get('piece-presets', id)?.item;
+  return PIECE_PRESETS.find(p => p.id === id) ?? (known ?? installedItems())?.get('piece-presets', id)?.item;
 }
 
 /** The platform preset a preset is, or is based on: whose size kind sizes it. */

@@ -1,4 +1,5 @@
 import { installedItems } from '../catalog/installed-items';
+import type { KnownItems } from '../catalog/known-items';
 import { constructionOf, type Construction } from '../make/make-construction';
 import { hardware } from './hardware-registry';
 import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
@@ -16,8 +17,8 @@ function platformVariant(entry: HardwareEntry): HardwareVariantSpec {
 
 /** An item of the entry's collection by id: the installed catalog's (own products included) first, else the entry's own
  * variants. Undefined where neither knows it. */
-function variantById(entry: HardwareEntry, id: string): HardwareVariantSpec | undefined {
-  const installed = entry.collection ? installedItems()?.get(entry.collection.key, id)?.item as HardwareVariantSpec | undefined : undefined;
+function variantById(entry: HardwareEntry, id: string, known?: KnownItems): HardwareVariantSpec | undefined {
+  const installed = entry.collection ? (known ?? installedItems())?.get(entry.collection.key, id)?.item as HardwareVariantSpec | undefined : undefined;
   return installed ?? entry.variants?.find(variant => variant.key === id);
 }
 

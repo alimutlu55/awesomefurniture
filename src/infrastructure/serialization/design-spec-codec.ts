@@ -8,7 +8,7 @@ import { POSSESSIONS, POSSESSION_KEYS } from '../../domain/wardrobe/possessions'
 import { frontsProblems } from '../../domain/wardrobe/front-styles';
 import { frontsSchemaFor } from './fronts-schema';
 import { sketchNodeSchema } from './sketch-schema';
-import { handleKind, handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
+import { handleSizeFits, type HandleDef, type HandleSize } from '../../domain/wardrobe/handles';
 import { collectionId } from './collection-id';
 
 /**
@@ -78,7 +78,9 @@ export function designSpecSchemaFor(known: KnownItems): z.ZodType<DesignSpec> {
   }).superRefine((w, context) => {
     if (w.fronts) for (const message of frontsProblems(w.fronts, undefined, known)) context.addIssue({ code: 'custom', path: ['fronts'], message });
     const kind = w.handle?.kind ?? 'bar';
-    const def: HandleDef = known.get('handles', kind)?.item ?? handleKind(kind);
+    // A kind `known` does not know is refused by its own field (`collectionId`): no size to check here.
+    const def: HandleDef | undefined = known.get('handles', kind)?.item;
+    if (!def) return;
     const sizes = def.sizes as readonly HandleSize[];
     if (w.handle?.size !== undefined && !handleSizeFits(def, w.handle.size)) context.addIssue({ code: 'custom', path: ['handle', 'size'],
       message: sizes.length ? `A ${def.name.toLowerCase()} comes in ${sizes.map(s => s === 'full' ? 'full height' : s + ' mm').join(', ')}.` : `A ${def.name.toLowerCase()} has no size.` });
