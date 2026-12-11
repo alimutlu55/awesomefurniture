@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

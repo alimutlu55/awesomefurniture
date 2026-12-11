@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPanel, markSpace, movePanel, readDrag, removePanel, setPanelGap, stretchPanel, type SketchDrawing } from '../../src/domain/sketch/sketch-panels';

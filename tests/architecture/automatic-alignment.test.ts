@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AUTO_ALIGN_CM, resolveAlignment } from '../../src/domain/geometry/alignment';

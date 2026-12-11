@@ -7,6 +7,9 @@ import { releaseDrawings } from '../src/presentation/drawings/drawing-release.ts
 import { marksToSvg } from '../src/presentation/drawings/paper-marks.ts';
 import { marksToPdf } from '../src/presentation/drawings/pdf-writer.ts';
 import { siteEntry } from './lib/site-entry.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+// The entry the site serves: building and drawing designs reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 
 const [source, output = 'output/drawing-preview'] = process.argv.slice(2);
 if (!source) throw new Error('Supply a local project JSON path. The source is never modified.');

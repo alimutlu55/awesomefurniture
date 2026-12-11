@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { goldenWardrobes, welcomeSpaces } from './rule-fixtures';

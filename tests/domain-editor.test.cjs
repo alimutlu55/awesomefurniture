@@ -1,3 +1,4 @@
+const {esm:installedForImports}=require('./helpers/install-platform.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const { catalogPort } = require('../src/domain/catalog/catalog-port.ts');
@@ -5,6 +6,7 @@ const { platformCatalog } = require('../src/domain/catalog/platform-catalog.ts')
 const platform = catalogPort(platformCatalog());
 const state=()=>({w:200,h:230,d:60,n:2,wt:[100,100,100,100,100,100],secs:[[{k:'drawer',h:22}],[{k:'drawer',h:22}]],dividers:[],sel:0,item:0,profile:{longDrop:160,reach:185,allowLift:false,needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}},fin:'Oak',doors:'none'});
 test('domain geometry checks movement without browser or changing the design',async()=>{
+ await installedForImports;
  const {createWardrobeGeometry}=await import('../src/domain/geometry/wardrobe-geometry.js');
  const design=state(),before=structuredClone(design),rules=createWardrobeGeometry(()=>design);
  const plan=rules.planItemMove({i:0,j:0},1,1);
@@ -13,12 +15,14 @@ test('domain geometry checks movement without browser or changing the design',as
  assert.equal(rules.planItemMove({i:0,j:0},1,1).valid,false);
 });
 test('cabinet collision rules use explicit scene inputs and stop tunnelling',async()=>{
+ await installedForImports;
  const {createCabinetGeometry}=await import('../src/domain/geometry/cabinet-geometry.js');
  const cabinets=[{id:1,x:0,y:0,z:0,angle:0,state:state()},{id:2,x:250,y:0,z:0,angle:0,state:state()}];
  const geometry=createCabinetGeometry(()=>cabinets),pose=geometry.safeCabinetTranslation(cabinets[0],{x:1000,y:0,z:0});
  assert.ok(pose.x<=50);assert.ok(pose.x>49.9);assert.equal(cabinets[0].x,0);
 });
 test('application resize command rejects overlaps without touching the design',async()=>{
+ await installedForImports;
  const {createDesignCommands}=await import('../src/application/commands/design-commands.js');
  const design=state();design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
  const commands=createDesignCommands(()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=structuredClone(design);
@@ -28,6 +32,7 @@ test('application resize command rejects overlaps without touching the design',a
  assert.deepEqual(design,before);
 });
 test('application commands add shelves and fittings in free spaces without a DOM',async()=>{
+ await installedForImports;
  const {createDesignCommands}=await import('../src/application/commands/design-commands.js');
  const design=state();design.n=1;design.secs=[[],[],[],[],[],[]];design.item=-1;
  const events=[],commands=createDesignCommands(()=>design,{report:m=>events.push(m)}, { fittings: undefined, items: platform, limits: platform.limits });
@@ -39,6 +44,7 @@ test('application commands add shelves and fittings in free spaces without a DOM
  assert.ok(!events.includes('Drawer added'));
 });
 test('application commands clamp reachable height and keep accessibility rules',async()=>{
+ await installedForImports;
  const {createDesignCommands}=await import('../src/application/commands/design-commands.js');
  const design=state(),commands=createDesignCommands(()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits });
  assert.equal(commands.setWardrobeReach(999),true);assert.equal(design.profile.reach,210);
@@ -46,6 +52,7 @@ test('application commands clamp reachable height and keep accessibility rules',
  assert.equal(commands.setWardrobeReach(150),false);assert.equal(design.profile.reach,210);
 });
 test('scene history commits a whole gesture once, bounds undo and clears redo on edits',async()=>{
+ await installedForImports;
  const {createSceneHistory}=await import('../src/application/history/scene-history.js');
  let scene='a';const history=createSceneHistory(()=>scene,s=>scene=s,2);
  history.checkpoint();scene='b';history.checkpoint();scene='c';history.checkpoint();scene='d';
@@ -55,6 +62,7 @@ test('scene history commits a whole gesture once, bounds undo and clears redo on
  history.checkpoint();scene='e';assert.equal(history.redoCount,0);
 });
 test('scene commands duplicate independent cabinets and reject collision on resize',async()=>{
+ await installedForImports;
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const initial=state();initial.divider=-1;initial.space=null;
  const scene={wardrobes:[{id:1,name:'Bedroom',x:0,y:0,z:0,angle:90,state:initial}],activeWardrobe:1,nextWardrobeId:2};
@@ -68,6 +76,7 @@ test('scene commands duplicate independent cabinets and reject collision on resi
  assert.equal(commands.removeCabinet(),false);
 });
 test('item property commands refuse overlap and restore every layout property',async()=>{
+ await installedForImports;
  const {createDesignCommands}=await import('../src/application/commands/design-commands.js');
  const design=state();design.n=1;design.w=103.6;design.secs=[[{k:'drawer',h:22,w:50,x:0,y:0},{k:'drawer',h:22,w:50,x:50,y:0}]];
  const commands=createDesignCommands(()=>design, {}, { fittings: undefined, items: platform, limits: platform.limits }),before=structuredClone(design.secs);
@@ -75,6 +84,7 @@ test('item property commands refuse overlap and restore every layout property',a
  assert.equal(commands.editItem(0,0,{finish:'Walnut'}),true);assert.equal(design.secs[0][0].f,'Walnut');
 });
 test('live cabinet size previews enforce collisions without recording history',async()=>{
+ await installedForImports;
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const scene={wardrobes:[{id:1,x:0,y:0,z:0,angle:0,state:state()},{id:2,x:230,y:0,z:0,angle:0,state:state()}],activeWardrobe:1,nextWardrobeId:3};
  let checkpoints=0;const commands=createSceneCommands(()=>scene,{ catalog: platform, checkpoint:()=>checkpoints++});
@@ -85,6 +95,7 @@ test('live cabinet size previews enforce collisions without recording history',a
  assert.equal(commands.setCabinetSize('h',250),false);assert.equal(checkpoints,1);
 });
 test('camera module can animate a view using presentation ports without mounting the editor',async()=>{
+ await installedForImports;
  const THREE=await import('three');
  const {createCameraController}=await import('../src/presentation/viewport/camera-controller.js');
  const view={az:0,el:.1,dist:500,tgt:new THREE.Vector3(0,100,0),tgtY:100,vs:0,vsT:0,vz:1,vzT:1,camGoal:null,camHome:null,camRestore:null,zoomTarget:null,zoomAnchor:null,zoomFocus:null,reducedCameraMotion:{matches:true},activeCabinet:()=>({x:0,y:0,z:0,angle:0}),S:{w:200,h:200,d:60,item:-1,divider:-1},focusOn:false,inside:()=>false};
@@ -92,6 +103,7 @@ test('camera module can animate a view using presentation ports without mounting
  view.cameraZoom(.5);assert.equal(view.dist,250);assert.equal(view.zoomTarget,null);
 });
 test('viewport lifetime cancels frames, timers, listeners and observers exactly once',async()=>{
+ await installedForImports;
  const {createEditorLifetime}=await import('../src/presentation/viewport/editor-lifetime.js');
  const frames=new Map(),timers=new Map(),cancelled=[],events=[];let next=0;
  const lifetime=createEditorLifetime({requestFrame:fn=>{frames.set(++next,fn);return next},cancelFrame:id=>cancelled.push(id),setTimer:fn=>{timers.set(++next,fn);return next},clearTimer:id=>cancelled.push(id)});
@@ -103,6 +115,7 @@ test('viewport lifetime cancels frames, timers, listeners and observers exactly 
  assert.equal(events[1][0],'remove');assert.equal(events[1][2],handler);
 });
 test('opening the planner schedules uncached ideas through its application service',async()=>{
+ await installedForImports;
  const {createPlannerPresenter}=await import('../src/presentation/editor/planner-presenter.js');
  const originalDocument=global.document;let scheduled=0,focused=0;
  const classes=new Set();
@@ -115,6 +128,7 @@ test('opening the planner schedules uncached ideas through its application servi
  }finally{global.document=originalDocument}
 });
 test('cabinet reset clears the interior and keeps sideboard dimensions, position and the reach-line toggle',async()=>{
+ await installedForImports;
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const {createEditorModel}=await import('../src/application/projects/editor-model.js');
  const model=createEditorModel(platform),cabinet=model.activeCabinet(),state=cabinet.state;
@@ -132,6 +146,7 @@ test('cabinet reset clears the interior and keeps sideboard dimensions, position
  model.restore(checkpoints[0]);assert.equal(model.snapshot(),before);
 });
 test('cabinet reset keeps an edited partition and the step it positions in the fitted top',async()=>{
+ await installedForImports;
  const {createSceneCommands}=await import('../src/application/commands/scene-commands.js');
  const {createEditorModel}=await import('../src/application/projects/editor-model.js');
  const {resolveShape}=await import('../src/domain/wardrobe/shape/wardrobe-shape.ts');

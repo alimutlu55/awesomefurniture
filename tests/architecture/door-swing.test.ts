@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -6,6 +6,10 @@ import { createHash } from 'node:crypto';
 import { chromium } from 'playwright';
 import { modelSpecification } from '../src/application/projects/design-image-model-specification.ts';
 import { drawingFixture } from './professional-drawing-fixtures.mjs';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+import { siteEntry } from './lib/site-entry.ts';
+// The entry the site serves: building and drawing designs reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 
 const output = process.env.AI_IMAGE_OUTPUT ?? '/tmp/wardrobe-ai-verification';
 const baseUrl = process.env.AI_IMAGE_BASE_URL ?? 'http://127.0.0.1:5177';
@@ -20,6 +24,8 @@ import { platformCatalog } from '/src/domain/catalog/platform-catalog.ts';
 const offer = specOffer(platformCatalog());
 import { projectToScene } from '/src/application/projects/editor-mapper.ts';
 import { verifyNeutralReferenceCapture } from '/scripts/verify-neutral-reference-capture.mjs';
+// platformMount installs the page's entry (B87), which building the fixtures below reads.
+const mount = platformMount();
 window.referenceColorCheck = await verifyNeutralReferenceCapture();
 localStorage.setItem('debug', 'true');
 const built = buildFromSpec({specVersion:1,room:{width:360,depth:240,height:260},wardrobes:[{against:1,width:180,height:220,depth:60,shape:'sloped',for:{short:12,pants:8,folded:20}}]},'preview',{offer});
@@ -29,7 +35,7 @@ if (!stairs.ok) throw new Error(JSON.stringify(stairs.problems));
 const query = new URLSearchParams(location.search);
 const scene = query.has('kitchen') ? ${JSON.stringify(drawingFixture('l'))} : query.has('under-stairs') ? projectToScene(stairs.project) : wardrobe;
 window.fixtureScene = scene;
-window.fixtureEditor=mountEditor({...platformMount(),root:document.querySelector('#fixture'),initialScene:scene});
+window.fixtureEditor=mountEditor({...mount,root:document.querySelector('#fixture'),initialScene:scene});
 </script></body></html>`);
 
 let browser;

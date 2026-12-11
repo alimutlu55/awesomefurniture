@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import test from 'node:test';
 import { PLATFORM_OFFER } from './platform-offer';
 import { fittingOffered } from '../../src/domain/wardrobe/fitting-offer';

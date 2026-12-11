@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { createFrontMotionState, doorFrontKey } from '../../src/presentation/viewport/front-motion-state';
 import { createFrontAnimation } from '../../src/presentation/viewport/front-animation';
 import { HINGES } from '../../src/domain/wardrobe/hinges';

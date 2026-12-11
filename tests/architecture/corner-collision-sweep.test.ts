@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';

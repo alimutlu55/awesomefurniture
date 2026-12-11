@@ -1,3 +1,4 @@
+require('./helpers/install-platform.cjs');
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const THREE = require('three');
 const { rulerScreenPlacement: place } = require('../src/presentation/viewport/ruler-layout.js');

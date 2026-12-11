@@ -1,3 +1,4 @@
+require('./helpers/install-platform.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mountResizeFields } = require('../src/presentation/editor/resize-fields.js');

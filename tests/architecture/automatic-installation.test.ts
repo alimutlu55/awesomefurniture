@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import test from 'node:test';
 import assert from 'node:assert/strict';

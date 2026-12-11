@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { createWardrobeGeometry } from '../../src/domain/geometry/wardrobe-geometry.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';

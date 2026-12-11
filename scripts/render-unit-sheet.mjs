@@ -7,6 +7,10 @@ import { createInitialDesign } from '../src/domain/wardrobe/default-design.ts';
 import { placePieces } from '../src/domain/drawings/room-pieces.ts';
 import { unitDetailLegend, unitDetailViews } from '../src/domain/drawings/unit-detail.ts';
 import { sheetSvg } from '../src/presentation/drawings/sheet-marks.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+import { siteEntry } from './lib/site-entry.ts';
+// The entry the site serves: building and drawing designs reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 const out = process.argv[2] ?? 'unit-sheet.png';
 const kind = process.argv[3] ?? 'wardrobe';
 const wardrobe = { ...createInitialDesign(), w: 88, h: 272, d: 40, secs: [[{ k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'drawer', h: 22 }, { k: 'shelf', h: 20 }, { k: 'shelf', h: 20 }, { k: 'shelf', h: 20 }, { k: 'shelf', h: 20 }], [], [], [], [], []] };

@@ -4,6 +4,10 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { installationDrawingFixture } from './installation-drawing-fixture.mjs';
 import { projectToScene } from '../src/application/projects/editor-mapper.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+import { siteEntry } from './lib/site-entry.ts';
+// The entry the site serves: building and drawing designs reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 
 const [source, output = 'output/corner-representation'] = process.argv.slice(2);
 const scene = source ? projectToScene(JSON.parse(await readFile(source, 'utf8'))) : installationDrawingFixture();

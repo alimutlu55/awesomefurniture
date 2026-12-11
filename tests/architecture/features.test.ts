@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import assert from 'node:assert/strict';
 import { PLATFORM_OFFER } from './platform-offer';
 import { readFileSync } from 'node:fs';

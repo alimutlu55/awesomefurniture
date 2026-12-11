@@ -4,9 +4,13 @@ import { createDecorMaterial } from '../src/presentation/viewport/cabinet-materi
 import { createDecorTextureLoader } from '../src/presentation/viewport/decor-textures.ts';
 import { createSceneLighting } from '../src/presentation/viewport/scene-lighting.ts';
 import { boardUVs } from '../src/presentation/viewport/board-geometry.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+import { readBusinessCatalogSource } from '../src/app/business-entry.ts';
 
 /** Real GPU check: compare each lit board with the same manufacturer's sRGB swatch at several camera exposures. */
 export async function verifyDecorColors() {
+  // Runs in the page: install the page's entry, as the editor does (B87: nothing falls back to the platform).
+  installCatalog(readBusinessCatalogSource(document));
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, preserveDrawingBuffer: true, antialias: false });
   renderer.setSize(256, 256); renderer.outputEncoding = THREE.sRGBEncoding;

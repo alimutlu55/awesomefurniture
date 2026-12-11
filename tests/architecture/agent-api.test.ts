@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { test } from 'node:test';
 import { platformKnownItems } from '../../src/domain/catalog/known-items';
 import { PLATFORM_OFFER } from './platform-offer';

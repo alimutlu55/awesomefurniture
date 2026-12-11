@@ -8,6 +8,10 @@ import { platformCatalog } from '../src/domain/catalog/platform-catalog.ts';
 const platform = catalogPort(platformCatalog());
 import { createKitchenDesign } from '../src/domain/kitchen/kitchen-design.ts';
 import { projectToScene, sceneToProject } from '../src/application/projects/editor-mapper.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+import { siteEntry } from './lib/site-entry.ts';
+// The entry the site serves: building the fixture below reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 
 const base = process.env.MOBILE_TEST_URL || 'http://127.0.0.1:5177';
 const studio = { template: 'custom', corners: [{ id: 'c1', x: -176, z: 260 }, { id: 'c2', x: -176, z: -74 }, { id: 'c3', x: 241, z: -74 }],

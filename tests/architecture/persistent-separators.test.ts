@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { technicalDrawings } from '../../src/domain/drawings/technical-drawings';
 import { createCabinetGeometry } from '../../src/domain/geometry/cabinet-geometry.js';
 import test from 'node:test';

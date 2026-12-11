@@ -14,6 +14,10 @@ import {upperShelfHeight} from '../src/domain/planner/upper-shelf.ts';
 import {storageHeightLimits} from '../src/domain/planner/storage-fitting-limits.ts';
 import {MODS} from '../src/domain/wardrobe/catalog.js';
 import {carcassOf,interiorHeightOf} from '../src/domain/planner/planner-carcass.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+import { siteEntry } from './lib/site-entry.ts';
+// The entry the site serves: building and drawing designs reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 const findings=[],rows=[];
 const finding=(severity,caseName,plan,message)=>findings.push({severity,caseName,plan,message});
 for(const [name,cfg] of cases){

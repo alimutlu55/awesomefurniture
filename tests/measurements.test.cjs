@@ -1,3 +1,4 @@
+require('./helpers/install-platform.cjs');
 // Run with: node --test tests/measurements.test.cjs
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

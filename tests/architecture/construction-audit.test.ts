@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { constructionCases as cases } from './construction-cases';
 import test from 'node:test';
 import assert from 'node:assert/strict';

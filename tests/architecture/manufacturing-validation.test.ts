@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { fixedPanelThroughMm, hardwareThicknessLimits } from '../../src/domain/construction/parameter-limits';
 import { fromMillimetres } from '../../src/domain/construction/parameter-units';
 import { parameterRange } from '../../src/domain/construction/parameters';

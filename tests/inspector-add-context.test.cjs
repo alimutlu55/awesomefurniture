@@ -1,3 +1,4 @@
+require('./helpers/install-platform.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createInspectorPanels } = require('../src/presentation/editor/inspector-panels.js');

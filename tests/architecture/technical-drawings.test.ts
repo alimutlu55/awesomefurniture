@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import { paginateDrawingSheets } from '../../src/presentation/drawings/table-marks';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

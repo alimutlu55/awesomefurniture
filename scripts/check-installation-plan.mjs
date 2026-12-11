@@ -6,6 +6,10 @@ import { chromium } from 'playwright';
 import { installationDrawingFixture } from './installation-drawing-fixture.mjs';
 import { projectToScene } from '../src/application/projects/editor-mapper.ts';
 import { cornerCabinetWidths } from '../src/domain/kitchen/corner-widths.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+import { siteEntry } from './lib/site-entry.ts';
+// The entry the site serves: building and drawing designs reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 const [source, output = 'output/installation-plan'] = process.argv.slice(2), base = 'http://127.0.0.1:5177';
 const sourceBytes = source ? await readFile(source, 'utf8') : null;
 const scene = sourceBytes ? projectToScene(JSON.parse(sourceBytes)) : installationDrawingFixture();

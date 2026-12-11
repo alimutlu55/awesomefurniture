@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import test from 'node:test';
 import { doorThickness } from '../../src/domain/wardrobe/door-layout';
 import assert from 'node:assert/strict';

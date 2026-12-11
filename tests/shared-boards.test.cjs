@@ -1,3 +1,4 @@
+require('./helpers/install-platform.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {fittingBoardSpans,fittingPanels,sectionDividerBoards}=require('../src/domain/geometry/shared-board-spans.ts');

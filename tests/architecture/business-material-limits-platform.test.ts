@@ -1,3 +1,4 @@
+import '../helpers/install-platform';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveCabinetBoardDecor } from '../../src/application/commands/board-finish-command';

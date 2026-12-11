@@ -11,14 +11,19 @@ import { seoHead, escapeHtml } from '../src/presentation/marketing/seo';
 import { agentGuide } from '../src/app/agent-api';
 import { specOffer } from '../src/application/spec/build-from-spec';
 import { siteEntry } from './lib/site-entry';
+import { installCatalog } from '../src/domain/catalog/active-catalog';
 import { knownItems } from '../src/domain/catalog/known-items';
 import { parameterLimits } from '../src/domain/catalog/parameter-limits-port';
 
 /** The marketing site is its entry's: its figures and /llms.txt are built under the directory record that agrees
  * `marketing-site` (furnidraw's, B86), the same entry every built page carries in `#fd-business`, and its canonical
  * origin is that entry's first host (B89). */
-const { catalog: siteCatalog, origin: siteOrigin } = await siteEntry();
+const { catalog: siteCatalog, origin: siteOrigin, source: siteSource } = await siteEntry();
 const siteOffer = specOffer(siteCatalog);
+// The home figures build and draw designs, whose lookups read the installed catalog (B87): install the entry the site
+// serves. This installs furnidraw in the Vite process, which also serves the dev API; the server reads each request's
+// own items (B90) and never the installed catalog.
+installCatalog(siteSource);
 
 const contentPages = [...guides, ...informationPages];
 export const publicPaths = () => [...languages.map(c => homePath(c.lang)), ...contentPages.map(g => `/${g.slug}/`)];

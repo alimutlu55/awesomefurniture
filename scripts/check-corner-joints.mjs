@@ -13,6 +13,9 @@ import { projectToScene } from '../src/application/projects/editor-mapper.ts';
 import { installedCorners } from '../src/domain/drawings/corner-joints.ts';
 import { placePieces } from '../src/domain/drawings/room-pieces.ts';
 import { validateForManufacture } from '../src/domain/drawings/manufacturing-validation.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+// The entry the site serves: building and drawing designs reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 
 const [source, output = 'output/corner-conventions'] = process.argv.slice(2);
 await mkdir(output, { recursive: true });

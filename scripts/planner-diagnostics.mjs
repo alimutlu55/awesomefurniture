@@ -1,5 +1,9 @@
 import { designAll } from '../src/domain/planner/selection-planner.ts';
 import { dnaDistance } from '../src/domain/planner/layout-dna.ts';
+import { installCatalog } from '../src/domain/catalog/active-catalog.ts';
+import { siteEntry } from './lib/site-entry.ts';
+// The entry the site serves: building and drawing designs reads the installed catalog (B87).
+installCatalog((await siteEntry()).source);
 const config={w:200,h:230,d:60,reach:185,longDrop:160,growth:15,upper:'fill',drawers:'auto',density:'comfort',needs:{short:24,long:6,pants:12,folded:30,shoes:8,small:30}};
 const cases=[
  ['fold-heavy',{...config,needs:{short:6,long:0,pants:10,folded:70,shoes:2,small:30}}],
