@@ -20,6 +20,7 @@ import { defaultMaterials, resolveMaterials } from '../../src/domain/materials/c
 import { decorCatalog } from '../../src/domain/materials/decor-catalog';
 import { selectedDecors } from '../../src/application/projects/selected-decors';
 import { decorSwatchInputs } from '../../src/infrastructure/gemini/decor-swatch-inputs';
+import { siteAssets } from './site-assets';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJxkAAAAASUVORK5CYII=';
 function fixture(): DesignImageRequest {
@@ -431,11 +432,14 @@ test('photo geometry removes editing overlays, restores ghosted materials and cl
 test('Worker serves existing assets and keeps unknown API routes out of the static fallback', async () => {
   let assets = 0;
   const env = { ...environment, API_RATE_LIMITER: environment.AI_RATE_LIMITER,
-    ASSETS: { async fetch() { assets++; return new Response('editor'); } } };
+    ASSETS: { async fetch(request: Request) { assets++; return site.fetch(request); } } };
+  const site = siteAssets(async () => new Response('editor'));
   assert.equal(await (await worker.fetch(new Request('https://furnidraw.com/editor.html'), env)).text(), 'editor');
   assert.equal((await worker.fetch(new Request('https://furnidraw.com/api/missing'), env)).status, 404);
   assert.equal((await worker.fetch(new Request('https://furnidraw.com/api/design-images'), env)).status, 405);
-  assert.equal(assets, 1);
+  // Three ASSETS reads: the editor page, and the built index and furnidraw's profile, which the Worker reads once per
+  // ASSETS binding to answer every host from its entry (B89). The API routes never fall back to ASSETS.
+  assert.equal(assets, 3);
 });
 
 test('the design JSON preview removes drawing vectors and deduplicates repeated review issues', () => {

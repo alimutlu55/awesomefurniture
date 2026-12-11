@@ -434,13 +434,18 @@ test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 
     }));
 
     // localhost and a healthy studio are unaffected by a sibling broken profile or bad agreement.
-    assert.deepEqual((await resolveDevBusinessHost('localhost:5173', [src])).answer, { kind: 'platform' });
+    // A source without a development mapping serves no development host (B89).
+    assert.deepEqual((await resolveDevBusinessHost('localhost:5173', [src])).answer, { kind: 'unknown' });
     const good = await resolveDevBusinessHost('good.localhost:5173', [src]);
-    assert.equal(good.answer.kind, 'business');
-    if (good.answer.kind === 'business') {
-      assert.equal(good.answer.business.studio.name, 'Good Woodwork');
-      assert.equal(good.answer.business.studio.accent, '#123456');
+    assert.equal(good.answer.kind, 'entry');
+    if (good.answer.kind === 'entry') {
+      assert.equal(good.answer.entry.studio.name, 'Good Woodwork');
+      assert.equal(good.answer.entry.studio.accent, '#123456');
     }
+    // With the repository's own directory, localhost is furnidraw's, as in the Worker, and furnidraw.localhost unknown.
+    const local = await resolveDevBusinessHost('localhost:5173', [resolve('businesses'), src]);
+    assert.equal(local.answer.kind === 'entry' && local.answer.entry.id, 'furnidraw');
+    assert.deepEqual((await resolveDevBusinessHost('furnidraw.localhost:5173', [resolve('businesses'), src])).answer, { kind: 'unknown' });
 
     // The broken profile fails only on its own host.
     await assert.rejects(

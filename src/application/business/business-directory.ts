@@ -18,9 +18,9 @@ export interface BusinessEntry {
   readonly profile: string;
 }
 
+/** What a host is served from (B89): its directory entry, a suspended record's name, or nothing. */
 export type HostAnswer =
-  | { readonly kind: 'platform' }
-  | { readonly kind: 'business'; readonly business: BusinessEntry }
+  | { readonly kind: 'entry'; readonly entry: BusinessEntry }
   | { readonly kind: 'unavailable'; readonly name: string }
   | { readonly kind: 'unknown' };
 

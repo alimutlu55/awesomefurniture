@@ -1,5 +1,5 @@
 import type { BusinessDirectory, BusinessPageStudio, HostAnswer } from '../../application/business/business-directory';
-import { businessHost, type DevelopmentHosts } from '../../domain/business/business-host';
+import { hostEntry, type DevelopmentHosts } from '../../domain/business/business-host';
 import type { FeatureKey } from '../../domain/features/feature-registry';
 
 export const BUSINESS_ASSETS_PREFIX = '/business-assets/';
@@ -43,38 +43,64 @@ export interface FileBusinessDirectoryOptions {
   readonly indexFile?: string | undefined;
 }
 
+/** The built index, or null when it is missing or cannot be read as one: every host then answers unknown. */
+function parseIndex(raw: string | null): DirectoryFile | null {
+  if (raw === null) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<DirectoryFile> | null;
+    return parsed && Array.isArray(parsed.businesses) ? parsed as DirectoryFile : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers what `load` gives for a key; a load that throws is not remembered, so the next call tries again. */
+function remembered<T>(load: (key: string) => Promise<T>): (key: string) => Promise<T> {
+  const results = new Map<string, Promise<T>>();
+  return key => {
+    let result = results.get(key);
+    if (!result) {
+      result = load(key);
+      results.set(key, result);
+      result.catch(() => results.delete(key));
+    }
+    return result;
+  };
+}
+
 /**
  * File-backed BusinessDirectory adapter used by the Worker (over ASSETS) and Vite dev (over the filesystem).
- * Never parses or resolves profiles: the build validates every profile before publishing.
+ * Never parses or resolves profiles: the build validates every profile before publishing. Every host is looked up in the
+ * index (B89): a record's own hosts, the development mapping, then a record's label. The index and each profile are read
+ * once per directory, so a Worker isolate that keeps one directory reads them once.
  */
 export function createFileBusinessDirectory({
   read,
   baseDomain = '',
   indexFile = 'index.json',
 }: FileBusinessDirectoryOptions): BusinessDirectory {
+  const readIndex = remembered(async file => parseIndex(await read(file)));
+  const readProfile = remembered(read);
   return {
     async byHost(host: string): Promise<HostAnswer> {
-      const matched = businessHost(host, baseDomain);
-      if (matched.kind === 'platform') return { kind: 'platform' };
+      const index = await readIndex(indexFile);
+      if (index === null) return { kind: 'unknown' };
+
+      const matched = hostEntry(host, { records: index.businesses, development: index.development }, baseDomain);
       if (matched.kind === 'unknown') return { kind: 'unknown' };
-
-      const rawIndex = await read(indexFile);
-      if (rawIndex === null) return { kind: 'unknown' };
-
-      const parsed = JSON.parse(rawIndex) as DirectoryFile;
-      const record = parsed.businesses.find(entry => entry.id === matched.id);
+      const record = index.businesses.find(entry => entry.id === matched.id);
       if (!record) return { kind: 'unknown' };
 
       if (record.status === 'suspended') {
         return { kind: 'unavailable', name: record.name };
       }
 
-      const profile = await read(record.profile);
+      const profile = await readProfile(record.profile);
       if (profile === null) return { kind: 'unknown' };
 
       return {
-        kind: 'business',
-        business: {
+        kind: 'entry',
+        entry: {
           id: record.id,
           agreement: record.agreement,
           assets: BUSINESS_ASSETS_PREFIX,

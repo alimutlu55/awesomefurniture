@@ -12,7 +12,7 @@ import {
   businessManifest,
   unavailablePage,
 } from '../infrastructure/business/business-page';
-import type { BusinessEntry } from '../application/business/business-directory';
+import type { BusinessDirectory, BusinessEntry } from '../application/business/business-directory';
 
 export interface WorkerEnvironment extends ApiEnvironment {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -39,6 +39,21 @@ async function fetchAssetText(env: WorkerEnvironment, origin: string, assetPath:
   const res = await env.ASSETS.fetch(new Request(new URL(assetPath, origin)));
   if (!res.ok) return null;
   return res.text();
+}
+
+/** One directory per ASSETS binding (B89): an isolate reads the index, and each profile, once. */
+const directories = new WeakMap<WorkerEnvironment['ASSETS'], BusinessDirectory>();
+
+function directoryFor(env: WorkerEnvironment, origin: string): BusinessDirectory {
+  let directory = directories.get(env.ASSETS);
+  if (!directory) {
+    directory = createFileBusinessDirectory({
+      baseDomain: env.BUSINESS_BASE_DOMAIN ?? '',
+      read: path => fetchAssetText(env, origin, `${BUSINESS_INTERNAL_PREFIX}/${path}`),
+    });
+    directories.set(env.ASSETS, directory);
+  }
+  return directory;
 }
 
 async function handleBusinessRequest(
@@ -103,11 +118,7 @@ export default {
     try {
       const url = new URL(request.url);
       const host = request.headers.get('Host') ?? url.host;
-      const directory = createFileBusinessDirectory({
-        baseDomain: env.BUSINESS_BASE_DOMAIN ?? '',
-        read: path => fetchAssetText(env, url.origin, `${BUSINESS_INTERNAL_PREFIX}/${path}`),
-      });
-      const answer = await directory.byHost(host);
+      const answer = await directoryFor(env, url.origin).byHost(host);
 
       let response: Response;
       if (answer.kind === 'unknown') {
@@ -117,8 +128,8 @@ export default {
           status: 503,
           headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
         });
-      } else if (answer.kind === 'business') {
-        response = await handleBusinessRequest(request, env, answer.business);
+      } else if (!answer.entry.agreement.includes('marketing-site')) {
+        response = await handleBusinessRequest(request, env, answer.entry);
       } else if (isInternalBusinessPath(url.pathname)) {
         response = notFound();
       } else {
@@ -127,7 +138,7 @@ export default {
           ?? await env.ASSETS.fetch(request);
       }
 
-      return withSecurityHeaders(response, { reportCsp: answer.kind === 'platform' });
+      return withSecurityHeaders(response, { reportCsp: answer.kind === 'entry' && answer.entry.agreement.includes('account') });
     } catch (error) {
       const requestId = crypto.randomUUID();
       console.error(JSON.stringify({ event: 'worker_request_failed', requestId, error: safeError(error) }));

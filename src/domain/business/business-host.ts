@@ -1,29 +1,15 @@
-import { PUBLIC_BUSINESS } from '../catalog/platform-catalog';
-
 export const SITE_ORIGIN = 'https://furnidraw.com';
 
-const PRIMARY_HOST = new URL(SITE_ORIGIN).hostname;
-
-/** Hosts that always serve FurniDraw's own public app and marketing site. */
-export const PLATFORM_HOSTS: ReadonlySet<string> = new Set([
-  PRIMARY_HOST,
-  `www.${PRIMARY_HOST}`,
-  'localhost',
-  '127.0.0.1',
-  '[::1]',
-]);
-
-/** Host labels that never name a business host: `furnidraw.<base>` and `furnidraw.localhost` stay unknown hosts (B86). A
- * directory record may still be named `furnidraw`: the reservation is the host's, not the record's. */
-const RESERVED_HOST_LABELS: ReadonlySet<string> = new Set([PUBLIC_BUSINESS]);
+/** The suffix a label host has in development (`<id>.localhost`), beside the Worker's base domain (`<id>.<base>`). */
+const LOCAL_LABEL_SUFFIX = 'localhost';
 
 /** Lowercase letters, digits and single hyphens, 1–40 characters (never leading, trailing or double hyphen). The
  * `businesses` table checks the same pattern (supabase/migrations/20261210120000_businesses.sql, business-database.test.ts). */
 export const BUSINESS_ID_PATTERN = /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){0,39}$/;
 
-export type BusinessHostMatch =
-  | { readonly kind: 'platform' }
-  | { readonly kind: 'business'; readonly id: string }
+/** Which directory entry a host names (B89), or none. */
+export type HostEntryMatch =
+  | { readonly kind: 'entry'; readonly id: string }
   | { readonly kind: 'unknown' };
 
 function stripPort(raw: string): string | null {
@@ -47,12 +33,12 @@ function matchSingleLabel(hostname: string, suffix: string): string | null {
   if (!hostname.endsWith(dotSuffix)) return null;
   const label = hostname.slice(0, -dotSuffix.length);
   if (!label || label.includes('.')) return null;
-  if (!BUSINESS_ID_PATTERN.test(label) || RESERVED_HOST_LABELS.has(label)) return null;
+  if (!BUSINESS_ID_PATTERN.test(label)) return null;
   return label;
 }
 
 /** Whether a directory record's id is well formed: `BUSINESS_ID_PATTERN` alone, so `furnidraw` is a valid record id
- * (B86). Whether a host label may name a business is `matchSingleLabel`'s, which refuses the reserved labels. */
+ * (B86). Whether a label host names a record is `hostEntry`'s: never one that lists its own hosts (B89). */
 export function isBusinessRecordId(id: string): boolean {
   return BUSINESS_ID_PATTERN.test(id);
 }
@@ -89,24 +75,39 @@ export interface DevelopmentHosts {
   readonly hostSuffixes: readonly string[];
 }
 
+/** The hosts a directory knows (B89): each record's own, and the development mapping. Read from the built index. */
+export interface HostTable {
+  readonly records: readonly { readonly id: string; readonly hosts?: readonly string[] | undefined }[];
+  readonly development?: DevelopmentHosts | undefined;
+}
+
 /**
- * Maps an HTTP Host header to either the public platform, a candidate business id, or unknown.
- * Pure: does not consult the directory.
+ * Which entry an HTTP Host header names, from the directory's host table (B89). Pure. In this order:
+ * 1. a record's own host;
+ * 2. a development host, or a host under a development suffix;
+ * 3. a single label before `baseDomain` or `localhost` that names a record without hosts (a record with hosts is served
+ *    on them only, so `furnidraw.localhost` stays unknown).
+ * Anything else is unknown.
  */
-export function businessHost(host: string, baseDomain = ''): BusinessHostMatch {
+export function hostEntry(host: string, table: HostTable, baseDomain = ''): HostEntryMatch {
   const hostname = stripPort(host);
   if (!hostname) return { kind: 'unknown' };
 
-  if (PLATFORM_HOSTS.has(hostname)) return { kind: 'platform' };
-  if (hostname.endsWith('.workers.dev') && hostname.length > '.workers.dev'.length) {
-    return { kind: 'platform' };
+  const own = table.records.find(record => record.hosts?.includes(hostname));
+  if (own) return { kind: 'entry', id: own.id };
+
+  const development = table.development;
+  if (development && (development.hosts.includes(hostname)
+    || development.hostSuffixes.some(suffix => hasHostSuffix(hostname, suffix)))) {
+    return { kind: 'entry', id: development.entry };
   }
 
   const normalizedBase = baseDomain.trim().toLowerCase().replace(/^\.+|\.+$/g, '');
-  const suffixes = normalizedBase ? ['localhost', normalizedBase] : ['localhost'];
+  const suffixes = normalizedBase ? [LOCAL_LABEL_SUFFIX, normalizedBase] : [LOCAL_LABEL_SUFFIX];
   for (const suffix of suffixes) {
-    const id = matchSingleLabel(hostname, suffix);
-    if (id) return { kind: 'business', id };
+    const label = matchSingleLabel(hostname, suffix);
+    const record = label === null ? undefined : table.records.find(entry => entry.id === label);
+    if (record && !record.hosts?.length) return { kind: 'entry', id: record.id };
   }
 
   return { kind: 'unknown' };

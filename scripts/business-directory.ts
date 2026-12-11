@@ -3,8 +3,8 @@ import { extname, join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { BusinessPageStudio, HostAnswer } from '../src/application/business/business-directory';
 import {
-  businessHost,
   hasHostSuffix,
+  hostEntry,
   isBusinessRecordId,
   isHostName,
   isHostSuffix,
@@ -451,16 +451,18 @@ const ASSET_MIME: Readonly<Record<string, string>> = {
 };
 
 /**
- * Classifies `host` first, then loads and validates ONLY the matching business's profile using the
- * same `loadValidatedBusiness` check as the build. Unrelated broken profiles never affect localhost
- * or other studios.
+ * Resolves `host` as the Worker does (B89): the host table from the source directories (`directoryHosts`, the
+ * development mapping included) through `hostEntry`, with no base domain. Then loads and validates ONLY the entry it
+ * names, with the same `loadValidatedBusiness` check as the build, so an unrelated broken profile never affects
+ * localhost or another studio.
  */
 export async function resolveDevBusinessHost(
   host: string,
   sourceDirs: readonly string[],
 ): Promise<{ readonly answer: HostAnswer; readonly assetDir?: string | undefined }> {
-  const matched = businessHost(host);
-  if (matched.kind !== 'business') return { answer: matched };
+  const table = await directoryHosts(sourceDirs);
+  const matched = hostEntry(host, table);
+  if (matched.kind === 'unknown') return { answer: matched };
 
   for (const dir of sourceDirs) {
     const indexPath = resolve(dir, 'directory.json');
@@ -478,7 +480,9 @@ export async function resolveDevBusinessHost(
     const validated = await loadValidatedBusiness(dir, indexPath, record);
     const directory = createFileBusinessDirectory({
       read: async rel => {
-        if (rel === 'index.json') return JSON.stringify({ businesses: [validated.record] } satisfies DirectoryFile);
+        if (rel === 'index.json') {
+          return JSON.stringify({ businesses: [validated.record], development: table.development } satisfies DirectoryFile);
+        }
         if (rel === validated.record.profile) return validated.rawProfile;
         return null;
       },
@@ -556,7 +560,7 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
             return;
           }
 
-          if (answer.kind === 'platform') {
+          if (answer.kind === 'entry' && answer.entry.agreement.includes(MARKETING_SITE)) {
             if (path === '/business-assets' || path.startsWith(BUSINESS_ASSETS_PREFIX)) {
               response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
               response.end('Not found');
@@ -578,7 +582,7 @@ export function businessDirectory({ marketingPaths }: BusinessDirectoryOptions):
             return;
           }
 
-          const { business } = answer;
+          const { entry: business } = answer;
           if (path === '/api' || path.startsWith('/api/')
             || path === '/_businesses' || path.startsWith('/_businesses/')) {
             response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });

@@ -1,17 +1,33 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { businessHost, isBusinessRecordId } from '../../src/domain/business/business-host';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { buildBusinessDirectory } from '../../scripts/business-directory';
+import { hostEntry, isBusinessRecordId, isHostName, isHostSuffix, type HostTable } from '../../src/domain/business/business-host';
 import {
   BUSINESS_ASSETS_PREFIX,
   businessAssetRelativePath,
   createFileBusinessDirectory,
 } from '../../src/infrastructure/business/file-business-directory';
 
-test('businessHost classifies platform, business and unknown hosts', () => {
+/** A host table as the built index gives it: furnidraw's own hosts, the development mapping, and label records. */
+const TABLE: HostTable = {
+  records: [
+    { id: 'furnidraw', hosts: ['furnidraw.com', 'www.furnidraw.com'] },
+    { id: 'joinery', hosts: [] },
+    { id: 'kitchen-studio' },
+    { id: 'a', hosts: [] },
+    { id: 'b1-2c', hosts: [] },
+  ],
+  development: { entry: 'furnidraw', hosts: ['localhost', '127.0.0.1', '[::1]'], hostSuffixes: ['.workers.dev'] },
+};
+
+test('hostEntry names the entry of a record\'s own host, a development host and a label host (B89)', () => {
   const base = 'studio.furnidraw.com';
 
+  // A record's own hosts, and the development hosts mapped to furnidraw.
   for (const host of [
     'furnidraw.com',
     'www.furnidraw.com',
@@ -25,7 +41,7 @@ test('businessHost classifies platform, business and unknown hosts', () => {
     '[::1]',
     '[::1]:5173',
   ]) {
-    assert.deepEqual(businessHost(host, base), { kind: 'platform' }, `expected platform for ${host}`);
+    assert.deepEqual(hostEntry(host, TABLE, base), { kind: 'entry', id: 'furnidraw' }, `expected furnidraw for ${host}`);
   }
 
   for (const [host, id] of [
@@ -37,12 +53,12 @@ test('businessHost classifies platform, business and unknown hosts', () => {
     ['a.studio.furnidraw.com', 'a'],
     ['b1-2c.localhost', 'b1-2c'],
   ] as const) {
-    assert.deepEqual(businessHost(host, base), { kind: 'business', id }, `expected business ${id} for ${host}`);
+    assert.deepEqual(hostEntry(host, TABLE, base), { kind: 'entry', id }, `expected entry ${id} for ${host}`);
   }
 
-  // Without baseDomain, only .localhost business hosts match.
-  assert.deepEqual(businessHost('joinery.localhost:5173', ''), { kind: 'business', id: 'joinery' });
-  assert.deepEqual(businessHost('joinery.studio.furnidraw.com', ''), { kind: 'unknown' });
+  // Without baseDomain, only .localhost label hosts match.
+  assert.deepEqual(hostEntry('joinery.localhost:5173', TABLE, ''), { kind: 'entry', id: 'joinery' });
+  assert.deepEqual(hostEntry('joinery.studio.furnidraw.com', TABLE, ''), { kind: 'unknown' });
 
   for (const host of [
     '',
@@ -54,7 +70,9 @@ test('businessHost classifies platform, business and unknown hosts', () => {
     'a.joinery.studio.furnidraw.com',
     'studio.furnidraw.com',
     'workers.dev',
+    '.workers.dev',
     'example.com',
+    'unknown.localhost',
     'bad--id.localhost',
     '-leading.localhost',
     'trailing-.localhost',
@@ -62,63 +80,122 @@ test('businessHost classifies platform, business and unknown hosts', () => {
     `${'a'.repeat(41)}.localhost`,
     'joinery.localhost:notaport',
   ]) {
-    assert.deepEqual(businessHost(host, base), { kind: 'unknown' }, `expected unknown for ${host}`);
+    assert.deepEqual(hostEntry(host, TABLE, base), { kind: 'unknown' }, `expected unknown for ${host}`);
   }
 });
 
-test('a record id is the pattern alone: furnidraw is a record, never a host label (B86)', () => {
+test('hostEntry checks a record\'s own host, then development, then a label; a source without development serves none (B89)', () => {
+  // A record's own host wins over a development suffix.
+  const owned: HostTable = { ...TABLE, records: [...TABLE.records, { id: 'preview', hosts: ['preview.workers.dev'] }] };
+  assert.deepEqual(hostEntry('preview.workers.dev', owned), { kind: 'entry', id: 'preview' });
+  assert.deepEqual(hostEntry('other.workers.dev', owned), { kind: 'entry', id: 'furnidraw' });
+  // Without a development mapping no development host is served.
+  const production: HostTable = { records: TABLE.records };
+  for (const host of ['localhost', '127.0.0.1', '[::1]', 'preview.furnidraw.workers.dev']) {
+    assert.deepEqual(hostEntry(host, production), { kind: 'unknown' }, host);
+  }
+  assert.deepEqual(hostEntry('furnidraw.com', production), { kind: 'entry', id: 'furnidraw' });
+  assert.deepEqual(hostEntry('joinery.localhost', production), { kind: 'entry', id: 'joinery' });
+  // A record with hosts is never served on its label, whatever its id.
+  const labelled: HostTable = { records: [{ id: 'joinery', hosts: ['joinery.example'] }] };
+  assert.deepEqual(hostEntry('joinery.localhost', labelled), { kind: 'unknown' });
+  assert.deepEqual(hostEntry('joinery.studio.example', labelled, 'studio.example'), { kind: 'unknown' });
+  assert.deepEqual(hostEntry('JOINERY.example:8443', labelled), { kind: 'entry', id: 'joinery' });
+});
+
+test('isHostName and isHostSuffix take exact lowercase hosts only (B89)', () => {
+  for (const host of ['furnidraw.com', 'www.furnidraw.com', 'localhost', '127.0.0.1', '[::1]', 'a-b.c']) {
+    assert.equal(isHostName(host), true, host);
+  }
+  for (const host of ['', 'Furnidraw.com', 'furnidraw.com:443', 'https://furnidraw.com', '*.furnidraw.com', 'furnidraw.com.', '-a.com', 'a..b', 'a/b', '[::1]:80', 7]) {
+    assert.equal(isHostName(host), false, String(host));
+  }
+  assert.equal(isHostSuffix('.workers.dev'), true);
+  for (const suffix of ['workers.dev', '.', '..workers.dev', '*.workers.dev', '.Workers.dev']) assert.equal(isHostSuffix(suffix), false, suffix);
+});
+
+test('a record id is the pattern alone: furnidraw is a record, served on its hosts and never on a label (B86, B89)', () => {
   for (const id of ['furnidraw', 'joinery', 'kitchen-studio', 'a', 'b1-2c', 'a'.repeat(40)]) {
     assert.equal(isBusinessRecordId(id), true, `expected a valid record id: ${id}`);
   }
   for (const id of ['', 'Furnidraw', 'bad--id', '-leading', 'trailing-', 'has_underscore', 'a.b', 'a'.repeat(41)]) {
     assert.equal(isBusinessRecordId(id), false, `expected an invalid record id: ${id}`);
   }
-  assert.deepEqual(businessHost('furnidraw.localhost'), { kind: 'unknown' });
-  assert.deepEqual(businessHost('furnidraw.studio.furnidraw.com', 'studio.furnidraw.com'), { kind: 'unknown' });
+  assert.deepEqual(hostEntry('furnidraw.localhost', TABLE), { kind: 'unknown' });
+  assert.deepEqual(hostEntry('furnidraw.studio.furnidraw.com', TABLE, 'studio.furnidraw.com'), { kind: 'unknown' });
 });
 
-test('createFileBusinessDirectory resolves active, suspended, platform and unknown hosts from the fixture folder', async () => {
-  const fixtureRoot = resolve('tests/fixtures/businesses');
-  const read = async (relativePath: string): Promise<string | null> => {
-    try {
-      return await readFile(resolve(fixtureRoot, relativePath), 'utf8');
-    } catch {
-      return null;
+test('createFileBusinessDirectory answers every host from the built index (B89)', async () => {
+  const out = mkdtempSync(join(tmpdir(), 'furnidraw-host-test-'));
+  try {
+    await buildBusinessDirectory({ sourceDirs: [resolve('businesses'), resolve('tests/fixtures/businesses')], outputDir: out });
+    const root = join(out, '_businesses');
+    const reads: string[] = [];
+    const directory = createFileBusinessDirectory({
+      read: async relativePath => {
+        reads.push(relativePath);
+        try { return await readFile(resolve(root, relativePath), 'utf8'); } catch { return null; }
+      },
+      baseDomain: 'studio.furnidraw.com',
+    });
+
+    for (const host of ['furnidraw.com', 'www.furnidraw.com', 'localhost:5173', 'preview.furnidraw.workers.dev']) {
+      const answer = await directory.byHost(host);
+      assert.equal(answer.kind, 'entry', host);
+      if (answer.kind === 'entry') {
+        assert.equal(answer.entry.id, 'furnidraw', host);
+        assert.ok(answer.entry.agreement.includes('marketing-site'));
+        assert.equal(answer.entry.profile, readFileSync(resolve('businesses/furnidraw/profile.json'), 'utf8'));
+      }
     }
-  };
-  const directory = createFileBusinessDirectory({
-    read,
-    baseDomain: 'studio.furnidraw.com',
-    indexFile: 'directory.json',
+
+    const joinery = await directory.byHost('joinery.localhost:5173');
+    assert.equal(joinery.kind, 'entry');
+    if (joinery.kind === 'entry') {
+      assert.equal(joinery.entry.id, 'joinery');
+      assert.equal(joinery.entry.assets, BUSINESS_ASSETS_PREFIX);
+      assert.ok(joinery.entry.agreement.includes('studio'));
+      assert.ok(!joinery.entry.agreement.includes('credits'));
+      assert.ok(!joinery.entry.agreement.includes('account'));
+      assert.ok(!joinery.entry.agreement.includes('sharing'));
+      assert.equal(joinery.entry.profile, readFileSync(resolve('tests/fixtures/businesses/joinery.json'), 'utf8'));
+    }
+
+    const byBase = await directory.byHost('kitchen-studio.studio.furnidraw.com');
+    assert.equal(byBase.kind === 'entry' && byBase.entry.id, 'kitchen-studio');
+
+    assert.deepEqual(await directory.byHost('closed.localhost:4173'), { kind: 'unavailable', name: 'Closed Workshop' });
+    assert.deepEqual(await directory.byHost('unknown.localhost:5173'), { kind: 'unknown' });
+    assert.deepEqual(await directory.byHost('furnidraw.localhost:5173'), { kind: 'unknown' });
+    assert.deepEqual(await directory.byHost('furnidraw.studio.furnidraw.com'), { kind: 'unknown' });
+    assert.deepEqual(await directory.byHost('a.joinery.localhost:5173'), { kind: 'unknown' });
+
+    // The index and each profile are read once by one directory.
+    assert.deepEqual(reads.filter(path => path === 'index.json'), ['index.json']);
+    assert.deepEqual(reads.filter(path => path === 'furnidraw/profile.json'), ['furnidraw/profile.json']);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('a missing or unreadable index answers unknown for every host, furnidraw.com included (B89, fail closed)', async () => {
+  for (const raw of [null, '{ not json', '{"records":[]}', 'null']) {
+    const directory = createFileBusinessDirectory({ read: async () => raw });
+    for (const host of ['furnidraw.com', 'www.furnidraw.com', 'localhost', 'joinery.localhost']) {
+      assert.deepEqual(await directory.byHost(host), { kind: 'unknown' }, `${String(raw)}: ${host}`);
+    }
+  }
+  // A read that throws is not remembered: the next request tries again.
+  let calls = 0;
+  const flaky = createFileBusinessDirectory({
+    read: async path => {
+      calls++;
+      if (calls === 1) throw new Error('network');
+      return path === 'index.json' ? JSON.stringify({ businesses: [{ id: 'site', status: 'active', name: 'Site', agreement: [], profile: 'site/profile.json', assets: 'site/assets/', hosts: ['site.example'] }] }) : '{}';
+    },
   });
-
-  assert.deepEqual(await directory.byHost('furnidraw.com'), { kind: 'platform' });
-  assert.deepEqual(await directory.byHost('localhost:5173'), { kind: 'platform' });
-
-  const joinery = await directory.byHost('joinery.localhost:5173');
-  assert.equal(joinery.kind, 'business');
-  if (joinery.kind === 'business') {
-    assert.equal(joinery.business.id, 'joinery');
-    assert.equal(joinery.business.assets, BUSINESS_ASSETS_PREFIX);
-    assert.ok(joinery.business.agreement.includes('studio'));
-    assert.ok(!joinery.business.agreement.includes('credits'));
-    assert.ok(!joinery.business.agreement.includes('account'));
-    assert.ok(!joinery.business.agreement.includes('sharing'));
-    assert.equal(joinery.business.profile, await readFile(resolve(fixtureRoot, 'joinery.json'), 'utf8'));
-  }
-
-  const byBase = await directory.byHost('kitchen-studio.studio.furnidraw.com');
-  assert.equal(byBase.kind, 'business');
-  if (byBase.kind === 'business') {
-    assert.equal(byBase.business.id, 'kitchen-studio');
-  }
-
-  const closed = await directory.byHost('closed.localhost:4173');
-  assert.deepEqual(closed, { kind: 'unavailable', name: 'Closed Workshop' });
-
-  assert.deepEqual(await directory.byHost('unknown.localhost:5173'), { kind: 'unknown' });
-  assert.deepEqual(await directory.byHost('furnidraw.localhost:5173'), { kind: 'unknown' });
-  assert.deepEqual(await directory.byHost('a.joinery.localhost:5173'), { kind: 'unknown' });
+  await assert.rejects(() => flaky.byHost('site.example'), /network/);
+  assert.equal((await flaky.byHost('site.example')).kind, 'entry');
 });
 
 test('businessAssetRelativePath accepts safe relative asset paths and rejects traversal or bad encoding', () => {
