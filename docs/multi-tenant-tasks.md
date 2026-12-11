@@ -337,7 +337,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B59 | Certification sweep and coverage | 4 | B32, B17, B55, B19–B24, B63, B29–B31, B48, B58 | M | Deferred |
 | B33 | Washing machine and tumble dryer | 5 Kitchen, laundry, dressing | B23, B24, B47 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B34 | ~~Dressings~~ | 5 | — | — | Merged into B33, then split out as B81 |
-| B80 | Laundry presets and the Laundry category | 5 | B33 | M | Handoff ready |
+| B80 | Laundry presets and the Laundry category | 5 | B33 | M | In progress (worker `session_01AfDXVjnjxZKYcVHU7kZQ38`) |
 | B81 | Dressings: the category, presets and the walk-in start | 5 | B23, B24, B74 | M | — |
 | B35 | The studio by address, from profile files | 6 Many businesses | B05 | L | Done (in `feature/business-studios`, 2026-12-08). Live pilot setup pending. |
 | B36 | ~~Studio opens as the business~~ | 6 | — | — | Merged into B35 |
