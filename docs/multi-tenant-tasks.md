@@ -3497,12 +3497,16 @@ share the height.
 - `minimal.json` becomes dressings only.
 
 **Acceptance criteria.**
-- [ ] Under `minimal`, a client starts a walk-in dressing room, adds wardrobes, and sees only its materials, handles,
+- [x] Under `minimal`, a client starts a walk-in dressing room, adds wardrobes, and sees only its materials, handles,
       sizes and construction. Public app unchanged.
-- [ ] Every platform dressing preset passes `buildability.test.ts`.
+- [x] Every platform dressing preset passes `buildability.test.ts`.
 
 **Verify.** `buildability.test.ts`, `piece-presets.test.ts`, `furniture-taxonomy.test.ts`, a Playwright run of the
 walk-in start.
+
+**Known limit** (decided by the orchestrator, 2026-12-11): a room's sizes are not parameters. Parameters apply to pieces,
+and B81 keeps it so: a business chooses the starting room (`studio.startingRoom`), and a client sizes the walk-in in
+Studio.
 
 ### B34 Dressings
 

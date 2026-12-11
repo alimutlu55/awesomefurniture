@@ -8,7 +8,8 @@ registers something the plan expects a fixture to exercise, add its values to th
   `asset:` textures, 22 mm kitchen fronts and 18 mm wardrobe fronts stamped from the front material's stock (B13), a 2 mm reveal round kitchen fronts (`frontReveal`, B49; wardrobes keep the platform's 2 mm), a 30 mm worktop overhang (`worktopOverhang`, B52: a drawer unit's worktop is 61 deep and a sink or hob added over it stands at 96 cm), 22 mm end panels and 600 × 80 mm vent grilles (`endPanelDefaultThickness` 22, `ventGrilleWidth` 600 and `ventGrilleHeight` 80 mm, B54: an End/Separator pane added beside a base unit is 2.2 cm, and a grille switched on by typing its width 45 on a fridge unit is 8 cm high), a 500 mm hanging depth for slim hangers (`minHangingDepth` 500–560 mm, B14: a 53 cm hinged wardrobe keeps side-facing rails), 18–25 cm wardrobe drawers and 12–18 cm kitchen cutlery drawers (`drawerMinHeight` 180 and `drawerMaxHeight` 250, `cutleryMinHeight` 120 and `cutleryMaxHeight` 180 mm defaults, B50), wardrobes at most 300 cm wide and 260 cm tall (`wardrobeMaxWidth` 3000 and `wardrobeMaxHeight` 2600 mm defaults, B15), chests of drawers that start 100 cm wide and are held to 120 and TV units that start 55 cm high (`chestPieceDefaultWidth` 1000, `chestPieceMaxWidth` 1200 and `tvUnitPieceDefaultHeight` 550 mm defaults, B53; a sideboard and a shoe cabinet keep their own sizes and the platform's limits), new wardrobes 240 × 240 cm, base units 92 cm high with their contents laid out for it, corner units 90 cm wide and wall units hung at 150 cm (`wardrobeDefaultWidth` 2400, `wardrobeDefaultHeight` 2400, `baseUnitDefaultHeight` 920, `cornerPresetWidth` 900 and `upperUnitElevation` 1500 mm defaults, B51; a lift-up unit keeps its own 80 × 40, a wall shelf its 142 cm), own hinges (`blum-110`, 40 mm cup, 16–22 mm doors; `thick-23`, a thick-door hinge for 23–28 mm doors, offered without a default) and an own handle (`oak-bar`) with pictures,
   per-kind material defaults, retirement, its own names for the Add furniture categories and rooms in French
   (`furniture-categories.labels`, `rooms.labels`, B24; the Laundry category and room are Buanderie, and since joinery
-  narrows no kitchen presets it offers the laundry presets under that tile, B80), and client-off / staff-on feature switches
+  narrows no kitchen presets it offers the laundry presets under that tile, B80; the Dressings category keeps its name,
+  Dressings, and the Dressing room is Dressing, B81), and client-off / staff-on feature switches
   (`make`, `assembly`, `drawings`, `ai-images`).
   It also has an own storage preset, the Oak chest (`piece-presets.own`, B63: a chest of drawers filed under Chests that
   starts 100 cm wide, `b:joinery:oak-chest`; the Add sheet shows it after the four platform pieces). Its `layout` (B74)
@@ -25,11 +26,15 @@ registers something the plan expects a fixture to exercise, add its values to th
   30–90 cm wide (`baseUnitMinWidth` 300 and `baseUnitMaxWidth` 900 mm defaults, B15; every offered preset fits),
   offers a small choice of materials and handles, and switches `credits` (disabling `ai-images` and `drawings`),
   `auto-design` and `sketch` off.
-- `minimal.json` sets a studio name and uses wardrobes as the current stand-in for dressings. It offers one material per wardrobe zone,
+- `minimal.json` sets a studio name and sells dressings only (B81): a session starts in the walk-in room
+  (`studio.startingRoom`), its first piece against the wardrobe wall, and Add furniture offers the Dressings tile alone, in
+  the Dressing room alone (`furniture-categories`, `rooms`), with the four dressing presets (`piece-presets`), each opening
+  furnished. It keeps the wardrobe kind: the dressing units are its pieces. It offers one material per wardrobe zone,
   one handle, one handle finish and one front style, with explicit defaults, the regular wardrobe shape alone
   (`wardrobe-shapes`, B24), eight wardrobe fittings (no trouser pull-out, pull-out basket or pull-down rail, and no
-  kitchen fittings: `fittings`, B23) and six ready-made sketches (`sketch-templates`, B23), and switches `auto-design`, `sketch`,
-  `ai-images`, `studio` and `welcome` off. The material for the carcass also serves the fronts and drawers.
+  kitchen fittings: `fittings`, B23) and six ready-made sketches (`sketch-templates`, B23; the chest's is not shown, as the
+  chest is not offered), switches `studio` on so a client can see and size the room, and `auto-design`, `sketch`,
+  `ai-images` and `welcome` off. The material for the carcass also serves the fronts and drawers.
 
 B02 resolves slot defaults against every registered kind. Where a fixture removes the platform default from an
 offered list, it supplies the replacement for every affected kind, even when it narrows the furniture kinds.

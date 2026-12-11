@@ -216,11 +216,26 @@ determines the fittings offered in Add and the inventory shown in Auto design. S
 selected space's dimensions. Auto design builds a layout when requested. The preset tests check that the resulting
 layouts are buildable in every joint system.
 
+### Dressings (B81)
+
+Four presets furnish a walk-in dressing room, filed under the Dressings category (in the Dressing room and the bedroom):
+a hanging unit (100 wide, a long-hang rail under a top shelf), a double hanging unit (100 wide, two rails of shirts and
+jackets), drawers and shelves (60 wide, three drawers under four shelves) and a shoe unit (60 wide, six shoe racks under
+three shelves). They are open (`doors: 'none'`), 60 cm deep, and 251 cm tall: the tallest a 60 cm deep piece built lying
+down can be stood up under the 260 cm walls a room is given (`tallestToStandUp(STUDIO_DEFAULTS.height, 60)`, computed
+in `piece-presets.ts`). Unlike the others they open furnished: each carries a `layout` in the design spec's sketch form,
+laid out by `createEditorState` as a business's own preset's is (B74), so a business with Auto design off still gets
+a furnished unit. Positions in a layout are measured up from the interior's floor, so a taller unit gains its space at
+the top. Their `holds` and `fittings` say what each holds, so Auto design, where it is on, plans the same kind of unit.
+They are not Sketch templates (`STORAGE_LAYOUTS` lists the presets that open empty). `construction-cases.ts` adds every
+preset with a layout, so `buildability.test.ts` walks them in every joint system; `dressings.test.ts` checks the tile,
+the layouts and the walk-in start. An own preset based on a dressing keeps its base's layout unless it gives one.
+
 ## Add furniture: the category tree
 
 What Add furniture offers is filed in one tree, `FURNITURE_CATEGORIES` (`src/domain/furniture/furniture-taxonomy.ts`):
 Furniture › Cabinets and storage › Wardrobes, Chests of drawers, Sideboards and TV units, Shoe cabinets, Kitchen cabinets,
-Laundry, named as furniture shops name them and mapped to the Google Product Taxonomy where it has the category. Every item
+Laundry, Dressings (B81, no Google category), named as furniture shops name them and mapped to the Google Product Taxonomy where it has the category. Every item
 points at a category by id: a furniture module (`category` in `wardrobe-module.ts`, `kitchen-module.ts`), a piece preset,
 or a kitchen preset that names its own (B80: the laundry presets, in the Laundry room).
 Rooms (`ROOMS`) are an attribute of a category, used as a filter, never as categories of their own.
