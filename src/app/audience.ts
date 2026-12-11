@@ -1,14 +1,12 @@
 import { activeCatalog, installedCatalogSource } from '../domain/catalog/active-catalog';
 import { catalogPort, type CatalogPort } from '../domain/catalog/catalog-port';
 import type { StudioSettings } from '../domain/catalog/business-profile';
-import { featuresPort, type FeatureAudience, type FeaturesPort } from '../domain/features/feature-on';
+import { featuresPort, type FeaturesPort } from '../domain/features/feature-on';
 import type { FeatureKey } from '../domain/features/feature-registry';
 import { specOffer, type SpecOffer } from '../application/spec/build-from-spec';
+import { sessionAudience } from './session-audience';
 
-/** B39 hook: returns 'clients' until business staff sign in. */
-export function sessionAudience(_session: unknown): FeatureAudience {
-  return 'clients';
-}
+export { sessionAudience };
 
 /** Feature switches for the active catalog and current session's audience. */
 export function appFeatures(session: unknown): FeaturesPort {
