@@ -22,6 +22,7 @@ import { fittingLimitOf, fittingOffered } from '../wardrobe/fitting-offer';
 import { toMillimetres } from '../construction/parameter-units';
 import { BOARD_STOCK_ZONES } from '../make/make-construction';
 import type { BoardDecorSKU } from '../materials/decor-types';
+import type { SlidingSystem } from '../wardrobe/sliding-doors';
 
 /**
  * Checks across sections, run by `resolveCatalog` once every section has resolved: what one section offers must agree
@@ -257,6 +258,19 @@ function kitchenCanStart(kinds: readonly FurnitureModule[], collections: Resolve
   }];
 }
 
+/** A business that offers sliding systems can start a piece sliding (B83, `slidingStart`): it offers a two-track system
+ * and a leaf build. One that offers no system offers no sliding doors, and passes. */
+export const offeredSlidingCanStart: CatalogCheck = ({ collections }, registries) => {
+  const registered = (key: string) => registries.collections.some(collection => collection.key === key);
+  if (!collections || !registered('sliding-systems') || !registered('sliding-leaf-builds')) return [];
+  const systems = collections.get('sliding-systems').offered.map(entry => entry.item as SlidingSystem);
+  if (!systems.length) return [];
+  return [
+    ...(systems.some(system => system.tracks === 2) ? [] : [{ path: 'collections.sliding-systems', message: 'Offer a 2-track sliding system: a piece starts sliding on two tracks.' }]),
+    ...(collections.get('sliding-leaf-builds').offered.length ? [] : [{ path: 'collections.sliding-leaf-builds', message: 'Offer a sliding leaf build.' }]),
+  ];
+};
+
 /** Every catalog-wide check, in the order its problems are reported. */
 /** D4 (B69): a listed value of a stock-backed thickness (a parameter with `stock`) is a stock some offered material comes
  * in for that role's zone, or a client could pick a thickness no board is cut in. A range is not checked: its stock is
@@ -281,4 +295,5 @@ export const listedStocksAreOffered: CatalogCheck = ({ parameters, collections }
 export const CATALOG_CHECKS: readonly CatalogCheck[] = [
   startingSizesFitSizeLimits, offeredPresetsFitSizeLimits, offeredStoragePresetsFitSizeLimits, offeredUnitTypesFitSizeLimits,
   ownStoragePresetsAreFiled, ownStoragePresetsOpenWithOffered, offeredFurnitureCanStart, listedStocksAreOffered,
+  offeredSlidingCanStart,
 ];

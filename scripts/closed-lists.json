@@ -301,12 +301,10 @@
   },
   "src/infrastructure/serialization/fronts-schema.ts": {
     "build": {
-      "collection": "sliding-systems",
-      "opens": "B83"
+      "platform": "A leaf build selects a built-in leaf geometry; a business narrows the builds through sliding-leaf-builds (B83)."
     },
     "carriage": {
-      "collection": "sliding-systems",
-      "opens": "B83"
+      "platform": "A carriage is a property of the track system; a business narrows carriages through sliding-systems (B83)."
     },
     "hinge": {
       "platform": "The geometry supplies a left or right side."

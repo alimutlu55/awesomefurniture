@@ -333,3 +333,16 @@ test('a business offers some furniture, and wardrobes only with the regular shap
   assert.deepEqual(problems({ 'kitchen-presets': { allow: ['base'] }, fittings: { allow: ['shelf'] } }), [], 'the base preset holds no fitting');
   for (const business of ['joinery', 'kitchen-studio', 'minimal']) assert.ok(fixture(business), `${business} still resolves`);
 });
+
+test('a business that offers sliding systems offers a two-track one and a leaf build: a piece starts sliding on them (B83)', () => {
+  const problems = (collections: object) => {
+    const result = resolveCatalog({ schemaVersion: 1, collections } as never, { business: 'biz' });
+    return result.ok ? [] : result.problems.map(problem => `${problem.path}: ${problem.message}`);
+  };
+  const twoTracks = 'collections.sliding-systems: Offer a 2-track sliding system: a piece starts sliding on two tracks.';
+  assert.deepEqual(problems({ 'sliding-systems': { allow: ['triple-track'] } }), [twoTracks]);
+  assert.deepEqual(problems({ 'sliding-systems': { allow: ['triple-track', 'top-hung-triple'] } }), [twoTracks]);
+  assert.deepEqual(problems({ 'sliding-leaf-builds': { allow: [] } }), ['collections.sliding-leaf-builds: Offer a sliding leaf build.']);
+  assert.deepEqual(problems({ 'sliding-systems': { allow: ['top-hung-double'] }, 'sliding-leaf-builds': { allow: ['aluminium'] } }), []);
+  assert.deepEqual(problems({ 'sliding-systems': { allow: [] }, 'sliding-leaf-builds': { allow: [] } }), [], 'no sliding doors offered');
+});
