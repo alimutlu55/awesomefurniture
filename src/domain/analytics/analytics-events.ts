@@ -215,6 +215,10 @@ export interface StoredAnalyticsEvent extends Omit<AnalyticsEnvelope, 'clientSes
   readonly country: string | null;
   readonly currency: CreditCurrency | null;
   readonly source: 'browser' | 'server';
+  /** The business of the request the event came from (B90): the Worker's, from the request host's entry, never the
+   * browser's. Absent on a server event no request business is known for (a payment settled by a webhook, whose order
+   * records none): the table's default then applies. */
+  readonly businessId?: string | undefined;
 }
 
 /** The viewport class the editor's own layout uses: phone below 600 px, tablet to 900 px. */

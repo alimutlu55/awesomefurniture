@@ -29,7 +29,7 @@ export async function handleApi(request: Request, env: ApiEnvironment, { busines
   const refused = await featureRefusal(request, url.pathname, business.catalog);
   if (refused) return refused;
   if (url.pathname.startsWith('/api/account/')) return handleAccount(request, createAccountRuntime(env));
-  if (url.pathname === '/api/analytics') return handleAnalytics(request, createAnalyticsRuntime(env, { allowTest }));
+  if (url.pathname === '/api/analytics') return handleAnalytics(request, createAnalyticsRuntime(env, { allowTest }), business.entry.id);
   const analytics = serverAnalyticsFor(env, { allowTest });
   try { return await handleRest(request, env, url, analytics, allowTest, business); }
   finally { waitUntil?.(analytics.drain()); }
@@ -43,7 +43,7 @@ async function handleRest(request: Request, env: ApiEnvironment, url: URL, analy
     // The design is read with the request business's items (B90), never the platform's.
     return handleDesignImage(request, env, fetch, featureCharge(credits, 'ai-image'), { allowMock: allowTest, known: knownItems(business.catalog) });
   }
-  return await handleCredits(request, credits)
+  return await handleCredits(request, credits, business.entry.id)
     ?? Response.json({ error: { code: 'NOT_FOUND', message: 'Unknown API endpoint.' } }, { status: 404 });
 }
 

@@ -64,8 +64,9 @@ function buyerCurrency(request: Request, runtime: CreditRuntime) {
   return currencyForCountry(country);
 }
 
-/** `/api/credits/*` and `/api/payments/*`. Null for any other path. */
-export async function handleCredits(request: Request, runtime: CreditRuntime | null): Promise<Response | null> {
+/** `/api/credits/*` and `/api/payments/*`. Null for any other path. `business` is the request host's entry id (B90): the
+ * analytics a checkout records carry it. */
+export async function handleCredits(request: Request, runtime: CreditRuntime | null, business: string): Promise<Response | null> {
   const url = new URL(request.url), path = url.pathname;
   if (!path.startsWith('/api/credits') && !path.startsWith('/api/payments/')) return null;
   if (!runtime) return failure(503, 'CREDITS_UNAVAILABLE', 'Credits are temporarily unavailable. Please try again later.');
@@ -92,7 +93,8 @@ export async function handleCredits(request: Request, runtime: CreditRuntime | n
     if (path === '/api/credits/checkout' && request.method === 'POST') {
       const body = await readJson(request), back = new URL(returnPath(body.returnTo), url.origin);
       const link = (outcome: string) => { const u = new URL(back); u.searchParams.set('checkout', outcome); u.searchParams.set('order', '{ORDER}'); return u.href.replace('%7BORDER%7D', '{ORDER}'); };
-      return json(await service.checkout(user, { pack: body.pack, provider: body.provider, currency, links: { success: link('success'), cancel: link('cancel') } }));
+      return json(await service.checkout(user, { pack: body.pack, provider: body.provider, currency, links: { success: link('success'), cancel: link('cancel') },
+        business }));
     }
     const order = /^\/api\/credits\/orders\/([0-9a-f-]{36})$/.exec(path);
     if (order && request.method === 'GET') return json(await service.confirm(user, order[1]));

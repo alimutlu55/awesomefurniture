@@ -211,7 +211,7 @@ test('a refused Stripe request becomes a clear 502 with a secret-free reference,
   const service = createCreditService({ store, providers: [{ ...provider, id: 'stripe' }], requireAccount: false });
   const runtime: CreditRuntime = { mode: 'live', service, authenticate: async () => buyer, test: null };
   const response = (await handleCredits(new Request('https://app.test/api/credits/checkout', { method: 'POST',
-    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack: 'starter', returnTo: '/editor.html' }) }), runtime))!;
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pack: 'starter', returnTo: '/editor.html' }) }), runtime, FURNIDRAW_BUSINESS.entry.id))!;
   const body = await response.json() as { error: { code: string; reason: string; message: string } };
   assert.equal(response.status, 502);
   assert.deepEqual([body.error.code, body.error.reason], ['CHECKOUT_FAILED', 'authentication_error:api_key_invalid']);

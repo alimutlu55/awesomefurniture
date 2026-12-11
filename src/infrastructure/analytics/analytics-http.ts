@@ -11,10 +11,11 @@ const answer = (status: number, body?: unknown) => body === undefined
 
 /**
  * `POST /api/analytics`: a batch of at most 25 events from the editor, at most 32 KiB. Each event is checked against the
- * registry and cleaned (src/domain/analytics/analytics-validation.ts); the person and their country come from the
- * request, never from the batch. Unknown or malformed events are dropped, not refused, so one bad event never loses a batch.
+ * registry and cleaned (src/domain/analytics/analytics-validation.ts); the person, their country and the business (the
+ * request host's entry id, B90) come from the request, never from the batch. Unknown or malformed events are dropped,
+ * not refused, so one bad event never loses a batch.
  */
-export async function handleAnalytics(request: Request, runtime: AnalyticsRuntime | null): Promise<Response> {
+export async function handleAnalytics(request: Request, runtime: AnalyticsRuntime | null, business: string): Promise<Response> {
   if (request.method !== 'POST') { const r = answer(405); r.headers.set('Allow', 'POST'); return r; }
   const origin = request.headers.get('origin');
   if ((origin && origin !== new URL(request.url).origin) || request.headers.get('sec-fetch-site') === 'cross-site') return answer(403);
@@ -31,7 +32,7 @@ export async function handleAnalytics(request: Request, runtime: AnalyticsRuntim
   const user = await runtime.authenticate(request).catch(() => null), country = requestCountry(request);
   const events: StoredAnalyticsEvent[] = envelopes.map(e => ({
     ...e, userId: user?.id ?? null, isAnonymous: user ? user.anonymous : true,
-    country, currency: country ? currencyForCountry(country) : null, source: 'browser',
+    country, currency: country ? currencyForCountry(country) : null, source: 'browser', businessId: business,
   }));
   try { await runtime.sink.insert(events); }
   catch (error) {

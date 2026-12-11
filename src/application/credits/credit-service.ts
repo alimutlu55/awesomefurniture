@@ -73,7 +73,8 @@ export function createCreditService({ store, providers, requireAccount, analytic
     };
   }
 
-  async function checkout(user: CreditUser, input: { pack: unknown; provider: unknown; links: CheckoutLinks; currency?: CreditCurrency }) {
+  /** `business` is the request's (B90): the analytics event it records carries it. */
+  async function checkout(user: CreditUser, input: { pack: unknown; provider: unknown; links: CheckoutLinks; currency?: CreditCurrency; business?: string }) {
     const currency = input.currency ?? 'usd';
     const pack = typeof input.pack === 'string' ? creditPack(input.pack) : undefined;
     if (!pack) throw new CreditError('UNKNOWN_PACK', 'Choose one of the credit packs.');
@@ -87,7 +88,7 @@ export function createCreditService({ store, providers, requireAccount, analytic
       .catch(async (error: unknown) => { await store.expireOrder(order.id).catch(() => undefined); throw error; });
     await store.attachOrder(order.id, session.providerRef);
     analytics.record('checkout_started', { pack_id: pack.id, credits: order.credits, amount_minor: order.amount, currency, provider: via.id },
-      { userId: user.id, anonymous: user.anonymous });
+      { userId: user.id, anonymous: user.anonymous, ...(input.business === undefined ? {} : { business: input.business }) });
     return { orderId: order.id, url: session.url };
   }
 
