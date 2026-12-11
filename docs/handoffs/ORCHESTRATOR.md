@@ -623,5 +623,12 @@ the owner in one line.
   `knownItems(business.catalog)` (`generateDesignImage` requires it); `analytics_events.business_id`
   (`20261211120000_analytics_business.sql`, `payment_settled` on the column default); `designImageMiddleware` does the
   same in dev. Round 1: `known` made required, and the dev middleware tested.
+- **B87 handoff written** (2026-12-11, traced at `46794072`): resolving a catalog reads its own items first
+  (`platformDefault(design, known)`, the catalog checks' `known` variants), since `resolveCollection` reaches
+  `frontStyle` and `handleKind` today; then the lookups take `known`, tests import one `tests/helpers/install-platform`
+  helper per file (not a preload), scripts install `siteEntry().source`, and only then the fallbacks go and
+  `installedItems()`/`activeCatalog()` throw `No studio catalog is installed.`; the editor exposes its agent API after
+  install; a guard refuses new registry fallbacks; a child-process test proves the Worker needs no catalog. Starts after
+  B38 merges.
 - **Next, in the Order of work:** B38 (in progress: merge the base, agree `analytics` on joinery, then merge), then B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

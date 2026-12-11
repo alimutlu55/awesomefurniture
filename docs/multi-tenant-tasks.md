@@ -4244,6 +4244,8 @@ joinery, kitchen-studio, minimal, none, a failed install), `analytics.test.ts` (
 
 ### B87 No catalog fallback
 
+**Handoff** [B87-no-catalog-fallback.md](handoffs/B87-no-catalog-fallback.md)
+
 **Size** L · **Depends on** B66, B90 (split from B66 by the orchestrator, 2026-12-11; after B90, which took this from B38, since 2026-12-11,
 decided by the orchestrator: the Worker never installs a catalog (B06) and reaches `getDecor` and `frontStyle` through the
 AI image contract, so the fallback can go only once B38 passes the request's lookup into that code. A probe at
