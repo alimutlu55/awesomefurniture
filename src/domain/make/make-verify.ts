@@ -160,7 +160,7 @@ function held(mp: MakePiece, report: Report) {
       }
       // A sliding leaf (an aluminium leaf's infill with it) runs on the gear that names it.
       // A pull-out set on its own runners (B80: a basket behind a kitchen front) carries its front too.
-      if (naming(i, f => !!f.cargo || f.kind === 'liftFitting' || f.kind === 'applianceKit' || f.kind === 'slidingTrack' || hardware(f.kind)?.category === 'runner')) return;
+      if (naming(i, f => !!f.cargo || f.kind === 'liftFitting' || f.kind === 'applianceKit' || f.kind === 'slidingTrack' || (hardware(f.kind)?.category === 'runner' && hardware(f.kind)?.unit === 'set'))) return;
       if (naming(i, f => f.purpose === 'front-fixing') >= 2) return;
       if (mp.motions[i]?.kind === 'slide') {
         report({ kind: 'mechanism', board: i, what: b.name + ' pulls out but has nothing to slide on',
