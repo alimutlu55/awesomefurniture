@@ -130,7 +130,10 @@ also carry the `limit` and the `measured` value (mm), the part they are `at` (pi
 `fix`. `methodLimits` (`method-limits.ts`, B32) checks a piece's saved settings against what its methods and hardware can
 build (`methodLimitBreach`, the profile check's own rule and text): "W1 Plinth height 16 cm cannot be built on Sockel 120
 (10–15 cm; 0 for none)". It has no `limit` or `measured`, since the value is in the parameter's own unit; `off` (0, no
-plinth) is never reported, and a business's own ranges are not checked here (they bind edits, not saved designs).
+plinth) is never reported, and a business's own ranges are not checked here (they bind edits, not saved designs). `boardSlot`
+(`board-slot.ts`) warns when two shelf boards stand a few millimetres apart with nothing between (less than the least
+free space, 5 cm): "W1: two boards 30 mm apart, 420 mm up". The top and the base are left out: a shelf close under a
+stepped or sloped top is a drawn shape, not a slip.
 
 A piece running past the end of its wall is a review finding. The set is made against one model revision (a
 fingerprint of the model, printed in every title block); saving a set made from an older revision makes it again.

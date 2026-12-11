@@ -70,10 +70,11 @@ export function editorPaths(piece: EditorState, kind: HeightSetKind) {
   const { rules, commands } = editorOn(state), mn = rules.effectiveMin(kind), mx = rules.effectiveMax(kind);
   state.secs[0] = [{ k: kind, h: add ?? mn, purpose: fitting(kind)!.purpose }];
   Object.assign(state, { sel: 0, item: 0 });
-  const g = rules.itemGeom(0, 0)!, it = state.secs[0]![0]!;
-  const drag = (delta: number) => rules.itemEdgeSize(g, 'top', delta, rules.resizeObstacles(0), 0, rules.itemMinW(it), mn, mx).h;
-  const field = (h: number) => { commands.setItemH(h); return it.h; };
-  const moveAt = (h: number) => { it.h = h; return rules.planItemMove({ i: 0, j: 0 }, 0, 0).valid; };
+  // The height field moves the top edge by the edge rule, which replaces the section: read the fitting afresh each time.
+  const g = rules.itemGeom(0, 0)!, it = () => state.secs[0]![0]!;
+  const drag = (delta: number) => rules.itemEdgeSize(g, 'top', delta, rules.resizeObstacles(0), 0, rules.itemMinW(it()), mn, mx).h;
+  const field = (h: number) => { commands.setItemH(h); return it().h; };
+  const moveAt = (h: number) => { it().h = h; return rules.planItemMove({ i: 0, j: 0 }, 0, 0).valid; };
   return {
     add, drag: [drag(-1000), drag(1000)], field: [field(0), field(1000)],
     move: { refused: Math.round((mn - 1) * 10) / 10, refusedValid: moveAt(mn - 1), valid: mn, validValid: moveAt(mn) },

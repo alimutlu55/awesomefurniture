@@ -63,22 +63,43 @@ overlay, with what was fixed and what is left. Branch `feature/millwork-precisio
 
 ## Fitting edge resizing
 
-`wardrobe-rules/movement.js:itemEdgeSize` owns the resize constraints. Its height argument is the
-catalogue maximum, not a height already limited by space above the item. The top edge consumes
-`freeTop`. The bottom edge keeps the top fixed and consumes the gap to the nearest horizontally
-overlapping item, divider, or base board; an upper neighbor cannot restrict downward growth.
+`wardrobe-rules/movement.js:itemEdgeSize` owns the resize constraints; a top or bottom edge is solved by
+`wardrobe-rules/edge-resize.ts:resolveVerticalEdge`. The rule is the one a person expects of a built piece:
+
+- **The heights set for the piece bind every edit.** A fitting stops at its least and most height: `fittingHeightsOf`,
+  the piece's saved heights (a business's `<kind>MinHeight` / `<kind>MaxHeight`, B50), else the registry entry's `min` /
+  `max`. No drag, key, typed size, fitting that gives way or fitting that follows goes past them, and nothing in the
+  resize code changes them: a limit that looks too tight is the profile's to change.
+- **Apart from that, only what is built stops an edge.** A shelf board, the base and the top never move. Free room
+  beside the edge, in the fitting itself or in the one next to it, is never a stop.
+- **An edge between two fittings is one line.** A growing edge takes the free gap first; then the fitting in the way
+  gives way, down to its least height, its far edge staying where it is. A shrinking edge takes a fitting that touches
+  it along, up to its most height and to whatever it rests on or hangs under, so no gap opens between them while
+  the heights allow it. The solver returns the other fittings' new sizes as `others`; the command applies the whole
+  section in one step.
+- **A stop has a reason.** The result's `stop` says what held the edge (`most`, `least`, `top`, `base`, `board`,
+  `neighbour`); `edgeStopText` words it ("Drawer: 30 cm at most.", "Drawer is at its smallest, 15 cm."). A drag
+  says a stop that cannot be seen on release (feedback is hidden while a handle is held); a typed size and a key say
+  any stop at once.
+
 Item geometry uses cabinet-local x coordinates, while obstacle x coordinates are relative to the bay,
 so overlap comparisons subtract `bayL`. Vertical obstacle coordinates include the cabinet's interior floor.
+Side (width) edges are solved as before: they stop at the nearest fitting or board and move nothing else.
 
-Pointer drags, keyboard handles, numeric edits and snapping all resolve through this solver. Snap
-candidates must lie inside the interval it returns, and their targets and guides follow its resolved
+Pointer drags, keyboard handles, numeric edits (the Size field and `setItemH`) and snapping all resolve through this
+solver. Snap candidates must lie inside the interval it returns, and their targets and guides follow its resolved
 coordinates. This prevents an unreachable alignment through a solid from blocking a valid drag.
 Existing fitted sizes outside the catalogue interval remain reachable without jumping on first contact.
-The application command pins other items during bottom/side resizing and validates the complete
-candidate section before replacing it; one completed gesture creates one undo checkpoint.
+The application command pins the section's fittings when a bottom or side edge moves or another fitting gives way,
+and validates the complete candidate section before replacing it; one completed gesture creates one undo checkpoint.
+
+Two boards left a few millimetres apart (under `void`'s least height, with nothing between) are a manufacturing
+warning, `board-slot` (`drawings/manufacturing-rules/board-slot.ts`): the space cannot be used or reached.
 
 Regression coverage: `tests/item-resize.test.cjs` exercises every fitting registry entry and the geometry,
-command and gesture paths. `scripts/check-item-edge-resize.cjs` exercises real touch and mouse handles,
+command and gesture paths; `tests/item-shared-edge.test.cjs` the shared edge, the stops and their reasons, and
+`tests/architecture/board-slot.test.ts` the slot warning. `scripts/check-item-shared-edge.cjs` drags the top of a
+drawer under a shelf space, and of a shelf space under a drawer and under a shelf board. `scripts/check-item-edge-resize.cjs` exercises real touch and mouse handles,
 keyboard input, reversals, cancellation and undo at phone and desktop widths, including an item between
 neighbors, a fitted drawer below its catalogue minimum, a wall unit, and a shelf board under a slope.
 

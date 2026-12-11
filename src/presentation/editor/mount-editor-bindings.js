@@ -27,6 +27,7 @@ import * as wizardBindings from './wizard-bindings.js';
 import * as shellBindings from './shell-bindings.js';
 import { MODS } from '../../domain/wardrobe/catalog.js';
 import { renderKeyboardHelp } from './keyboard-help.js';
+import { edgeStopMessage } from '../../application/commands/item-edge-resize';
 import { furnitureKind, furnitureModule } from '../../domain/furniture/furniture';
 import { isFixture, installationKind } from '../../domain/kitchen/kitchen-units';
 import { OPENING_KINDS } from '../../domain/studio/wall-utilities';
@@ -175,6 +176,7 @@ export function mountEditorBindings({ dom, picking, camera, rendering, interacti
                 if (commands.applyItemEdgeSize({ edge, g, index: model.activeCabinet().state.item, section: model.activeCabinet().state.sel, layout: geometry.resizeObstacles(model.activeCabinet().state.sel), original: model.activeCabinet().state.secs[model.activeCabinet().state.sel] }, target)) {
                     shellState.G.tune = 1;
                 }
+                if (target.stop) shell.toast(edgeStopMessage(target.stop, model.activeCabinet().state.secs[model.activeCabinet().state.sel], model.activeCabinet().state.item));
             });
         };
         return handle;

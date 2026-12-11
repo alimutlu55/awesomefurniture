@@ -24,6 +24,10 @@ export type ItemResizeTarget = {
     h: number;
     /** Where the bottom stands above the base board, when the bottom edge is what moved. */
     y?: number;
+    /** The fittings the edge moved with it (domain/geometry/wardrobe-rules/edge-resize.ts). */
+    others?: readonly import('../../domain/geometry/wardrobe-rules/edge-resize').EdgeMove[];
+    /** What stopped the edge short of where it was asked to go. */
+    stop?: import('../../domain/geometry/wardrobe-rules/edge-resize').EdgeStop;
 } | {
     w: number;
     x: number;

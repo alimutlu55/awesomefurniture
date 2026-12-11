@@ -3,7 +3,7 @@ import type { ItemKind } from '../../domain/wardrobe/wardrobe';
 import type { ItemEdit, ItemMovePlan, ItemResizeSession, ItemResizeTarget } from './command-types';
 import { shelfPossession } from '../../domain/wardrobe/possessions';
 import { itemName, MODS } from '../../domain/wardrobe/catalog.js';
-import { sectionAfterEdgeResize } from './item-edge-resize';
+import { heightEdit, sectionAfterEdgeResize } from './item-edge-resize';
 import { kitchenFitHeight } from '../../domain/kitchen/kitchen-fit';
 import { cargoTiersProblem } from '../../domain/kitchen/cargo-pullout';
 import { resolveDrawerStockForFitting } from './board-finish-command';
@@ -12,7 +12,7 @@ import { fitRefusal, type FitShortfall } from './fit-refusal';
 type Ports = {
     getDesign(): import('../projects/editor-scene').EditorState;
     effects: Pick<Required<import('./command-effects').CommandEffects>, 'changed' | 'report' | 'closeInspector' | 'requestUndo' | 'milestone' | 'checkpoint'>;
-    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove'>;
+    rules: Pick<ReturnType<typeof import('../../domain/geometry/wardrobe-geometry.js').createWardrobeGeometry>, 'computeLayout' | 'interiorFloor' | 'ih' | 'fitsCeiling' | 'sectionFits' | 'itemFit' | 'dividerOverlaps' | 'itemMeasurements' | 'itemYBounds' | 'sectionDividers' | 'sectionSpaceMeasurements' | 'effectiveMin' | 'effectiveMax' | 'usualHeight' | 'itemFeasible' | 'fitShortfall' | 'newItem' | 'widths' | 'itemFreeAbove' | 'free' | 'edgeGap' | 'splitFor' | 'sectionLayoutValid' | 'duplicateSideSpot' | 'itemMinW' | 'used' | 'itemGeom' | 'maxN' | 'carryOnMove' | 'resizeObstacles' | 'itemEdgeSize'>;
     callbacks: Pick<ReturnType<typeof import('./divider-commands').createDividerCommands>, 'addShelfBoard'>;
     run(fn: () => void): void;
     limits: Pick<ParameterLimits, 'refusal'>; // what the business allows: a new drawer keeps to its drawer box thickness (B77)
@@ -249,19 +249,10 @@ export function createItemCommands({ getDesign, effects, rules, callbacks, run, 
         }
     }
     function setItemH(h: number) {
-        const it = getDesign().secs[getDesign().sel]![getDesign().item]!;
-        if (!it || !Number.isFinite(h)) {
-            return;
-        }
-        const mn = rules.effectiveMin(it.k), mx = Math.min(rules.effectiveMax(it.k), it.h + rules.itemFreeAbove(getDesign().sel, getDesign().item));
-        if (mx < mn) {
-            effects.report('Not enough room for the required clearance');
-            return;
-        }
-        it.h = Math.max(mn, Math.min(mx, Math.round(h * 10) / 10));
-        getDesign().proposal = null;
+        const edit = Number.isFinite(h) ? heightEdit(rules, getDesign().secs[getDesign().sel]!, getDesign().sel, getDesign().item, h) : null;
+        if (!edit || !applyItemEdgeSize(edit.session, edit.target)) return;
         effects.milestone('tune');
-        effects.changed();
+        if (edit.stopped) effects.report(edit.stopped);
     }
     function setItemW(x: number) {
         const it = getDesign().secs[getDesign().sel]![getDesign().item]!;

@@ -376,7 +376,9 @@ export function createInspectorPresenter({ dom, elements, camera, rendering, int
             return;
         }
         movementUI();
-        const m = MODS[it.k], mx = Math.min(geometry.effectiveMax(it.k), it.h + geometry.itemFreeAbove(model.activeCabinet().state.sel, model.activeCabinet().state.item));
+        // The most its top edge reaches by the edge rule: the room, then what the fittings above give (edge-resize.ts).
+        const m = MODS[it.k], at = model.activeCabinet().state, mx = geometry.itemEdgeSize(geometry.itemGeom(at.sel, at.item), 'top', Infinity,
+            geometry.resizeObstacles(at.sel), at.item, geometry.itemMinW(it), geometry.effectiveMin(it.k), geometry.effectiveMax(it.k)).h;
         $('#iback').textContent = '← Add another item';
         $('#ititle').textContent = p.dataset.contextSection === 'resize' ? 'Size' : itemName(it);
         $('#ipurpose').innerHTML = compatiblePurposes(it.k).map(value => '<option value="' + value + '">' + PURPOSE[value] + '</option>').join('');

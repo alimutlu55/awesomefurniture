@@ -61,7 +61,7 @@ function edgeGestureFixture(items,index=1,design={}){
  return {c,api,begin,move,history,interactionState};
 }
 
-test('bottom drag expands into the gap below an item touching its upper neighbor, then reverses and undoes',()=>{
+test('bottom drag expands into the gap below, then the fitting under it gives way to its least height; it reverses and undoes',()=>{
  const {c,api,begin,move,history}=edgeGestureFixture([{k:'drawer',h:20,y:0},{k:'sdrawer',h:10,y:25},{k:'oven',h:60,y:35}]);
  const before=JSON.stringify(c.S),upper=c.itemGeom(0,2),top=c.itemGeom(0,1).y1;
  assert.equal(c.itemGeom(0,1).freeTop,0);
@@ -69,7 +69,9 @@ test('bottom drag expands into the gap below an item touching its upper neighbor
  assert.equal(c.S.secs[0][1].h,12);
  assert.ok(Math.abs(c.itemGeom(0,1).y1-top)<1e-9);
  move(-100);
- assert.ok(Math.abs(c.S.secs[0][1].h-15)<1e-9);assert.ok(Math.abs(c.S.secs[0][1].y-20)<1e-9);
+ // The 5 cm gap first, then the drawer under it gives way until this drawer is at its own most, 18 cm.
+ assert.ok(Math.abs(c.S.secs[0][1].h-18)<1e-9);assert.ok(Math.abs(c.S.secs[0][1].y-17)<1e-9);
+ assert.ok(Math.abs(c.S.secs[0][0].h-17)<1e-9,'the drawer under it is lower by what the edge took');
  assert.equal(c.itemGeom(0,2).y0,upper.y0);
  move(-2);assert.equal(c.S.secs[0][1].h,12);
  move(0);assert.equal(JSON.stringify(c.S),before,'returning to the start restores stacking intent');
@@ -83,10 +85,15 @@ test('bottom snapping cannot jump through a nearby fitting or shelf board',()=>{
    board?{dividers:[{i:0,orientation:'horizontal',x0:0,x1:100,y:21.1}]}:{});
   begin();const a=interactionState.itemEdgeGesture;
   const floor=board?22:20;
-  // The other item's bottom is within the snap tolerance, but is through the limiting solid.
+  // The other item's bottom is within the snap tolerance, but is through what is under this one.
   const invalid=c.interiorFloor()+floor-.3;
   a.snap.others=[{i:1,j:0,div:true,y0:invalid,y1:invalid+.1}];a.delta=invalid-a.g.y0;
-  assert.equal(api.snapItemEdge(a),null,'reject geometrically unreachable snap candidates');
+  if(board)assert.equal(api.snapItemEdge(a),null,'a board never gives way: a candidate through it is unreachable');
+  else{
+   const through=api.snapItemEdge(a);assert.ok(through,'a fitting gives way: the candidate just inside it is reachable');
+   assert.ok(Math.abs(through.target.y-(floor-.3))<1e-9);assert.deepEqual(through.target.others,[{index:0,h:19.7}]);
+   a.lock=null;
+  }
   a.snap.others=[{i:1,j:0,div:true,y0:c.interiorFloor()+floor,y1:c.interiorFloor()+floor+.1}];
   a.delta=c.interiorFloor()+floor-a.g.y0;
   const snap=api.snapItemEdge(a);assert.ok(snap);assert.ok(Math.abs(snap.target.y-floor)<1e-9);
@@ -100,7 +107,10 @@ test('snaps obey top and side constraints and their guides follow the resolved g
   {k:'drawer',h:10,w:10,x:50,y:25},{k:'oven',h:60,w:30,x:15,y:35}]);
  begin('top');let a=interactionState.itemEdgeGesture;
  a.snap.others=[{i:0,div:true,y0:a.g.y1+.2,y1:a.g.y1+.3}];a.delta=.2;
- assert.equal(api.snapItemEdge(a),null,'the catalogue maximum cannot authorize a snap through the upper neighbor');
+ const lifted=api.snapItemEdge(a);assert.ok(lifted,'the oven housing above gives way to its least height, so the candidate is reachable');
+ assert.deepEqual(lifted.target.others,[{index:3,y:35.2,h:59.8}]);
+ a.lock=null;a.snap.others=[{i:0,div:true,y0:a.g.y1+2.3,y1:a.g.y1+2.4}];a.delta=2.3;
+ assert.equal(api.snapItemEdge(a),null,'past the least height of what is above there is no snap');
  api.finishItemEdgeResize();
  begin('right');a=interactionState.itemEdgeGesture;
  a.snap.others=[{i:0,div:true,x0:50.2,x1:50.3}];a.delta=50.2-(a.g.x1-a.g.bayL);
@@ -118,21 +128,23 @@ test('bottom resizing uses the actual base and overlapping supports in every bay
   c.S.secs[bay]=[{k:'shelf',h:20,y:50,w:40,x:20},{k:'drawer',h:20,y:0,w:30,x:30},{k:'drawer',h:30,y:0,w:20,x:65}];
   const geom=c.itemGeom(bay,0),obstacles=c.resizeObstacles(bay);
   const target=c.itemEdgeSize(geom,'bottom',-1000,obstacles,0,25,15,65);
-  assert.ok(Math.abs(target.y-20)<1e-9,'only an overlapping support limits the bottom');
-  assert.ok(Math.abs(target.h-50)<1e-9);
+  assert.ok(Math.abs(target.y-15)<1e-9,'only the support it overlaps limits the bottom, at that support\'s least height');
+  assert.ok(Math.abs(target.h-55)<1e-9);assert.deepEqual(target.others,[{index:1,h:15}]);
   const base=c.itemEdgeSize(geom,'bottom',-1000,[obstacles[0]],0,25,15,100);
   assert.ok(Math.abs(base.y)<1e-9);assert.ok(Math.abs(base.h-70)<1e-9);
  }
 });
 
-test('top dragging and numeric height edits retain the upper clearance limit',()=>{
+test('top dragging and numeric height edits stop where the fitting above is at its least height',()=>{
  const {c,api,begin,move}=edgeGestureFixture([{k:'drawer',h:20,y:0},{k:'sdrawer',h:10,y:25},{k:'oven',h:60,y:35}]);
- begin('top');move(10);api.finishItemEdgeResize();assert.equal(c.S.secs[0][1].h,10);
- api.setManualItemSize('top',17);assert.equal(c.S.secs[0][1].h,10);
- api.setManualItemSize('bottom',15);assert.ok(Math.abs(c.S.secs[0][1].h-15)<1e-9);assert.ok(Math.abs(c.S.secs[0][1].y-20)<1e-9);
+ // An oven housing is 58 to 60 cm: it gives 2 cm and no more.
+ begin('top');move(10);api.finishItemEdgeResize();assert.equal(c.S.secs[0][1].h,12);
+ assert.ok(Math.abs(c.S.secs[0][2].h-58)<1e-9);assert.ok(Math.abs(c.S.secs[0][2].y-37)<1e-9);
+ api.setManualItemSize('top',17);assert.equal(c.S.secs[0][1].h,12);
+ api.setManualItemSize('bottom',15);assert.ok(Math.abs(c.S.secs[0][1].h-15)<1e-9);assert.ok(Math.abs(c.S.secs[0][1].y-22)<1e-9);
 });
 
-test('every fitting kind uses downward clearance and its own catalogue cap',()=>{
+test('every fitting kind uses downward clearance, then what the drawer under it gives, up to its own most height',()=>{
  const {FITTINGS}=require('../src/domain/wardrobe/fittings.ts');
  for(const def of FITTINGS){
   const {c}=edgeGestureFixture([],1,{h:600,w:200});
@@ -140,8 +152,9 @@ test('every fitting kind uses downward clearance and its own catalogue cap',()=>
   c.S.secs=[[{k:'drawer',h:20,y:0},{k:def.key,h,y:25},{k:'shelf',h:20,y:25+h}]];
   const geom=c.itemGeom(0,1),layout=c.resizeObstacles(0);
   const target=c.itemEdgeSize(geom,'bottom',-1000,layout,1,c.itemMinW(c.S.secs[0][1]),h,def.max);
-  const growth=Math.max(0,Math.min(5,def.max-h));
-  assert.ok(Math.abs(target.h-h-growth)<1e-9,def.key+': catalogue cap and lower support');
+  // 5 cm of gap, then 5 cm more as the 20 cm drawer under it gives way to its least 15 cm.
+  const growth=Math.max(0,Math.min(10,def.max-h));
+  assert.ok(Math.abs(target.h-h-growth)<1e-9,def.key+': its own most height and the lower support');
   assert.ok(Math.abs(target.y+target.h-(25+h))<1e-9,def.key+': fixed top');
   assert.equal(c.applyItemEdgeSize({edge:'bottom',g:geom,section:0,index:1,original:c.S.secs[0],layout},target),true,def.key+': constrained target is committable');
  }
