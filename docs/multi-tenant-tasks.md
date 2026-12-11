@@ -348,7 +348,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B66 | The public app is a configured studio: FurniDraw's studio is its profile | 6 | B35, B45, B70, B78, B79 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | In progress (worker `session_01AfDXViSrqnSeCuASNyqusZ`) |
 | B86 | FurniDraw is served from the directory | 6 | B66, B88 | L | — |
-| B87 | No catalog fallback | 6 | B66 | M | — |
+| B87 | No catalog fallback | 6 | B66, B38 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
 | B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66, B88, B86 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
@@ -364,7 +364,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 
 **Milestones.**
 - **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B78, B79, B63,
-  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B88, B86, B87, B37, B38, then the pilot with the customer. See "First customer" at the top.
+  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B88, B86, B37, B38, B87, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -380,7 +380,7 @@ loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, 
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
    B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B85 → B32 → B66 →
-   B88 → B86 → B87 → B37 → B38. (B66 split into B66, B86 and B87, and B88 from B86; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
+   B88 → B86 → B37 → B38 → B87. (B66 split into B66, B86 and B87, and B88 from B86; B87 after B38; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
    the orchestrator, 2026-12-11.) (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -4173,7 +4173,11 @@ refuses `price-estimates`, `marketing-site` and `analytics`; with nothing instal
 
 ### B87 No catalog fallback
 
-**Size** M · **Depends on** B66 (split from B66 by the orchestrator, 2026-12-11).
+**Size** L · **Depends on** B66, B38 (split from B66 by the orchestrator, 2026-12-11; after B38 since 2026-12-11,
+decided by the orchestrator: the Worker never installs a catalog (B06) and reaches `getDecor` and `frontStyle` through the
+AI image contract, so the fallback can go only once B38 passes the request's lookup into that code. A probe at
+`fd778ce2`, with the lookups throwing when nothing is installed, failed 334 of the 428 test files, most through
+`frontStyle` (`front-styles.ts:94`) and `findHandleKind` at run time: the tests install through one shared helper).
 
 **Do.** B66's "No fallback" item:
 - `activeCatalog()` throws when nothing is installed.
@@ -4181,6 +4185,7 @@ refuses `price-estimates`, `marketing-site` and `analytics`; with nothing instal
 - The id lookups (`decor-catalog.ts`, `hinges.ts` `findHinge`, `handles.ts` `findHandleKind`) throw when nothing is
   installed.
 - `hinge()` and `handleKind()` lose their `?? HINGES[0]` and `?? HANDLES[0]` defaults.
+- `frontStyle` and every other reader of `installedItems()` with a registry fallback throw the same way.
 - Tests that relied on the fallback install the catalog they mean.
 
 **Acceptance criteria.** B66's: with nothing installed, `activeCatalog()`, `findHinge` and `findHandleKind` throw, and a
