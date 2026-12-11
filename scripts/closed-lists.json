@@ -260,6 +260,11 @@
       "platform": "Rules the code has for each fitting kind. A fitting kind is code (its 3D model, rules and planner role), so a business narrows the kinds through fittings (B23) and cannot add one."
     }
   },
+  "src/domain/wardrobe/sliding-doors.ts": {
+    "SlidingLeafBuild": {
+      "platform": "A leaf build selects a built-in leaf geometry; a business narrows the builds through sliding-leaf-builds (B83)."
+    }
+  },
   "src/infrastructure/serialization/business-profile-codec.ts": {
     "schemaVersion": {
       "platform": "Version discriminator for a saved format."
