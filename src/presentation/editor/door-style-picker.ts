@@ -1,4 +1,4 @@
-import { FRONT_OVERLAYS, FRONT_STYLES, frontStyle, resolveFronts, type FrontOverlay, type FrontStyle } from '../../domain/wardrobe/front-styles';
+import { FRONT_OVERLAYS, FRONT_STYLES, frontStyle, resolveFronts, styleOverlays, type FrontOverlay, type FrontStyle } from '../../domain/wardrobe/front-styles';
 import { frontRevealSteps } from '../../domain/wardrobe/front-values';
 import { frontRevealChoices } from '../../domain/construction/front-reveal-choices';
 import { resolveMaterials } from '../../domain/materials/configured-materials';
@@ -74,7 +74,7 @@ export function syncDoorStyle(root: HTMLElement, design: EditorDesign, limits: P
   for (const b of section.querySelectorAll<HTMLElement>('[data-front-reveal]')) mark(b, Number(b.dataset.frontReveal) === fronts.reveal);
   for (const b of section.querySelectorAll<HTMLButtonElement>('[data-front-overlay]')) {
     mark(b, b.dataset.frontOverlay === fronts.overlay);
-    b.hidden = !(style.overlays as readonly string[]).includes(b.dataset.frontOverlay!);
+    b.hidden = !styleOverlays(style).some(o => o.key === b.dataset.frontOverlay);
   }
   // A frame and panel, or a routed edge, is machined: only in the decors the style is made in.
   const decor = getDecor(resolveMaterials(design).frontDecorId), note = section.querySelector<HTMLElement>('.door-style-note')!;

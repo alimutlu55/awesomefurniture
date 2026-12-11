@@ -13,7 +13,7 @@ import { STUDIO_TEMPLATES } from '../domain/studio/studio-templates';
 import { CEILING_SHAPES } from '../domain/studio/studio-ceiling';
 import { SHAPE_TEMPLATES } from '../domain/wardrobe/shape/shape-templates';
 import { POSSESSIONS } from '../domain/wardrobe/possessions';
-import { MAX_LEAVES } from '../domain/wardrobe/front-styles';
+import { MAX_LEAVES, styleOverlays } from '../domain/wardrobe/front-styles';
 import { limitValues } from '../domain/construction/parameter-limit';
 import { parameterLimits, type ParameterLimits } from '../domain/catalog/parameter-limits-port';
 import { FURNITURE } from '../domain/furniture/furniture';
@@ -63,9 +63,9 @@ const LISTED_FRONT_DECORS = 40;
 
 /** The fronts part of the guide: what the business offers (`known`), in registry order, then its own. */
 function frontNames(known: KnownItems) {
-  const overlays = known.offered('front-overlays'), offeredOverlay = new Set(overlays.map(o => o.id));
+  const overlays = known.offered('front-overlays');
   const styles = known.offered('front-styles').map(s => {
-    const hung = (s.item.overlays as readonly string[]).filter(key => offeredOverlay.has(key));
+    const hung = styleOverlays(s.item, overlays.map(o => o.item)).map(o => o.key);
     return `\`${s.id}\` (${s.label}${hung.length ? `; hung ${hung.join(' or ')}` : ''})`;
   }).join(', ');
   const hinges = known.offered('hinges').map(h => `  - \`${h.id}\`: ${h.item.use ? `${h.label}. ${h.item.use}.` : `${h.label} (${h.item.role} role).`}`).join('\n');

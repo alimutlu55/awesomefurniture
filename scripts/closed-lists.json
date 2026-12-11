@@ -226,24 +226,6 @@
       "platform": "Which unit types a kitchen fitting goes in: a platform rule. A business narrows unit types through kitchen-units (B23); an own unit type (B63) is based on a platform unit and read through it."
     }
   },
-  "src/domain/wardrobe/front-styles.ts": {
-    "overlays": {
-      "collection": "front-overlays",
-      "opens": "B20"
-    },
-    "overlays@2": {
-      "collection": "front-overlays",
-      "opens": "B20"
-    },
-    "overlays@3": {
-      "collection": "front-overlays",
-      "opens": "B20"
-    },
-    "overlays@4": {
-      "collection": "front-overlays",
-      "opens": "B20"
-    }
-  },
   "src/domain/wardrobe/handles.ts": {
     "HANDLE_FINISHES": {
       "collection": "handle-finishes",

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle,
+import { DEFAULT_FRONT, FRONT_OVERLAYS, FRONT_STYLES, frontOverlay, frontStyle, styleOverlays,
   type FrontOverlayDef, type FrontStyleDef } from '../../src/domain/wardrobe/front-styles';
 import { frontGeometry } from '../../src/domain/wardrobe/front-geometries';
 import { checkField } from '../../src/domain/construction/field-descriptors';
@@ -35,8 +35,7 @@ test('front styles · keys are unique words with names', () => {
 test('front styles · every style names overlays, decors and handles that exist', () => {
   const frontCategories = new Set(DECORS.filter(d => d.allowedZones.includes('fronts')).map(d => d.category));
   for (const s of styles) {
-    assert.ok(s.overlays.length > 0, `${s.key}: give it at least one overlay`);
-    for (const o of s.overlays) assert.ok(frontOverlay(o), `${s.key}: unknown overlay ${o}`);
+    assert.ok(styleOverlays(s).length > 0, `${s.key}: it hangs with at least one overlay`);
     assert.ok(s.decors.length > 0, `${s.key}: give it at least one decor category`);
     for (const c of s.decors) {
       assert.ok(c in MATERIAL_FAMILIES, `${s.key}: unknown decor category ${c}`);
@@ -79,7 +78,7 @@ test('front styles · the default is slab, full overlay, 2 mm on a wardrobe: equ
   assert.deepEqual({ ...DEFAULT_FRONT }, { style: 'slab', overlay: 'full' });
   assert.equal(frontRevealMmOf(createEditorState(platformPort)), 2);
   const style = frontStyle(DEFAULT_FRONT.style)!, overlay = frontOverlay(DEFAULT_FRONT.overlay)!;
-  assert.ok((style.overlays as readonly string[]).includes(overlay.key), 'the default style takes the default overlay');
+  assert.equal(styleOverlays(style)[0], overlay, 'the default style takes the default overlay first');
   assert.equal(overlay.cover, 1);
   assert.equal(overlay.inset, false);
   // Today's leaves: half a reveal inside the left outer face, one reveal apart where they meet, one reveal above the plinth.

@@ -46,8 +46,8 @@ export interface FrontStyleDef {
   readonly geometry: string;
   /** Its geometry's numbers and choices, each within the geometry's platform limits. */
   readonly numbers: FrontNumbers;
-  /** Overlays it can be hung with. The first is its default. */
-  readonly overlays: readonly FrontOverlay[];
+  /** The overlays an own style narrows its geometry's to (front-overlays ids); absent: every overlay its geometry hangs with. */
+  readonly overlays?: readonly string[] | undefined;
   /** Decor categories it can be made from: a frame and panel, or a routed edge, needs a board that can be machined. */
   readonly decors: readonly DecorCategory[];
   /** The platform style it is made as on a leaf its geometry does not fit; absent: the platform slab. */
@@ -60,18 +60,29 @@ const ALL_FRONT_DECORS = ['wood_melamine', 'natural_veneer', 'unicolor_matte', '
   'stone_mineral', 'metallic_brushed', 'glass_mirror'] as const satisfies readonly DecorCategory[];
 
 export const FRONT_STYLES = [
-  { key: 'slab', name: 'Slab', geometry: 'slab', numbers: { edge: 'square', profileMm: 10 }, overlays: ['full', 'half', 'inset'],
+  { key: 'slab', name: 'Slab', geometry: 'slab', numbers: { edge: 'square', profileMm: 10 },
     decors: ALL_FRONT_DECORS, materialProfile: 'slab' },
   { key: 'shaker', name: 'Shaker', geometry: 'shaker', numbers: { build: 'routed', stileMm: 65, railMm: 65, recessMm: 6, innerProfile: 'square' },
-    overlays: ['full', 'inset'], decors: ['unicolor_matte', 'natural_veneer'], materialProfile: 'micro_shaker' },
-  { key: 'profiled', name: 'Profiled edge', geometry: 'slab', numbers: { edge: 'moulded', profileMm: 10 }, overlays: ['full', 'half'],
+    decors: ['unicolor_matte', 'natural_veneer'], materialProfile: 'micro_shaker' },
+  { key: 'profiled', name: 'Profiled edge', geometry: 'slab', numbers: { edge: 'moulded', profileMm: 10 },
     decors: ['unicolor_matte', 'natural_veneer'] },
-  { key: 'rail', name: 'Handle rail', geometry: 'grip', numbers: { build: 'routed', edge: 'top', heightMm: 30, depthMm: 20 }, overlays: ['full', 'half'],
+  { key: 'rail', name: 'Handle rail', geometry: 'grip', numbers: { build: 'routed', edge: 'top', heightMm: 30, depthMm: 20 },
     decors: ['wood_melamine', 'unicolor_matte', 'high_gloss', 'natural_veneer'] },
 ] as const satisfies readonly FrontStyleDef[];
 export type FrontStyle = typeof FRONT_STYLES[number]['key'];
 
 export const frontStyle = (key: string | undefined): FrontStyleDef | undefined => (FRONT_STYLES as readonly FrontStyleDef[]).find(s => s.key === key);
+/**
+ * The overlays a style can be hung with, in the order of `from` (FRONT_OVERLAYS, or a catalog's): those its geometry hangs
+ * with (a frame refuses a part cover, an edge detail refuses inset), narrowed by the style's own list. The first is its
+ * default.
+ */
+export function styleOverlays<O extends FrontOverlayDef>(style: Pick<FrontStyleDef, 'geometry' | 'numbers' | 'overlays'>,
+  from: readonly O[] = FRONT_OVERLAYS as readonly FrontOverlayDef[] as readonly O[]): O[] {
+  const geometry = frontGeometry(style.geometry);
+  return from.filter(o => (geometry?.overlays(o, style.numbers) ?? false) && (!style.overlays || style.overlays.includes(o.key)));
+}
+const styleOverlayKeys = (style: FrontStyleDef): FrontOverlay[] => styleOverlays(style).map(o => o.key as FrontOverlay);
 /** The front is its own grip (its geometry's): no handle on it anywhere. */
 export const styleGrips = (style: Pick<FrontStyleDef, 'geometry'>): boolean => frontGeometry(style.geometry)?.grips ?? false;
 export const frontOverlay = (key: string | undefined): FrontOverlayDef | undefined => (FRONT_OVERLAYS as readonly FrontOverlayDef[]).find(o => o.key === key);
@@ -192,9 +203,8 @@ export function frontsProblems(fronts: DesignFronts, bays: number | undefined, k
   const lookupDecor = (id: string) => known.get('materials', id)?.item;
   if (!style) problems.push(`Unknown front style "${fronts.style}": use ${offeredIds(known, 'front-styles')}.`);
   if (fronts.overlay !== undefined && !known.has('front-overlays', fronts.overlay)) problems.push(`Unknown front overlay "${fronts.overlay}": use ${offeredIds(known, 'front-overlays')}.`);
-  // A style's overlays name the platform's; an overlay of the business's own is not held to them.
-  else if (style && fronts.overlay !== undefined && frontOverlay(fronts.overlay) && !(style.overlays as readonly string[]).includes(fronts.overlay)) {
-    problems.push(`A ${style.name.toLowerCase()} front cannot be hung ${fronts.overlay}: use ${list(style.overlays)}.`);
+  else if (style && fronts.overlay !== undefined && !styleOverlays(style, [known.get('front-overlays', fronts.overlay)!.item]).length) {
+    problems.push(`A ${style.name.toLowerCase()} front cannot be hung ${fronts.overlay}: use ${list(styleOverlays(style, known.offered('front-overlays').map(o => o.item)).map(o => o.key))}.`);
   }
   if (fronts.reveal !== undefined && !isFrontRevealIn(fronts.reveal)) problems.push(`A reveal of ${fronts.reveal} mm is not offered: use ${list(frontRevealSteps())} mm.`);
   for (const [key, leaf] of Object.entries(fronts.leaves ?? {})) {
@@ -267,7 +277,7 @@ export function savedFronts(fronts: DesignFronts | undefined, design: RevealDesi
     .map(([key, leaf]) => [key, Object.fromEntries(Object.entries(leaf).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length)))] as const)
     .filter(([, leaf]) => Object.keys(leaf).length > 0).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })));
   const style = fronts.style === undefined || fronts.style === DEFAULT_FRONT.style ? undefined : fronts.style;
-  const firstOverlay = frontStyle(style ?? DEFAULT_FRONT.style)?.overlays[0];
+  const firstOverlay = styleOverlays(frontStyle(style ?? DEFAULT_FRONT.style)!)[0]?.key;
   const hinges = Object.fromEntries(Object.entries(fronts.hinges ?? {})
     .filter(([, id]) => id !== undefined).sort(([a], [b]) => a.localeCompare(b)));
   const saved = {
@@ -302,7 +312,7 @@ function savedSliding(sliding: SlidingFronts): SlidingFronts {
 export function resolveFronts(design: RevealDesign & { fronts?: DesignFronts | undefined; materials?: { frontProfile?: string | undefined } | undefined }) {
   const fronts = design.fronts ?? {}, profile = design.materials?.frontProfile;
   const style = fronts.style ?? (FRONT_STYLES as readonly FrontStyleDef[]).find(s => profile && s.materialProfile === profile)?.key as FrontStyle | undefined ?? DEFAULT_FRONT.style;
-  return { style, overlay: fronts.overlay ?? frontStyle(style)!.overlays[0]! as FrontOverlay, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
+  return { style, overlay: fronts.overlay ?? styleOverlayKeys(frontStyle(style)!)[0]!, reveal: frontRevealMmOf(design), leaves: fronts.leaves ?? {},
     openByDefault: !!fronts.openByDefault, ...(fronts.sliding ? { sliding: fronts.sliding } : {}) };
 }
 
@@ -322,12 +332,12 @@ export function withFrontSettings<D extends FrontDesign>(design: D, settings: Fr
 export function withFrontStyle<D extends FrontDesign>(design: D, id: string): D {
   const style = FRONT_STYLES.find(style => style.key === id);
   if (!style) return design;
-  const { overlay } = resolveFronts(design), overlays: readonly FrontOverlay[] = style.overlays;
+  const { overlay } = resolveFronts(design), overlays = styleOverlayKeys(style);
   return withFrontSettings(design, { style: style.key, overlay: overlays.includes(overlay) ? overlay : overlays[0]! });
 }
 
 export function withFrontOverlay<D extends FrontDesign>(design: D, id: string): D {
-  const overlay = frontStyle(resolveFronts(design).style)!.overlays.find(key => key === id);
+  const overlay = styleOverlayKeys(frontStyle(resolveFronts(design).style)!).find(key => key === id);
   return overlay === undefined ? design : withFrontSettings(design, { overlay });
 }
 
