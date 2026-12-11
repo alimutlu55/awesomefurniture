@@ -210,6 +210,9 @@ export const PUSH_TO_OPEN_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['side', 'partition', 'top', 'base'],
   sizesMm: [10],
+  variants: [{ key: 'push-latch', name: 'Push-to-open mechanism', sizeLabel: 'compatible with hinge/runner; 2mm shadow gaps' }],
+  defaultVariant: 'push-latch',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: { reveal: 2, standoff: 3 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },

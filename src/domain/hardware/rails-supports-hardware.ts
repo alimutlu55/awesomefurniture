@@ -11,6 +11,9 @@ export const RAIL_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['side', 'partition'],
   sizesMm: [400, 500, 600, 800, 1000, 1200],
+  variants: [{ key: 'oval-rail', name: 'Hanging rail, oval', sizeLabel: 'cut 4 mm under clear bay width' }],
+  defaultVariant: 'oval-rail',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: {
       topDrop: 60,
@@ -67,6 +70,9 @@ export const RAIL_SUPPORT_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['side', 'partition'],
   sizesMm: [40],
+  variants: [{ key: 'rail-end-support', name: 'Rail end support', sizeLabel: 'for oval rail' }],
+  defaultVariant: 'rail-end-support',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: { topDrop: 60 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
@@ -124,6 +130,9 @@ export const SHELF_PIN_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['side', 'partition', 'shelf'],
   sizesMm: [5],
+  variants: [{ key: 'shelf-pin', name: 'Shelf support', sizeLabel: 'Ø5 mm plug-in pin' }],
+  defaultVariant: 'shelf-pin',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: { frontSetback: 37 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },

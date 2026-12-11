@@ -311,10 +311,8 @@ test('hardware registry · variantChoice and collection alignment', () => {
     ids: c.items().map(item => c.idOf(item)),
   }));
   for (const entry of HARDWARE) {
-    if (!entry.variants?.length) {
-      assert.equal(entry.variantChoice, undefined, `${entry.key}: entries without variants must not declare variantChoice`);
-      continue;
-    }
+    assert.ok(entry.variants && entry.variants.length > 0, `${entry.key}: every entry needs at least one variant (B48)`);
+    if (!entry.variants?.length) continue;
     assert.ok(
       entry.variantChoice === 'alternatives' || entry.variantChoice === 'parts' || entry.variantChoice === 'sizes',
       `${entry.key}: entry with variants must declare variantChoice ('alternatives' | 'parts' | 'sizes')`,

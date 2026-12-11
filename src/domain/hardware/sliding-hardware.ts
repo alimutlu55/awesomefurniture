@@ -99,6 +99,9 @@ export const SLIDING_DAMPER_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['top', 'door'],
   sizesMm: [150],
+  variants: [{ key: 'soft-close-damper', name: 'Sliding door soft-close damper', sizeLabel: 'Clip-in damper with activator, 2 per leaf' }],
+  defaultVariant: 'soft-close-damper',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: {},
     boardThicknessMm: { min: 16, max: 25, standard: [18, 19] },
@@ -146,6 +149,9 @@ export const SLIDING_PROFILE_ENTRY: HardwareEntry = {
   unit: 'm',
   mountsOn: ['door'],
   sizesMm: [2700, 5400],
+  variants: [{ key: 'leaf-profile', name: 'Aluminium sliding door profile', sizeLabel: 'Handle profile, rails and transoms, cut to length' }],
+  defaultVariant: 'leaf-profile',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: {},
     boardThicknessMm: { min: 4, max: 10, standard: [4, 10] },

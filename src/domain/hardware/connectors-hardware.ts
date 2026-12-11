@@ -76,6 +76,9 @@ export const CAM_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['base', 'top', 'shelf', 'partition'],
   sizesMm: [15],
+  variants: [{ key: '15', name: 'Cam connector', sizeLabel: '15 mm' }],
+  defaultVariant: '15',
+  variantChoice: 'sizes',
   rules: {
     clearanceMm: {},
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },

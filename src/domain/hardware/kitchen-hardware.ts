@@ -116,6 +116,9 @@ export const CORNER_MECHANISM_ENTRY: HardwareEntry = {
   unit: 'set',
   mountsOn: ['base', 'top', 'partition'],
   sizesMm: [800, 900, 1000],
+  variants: [{ key: 'corner-pull-out', name: 'Corner pull-out mechanism, two swing trays', sizeLabel: 'two kidney swing trays on pivot post' }],
+  defaultVariant: 'corner-pull-out',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: { side: 60, rearGap: 60, topDrop: 40 },
     boardThicknessMm: { min: 16, max: 25, standard: [16, 18] },
@@ -171,6 +174,9 @@ export const LIFT_FITTING_ENTRY: HardwareEntry = {
   unit: 'set',
   mountsOn: ['side', 'partition', 'front'],
   sizesMm: [250, 360, 450, 600],
+  variants: [{ key: 'flap-stay', name: 'Lift-up flap fitting', sizeLabel: 'damped stay lift, pair' }],
+  defaultVariant: 'flap-stay',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: { side: 20, frontSetback: 37, reveal: 3 },
     boardThicknessMm: { min: 16, max: 25, standard: [16, 18, 19] },
@@ -226,6 +232,9 @@ export const CABINET_LED_ENTRY: HardwareEntry = {
   unit: 'm',
   mountsOn: ['top', 'base', 'shelf'],
   sizesMm: [400, 600, 800, 1000, 1200],
+  variants: [{ key: 'led-strip', name: 'Recessed LED profile', sizeLabel: '60 mm front setback' }],
+  defaultVariant: 'led-strip',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: { frontSetback: 60, topDrop: 4 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
@@ -268,6 +277,9 @@ export const APPLIANCE_KIT_ENTRY: HardwareEntry = {
   unit: 'set',
   mountsOn: ['front', 'door'],
   sizesMm: [600],
+  variants: [{ key: 'appliance-door-kit', name: 'Appliance door fixing kit', sizeLabel: 'with the appliance' }],
+  defaultVariant: 'appliance-door-kit',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: { reveal: 3 },
     boardThicknessMm: { min: 16, max: 22, standard: [16, 18, 19] },
@@ -310,6 +322,9 @@ export const VENT_GRILLE_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['plinth'],
   sizesMm: [450, 600],
+  variants: [{ key: 'vent-grille', name: 'Ventilation grille', sizeLabel: 'confirm cut-out/free area' }],
+  defaultVariant: 'vent-grille',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: { frontSetback: 60 },
     boardThicknessMm: { min: 16, max: 19, standard: [16, 18] },

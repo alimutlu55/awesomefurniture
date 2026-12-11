@@ -14,6 +14,9 @@ export const RUNNER_ENTRY: HardwareEntry = {
   unit: 'pair',
   mountsOn: ['side', 'partition', 'drawer-box', 'front'],
   sizesMm: [250, 270, 300, 350, 400, 450, 500, 550, 600],
+  variants: [{ key: 'bottom-mount', name: 'Drawer runners, bottom-mounted', sizeLabel: '450 mm bottom-mounted, rear hook and front lock', loadKg: 25 }],
+  defaultVariant: 'bottom-mount',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: {
       // Between the box side and the cabinet side, where the rail stands.

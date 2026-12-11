@@ -282,6 +282,9 @@ export const PLATE_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['side', 'partition'],
   sizesMm: [32],
+  variants: [{ key: 'clip-plate', name: 'Mounting plate', sizeLabel: 'System 32 (37 mm line)' }],
+  defaultVariant: 'clip-plate',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: { frontSetback: 37 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },

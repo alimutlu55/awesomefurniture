@@ -10,6 +10,9 @@ export const PULL_DOWN_RAIL_ENTRY: HardwareEntry = {
   unit: 'set',
   mountsOn: ['side', 'partition'],
   sizesMm: [600, 800, 1000],
+  variants: [{ key: 'pull-down-rail', name: 'Pull-down rail mechanism', sizeLabel: 'telescopic, damped return', loadKg: 12 }],
+  defaultVariant: 'pull-down-rail',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: { topDrop: 60, side: 40 },
     boardThicknessMm: { min: 18, max: 25, standard: [18, 25] },
@@ -87,6 +90,9 @@ export const TROUSER_RACK_ENTRY: HardwareEntry = {
   unit: 'set',
   mountsOn: ['side', 'partition'],
   sizesMm: [450, 500],
+  variants: [{ key: 'trouser-rack', name: 'Trouser pull-out rack', sizeLabel: 'on full-extension runners' }],
+  defaultVariant: 'trouser-rack',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: { side: 25, frontSetback: 37, topDrop: 70 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
@@ -160,6 +166,9 @@ export const WIRE_BASKET_ENTRY: HardwareEntry = {
   unit: 'set',
   mountsOn: ['side', 'partition'],
   sizesMm: [400, 450, 500],
+  variants: [{ key: 'pull-out-basket', name: 'Pull-out wire basket on runners', sizeLabel: 'with side runners' }],
+  defaultVariant: 'pull-out-basket',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: { side: 30, frontSetback: 37 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },

@@ -11,6 +11,9 @@ export const LEG_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['base', 'plinth', 'floor'],
   sizesMm: [80, 100, 140, 150],
+  variants: [{ key: 'adjustable-leg', name: 'Adjustable leg', sizeLabel: '140' }],
+  defaultVariant: 'adjustable-leg',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: {
       frontSetback: 60,
@@ -65,6 +68,9 @@ export const PLINTH_CLIP_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['plinth'],
   sizesMm: [80, 100, 140, 150],
+  variants: [{ key: 'plinth-clip', name: 'Plinth clip', sizeLabel: 'snap-on leg clip' }],
+  defaultVariant: 'plinth-clip',
+  variantChoice: 'parts',
   rules: {
     clearanceMm: {
       frontSetback: 60,
@@ -118,6 +124,9 @@ export const CABINET_HANGER_ENTRY: HardwareEntry = {
   unit: 'pair',
   mountsOn: ['side', 'top', 'wall'],
   sizesMm: [60],
+  variants: [{ key: 'wall-unit-hanger', name: 'Cabinet hanger, adjustable', sizeLabel: 'pair' }],
+  defaultVariant: 'wall-unit-hanger',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: {
       topDrop: 30,
@@ -174,6 +183,9 @@ export const WALL_BRACKET_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['top', 'side', 'wall'],
   sizesMm: [40],
+  variants: [{ key: 'anti-tip-bracket', name: 'Wall fixing bracket', sizeLabel: 'anti-tip L-bracket' }],
+  defaultVariant: 'anti-tip-bracket',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: { side: 100 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
@@ -228,6 +240,9 @@ export const SHELF_BRACKET_ENTRY: HardwareEntry = {
   unit: 'pc',
   mountsOn: ['shelf', 'wall'],
   sizesMm: [150, 200, 250, 300, 350, 400],
+  variants: [{ key: 'shelf-bracket', name: 'Shelf bracket', sizeLabel: 'for 250 mm deep' }],
+  defaultVariant: 'shelf-bracket',
+  variantChoice: 'alternatives',
   rules: {
     clearanceMm: {},
     boardThicknessMm: { min: 18, max: 50, standard: [25, 30, 40] },
