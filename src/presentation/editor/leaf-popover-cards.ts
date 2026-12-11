@@ -2,6 +2,7 @@ import { getDecor } from '../../domain/materials/decor-catalog';
 import { browseMaterials, type MaterialFilter } from '../../domain/materials/material-browser';
 import type { BoardDecorSKU } from '../../domain/materials/decor-types';
 import type { CatalogPort } from '../../domain/catalog/catalog-port';
+import { keptFirst } from './kept-choice';
 
 // The cards, rows and bars the per-door and drawer popovers (`leaf-popovers.ts`) draw.
 
@@ -10,11 +11,8 @@ export const offeredDecors = (catalog: CatalogPort): readonly BoardDecorSKU[] =>
 /** The decor saved on the piece, offered or not (D3), for showing it as the current choice. */
 export const decorOf = (id: string): BoardDecorSKU | undefined => { try { return getDecor(id); } catch { return undefined; } };
 /** `skus` with the current decor first when the business no longer offers it, so a saved choice still shows as chosen. */
-export const withCurrent = (skus: readonly BoardDecorSKU[], currentId: string, fits: (sku: BoardDecorSKU) => boolean): readonly BoardDecorSKU[] => {
-  if (skus.some(sku => sku.id === currentId)) return skus;
-  const current = decorOf(currentId);
-  return current && fits(current) ? [current, ...skus] : skus;
-};
+export const withCurrent = (skus: readonly BoardDecorSKU[], currentId: string, fits: (sku: BoardDecorSKU) => boolean): readonly BoardDecorSKU[] =>
+  keptFirst(skus, currentId, sku => sku.id, id => { const current = decorOf(id); return current && fits(current) ? current : undefined; }).items;
 
 export const ROW_TITLES: Partial<Record<MaterialFilter, string>> = {
   neutral: 'White & grey', oak: 'Light wood', dark: 'Dark wood', color: 'Colours',

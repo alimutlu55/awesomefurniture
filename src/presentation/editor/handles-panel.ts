@@ -4,6 +4,7 @@ import type { MetalFinishDef } from '../../domain/hardware/handles-hardware';
 import { PUSH_TO_OPEN, handleFinishDef, resolveHandle, type HandleKind, type HandleSize } from '../../domain/wardrobe/handles';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
 import { slides, slidingPull } from '../../domain/wardrobe/sliding-doors';
+import { keptFirst } from './kept-choice';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -81,10 +82,9 @@ export function createHandlesPanel(document: Document, ports: HandlesPanelPorts)
    */
   const rowsShown = { colour: '', fittings: '' };
   function syncRow(row: 'colour' | 'fittings', attr: string, offered: readonly MetalFinishDef[], current: string | undefined, known: (id: string) => MetalFinishDef) {
-    const extra = current !== undefined && !offered.some(f => f.key === current) ? current : '';
-    if (extra === rowsShown[row]) return;
-    rowsShown[row] = extra;
-    const shown = extra ? [{ ...known(extra), key: extra }, ...offered] : offered;
+    const { items: shown, kept } = keptFirst(offered, current, f => f.key, id => ({ ...known(id), key: id }));
+    if ((kept ?? '') === rowsShown[row]) return;
+    rowsShown[row] = kept ?? '';
     $<HTMLElement>(`[data-row="${row}"] .hp-dots`).innerHTML = shown.map(f => dot(attr, f, f.key === current)).join('');
     bindFinishes();
   }

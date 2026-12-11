@@ -2,6 +2,7 @@ import type { CatalogPort } from '../../domain/catalog/catalog-port';
 import { findDecor } from '../../domain/materials/decor-catalog';
 import { SLIDING_CARRIAGES, offeredSlidingGear, panelLayoutOf, slides, slidingLeafCounts, slidingSetup, slidingStart } from '../../domain/wardrobe/sliding-doors';
 import type { EditorDesign } from '../../domain/wardrobe/editor-design';
+import { keptFirst } from './kept-choice';
 
 /** One card or button of the sliding panel: its id, its name, what its title says, and whether it is the piece's own
  * choice that the business no longer offers (`kept`: shown first, chosen, never offered again). */
@@ -22,9 +23,9 @@ export interface SlidingChoices {
   readonly glasses: readonly SlidingChoice[];
 }
 
-/** A known item's choice the piece keeps, first, then the offered ones. */
-const withKept = (offered: SlidingChoice[], current: string | undefined, known: (id: string) => Omit<SlidingChoice, 'kept'>): SlidingChoice[] =>
-  current === undefined || offered.some(c => c.key === current) ? offered : [{ ...known(current), kept: true }, ...offered];
+/** The offered choices, the piece's own first and marked where the business no longer offers it (`keptFirst`). */
+const withKept = (offered: readonly SlidingChoice[], current: string | undefined, known: (id: string) => Omit<SlidingChoice, 'kept'>): readonly SlidingChoice[] =>
+  keptFirst(offered, current, c => c.key, id => ({ ...known(id), kept: true })).items;
 
 /** The builds, layouts, carriages and glasses a piece's sliding doors may take, the piece's own kept where the business no
  * longer offers it (D3: a saved choice still shows; the commands refuse choosing it again). */
