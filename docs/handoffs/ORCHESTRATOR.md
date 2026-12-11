@@ -191,7 +191,7 @@ the owner in one line.
 
 ## Where things stand (2026-12-10)
 
-- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28 (all in `feature/business-studios`).
+- **Done:** B01–B09, B11, B12, B13, B49, B14, B50, B15, B51, B52, B54, B53, B16, B17, B56, B24, B45, B18, B19, B21, B35, B37, B23, B64, B65, B71, B67, B68, B63, B69, B72, B76, B77, B73, B74, B75, B70, B78, B79, B47, B26, B33, B80, B84, B81, B20, B82, B83, B48, B28, B85 (all in `feature/business-studios`).
 - **Base branch changed** (owner, 2026-12-09): task PRs target `feature/business-studios`. It was rebased onto
   `develop`'s door, drawer and hinge work (`a120897`); B11 was rebased onto it. `develop` may hold newer door work that is
   not in it yet: bring it in only when the owner asks.
@@ -579,8 +579,9 @@ the owner in one line.
   `ParameterDefinition.off`; `parameterDefaultsBuildOnMethods`. Review: front legs stand behind the plinth board (kitchen
   Make's leg positions moved on purpose), a `plinth-board` assembly stage, legs per base board, the own board split to
   the sheet with two clips a part. `joinery` wardrobes stand on Sockel 120 legs.
-- **B85 handoff written** (2026-12-11): a variant's `heightMm`, the leg's own height fields, a method's `hardwareLimits`
-  (`legs`: `plinthHeight` by its `leg`), one `methodLimitsFor` list read by the range and the profile check, which looks
-  the business's default leg up in the profile itself.
-- **Next, in the Order of work:** B85, B32, B66, B38.
+- **B85 merged** (2026-12-11, `36b1764f40a32f1ff97737d89271b360c3b2e646`, PR #101): a variant's `heightMm`, the leg's own
+  height fields (`heightMinMm`, `heightMaxMm`), a method's `hardwareLimits` (`legs`: `plinthHeight` by its `leg`), one
+  `methodLimitsFor` list read by the range and the profile check, which stamps the business's default leg from the
+  profile itself. Review: a leg limits the plinth whenever the piece is on legs, a 0 cm plinth included.
+- **Next, in the Order of work:** B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

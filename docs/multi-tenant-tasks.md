@@ -333,7 +333,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B58 | Joint and back methods: domain | 4 | B26 | L | Conditional (after the call) |
 | B27 | Joint methods: editor and 3D | 4 | B58 | M | Conditional (after the call) |
 | B28 | Base methods: plinth, legs | 4 | B11, B26, B48 | L | Done (in `feature/business-studios`, 2026-12-11) |
-| B85 | Own legs' height range | 4 | B28 | S | In progress (worker `session_01AfDXVicAwLZaN7ZL4UBEan`) |
+| B85 | Own legs' height range | 4 | B28 | S | Done (in `feature/business-studios`, 2026-12-11) |
 | B29 | Edge banding | 4 | B19, B27 | M | Conditional (after the call) |
 | B30 | Drawer systems | 4 | B21, B27 | L | Conditional (after the call) |
 | B31 | Carcass layout and drilling line | 4 | B27 | M | Conditional (after the call) |
@@ -3661,7 +3661,7 @@ their own.
 
 **Verify.** `parameter-plinth*.test.ts`, `business-hardware-types.test.ts`, the joinery tests.
 
-**As built** (2026-12-11): `HardwareVariantSpec.heightMm`; `ownProductVariant(entry, extra?)` and `withOwnProducts(entry,
+**As built** (2026-12-11, PR #101, `36b1764f40a32f1ff97737d89271b360c3b2e646`, 2 review rounds): `HardwareVariantSpec.heightMm`; `ownProductVariant(entry, extra?)` and `withOwnProducts(entry,
 extra?)` take an `OwnProductExtra` (fields, build, check), and only `LEG_ENTRY` passes `OWN_PRODUCT_HEIGHT_FIELDS`
 (`heightMinMm`, `heightMaxMm`, 20–400 mm); the board and height ranges share `rangeFrom` / `rangeProblems`.
 `MethodDefinition.hardwareLimits` (refused by `defineMethod` unless the key is one of the method's `hardware`); `legs` has
