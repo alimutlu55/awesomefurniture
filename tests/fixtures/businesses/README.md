@@ -15,6 +15,9 @@ registers something the plan expects a fixture to exercise, add its values to th
   It also has an own storage preset, the Oak chest (`piece-presets.own`, B63: a chest of drawers filed under Chests that
   starts 100 cm wide, `b:joinery:oak-chest`; the Add sheet shows it after the four platform pieces). Its `layout` (B74)
   opens a new one with four drawers and open fronts.
+  It offers its own front styles beside the platform's (`front-styles.own`, B20), allowed only in joinery: Shaker 80/8
+  (`b:joinery:shaker-80`, a Shaker routed from one board with 80 mm stiles and rails and an 8 mm recess, made in veneers
+  and mattes).
 - `kitchen-studio.json` sets a studio name and accent colour (with no logo, exercising the generated letter icon),
   offers only kitchens (an empty session opens an empty room and Add furniture shows Kitchen cabinets alone;
   wardrobe starter links are refused, B24), narrows the kitchen unit and preset libraries (the Cabinets panel shows Base
@@ -32,7 +35,7 @@ registers something the plan expects a fixture to exercise, add its values to th
   is the first storage piece offered: `firstPreset`), and Add furniture offers the Dressings tile alone, in
   the Dressing room alone (`furniture-categories`, `rooms`), with the four dressing presets (`piece-presets`), each opening
   furnished. It keeps the wardrobe kind: the dressing units are its pieces. It offers one material per wardrobe zone,
-  one handle, one handle finish and one front style, with explicit defaults, the regular wardrobe shape alone
+  one handle, one handle finish and one front style (Shaker: its door picker shows only it, B20), with explicit defaults, the regular wardrobe shape alone
   (`wardrobe-shapes`, B24), eight wardrobe fittings (no trouser pull-out, pull-out basket or pull-down rail, and no
   kitchen fittings: `fittings`, B23) and six ready-made sketches (`sketch-templates`, B23; the chest's is not shown, as the
   chest is not offered), switches `studio` on so a client can see and size the room, and `auto-design`, `sketch`,

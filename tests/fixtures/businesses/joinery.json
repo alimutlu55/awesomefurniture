@@ -214,6 +214,26 @@
         "kronospan-5981-bs"
       ]
     },
+    "front-styles": {
+      "own": [
+        {
+          "id": "shaker-80",
+          "name": "Shaker 80/8",
+          "code": "ADB-SH80",
+          "supplier": "Atelier du Bois",
+          "geometry": "shaker",
+          "build": "routed",
+          "stileMm": 80,
+          "railMm": 80,
+          "recessMm": 8,
+          "innerProfile": "square",
+          "decors": [
+            "natural_veneer",
+            "unicolor_matte"
+          ]
+        }
+      ]
+    },
     "handles": {
       "own": [
         {
