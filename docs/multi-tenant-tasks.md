@@ -3587,6 +3587,12 @@ builds from 4.8 cm in every joint system, back and board). A profile default a b
 picker in the editor; no leg spacing rule; a kitchen run's clips stay out of a unit's Make; a field cannot show `off`
 beside a range (B42); an own leg's height range is B85.
 
+**Review decision** (decided by the orchestrator, 2026-12-11): the front row of legs stands behind the plinth board on
+every piece on legs, kitchen units included: its distance from the front is the larger of the leg entry's edge inset
+and setback + plinth board thickness + the leg's radius (from `LEG_ENTRY`). Today's kitchen front legs, 5 cm in, stand
+inside the run's board 6 cm in, so kitchen Make's leg positions change on purpose. A clip-on board goes in after the
+piece stands on its legs; legs name the base board they stand under; an own plinth board is split to fit the sheet.
+
 **Condition.** Legs and the plinth are drawn through the method entry's 3D model key (B26) with no new branch in the
 viewport, so B27 does not redo this work.
 
