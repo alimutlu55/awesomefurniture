@@ -610,5 +610,11 @@ the owner in one line.
   (`account`: `/api/*` and `report-uri`; `marketing-site`: the built pages), the site's origin from its entry, a `main`
   build without a `marketing-site` entry with hosts fails, the guard refuses `kind === 'platform'`, `PLATFORM_HOSTS` and
   fixed host lists. Start it when B86 is merged; check its trace against B86's as-built first.
-- **Next, in the Order of work:** B89 (in progress), then B38, B87.
+- **B90 split from B38, and the B90 and B38 handoffs written** (2026-12-11): B90 is the server (the entry's catalog
+  resolved per isolate and passed to `handleApi`, each endpoint's feature checked with 403, the webhook and CSP report
+  unowned, the image chain on the request's `knownItems`, analytics rows with `business_id`). B38 is the designs (saved,
+  listed and loaded with the business, drafts stay per origin, `shared_session_elsewhere` for the other-studio message,
+  then the pilot limits lifted for `sharing`, `account` and `analytics`; `pilot` stays for `credits` until B61). They run
+  side by side after B89; B38 merges after B90. B87 now depends on B90.
+- **Next, in the Order of work:** B89 (in progress), then B90 and B38 side by side (B38 merges after B90), then B87.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.

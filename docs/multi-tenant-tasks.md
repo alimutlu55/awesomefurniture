@@ -349,9 +349,10 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 | B88 | What tells FurniDraw from a business is its features | 6 | B66 | M | Done (in `feature/business-studios`, 2026-12-11) |
 | B86 | FurniDraw is a directory entry | 6 | B66, B88 | L | Done (in `feature/business-studios`, 2026-12-11) |
 | B89 | Every host is served from its entry | 6 | B86 | L | In progress (worker `session_01AfDXVkjEPq8sWMizRTVgD9`) |
-| B87 | No catalog fallback | 6 | B66, B38 | L | — |
+| B87 | No catalog fallback | 6 | B66, B90 | L | — |
 | B37 | Database: businesses and each design's business | 6 | B35 | M | Done (in `feature/business-studios`, 2026-12-10) |
-| B38 | Designs and features belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89 | L | — |
+| B90 | The server enforces features and reads the business's catalog | 6 | B89 | L | — |
+| B38 | Designs belong to their business | 6 | B35, B37, B45, B66, B88, B86, B89, B90 | L | — |
 | B60 | Database: addresses, members, stored profiles, audit | 6 | B37, B59 | M | Deferred |
 | B61 | Directory from the database | 6 | B38, B60 | M | Deferred |
 | B46 | ~~The server enforces features per business~~ | 6 | — | — | Merged into B38 |
@@ -365,7 +366,7 @@ stock, B58 the dowels, and so on). What each fixture holds today is in its READM
 
 **Milestones.**
 - **First customer** (current, decided by the owner for the First customer milestone, 2026-12-10): B00, B17, B56, B24, B23, B65, B64, B67, B68, B69, B76, B77, B70, B78, B79, B63,
-  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B88, B86, B89, B37, B38, B87, then the pilot with the customer. See "First customer" at the top.
+  B71, B47, B33, B80, B81, B20, B48, B26, B28, B85, B32, B66, B88, B86, B89, B37, B90, B38, B87, then the pilot with the customer. See "First customer" at the top.
 - **M1 Frameworks** (B01–B07, B45): foundation for later tasks. B07 narrows the public editor's thickness ranges.
 - **M2 Pilot** (M1 + B18, B19, B21, B35): a real business's studio, from a profile file, on a preview address,
   with its materials and hardware. Show it to the businesses from B00 before the long refactor in Part 2 is finished.
@@ -381,7 +382,7 @@ loop takes the first task in this list that qualifies (`docs/handoffs/LOOP.md`, 
 only a task paired with it below may start beside it.
 1. **First customer:** B00 (human-led: the owner's call and intake) and B17 (in progress), then
    B56 → B24 → B23 → B65 → B64 → B67 → B68 → B69 → B76 → B77 → B63 → B71 → B72 → B73 → B74 → B75 → B70 → B78 → B79 → B47 → B33 → B80 → B81 → B84 → B20 → B82 → B83 → B48 → B26 → B28 → B85 → B32 → B66 →
-   B88 → B86 → B89 → B37 → B38 → B87. (B66 split into B66, B86 and B87, and B88 from B86; B87 after B38; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
+   B88 → B86 → B89 → B90 with B38 (B38 merges after B90) → B87. (B66 split into B66, B86 and B87, and B88 from B86; B87 after B38; B90 split from B38, B87 after B90; decided by the orchestrator, 2026-12-11.) Then the pilot with the customer. (B20 split into B20, B82, B83 and B84; B84 runs beside B81; decided by
    the orchestrator, 2026-12-11.) (B70 after B63 and B71, so it catches their callers and B71's codec
    change lands first; decided by the orchestrator, 2026-12-10.)
 2. **Conditional (after the call):** B55, B58, B27, B29, B30, B31, B25, B39. Started only when the owner says so.
@@ -4243,7 +4244,7 @@ joinery, kitchen-studio, minimal, none, a failed install), `analytics.test.ts` (
 
 ### B87 No catalog fallback
 
-**Size** L · **Depends on** B66, B38 (split from B66 by the orchestrator, 2026-12-11; after B38 since 2026-12-11,
+**Size** L · **Depends on** B66, B90 (split from B66 by the orchestrator, 2026-12-11; after B90, which took this from B38, since 2026-12-11,
 decided by the orchestrator: the Worker never installs a catalog (B06) and reaches `getDecor` and `frontStyle` through the
 AI image contract, so the fallback can go only once B38 passes the request's lookup into that code. A probe at
 `fd778ce2`, with the lookups throwing when nothing is installed, failed 334 of the 428 test files, most through
@@ -4329,48 +4330,62 @@ addresses or audit; a non-member reads nothing.
 
 **Human steps.** Apply to development, run the SQL tests there, then apply to production.
 
-### B38 Designs and features belong to their business
+### B90 The server enforces features and reads the business's catalog
 
-**Size** L · **Depends on** B35, B37, B45, B66, B88, B86, B89 (B46 is merged into this task; B66 and B86 so the server's feature checks are built
-on the general path, not on `kind === 'platform'`). Split (decided by the owner for the First customer milestone, 2026-12-10): the
-database directory is **B61** (Deferred); B35's file directory stays the directory.
+**Handoff** [B90-server-enforces-features.md](handoffs/B90-server-enforces-features.md)
+
+**Size** L · **Depends on** B89 (split from B38 by the orchestrator, 2026-12-11: the server's half of B38, which was B46).
 
 **Do.**
-- Saving writes `business_id` from the installed catalog (`infrastructure/supabase/project-repository.ts`); B37's
-  trigger already refuses unknown or suspended businesses and the column's grant is in place.
-- The design library on a business's host lists only that business's designs (filter `owner_id` and `business_id`,
-  served by B37's `design_sessions_owner_updated (owner_id, business_id, updated_at desc, id)`); browser drafts are kept
-  per business (`infrastructure/persistence/browser-drafts.ts`).
+- The Worker resolves the host entry's catalog (parse and `resolveCatalog`, cached per isolate by id and profile text)
+  and passes `{ entry, catalog }` to `handleApi`; `active-catalog.ts` stays out of the Worker (B06). This replaces B35's
+  "the Worker never parses a profile".
+- Every endpoint belongs to one feature (`featureForEndpoint` with prefixes; `/api/account/merge` is `account`'s); the
+  router refuses a feature's endpoint with 403 when `featureOn` is off, before any handler runs. `/api/credits/spend`
+  also checks the feature its `paidAs` names. The payment webhooks and the CSP report belong to no feature and are
+  served as today.
+- `/api/design-images` reads the request's items: `parseDesignImageRequest(value, known)` with `materialsSchemaFor`,
+  `frontsSchemaFor`, the leaf-decor check, `selectedDecors`, the configuration summary and the decor prompt manifest
+  through `knownItems(catalog)`, so a business's own materials, front styles and handles are accepted and described.
+- `analytics_events.business_id` (default `furnidraw`), written by the server from the request's entry.
+
+**Acceptance criteria.**
+- [ ] An AI image, a checkout, an order or a spend on a business without that feature is refused with 403, whatever the
+      page sends.
+- [ ] A payment completed before a business switched credits off is still credited by its webhook.
+- [ ] The public app's endpoints behave as today.
+- [ ] A business's own items reach the image prompt on its host and are refused on furnidraw.com.
+
+**Verify.** New `feature-endpoints.test.ts`, `credits.test.ts`, `ai-design-images.test.ts`, `security-hardening.test.ts`,
+`analytics.test.ts`, golden tests.
+
+### B38 Designs belong to their business
+
+**Handoff** [B38-designs-belong-to-their-business.md](handoffs/B38-designs-belong-to-their-business.md)
+
+**Size** L · **Depends on** B35, B37, B45, B66, B88, B86, B89, B90 (B46 is merged into this task and split out again as B90, by the
+orchestrator, 2026-12-11; B38 runs beside B90 and merges after it, because lifting the pilot limits opens `/api/*` on a
+business host). Split (decided by the owner for the First customer milestone, 2026-12-10): the database directory is
+**B61** (Deferred); B35's file directory stays the directory.
+
+**Do.**
+- Saving writes `business_id` from the installed business (`infrastructure/supabase/project-repository.ts`); listing,
+  loading, deleting and sharing filter it; B37's trigger already refuses unknown or suspended businesses.
+- The design library and the restore list only that business's designs. Browser drafts stay per origin: every business
+  has its own host (decided by the orchestrator, 2026-12-11).
 - Shared links: a design shared on one business's host opens on that host only; elsewhere it says it belongs to another
-  studio (B37 already reads it through `open_shared_session(id, business)`, which returns nothing for another
-  business: B38 tells the two cases apart for the message).
-- **Lift B35's pilot limits.** On a business's host: cloud saving (with `business_id`), sharing on the business's own
-  address, analytics (tagged with the business), and `/api/*` behind the server's feature checks below. The file
-  directory may now agree `sharing` (and `account` where saving needs it); `credits` stays out until B61.
-- **The server enforces features (was B46).** Every endpoint that belongs to a feature resolves the business from the host and refuses the request when the
-  feature is off for that business and the caller's audience: `/api/design-images`, and the credit endpoints
-  `/api/credits`, `/api/credits/checkout` and `/api/credits/spend` (`credit-http.ts`). The check uses the same registry
-  (`featureOn`) with the catalog passed in (B06: no `activeCatalog()` in Worker code). Thread `knownItems(catalog)`
-  into `design-image-contract.ts` (`materialsSchemaFor`, `frontsSchemaFor` and leaf-decor checks) so `/api/design-images`
-  accepts designs using a business's own materials and hardware. The server code that looks materials up by id
-  (`getDecor` through `configuration-summary.ts` and `decor-prompt-manifest.ts`) sees only the platform's items (B19:
-  only `installCatalog` sets the installed lookup, and the Worker never installs), so it takes the request's lookup as a
-  parameter too. The same holds for the module-level schemas `materials-schema.ts:43`, `fronts-schema.ts:79` and
-  `design-spec-codec.ts:97`, and for `selected-decors.ts:24` (from the coupling audit relayed by the owner's product session, added by the orchestrator, 2026-12-10). **Payment webhooks**
-  (`/api/payments/<provider>/webhook`) are exempt: the payment provider calls them on FurniDraw's own host, for a payment
-  that was already allowed at checkout.
+  studio (`shared_session_elsewhere`, beside B37's `open_shared_session`).
+- **Lift B35's pilot limits** on `sharing`, `account` and `analytics`: they lose `requiresBusinessId`. `credits` (and
+  `drawings`, `ai-images`) stay out until B61, so `pilot` stays until then.
 
 **Acceptance criteria.**
 - [ ] A design saved on a business's host carries its `business_id`; its library lists only that business's designs; its
       share link opens only on that host.
 - [ ] Sharing on the public app works as before.
-- [ ] A request for an AI image, a checkout or a spend on a business without that feature is refused with 403,
-      whatever the page sends.
-- [ ] A payment completed before a business switched credits off is still credited by its webhook.
-- [ ] The public app's endpoints behave as today.
+- [ ] A pilot record may agree `sharing`, `account` and `analytics`, and still not `credits`.
 
-**Verify.** `supabase/tests/session_access.sql` (extended), `automatic-session.test.ts`, `design-link.test.ts`,
-`scripts/check-design-workspace.cjs`, `cloudflare-production.test.ts`, new `feature-endpoints.test.ts`.
+**Verify.** `supabase/tests/session_access.sql` and `business_sessions.sql` (extended), `automatic-session.test.ts`,
+`design-collection.test.ts`, `scripts/check-design-workspace.cjs`, `check-businesses.cjs`.
 
 ### B61 Directory from the database
 
