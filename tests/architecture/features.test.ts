@@ -12,7 +12,7 @@ import { creditFeature } from '../../src/domain/credits/credit-catalog';
 import { featureOn, featuresOn, featuresPort } from '../../src/domain/features/feature-on';
 import { checkPilotAgreement } from '../../src/domain/features/features-section';
 import {
-  CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureRegistry,
+  CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureForEndpoint, featureRegistry,
 } from '../../src/domain/features/feature-registry';
 import { FURNITURE } from '../../src/domain/furniture/furniture';
 import { PIECE_PRESET_IDS } from '../../src/domain/furniture/piece-presets';
@@ -376,4 +376,29 @@ test('operator-granted features (price-estimates) are on for the public app and 
   const inspectTool = bizTools.find(t => t.name === 'inspect_design');
   assert.ok(inspectTool);
   assert.doesNotMatch(inspectTool.description, /price three ways/i);
+});
+
+test('marketing-site is granted by the operator and analytics waits for B38 (B88)', () => {
+  const site = feature('marketing-site');
+  assert.equal(site.operatorGrant, true);
+  assert.equal(site.requiresBusinessId, undefined);
+  assert.deepEqual(site.defaultFor, { clients: true, staff: true });
+  assert.deepEqual(Object.values(site.surfaces).flat(), []);
+
+  const analytics = feature('analytics');
+  assert.equal(analytics.requiresBusinessId, true);
+  assert.equal(analytics.operatorGrant, undefined);
+  assert.deepEqual(analytics.defaultFor, { clients: true, staff: true });
+  assert.equal(featureForEndpoint('/api/analytics'), analytics);
+
+  // The public app (no agreement) agrees both; a business agreement without them leaves them off.
+  const pub = platformCatalog();
+  assert.equal(pub.features.get('marketing-site').agreed, true);
+  assert.equal(pub.features.get('analytics').agreed, true);
+  const biz = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', agreement: ['design-check'] });
+  assert.ok(biz.ok);
+  assert.equal(biz.catalog.features.get('marketing-site').agreed, false);
+  assert.equal(biz.catalog.features.get('analytics').agreed, false);
+  assert.equal(checkPilotAgreement(['marketing-site']).length, 1);
+  assert.equal(checkPilotAgreement(['analytics']).length, 1);
 });

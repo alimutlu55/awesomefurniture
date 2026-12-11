@@ -121,22 +121,26 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
     );
   });
 
-  // 4. Operator-granted agreement key
-  await withTempDir(async dir => {
-    const src = join(dir, 'src'), out = join(dir, 'out');
-    mkdirSync(src, { recursive: true });
-    writeFileSync(join(src, 'ok.json'), JSON.stringify(validBase));
-    writeFileSync(join(src, 'directory.json'), JSON.stringify({
-      businesses: [{ id: 'priced', status: 'active', name: 'Priced', agreement: ['studio', 'price-estimates'], profile: 'ok.json', assets: 'assets/priced/' }],
-    }));
-    await assert.rejects(
-      () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
-      (error: Error) => /priced/.test(error.message) && /Price estimates is granted by the operator only and cannot be agreed in the pilot directory \(B38\)/.test(error.message),
-    );
-  });
+  // 4. Operator-granted agreement keys
+  for (const [granted, label] of [['price-estimates', 'Price estimates'], ['marketing-site', 'Marketing site']] as const) {
+    await withTempDir(async dir => {
+      const src = join(dir, 'src'), out = join(dir, 'out');
+      mkdirSync(src, { recursive: true });
+      writeFileSync(join(src, 'ok.json'), JSON.stringify(validBase));
+      writeFileSync(join(src, 'directory.json'), JSON.stringify({
+        businesses: [{ id: 'priced', status: 'active', name: 'Priced', agreement: ['studio', granted], profile: 'ok.json', assets: 'assets/priced/' }],
+      }));
+      await assert.rejects(
+        () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
+        (error: Error) => /priced/.test(error.message)
+          && error.message.includes(`${label} is granted by the operator only and cannot be agreed in the pilot directory (B38)`),
+        `expected buildBusinessDirectory to reject operator-granted feature "${granted}"`,
+      );
+    });
+  }
 
-  // 5. Pilot feature limits (credits, account, sharing, drawings, ai-images) rejected via feature registry for any new business
-  for (const forbidden of ['sharing', 'account', 'credits', 'drawings', 'ai-images'] as const) {
+  // 5. Pilot feature limits (credits, account, sharing, drawings, ai-images, analytics) rejected via feature registry for any new business
+  for (const forbidden of ['sharing', 'account', 'credits', 'drawings', 'ai-images', 'analytics'] as const) {
     await withTempDir(async dir => {
       const src = join(dir, 'src'), out = join(dir, 'out');
       mkdirSync(src, { recursive: true });
@@ -165,6 +169,9 @@ test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 
         { id: 'good', status: 'active', name: 'Good Woodwork', agreement: ['studio'], profile: 'good.json', assets: 'assets/good/' },
         { id: 'broken', status: 'active', name: 'Broken Woodwork', agreement: ['studio'], profile: 'broken.json', assets: 'assets/broken/' },
         { id: 'shared', status: 'active', name: 'Shared Woodwork', agreement: ['studio', 'sharing'], profile: 'shared.json', assets: 'assets/shared/' },
+        { id: 'priced', status: 'active', name: 'Priced Woodwork', agreement: ['studio', 'price-estimates'], profile: 'shared.json', assets: 'assets/priced/' },
+        { id: 'marketed', status: 'active', name: 'Marketed Woodwork', agreement: ['studio', 'marketing-site'], profile: 'shared.json', assets: 'assets/marketed/' },
+        { id: 'tracked', status: 'active', name: 'Tracked Woodwork', agreement: ['studio', 'analytics'], profile: 'shared.json', assets: 'assets/tracked/' },
       ],
     }));
 
@@ -188,6 +195,17 @@ test('resolveDevBusinessHost isolates broken profiles and enforces the same B38 
       () => resolveDevBusinessHost('shared.localhost:5173', [src]),
       (error: Error) => /shared/.test(error.message) && /B38/.test(error.message),
     );
+    for (const [host, message] of [
+      ['priced', 'Price estimates is granted by the operator only and cannot be agreed in the pilot directory (B38)'],
+      ['marketed', 'Marketing site is granted by the operator only and cannot be agreed in the pilot directory (B38)'],
+      ['tracked', 'Product analytics requires per-business database storage (B38) and cannot be agreed yet'],
+    ] as const) {
+      await assert.rejects(
+        () => resolveDevBusinessHost(`${host}.localhost:5173`, [src]),
+        (error: Error) => error.message.includes(`"${host}"`) && error.message.includes(message),
+        `expected the dev server to refuse ${host}`,
+      );
+    }
   });
 });
 

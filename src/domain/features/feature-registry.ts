@@ -258,6 +258,13 @@ export const {
     surfaces: { panels: ['price-estimates'] },
   }),
   defineFeature({
+    key: 'marketing-site', label: 'Marketing site',
+    help: 'Serves the public marketing pages, /llms.txt, the sitemap and an indexable robots.txt on this studio\'s address, and points agents to /llms.txt.',
+    operatorGrant: true,
+    defaultFor: { clients: true, staff: true },
+    surfaces: {},
+  }),
+  defineFeature({
     key: 'welcome', label: 'Welcome',
     help: 'Greets empty designs with the guided room-and-belongings setup ("Plan from what I own") and fit reveal.',
     defaultFor: { clients: true, staff: true },
@@ -282,6 +289,13 @@ export const {
     requiresBusinessId: true,
     defaultFor: { clients: true, staff: true },
     surfaces: { panels: ['account'] },
+  }),
+  defineFeature({
+    key: 'analytics', label: 'Product analytics',
+    help: 'Sends first-party product analytics (docs/analytics.md) for this studio\'s visitors.',
+    requiresBusinessId: true,
+    defaultFor: { clients: true, staff: true },
+    surfaces: { endpoints: ['/api/analytics'] },
   }),
 ] as const);
 
