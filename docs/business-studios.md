@@ -185,7 +185,7 @@ profile, for tests and build scripts, and has no studio. The guard (`scripts/arc
 `isPlatform`, `PLATFORM_STUDIO` and `StudioIdentity` by exact name. What tells furnidraw's page from a business's is
 its features (B88): analytics, cloud saving and the `/llms.txt` lines ask `appAgrees(key)` (`src/app/audience.ts`), the
 installed catalog's agreement, never the page; the guard refuses `platformOnly` and `hasBusinessScript` by exact name.
-What the host serves (`PLATFORM_HOSTS`, `kind === 'platform'`) is B86's. The planner and spec clients use
+What the host serves (`PLATFORM_HOSTS`, `kind === 'platform'`) is B89's. The planner and spec clients use
 `installedCatalogSource()` to send the same business and profile in their first worker message. The workers refuse jobs
 until that installation completes. B35 supplies the business's profile at editor startup. The spec worker keeps the catalog
 `installCatalog` returns and builds each spec with `specOffer(catalog)`, as the page builds with its own spec offer, so
@@ -879,7 +879,7 @@ The feature registry (`src/domain/features/feature-registry.ts`) classifies ever
 | `studio` | — | all | Studio view mode, walls/openings/ceilings/fixtures/furnishings tools and panels |
 | `design-check` | — | all | Design check panel (findings, passport, changes) and menu entry, `inspect_design` agent tool |
 | `price-estimates` | — (operator-granted) | all | Design check Price tab, Make estimate card, `inspect_design` prices (not agreed for a business in the pilot directory, D9) |
-| `marketing-site` | — (operator-granted) | all | No editor surface: the console line and the WebGL error page point agents to `/llms.txt`; B86 serves the marketing pages, `/llms.txt`, the sitemap and an indexable robots.txt from it |
+| `marketing-site` | — (operator-granted) | all | No editor surface: the console line and the WebGL error page point agents to `/llms.txt`; B89 serves the marketing pages, `/llms.txt`, the sitemap and an indexable robots.txt from it |
 | `welcome` | — | all | Welcome setup, "Plan from what I own", `?welcome=`, fit reveal |
 | `moods` | — | all | Look panel, time-of-day lighting dial |
 | `sharing` | — | all | Share menu entry, `#design=` links |

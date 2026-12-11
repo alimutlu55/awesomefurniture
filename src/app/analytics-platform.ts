@@ -56,8 +56,8 @@ export function withVisitTally<T extends AnalyticsPort>(analytics: T, tally: Pic
 export function createAnalyticsPlatform(
   url: URL,
   platform: () => Pick<SessionPlatform, 'client'> | null,
-  page: Document = document,
-  enabled: () => boolean = () => true,
+  page: Document,
+  enabled: () => boolean,
 ) {
   const storage = (name: 'localStorage' | 'sessionStorage') => { try { return window[name]; } catch { return null; } };
   const allowed = analyticsAllowed(url, navigator as Navigator);

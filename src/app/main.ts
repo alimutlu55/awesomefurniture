@@ -14,7 +14,9 @@ const shareLink = (scene: EditorScene, href: string, name?: string) => designLin
 
 // The marketing site's own analytics, first-party as the editor's: a page seen, and what is done on the wardrobe
 // designer's Sketch (docs/analytics.md). The editor's visits carry the page they came from.
-const analytics = createAnalyticsPlatform(new URL(location.href), () => null);
+// The marketing pages are furnidraw's own, so analytics is on here; once B86 makes this page install its entry, it reads
+// appAgrees('analytics') as the editor does.
+const analytics = createAnalyticsPlatform(new URL(location.href), () => null, document, () => true);
 // The wardrobe designer's Sketch builds with what the site offers (B23). The marketing site is furnidraw's own page, so
 // its catalog is furnidraw's profile, as scripts/marketing-site.ts builds it (B66).
 const catalog = catalogPort(furnidrawCatalog());
