@@ -27,7 +27,8 @@ const AUDIENCES = ['clients', 'staff'] as const;
 
 /**
  * Checks a file-backed business directory agreement against the feature registry: rejects features
- * (directly or through `requires`) that need per-business database isolation (B38).
+ * (directly or through `requires`) that need per-business database isolation (B38), and features only the operator
+ * grants, which the pilot directory cannot agree (B38).
  */
 export function checkPilotAgreement(
   agreement: readonly string[],
@@ -49,6 +50,10 @@ export function checkPilotAgreement(
   for (const key of agreement) {
     const entry = byKey.get(key);
     if (!entry) continue;
+    if (entry.operatorGrant) {
+      problems.push({ path: 'agreement', message: `${entry.label} is granted by the operator only and cannot be agreed in the pilot directory (B38)` });
+      continue;
+    }
     const blocker = needsBusinessId(entry);
     if (blocker) {
       const detail = blocker.key === entry.key
@@ -118,18 +123,14 @@ export function resolveFeatures(
     const problems: FieldProblem[] = [];
     for (const key of agreement) {
       const entry = byKey.get(key);
-      if (!entry) {
-        problems.push({ path: 'agreement', message: `unknown feature "${key}"` });
-      } else if (entry.platformOnly) {
-        problems.push({ path: 'agreement', message: `${entry.label} is the platform's own and cannot be agreed` });
-      }
+      if (!entry) problems.push({ path: 'agreement', message: `unknown feature "${key}"` });
     }
     if (problems.length > 0) return { ok: false, problems };
   }
 
   const agreedKeys = new Set(
     agreement !== undefined
-      ? registries.features.filter(entry => !entry.platformOnly && agreement.includes(entry.key)).map(entry => entry.key)
+      ? registries.features.filter(entry => agreement.includes(entry.key)).map(entry => entry.key)
       : registries.features.map(entry => entry.key),
   );
   const notes: FieldProblem[] = [];

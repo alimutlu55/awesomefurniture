@@ -27,8 +27,8 @@ export interface FeatureDefinition<Key extends string = string> {
   readonly requires?: readonly string[];
   readonly appliesTo?: (piece: FeaturePiece) => boolean;
   readonly paidAs?: CreditFeatureKey;
-  /** True for features offered only on the public platform (never agreed for a business studio). */
-  readonly platformOnly?: true;
+  /** True for features only the operator grants: agreed only when an agreement lists them by name (or when there is no agreement). */
+  readonly operatorGrant?: true;
   /** True for features that need per-business database isolation (B38) and cannot be agreed for a file-backed business yet. */
   readonly requiresBusinessId?: true;
   readonly defaultFor: { readonly clients: boolean; readonly staff: boolean };
@@ -253,7 +253,7 @@ export const {
   defineFeature({
     key: 'price-estimates', label: 'Price estimates',
     help: 'Shows indicative three-way price estimates in Design check (Price tab), Make and the agent inspect tool.',
-    platformOnly: true,
+    operatorGrant: true,
     defaultFor: { clients: true, staff: true },
     surfaces: { panels: ['price-estimates'] },
   }),

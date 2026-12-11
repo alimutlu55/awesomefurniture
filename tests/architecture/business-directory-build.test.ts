@@ -121,7 +121,7 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
     );
   });
 
-  // 4. Platform-only agreement key
+  // 4. Operator-granted agreement key
   await withTempDir(async dir => {
     const src = join(dir, 'src'), out = join(dir, 'out');
     mkdirSync(src, { recursive: true });
@@ -131,7 +131,7 @@ test('buildBusinessDirectory fails naming the business and path on bad profile, 
     }));
     await assert.rejects(
       () => buildBusinessDirectory({ sourceDirs: [src], outputDir: out }),
-      (error: Error) => /priced/.test(error.message) && /Price estimates is the platform's own and cannot be agreed/.test(error.message),
+      (error: Error) => /priced/.test(error.message) && /Price estimates is granted by the operator only and cannot be agreed in the pilot directory \(B38\)/.test(error.message),
     );
   });
 

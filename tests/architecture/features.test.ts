@@ -10,6 +10,7 @@ import { platformCatalog } from '../../src/domain/catalog/platform-catalog';
 import { resolveCatalog } from '../../src/domain/catalog/resolve-catalog';
 import { creditFeature } from '../../src/domain/credits/credit-catalog';
 import { featureOn, featuresOn, featuresPort } from '../../src/domain/features/feature-on';
+import { checkPilotAgreement } from '../../src/domain/features/features-section';
 import {
   CORE_ACTIONS, CORE_PANELS, defineFeature, FEATURES, feature, featureRegistry,
 } from '../../src/domain/features/feature-registry';
@@ -333,7 +334,7 @@ test('designs keep switched-off feature data (room, sketch, stored revision) byt
   assert.equal(resaved, original);
 });
 
-test('platformOnly features (price-estimates) are on only for the public app and refused in any agreement', () => {
+test('operator-granted features (price-estimates) are on for the public app and agreed only when an agreement lists them', () => {
   const pub = platformCatalog();
   assert.equal(featureOn(pub, 'price-estimates', 'clients'), true);
   assert.equal(featureOn(pub, 'price-estimates', 'staff'), true);
@@ -343,11 +344,16 @@ test('platformOnly features (price-estimates) are on only for the public app and
   assert.equal(featureOn(biz.catalog, 'price-estimates', 'clients'), false);
   assert.equal(featureOn(biz.catalog, 'price-estimates', 'staff'), false);
 
-  const refused = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', agreement: ['design-check', 'price-estimates'] });
-  assert.equal(refused.ok, false);
-  if (!refused.ok) {
-    assert.ok(refused.problems.some(p => /Price estimates is the platform's own and cannot be agreed/.test(p.message)));
-  }
+  const granted = resolveCatalog({ schemaVersion: 1 }, { business: 'biz', agreement: ['design-check', 'price-estimates'] });
+  assert.ok(granted.ok);
+  assert.equal(granted.catalog.features.get('price-estimates').agreed, true);
+  assert.equal(featureOn(granted.catalog, 'price-estimates', 'clients'), true);
+  assert.equal(biz.catalog.features.get('price-estimates').agreed, false);
+
+  // The pilot directory cannot agree it (B38).
+  assert.ok(checkPilotAgreement(['design-check', 'price-estimates'])
+    .some(p => /Price estimates is granted by the operator only and cannot be agreed in the pilot directory \(B38\)/.test(p.message)));
+  assert.deepEqual(checkPilotAgreement(['design-check', 'make']), []);
 
   const spec = { specVersion: 1, wardrobes: [{ width: 120, height: 220, depth: 60 }] } as const;
   const publicApi = createAgentApi(() => null, { href: 'https://example.test/' }, () => {}, () => platformFeatures);
