@@ -41,6 +41,7 @@ import { mm, ROWS_PER_SHEET, type Table } from './drawing';
 import { innerFrontBehindDoor, piecefronts } from './fronts';
 import type { PlacedPiece } from './room-pieces';
 import { cornerFaceWidths } from './corner-widths';
+import { frontGrips } from '../wardrobe/made-fronts';
 
 interface Line { item: string; size: string; qty: number; marks: string[] }
 
@@ -68,8 +69,9 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
     for (const f of piecefronts(d, cornerFaceWidths(p, pieces)).fronts) {
       // A sliding leaf's gear, dampers, profiles and routed pull come from Make (below).
       if (f.own || f.opens === 'open' || f.opens === 'fixed' || f.opens === 'slide') continue;
-      // A handle-rail door is its own grip: its profile, as long as the door is wide, in place of a handle.
-      if (f.opens === 'side' && !f.label && styleGrips(madeStyle({ ...d, materials: resolveMaterials(d) }, f.decorId, f.style))) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
+      // A front made in a style that is its own grip (made-fronts.ts): its profile, as long as the front is wide, in place of a handle.
+      const gripping = !f.label && (f.opens === 'side' ? styleGrips(madeStyle({ ...d, materials: resolveMaterials(d) }, f.decorId, f.style)) : frontGrips(d, f));
+      if (gripping) { add(p, 'Handle rail profile', mm(f.x1 - f.x0) + ' mm long', 1); continue; }
       const handle = resolveHandle(resolveMaterials(d));
       if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
 
@@ -81,7 +83,8 @@ export function hardwareList(pieces: readonly PlacedPiece[]): Table[] {
       // A drawer's own front takes a handle, unless it is behind closed doors (a finger grip, D4).
       if (!kitchen && fitting(it.k)?.innerFront && !innerFrontBehindDoor(d, it)) {
         const handle = resolveHandle(resolveMaterials(d));
-        if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
+        if (frontGrips(d, { x0: 0, x1: pos.w, y0: 0, y1: it.h })) add(p, 'Handle rail profile', mm(pos.w) + ' mm long', 1);
+        else if (handle.none) add(p, PUSH_TO_OPEN_ENTRY.display.listLine.label, PUSH_TO_OPEN_ENTRY.display.listLine.defaultSpec, 1);
 
       }
       for (const h of (fitting(it.k)?.hardware ?? []) as readonly FittingHardware[]) {

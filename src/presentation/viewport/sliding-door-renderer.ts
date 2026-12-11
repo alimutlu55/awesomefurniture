@@ -13,6 +13,9 @@ import { resolveMaterials } from '../../domain/materials/configured-materials';
 import { handlePlacement } from '../../domain/wardrobe/handles';
 import { handleHeightOf } from '../../domain/wardrobe/front-values';
 import { FRAME, infillRects, slidingHeights, slidingLeaves, slidingOpenShift, slidingPull, slidingSetup } from '../../domain/wardrobe/sliding-doors';
+import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
+import { styleGrips } from '../../domain/wardrobe/front-styles';
+import { styledPanel } from './front-style-geometry';
 
 type Resources = Parameters<typeof createDecorMaterial>[0];
 
@@ -63,12 +66,16 @@ export function renderSlidingDoors(design: EditorState, group: Object3D, box: Bo
                 if (isMirror(m)) addMirror(outline, t, 0, m, pivot);
             }
         } else {
-            // A board leaf as a hinged door's slab is built, glass or mirror as decorateFront draws them, and its pull.
+            // A board leaf in the style it is made in (made-fronts.ts), glass or mirror as decorateFront draws them, and its
+            // pull, unless its style is its own grip.
             const m = decor(leaf.decorId), outline = rect(-w / 2, w / 2, leafBottom, leafTop);
-            const face = build(outline, leaf.depth, 0, m, pivot);
-            face.castShadow = face.receiveShadow = true;
+            const made = frontMadeStyle(design, { x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, decorId: leaf.decorId });
+            if (!styledPanel(outline, leaf.depth, 0, made, m, pivot)) {
+                const face = build(outline, leaf.depth, 0, m, pivot);
+                face.castShadow = face.receiveShadow = true;
+            }
             decorateFront(outline, leaf.depth, 0, m, pivot);
-            const grip = handleMesh(pull, leafTop - leafBottom, hardware, true);
+            const grip = styleGrips(made) ? null : handleMesh(pull, leafTop - leafBottom, hardware, true);
             const place = handlePlacement({ x0: leaf.x0, x1: leaf.x1, y0: leafBottom, y1: leafTop, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull, handleHeightOf(design));
             if (grip) { grip.position.set(at(place.x), place.y, leaf.depth / 2); pivot.add(grip); }
         }

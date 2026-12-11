@@ -3,6 +3,7 @@ import { BufferGeometryUtils } from 'three/examples/jsm/utils/BufferGeometryUtil
 import { frontChoice, frontNumber, type FrontGeometryKey, type FrontNumbers } from '../../domain/wardrobe/front-geometries';
 import type { FrontStyleDef } from '../../domain/wardrobe/front-styles';
 import type { Point2 } from './frame-geometry';
+import { boardSeed, boardUVs } from './board-geometry';
 
 /** The outline brought in by `x` at its sides and `y` at its bottom and top: a frame's inner edge, or a moulding's. */
 function inset(points: readonly Point2[], x: number, y: number): THREE.Vector2[] {
@@ -108,4 +109,21 @@ export function styledFrontGeometry(outline: readonly Point2[], t: number, style
  */
 export function styleLines(outline: readonly Point2[], style: FrontStyleDef): Lines {
   return builderOf(style)?.lines(outline, style.numbers) ?? NO_LINES;
+}
+
+/**
+ * A front panel (a kitchen door or drawer, a drawer's own front, a sliding board leaf) in its made style: one mesh over
+ * `outline` (the panel's own coordinates, cm), `t` thick with its back at `z - t / 2`, added to `parent`. Null when the
+ * style is a plain slab: the caller's own box stands.
+ */
+export function styledPanel(outline: readonly Point2[], t: number, z: number, style: FrontStyleDef, material: THREE.Material, parent: THREE.Object3D): THREE.Mesh | null {
+  const shaped = styledFrontGeometry(outline, t, style);
+  if (!shaped) return null;
+  const xs = outline.map(p => p.x), ys = outline.map(p => p.y);
+  if (material.userData.board) boardUVs(shaped, boardSeed(Math.min(...xs), Math.min(...ys), z), material.userData.grainDirection, material.userData.boardMapping);
+  const mesh = new THREE.Mesh(shaped, material);
+  mesh.position.z = z;
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }

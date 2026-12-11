@@ -27,7 +27,7 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 
 export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, doorHang, materials, handleless = false, shelfThickness = 1.6,
   panelThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, faceWidths = [],
-  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal, shelfSpan }: {
+  cabinetWidth = 0, cabinetHeight = 0, plinthHeight = 0, fridgeDoorSplit, fridgeFrontToTop = false, handle, reveal, shelfSpan, frontStyle }: {
   handleless?: boolean; shelfThickness?: number; panelThickness?: number; drawerThickness?: number;
   fridgeDoorSplit?: number | undefined; fridgeFrontToTop?: boolean;
   handle?: Parameters<typeof createFrontParts>[0]['handle'];
@@ -35,6 +35,8 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   reveal: number;
   /** A cupboard shelf's extent across x0..x1 and its depth from the rear (kitchen-shelves.ts kitchenShelfSpan). Cm. */
   shelfSpan: Parameters<typeof createFrontParts>[0]['shelfSpan'];
+  /** The style a front of this rectangle is made in (made-fronts.ts frontMadeStyle). */
+  frontStyle?: Parameters<typeof createFrontParts>[0]['frontStyle'];
   box: BoxBuilder; group: THREE.Group; d: number; rearFace: number; unit: KitchenUnitKey | undefined; doorHang?: 'left' | 'right' | undefined; materials: KitchenFrontMaterials;
   faceWidths?: readonly FaceWidth[]; cabinetWidth?: number; cabinetHeight?: number; plinthHeight?: number;
 }) {
@@ -48,7 +50,7 @@ export function createKitchenFittingRenderer({ box, group, d, rearFace, unit, do
   const fixedFront = (x0: number, x1: number) => frontCoveredByReturn(x0 + cabinetWidth / 2, x1 + cabinetWidth / 2, faceWidths);
   const { panel, doors, shelves, drawerBox, pull } = createFrontParts({ box, group, face, depth: d, rearFace, front: materials.front, inside: materials.inside,
     door: materials.door ?? materials.front, drawer: materials.drawer ?? materials.inside, metal: materials.hardware ?? steel, handleless, shelfThickness,
-    frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), reveal, shelfSpan });
+    frontThickness, drawerThickness, fixedFront, ...(handle ? { handle } : {}), ...(frontStyle ? { frontStyle } : {}), reveal, shelfSpan });
 
   let enamel: THREE.Material | undefined;
   /** A washer's or dryer's own front: a white body, a dark control strip along its top and a round door (a steel ring

@@ -7,6 +7,7 @@ import { handleHeightOf } from '../wardrobe/front-values';
 import { SLIDING_LIMITS, profileCuts, slides, slidingPull, slidingDepth, slidingLeaves, slidingOpenShift, slidingSetup, slidingSpan, trackGrooves, type SlidingLeaf } from '../wardrobe/sliding-doors';
 import type { Fitting, Groove } from './make-joints';
 import type { Vec3 } from './make-measures';
+import { frontGrips } from '../wardrobe/made-fronts';
 
 /**
  * Sliding doors in Make (domain/wardrobe/sliding-doors.ts): the grooves routed for their tracks, the gear, dampers,
@@ -54,9 +55,9 @@ export function slidingHardware(piece: PlacedPiece, boards: readonly Board[], gr
       const upright = cut.name === 'Handle profile', at: Vec3 = upright ? [k ? leaf.x1 : leaf.x0, (leaf.y0 + leaf.y1) / 2, leaf.z] : [(leaf.x0 + leaf.x1) / 2, k ? leaf.y1 : leaf.y0, leaf.z];
       fittings.push({ kind: 'slidingProfile', at, axis: upright ? 1 : 0, boards: mine, size: String(Math.round(cut.length * 10)) });
     }
-    // A board leaf's pull (sliding-doors.ts slidingPull: flush, from the handle registry), where the 3D view draws it; an
-    // aluminium leaf's upright profile is its grip.
-    if (leaf.build === 'board' && mine.length) {
+    // A board leaf's pull (sliding-doors.ts slidingPull: flush, from the handle registry), where the 3D view draws it, unless
+    // its made style is its own grip (made-fronts.ts); an aluminium leaf's upright profile is its grip.
+    if (leaf.build === 'board' && mine.length && !frontGrips(design, { x0: leaf.x0, x1: leaf.x1, y0: leaf.y0, y1: leaf.y1, decorId: leaf.decorId })) {
       const b = boards[mine[0]!]!, at = handlePlacement({ x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, door: true, hinge: leaf.grip === 'left' ? 'right' : 'left' }, pull, handleHeightOf(design));
       fittings.push({ kind: 'handle', at: [at.x, at.y, b.z1], axis: 2, boards: [mine[0]!], size: handleFittingSize(pull), item: pull.kind.key });
     }

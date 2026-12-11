@@ -180,6 +180,7 @@ export function handleMesh(handle: ReturnType<typeof resolveHandle>, run: number
   }
   if (!vertical) group.rotation.z = Math.PI / 2;
   group.traverse(o => { o.castShadow = true; });
+  group.userData.handle = true;
   return group;
 }
 

@@ -35,6 +35,9 @@ import { frontRevealOf, handleHeightOf, innerFrontFit, innerFrontThickness } fro
 import { isKitchen } from '../../domain/furniture/furniture';
 import { fitting, hasTrait } from '../../domain/wardrobe/fittings';
 import type { FaceWidth } from '../../domain/kitchen/corner-widths';
+import { frontMadeStyle } from '../../domain/wardrobe/made-fronts';
+import { styleGrips } from '../../domain/wardrobe/front-styles';
+import { styledPanel } from './front-style-geometry';
 interface FittingRendererPorts {
     faceWidths?: readonly FaceWidth[];
     resources: Pick<ReturnType<typeof createViewportResources>, 'M' | 'wood' | 'shade'> & Partial<Pick<ReturnType<typeof createViewportResources>, 'fabric'>>;
@@ -79,7 +82,7 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
             shelfThickness: wardrobeShelfThickness(design), panelThickness: wardrobePanelThickness(design), drawerThickness: drawerBoxWallThickness(design),
             fridgeFrontToTop: fullHeightFridgeHousing(design),
             handle: resolveHandle(resolveMaterials(design)), reveal: frontRevealOf(design),
-            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1) }) : null;
+            shelfSpan: (x0: number, x1: number) => kitchenShelfSpan(design, x0, x1), frontStyle: f => frontMadeStyle(design, f) }) : null;
     if (kitchen) ((group.userData.ownedMaterials ??= []) as THREE.Material[]).push(...kitchen.owned);
     /** `cut` is present when the fitting meets a sloped or stepped top: boards and
      * fronts go through `slab`, which cuts them to the angle; working parts use
@@ -142,9 +145,14 @@ export function createFittingRenderer({ resources, mp, md, mf = mp, door = mf, h
                 frontY1: front!.y1, frontBack: front!.centre - frontStock / 2, rear: backFaceOf(design) - d / 2, thickness: drawerBoxWallThickness(design, frontStock) });
             const slide = drawerSlide(group, box, mechanism, { box: D, metal: mh });
             const frontW = sw - sp.left - sp.right - 2 * fit.side, frontCx = cx + (sp.left - sp.right) / 2;
-            slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
-            // Behind closed doors a drawer has a finger grip: a handle would reach through the door (D4).
-            const handle = resolveHandle(resolveMaterials(design)), pull = innerFrontBehindDoor(getRenderDesign(), it) ? null : handleMesh(handle, frontW, mh, false);
+            // A drawer's front on show is made in the piece's front style (made-fronts.ts); behind closed doors it is a plain
+            // board with a finger grip: a handle would reach through the door (D4).
+            const behind = innerFrontBehindDoor(getRenderDesign(), it), rect = { x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1 };
+            const made = behind || cut ? undefined : frontMadeStyle(rd, { ...rect, ...(it.decor ? { decorId: it.decor } : {}) });
+            const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
+            if (!(made && styledPanel(outline, frontStock, front!.centre, made, override ? P : mf, slide)))
+                slab(frontW, front!.y1 - front!.y0, frontStock, frontCx, (front!.y0 + front!.y1) / 2, front!.centre, override ? P : mf, slide);
+            const handle = resolveHandle(resolveMaterials(design)), pull = behind || (made && styleGrips(made)) ? null : handleMesh(handle, frontW, mh, false);
             if (pull) {
                 const at = handlePlacement({ x0: frontCx - frontW / 2, x1: frontCx + frontW / 2, y0: front!.y0, y1: front!.y1, door: false }, handle, handleHeightOf(design));
                 pull.position.set(at.x, at.y, front!.centre + frontStock / 2);

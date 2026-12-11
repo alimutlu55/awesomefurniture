@@ -9,6 +9,9 @@ import { hingedLeaves, shelfHeights } from '../../domain/kitchen/kitchen-fronts'
 import type { BoxBuilder } from './frame-geometry';
 import { boardBox, boardUVs } from './board-geometry';
 import { decorateFront } from './front-surface';
+import { styledPanel } from './front-style-geometry';
+import { styleGrips, type FrontStyleDef } from '../../domain/wardrobe/front-styles';
+import type { MadeFront } from '../../domain/wardrobe/made-fronts';
 
 /**
  * Parts any furniture is assembled from: front panels, hinged doors, drawer boxes, shelves inside a cupboard,
@@ -34,10 +37,12 @@ const DEFAULT_THICKNESS = DEFAULT_BOARD_MM / 10;
 /** Overlay fronts on a carcass whose front face is at `face`: panels, hinged doors, drawer boxes, shelves, pulls. */
 export function createFrontParts({ box, group, face, depth, rearFace, front, inside, metal, door = front, drawer = inside, handleless = false, shelfThickness = 1.6,
   frontThickness = DEFAULT_THICKNESS, drawerThickness = DEFAULT_THICKNESS, fixedFront = () => false,
-  handle = resolveHandle(undefined), reveal, shelfSpan }: {
+  handle = resolveHandle(undefined), reveal, shelfSpan, frontStyle }: {
   handleless?: boolean; shelfThickness?: number; frontThickness?: number; drawerThickness?: number;
   /** The cabinet's handle (handles.ts) and its fronts' reveal, the piece's own (front-values.ts frontRevealOf). Cm. */
   handle?: ReturnType<typeof resolveHandle>; reveal: number;
+  /** The style a front panel of this rectangle is made in (made-fronts.ts frontMadeStyle); absent: plain slabs. */
+  frontStyle?(front: MadeFront): FrontStyleDef;
   /** A shelf's extent across x0..x1 and its depth from the carcass's rear (z = 0), as the drawings cut it
    * (kitchen-shelves.ts kitchenShelfSpan). Cm. */
   shelfSpan(x0: number, x1: number): { x0: number; x1: number; z0: number; z1: number };
@@ -48,19 +53,27 @@ export function createFrontParts({ box, group, face, depth, rearFace, front, ins
   fixedFront?(x0: number, x1: number): boolean;
 }) {
   const gap = reveal;
+  /** The fronts made in a style that is its own grip (a handle rail): a pull on one of them is left off. */
+  const gripping: { x0: number; x1: number; y0: number; y1: number }[] = [];
   /** The cabinet's handle on a front `run` long along it, across (drawers, flaps) or upright (doors). */
   const pull = (run: number, x: number, y: number, vertical = false, on: THREE.Object3D = group) => {
+    if (gripping.some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)) return;
     const mesh = handleless ? null : handleMesh(handle, run, metal, vertical);
     if (!mesh) return;
     mesh.position.set(x, y, face + (front.userData.panelThickness ?? frontThickness) / 2);
     on.add(mesh);
   };
-  /** One front panel from y0 to y1 across x0..x1, a hairline gap all round. */
+  /** One front panel from y0 to y1 across x0..x1, a hairline gap all round, in the style it is made in when it is made of
+   * the fronts' board (an appliance's own steel or enamel front is not). */
   const panel = (x0: number, x1: number, y0: number, y1: number, material = front, on: THREE.Object3D = group) => {
     const thickness = material.userData.panelThickness ?? frontThickness;
-    const mesh = box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on);
-    decorateFront([{ x: x0 + gap / 2, y: y0 + gap / 2 }, { x: x1 - gap / 2, y: y0 + gap / 2 },
-      { x: x1 - gap / 2, y: y1 - gap / 2 }, { x: x0 + gap / 2, y: y1 - gap / 2 }], thickness, face, material, on);
+    const rect = { x0: x0 + gap / 2, x1: x1 - gap / 2, y0: y0 + gap / 2, y1: y1 - gap / 2 };
+    const outline = [{ x: rect.x0, y: rect.y0 }, { x: rect.x1, y: rect.y0 }, { x: rect.x1, y: rect.y1 }, { x: rect.x0, y: rect.y1 }];
+    const style = frontStyle && (material === front || material === door) ? frontStyle(rect) : undefined;
+    if (style && styleGrips(style)) gripping.push({ x0, x1, y0, y1 });
+    const mesh = (style && styledPanel(outline, thickness, face, style, material, on))
+      ?? box(Math.max(1, x1 - x0 - gap), Math.max(1, y1 - y0 - gap), thickness, (x0 + x1) / 2, (y0 + y1) / 2, face, material, on);
+    decorateFront(outline, thickness, face, material, on);
     return mesh;
   };
   /** Hinged leaves across a span (hingedLeaves: one within the leaf limit, else a pair), each with its pull by its free edge. */

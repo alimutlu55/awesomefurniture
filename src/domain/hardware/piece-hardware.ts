@@ -20,6 +20,7 @@ import {
   SLIDING_TRACK_ENTRY, VENT_GRILLE_ENTRY, WALL_BRACKET_ENTRY, requireHardware,
 } from './hardware-registry';
 import type { HardwareEntry, MountTarget } from './hardware-types';
+import { frontGrips } from '../wardrobe/made-fronts';
 
 /** A hardware board-thickness limit for one entry or resolved variant. */
 export interface HardwareThicknessRecord {
@@ -66,14 +67,15 @@ export function pieceHardware(design: EditorDesign, layout?: PiecefrontsResult):
 
   const materials = resolveMaterials(design);
   const handled = made.some(front => !front.label && front.opens !== 'fixed' && front.opens !== 'slide'
-    && !(front.opens === 'side' && styleGrips(madeStyle({ ...design, materials }, front.decorId, front.style))));
-  const openDrawer = !unit && design.doors === 'none' && items.some(item => fitting(item.k)?.innerFront);
+    && !(front.opens === 'side' ? styleGrips(madeStyle({ ...design, materials }, front.decorId, front.style)) : frontGrips(design, front)));
+  // A drawer's own front on an open piece, unless its style is its own grip (a grip's fit reads only the front's height).
+  const openDrawer = !unit && design.doors === 'none' && items.some(item => fitting(item.k)?.innerFront && !frontGrips(design, { x0: 0, x1: design.w, y0: 0, y1: item.h }));
   if (!resolveHandle(materials).none && (handled || openDrawer)) entries.add(HANDLE_ENTRY);
   const slides = made.flatMap(front => front.sliding ? [front.sliding] : []);
   if (slides.length) {
     entries.add(SLIDING_TRACK_ENTRY);
     if (slidingSetup(design).softClose) entries.add(SLIDING_DAMPER_ENTRY);
-    if (slides.some(leaf => leaf.build === 'board')) entries.add(HANDLE_ENTRY);
+    if (slides.some(leaf => leaf.build === 'board' && !frontGrips(design, { ...leaf, decorId: leaf.decorId }))) entries.add(HANDLE_ENTRY);
     if (slides.some(leaf => leaf.build !== 'board')) entries.add(SLIDING_PROFILE_ENTRY);
   }
 

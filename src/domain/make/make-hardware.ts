@@ -30,6 +30,7 @@ import { connectorStations, type Fitting, type Groove, type Hole } from './make-
 import { heightsAt, thinAxis, type Vec3 } from './make-measures';
 import { cargoPulloutGeometry, onPulloutFrame } from '../kitchen/cargo-pullout';
 import { slidingGlides, slidingHardware } from './make-sliding';
+import { frontGrips } from '../wardrobe/made-fronts';
 
 /** The System 32 line: holes for plates, runners and pins sit 37 mm in from a board's front edge. */
 export const SYSTEM_LINE = (RUNNER_ENTRY.rules.systemLineMm ?? 37) / 10;
@@ -129,8 +130,9 @@ export function frontHardware(piece: PlacedPiece, pieces: readonly PlacedPiece[]
     }
     // A drawer's own front behind closed doors has a finger grip, not a handle (D4).
     const grip = !f && !!b.kind && innerFrontBehindDoor(design, { k: b.kind });
-    // A handle-rail door is its own grip (madeStyle): no handle drilled.
-    const rail = f?.opens === 'side' && styleGrips(madeStyle({ ...design, materials: resolveMaterials(design) }, b.decorId, f.style));
+    // A front made in a style that is its own grip (a handle rail; made-fronts.ts): no handle drilled.
+    const rail = f?.opens === 'side' ? styleGrips(madeStyle({ ...design, materials: resolveMaterials(design) }, b.decorId, f.style))
+      : (!!f || b.name === 'Drawer front') && !grip && frontGrips(design, b);
     const leafH = f?.handle ? resolveLeafHandle(resolveMaterials(design), f.handle) : handle;
     // A sliding leaf has no handle that stands proud: it would catch the leaf passing in front of it (make-sliding.ts).
     if (!leafH.none && !grip && !rail && f?.opens !== 'fixed' && f?.opens !== 'slide' && !f?.label && (f || b.name === 'Drawer front')) {

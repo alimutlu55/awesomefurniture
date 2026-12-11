@@ -1,0 +1,31 @@
+/**
+ * The style each front of a piece is made in, on its own leaf: the one rule the 3D view, Make, the hardware list, the
+ * piece's hardware and door facts share (madeStyle with the front's decor, its own style and its leaf, so a leaf too
+ * small for its style is its fallback everywhere). Centimetres.
+ */
+import { resolveMaterials } from '../materials/configured-materials';
+import { frontLeafOf, type FrontLeaf } from './front-geometries';
+import { madeStyle, styleGrips, type DesignFronts, type FrontStyle, type FrontStyleDef } from './front-styles';
+
+/** A front as its readers have it: its box, and its outline where its top is not square (a sloped door). */
+export interface MadeFront {
+  readonly x0: number; readonly x1: number; readonly y0: number; readonly y1: number;
+  readonly outline?: readonly { readonly x: number; readonly y: number }[] | undefined;
+  /** Its own decor and style, where it has them (a leaf's override). */
+  readonly decorId?: string | undefined;
+  readonly style?: FrontStyle | undefined;
+}
+
+type StyledDesign = Parameters<typeof madeStyle>[0] & { fin?: string | undefined };
+
+/** The leaf a front is: its outline's, or its box's. */
+export const madeFrontLeaf = (front: MadeFront): FrontLeaf => frontLeafOf(front.outline ?? [
+  { x: front.x0, y: front.y0 }, { x: front.x1, y: front.y0 }, { x: front.x1, y: front.y1 }, { x: front.x0, y: front.y1 }]);
+
+/** The style this front is made in. */
+export function frontMadeStyle(design: StyledDesign & { fronts?: DesignFronts | undefined }, front: MadeFront): FrontStyleDef {
+  return madeStyle({ ...design, materials: resolveMaterials(design as never) }, front.decorId, front.style, madeFrontLeaf(front));
+}
+
+/** The front is its own grip in the style it is made in (a handle rail): no handle on it in 3D, Make or the lists. */
+export const frontGrips = (design: Parameters<typeof frontMadeStyle>[0], front: MadeFront): boolean => styleGrips(frontMadeStyle(design, front));
