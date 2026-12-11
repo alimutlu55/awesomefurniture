@@ -549,5 +549,7 @@ the owner in one line.
   worktop each is a base unit's whole front, in a tall unit they stack with a pull-out. No preset holds them yet (B80).
 - **B80 merged** (2026-12-11, `d94bc9c8`, PR #93): seven laundry presets under a Laundry category and room. The basket
   goes in kitchen units as well as wardrobes (`fitsProduct`, `inWardrobes`), with a front Make cuts.
-- **Next, in the Order of work:** B81 (handoff to write), B20, B48, B28, B32, B66, B38.
+- **Next, in the Order of work:** B81 (handoff written: platform dressing presets carry a `layout`; the starting room is
+  a profile setting, `studio.startingRoom`, not a collection; room sizes stay out of parameters; minimal turns Studio on
+  so the client can size the walk-in; decided by the orchestrator, 2026-12-11), B20, B48, B28, B32, B66, B38.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
