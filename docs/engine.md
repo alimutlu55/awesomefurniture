@@ -89,8 +89,20 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
   blockers through `engineBlockers`. A saved setting outside what the piece's methods or hardware build (a plinth past its
   leg) is the manufacturing rule `methodLimits`, so it blocks in all three. `tests/architecture/live-check*.test.ts`
   proves it on the platform and under each fixture.
-- **Loads are estimates and never block.** Engineering findings warn (over the limit) or advise (over 85%). The blocking
-  rule on spans stays D2 in the manufacturing check.
+- **What is kept is an estimate and never blocks; what is certain does.** Engineering findings warn (over the limit) or
+  advise (over 85%). A part over its limit by what is certain alone (`LoadCheck.sure`: the piece's own boards and its
+  appliances, nothing of what is kept) is blocking: a door heavier than its hinges carry, a shelf an oven bends past its
+  limit, a wall unit over its hangers before anything is put in it. The piece fails however it is used, so the assembly
+  gate and the drawing release hold it like any other blocker (`engineBlockers`). No default piece is in that state
+  (`engine.test.ts`). The blocking rule on spans stays D2 in the manufacturing check.
+- **An appliance weighs what it weighs** (`weightKg` in the fitting registry, a fridge by its height) and stands on the
+  board under it: the unit's base, or the fixed shelf a kitchen unit gives it over another fitting
+  (`kitchen/kitchen-seats.ts`). On a shelf it is two line loads on its feet, 5 cm in from each end, and it creeps in full:
+  it stays where it is. A sink, a hob and a hood have no board of their own; the piece carries them (hangers, legs).
+- **A door's hinges are counted to carry it** (`hingesCarrying` in `hinges.ts`): as many as its height asks for, and
+  enough for its weight at the hinge's own rating, never closer than they fit along the edge. So the hinge-load check
+  passes by construction for the platform's hinges and says nothing near the limit; it speaks where a business's own
+  hinge carries less than the door weighs.
 - **Shelf sag**: a beam on two supports (conservative: fixed shelves are partly restrained by their joints). The sag is the
   one after years: the first day's, grown by the board's creep as Eurocode 5 sets it out (`kDef` 2.25 for chipboard and
   MDF, 0.8 for plywood; the board's own weight creeps whole, what is kept at 0.8 of it), against span/100. An 80 cm 18 mm
@@ -128,8 +140,9 @@ Agents get the same through `window.furnidraw.inspect(spec?, currency?)` and the
   doors' own handles. A larder-height pull-out frame is not held to a rating (the registry has only the base-unit frame).
   Legs, rails, shelf supports, trouser racks and baskets carry no rating in the platform registry, so they are checked
   only where a business's own product says what it carries.
-- A kitchen fitting over another fitting has no board under it in the board list (an oven tower's oven and upper
-  cupboard): what is kept there is weighed but no board is checked for it.
+- Appliance weights are a usual model's, empty (ovens, dishwashers, washers, dryers and fridge-freezers from one maker's
+  published net weights; sink, hob, microwave and hood as recalled). A washer's spin load and a loaded dishwasher are
+  not added. A base under an appliance is taken as carried by the plinth or legs: no sag check.
 - Prices are one indicative list (Poland and the EU, late 2026). There is no supplier or workshop price list yet, and
   no delivery or installation travel.
 - The change history lives in the open editor only (not saved with the project), and covers changes seen while the panel

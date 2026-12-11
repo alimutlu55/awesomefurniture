@@ -7,8 +7,11 @@ import { type EngineFinding, type Fix, type RulePack, type Severity, showPiece }
 
 /**
  * Engineering: whether the piece carries what is planned for it (physics/structure.ts). A part over its limit is a
- * warning; one at more than NEAR of its limit is advice. Loads are design estimates (storage-load.ts), so these never
- * block manufacture: the blocking rules on spans stay in the manufacturing check.
+ * warning; one at more than NEAR of its limit is advice. What is kept in a piece is a design estimate (storage-load.ts),
+ * so a load that depends on it never blocks manufacture. A part overloaded by what is certain does (`LoadCheck.sure`: a
+ * door heavier than its hinges carry, a wall unit that with its appliance is over its hangers' rating before anything is
+ * put in it): the piece fails however it is used, so the assembly gate and the drawing release hold it
+ * (release-blockers.ts). The blocking rules on spans stay in the manufacturing check.
  */
 
 /** From this share of its limit, a part is reported as near it. */
@@ -22,7 +25,7 @@ const KIND: Readonly<Record<LoadCheckKind, { what: string; why: string; fix?: st
   'lift-load': { what: 'lifts', why: 'A pull-down rail lifts at most its rated load; heavier clothes make it drop or stick.' },
   'runner-load': { what: 'carries', why: 'Drawer runners are rated for a load per pair, the box and its front included.' },
   'pullout-load': { what: 'carries', why: 'A pull-out frame is rated for what its baskets hold together; over that its slides wear and it drops out of line.' },
-  'hinge-load': { what: 'weighs', why: 'Each hinge carries part of a door\'s weight; a door heavier than its hinges are rated for drops out of line.' },
+  'hinge-load': { what: 'weighs', why: 'Each hinge carries part of a door\'s weight; a door heavier than its hinges are rated for drops out of line.', fix: 'Split the bay' },
   'support-load': { what: 'puts on each support', why: 'A shelf\'s supports share its weight and what stands on it; each carries at most its rating.' },
   'hanger-load': { what: 'hangs', why: 'A wall unit hangs on its hangers with everything kept in it; a pair carries at most its rating on the wall rail.' },
   'leg-load': { what: 'puts on each leg', why: 'The legs share the piece\'s weight and what is kept in it; each carries at most its rating.' },
@@ -58,8 +61,10 @@ function fixesFor(p: BuiltPiece, l: LoadCheck): Fix[] {
 
 function finding(p: BuiltPiece, l: LoadCheck): EngineFinding | null {
   // A piece fixed to the wall that would tip standing free is told so (its fixing is what holds it), never warned of.
+  // Over its limit by what is certain alone, it blocks. A door's hinges are counted to carry it (hinges.ts
+  // hingesCarrying), so a door near their rating is as designed, not advice.
   const severity: Severity | null = l.kind === 'tip-over' && l.wallFixed ? (l.utilisation > 1 ? 'advice' : null)
-    : l.utilisation > 1 ? 'warning' : l.utilisation > NEAR ? 'advice' : null;
+    : (l.sure ?? 0) > 1 ? 'blocking' : l.utilisation > 1 ? 'warning' : l.utilisation > NEAR && l.kind !== 'hinge-load' ? 'advice' : null;
   if (!severity) return null;
   const k = KIND[l.kind], what = subject(p, l), unit = l.unit, held = SAYS_LOAD.has(l.kind) ? ' with ' + Math.round(l.kg) + ' kg' : '';
   const of = [...new Set(loadOf(p, l).map(c => c.fixed ? fitting(c.fitting)?.name : purposeDef(c.purpose)?.label).filter(Boolean))].join(', ');

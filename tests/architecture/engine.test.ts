@@ -33,6 +33,8 @@ import { quote, QUOTE_GROUPS } from '../../src/domain/engine/catalog/quote';
 import { boardEurM2, perEuro } from '../../src/domain/engine/catalog/price-list';
 import { cuttingList } from '../../src/domain/drawings/cutting-list';
 import { inspect } from '../../src/domain/engine/inspect';
+import { assemblyGate } from '../../src/domain/engine/assembly-gate';
+import { engineBlockers } from '../../src/domain/engine/release-blockers';
 import { PURPOSES } from '../../src/domain/wardrobe/purposes';
 import { applianceKg } from '../../src/domain/wardrobe/fittings';
 import { POSSESSIONS } from '../../src/domain/wardrobe/possessions';
@@ -244,6 +246,38 @@ test('engineering · an appliance weighs what it weighs and rests on its feet on
   assert.ok(Math.abs(load.measured - (hung.pieces[0]!.kg + applianceKg('microwave', 0))) < 1e-9);
   assert.equal(passport(hung).appliancesKg, applianceKg('microwave', 0));
   assert.equal(passport(hung).contentsKg, 0);
+});
+
+test('engineering · a part overloaded by what is certain blocks the piece; by what may be kept in it, it warns', () => {
+  const preset = (key: string) => kitchens.find((_d, i) => KITCHEN_PRESETS[i]!.key === key)!;
+  const hang = (key: string) => buildModel({ pieces: [{ id: 4, name: 'W', x: 0, y: 140, z: 0, angle: 0, design: preset(key) }] });
+  // What is certain is the piece and its appliances, nothing of what is kept: never more than the whole load.
+  const microwave = hang('microwave'), p = microwave.pieces[0]!, load = p.loads.find(l => l.kind === 'hanger-load')!;
+  assert.ok(Math.abs(load.sure! * load.limit - (p.kg + applianceKg('microwave', 0))) < 1e-9);
+  const lift = hang('lift'), q = lift.pieces[0]!, kept = q.loads.find(l => l.kind === 'hanger-load')!;
+  assert.ok(Math.abs(kept.sure! * kept.limit - q.kg) < 1e-9, 'an empty cupboard: the unit alone');
+  for (const d of [...kitchens, ...Object.values(wardrobes)]) for (const l of buildModel(one(d)).pieces[0]?.loads ?? []) {
+    assert.ok((l.sure ?? 0) <= l.utilisation + 1e-9, `${d.unit ?? 'wardrobe'} ${l.kind}: certain ${l.sure} of ${l.utilisation}`);
+    assert.ok((l.sure ?? 0) <= 1, `${d.unit ?? 'wardrobe'} ${l.kind}: nothing in a default piece is overloaded before it is used`);
+  }
+  // The same units on hangers rated for less (a business's own): the microwave unit is over them before anything is put
+  // in it, so it is held from assembly and from the drawing release; the cupboard only with what is planned for it.
+  const on = (model: typeof microwave, limit: number) => {
+    const piece = model.pieces[0]!, l = piece.loads.find(x => x.kind === 'hanger-load')!;
+    const weaker = { ...l, limit, utilisation: l.measured / limit, sure: l.sure! * l.limit / limit };
+    return evaluate({ ...model, pieces: [{ ...piece, loads: [weaker] }] });
+  };
+  const held = on(microwave, 25), said = held.findings.filter(f => f.pack === 'engineering');
+  assert.deepEqual(said.map(f => f.severity), ['blocking']);
+  assert.match(said[0]!.title, /hangs 28 kg/);
+  const gate = assemblyGate(held, 4);
+  assert.equal(gate.open, false);
+  assert.deepEqual(gate.blockers.map(f => f.id), [said[0]!.id]);
+  const warned = on(lift, 40), about = warned.findings.filter(f => f.pack === 'engineering');
+  assert.deepEqual(about.map(f => f.severity), ['warning'], 'over its hangers only with what is kept in it');
+  assert.equal(assemblyGate(warned, 4).open, true);
+  // As built, nothing blocks: the release adds no engineering blocker to a default kitchen unit or wardrobe.
+  for (const d of [...kitchens, wardrobes.regular]) assert.deepEqual(engineBlockers(one(d)).filter(f => f.id.startsWith('engineering')), []);
 });
 
 test('engineering · a chest of drawers that would tip standing free is told to be fixed to the wall; a wardrobe is not', () => {
