@@ -4,7 +4,7 @@ import {
 import { FURNITURE, type FurnitureModule } from '../furniture/furniture';
 import type { FurnitureKind } from '../furniture/furniture-module';
 import type { EditorDesign } from '../wardrobe/editor-design';
-import { platformEntries, type Collection, type CollectionEntry, type OwnItemDefinition, type OwnItemExpansion } from './collection-registry';
+import { chosenCollections, platformEntries, type Collection, type CollectionEntry, type OwnItemBuildContext, type OwnItemDefinition, type OwnItemExpansion } from './collection-registry';
 import { resolveAssetRef } from './resolve-asset';
 
 /**
@@ -37,7 +37,12 @@ export interface ResolveOptions {
   readonly kinds?: readonly FurnitureModule[];
   /** URL prefix ending in `/` where this business's uploaded files live (e.g. textures, swatches). */
   readonly assets?: string | undefined;
+  /** An item of another, already resolved collection, for `ownItem.build` (`OwnItemBuildContext.item`). Default: none. */
+  readonly item?: ItemLookup | undefined;
 }
+
+/** An item of an already resolved collection by its id, or undefined. */
+export type ItemLookup = (collection: string, id: string) => unknown;
 
 export interface ResolvedCollection<T> {
   readonly key: string;
@@ -104,6 +109,8 @@ export interface CheckOwnItemOptions {
   readonly path: string;
   /** URL prefix ending in `/`, or `'defer'` when checking profile shape without a catalog source. */
   readonly assets?: string | 'defer' | undefined;
+  /** Items of the collections this one's choice fields name; absent (the shape check): every lookup gives undefined. */
+  readonly item?: ItemLookup | undefined;
 }
 
 /** One item an own entry gave: its full id, the built item, the values it was built from and where it is reported. */
@@ -178,7 +185,7 @@ export function checkOwnItem<T>(
     if (earlier !== undefined) found.push({ path: `${partAt}.id`, message: `is already used by ${earlier}` });
     else seen.set(part.id, partAt);
     if (found.length > 0) { problems.push(...found); continue; }
-    const built = buildPart(collection, definition, part.values, ownItemId(options.business, part.id as string), partAt, options.assets);
+    const built = buildPart(collection, definition, part.values, ownItemId(options.business, part.id as string), partAt, options.assets, options.item);
     if (built.ok === false) problems.push(...built.problems);
     else items.push({ id: built.id, item: built.item, values: part.values, path: partAt });
   }
@@ -199,10 +206,14 @@ type BuiltPart<T> = { readonly ok: true; readonly id: string; readonly item: T }
 
 function buildPart<T>(
   collection: Collection<T>, definition: OwnItemDefinition<T>, record: Readonly<Record<string, unknown>>,
-  full: string, at: string, assets: CheckOwnItemOptions['assets'],
+  full: string, at: string, assets: CheckOwnItemOptions['assets'], item: ItemLookup | undefined,
 ): BuiltPart<T> {
   const missingAssets: FieldProblem[] = [];
-  const context = {
+  const context: OwnItemBuildContext = {
+    item(key: string, id: string): unknown {
+      if (!chosenCollections(definition).has(key)) throw new Error(`no field of this item chooses from the ${key} collection`);
+      return item?.(key, id);
+    },
     asset(ref: string): string {
       if (assets === 'defer') return ref;
       const field = definition.fields.find(f => f.kind === 'asset' && record[f.key] === ref);
@@ -247,7 +258,7 @@ export function resolveCollection<T>(collection: Collection<T>, choice: Collecti
     const seen = new Map<string, string>();
     ownRequested.forEach((values, index) => {
       const at = `own[${index}]`;
-      const checked = checkOwnItem(collection, values, { business: options.business, lookup, path: at, assets: options.assets });
+      const checked = checkOwnItem(collection, values, { business: options.business, lookup, path: at, assets: options.assets, item: options.item });
       // An entry that fails still claims the ids it asks for, so a later entry repeating one is told.
       const ids = checked.ok ? checked.items.map(item => ({ id: item.id, at: item.path }))
         : requestedOwnIds(collection, values)

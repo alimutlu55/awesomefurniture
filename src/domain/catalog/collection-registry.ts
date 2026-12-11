@@ -40,6 +40,13 @@ export interface CollectionSlot<T> {
 export interface OwnItemBuildContext {
   /** Resolves a validated `asset:` reference (e.g. `asset:textures/oak.webp`) to a plain URL under the business's prefix. */
   asset(ref: string): string;
+  /**
+   * An item of another collection, by its id: only a collection one of this item's choice fields names (`from: {
+   * collection }`), which `resolutionOrder` resolves first. Undefined where that collection has no such item, and always
+   * in the profile's shape check, which resolves no other collection: a build must still build there (the item is
+   * thrown away). Asking for a collection no field names throws.
+   */
+  item(collection: string, id: string): unknown;
 }
 
 /**
@@ -153,6 +160,12 @@ export function platformEntries<T>(collection: Collection<T>): readonly Collecti
     id: collection.idOf(item), label: collection.labelOf(item), picture: collection.pictureOf?.(item),
     layer: collection.layerOf(item), item,
   }));
+}
+
+/** The collections an own item's choice fields (a list's rows included) choose from: those its build may read (`item`). */
+export function chosenCollections(definition: Pick<OwnItemDefinition<unknown>, 'fields'>): ReadonlySet<string> {
+  const fields = definition.fields.flatMap(field => field.kind === 'list' ? field.fields : [field]);
+  return new Set(fields.flatMap(field => field.kind === 'choice' && 'collection' in field.from ? [field.from.collection] : []));
 }
 
 /** A slot that exists for every kind of furniture. */
