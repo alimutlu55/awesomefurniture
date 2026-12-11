@@ -4183,6 +4183,31 @@ is gone. Tests: `page-entry-install.test.ts` (fails closed; installs from the bu
 **Verify.** `business-host.test.ts`, `business-directory-build.test.ts`, `business-worker.test.ts`,
 `cloudflare-production.test.ts`, the SEO and business-build checks.
 
+**As built** (2026-12-11, worker `session_01AfDXVkjEPq8sWMizRTVgD9`):
+- **Directory.** A record may list `hosts`; furnidraw's lists `furnidraw.com` and `www.furnidraw.com`, and
+  `businesses/directory.json` holds the `development` mapping (localhost, 127.0.0.1, `[::1]`, `.workers.dev`, to
+  furnidraw). `recordHosts` and `directoryHosts` (`scripts/business-directory.ts`) refuse a bad host name, a host twice
+  (in a record or across records), a development host (exact or under a suffix) as a record's own, hosts on a pilot
+  record, a second mapping, a mapping in a pilot directory (one holding a pilot record) and an entry that is not an
+  active record. `index.json` carries `hosts` on every record (empty for a label record) and the mapping. A production
+  build (`production: !includeFixtureBusinesses()`) fails without an active marketing-site entry with hosts;
+  `check-business-build.mjs` asserts the built hosts and the mapping.
+- **Host rule.** `hostEntry(host, table, baseDomain)` (own host, development host or suffix, then a label naming a record
+  without hosts); `businessHost`, `PLATFORM_HOSTS`, `RESERVED_HOST_LABELS`, `SITE_ORIGIN` and the `platform` kind are
+  gone. `HostAnswer` is `entry{entry}` | `unavailable{name}` | `unknown`. The file directory reads the index for every
+  host, answers unknown for all of them without a readable index, and remembers the index and each profile; the Worker
+  keeps one per ASSETS binding (`WeakMap`). The dev server resolves through `directoryHosts` and `hostEntry`.
+- **Serving.** `entryRoute(path, entry)` (`src/infrastructure/business/entry-serving.ts`) is the one rule, by agreement
+  (`account`: API and CSP reporting; `marketing-site`: the built files; neither: the B35 business answers); the Worker's
+  `serveEntry` and the dev middleware only adapt it.
+- **Origin.** `siteEntry().origin` (`https://` + the entry's first host) feeds `seoHead`, `marketing-site.ts` and
+  `check-search-discovery.mjs`; no browser code read `siteOrigin`.
+- **Guard.** `hostRuleIssues` (`business-code.mjs`) over `src/` and `scripts/business-directory.ts`.
+- **Differences.** `/business-assets/*` is answered before `protectRequest`, as decided, so on a business host
+  `/business-assets/.env` answers the plain 404 (`Not found`) rather than the empty one, and `/business-assets` (no
+  slash) is a 404 on every host. The built JS loses the dead `new URL('https://furnidraw.com').hostname`, so the
+  `main` and `wardrobe-planner` chunk hashes, and the pages that name them, change.
+
 ### B88 What tells FurniDraw from a business is its features
 
 **Size** M · **Depends on** B66 (split from B86 by the orchestrator, 2026-12-11).
