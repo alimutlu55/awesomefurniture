@@ -651,6 +651,7 @@ the owner in one line.
 - **B91 added and handoff written** (2026-12-11): the owner decided every profile is complete (nothing by omission, new
   platform items not offered until a profile says so, furnidraw.com unchanged, one task, payment choice left out). The
   orchestrator made `accent` required (`null` for the app's colours) and the starting kitchen preset a profile setting.
-- **Next, in the Order of work:** B91, alone. After it, the pilot with the customer (B00, human-led), and the Conditional
+- **B91 started** (2026-12-11, worker `session_01AfDXVmvuu4kz7utCfoMdMb`, branch `claude/biz-B91-every-profile-is-complete`).
+- **Next, in the Order of work:** B91 in progress, alone. After it, the pilot with the customer (B00, human-led), and the Conditional
   tasks, which start only when the owner says so.
 - **Open offer, not answered:** planning carpenter pricing as new tasks. Do not start it unless asked.
