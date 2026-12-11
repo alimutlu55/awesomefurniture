@@ -307,6 +307,10 @@ export interface HardwareEntry {
   readonly variantChoice?: 'alternatives' | 'parts' | 'sizes';
   /** Alternatives inside a set (the cargo pull-out's wire or solid basket). */
   readonly alternativeGroups?: readonly { readonly key: string; readonly variants: readonly string[] }[];
+  /** The collection a business narrows this entry's variants through and adds its own to (B48). Only on an
+   *  'alternatives' entry whose collection holds the variants themselves; hinges, handles and sliding gear have their
+   *  own typed collections. */
+  readonly collection?: { readonly key: string; readonly label: string };
   /** How a business declares its own product as a variant of this entry (D7). */
   readonly ownVariant?: {
     readonly fields: readonly FieldDescriptor[];

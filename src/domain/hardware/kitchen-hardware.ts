@@ -1,4 +1,5 @@
 import type { HardwareEntry } from './hardware-types';
+import { withOwnProducts } from './own-product-fields';
 
 /**
  * Kitchen cargo pull-out system (chassis frame, wire/solid Arena baskets, separators, 3D front fixing brackets,
@@ -109,7 +110,7 @@ export const CARGO_MECHANISM_ENTRY: HardwareEntry = {
 /**
  * Blind-corner swing-out kidney tray mechanism (vertical pivot post on the blind side + two gallery trays).
  */
-export const CORNER_MECHANISM_ENTRY: HardwareEntry = {
+export const CORNER_MECHANISM_ENTRY: HardwareEntry = withOwnProducts({
   key: 'cornerMechanism',
   category: 'mechanism',
   name: 'Corner pull-out mechanism, two swing trays',
@@ -119,6 +120,7 @@ export const CORNER_MECHANISM_ENTRY: HardwareEntry = {
   variants: [{ key: 'corner-pull-out', name: 'Corner pull-out mechanism, two swing trays', sizeLabel: 'two kidney swing trays on pivot post' }],
   defaultVariant: 'corner-pull-out',
   variantChoice: 'alternatives',
+  collection: { key: 'corner-mechanisms', label: 'Corner mechanisms' },
   rules: {
     clearanceMm: { side: 60, rearGap: 60, topDrop: 40 },
     boardThicknessMm: { min: 16, max: 25, standard: [16, 18] },
@@ -162,12 +164,12 @@ export const CORNER_MECHANISM_ENTRY: HardwareEntry = {
   },
   source:
     'Blind-corner swing-out kidney tray mechanism (Ø22 mm vertical pivot post inset 60 mm on blind side, two height-adjustable gallery trays at 28% and 66% clear height) — generic kitchen corner fitting practice.',
-};
+});
 
 /**
  * Concealed stay-lift flap mechanism for upward-opening wall cabinet fronts.
  */
-export const LIFT_FITTING_ENTRY: HardwareEntry = {
+export const LIFT_FITTING_ENTRY: HardwareEntry = withOwnProducts({
   key: 'liftFitting',
   category: 'lift',
   name: 'Lift-up flap fitting',
@@ -177,6 +179,7 @@ export const LIFT_FITTING_ENTRY: HardwareEntry = {
   variants: [{ key: 'flap-stay', name: 'Lift-up flap fitting', sizeLabel: 'damped stay lift, pair' }],
   defaultVariant: 'flap-stay',
   variantChoice: 'alternatives',
+  collection: { key: 'lift-fittings', label: 'Lift fittings' },
   rules: {
     clearanceMm: { side: 20, frontSetback: 37, reveal: 3 },
     boardThicknessMm: { min: 16, max: 25, standard: [16, 18, 19] },
@@ -220,7 +223,7 @@ export const LIFT_FITTING_ENTRY: HardwareEntry = {
     listLine: { label: 'Lift-up flap fitting', unit: 'set', defaultSpec: 'damped stay lift, pair' },
   },
   source: 'Concealed spring-assisted stay-lift flap mechanism on System 32 side drillings (105° opening angle, variable torque adjustment) — generic wall-cabinet flap practice.',
-};
+});
 
 /**
  * Linear recessed aluminium LED lighting profile (60 mm back from front edge, 4 mm diffuser drop).

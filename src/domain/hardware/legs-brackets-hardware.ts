@@ -1,10 +1,11 @@
 import type { HardwareEntry } from './hardware-types';
+import { withOwnProducts } from './own-product-fields';
 
 /**
  * Adjustable cabinet/kitchen plinth leg (80–150 mm height, 50 mm corner inset, 60 mm kitchen plinth setback).
  * All dimensions in millimetres (mm).
  */
-export const LEG_ENTRY: HardwareEntry = {
+export const LEG_ENTRY: HardwareEntry = withOwnProducts({
   key: 'leg',
   category: 'leg',
   name: 'Adjustable leg',
@@ -14,6 +15,7 @@ export const LEG_ENTRY: HardwareEntry = {
   variants: [{ key: 'adjustable-leg', name: 'Adjustable leg', sizeLabel: '140' }],
   defaultVariant: 'adjustable-leg',
   variantChoice: 'alternatives',
+  collection: { key: 'legs', label: 'Legs' },
   rules: {
     clearanceMm: {
       frontSetback: 60,
@@ -56,7 +58,7 @@ export const LEG_ENTRY: HardwareEntry = {
     listLine: { label: 'Adjustable leg', unit: 'pc', defaultSpec: '140' },
   },
   source: 'Adjustable kitchen plinth leg (80–150 mm height, ±15 mm levelling thread, 50 mm corner inset, 60 mm plinth setback) — generic European kitchen cabinet practice.',
-};
+});
 
 /**
  * Snap-on plinth clip attaching the continuous kickboard to the front adjustable legs.
@@ -117,7 +119,7 @@ export const PLINTH_CLIP_ENTRY: HardwareEntry = {
 /**
  * Concealed adjustable wall cabinet hanger pair (vertical and depth adjustment screws).
  */
-export const CABINET_HANGER_ENTRY: HardwareEntry = {
+export const CABINET_HANGER_ENTRY: HardwareEntry = withOwnProducts({
   key: 'hanger',
   category: 'bracket',
   name: 'Cabinet hanger, adjustable',
@@ -127,6 +129,7 @@ export const CABINET_HANGER_ENTRY: HardwareEntry = {
   variants: [{ key: 'wall-unit-hanger', name: 'Cabinet hanger, adjustable', sizeLabel: 'pair' }],
   defaultVariant: 'wall-unit-hanger',
   variantChoice: 'alternatives',
+  collection: { key: 'wall-unit-hangers', label: 'Wall unit hangers' },
   rules: {
     clearanceMm: {
       topDrop: 30,
@@ -171,12 +174,12 @@ export const CABINET_HANGER_ENTRY: HardwareEntry = {
     listLine: { label: 'Cabinet hanger, adjustable', unit: 'pair', defaultSpec: 'pair' },
   },
   source: 'Concealed adjustable wall cabinet hanger pair (vertical & depth adjustment screws, 65 kg/pair rated on wall rail) — EN 15939 / generic cabinet hanging practice.',
-};
+});
 
 /**
  * Anti-tip wall fixing L-bracket for tall wardrobes and larder cabinets.
  */
-export const WALL_BRACKET_ENTRY: HardwareEntry = {
+export const WALL_BRACKET_ENTRY: HardwareEntry = withOwnProducts({
   key: 'bracket',
   category: 'bracket',
   name: 'Wall fixing bracket',
@@ -186,6 +189,7 @@ export const WALL_BRACKET_ENTRY: HardwareEntry = {
   variants: [{ key: 'anti-tip-bracket', name: 'Wall fixing bracket', sizeLabel: 'anti-tip L-bracket' }],
   defaultVariant: 'anti-tip-bracket',
   variantChoice: 'alternatives',
+  collection: { key: 'wall-brackets', label: 'Wall brackets' },
   rules: {
     clearanceMm: { side: 100 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
@@ -228,12 +232,12 @@ export const WALL_BRACKET_ENTRY: HardwareEntry = {
     listLine: { label: 'Wall fixing bracket', unit: 'pc', defaultSpec: 'anti-tip L-bracket' },
   },
   source: 'Anti-tip cabinet wall-restraint L-bracket (40 × 40 mm steel angle, 100 mm side inset at top board) — EN 14749 furniture stability practice.',
-};
+});
 
 /**
  * Wall shelf support bracket (one at each end and at most 800 mm apart).
  */
-export const SHELF_BRACKET_ENTRY: HardwareEntry = {
+export const SHELF_BRACKET_ENTRY: HardwareEntry = withOwnProducts({
   key: 'shelfBracket',
   category: 'bracket',
   name: 'Shelf bracket',
@@ -243,6 +247,7 @@ export const SHELF_BRACKET_ENTRY: HardwareEntry = {
   variants: [{ key: 'shelf-bracket', name: 'Shelf bracket', sizeLabel: 'for 250 mm deep' }],
   defaultVariant: 'shelf-bracket',
   variantChoice: 'alternatives',
+  collection: { key: 'shelf-brackets', label: 'Shelf brackets' },
   rules: {
     clearanceMm: {},
     boardThicknessMm: { min: 18, max: 50, standard: [25, 30, 40] },
@@ -282,4 +287,4 @@ export const SHELF_BRACKET_ENTRY: HardwareEntry = {
     listLine: { label: 'Shelf bracket', unit: 'pc', defaultSpec: 'for 250 mm deep' },
   },
   source: 'Heavy-duty wall shelf bracket (one at each end, maximum 800 mm centre spacing) — generic joinery installation practice.',
-};
+});

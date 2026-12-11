@@ -1,9 +1,10 @@
 import type { HardwareEntry } from './hardware-types';
+import { withOwnProducts } from './own-product-fields';
 
 /**
  * Counterbalanced pull-down wardrobe lift rail mechanism.
  */
-export const PULL_DOWN_RAIL_ENTRY: HardwareEntry = {
+export const PULL_DOWN_RAIL_ENTRY: HardwareEntry = withOwnProducts({
   key: 'pullDownRail',
   category: 'lift',
   name: 'Pull-down rail mechanism',
@@ -13,6 +14,7 @@ export const PULL_DOWN_RAIL_ENTRY: HardwareEntry = {
   variants: [{ key: 'pull-down-rail', name: 'Pull-down rail mechanism', sizeLabel: 'telescopic, damped return', loadKg: 12 }],
   defaultVariant: 'pull-down-rail',
   variantChoice: 'alternatives',
+  collection: { key: 'pull-down-rails', label: 'Pull-down rails' },
   rules: {
     clearanceMm: { topDrop: 60, side: 40 },
     boardThicknessMm: { min: 18, max: 25, standard: [18, 25] },
@@ -78,12 +80,12 @@ export const PULL_DOWN_RAIL_ENTRY: HardwareEntry = {
     },
   },
   source: 'Counterbalanced wardrobe lift on System 32 side housings — common practice; check the maker\'s template.',
-};
+});
 
 /**
  * Pull-out trouser rack on side-mounted full-extension slides.
  */
-export const TROUSER_RACK_ENTRY: HardwareEntry = {
+export const TROUSER_RACK_ENTRY: HardwareEntry = withOwnProducts({
   key: 'trouserRack',
   category: 'runner',
   name: 'Trouser pull-out rack',
@@ -93,6 +95,7 @@ export const TROUSER_RACK_ENTRY: HardwareEntry = {
   variants: [{ key: 'trouser-rack', name: 'Trouser pull-out rack', sizeLabel: 'on full-extension runners' }],
   defaultVariant: 'trouser-rack',
   variantChoice: 'alternatives',
+  collection: { key: 'trouser-racks', label: 'Trouser racks' },
   rules: {
     clearanceMm: { side: 25, frontSetback: 37, topDrop: 70 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
@@ -154,12 +157,12 @@ export const TROUSER_RACK_ENTRY: HardwareEntry = {
     },
   },
   source: 'Pull-out trouser frame on System 32 side runners — common practice; check the maker\'s template.',
-};
+});
 
 /**
  * Pull-out wire basket on side-mounted runners.
  */
-export const WIRE_BASKET_ENTRY: HardwareEntry = {
+export const WIRE_BASKET_ENTRY: HardwareEntry = withOwnProducts({
   key: 'basket',
   category: 'runner',
   name: 'Pull-out wire basket on runners',
@@ -169,6 +172,7 @@ export const WIRE_BASKET_ENTRY: HardwareEntry = {
   variants: [{ key: 'pull-out-basket', name: 'Pull-out wire basket on runners', sizeLabel: 'with side runners' }],
   defaultVariant: 'pull-out-basket',
   variantChoice: 'alternatives',
+  collection: { key: 'pull-out-baskets', label: 'Pull-out baskets' },
   rules: {
     clearanceMm: { side: 30, frontSetback: 37 },
     boardThicknessMm: { min: 16, max: 25, standard: [18, 25] },
@@ -230,4 +234,4 @@ export const WIRE_BASKET_ENTRY: HardwareEntry = {
     },
   },
   source: 'Pull-out wire basket on System 32 side runners — common practice; check the maker\'s template.',
-};
+});

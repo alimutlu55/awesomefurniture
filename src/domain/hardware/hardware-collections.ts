@@ -1,4 +1,5 @@
-import type { OwnItemDefinition } from '../catalog/collection-registry';
+import { defineCollection, type Collection, type OwnItemDefinition } from '../catalog/collection-registry';
+import { HARDWARE } from './hardware-registry';
 import type { HardwareEntry, HardwareVariantSpec } from './hardware-types';
 import { OWN_PRODUCT_FIELDS } from './own-product-fields';
 
@@ -18,3 +19,34 @@ export function ownProductItem<T>(
     check: item => own.check(toVariant(item)),
   };
 }
+
+/**
+ * A generated collection's key. The keys come from the entries (`collection.key`), so they are branded: `COLLECTIONS`
+ * keeps its literal keys and a misspelt platform key still fails to type-check. Ask `hardwareCollectionKey`.
+ */
+export type HardwareCollectionKey = string & { readonly hardwareCollection: true };
+type CollectedEntry = HardwareEntry & { readonly collection: { readonly key: string; readonly label: string } };
+
+/** The key of the collection a business narrows the entry through; undefined where it has none. */
+export function hardwareCollectionKey(entry: HardwareEntry): HardwareCollectionKey | undefined {
+  return entry.collection?.key as HardwareCollectionKey | undefined;
+}
+
+const sameVariant = (variant: HardwareVariantSpec) => variant;
+
+/** The collection of an entry that declares `collection`: its variants themselves, and its own products. */
+function hardwareCollection(entry: CollectedEntry): Collection<HardwareVariantSpec, HardwareCollectionKey> {
+  return defineCollection<HardwareVariantSpec, HardwareCollectionKey>({
+    key: entry.collection.key as HardwareCollectionKey, label: entry.collection.label,
+    items: () => entry.variants ?? [],
+    idOf: variant => variant.key, labelOf: variant => variant.name,
+    pictureOf: variant => variant.picture ? { image: variant.picture } : undefined,
+    ownItem: ownProductItem(entry, sameVariant, sameVariant),
+  });
+}
+
+/** One collection per entry that declares `collection`, in registry order: items its variants, id the variant key,
+ *  label its name, picture its picture, own items from `ownProductItem`. */
+export const HARDWARE_COLLECTIONS: readonly Collection<HardwareVariantSpec, HardwareCollectionKey>[] = HARDWARE
+  .filter((entry): entry is CollectedEntry => entry.collection !== undefined)
+  .map(hardwareCollection);
