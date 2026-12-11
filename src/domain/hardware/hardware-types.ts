@@ -261,6 +261,9 @@ export interface HardwareVariantSpec {
   readonly role?: string;
   readonly softClose?: boolean;
   readonly boardThicknessMm?: { readonly min: number; readonly max: number };
+  /** How far the product adjusts, floor to the underside of what it carries (B85: an own leg's height range). A method's
+   * `hardwareLimits` limits a parameter to it. Millimetres. */
+  readonly heightMm?: { readonly min: number; readonly max: number };
   /** A sliding door gear: what carries the leaves and how much room its tracks take (sliding-doors.ts). Millimetres. */
   readonly track?: SlidingTrackGeometry;
 }

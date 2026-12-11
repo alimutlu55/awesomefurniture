@@ -1,5 +1,5 @@
 import type { HardwareEntry } from './hardware-types';
-import { withOwnProducts } from './own-product-fields';
+import { OWN_PRODUCT_HEIGHT_FIELDS, withOwnProducts } from './own-product-fields';
 
 /**
  * Adjustable cabinet/kitchen plinth leg (80–150 mm height, 50 mm corner inset, 60 mm kitchen plinth setback).
@@ -59,7 +59,8 @@ export const LEG_ENTRY: HardwareEntry = withOwnProducts({
     listLine: { label: 'Adjustable leg', unit: 'pc', defaultSpec: '140' },
   },
   source: 'Adjustable kitchen plinth leg (80–150 mm height, ±15 mm levelling thread, 50 mm corner inset, 60 mm plinth setback) — generic European kitchen cabinet practice.',
-});
+  // B85: an own leg may give how far it adjusts (`heightMm`); the platform leg gives none, so it limits no plinth.
+}, OWN_PRODUCT_HEIGHT_FIELDS);
 
 /**
  * Snap-on plinth clip attaching the continuous kickboard to the front adjustable legs.
